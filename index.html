@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tech Interview Course: coding, LLD and system design</title>
+<meta name="description" content="A free, open course for coding and system design interviews: about 200 DSA problems you can run in the browser in Python or JavaScript, ranked by priority, plus runnable low-level designs, patterns, quizzes, a timed mock interview and a cheat sheet. Progress is saved in your browser.">
+<meta name="claude:search" content="An open course for tech coding interviews at any level: about 200 DSA practice problems ranked by priority, solved in a LeetCode-style workspace with a VS Code-style editor (multi-cursor, move line, comment toggle), sample and full test runs, a stop button and endless-loop protection, a timer with pause and reset. Includes simple explanations, runnable low-level designs (parking lot, library, locker, elevator and more), design patterns, quizzes, a mock interview, behavioural story templates and a cheat sheet. Progress is saved and can be exported.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script>try{var _s=JSON.parse((localStorage.getItem("tic:settings")||localStorage.getItem("isprint:settings"))||"{}"),_t=_s.theme||"light";document.documentElement.dataset.theme=(_t==="dark"||(_t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches))?"dark":"light"}catch(e){}</script>
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<header class="top"><div class="hbar">
+<button class="icon" id="sb-toggle" aria-label="Show or hide the sidebar" title="Show / hide sidebar">☰</button>
+<b class="brand-t">Tech Interview Course</b>
+<span class="sp"></span>
+<div class="chips-h"><a class="hchip mk" id="hc-mock" href="#mock" hidden></a><a class="hchip hide-s" id="hc-solved" href="#arena">0 solved</a><span class="hchip cd" id="hc-cd" hidden></span></div>
+<button class="icon" id="theme-btn" aria-label="Toggle dark mode" title="Toggle dark mode">🌙</button>
+<button class="icon" id="set-btn" aria-label="Settings" title="Settings">⚙️</button>
+</div></header>
+<div class="layout">
+<aside class="side" id="side" aria-label="Course sections"><nav id="nav"></nav></aside>
+<div class="scrim" id="scrim"></div>
+<main class="wrap">
+
+<!-- ================= ROADMAP ================= -->
+<section class="view" id="roadmap">
+<div class="hero">
+<h1>Everything for the coding + LLD round, ranked by how likely it is to come up.</h1>
+<p class="lede">Every DSA topic, about 200 runnable problems with solutions, 12 low-level designs, patterns, JavaScript/React notes, a mock and a cheat sheet. The colours tell you what to do first. Red is what they're most likely to ask.</p>
+<div class="legend"><span class="pp p1">P1 Must do</span><span>most likely asked</span><span class="pp p2">P2 Likely</span><span>common follow-ups</span><span class="pp p3">P3 Good to know</span><span>if you have time</span><span class="pp p4">P4 Rare</span><span>stretch</span></div>
+<div class="acts" id="rm-next"></div>
+</div>
+<div class="stats" id="rm-stats"></div>
+
+<h2>The 30 questions most likely to be asked</h2>
+<p class="meta">These are the classics for entry-level coding rounds and support/tooling teams. Solve every one of these before anything else. Green means you've had it accepted.</p>
+<div class="topgrid" id="rm-top"></div>
+
+<div id="rm-tiers"></div>
+
+<details class="big"><summary>Before the interview: the typical format, the rules that get you hired, and what to ask your recruiter</summary>
+<h2>What a typical one-hour technical round looks like</h2>
+<p class="meta">Formats vary by company and level. Ask your recruiter for the real split (the message below helps).</p>
+<div class="bars" id="hourbars"></div>
+
+<h2>How you pass when you're not an expert yet</h2>
+<ol class="rules">
+ <li><b>Never go silent.</b> Say what you're thinking even when you're stuck: "I'm thinking a dictionary could help here because…". Interviewers give credit for reasoning, and they give hints to people who talk.</li>
+ <li><b>Clarify before you code.</b> Repeat the problem back. Ask about empty input, duplicates, negatives and case. It takes 60 seconds and it looks senior.</li>
+ <li><b>Brute force first, out loud.</b> "The simple way is two loops, O(n²). Can I write that first and then improve it?" A working slow answer beats an unfinished clever one.</li>
+ <li><b>Comment-first coding.</b> Write the steps as comments, then fill code under each one. This is your fix for "I freeze on syntax".</li>
+ <li><b>Test your own code.</b> Walk one example through line by line, then say the edge cases. Most candidates skip this, so doing it stands out.</li>
+ <li><b>In LLD, follow the recipe.</b> Requirements → entities → class outline → code the core → extensions. An interviewer who sees a clear structure assumes you're competent.</li>
+</ol>
+
+<h2>Ask your recruiter (or interviewer) these questions first</h2>
+<div class="grid2">
+ <div>
+  <p>Five minutes of information can save you days of studying the wrong thing. Ask about the language, the editor and whether the code must run, the kind of problems, and how the time is split. Recruiters expect these questions and usually answer them.</p>
+  <p>If you know someone who did the same interview recently, ask them: <i>"What did they actually ask you, and did the code have to run?"</i></p>
+ </div>
+ <div>
+<pre data-c="msg"></pre>
+ </div>
+</div>
+
+<h2>Why Python, and what if they say no</h2>
+<p>Python has the least syntax to remember: no semicolons, no types, no curly braces. That matters most for someone who struggles with syntax under pressure. Most companies let you pick your interview language. If yours must be JavaScript, use the <a href="#js">JavaScript track</a> and the Python → JavaScript → C++ table on the <a href="#cheat">Cheat sheet</a>.</p>
+
+</details>
+<div class="call tip"><b>How to use this page:</b> work down the red tier first. For each topic, read the lesson (5–10 min), then open the problems in the <a href="#arena">Practice arena</a>. Try each one for 15 minutes, then use the hints, then the solution. Afterwards press Reset and retype the solution from memory. Retyping is what makes the syntax stick.</div>
+</section>
+
+<!-- ================= PYTHON ================= -->
+<section class="view" id="python">
+<h1>Python survival kit</h1>
+<p class="lede">Only the Python you need for interview problems. Type every example yourself in the playground at the bottom. Typing it builds the memory and reading it doesn't.</p>
+
+<h3>Boxes with labels: variables and types</h3>
+<div class="eli5"><b>Like you're 5</b>A variable is a box with a name sticker on it. <code>age = 27</code> means "put 27 in a box called age". The kind of thing in the box is its <i>type</i>: whole numbers (int), decimals (float), text (str), yes/no (bool), and None, which means "the box is empty".</div>
+<pre data-c="p1"></pre>
+<p><code>//</code> divides and throws away the remainder. <code>%</code> gives you just the remainder. You'll use both a lot: <code>n % 2 == 0</code> means "n is even".</p>
+
+<h3>Making decisions: if / elif / else</h3>
+<div class="eli5"><b>Like you're 5</b>"If it's raining, take an umbrella, otherwise take sunglasses." The colon <code>:</code> means "here's what to do", and the <b>indent</b> (4 spaces) shows which lines belong to it. Python uses indentation where other languages use curly braces.</div>
+<pre data-c="p2"></pre>
+<p class="call imp"><b>Most common beginner bug:</b> <code>=</code> puts a value in a box, and <code>==</code> asks whether two things are equal. <code>if x = 5:</code> is an error.</p>
+
+<h3>Doing things again and again: loops</h3>
+<div class="eli5"><b>Like you're 5</b><code>for</code> means "for each sweet in the bag, eat it". <code>while</code> means "keep eating while you're hungry", and if you never stop being hungry you eat forever. That's an infinite loop.</div>
+<pre data-c="p3"></pre>
+<p><code>range(5)</code> gives 0, 1, 2, 3, 4. It <b>stops before</b> 5. Getting this wrong by one is called an "off-by-one" error, and it's the classic interview bug, so always check the last index.</p>
+
+<h3>A train of carriages: lists</h3>
+<div class="eli5"><b>Like you're 5</b>A list is a train. Each carriage has a number painted on it, <b>starting at 0</b>. <code>nums[0]</code> is the first carriage and <code>nums[-1]</code> is the last one. You can add carriages to the end (<code>append</code>) and take them off the end (<code>pop</code>).</div>
+<pre data-c="p4"></pre>
+
+<h3>Text: strings</h3>
+<div class="eli5"><b>Like you're 5</b>A string is a list of letters that's glued shut. You can read any letter (<code>s[0]</code>), but you can't swap one out. To change it you build a new string.</div>
+<pre data-c="p5"></pre>
+
+<h3>The phonebook: dictionaries (the most important one)</h3>
+<div class="eli5"><b>Like you're 5</b>A dictionary is a phonebook. You look up a <b>name</b> (the key) and instantly get a <b>number</b> (the value). You don't read every page. You jump straight to it. That instant jump is why dictionaries solve so many interview problems.</div>
+<pre data-c="p6"></pre>
+<p>Memorise this line, because it shows up in about half of all easy problems: <code>counts[x] = counts.get(x, 0) + 1</code>. It means "add one to x's count, starting from 0 if we haven't seen x yet".</p>
+
+<h3>The guest list: sets</h3>
+<div class="eli5"><b>Like you're 5</b>A set is a party guest list. Nobody can be on it twice, and the bouncer can answer "are you on the list?" instantly.</div>
+<pre data-c="p7"></pre>
+
+<h3>Reusable recipes: functions</h3>
+<div class="eli5"><b>Like you're 5</b>A function is a recipe card. You give it ingredients (parameters) and it hands you back a dish (<code>return</code>). <code>print</code> only <i>shows</i> the dish to the room. <code>return</code> actually <i>hands it to you</i>. Interview answers must <b>return</b>.</div>
+<pre data-c="p8"></pre>
+
+<h3>How slow is it? Big-O in one picture</h3>
+<div class="eli5"><b>Like you're 5</b>Big-O answers this question: "if the input gets 1000 times bigger, how much more work do I do?" Looking up a friend in your phone's favourites is O(1), one step. Reading every page of a book to find a word is O(n). Comparing every kid in class with every other kid is O(n²).</div>
+<p class="meta">Steps needed for n = 1,000 items (bar length on a log scale):</p>
+<div class="bars" id="bigo"></div>
+<p>What to say in the interview: <i>"This is O(n) time because I loop once, and O(n) space because the dictionary can hold every item."</i> Sorting costs O(n log n). One loop inside another is O(n²). A dictionary or set lookup is O(1).</p>
+
+<h3>Gotchas that cost people the interview</h3>
+<ul>
+ <li>Indentation must be consistent: 4 spaces, always.</li>
+ <li><code>return</code> inside a loop ends the whole function immediately, so check you didn't return too early.</li>
+ <li>Starting a max with <code>best = 0</code> breaks when every number is negative. Use <code>nums[0]</code> or <code>float("-inf")</code>.</li>
+ <li>Changing a list while looping over it skips items. Loop over a copy, or build a new list.</li>
+ <li><code>y = x</code> doesn't copy a list. Both names point to the same train. Use <code>x[:]</code> or <code>list(x)</code> to copy.</li>
+</ul>
+
+
+<h2>Practice: warm-ups</h2>
+<div data-plist="warm"></div>
+<h2>Quiz</h2>
+<div class="quiz" data-quiz="python"></div>
+<h2>Playground</h2>
+<p class="meta">Free space to try anything from this page. Use <code>print()</code> to see results.</p>
+<div data-scratch="py-scratch"></div>
+<div class="done" data-done="python"></div>
+</section>
+
+<!-- ================= METHOD ================= -->
+<section class="view" id="method">
+<h1>How to solve any coding problem</h1>
+<p class="lede">You said you usually know the idea but freeze on code. This module is the cure. It's a fixed routine, so your brain never has to decide what to do next.</p>
+
+<h2>The six steps (say each one out loud)</h2>
+<ol class="steps">
+ <li><b>1</b><div><b>Repeat and clarify</b> (1–2 min). "So I get a list of integers and return… Can it be empty? Negative numbers? Duplicates? Is the input sorted? Uppercase and lowercase the same?"</div></li>
+ <li><b>2</b><div><b>Work an example by hand</b> (1–2 min). Write one normal example and one edge case as a comment. Solve them by hand. Your hands usually discover the algorithm.</div></li>
+ <li><b>3</b><div><b>Say the brute force and its Big-O</b> (1 min). "The simple way is to check every pair, which is O(n²)." Now you can never have <i>nothing</i>.</div></li>
+ <li><b>4</b><div><b>Find the better idea with the pattern picker</b> (2–4 min). Match the problem's words to a pattern below. Say the new Big-O. Ask: "Shall I code this?"</div></li>
+ <li><b>5</b><div><b>Comment first, then code</b> (10–12 min). Write 3–5 comment lines that describe the steps, then fill in code under each comment. Narrate while you type.</div></li>
+ <li><b>6</b><div><b>Test</b> (3 min). Walk your example through the code line by line, saying the variable values. Then check the edge cases: empty, one item, all the same, negatives.</div></li>
+</ol>
+
+<h2>Comment-first coding: your syntax-panic fix</h2>
+<div class="eli5"><b>Like you're 5</b>Before you build a Lego castle, you lay the instruction pictures in a row. Then you only ever build one small picture at a time. Comments are your instruction pictures.</div>
+<p>Problem: return the index of the first character that appears only once (for "leetcode", the answer is 0, the "l"). First, only the comments:</p>
+<pre data-c="m1"></pre>
+<p>Then fill in code under each comment. Each piece is tiny, and there's nothing to panic about:</p>
+<pre data-c="m2"></pre>
+
+<h2>The pattern picker</h2>
+<p>Read the problem, find the matching phrase on the left, and try the pattern on the right. These five cover most easy interview problems.</p>
+<div class="pick">
+ <div><span>"seen before", "duplicate", "count", "frequency", "anagram", "pair that sums to"</span><b><a href="#hash">Hashmap or set</a></b></div>
+ <div><span>"sorted array", "palindrome", "reverse", "in place", "move to end", "merge"</span><b><a href="#two">Two pointers</a></b></div>
+ <div><span>"brackets", "valid parentheses", "undo", "most recent", "remove adjacent"</span><b><a href="#stack">Stack</a></b></div>
+ <div><span>"max profit", "best so far", "subarray", "consecutive", "longest substring"</span><b><a href="#run">Running best / sliding window</a></b></div>
+ <div><span>"design a class with get/put", "implement X"</span><b><a href="#practice">Dictionary plus a class (LRU, MinStack)</a></b></div>
+</div>
+
+<h2>A real interview, start to finish</h2>
+<div class="card">
+<p><b>Interviewer:</b> Given a list of numbers and a target, return the indices of two numbers that add up to the target.</p>
+<p><b>You:</b> So for [2, 7, 11, 15] and target 9 I'd return [0, 1], because 2 + 7 = 9. Can I assume there's exactly one answer? Can I use the same element twice? <i>(They say: one answer, not twice.)</i></p>
+<p><b>You:</b> The brute force is to check every pair with two loops. That's O(n²) time. A faster way: as I walk the list, for each number I ask "have I already seen target minus this number?" A dictionary answers that in O(1), so the whole thing is O(n). Shall I code that?</p>
+<p><b>You (typing comments first):</b> "First I make a dictionary from number to index… then I loop… compute what I need… if I've seen it, return both indices… otherwise remember this one."</p>
+<p><b>You (testing):</b> Let me trace it. i = 0, x = 2, need 7, not seen, store {2: 0}. i = 1, x = 7, need 2, it's in the dictionary at 0, so I return [0, 1]. Edge cases: an empty list returns [], and with duplicates like [3, 3] and target 6 I check before storing, so I correctly get [0, 1].</p>
+</div>
+
+<h2>When you're stuck: say these</h2>
+<ul>
+ <li>"Let me try a small example by hand to see the pattern."</li>
+ <li>"I know the brute force works. Let me write it first so we have a working solution, then optimise."</li>
+ <li>"I'm deciding between a dictionary and sorting. A dictionary gives O(n), so I'll go with that."</li>
+ <li>"I don't remember the exact method name. I think it's <code>s.isalnum()</code>. Is it OK if I assume that?" (Interviewers almost always say yes.)</li>
+ <li>"Could you give me a small hint on the direction?" Asking is fine. Sitting frozen for 5 minutes is what hurts.</li>
+</ul>
+
+<h2>Edge-case checklist</h2>
+<p>Empty input · one element · all the same · negative numbers or zero · duplicates · already sorted / reverse sorted · uppercase vs lowercase · spaces and punctuation · very large input (is your solution O(n²)?).</p>
+<h2>Quiz</h2>
+<div class="quiz" data-quiz="method"></div>
+<div class="done" data-done="method"></div>
+</section>
+
+<!-- ================= TOPICS INDEX ================= -->
+<section class="view" id="topics">
+<h1>DSA topics: every one, ranked</h1>
+<p class="lede">Each topic page has a simple explanation, the trigger words that tell you to use it, the key ideas, a code template to memorise, and its practice problems.</p>
+<div id="tp-index"></div>
+</section>
+<div id="topicpages"></div>
+<div hidden id="lessonhold">
+<div id="L-hash"><p class="lede">The most important pattern. If you only master one, master this one.</p>
+<div class="eli5"><b>Like you're 5</b>Think of a cloakroom at a wedding. You hand over a ticket number and the attendant gets your coat instantly. They don't search every hook. A dictionary is that cloakroom: give it a key and you get the value in one step. So whenever you catch yourself thinking "I'd have to search the whole list again", put things in a dictionary instead.</div>
+
+<h3>The two shapes you'll write again and again</h3>
+<p><b>Shape A: count things.</b></p>
+<pre data-c="h-t1"></pre>
+<p><b>Shape B: remember what you've seen, and look up the partner.</b></p>
+<pre data-c="h-t2"></pre>
+
+<h3>Worked example: Two Sum, from slow to fast</h3>
+<p>Brute force. It works, but checks every pair:</p>
+<pre data-c="h-b"></pre>
+<p>Fast version, using shape B. Trace it for <code>[2, 7, 11, 15]</code>, target 9:</p>
+<div class="scroll"><table>
+<tr><th>i</th><th>x</th><th>need = 9 − x</th><th>need in seen?</th><th>seen after</th></tr>
+<tr><td>0</td><td>2</td><td>7</td><td>no</td><td>{2: 0}</td></tr>
+<tr><td>1</td><td>7</td><td>2</td><td>yes, at index 0 → return [0, 1]</td><td></td></tr>
+</table></div>
+<p>Why check <i>before</i> storing? So a number can't pair with itself. With [3] and target 6, you'd otherwise wrongly match 3 with itself.</p>
+
+
+<h2>Quiz</h2>
+<div class="quiz" data-quiz="hash"></div>
+</div>
+<div id="L-two"><p class="lede">For sorted arrays, palindromes, reversing and "do it in place" problems.</p>
+<div class="eli5"><b>Like you're 5</b>Two friends stand at opposite ends of a line of kids. Each step they compare the kids they're pointing at, then one or both friends step inward. When they meet, they're done. They checked the whole line in one walk instead of comparing everyone with everyone.</div>
+<h3>Shape A: from both ends, moving inward</h3>
+<pre data-c="t-t1"></pre>
+<h3>Shape B: reader and writer (same direction)</h3>
+<div class="eli5"><b>Like you're 5</b>One kid (the reader) walks down a row of toys and looks at each one. A second kid (the writer) only steps forward when the reader says "keep this one" and puts it in the writer's spot. At the end, everything you kept is packed at the front.</div>
+<pre data-c="t-t2"></pre>
+<h3>Worked example: valid palindrome</h3>
+<p>"A man, a plan, a canal: Panama" reads the same backwards once you ignore everything except letters and digits. Use shape A, skipping the junk characters:</p>
+<pre data-c="t-w"></pre>
+<p>Time O(n), since each pointer moves at most n steps. Space O(1). Say both.</p>
+
+<h2>Quiz</h2>
+<div class="quiz" data-quiz="two"></div>
+</div>
+<div id="L-stack"><p class="lede">For brackets, undo, "most recent" and "cancel out neighbours" problems.</p>
+<div class="eli5"><b>Like you're 5</b>A stack of plates. You put a plate on top and you take a plate from the top. The last plate you put down is the first you pick up. In Python a plain list is a stack: <code>append</code> puts a plate on, <code>pop</code> takes the top one off, and <code>stack[-1]</code> peeks at the top.</div>
+<pre data-c="s-t"></pre>
+<h3>Worked example: valid parentheses</h3>
+<p>Every <code>)</code> must close the <b>most recent</b> unclosed <code>(</code>. "Most recent" is your clue to use a stack.</p>
+<pre data-c="s-w"></pre>
+<p>Trace <code>"([)]"</code>: push (, push [, then ) arrives but the top is [, so it's a mismatch and we return False. Trace <code>"(("</code>: the loop ends with two plates left, so <code>not stack</code> is False. Always check <b>"is the stack empty?"</b> before you peek or pop.</p>
+
+<h2>Quiz</h2>
+<div class="quiz" data-quiz="stack"></div>
+</div>
+<div id="L-run"><p class="lede">For "max profit", "largest sum", "longest streak" and "longest substring" problems.</p>
+<div class="eli5"><b>Like you're 5</b>You walk along a beach once, carrying a sticky note that says "biggest shell so far". At each shell you compare it with the note and update the note if this one is bigger. At the end, the note has your answer. You never walked back.</div>
+<pre data-c="r-t1"></pre>
+<h3>Sliding window</h3>
+<div class="eli5"><b>Like you're 5</b>You look at a sentence through a stretchy magnifying glass. You stretch the right edge to include the next letter. If something's wrong inside the glass (like a repeated letter), you pull the left edge in until it's fine again. You keep track of the widest good glass you've seen.</div>
+<pre data-c="r-t2"></pre>
+<h3>Worked example: best time to buy and sell a stock</h3>
+<p>Prices by day: [7, 1, 5, 3, 6, 4]. Buy once, sell later, maximise profit. The running note is "cheapest price so far". Each day, ask "what if I sold today?"</p>
+<pre data-c="r-w"></pre>
+<div class="scroll"><table><tr><th>day price</th><td>7</td><td>1</td><td>5</td><td>3</td><td>6</td><td>4</td></tr><tr><th>cheapest so far</th><td>7</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td></tr><tr><th>sell today</th><td>0</td><td>0</td><td>4</td><td>2</td><td>5</td><td>3</td></tr><tr><th>best</th><td>0</td><td>0</td><td>4</td><td>4</td><td>5</td><td>5</td></tr></table></div>
+
+<h2>Quiz</h2>
+<div class="quiz" data-quiz="run"></div>
+</div>
+</div>
+
+<!-- ================= ARENA ================= -->
+<section class="view" id="arena">
+<h1>Practice arena</h1>
+<p class="lede">Every problem opens in a LeetCode-style workspace. <b>Run</b> tries the sample cases and <b>Submit</b> runs every test. <b>Stop</b> kills code that's stuck, and endless loops are caught automatically with the line number.</p>
+<div class="filters">
+<input type="search" id="af-q" placeholder="Search by name…" aria-label="Search problems">
+<select id="af-tp" aria-label="Topic"></select>
+<div class="seg" id="af-pr" role="group" aria-label="Priority"></div>
+<div class="seg" id="af-d" role="group" aria-label="Difficulty"></div>
+<div class="seg" id="af-st" role="group" aria-label="Status"></div>
+<button id="af-rand" class="pri">🎲 Random unsolved</button>
+</div>
+<p class="meta" id="af-count"></p>
+<div class="scroll"><table class="plist" id="af-table"></table></div>
+</section>
+
+<!-- ================= WORKSPACE ================= -->
+<section class="view" id="solve"></section>
+
+<!-- ================= OOP ================= -->
+<section class="view" id="oop">
+<h1>Object-oriented programming from zero</h1>
+<p class="lede">LLD is just "describe a system as classes that talk to each other". Here's everything you need about classes.</p>
+
+<h3>Class and object</h3>
+<div class="eli5"><b>Like you're 5</b>A <b>class</b> is a cookie cutter. An <b>object</b> is a cookie. One cutter makes many cookies, and each cookie can have its own sprinkles. <code>__init__</code> is the moment the cookie is cut, where you decide its sprinkles. <code>self</code> means "this particular cookie, me".</div>
+<pre data-c="o1"></pre>
+<p>Vocabulary to use in the interview: <b>attributes</b> are the data an object holds (name, age). <b>Methods</b> are what an object can do (bark, birthday). <b>Constructor</b> is <code>__init__</code>. <b>Instance</b> is another word for an object.</p>
+
+<h2>The four pillars (interviewers love asking these)</h2>
+<h3>1. Encapsulation: hide the insides, expose safe buttons</h3>
+<div class="eli5"><b>Like you're 5</b>A TV remote has buttons on the outside and circuits on the inside. You press "volume up". You don't poke the circuits. A bank account lets you <code>deposit()</code>, but you can't just set the balance to a million.</div>
+<pre data-c="o2"></pre>
+
+<h3>2. Abstraction, 3. Inheritance, 4. Polymorphism</h3>
+<div class="eli5"><b>Like you're 5</b><b>Abstraction:</b> you drive a car with a wheel and pedals without knowing how the engine works. <b>Inheritance:</b> a puppy IS-A dog, so it automatically gets everything a dog has. <b>Polymorphism:</b> you say "speak!" to a dog, a cat and a parrot, and each answers in its own way. Same command, different behaviour.</div>
+<pre data-c="o3"></pre>
+<p>Read it slowly. <code>Payment</code> is <b>abstract</b>: it's a promise that every payment has a <code>pay()</code> method, and you can't create a plain Payment. <code>UpiPayment</code> and <code>CardPayment</code> <b>inherit</b> from it. <code>checkout()</code> doesn't care which one it gets. That's <b>polymorphism</b>, and it's the heart of good LLD.</p>
+
+<h3>Inheritance vs composition: IS-A vs HAS-A</h3>
+<div class="eli5"><b>Like you're 5</b>A truck <b>is a</b> vehicle, so it inherits. A car <b>has an</b> engine, so the car holds an engine object inside it. That second one is composition. When unsure, prefer HAS-A. It's more flexible, and saying "I prefer composition over inheritance here" earns points.</div>
+<pre data-c="o4"></pre>
+<h3>super(): let the parent do its part</h3>
+<pre data-c="o5"></pre>
+<h3>Enum: a fixed menu of choices</h3>
+<div class="eli5"><b>Like you're 5</b>A drink machine has exactly three sizes on the button panel. You can't order a "medum" by accident. An Enum is that button panel.</div>
+<pre data-c="o6"></pre>
+
+<h2>Practice: OOP coding</h2>
+<div data-plist="oopcode"></div>
+<h2>Quiz</h2>
+<div class="quiz" data-quiz="oop"></div>
+<div class="done" data-done="oop"></div>
+</section>
+
+<!-- ================= PATTERNS ================= -->
+<section class="view" id="patterns">
+<h1>SOLID and four design patterns</h1>
+<p class="lede">You don't need 23 patterns. Four patterns and five principles, said at the right moment, make a beginner's design sound thought-through.</p>
+<h2>SOLID, one sentence each</h2>
+<div class="cards">
+ <div class="card"><h4>S: Single responsibility</h4>A chef cooks and a waiter serves. One class, one job. <i>"Ticket only holds data. FeeStrategy only calculates money."</i></div>
+ <div class="card"><h4>O: Open / closed</h4>Add features by adding new classes, not by editing old ones. <i>"For weekend pricing I add a WeekendFee class, and ParkingLot doesn't change."</i></div>
+ <div class="card"><h4>L: Liskov substitution</h4>A child class must work anywhere its parent works. If Bird has fly(), a Penguin breaks that, so don't put fly() on Bird.</div>
+ <div class="card"><h4>I: Interface segregation</h4>Small menus, not one giant menu. A Printer shouldn't be forced to have scan() and fax().</div>
+ <div class="card"><h4>D: Dependency inversion</h4>Depend on the plug shape, not on the exact device. <i>"ParkingLot accepts any FeeStrategy instead of creating HourlyFee itself."</i></div>
+</div>
+
+<h2>Strategy: swappable behaviour</h2>
+<div class="eli5"><b>Like you're 5</b>Google Maps asks you: car, bike or walk? Same trip, different way of calculating. Each way is a strategy, and you can swap one for another at any time.</div>
+<p><b>Use it when:</b> pricing, payment method, sorting rule or anything that "might change later". This is the one to use most.</p>
+<pre data-c="d1"></pre>
+<h2>Factory: one place that creates objects</h2>
+<div class="eli5"><b>Like you're 5</b>You tell the toy factory "a car, please" and it hands you a car. You don't build it yourself.</div>
+<p><b>Use it when:</b> you create different object types from an input like "car" or "truck".</p>
+<pre data-c="d2"></pre>
+<h2>Singleton: exactly one</h2>
+<div class="eli5"><b>Like you're 5</b>A country has only one president at a time. Everyone who asks "who's the president?" gets the same person.</div>
+<p><b>Use it when:</b> the parking lot, a config object or a logger, where there should only ever be one. Say this: <i>"In multi-threaded code I'd guard creation with a lock."</i></p>
+<pre data-c="d3"></pre>
+<h2>Observer: tell everyone who's interested</h2>
+<div class="eli5"><b>Like you're 5</b>You subscribe to a channel, and when a new video comes out, every subscriber gets a notification. The channel doesn't need to know who you are, only that you want updates.</div>
+<p><b>Use it when:</b> notifications, "tell the display board when a spot frees up", "email the member when a reserved book is returned".</p>
+<pre data-c="d4"></pre>
+<div class="call imp"><b>Bonus name to drop: State pattern.</b> When an object behaves differently depending on its mode (a vending machine that's idle, has money, or is dispensing), say: "I'm using an enum for the state here. If the states grow, I'd switch to the State pattern, with one class per state."</div>
+<h2>More patterns (for extra credit)</h2>
+<p class="meta">Each one below runs. Press Run, read the output, then change something and run it again.</p>
+<h3>State: one class per mode</h3>
+<div class="eli5"><b>Like you're 5</b>A traffic light is red, green or yellow, and "what happens next" depends on which one it is. Instead of a giant if/elif, each colour is its own little class that knows what to do.</div>
+<div data-scratch="pat-state" data-seed="pat-state"></div>
+<h3>Decorator: wrap to add features</h3>
+<div class="eli5"><b>Like you're 5</b>A plain coffee, then wrap it in "milk", then wrap that in "sugar". Each wrapper adds a bit of cost and description without changing Coffee.</div>
+<div data-scratch="pat-deco" data-seed="pat-deco"></div>
+<h3>Builder: build complex objects step by step</h3>
+<div class="eli5"><b>Like you're 5</b>Ordering a pizza: size, then toppings, then crust, then "done". Each step returns the builder so you can chain calls.</div>
+<div data-scratch="pat-builder" data-seed="pat-builder"></div>
+<h3>Adapter: make an old thing fit a new plug</h3>
+<div class="eli5"><b>Like you're 5</b>A travel plug adapter. Your code expects <code>pay(amount)</code>, but the old payment library has <code>make_payment(cents)</code>. The adapter translates.</div>
+<div data-scratch="pat-adapter" data-seed="pat-adapter"></div>
+<h3>Command: actions as objects (undo/redo)</h3>
+<div class="eli5"><b>Like you're 5</b>Write each action on a card and keep the cards in a pile. To undo, take the top card and do its opposite.</div>
+<div data-scratch="pat-command" data-seed="pat-command"></div>
+<div class="call say"><b>Say this:</b> "I'll keep it simple with an enum/dict for now; if this grows I'd move to the State pattern" — naming the pattern you <i>would</i> use scores almost as well as using it.</div>
+<h2>Which one do I use?</h2>
+<div class="pick">
+ <div><span>"Pricing or payment can vary / change"</span><b>Strategy</b></div>
+ <div><span>"Create different types of X from input"</span><b>Factory</b></div>
+ <div><span>"Only one instance should exist"</span><b>Singleton</b></div>
+ <div><span>"Notify / alert / update others when something happens"</span><b>Observer</b></div>
+ <div><span>"Behaves differently in different modes"</span><b>State (or an enum)</b></div>
+</div>
+<h2>Quiz</h2>
+<div class="quiz" data-quiz="patterns"></div>
+<div class="done" data-done="patterns"></div>
+</section>
+
+<!-- ================= LLD ================= -->
+<section class="view" id="lld">
+<h1>The LLD recipe: 25 minutes, five steps</h1>
+<p class="lede">Low-level design means: "here's a real-world thing, show me the classes, their data, their methods and how they connect, then code the important part." Follow the same recipe every time.</p>
+<div class="bars" id="lldbars"></div>
+<ol class="steps">
+ <li><b>1</b><div><b>Clarify requirements</b> (4 min). Ask questions, then <b>write down</b> 4–6 things the system must do, as a numbered list in the editor. Also say what's <i>out of scope</i>: "I'll skip payments and login unless you want them."</div></li>
+ <li><b>2</b><div><b>Find entities with the noun–verb trick</b> (4 min). Underline the nouns in your requirements, because those become classes. Circle the verbs, because those become methods. Pick the enums (types, sizes, statuses).</div></li>
+ <li><b>3</b><div><b>Write a class outline</b> (4 min). For each class, list its attributes and methods. Then the relationships: who HAS whom, and who IS-A what. Run this past the interviewer: "Does this look reasonable before I code?"</div></li>
+ <li><b>4</b><div><b>Code the core</b> (10 min). Enums first, then the small classes, then the main class with its 2–3 key methods. Don't code everything, just the main flow (for example, park and unpark).</div></li>
+ <li><b>5</b><div><b>Walk through and extend</b> (3 min). Run one scenario through your code out loud. Then name the extensions: a new type, new pricing (Strategy), notifications (Observer), and concurrency (a lock).</div></li>
+</ol>
+
+<h2>Questions to ask in step 1 (pick 3–4)</h2>
+<ul>
+ <li>Who uses it? (customers, admins, staff)</li>
+ <li>What are the must-have actions? What's out of scope?</li>
+ <li>Are there types or categories? (vehicle types, membership tiers, seat classes)</li>
+ <li>How big is it? One building or many? Any limits?</li>
+ <li>Are payments or fees in scope? Fixed or variable pricing?</li>
+ <li>Can two people do the same thing at the same time? (This opens the concurrency discussion.)</li>
+ <li>Is in-memory storage fine, or do you want a database layer?</li>
+</ul>
+
+<h2>The noun–verb trick, live</h2>
+<div class="card"><p>"<u>Members</u> can <b>search</b> <u>books</u> by title, <b>borrow</b> a <u>copy</u>, and <b>return</b> it. Late returns <b>pay</b> a <u>fine</u>. A <u>member</u> can hold at most 3 books."</p>
+<p>Nouns → classes: <code>Member</code>, <code>Book</code>, <code>BookCopy</code>, <code>Loan</code> (implied by "borrow"), <code>Library</code> (the manager that ties things together). Fine → just a number the library calculates.<br>Verbs → methods: <code>search()</code>, <code>checkout()</code>, <code>return_copy()</code>.<br>Rule → a check inside a method: <code>member.can_borrow()</code>.</p></div>
+
+<h2>What a class outline looks like</h2>
+<p>Type this in the editor before you write any code. It's your "diagram". In a coding pad, nobody expects a drawing.</p>
+<pre data-c="l-out"></pre>
+
+<h2>What the interviewer is scoring</h2>
+<div class="cards">
+ <div class="card"><h4>Requirements</h4>You asked questions and you scoped it. You didn't jump straight into code.</div>
+ <div class="card"><h4>Sensible classes</h4>Each class has one job. Enums for fixed types. No "God class" that does everything.</div>
+ <div class="card"><h4>Working core</h4>The main flow is coded and correct. It's fine if the edges aren't.</div>
+ <div class="card"><h4>Extensibility</h4>Adding a new type or a new rule doesn't mean rewriting. Name the pattern that makes that true.</div>
+</div>
+
+<h2>Standard follow-up questions, with answers</h2>
+<details><summary>"What if two cars try to take the last spot at the same time?"</summary><p>That's a race condition. I'd wrap the find-a-spot-and-take-it step in a lock so only one request can do it at a time. In a distributed system I'd use a database transaction or a row lock on the spot.</p><pre data-c="l-lock"></pre></details>
+<details><summary>"How would you add electric-vehicle spots?"</summary><p>Add EV to the enums and update the "which spot fits which vehicle" map. The ParkingLot class doesn't change, which is the open/closed principle. If charging costs extra, add a new FeeStrategy.</p></details>
+<details><summary>"Pricing is different on weekends."</summary><p>Fees already go through a FeeStrategy, so I'd add a WeekendFee class and choose the strategy by day. Nothing else changes.</p></details>
+<details><summary>"How would you store this in a database?"</summary><p>Each main class becomes a table (lots, levels, spots, tickets), with foreign keys for the HAS-A links. I'd put DB access in repository classes so the business logic doesn't change.</p></details>
+<details><summary>"How would you notify a display board when spots free up?"</summary><p>Observer pattern. The lot keeps a list of subscribers, and park/unpark call <code>notify()</code>, which updates every board.</p></details>
+<h2>Quiz</h2>
+<div class="quiz" data-quiz="lld"></div>
+<div class="done" data-done="lld"></div>
+</section>
+
+<!-- ================= DESIGNS ================= -->
+<section class="view" id="designs">
+<h1>LLD designs: worked, runnable, ranked</h1>
+<p class="lede">Each design has its requirements, a class outline, full Python code you can run, and the follow-up questions interviewers ask. Learn the P1 designs deeply. Almost every other prompt reuses their skeleton: a manager class, resources, a record (ticket or booking) and a strategy.</p>
+<div class="call imp"><b>The recipe every time:</b> requirements (and what's out of scope) → nouns become classes, verbs become methods, types become enums → class outline → code the core flow → extensions and concurrency. See the <a href="#lld">LLD recipe</a>.</div>
+<div id="ds-index"></div>
+<h2>Talk-through drills (no code)</h2>
+<p class="meta">Say the requirements, entities and extensions out loud for each one in about 5 minutes. Then open the reference answers.</p>
+<div class="cards" id="talks"></div>
+</section>
+<div id="designpages"></div>
+
+<!-- ================= JS / REACT / NODE ================= -->
+<section class="view" id="js">
+<h1>JavaScript, React and Node: the survival kit</h1>
+<p class="lede">The rumour says the team uses C++, JavaScript or React/Node. Coding rounds almost always let you choose your language, so stay with Python unless they say otherwise. This page covers what to say if they ask about JS/React, and how to code in JS if you're made to.</p>
+<div class="call imp"><b>Strategy:</b> if they ask for JavaScript, write the same algorithm you know in Python and translate it with the table on the <a href="#cheat">Cheat sheet</a>. The ideas are identical; only the words change.</div>
+<h2>JavaScript in 10 minutes</h2>
+<div class="eli5"><b>Like you're 5</b>JavaScript is Python with curly braces and semicolons. <code>let</code> and <code>const</code> make boxes, <code>{}</code> wraps blocks instead of indentation, and <code>===</code> asks "are these exactly equal?"</div>
+<pre data-c="js-basics" data-lang="js"></pre>
+<h2>The four things every JS interview asks</h2>
+<div class="cards">
+<div class="card"><h4>1. Closures</h4>A function remembers the variables from where it was created, even after that outer function has finished. Used for counters, private data, debounce and memoize.<pre data-c="js-closure" data-lang="js"></pre></div>
+<div class="card"><h4>2. <code>==</code> vs <code>===</code>, <code>let</code> vs <code>var</code></h4><code>==</code> converts types first (<code>"1" == 1</code> is true), so always use <code>===</code>. <code>var</code> is function-scoped and hoisted. <code>let</code>/<code>const</code> are block-scoped. Use <code>const</code> by default.</div>
+<div class="card"><h4>3. <code>this</code></h4>Inside a normal function, <code>this</code> is whatever is left of the dot when it's called (<code>obj.f()</code> → obj). Arrow functions don't have their own <code>this</code>. They use the surrounding one. <code>bind</code> fixes <code>this</code> permanently.</div>
+<div class="card"><h4>4. The event loop</h4>JS runs one thing at a time. Slow work (timers, network) is handed off, and its callback waits in a queue. Promise callbacks (microtasks) run before timer callbacks (macrotasks).<pre data-c="js-loop" data-lang="js"></pre></div>
+</div>
+<h2>Async: callbacks → promises → async/await</h2>
+<div class="eli5"><b>Like you're 5</b>A promise is a restaurant buzzer. You order, get a buzzer (the promise), and sit down. When food is ready, it buzzes (resolve), or it tells you they ran out (reject). <code>await</code> means "wait here until it buzzes".</div>
+<pre data-c="js-async" data-lang="js"></pre>
+<h2>Classic JS machine-coding questions</h2>
+<p class="meta">These are asked a lot for frontend roles. Read them, then try the runnable versions in the <a href="#t-js">JavaScript problems</a>.</p>
+<div class="grid2"><div><h3>Debounce</h3><p class="small">Wait until the user stops typing for <code>ms</code> before calling the function (search boxes).</p><pre data-c="js-debounce" data-lang="js"></pre></div>
+<div><h3>Throttle</h3><p class="small">Call at most once every <code>ms</code> (scroll and resize handlers).</p><pre data-c="js-throttle" data-lang="js"></pre></div></div>
+<h3>Promise.all from scratch</h3><pre data-c="js-pall" data-lang="js"></pre>
+<h2>React in one page</h2>
+<div class="eli5"><b>Like you're 5</b>A React app is built from Lego blocks called <b>components</b>. Each block is a function that returns what the screen should look like. <b>Props</b> are what a parent hands to a child, and <b>state</b> is the block's own memory. When state changes, React redraws that block for you.</div>
+<div class="grid2">
+<div><h3>Counter (useState)</h3><pre data-c="r-counter" data-lang="js"></pre></div>
+<div><h3>Todo list (lists, keys, forms)</h3><pre data-c="r-todo" data-lang="js"></pre></div>
+<div><h3>Fetch data (useEffect)</h3><pre data-c="r-fetch" data-lang="js"></pre></div>
+<div><h3>Custom hook: useDebounce</h3><pre data-c="r-hook" data-lang="js"></pre></div>
+</div>
+<h3>React questions with short answers</h3>
+<details><summary>Why do list items need a <code>key</code>?</summary><p>So React can tell which item changed, moved or was removed between renders. Use a stable ID, not the array index, when items can be reordered or deleted.</p></details>
+<details><summary>What's the virtual DOM?</summary><p>A lightweight copy of the page in memory. On each change React builds a new copy, diffs it with the old one, and updates only the parts of the real DOM that changed, because touching the real DOM is slow.</p></details>
+<details><summary>useEffect dependency array?</summary><p><code>[]</code> runs once after the first render. <code>[x]</code> runs whenever x changes. With no array it runs after every render. Return a cleanup function to cancel timers and subscriptions.</p></details>
+<details><summary>useMemo vs useCallback?</summary><p><code>useMemo</code> remembers a computed <i>value</i>. <code>useCallback</code> remembers a <i>function</i>, so children don't re-render because of a new function every time. Only use them when there's a measured cost.</p></details>
+<details><summary>Lifting state up?</summary><p>When two siblings need the same data, move the state to their closest common parent and pass it down as props, along with a setter.</p></details>
+<details><summary>Controlled vs uncontrolled inputs?</summary><p>Controlled: React state holds the value (<code>value={text} onChange=…</code>). Uncontrolled: the DOM holds it and you read it with a ref. Controlled is the default answer.</p></details>
+<h2>Node.js and Express in one page</h2>
+<div class="eli5"><b>Like you're 5</b>Node lets JavaScript run on a server. Express is a waiter. Each <b>route</b> is a table ("GET /books"), and <b>middleware</b> is a checkpoint every order passes through first (logging, auth, parsing JSON).</div>
+<pre data-c="n-express" data-lang="js"></pre>
+<details><summary>Why is Node good for APIs?</summary><p>It's non-blocking. While waiting for the database or the network, the single thread serves other requests. It's bad for CPU-heavy work, which needs worker threads or another service.</p></details>
+<details><summary>Status codes to know</summary><p>200 OK, 201 Created, 204 No Content, 400 Bad Request, 401 Unauthorized (not logged in), 403 Forbidden (no permission), 404 Not Found, 409 Conflict, 429 Too Many Requests, 500 Server Error.</p></details>
+<details><summary>REST in one line</summary><p>Nouns in URLs, verbs as HTTP methods: <code>GET /books</code>, <code>GET /books/7</code>, <code>POST /books</code>, <code>PUT/PATCH /books/7</code>, <code>DELETE /books/7</code>.</p></details>
+<h2>JavaScript playground</h2>
+<p class="meta">Runs real JavaScript in your browser. Use <code>console.log</code>. Endless loops are stopped after 5 seconds, or press Stop.</p>
+<div data-scratch="js-scratch" data-seed="js-play" data-lang="js"></div>
+<div class="done" data-done="js"></div>
+</section>
+
+<!-- ================= BEHAVIOURAL ================= -->
+<section class="view" id="behav">
+<h1>Behavioural: the part everyone under-prepares</h1>
+<p class="lede">Even in technical rounds, interviewers often ask one or two behavioural questions, sometimes as the opening "tell me about yourself". Some companies (Amazon's Leadership Principles, Google's "Googleyness") weigh these heavily. Have three to five stories ready.</p>
+<div class="eli5"><b>Like you're 5</b>STAR is how you tell a story so it has a beginning, a middle and an end. <b>S</b>ituation: where were you? <b>T</b>ask: what needed doing? <b>A</b>ction: what did <i>you</i> do, step by step? <b>R</b>esult: what happened, ideally with a number?</div>
+<h2>Your 60-second introduction</h2>
+<pre data-c="b-intro"></pre>
+<h2>The questions you'll almost certainly get</h2>
+<div class="cards">
+ <div class="card"><h4>Learning fast</h4>"Tell me about a time you learned something new quickly." Pick a tool, language or domain you picked up under time pressure.</div>
+ <div class="card"><h4>Simplifying / improving</h4>"Tell me about a time you improved a process." Give the before and after, with a number: hours saved, errors cut, speed gained.</div>
+ <div class="card"><h4>Ownership</h4>"Tell me about something you did beyond your role." Something nobody assigned you, which you saw through to the end.</div>
+ <div class="card"><h4>Conflict / disagreement</h4>"Tell me about a time you disagreed with a teammate." Show that you listened, used data, and committed once a decision was made.</div>
+ <div class="card"><h4>Failure</h4>"Tell me about a mistake you made." Own it, then spend most of the time on what you changed afterwards.</div>
+ <div class="card"><h4>Tight deadline / hard problem</h4>"Tell me about your most difficult project." Show how you broke it down and prioritised.</div>
+</div>
+<p>Rules: say "I", not "we", for the actions. Spend about 60% of the time on the Action. End with a number (hours saved, accuracy %, items per day). Keep each story to about 2 minutes.</p>
+<h2>Write your three stories (saved in this browser)</h2>
+<div id="stories"></div>
+<h2>Questions to ask them at the end</h2>
+<ul><li>What does a typical week look like for someone in this role?</li><li>What would you want me to get good at in my first 3 months?</li><li>What's the team's main tech stack, and where would I start contributing?</li></ul>
+<div class="done" data-done="behav"></div>
+</section>
+
+<!-- ================= MOCK ================= -->
+<section class="view" id="mock">
+<h1>Full mock interview: 60 minutes</h1>
+<p class="lede">No notes, no solutions, and talk out loud the whole time. The clock keeps running while you're in the workspace (watch the red chip at the top).</p>
+<div class="timer2">
+<div class="tbox">
+  <div class="lbl" id="mk-phase">Ready when you are</div>
+  <div class="big" id="mk-clock">60:00</div>
+  <div class="acts"><button class="pri" id="mk-go">Start</button><button id="mk-reset">Reset</button></div>
+  <div id="mk-phases"></div>
+</div>
+<div>
+<h3 style="margin-top:0">1. Coding (25 min)</h3>
+<p>You get a random P1/P2 problem you haven't solved yet. It opens in the workspace, and the timer keeps going.</p>
+<div class="acts"><button class="go" id="mk-code">🎲 Give me a coding problem</button></div>
+<h3>2. LLD (25 min)</h3>
+<div class="acts"><button class="go" id="mk-lld">🎲 Give me an LLD prompt</button></div>
+<div id="mk-lldp" class="card"><p class="meta">You'll get a design prompt. Type requirements → outline → core code in the editor below.</p></div>
+</div>
+</div>
+<div data-scratch="mk-scratch"></div>
+<h2>Score yourself honestly</h2>
+<div id="score"></div>
+<div class="done" data-done="mock"></div>
+</section>
+
+<!-- ================= CHEAT ================= -->
+<section class="view" id="cheat">
+<h1>Cheat sheet: read this on the morning of your interview</h1>
+<p class="lede">Everything on one page. Read it twice on interview morning, then close the laptop.</p>
+<div class="grid2">
+ <div><h3>Python you'll use</h3><pre data-c="cs-py"></pre></div>
+ <div><h3>Pattern templates</h3><pre data-c="cs-pat"></pre></div>
+</div>
+<div class="grid2">
+ <div><h3>Coding routine</h3><ol><li>Repeat the problem and clarify (empty? duplicates? negatives?)</li><li>Work an example by hand</li><li>Brute force and its Big-O</li><li>Pattern picker → better idea and its Big-O → "shall I code it?"</li><li>Comments first, then code</li><li>Trace one example, then the edge cases</li></ol></div>
+ <div><h3>LLD recipe</h3><ol><li>Requirements: 4–6 lines, plus what's out of scope</li><li>Nouns → classes, verbs → methods, types → enums</li><li>Class outline, HAS-A / IS-A, check with the interviewer</li><li>Code: enums → small classes → manager class with 2–3 key methods</li><li>Walk-through, then extensions: Strategy, Observer, Factory, a lock for concurrency</li></ol></div>
+</div>
+<h3>Python → JavaScript → C++ (if they make you switch)</h3>
+<div class="scroll"><table id="tx"></table></div>
+<h3>Interview-day checklist</h3>
+<ul>
+ <li>Laptop charged, charger plugged in, meeting link and audio tested 30 minutes before.</li>
+ <li>Quiet room, water, paper and pen for drawing examples.</li>
+ <li>A plain text editor open in case they ask you to share your screen.</li>
+ <li>Eat a proper breakfast and stop studying by 11:00. A rested brain beats one more problem.</li>
+ <li>First line when the coding starts: "Before I code, let me make sure I understand…"</li>
+</ul>
+<div class="done" data-done="cheat"></div>
+</section>
+
+<!-- ================= RESOURCES ================= -->
+<section class="view" id="res">
+<h1>Resources: the best ones, nothing else</h1>
+<p class="lede">The biggest risk this weekend is opening 15 tabs. Everything you need is on this page. Use these only for the specific job written next to each one.</p>
+<div class="grid2">
+<div>
+<h2 style="margin-top:12px">Use now</h2>
+<ol class="res">
+ <li><a href="https://leetcode.com/problemset/">LeetCode</a><span>Free account. Every exercise here links to its LeetCode page, so you can run your code against their hidden tests too.</span></li>
+ <li><a href="https://neetcode.io/roadmap">NeetCode roadmap</a><span>Click any problem for a clear video explanation. Watch only when you've been stuck for 20 minutes.</span></li>
+ <li><a href="https://www.youtube.com/results?search_query=neetcode+python+for+coding+interviews">NeetCode: Python for Coding Interviews (YouTube)</a><span>About 30 minutes. Watch at 1.5× speed only if the Python survival kit felt hard.</span></li>
+ <li><a href="https://refactoring.guru/design-patterns/strategy">Refactoring Guru: Strategy</a>, <a href="https://refactoring.guru/design-patterns/factory-method">Factory</a>, <a href="https://refactoring.guru/design-patterns/singleton">Singleton</a>, <a href="https://refactoring.guru/design-patterns/observer">Observer</a><span>Illustrated, close to "explain like I'm 5". Read one only if that pattern still feels fuzzy.</span></li>
+ <li><a href="https://github.com/ashishps1/awesome-low-level-design">awesome-low-level-design (GitHub)</a><span>Dozens of LLD problems with Python solutions. Use it for extra prompts after you've done Parking Lot and Library here.</span></li>
+ <li><a href="https://algomaster.io/learn/lld/design-parking-lot">AlgoMaster: Design a Parking Lot</a><span>A second explanation of the parking lot, if you want another angle.</span></li>
+ <li><a href="https://www.amazon.jobs/content/en/our-workplace/leadership-principles">Amazon Leadership Principles</a><span>The official list, if you're interviewing at Amazon. Map each of your stories to one or two.</span></li>
+ <li><a href="https://www.programiz.com/python-programming/online-compiler/">Programiz online Python</a><span>Backup if the in-page Python runner doesn't load.</span></li>
+</ol>
+</div>
+<div>
+<h2 style="margin-top:12px">After the interview (the long game)</h2>
+<ol class="res">
+ <li><a href="https://neetcode.io/practice">NeetCode 150</a><span>The standard list for coding interviews. Do 2–3 a day for 2 months.</span></li>
+ <li><a href="https://www.youtube.com/results?search_query=concept+%26%26+coding+low+level+design">Concept &amp;&amp; Coding: LLD playlist (YouTube)</a><span>A deep LLD series (in Java, but the ideas carry over).</span></li>
+ <li>Head First Design Patterns (book)<span>The friendliest patterns book.</span></li>
+ <li><a href="https://docs.python.org/3/tutorial/">Official Python tutorial</a><span>For real fluency.</span></li>
+ <li><a href="https://javascript.info/">javascript.info</a> and <a href="https://react.dev/learn">react.dev/learn</a><span>If the team turns out to be a React/Node team.</span></li>
+</ol>
+</div>
+</div>
+<div class="done" data-done="res"></div>
+</section>
+</main>
+</div>
+
+<dialog id="settings" aria-labelledby="set-h"><form method="dialog">
+<div class="dh"><h3 id="set-h">⚙️ Settings</h3><button class="icon" value="close" aria-label="Close settings">✕</button></div>
+<div class="srow"><div><b>Theme</b><p class="small">Dark mode is easier on the eyes at night.</p></div><div class="seg" id="set-theme" role="group" aria-label="Theme"><button type="button" data-v="light">☀️ Light</button><button type="button" data-v="dark">🌙 Dark</button><button type="button" data-v="system">💻 System</button></div></div>
+<div class="srow"><div><b>Code font size</b><p class="small">Editor and code blocks.</p></div><div class="seg" id="set-fs" role="group" aria-label="Code font size"><button type="button" data-v="s">S</button><button type="button" data-v="m">M</button><button type="button" data-v="l">L</button><button type="button" data-v="xl">XL</button></div></div>
+<div class="srow"><div><b>Sidebar</b><p class="small">Hide it for a wider workspace. The ☰ button toggles it too.</p></div><div class="seg" id="set-sb" role="group" aria-label="Sidebar"><button type="button" data-v="1">Show</button><button type="button" data-v="0">Hide</button></div></div>
+<div class="srow"><div><b>Topic lists in sidebar</b><p class="small">Show every topic and design under its section.</p></div><div class="seg" id="set-sub" role="group" aria-label="Topic lists"><button type="button" data-v="1">Expanded</button><button type="button" data-v="0">Collapsed</button></div></div>
+<div class="srow"><div><b>My interview date</b><p class="small">Optional. Shows a countdown in the top bar.</p></div><input type="date" id="set-date" class="dinp" aria-label="Interview date"></div>
+<div class="srow"><div><b>Backup &amp; move progress</b><p class="small">Progress is saved in this browser. Export a file to back it up or move it to another device.</p></div><div class="acts" style="margin:0"><button type="button" id="set-export">⬇ Export</button><button type="button" id="set-import">⬆ Import</button><input type="file" id="set-file" accept="application/json,.json" hidden></div></div>
+<div class="srow danger"><div><b>Reset progress</b><p class="small">Clears solved marks, saved code, quiz answers, stories and the mock timer on this browser.</p></div><button type="button" class="danger" id="set-reset">Reset everything…</button></div>
+<div class="setfoot">Settings and progress are saved in this browser. Use Export to keep a backup.</div>
+</form></dialog>
+<dialog id="keys" class="kdlg" aria-labelledby="keys-h"><form method="dialog">
+<div class="dh"><h3 id="keys-h">⌨ Editor shortcuts (VS Code style)</h3><button class="icon" value="close" aria-label="Close">✕</button></div>
+<div class="kgrid">
+<div><kbd>Ctrl</kbd>+<kbd>'</kbd></div><div>Run sample tests</div>
+<div><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>'</kbd></div><div>Submit (all tests)</div>
+<div><kbd>Esc</kbd></div><div>Stop running code</div>
+<div><kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd></div><div>Move line up / down</div>
+<div><kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd></div><div>Copy line up / down</div>
+<div><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd></div><div>Add cursor above / below</div>
+<div><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd></div><div>Add cursor above / below</div>
+<div><kbd>Alt</kbd>+click</div><div>Add a cursor</div>
+<div><kbd>Ctrl</kbd>+<kbd>D</kbd></div><div>Select next match of the word</div>
+<div><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></div><div>Select all matches</div>
+<div><kbd>Ctrl</kbd>+<kbd>/</kbd></div><div>Toggle comment</div>
+<div><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd></div><div>Delete line</div>
+<div><kbd>Ctrl</kbd>+<kbd>L</kbd></div><div>Select line</div>
+<div><kbd>Ctrl</kbd>+<kbd>Enter</kbd></div><div>Insert line below</div>
+<div><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd></div><div>Insert line above</div>
+<div><kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd></div><div>Indent / outdent</div>
+<div><kbd>Ctrl</kbd>+<kbd>]</kbd> / <kbd>Ctrl</kbd>+<kbd>[</kbd></div><div>Indent / outdent line</div>
+<div><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></div><div>Undo / redo</div>
+<div><kbd>Ctrl</kbd>+<kbd>F</kbd> / <kbd>Ctrl</kbd>+<kbd>H</kbd></div><div>Find / replace</div>
+<div><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>\</kbd></div><div>Jump to matching bracket</div>
+<div><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>[</kbd> / <kbd>]</kbd></div><div>Fold / unfold block</div>
+<div><kbd>Ctrl</kbd>+<kbd>Space</kbd></div><div>Autocomplete</div>
+<div><kbd>Ctrl</kbd>+<kbd>A</kbd></div><div>Select all</div>
+</div>
+<div class="setfoot">On a Mac, use <kbd>Cmd</kbd> where it says <kbd>Ctrl</kbd>, and <kbd>Option</kbd> for <kbd>Alt</kbd>.</div>
+</form></dialog>
+
+<script>
+const R=String.raw, PB=[], P=o=>PB.push(o), DES=[], D=o=>DES.push(o);
+</script>
+<script src="vendor/codemirror.js"></script>
+<script src="content/dsa-a.js"></script>
+<script src="content/dsa-b.js"></script>
+<script src="content/dsa-c.js"></script>
+<script src="content/lld.js"></script>
+<script src="content/topics.js"></script>
+<script src="content/lessons.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

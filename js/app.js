@@ -1,0 +1,1072 @@
+"use strict";
+// ============ extra snippets (patterns, JS/React/Node) ============
+Object.assign(C, {
+"pat-state": R`class State:
+    def next(self, light):
+        raise NotImplementedError
+
+class Red(State):
+    def next(self, light):
+        print("RED -> GREEN")
+        light.state = Green()
+
+class Green(State):
+    def next(self, light):
+        print("GREEN -> YELLOW")
+        light.state = Yellow()
+
+class Yellow(State):
+    def next(self, light):
+        print("YELLOW -> RED")
+        light.state = Red()
+
+class TrafficLight:
+    def __init__(self):
+        self.state = Red()
+    def change(self):
+        self.state.next(self)      # behaviour depends on the current state object
+
+light = TrafficLight()
+for _ in range(4):
+    light.change()`,
+"pat-deco": R`class Coffee:
+    def cost(self): return 50
+    def desc(self): return "Coffee"
+
+class AddOn(Coffee):                 # a decorator IS-A Coffee and HAS-A Coffee
+    def __init__(self, inner):
+        self.inner = inner
+
+class Milk(AddOn):
+    def cost(self): return self.inner.cost() + 10
+    def desc(self): return self.inner.desc() + " + milk"
+
+class Sugar(AddOn):
+    def cost(self): return self.inner.cost() + 5
+    def desc(self): return self.inner.desc() + " + sugar"
+
+order = Sugar(Milk(Milk(Coffee())))
+print(order.desc(), "=", order.cost())`,
+"pat-builder": R`class Pizza:
+    def __init__(self, size, toppings, crust):
+        self.size, self.toppings, self.crust = size, toppings, crust
+    def __repr__(self):
+        return f"{self.size} {self.crust} pizza with {', '.join(self.toppings) or 'no toppings'}"
+
+class PizzaBuilder:
+    def __init__(self):
+        self.size, self.toppings, self.crust = "medium", [], "thin"
+    def with_size(self, size):
+        self.size = size
+        return self                  # returning self allows chaining
+    def add(self, topping):
+        self.toppings.append(topping)
+        return self
+    def with_crust(self, crust):
+        self.crust = crust
+        return self
+    def build(self):
+        if self.size not in ("small", "medium", "large"):
+            raise ValueError("bad size")
+        return Pizza(self.size, self.toppings, self.crust)
+
+print(PizzaBuilder().with_size("large").add("olives").add("paneer").with_crust("cheese burst").build())
+print(PizzaBuilder().build())`,
+"pat-adapter": R`class OldPaymentLib:                   # can't change this (third-party)
+    def make_payment(self, cents):
+        return f"OldLib charged {cents} cents"
+
+class PaymentGateway:                  # what OUR code expects
+    def pay(self, amount):
+        raise NotImplementedError
+
+class OldLibAdapter(PaymentGateway):
+    def __init__(self, lib):
+        self.lib = lib
+    def pay(self, amount):
+        return self.lib.make_payment(int(amount * 100))   # translate the call
+
+def checkout(gateway, amount):        # only knows PaymentGateway
+    print(gateway.pay(amount))
+
+checkout(OldLibAdapter(OldPaymentLib()), 12.5)`,
+"pat-command": R`class AppendCommand:
+    def __init__(self, doc, text):
+        self.doc, self.text = doc, text
+    def do(self):
+        self.doc.append(self.text)
+    def undo(self):
+        self.doc.pop()
+
+class Editor:
+    def __init__(self):
+        self.doc, self.history, self.redo_stack = [], [], []
+    def run(self, cmd):
+        cmd.do()
+        self.history.append(cmd)
+        self.redo_stack.clear()
+    def undo(self):
+        if self.history:
+            cmd = self.history.pop()
+            cmd.undo()
+            self.redo_stack.append(cmd)
+    def redo(self):
+        if self.redo_stack:
+            cmd = self.redo_stack.pop()
+            cmd.do()
+            self.history.append(cmd)
+
+e = Editor()
+e.run(AppendCommand(e.doc, "Hello"))
+e.run(AppendCommand(e.doc, "world"))
+print(e.doc)
+e.undo(); print("after undo:", e.doc)
+e.redo(); print("after redo:", e.doc)`,
+"js-basics": `// variables
+const name = "Asha";          // can't be reassigned
+let count = 0;                // can change
+count += 1;
+
+// arrays (Python lists)
+const nums = [3, 1, 2];
+nums.push(4);                 // append
+nums.length;                  // len(nums)
+const sorted = [...nums].sort((a, b) => a - b);   // copy + numeric sort!
+const evens = nums.filter(x => x % 2 === 0);
+const doubled = nums.map(x => x * 2);
+const total = nums.reduce((sum, x) => sum + x, 0);
+
+// objects and Map (Python dicts)
+const user = { name: "Asha", age: 27 };
+user.age;  user["name"];
+const counts = new Map();
+counts.set("a", (counts.get("a") ?? 0) + 1);
+counts.has("a");
+
+// Set
+const seen = new Set([1, 2]);
+seen.add(3); seen.has(2);
+
+// loops
+for (let i = 0; i < nums.length; i++) { }
+for (const x of nums) { }                 // values
+for (const [k, v] of counts) { }          // Map entries
+for (const key in user) { }               // object keys
+
+// functions
+function add(a, b) { return a + b; }
+const add2 = (a, b) => a + b;
+
+// destructuring and spread
+const { age } = user;
+const [first, ...rest] = nums;
+const merged = { ...user, city: "Pune" };
+
+// classes
+class Account {
+  constructor(owner) { this.owner = owner; this.balance = 0; }
+  deposit(x) {
+    if (x <= 0) throw new Error("Amount must be positive");
+    this.balance += x;
+  }
+}`,
+"js-closure": `function makeCounter() {
+  let count = 0;                 // private
+  return () => ++count;          // remembers count
+}
+const c = makeCounter();
+c(); c();   // 2`,
+"js-loop": `console.log("1");
+setTimeout(() => console.log("2"), 0);
+Promise.resolve().then(() => console.log("3"));
+console.log("4");
+// prints 1, 4, 3, 2`,
+"js-async": `// a promise-returning function
+function wait(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+// async/await reads top to bottom like normal code
+async function loadUser(id) {
+  try {
+    const res = await fetch(\`/api/users/\${id}\`);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return await res.json();
+  } catch (err) {
+    console.error("failed", err);
+    return null;
+  }
+}
+
+// run things in parallel
+const [a, b] = await Promise.all([loadUser(1), loadUser(2)]);`,
+"js-debounce": `function debounce(fn, ms) {
+  let timer;
+  return function (...args) {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn.apply(this, args), ms);
+  };
+}
+const onType = debounce(q => search(q), 300);`,
+"js-throttle": `function throttle(fn, ms) {
+  let last = 0;
+  return function (...args) {
+    const now = Date.now();
+    if (now - last >= ms) {
+      last = now;
+      fn.apply(this, args);
+    }
+  };
+}`,
+"js-pall": `function promiseAll(promises) {
+  return new Promise((resolve, reject) => {
+    const results = [];
+    let done = 0;
+    if (promises.length === 0) return resolve([]);
+    promises.forEach((p, i) => {
+      Promise.resolve(p).then(value => {
+        results[i] = value;            // keep the original order
+        done++;
+        if (done === promises.length) resolve(results);
+      }, reject);                       // first failure rejects all
+    });
+  });
+}`,
+"r-counter": `import { useState } from "react";
+
+export default function Counter() {
+  const [count, setCount] = useState(0);
+  return (
+    <div>
+      <p>Count: {count}</p>
+      <button onClick={() => setCount(c => c + 1)}>+1</button>
+      <button onClick={() => setCount(0)}>Reset</button>
+    </div>
+  );
+}`,
+"r-todo": `import { useState } from "react";
+
+export default function Todos() {
+  const [items, setItems] = useState([]);
+  const [text, setText] = useState("");
+
+  function add(e) {
+    e.preventDefault();
+    if (!text.trim()) return;
+    setItems([...items, { id: Date.now(), text, done: false }]);
+    setText("");
+  }
+  function toggle(id) {
+    setItems(items.map(t => t.id === id ? { ...t, done: !t.done } : t));
+  }
+
+  return (
+    <form onSubmit={add}>
+      <input value={text} onChange={e => setText(e.target.value)} />
+      <button>Add</button>
+      <ul>
+        {items.map(t => (
+          <li key={t.id} onClick={() => toggle(t.id)}
+              style={{ textDecoration: t.done ? "line-through" : "none" }}>
+            {t.text}
+          </li>
+        ))}
+      </ul>
+    </form>
+  );
+}`,
+"r-fetch": `import { useEffect, useState } from "react";
+
+export default function Users() {
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/users")
+      .then(r => r.json())
+      .then(data => { if (!cancelled) setUsers(data); })
+      .catch(err => { if (!cancelled) setError(err.message); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };     // cleanup
+  }, []);                                     // [] = run once
+
+  if (loading) return <p>Loading…</p>;
+  if (error) return <p>Error: {error}</p>;
+  return <ul>{users.map(u => <li key={u.id}>{u.name}</li>)}</ul>;
+}`,
+"r-hook": `import { useEffect, useState } from "react";
+
+export function useDebounce(value, ms = 300) {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const t = setTimeout(() => setDebounced(value), ms);
+    return () => clearTimeout(t);
+  }, [value, ms]);
+  return debounced;
+}
+
+// usage: const q = useDebounce(searchText); useEffect(() => search(q), [q]);`,
+"n-express": `const express = require("express");
+const app = express();
+app.use(express.json());                       // middleware: parse JSON bodies
+
+app.use((req, res, next) => {                  // middleware: logging
+  console.log(req.method, req.url);
+  next();
+});
+
+const books = new Map();
+let nextId = 1;
+
+app.get("/books", (req, res) => res.json([...books.values()]));
+
+app.get("/books/:id", (req, res) => {
+  const book = books.get(Number(req.params.id));
+  if (!book) return res.status(404).json({ error: "Not found" });
+  res.json(book);
+});
+
+app.post("/books", (req, res) => {
+  const { title, author } = req.body;
+  if (!title) return res.status(400).json({ error: "title required" });
+  const book = { id: nextId++, title, author };
+  books.set(book.id, book);
+  res.status(201).json(book);
+});
+
+app.delete("/books/:id", (req, res) => {
+  books.delete(Number(req.params.id));
+  res.status(204).end();
+});
+
+app.use((err, req, res, next) => {             // error handler (4 args)
+  res.status(500).json({ error: "Server error" });
+});
+
+app.listen(3000, () => console.log("listening on 3000"));`,
+"js-play": `// Try anything here, then press Run
+const words = ["eat", "tea", "tan", "ate", "nat", "bat"];
+const groups = new Map();
+for (const w of words) {
+  const key = [...w].sort().join("");
+  if (!groups.has(key)) groups.set(key, []);
+  groups.get(key).push(w);
+}
+console.log([...groups.values()]);`
+});
+
+// ============ helpers ============
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+let done=store.get("done",{}), solved=store.get("solved",{});
+const FS={s:[12.5,19],m:[13.5,21],l:[15,23],xl:[16.5,25]};
+const SET=Object.assign({theme:"light",fs:"m",sb:true,sub:true,date:""},store.get("settings",{}));
+const PRN={1:"P1 Must do",2:"P2 Likely",3:"P3 Good to know",4:"P4 Rare"};
+const DFN={E:"Easy",M:"Medium",H:"Hard"};
+const pill=pr=>`<span class="pp p${pr}">${PRN[pr]}</span>`;
+const TP=Object.fromEntries(TOPICS.map(t=>[t.id,t]));
+const PBI=Object.fromEntries(PB.map(p=>[p.id,p]));
+const TORD=Object.fromEntries(TOPICS.map((t,i)=>[t.id,i]));
+const sortedPB=[...PB].sort((a,b)=>a.pr-b.pr||TORD[a.tp]-TORD[b.tp]||PB.indexOf(a)-PB.indexOf(b));
+const isJS=p=>p.lang==="js";
+const starter=p=>p.st?p.st+(p.st.endsWith("\n")?"":"\n"):`def ${p.sig}:\n    pass\n`;
+
+// ============ syntax highlighter ============
+const PYK=new Set("and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield".split(" "));
+const PYC=new Set("True False None self cls".split(" "));
+const PYB=new Set("print len range enumerate sorted reversed sum min max abs int str float bool list dict set tuple zip map filter any all isinstance type super round ord chr iter next divmod pow hash repr format object Exception ValueError KeyError IndexError TypeError RuntimeError NotImplementedError ZeroDivisionError property staticmethod classmethod open input".split(" "));
+const JSK=new Set("const let var function return if else for while do break continue new class extends of in typeof instanceof try catch finally throw async await yield switch case default import export from static get set delete void".split(" "));
+const JSC=new Set("this super null undefined true false NaN Infinity".split(" "));
+const JSB=new Set("console Math Map Set Array Object JSON Promise String Number Boolean Date Error setTimeout clearTimeout fetch require".split(" "));
+const RE_PY=/(#[^\n]*)|((?:\b[rRbBfFuU]{1,2})?(?:"""[\s\S]*?(?:"""|$)|'''[\s\S]*?(?:'''|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?))|(\b\d[\d_]*(?:\.\d+)?(?:e[+-]?\d+)?\b)|([A-Za-z_]\w*)|([^\w\s"'#]+|\s+)/g;
+const RE_JS=/(\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|(`(?:\\[\s\S]|[^\\`])*`?|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_$][\w$]*)|([^\w\s$"'`\/]+|\/|\s+)/g;
+function hl(code,lang){
+  const js=lang==="js",re=js?RE_JS:RE_PY,K=js?JSK:PYK,KC=js?JSC:PYC,B=js?JSB:PYB;
+  re.lastIndex=0;let out="",m,prev="",last=0;
+  while((m=re.exec(code))){
+    if(m.index>last)out+=esc(code.slice(last,m.index));
+    last=re.lastIndex;
+    const t=m[0];
+    if(m[1])out+=`<span class="c">${esc(t)}</span>`;
+    else if(m[2])out+=`<span class="s">${esc(t)}</span>`;
+    else if(m[3])out+=`<span class="n">${t}</span>`;
+    else if(m[4]){
+      let c="";
+      if(prev==="def"||prev==="function")c="dc";
+      else if(prev==="class"||prev==="new"||prev==="extends")c="cl";
+      else if(K.has(t))c="k";
+      else if(KC.has(t))c="kc";
+      else if(B.has(t))c="b";
+      else if(code[re.lastIndex]==="(")c="f";
+      out+=c?`<span class="${c}">${t}</span>`:t;
+      prev=t;continue;
+    } else out+=esc(t);
+    if(!/^\s+$/.test(t))prev=t;
+    if(t===""){re.lastIndex++}
+  }
+  if(last<code.length)out+=esc(code.slice(last));
+  return out;
+}
+
+// ============ editor (textarea over highlighted pre) ============
+const EDS=new Set();
+const edFont=()=>(FS[SET.fs]||FS.m)[0];
+// CodeMirror 6 editor (vendor/codemirror.js) with VS Code-style shortcuts
+function mkEditor(host,{code,lang="py",key,onRun,onSubmit,fixedHeight}){
+  host.innerHTML=`<div class="cmw ${fixedHeight?"fixed":""}"></div>`;
+  const w=host.firstChild;
+  const ed=CM.createEditor(w,{doc:code,lang,dark:true,fontSize:edFont(),onRun,onSubmit,onChange:v=>{if(key)store.set("code:"+key,v)}});
+  const api={view:ed.view,ta:ed.view.dom,get:ed.get,set(v){ed.set(v);if(key)store.set("code:"+key,v)},focus:ed.focus,relayout(){ed.setFont(edFont())}};
+  EDS.add(api);host._ed=api;return api;
+}
+
+// ============ static code blocks ============
+function addCopy(p){const w=document.createElement("div");w.className="cpw";p.parentNode.insertBefore(w,p);w.appendChild(p);const b=document.createElement("button");b.className="cp";b.type="button";b.textContent="Copy";b.addEventListener("click",()=>{navigator.clipboard.writeText(p.textContent).then(()=>{b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1500)},()=>{b.textContent="Select & copy"})});w.appendChild(b)}
+const PLAIN=new Set(["msg","b-intro"]);
+function codeBlock(p,txt,lang){
+  if(PLAIN.has(p.dataset.c)){p.classList.add("plain");p.textContent=txt}
+  else p.innerHTML=`<code>${hl(txt,lang)}</code>`;
+  addCopy(p);
+}
+
+// ============ PYTHON RUNNER (Pyodide in a worker, step-limited) ============
+const PYURL="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
+const STEP_LIMIT=2000000, PY_HARD_MS=15000, JS_MS=5000;
+const H=R`
+import sys, io, json, traceback
+class _TLE(BaseException):
+    pass
+class _Cap(io.StringIO):
+    def write(self, s):
+        if self.tell() + len(s) > 20000:
+            io.StringIO.write(self, s[:max(0, 20000 - self.tell())])
+            raise RuntimeError("Output limit reached: more than 20,000 characters printed (a print inside an endless loop?)")
+        return io.StringIO.write(self, s)
+_n = [0]
+def _line(f, ev, a):
+    if ev == "line":
+        _n[0] += 1
+        if _n[0] > _LIM:
+            raise _TLE(f.f_lineno)
+    return _line
+def _call(f, ev, a):
+    if f.f_code.co_filename == "solution.py":
+        return _line
+    return None
+def _eq(a, b):
+    if isinstance(a, float) or isinstance(b, float):
+        try:
+            return abs(a - b) < 1e-6
+        except Exception:
+            return False
+    return a == b
+def _einfo(e):
+    ln = None
+    for fr in traceback.extract_tb(e.__traceback__):
+        if fr.filename == "solution.py":
+            ln = fr.lineno
+    if isinstance(e, SyntaxError) and e.filename == "solution.py":
+        ln = e.lineno
+    if isinstance(e, _TLE):
+        return {"type": "TLE", "msg": "Time Limit Exceeded: your code ran more than %s steps, which is probably an endless loop. Line %s was running when it was stopped." % (format(_LIM, ","), e.args[0]), "line": e.args[0]}
+    t = type(e).__name__
+    msg = "%s: %s" % (t, e)
+    if isinstance(e, RecursionError):
+        msg = "RecursionError: the function kept calling itself forever. Check your base case (the 'stop' condition)."
+    return {"type": t, "msg": msg + ("  (line %s)" % ln if ln else ""), "line": ln}
+def _traced(fn):
+    _n[0] = 0
+    sys.settrace(_call)
+    try:
+        return fn()
+    finally:
+        sys.settrace(None)
+def _run(job_json):
+    job = json.loads(job_json)
+    global _LIM
+    _LIM = job.get("limit", 2000000)
+    out = _Cap()
+    res = {"tests": [], "err": None, "out": ""}
+    g = {"__name__": "__main__"}
+    old = sys.stdout
+    sys.stdout = out
+    try:
+        try:
+            if job.get("pre"):
+                exec(compile(job["pre"], "<helpers>", "exec"), g)
+            code = compile(job["src"], "solution.py", "exec")
+            _traced(lambda: exec(code, g))
+        except BaseException as e:
+            res["err"] = _einfo(e)
+            return json.dumps(res)
+        res["out"] = out.getvalue()
+        if job.get("setup"):
+            exec(compile(job["setup"], "<tests>", "exec"), g)
+        nf = eval(job["norm"], g) if job.get("norm") else None
+        for t in job.get("tests", []):
+            pos = out.tell()
+            r = {"call": t[0], "label": t[2] if len(t) > 2 else None}
+            try:
+                exp = eval(t[1], g)
+                r["exp"] = repr(exp)
+                got = _traced(lambda: eval(compile(t[0], "<tests>", "eval"), g))
+                r["got"] = repr(got)
+                try:
+                    r["ok"] = bool(_eq(nf(got), nf(exp)) if nf else _eq(got, exp))
+                except Exception:
+                    r["ok"] = False
+            except BaseException as e:
+                r["ok"] = False
+                r["err"] = _einfo(e)
+            r["out"] = out.getvalue()[pos:]
+            res["tests"].append(r)
+            if r.get("err") and (r["err"]["type"] == "TLE" or "Output limit" in r["err"]["msg"]):
+                break
+    finally:
+        sys.stdout = old
+        sys.settrace(None)
+    return json.dumps(res)
+`;
+const PRE={ll:R`class ListNode:
+    def __init__(self, val=0, next=None):
+        self.val = val
+        self.next = next
+    def __repr__(self):
+        return f"ListNode({self.val})"
+def build(vals):
+    dummy = ListNode()
+    cur = dummy
+    for v in vals:
+        cur.next = ListNode(v)
+        cur = cur.next
+    return dummy.next
+def to_list(node, limit=10000):
+    out = []
+    while node is not None and len(out) < limit:
+        out.append(node.val)
+        node = node.next
+    return out
+def build_cycle(vals, pos):
+    head = build(vals)
+    if pos < 0 or head is None:
+        return head
+    node, i, target, tail = head, 0, None, None
+    while node is not None:
+        if i == pos:
+            target = node
+        tail = node
+        node = node.next
+        i += 1
+    tail.next = target
+    return head
+`,tree:R`from collections import deque as _dq
+class TreeNode:
+    def __init__(self, val=0, left=None, right=None):
+        self.val = val
+        self.left = left
+        self.right = right
+    def __repr__(self):
+        return f"TreeNode({self.val})"
+def build_tree(vals):
+    if not vals or vals[0] is None:
+        return None
+    root = TreeNode(vals[0])
+    q = _dq([root])
+    i = 1
+    while q and i < len(vals):
+        node = q.popleft()
+        if i < len(vals) and vals[i] is not None:
+            node.left = TreeNode(vals[i])
+            q.append(node.left)
+        i += 1
+        if i < len(vals) and vals[i] is not None:
+            node.right = TreeNode(vals[i])
+            q.append(node.right)
+        i += 1
+    return root
+def tree_to_list(root):
+    if root is None:
+        return []
+    out, q = [], _dq([root])
+    while q:
+        node = q.popleft()
+        if node is None:
+            out.append(None)
+        else:
+            out.append(node.val)
+            q.append(node.left)
+            q.append(node.right)
+    while out and out[-1] is None:
+        out.pop()
+    return out
+def find(root, val):
+    if root is None:
+        return None
+    if root.val == val:
+        return root
+    return find(root.left, val) or find(root.right, val)
+`};
+function pyWorkerMain(URL_,H_){
+  importScripts(URL_+"pyodide.js");
+  let py=null;
+  loadPyodide({indexURL:URL_}).then(p=>{py=p;py.runPython(H_);postMessage({ready:true})},e=>postMessage({loadFail:String(e)}));
+  onmessage=e=>{const d=e.data;try{py.globals.set("_job",d.job);postMessage({id:d.id,r:py.runPython("_run(_job)")})}catch(err){postMessage({id:d.id,fail:String(err)})}};
+}
+let W=null,Wready=null,pyIsReady=false,seq=0;
+function bootPy(){
+  if(Wready)return Wready;
+  const src="("+pyWorkerMain.toString()+")("+JSON.stringify(PYURL)+","+JSON.stringify(H)+")";
+  const w=new Worker(URL.createObjectURL(new Blob([src],{type:"text/javascript"})));
+  W=w;
+  Wready=new Promise((res,rej)=>{
+    w._rej=rej;
+    w.onmessage=e=>{const d=e.data;if(d.ready){pyIsReady=true;res(w)}else if(d.loadFail)rej(new Error("Python failed to load: "+d.loadFail));else if(w._cb)w._cb(d)};
+    w.onerror=e=>{e.preventDefault&&e.preventDefault();const er=new Error(e.message||"Python worker crashed");rej(er);if(w._cbErr)w._cbErr(er)};
+  });
+  Wready.catch(()=>{if(W===w){try{w.terminate()}catch(e){}W=null;Wready=null;pyIsReady=false}});
+  return Wready;
+}
+function killPy(){if(W){try{W._rej&&W._rej(new Error("stopped"))}catch(e){}try{W.terminate()}catch(e){}}W=null;Wready=null;pyIsReady=false}
+class Stopped extends Error{}
+class HardTimeout extends Error{}
+let ACTIVE=null; // {stop()}
+function runPy(job,onStatus){
+  return new Promise((resolve,reject)=>{
+    let finished=false,timer=null;
+    const fin=(f,v)=>{if(finished)return;finished=true;clearTimeout(timer);ACTIVE=null;f(v)};
+    ACTIVE={stop(){if(pyIsReady&&W&&W._cb)killPy();fin(reject,new Stopped("Stopped"))}};
+    if(!pyIsReady&&onStatus)onStatus("Loading Python in your browser (first run only, about 5–15 s)…");
+    bootPy().then(w=>{
+      if(finished)return;
+      if(onStatus)onStatus("Running…");
+      const id=++seq;
+      w._cb=d=>{if(d.id!==id)return;w._cb=null;w._cbErr=null;if(d.fail){killPy();fin(reject,new Error(d.fail))}else fin(resolve,JSON.parse(d.r))};
+      w._cbErr=er=>{w._cb=null;killPy();fin(reject,er)};
+      timer=setTimeout(()=>{killPy();fin(reject,new HardTimeout("hard"))},PY_HARD_MS);
+      w.postMessage({id,job:JSON.stringify(Object.assign({limit:STEP_LIMIT},job))});
+    },err=>fin(reject,err));
+  });
+}
+// ============ JS RUNNER (fresh worker per run, time-limited) ============
+function jsWorkerMain(){
+  const canon=v=>{if(Array.isArray(v))return v.map(canon);if(v&&typeof v==="object"&&!(v instanceof Date)){if(v instanceof Map)return{__map:[...v.entries()].map(canon)};if(v instanceof Set)return{__set:[...v].map(canon)};const o={};for(const k of Object.keys(v).sort())o[k]=canon(v[k]);return o}return v};
+  const fmt=v=>{if(v===undefined)return"undefined";if(typeof v==="function")return"[Function "+(v.name||"anonymous")+"]";if(typeof v==="number"&&!isFinite(v))return String(v);if(v instanceof Map)return"Map "+JSON.stringify([...v.entries()]);if(v instanceof Set)return"Set "+JSON.stringify([...v]);try{const s=JSON.stringify(v);return s===undefined?String(v):s}catch(e){return String(v)}};
+  const einfo=err=>{const st=String(err&&err.stack||"");const m=st.match(/<anonymous>:(\d+):(\d+)/);const ln=m?+m[1]-2:null;const name=err&&err.name||"Error";return{type:name,msg:name+": "+(err&&err.message||String(err))+(ln&&ln>0?"  (line "+ln+")":""),line:ln}};
+  onmessage=e=>{
+    const d=e.data,res={tests:[],err:null,out:""};let buf="";
+    const log=(...a)=>{buf+=a.map(x=>typeof x==="string"?x:fmt(x)).join(" ")+"\n";if(buf.length>20000){buf=buf.slice(0,20000);throw new Error("Output limit reached: more than 20,000 characters logged (console.log inside an endless loop?)")}};
+    const con={log,error:log,warn:log,info:log};
+    let ev;
+    try{ev=new Function("console",d.src+"\n;"+(d.setup||"")+"\n;return (__c)=>eval(__c)")(con)}
+    catch(err){res.err=einfo(err);res.out=buf;postMessage(res);return}
+    res.out=buf;
+    const nf=d.norm?ev("("+d.norm+")"):null;
+    for(const t of d.tests){const pos=buf.length,r={call:t[0],label:t[2]||null};
+      try{const exp=ev("("+t[1]+")");r.exp=fmt(exp);const got=ev(t[0]);r.got=fmt(got);
+        const a=nf?nf(got):got,b=nf?nf(exp):exp;r.ok=JSON.stringify(canon(a))===JSON.stringify(canon(b))&&fmt(a)!=="undefined"===(fmt(b)!=="undefined")}
+      catch(err){r.ok=false;r.err=einfo(err)}
+      r.out=buf.slice(pos);res.tests.push(r)}
+    postMessage(res);
+  };
+}
+const JSWURL=URL.createObjectURL(new Blob(["("+jsWorkerMain.toString()+")()"],{type:"text/javascript"}));
+function runJS(job){
+  return new Promise((resolve,reject)=>{
+    const w=new Worker(JSWURL);let finished=false;
+    const fin=(f,v)=>{if(finished)return;finished=true;clearTimeout(t);ACTIVE=null;try{w.terminate()}catch(e){}f(v)};
+    const t=setTimeout(()=>fin(reject,new HardTimeout("js")),JS_MS);
+    ACTIVE={stop(){fin(reject,new Stopped("Stopped"))}};
+    w.onmessage=e=>fin(resolve,e.data);
+    w.onerror=e=>{e.preventDefault();fin(resolve,{tests:[],err:{type:"SyntaxError",msg:String(e.message||"Syntax error")},out:""})};
+    w.postMessage(job);
+  });
+}
+function stopActive(){if(ACTIVE)ACTIVE.stop()}
+
+// ============ friendly error hints ============
+function friendly(msg){
+  if(/^TLE|Time Limit/.test(msg))return"Look for a <code>while</code> loop whose condition never becomes false (did you forget <code>i += 1</code> or <code>l += 1</code>?), or a binary search that sets <code>lo = mid</code> instead of <code>mid + 1</code>.";
+  if(/Output limit/.test(msg))return"You're printing inside a loop that never ends. Remove the print or fix the loop condition.";
+  if(/RecursionError|Maximum call stack/.test(msg))return"Every recursive function needs a base case that returns without calling itself, and each call must move towards it.";
+  if(/IndentationError|TabError/.test(msg))return"Indentation problem: every line inside a <code>def</code>/<code>if</code>/<code>for</code> needs the same 4-space indent.";
+  if(/SyntaxError/.test(msg))return"Syntax error: look for a missing colon (<code>:</code>) after def/if/for/while, an unclosed bracket or quote, or <code>=</code> where you meant <code>==</code>.";
+  if(/NameError|ReferenceError/.test(msg))return"A name is used before it's defined, or it's misspelled. Names are case-sensitive, and the function name must match the one in the starter code.";
+  if(/IndexError/.test(msg))return"You read past the end of a list (off by one?) or popped an empty stack. Check <code>if stack:</code> before popping.";
+  if(/KeyError/.test(msg))return"That key isn't in the dictionary. Use <code>d.get(k, 0)</code>, or check <code>k in d</code> first.";
+  if(/AttributeError: 'NoneType'/.test(msg))return"You did <code>something.attr</code> where <code>something</code> is <code>None</code>, for example <code>node.next</code> when node is None. Check for None first.";
+  if(/AttributeError/.test(msg))return"That object doesn't have that method or attribute. Check the spelling, and whether it's a list, dict or str.";
+  if(/TypeError: 'NoneType'/.test(msg))return"Something is <code>None</code> where a value was expected. Did a function forget to <code>return</code>?";
+  if(/TypeError/.test(msg))return"Wrong kind of value: for example adding a str to an int, calling with the wrong number of arguments, or forgetting <code>self</code> in a method.";
+  if(/ZeroDivisionError/.test(msg))return"Division by zero. Handle the empty or zero case first.";
+  if(/ValueError/.test(msg))return"A function got a value it can't use, such as <code>int('abc')</code>, or a <code>ValueError</code> your own code raised.";
+  if(/UnboundLocalError/.test(msg))return"You assign to this variable inside the function, so Python treats it as local. Set it before you use it.";
+  return"Read the last line of the error first. It says what went wrong and where.";
+}
+function errHTML(err){const tle=err.type==="TLE"||/Output limit/.test(err.msg);return`<div class="errbox ${tle?"tle":""}">${esc(err.msg)}</div><div class="fhint">💡 ${friendly(err.type==="TLE"?"TLE":err.msg)}</div>`}
+function spinner(t){return`<div class="stline"><span class="spin"></span>${esc(t)}</div>`}
+
+// ============ scratch editors (run without tests) ============
+function scratch(d){
+  const k=d.dataset.scratch,seed=d.dataset.seed,lang=d.dataset.lang||"py";
+  const init=seed?C[seed]:(lang==="js"?"// write JavaScript here, then press Run\nconsole.log(\"hello\");\n":"# write Python here, then press Run\nprint(\"hello\")\n");
+  d.innerHTML=`<div class="edh"></div><div class="acts"><button class="go" data-a="run">▶ Run</button><button class="stop" data-a="stop" hidden>■ Stop</button><button data-a="reset">${seed?"Restore original":"Clear"}</button><span class="small">Ctrl+' runs · <a href="#" data-keys>shortcuts</a></span></div><div class="out"></div>`;
+  const out=$(".out",d),bRun=$('[data-a="run"]',d),bStop=$('[data-a="stop"]',d);
+  const go=async()=>{
+    if(ACTIVE)return;
+    bRun.disabled=true;bStop.hidden=false;out.innerHTML=`<div class="con">${spinner("Running…")}</div>`;
+    const st=t=>{out.innerHTML=`<div class="con">${spinner(t)}</div>`};
+    const t0=performance.now();
+    try{
+      const r=lang==="js"?await runJS({src:ed.get(),tests:[]}):await runPy({src:ed.get(),tests:[]},st);
+      const ms=Math.round(performance.now()-t0);
+      out.innerHTML=`<div class="con"><div class="small">${r.err?"Stopped with an error":"Finished"} · ${ms} ms</div>${r.out?`<pre>${esc(r.out)}</pre>`:r.err?"":`<div class="small">(no output: use ${lang==="js"?"console.log":"print"}() to see values)</div>`}${r.err?errHTML(r.err):""}</div>`;
+    }catch(e){out.innerHTML=`<div class="con">${runFail(e)}</div>`}
+    finally{bRun.disabled=false;bStop.hidden=true}
+  };
+  const ed=mkEditor($(".edh",d),{code:store.get("code:"+k,init),lang,key:k,onRun:go});
+  bRun.addEventListener("click",go);
+  bStop.addEventListener("click",stopActive);
+  $('[data-a="reset"]',d).addEventListener("click",()=>{ed.set(seed?C[seed]:"");out.innerHTML=""});
+}
+function runFail(e){
+  if(e instanceof Stopped)return`<div class="verdict mute">■ Stopped</div><p class="small">You stopped the run. The next run starts fresh.</p>`;
+  if(e instanceof HardTimeout)return`<div class="verdict warn">Time Limit Exceeded</div>${errHTML({type:"TLE",msg:"Your code ran for more than "+(e.message==="js"?JS_MS:PY_HARD_MS)/1000+" seconds and was stopped. This is usually an endless loop, or one huge calculation."})}`;
+  return`<div class="verdict bad">Could not run</div><div class="errbox">${esc(e.message||e)}</div><p class="small">If Python didn't load, check your internet connection and press Run again. As a backup, use the online Python linked on the Resources page.</p>`;
+}
+
+// ============ quizzes ============
+const qs=store.get("quiz",{});
+function mountQuiz(d){const id=d.dataset.quiz,Q=QZ[id];if(!Q)return;
+  d.innerHTML=Q.map((q,i)=>`<div class="q" data-q="${id}-${i}"><p>${i+1}. ${esc(q.q)}</p><div class="opts">${q.o.map((o,j)=>`<button data-opt="${j}">${esc(o)}</button>`).join("")}</div><div class="why" hidden></div></div>`).join("")+`<div class="sc" id="sc-${id}"></div>`;
+  Q.forEach((q,i)=>{const prev=qs[id+"-"+i];if(prev!=null)qmark(d,id,i,prev)});qscore(id);
+  d.addEventListener("click",e=>{const b=e.target.closest("button[data-opt]");if(!b)return;const qd=b.closest(".q"),i=+qd.dataset.q.split("-").pop();qs[id+"-"+i]=+b.dataset.opt;store.set("quiz",qs);qmark(d,id,i,+b.dataset.opt);qscore(id)});
+}
+function qmark(d,id,i,j){const q=QZ[id][i],qd=$(`[data-q="${id}-${i}"]`,d);$$("button",qd).forEach((b,k)=>{b.classList.toggle("right",k===q.a);b.classList.toggle("wrong",k===j&&j!==q.a)});const w=$(".why",qd);w.hidden=false;w.textContent=(j===q.a?"✅ Correct. ":"❌ Not quite. ")+q.w}
+function qscore(id){const Q=QZ[id],a=Q.filter((q,i)=>qs[id+"-"+i]!=null),c=Q.filter((q,i)=>qs[id+"-"+i]===q.a).length;$("#sc-"+id).textContent=a.length?`Score: ${c} / ${Q.length}${a.length===Q.length&&c<Q.length-1?". Re-read the explanations for the ones you missed.":""}`:""}
+
+// ============ progress ============
+function topicStats(tp){const ps=PB.filter(p=>p.tp===tp);return{n:ps.length,s:ps.filter(p=>solved[p.id]).length}}
+function prStats(pr){const ps=PB.filter(p=>p.pr===pr);return{n:ps.length,s:ps.filter(p=>solved[p.id]).length}}
+function pbar(s,n){return`<div class="pbar" title="${s}/${n}"><span style="width:${n?Math.round(s/n*100):0}%"></span></div>`}
+function drawHeader(){const n=PB.filter(p=>solved[p.id]).length;$("#hc-solved").textContent=`✅ ${n} / ${PB.length} solved`;if(curView)drawNav(curView)}
+
+// ============ navigation & routing ============
+const VIEWS=[["roadmap","Roadmap"],["python","Python basics"],["method","Solve method"],["topics","DSA topics"],["arena","Practice arena"],["oop","OOP"],["patterns","Design patterns"],["lld","LLD recipe"],["designs","LLD designs"],["js","JS / React / Node"],["behav","Behavioural"],["mock","Mock interview"],["cheat","Cheat sheet"],["res","Resources"]];
+const ALIAS={plan:"roadmap",hash:"t-arrays",two:"t-two",stack:"t-stack",run:"t-window",parking:"d-parking",library:"d-library",practice:"designs"};
+const ORDER=["python","method","t-warm","t-arrays","t-strings","t-two","t-stack","t-practical","t-oopcode","oop","patterns","lld","designs","t-window","t-sort","t-ll","t-tree","t-bsearch","t-heap","t-graph","t-js","js","t-dp","t-back","t-greedy","t-matrix","t-math","t-advanced","behav","mock","cheat","res"];
+function viewName(id){const v=VIEWS.find(v=>v[0]===id);if(v)return v[1];if(id.startsWith("t-")&&TP[id.slice(2)])return TP[id.slice(2)].n;const d=DES.find(d=>"d-"+d.id===id);return d?d.t:id}
+const NAVPR={python:1,method:1,topics:1,arena:1,oop:1,patterns:1,lld:1,designs:1,js:3,behav:1,mock:1,cheat:1,res:4};
+function navOf(id){if(id.startsWith("t-"))return"topics";if(id.startsWith("d-"))return"designs";if(id.startsWith("solve-"))return"arena";return id}
+const SIDE=[["Start",["roadmap","python","method"]],["Coding",["arena","topics"]],["Design (LLD)",["oop","patterns","lld","designs"]],["Interview",["mock","behav","cheat"]],["Extra",["js","res"]]];
+const SICON={roadmap:"🗺️",python:"🐍",method:"🧭",arena:"⚔️",topics:"📚",oop:"🧱",patterns:"🧩",lld:"📐",designs:"🏗️",mock:"⏱️",behav:"🗣️",cheat:"📝",js:"🟨",res:"🔗"};
+function drawNav(cur){
+  const act=cur&&cur.startsWith("solve-")?"arena":cur;
+  const tot=PB.length,sv=PB.filter(p=>solved[p.id]).length;
+  const si=(id,label,extra,cls="")=>`<a class="si ${cls} ${id===act?"on":""}" href="#${id}">${extra||""}${label}</a>`;
+  let h="";
+  for(const [g,ids] of SIDE){
+    h+=`<div class="sgrp">${g}</div>`;
+    for(const id of ids){
+      let ct="";
+      if(id==="arena")ct=`<span class="ct">${sv}/${tot}</span>`;
+      else if(done[id])ct=`<span class="ct">✓</span>`;
+      h+=si(id,`<span>${SICON[id]||""}</span><span>${esc(viewName(id))}</span>`+ct,NAVPR[id]?`<i style="background:var(--p${NAVPR[id]})"></i>`:"");
+      if(id==="topics"){const open=SET.sub||TOPICS.some(t=>"t-"+t.id===act);
+        h+=`<details ${open?"open":""}><summary>${TOPICS.length} topics</summary>`+TOPICS.map(t=>{const s=topicStats(t.id);return si("t-"+t.id,esc(t.n)+`<span class="ct">${s.s}/${s.n}</span>`,`<i style="background:var(--p${t.pr})"></i>`,"sub")}).join("")+`</details>`}
+      if(id==="designs"){const open=SET.sub||DES.some(d=>"d-"+d.id===act);
+        h+=`<details ${open?"open":""}><summary>${DES.length} designs</summary>`+DES.map(d=>si("d-"+d.id,esc(d.t)+(done["d-"+d.id]?`<span class="ct">✓</span>`:""),`<i style="background:var(--p${d.pr})"></i>`,"sub")).join("")+`</details>`}
+    }
+  }
+  h+=`<div class="sprog"><span class="small">Your progress</span><b>${sv} / ${tot} solved</b>${pbar(sv,tot)}<button type="button" data-open-settings>⚙️ Settings</button></div>`;
+  const side=$("#side"),top=side.scrollTop;$("#nav").innerHTML=h;side.scrollTop=top;
+}
+let curView=null;
+function route(){
+  let id=decodeURIComponent(location.hash.slice(1));if(ALIAS[id])id=ALIAS[id];
+  if(id.startsWith("solve-")&&PBI[id.slice(6)]){openSolve(id.slice(6))}
+  else if(!document.getElementById(id)||!document.getElementById(id).classList.contains("view"))id="roadmap";
+  const secId=id.startsWith("solve-")?"solve":id;
+  $$(".view").forEach(v=>v.classList.toggle("on",v.id===secId));
+  const sec=document.getElementById(secId);if(sec&&sec._onShow)sec._onShow();
+  curView=id;drawNav(id);document.body.classList.remove("sb-open");const a=$("#nav a.on");if(a)a.scrollIntoView({block:"nearest"});
+  window.scrollTo(0,0);
+}
+addEventListener("hashchange",route);
+
+// ============ done boxes ============
+function mountDone(d){const id=d.dataset.done,i=ORDER.indexOf(id),nx=i>=0?ORDER[i+1]:null;
+  d.innerHTML=`<label><input type="checkbox" ${done[id]?"checked":""}> I finished this module</label>${nx?`<a class="next" href="#${nx}">Next: ${esc(viewName(nx))} →</a>`:""}`;
+  $("input",d).addEventListener("change",e=>{done[id]=e.target.checked;store.set("done",done);drawNav(curView)})}
+
+// ============ problem lists ============
+function prow(p){return`<tr class="pr" data-open="${p.id}"><td class="st">${solved[p.id]?'<span class="solvedmark" title="Solved">✓</span>':""}</td><td><a class="pt" href="#solve-${p.id}">${esc(p.t)}</a></td><td class="hide-s"><a href="#t-${p.tp}" class="small">${esc(TP[p.tp].n)}</a></td><td><span class="df ${p.d}">${DFN[p.d]}</span></td><td>${pill(p.pr)}</td></tr>`}
+const PHEAD=`<tr><th></th><th>Problem</th><th class="hide-s">Topic</th><th>Difficulty</th><th>Priority</th></tr>`;
+document.addEventListener("click",e=>{const tr=e.target.closest("tr[data-open]");if(tr&&!e.target.closest("a"))location.hash="solve-"+tr.dataset.open});
+function mountPlist(d){const tp=d.dataset.plist;const draw=()=>{const ps=sortedPB.filter(p=>p.tp===tp);d.innerHTML=`<div class="scroll"><table class="plist">${PHEAD}${ps.map(prow).join("")}</table></div>`};draw();d._draw=draw}
+
+// ============ arena ============
+const AF={q:"",tp:"",pr:0,d:"",st:""};
+function seg(el,opts,key){el.innerHTML=opts.map(([v,l])=>`<button data-v="${v}" class="${String(AF[key])===String(v)?"on":""}">${l}</button>`).join("");
+  el.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;AF[key]=key==="pr"?+b.dataset.v:b.dataset.v;$$("button",el).forEach(x=>x.classList.toggle("on",x===b));drawArena()})}
+function arenaList(){const q=AF.q.trim().toLowerCase();return sortedPB.filter(p=>(!q||p.t.toLowerCase().includes(q)||(p.lc||"").includes(q))&&(!AF.tp||p.tp===AF.tp)&&(!AF.pr||p.pr===AF.pr)&&(!AF.d||p.d===AF.d)&&(!AF.st||(AF.st==="s"?solved[p.id]:!solved[p.id])))}
+function drawArena(){const ps=arenaList();$("#af-count").textContent=`${ps.length} problems · ${ps.filter(p=>solved[p.id]).length} solved`;$("#af-table").innerHTML=PHEAD+ps.map(prow).join("")}
+function setupArena(){
+  $("#af-tp").innerHTML=`<option value="">All topics</option>`+TOPICS.map(t=>`<option value="${t.id}">${esc(t.n)} (${topicStats(t.id).n})</option>`).join("");
+  $("#af-tp").addEventListener("change",e=>{AF.tp=e.target.value;drawArena()});
+  $("#af-q").addEventListener("input",e=>{AF.q=e.target.value;drawArena()});
+  seg($("#af-pr"),[[0,"All"],[1,"P1"],[2,"P2"],[3,"P3"],[4,"P4"]],"pr");
+  seg($("#af-d"),[["","All"],["E","Easy"],["M","Medium"],["H","Hard"]],"d");
+  seg($("#af-st"),[["","All"],["u","Unsolved"],["s","Solved"]],"st");
+  $("#af-rand").addEventListener("click",()=>{let ps=arenaList().filter(p=>!solved[p.id]);if(!ps.length)ps=arenaList();if(ps.length)location.hash="solve-"+ps[Math.floor(Math.random()*ps.length)].id});
+  $("#arena")._onShow=drawArena;
+}
+
+// ============ workspace ============
+let WS=null; // {id, ed, timer}
+function fmtT(s){s=Math.floor(s);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
+function exampleHTML(p){return p.T.slice(0,Math.min(3,p.T.length)).map((t,i)=>`<div class="exm"><b>Example ${i+1}${t[2]?": "+esc(t[2]):""}</b>\n<b>Input:</b>  ${esc(t[0])}\n<b>Output:</b> ${esc(t[1])}</div>`).join("")}
+function openSolve(id){
+  const p=PBI[id];if(WS&&WS.id===id)return;
+  if(WS&&WS.tick)clearInterval(WS.tick);
+  const list=arenaList().length?arenaList():sortedPB;let idx=list.findIndex(x=>x.id===id);const nav=idx>=0?list:sortedPB;idx=nav.findIndex(x=>x.id===id);
+  const prev=nav[idx-1],next=nav[idx+1],lang=isJS(p)?"js":"py";
+  const s=$("#solve");
+  s.innerHTML=`<div class="wsbar"><a class="btn" href="#arena">☰ Problems</a><a class="btn" ${prev?`href="#solve-${prev.id}"`:"aria-disabled=true"} title="Previous">‹</a><a class="btn" ${next?`href="#solve-${next.id}"`:"aria-disabled=true"} title="Next">›</a><button id="ws-rand" title="Random unsolved">🎲</button><span class="sp"></span><span class="timer" id="ws-timer" title="Time on this problem">⏱ 00:00</span><button id="ws-tpause" title="Pause timer">⏸ Pause</button><button id="ws-treset" title="Reset timer">↺</button><select id="ws-tmode" class="tsel" aria-label="Timer mode"><option value="0">Stopwatch</option><option value="15">15 min</option><option value="25">25 min</option><option value="45">45 min</option></select></div>
+  <div class="ws">
+   <div class="panel"><div class="ptabs" id="ws-ltabs"><button class="on" data-t="desc">📄 Description</button><button data-t="hints">💡 Hints (${(p.h||[]).length})</button><button data-t="sol">✅ Solution</button></div>
+    <div class="pbody" id="ws-left"></div></div>
+   <div class="rcol">
+    <div class="panel edpanel"><div class="ptabs"><span>${lang==="js"?"JavaScript":"Python 3"}</span><span class="sp"></span><button data-keys title="Keyboard shortcuts">⌨ Shortcuts</button><button id="ws-reset" title="Reset to starter code">↺ Reset code</button></div><div class="edw-host" style="flex:1;display:flex;min-height:0"></div></div>
+    <div class="panel"><div class="ptabs" id="ws-ctabs"><button class="on" data-t="cases">Testcases</button><button data-t="result">Result</button></div>
+     <div class="pbody" id="ws-con"></div>
+     <div class="wsact"><span class="small">Ctrl+' Run · Ctrl+Shift+' Submit · <a href="#" data-keys>all shortcuts</a></span><span class="sp"></span><button class="stop" id="ws-stop" hidden>■ Stop</button><button class="run" id="ws-run">▶ Run</button><button class="go" id="ws-sub">Submit</button></div></div>
+   </div></div>`;
+  const host=$(".edw-host",s);
+  const ed=mkEditor(host,{code:store.get("code:"+id,starter(p)),lang,key:id,fixedHeight:true,onRun:()=>doRun(false),onSubmit:()=>doRun(true)});
+    WS={id,ed,t0:Date.now(),acc:0,paused:false,last:null,limit:+(store.get("tmode",0))*60};
+  const tm=$("#ws-timer"),tp=$("#ws-tpause"),tsel=$("#ws-tmode");tsel.value=String(WS.limit/60);
+  const el=()=>WS.acc+(WS.paused?0:Date.now()-WS.t0);
+  const drawT=()=>{const e=el()/1000;if(WS.limit){const left=WS.limit-e;tm.textContent=(left<0?"⏰ -":"⏳ ")+fmtT(Math.abs(left));tm.classList.toggle("over",left<0)}else{tm.textContent="⏱ "+fmtT(e);tm.classList.remove("over")}tm.classList.toggle("paused",WS.paused);tp.textContent=WS.paused?"▶ Resume":"⏸ Pause";tp.title=WS.paused?"Resume timer":"Pause timer"};
+  WS.tick=setInterval(drawT,500);drawT();
+  tp.addEventListener("click",()=>{if(WS.paused){WS.t0=Date.now();WS.paused=false}else{WS.acc+=Date.now()-WS.t0;WS.paused=true}drawT()});
+  $("#ws-treset").addEventListener("click",()=>{WS.acc=0;WS.t0=Date.now();drawT()});
+  tsel.addEventListener("change",()=>{WS.limit=+tsel.value*60;store.set("tmode",+tsel.value);WS.acc=0;WS.t0=Date.now();drawT()});
+  $("#ws-rand").addEventListener("click",()=>{const u=sortedPB.filter(x=>!solved[x.id]&&x.pr<=2);const pool=u.length?u:sortedPB;location.hash="solve-"+pool[Math.floor(Math.random()*pool.length)].id});
+  // left panel
+  let hintN=0;
+  const left=$("#ws-left");
+  const drawLeft=t=>{
+    $$("#ws-ltabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
+    if(t==="desc")left.innerHTML=`<div class="ptitle">${esc(p.t)}</div><div class="pmeta"><span class="df ${p.d}">${DFN[p.d]}</span>${pill(p.pr)}<a href="#t-${p.tp}">${esc(TP[p.tp].n)}</a>${p.lc?`<a href="https://leetcode.com/problems/${p.lc}/" target="_blank" rel="noopener">LeetCode ↗</a>`:""}${solved[id]?'<span class="solvedmark">✓ Solved</span>':""}</div><div>${p.p}</div>${exampleHTML(p)}<p class="small">${p.T.length} tests in total. <b>Run</b> checks the first 2, and <b>Submit</b> checks all of them. <code>${lang==="js"?"console.log":"print"}()</code> output appears under Stdout.${p.pre==="ll"?" Helpers <code>ListNode</code>, <code>build</code> and <code>to_list</code> are already defined.":p.pre==="tree"?" Helpers <code>TreeNode</code>, <code>build_tree</code> and <code>tree_to_list</code> are already defined.":""}</p><div class="call say"><b>Say it out loud:</b> repeat the problem, ask about edge cases, give the brute force and its Big-O, then the better idea.</div>`;
+    else if(t==="hints"){const hs=p.h||[];left.innerHTML=hs.length?hs.slice(0,hintN).map((h,i)=>`<div class="hintc"><b>Hint ${i+1}:</b> ${h}</div>`).join("")+(hintN<hs.length?`<button id="ws-hint">${hintN?"Next hint":"Show hint 1"}</button>`:`<p class="small">That's every hint. Still stuck? Look at the Solution tab, then retype it from memory.</p>`):`<p>No hints for this one. Try the Solution tab.</p>`;const b=$("#ws-hint");if(b)b.addEventListener("click",()=>{hintN++;drawLeft("hints")})}
+    else{left.innerHTML=`<div class="call trap"><b>Try first.</b> Give it a real 15 minutes. Reading a solution feels like learning, but retyping it from memory is what actually sticks.</div><button id="ws-show">Show solution</button><div id="ws-solbox" hidden><pre><code>${hl(p.sol,lang)}</code></pre><div class="call tip"><b>Why it works:</b> ${p.why||""}</div><p class="small">Now close this tab, press ↺ Reset, and type it from memory.</p></div>`;$("#ws-show").addEventListener("click",e=>{$("#ws-solbox").hidden=false;e.target.remove();$$("#ws-solbox pre").forEach(addCopy)})}
+  };
+  $("#ws-ltabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)drawLeft(b.dataset.t)});
+  drawLeft("desc");
+  // console
+  const con=$("#ws-con");
+  const drawCases=()=>{$$("#ws-ctabs button").forEach(b=>b.classList.toggle("on",b.dataset.t==="cases"));con.innerHTML=p.T.map((t,i)=>`<div class="kv"><div>Case ${i+1}${i<2?" (sample)":""}${t[2]?" · "+esc(t[2]):""}</div><pre>${esc(t[0])}\n→ ${esc(t[1])}</pre></div>`).join("")};
+  const drawResult=()=>{$$("#ws-ctabs button").forEach(b=>b.classList.toggle("on",b.dataset.t==="result"));con.innerHTML=WS.last||`<p class="small">Run your code to see results here.</p>`};
+  $("#ws-ctabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;b.dataset.t==="cases"?drawCases():drawResult()});
+  drawCases();
+  const bRun=$("#ws-run"),bSub=$("#ws-sub"),bStop=$("#ws-stop");
+  async function doRun(all){
+    if(ACTIVE)return;
+    const code=ed.get(),tests=all?p.T:p.T.slice(0,2);
+    bRun.disabled=bSub.disabled=true;bStop.hidden=false;
+    $$("#ws-ctabs button").forEach(b=>b.classList.toggle("on",b.dataset.t==="result"));
+    con.innerHTML=spinner(all?"Submitting…":"Running sample cases…");
+    const st=t=>{con.innerHTML=spinner(t)};const t0=performance.now();
+    let html;
+    try{
+      const r=lang==="js"?await runJS({src:code,tests,setup:p.setup||"",norm:p.norm||""}):await runPy({src:code,tests,norm:p.norm||"",setup:p.setup||"",pre:p.pre?PRE[p.pre]:""},st);
+      html=resultHTML(r,all,Math.round(performance.now()-t0),tests.length);
+      if(all&&!r.err&&r.tests.length===p.T.length&&r.tests.every(t=>t.ok)){if(!solved[id]){solved[id]=true;store.set("solved",solved);drawHeader()}}
+    }catch(e){html=runFail(e)}
+    finally{bRun.disabled=bSub.disabled=false;bStop.hidden=true}
+    if(!WS||WS.id!==id)return;
+    WS.last=html;con.innerHTML=html;wireCases(con);
+  }
+  bRun.addEventListener("click",()=>doRun(false));bSub.addEventListener("click",()=>doRun(true));bStop.addEventListener("click",stopActive);
+  $("#ws-reset").addEventListener("click",()=>{if(ed.get()===starter(p)||confirm("Reset to the starter code? Your code here will be replaced."))ed.set(starter(p))});
+  s._cleanup=()=>{};
+}
+function resultHTML(r,all,ms,n){
+  if(r.err)return`<div class="verdict ${r.err.type==="TLE"?"warn":"bad"}">${r.err.type==="TLE"?"Time Limit Exceeded":/SyntaxError|IndentationError|TabError/.test(r.err.type)?"Compile Error":"Runtime Error"}</div>${errHTML(r.err)}${r.out?`<div class="kv"><div>Stdout</div><pre>${esc(r.out)}</pre></div>`:""}`;
+  const ts=r.tests,pass=ts.filter(t=>t.ok).length,tle=ts.find(t=>t.err&&t.err.type==="TLE"),rerr=ts.find(t=>t.err&&t.err.type!=="TLE");
+  let v,cls;
+  if(tle){v="Time Limit Exceeded";cls="warn"}else if(rerr){v="Runtime Error";cls="bad"}else if(pass===n){v=all?"Accepted 🎉":"Sample cases passed ✓";cls="ok"}else{v="Wrong Answer";cls="bad"}
+  const first=Math.max(0,ts.findIndex(t=>!t.ok));
+  let h=`<div class="verdict ${cls}">${v}</div><div class="small">${pass} / ${n} test cases passed · ${ms} ms${all&&pass===n?" · marked as solved":!all&&pass===n?" · now press Submit to run all tests":""}${ts.length<n?` · stopped after case ${ts.length}`:""}</div>`;
+  h+=`<div class="cases">${ts.map((t,i)=>`<button data-case="${i}" class="${t.ok?"ok":"bad"} ${i===first?"on":""}">Case ${i+1}</button>`).join("")}</div>`;
+  h+=ts.map((t,i)=>`<div class="casebox" data-cbox="${i}" ${i===first?"":"hidden"}>${caseHTML(t)}</div>`).join("");
+  if(r.out)h+=`<div class="kv"><div>Stdout (top level)</div><pre>${esc(r.out)}</pre></div>`;
+  return h;
+}
+function caseHTML(t){
+  let h=`<div class="kv"><div>Input${t.label?" · "+esc(t.label):""}</div><pre>${esc(t.call)}</pre>`;
+  if(t.err)h+=`</div>${errHTML(t.err)}`;
+  else{h+=`<div>Output</div><pre class="${t.ok?"okv":"badv"}">${esc(t.got)}</pre><div>Expected</div><pre>${esc(t.exp)}</pre></div>`;
+    if(!t.ok&&(t.got==="None"||t.got==="undefined"))h+=`<div class="fhint">💡 Your function returned <code>${t.got}</code>. Did you forget <code>return</code>, or <code>print</code> instead of returning?</div>`}
+  if(t.out)h+=`<div class="kv"><div>Stdout</div><pre>${esc(t.out)}</pre></div>`;
+  return h;
+}
+function wireCases(con){$$(".cases button",con).forEach(b=>b.addEventListener("click",()=>{$$(".cases button",con).forEach(x=>x.classList.toggle("on",x===b));$$(".casebox",con).forEach(x=>x.hidden=x.dataset.cbox!==b.dataset.case)}))}
+
+// ============ topic pages ============
+function buildTopics(){
+  const tiers=[1,2,3,4];
+  $("#tp-index").innerHTML=tiers.map(pr=>{const ts=TOPICS.filter(t=>t.pr===pr);if(!ts.length)return"";return`<div class="tier">${pill(pr)}<h2>${["","Most likely asked","Likely","Good to know","Rare"][pr]}</h2></div><div class="cards c3">${ts.map(tcard).join("")}</div>`}).join("");
+  $("#tp-index").parentNode._onShow=()=>{$("#tp-index").innerHTML=tiers.map(pr=>{const ts=TOPICS.filter(t=>t.pr===pr);return`<div class="tier">${pill(pr)}<h2>${["","Most likely asked","Likely","Good to know","Rare"][pr]}</h2></div><div class="cards c3">${ts.map(tcard).join("")}</div>`}).join("")};
+  const holder=$("#topicpages");
+  for(const t of TOPICS){
+    const sec=document.createElement("section");sec.className="view";sec.id="t-"+t.id;
+    sec.innerHTML=`<p class="small"><a href="#topics">← All topics</a></p><h1>${esc(t.n)}</h1><div class="pmeta">${pill(t.pr)}<span class="small">about ${t.hrs} h · ${topicStats(t.id).n} problems</span></div>
+    <div class="trig"><b>🎯 When you see:</b> ${t.trig}</div>
+    <div class="eli5"><b>Like you're 5</b>${t.eli5}</div>
+    <h2>Key ideas</h2><ul>${t.ideas.map(i=>`<li>${i}</li>`).join("")}</ul>
+    <h2>Template to memorise</h2><pre data-c="tpl-${t.id}" data-lang="${t.id==="js"?"js":"py"}"></pre>
+    ${t.old?`<h2>Full lesson</h2><div class="oldlesson"></div>`:""}
+    <h2>Practice problems</h2><p class="meta">Sorted by priority. Click one to open the workspace.</p><div data-plist="${t.id}"></div>
+    ${t.id==="js"?`<p>Read the <a href="#js">JS / React / Node lesson</a> too.</p>`:""}
+    <div class="done" data-done="t-${t.id}"></div>`;
+    C["tpl-"+t.id]=t.tpl;
+    holder.appendChild(sec);
+    if(t.old){$(".oldlesson",sec).appendChild($("#L-"+t.old))}
+    sec._onShow=()=>{const pl=$("[data-plist]",sec);if(pl._draw)pl._draw()};
+  }
+}
+function tcard(t){const s=topicStats(t.id);return`<a class="tcard p${t.pr}" href="#t-${t.id}"><div class="row"><b>${esc(t.n)}</b>${pill(t.pr)}</div><p>${t.trig.replace(/<[^>]+>/g,"").slice(0,110)}${t.trig.length>110?"…":""}</p><div class="row small"><span>${s.s} / ${s.n} solved</span><span>~${t.hrs} h</span></div>${pbar(s.s,s.n)}</a>`}
+
+// ============ design pages ============
+function buildDesigns(){
+  const tiers=[1,2];
+  const idx=()=>tiers.map(pr=>`<div class="tier">${pill(pr)}<h2>${pr===1?"Learn these deeply":"Likely follow-ups and alternates"}</h2></div><div class="cards c3">${DES.filter(d=>d.pr===pr).map(d=>`<a class="tcard p${d.pr}" href="#d-${d.id}"><div class="row"><b>${esc(d.t)}</b>${pill(d.pr)}</div><p>${esc(d.blurb)}</p><div class="small">${done["d-"+d.id]?"✅ done":"Runnable code · follow-ups"}</div></a>`).join("")}</div>`).join("")+
+   `<div class="tier">${pill(1)}<h2>Coding-style design questions</h2></div><p>LRU cache, tic-tac-toe, bank account, parking system, browser history, shopping cart and more are in the arena with automatic tests: <a href="#t-oopcode">OOP coding problems →</a></p>`;
+  $("#ds-index").innerHTML=idx();$("#designs")._onShow=()=>{$("#ds-index").innerHTML=idx()};
+  $("#talks").innerHTML=TALK.map(t=>`<div class="card"><h4>${esc(t.t)}</h4><details><summary>Questions to ask</summary><p>${esc(t.q)}</p></details><details><summary>Reference entities and methods</summary><p>${esc(t.e)}</p></details><details><summary>What to mention for extra credit</summary><p>${esc(t.x)}</p></details></div>`).join("");
+  const holder=$("#designpages");
+  for(const d of DES){
+    const sec=document.createElement("section");sec.className="view";sec.id="d-"+d.id;
+    C["des-"+d.id]=d.code;C["req-"+d.id]=d.req;
+    sec.innerHTML=`<p class="small"><a href="#designs">← All designs</a></p><h1>Design: ${esc(d.t)}</h1><div class="pmeta">${pill(d.pr)}<span class="small">${esc(d.blurb)}</span></div>
+    <div class="eli5"><b>Like you're 5</b>${d.eli5}</div>
+    <h2>Step 1: requirements (type these first)</h2><pre data-c="req-${d.id}"></pre>
+    <h2>Steps 2–3: entities and class outline</h2><pre class="plain">${esc(d.out)}</pre>
+    <h2>Step 4: the code. Press Run.</h2><div class="dslot" data-k="d-${d.id}" data-seed="des-${d.id}"></div>
+    <h2>Step 5: follow-ups they'll ask</h2>${d.follow.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}
+    <div class="call say"><b>Wrap-up line:</b> "To summarise: [manager class] coordinates, [resource] classes hold state, [record] tracks each transaction, and the strategy makes [rule] swappable. For concurrency I'd lock around the critical section."</div>
+    <h2>Now retype it from memory</h2><p class="meta">Close the code above and type the core classes and the main flow here.</p><div class="dslot" data-k="d-${d.id}-mine"></div>
+    <div class="done" data-done="d-${d.id}"></div>`;
+    holder.appendChild(sec);
+    sec._onShow=()=>{$$(".dslot",sec).forEach(s=>{if(!s.dataset.mounted){s.dataset.mounted=1;s.dataset.scratch=s.dataset.k;scratch(s)}})};
+  }
+}
+
+// ============ roadmap ============
+const TOP=["h1","s1","ll1","in1","g1","a1","x2","r1","r4","h6","tr1","tr5","w6","dp1","a2","g4","hp2","dp7","st13","st14","x1","pc1","h2","h4","t1","r2","s4","hp1","oc1","pc2"];
+const ROAD=[
+ [1,[["page","python","Python basics","Variables, lists, dicts, sets, loops, functions, Big-O. Everything else builds on this."],["page","method","Solve method","The 6-step routine that stops you freezing. Comment-first coding."],["topic","warm"],["topic","arrays"],["topic","strings"],["topic","two"],["topic","stack"],["topic","practical"],["topic","oopcode"],["page","oop","OOP from zero","Classes, objects, the four pillars. LLD is impossible without this."],["page","patterns","Design patterns","SOLID plus Strategy, Factory, Singleton, Observer, State, Decorator, Builder, Adapter, Command."],["page","lld","LLD recipe","Five steps in 25 minutes. What they score."],["design","parking"],["design","library"],["design","vending"],["design","locker"],["design","ratelimiter"],["page","behav","Behavioural","Your 60-second intro and three STAR stories."],["page","mock","Mock interview","A full 60 minutes against the clock, with a scorecard."],["page","cheat","Cheat sheet","Read it on the morning of the interview."]]],
+ [2,[["topic","window"],["topic","sort"],["topic","ll"],["topic","tree"],["topic","bsearch"],["topic","heap"],["topic","graph"],["topic","js"],["design","elevator"],["design","snake"],["design","splitwise"],["design","movie"],["design","logger"],["design","atm"],["design","notify"]]],
+ [3,[["topic","dp"],["topic","back"],["topic","greedy"],["topic","matrix"],["page","js","JS / React / Node","Closures, async, event loop, React hooks, Express. Only matters if the team asks."]]],
+ [4,[["topic","math"],["topic","advanced"],["page","res","Resources","The best external links for after the interview."]]]
+];
+function roadCard(pr,it){
+  if(it[0]==="topic"){return tcard(TP[it[1]]).replace(/class="tcard p\d"/,`class="tcard p${pr}"`)}
+  if(it[0]==="design"){const d=DES.find(x=>x.id===it[1]);return`<a class="tcard p${pr}" href="#d-${d.id}"><div class="row"><b>LLD: ${esc(d.t)}</b>${pill(pr)}</div><p>${esc(d.blurb)}</p><div class="small">${done["d-"+d.id]?"✅ done":"Design · runnable"}</div></a>`}
+  return`<a class="tcard p${pr}" href="#${it[1]}"><div class="row"><b>${esc(it[2])}</b>${pill(pr)}</div><p>${esc(it[3])}</p><div class="small">${done[it[1]]?"✅ done":"Lesson"}</div></a>`;
+}
+function drawRoadmap(){
+  const tot=PB.length,sv=PB.filter(p=>solved[p.id]).length;
+  $("#rm-stats").innerHTML=`<div class="stat"><b>${sv} / ${tot}</b>problems solved${pbar(sv,tot)}</div>`+[1,2,3,4].map(pr=>{const s=prStats(pr);return`<div class="stat p${pr}"><b>${s.s} / ${s.n}</b>${PRN[pr]}${pbar(s.s,s.n)}</div>`}).join("");
+  const nxt=TOP.map(i=>PBI[i]).find(p=>!solved[p.id])||sortedPB.find(p=>!solved[p.id]);
+  $("#rm-next").innerHTML=(nxt?`<a class="btn pri" href="#solve-${nxt.id}">▶ Next problem: ${esc(nxt.t)}</a>`:"")+`<a class="btn" href="#python">Start from zero: Python basics</a><a class="btn" href="#arena">Open the practice arena</a>`;
+  $("#rm-top").innerHTML=TOP.map((id,i)=>{const p=PBI[id];return`<a class="${solved[id]?"sv":""}" href="#solve-${id}"><span>${solved[id]?"✅":i+1+"."}</span><span class="tt">${esc(p.t)}</span><span class="df ${p.d}">${p.d}</span></a>`}).join("");
+  $("#rm-tiers").innerHTML=ROAD.map(([pr,items])=>`<div class="tier">${pill(pr)}<h2>${["","Must do: most likely asked","Likely: do after P1","Good to know: if time allows","Rare: stretch"][pr]}</h2></div><div class="cards c3">${items.map(it=>roadCard(pr,it)).join("")}</div>`).join("");
+}
+
+// ============ countdown & mock ============
+function drawCountdown(){const el=$("#hc-cd");if(!SET.date){el.hidden=true;return}el.hidden=false;const T0=new Date(SET.date+"T09:00:00"),ms=T0-new Date();if(ms<=0&&ms>-864e5){el.textContent="⏰ Interview day: good luck!";return}if(ms<=0){el.hidden=true;return}const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5);el.textContent=`⏰ Interview in ${d?d+"d ":""}${h}h`}
+function tickCd(){drawCountdown()}
+let mk=store.get("mock",{start:null,acc:0});
+function mkElapsed(){return mk.start==null?mk.acc:mk.acc+(Date.now()-mk.start)}
+function drawMock(){const el=Math.min(mkElapsed()/1000,3600),left=3600-el;
+  const clock=`${String(Math.floor(left/60)).padStart(2,"0")}:${String(Math.floor(left%60)).padStart(2,"0")}`;
+  $("#mk-clock").textContent=clock;
+  const hc=$("#hc-mock");hc.hidden=mk.start==null;hc.textContent="🔴 Mock "+clock;
+  let acc=0,cur=-1;$("#mk-phases").innerHTML=PH.map(([n,m],i)=>{const s=acc*60,e=(acc+m)*60;acc+=m;const p=Math.max(0,Math.min(1,(el-s)/(e-s)));if(el>=s&&el<e)cur=i;return`<div class="ph ${el>=s&&el<e?"cur":""}"><span>${esc(n)}</span><span>${m} min</span><div class="t"><span style="width:${p*100}%"></span></div></div>`}).join("");
+  $("#mk-phase").textContent=el>=3600?"Time's up. Score yourself below.":(mk.start==null&&el===0?"Ready when you are":(cur>=0?"Now: "+PH[cur][0]:""));
+  $("#mk-go").textContent=mk.start==null?(el>0?"Resume":"Start"):"Pause";
+}
+const LLDMAP={"Parking lot":"parking","Library management":"library","Vending machine":"vending","Elevator system":"elevator","Movie ticket booking":"movie","Splitwise":"splitwise","Snake and ladder":"snake","ATM":"atm"};
+function setupMock(){
+  $("#mk-go").addEventListener("click",()=>{if(mk.start==null)mk.start=Date.now();else{mk.acc+=Date.now()-mk.start;mk.start=null}store.set("mock",mk);drawMock()});
+  $("#mk-reset").addEventListener("click",()=>{mk={start:null,acc:0};store.set("mock",mk);drawMock()});
+  setInterval(()=>{if(mk.start!=null)drawMock()},1000);
+  $("#mk-code").addEventListener("click",()=>{if(mk.start==null){mk.start=Date.now();store.set("mock",mk)}const pool0=PB.filter(p=>p.pr<=2&&!isJS(p)),u=pool0.filter(p=>!solved[p.id]),pool=u.length?u:pool0;location.hash="solve-"+pool[Math.floor(Math.random()*pool.length)].id});
+  const LL=LLDP.concat([["Amazon Locker","Assign packages to the smallest fitting locker, pickup code, expiry after 3 days."],["Rate limiter","allow(client) with per-client limits; token bucket or sliding window."],["Logging framework","Singleton logger with levels and pluggable outputs."],["Notification service","Users subscribe to events and get them by email / SMS / push."]]);
+  $("#mk-lld").addEventListener("click",()=>{const p=LL[Math.floor(Math.random()*LL.length)];const did=LLDMAP[p[0]]||{"Amazon Locker":"locker","Rate limiter":"ratelimiter","Logging framework":"logger","Notification service":"notify"}[p[0]];$("#mk-lldp").innerHTML=`<h4>Design: ${esc(p[0])}</h4><p>${esc(p[1])}</p><p class="small">Start with: "Before I design, let me clarify a few requirements…"${did?` · Afterwards compare with the <a href="#d-${did}">reference design</a>.`:""}</p>`});
+  let scs=store.get("score",{});
+  $("#score").innerHTML=SC.map((s,i)=>`<label style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--plane)"><input type="checkbox" data-sc="${i}" ${scs[i]?"checked":""}> <span>${esc(s)}</span></label>`).join("")+`<p class="next" id="sctot"></p>`;
+  const scTot=()=>{const n=SC.filter((s,i)=>scs[i]).length;$("#sctot").textContent=`${n} / ${SC.length}. `+(n>=8?"Interview-ready behaviour.":n>=5?"Good base. Redo the unchecked habits in your next practice.":"Focus on the habits, not more problems. They're what get scored.")};
+  $("#score").addEventListener("change",e=>{const c=e.target;if(c.dataset.sc!=null){scs[c.dataset.sc]=c.checked;store.set("score",scs);scTot()}});scTot();
+  drawMock();
+}
+
+// ============ bars ============
+function bars(el,data,max,unit){if(!el)return;el.innerHTML=data.map(([n,v,l])=>{const w=Math.max(3,v/max*100);return`<div class="b"><span>${esc(n)}</span><div class="t"><span style="width:${w}%"></span><em class="${w<35?"out":""}" style="${w<35?`left:calc(${w}% + 8px)`:""}">${esc(l||(v+" "+unit))}</em></div></div>`}).join("")}
+
+// ============ boot ============
+buildTopics();buildDesigns();setupArena();setupMock();
+$$("pre[data-c]").forEach(p=>codeBlock(p,C[p.dataset.c]||"",p.dataset.lang||"py"));
+$$("[data-scratch]").forEach(scratch);
+$$("[data-quiz]").forEach(mountQuiz);
+$$("[data-plist]").forEach(mountPlist);
+$$("[data-done]").forEach(mountDone);
+bars($("#hourbars"),[["Intro, small talk",5],["Coding problem",25],["Low-level design",25],["Your questions",5]],25,"min");
+bars($("#lldbars"),[["Requirements",4],["Entities",4],["Class outline",4],["Code the core",10],["Walk-through",3]],10,"min");
+bars($("#bigo"),[["O(1) dict lookup",Math.log10(1)+.15,"1 step"],["O(log n) binary search",Math.log10(10),"about 10"],["O(n) one loop",Math.log10(1000),"1,000"],["O(n log n) sorting",Math.log10(10000),"about 10,000"],["O(n²) nested loops",Math.log10(1e6),"1,000,000"]],6,"");
+if($("#stories")){$("#stories").innerHTML=ST.map(([k,l])=>`<label for="st-${k}"><h3>${esc(l)}</h3></label><textarea class="story" id="st-${k}" data-story="${k}" placeholder="S: …&#10;T: …&#10;A: I … then I … then I …&#10;R: (a number)">${esc(store.get("story:"+k,""))}</textarea>`).join("");
+  document.addEventListener("input",e=>{const t=e.target;if(t.dataset&&t.dataset.story)store.set("story:"+t.dataset.story,t.value)})}
+if($("#tx"))$("#tx").innerHTML=`<tr><th>What</th><th>Python</th><th>JavaScript</th><th>C++</th></tr>`+TX.map(r=>`<tr><td>${esc(r[0])}</td>${r.slice(1).map((c,i)=>`<td><pre style="margin:0;padding:6px 8px"><code>${hl(c,i===0?"py":"js")}</code></pre></td>`).join("")}</tr>`).join("");
+$("#roadmap")._onShow=drawRoadmap;
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&ACTIVE)stopActive()});
+// ============ settings & theme ============
+function setupSettings(){
+  const dlg=$("#settings");
+  const segs=[["#set-theme","theme"],["#set-fs","fs"],["#set-sb","sb"],["#set-sub","sub"]];
+  const val=k=>k==="sb"||k==="sub"?(SET[k]?"1":"0"):SET[k];
+  const mark=()=>segs.forEach(([sel,k])=>$$(sel+" button").forEach(b=>b.classList.toggle("on",b.dataset.v===val(k))));
+  segs.forEach(([sel,k])=>$(sel).addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;SET[k]=k==="sb"||k==="sub"?b.dataset.v==="1":b.dataset.v;saveSettings();mark();if(k==="sub")drawNav(curView)}));
+  const open=()=>{mark();dlg.showModal()};
+  $("#set-btn").addEventListener("click",open);
+  document.addEventListener("click",e=>{if(e.target.closest("[data-open-settings]"))open()});
+  dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close()});
+  $("#theme-btn").addEventListener("click",()=>{SET.theme=document.documentElement.dataset.theme==="dark"?"light":"dark";saveSettings()});
+  $("#sb-toggle").addEventListener("click",()=>{if(matchMedia("(max-width:1000px)").matches)document.body.classList.toggle("sb-open");else{SET.sb=!SET.sb;saveSettings()}});
+  $("#scrim").addEventListener("click",()=>document.body.classList.remove("sb-open"));
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{if(SET.theme==="system")applySettings()});
+  $("#set-reset").addEventListener("click",()=>{if(!confirm("Reset ALL progress? Solved marks, saved code, quiz answers and stories will be deleted. This can't be undone. (Tip: export a backup first.)"))return;
+    for(const k of store.keys())if(k!=="settings")store.set(k,null);store.clearAll(["settings","_ts"]);location.hash="roadmap";setTimeout(()=>location.reload(),1200)});
+  $("#set-export").addEventListener("click",()=>{const blob=new Blob([JSON.stringify(store.exportAll(),null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="techinterview-progress-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)});
+  $("#set-import").addEventListener("click",()=>$("#set-file").click());
+  $("#set-file").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{store.importAll(JSON.parse(await f.text()));alert("Progress imported.");location.reload()}catch(err){alert("Import failed: "+err.message)}e.target.value=""});
+  const di=$("#set-date");di.value=SET.date||"";di.addEventListener("change",()=>{SET.date=di.value||"";saveSettings()});
+  document.addEventListener("click",e=>{const k=e.target.closest("[data-keys]");if(k){e.preventDefault();$("#keys").showModal()}});
+  $("#keys").addEventListener("click",e=>{if(e.target.id==="keys")e.target.close()});
+}
+function applySettings(){
+  const dark=SET.theme==="dark"||(SET.theme==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);
+  const r=document.documentElement;r.dataset.theme=dark?"dark":"light";
+  const f=FS[SET.fs]||FS.m;r.style.setProperty("--edfs",f[0]+"px");r.style.setProperty("--edlh",f[1]+"px");
+  document.body.classList.toggle("sb-hidden",!SET.sb);
+  $("#theme-btn").textContent=dark?"☀️":"🌙";$("#theme-btn").title=dark?"Switch to light mode":"Switch to dark mode";
+  EDS.forEach(e=>e.ta.isConnected?e.relayout():EDS.delete(e));
+  drawCountdown();
+}
+function saveSettings(){store.set("settings",SET);applySettings()}
+applySettings();setupSettings();
+store.onChange(()=>{done=store.get("done",{});solved=store.get("solved",{});Object.assign(qs,store.get("quiz",{}));Object.assign(SET,store.get("settings",{}));applySettings();WS=null;drawHeader();route()});
+drawHeader();tickCd();setInterval(tickCd,30000);route();

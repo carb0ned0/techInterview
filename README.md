@@ -1,0 +1,78 @@
+# Tech Interview Course
+
+A free, open course for coding and system design interviews. It runs entirely in your browser: no sign-up, no server.
+
+**Live site:** https://carb0ned0.github.io/techinterview/
+**One-file offline copy:** https://carb0ned0.github.io/techinterview/interview-course.html (save the page and open it from disk)
+
+## What's inside
+
+- **209 DSA problems** across 21 topics, each tagged by priority (P1 must do → P4 nice to have) and difficulty.
+- **LeetCode-style workspace** for every problem:
+  - Python (Pyodide) and JavaScript
+  - Run on the sample tests, Submit on all of them
+  - A **Stop** button, with endless-loop protection that names the line
+  - Hints and a reference solution with its Big-O
+- **VS Code-style editor** (CodeMirror 6). Click **⌨ Shortcuts** in the editor for the full list.
+
+  | Action | Keys |
+  |---|---|
+  | Move line | Alt+↑/↓ |
+  | Copy line | Shift+Alt+↑/↓ |
+  | Add cursor above/below | Ctrl+Shift+↑/↓ or Ctrl+Alt+↑/↓ |
+  | Select next match | Ctrl+D |
+  | Toggle comment | Ctrl+/ |
+  | Delete line | Ctrl+Shift+K |
+  | Find / replace | Ctrl+F / Ctrl+H |
+  | Run / Submit | Ctrl+' / Ctrl+Shift+' |
+
+- **Timer** with Pause, Resume and Reset, as a stopwatch or a 15/25/45-minute countdown.
+- **Low-level design (LLD):** 12 runnable designs (parking lot, library, vending machine, locker, elevator, Splitwise, movie booking, rate limiter and more), plus design patterns and an interview script.
+- **Lessons and the rest:** simple explanations from scratch, quizzes, a timed mock interview, behavioural story templates and a cheat sheet.
+- **Your progress is saved in your browser** (localStorage): solved problems, your code and finished modules. Settings → Export/Import moves it to another device.
+
+## Roadmap
+
+1. Choose your level: Beginner / New grad (SDE-1) / Mid (SDE-2) / Senior+. Priorities re-rank for the level you pick.
+2. High-level system design: fundamentals, about 18 case studies with diagrams, and a timed practice worksheet with a rubric.
+3. More LLD designs: hotel, food delivery, ride sharing, chess, file system, cache with TTL, meeting scheduler and more.
+4. About 300 DSA problems, with read-only Java and C++ solutions for the top 60.
+5. A practice hub with a daily set and spaced repetition.
+
+## Run it locally
+
+Open `index.html` in a browser. That's it: there's no build step, and plain `<script>` tags work from `file://`. Python needs an internet connection the first time, to load Pyodide from its CDN.
+
+## Develop
+
+```bash
+npm install
+npx playwright install chromium
+npm run test:quick   # a sample of problems + safety, editor, timer and saved-progress checks
+npm test             # every reference solution must pass Submit
+npm run build        # dist/interview-course.html, a single-file copy
+```
+
+The project layout:
+
+```
+index.html            page shell and static sections
+css/site.css          styles (light + dark)
+js/store.js           saved progress (localStorage, export/import)
+js/app.js             router, workspace, runners, views
+content/dsa-*.js      problems      content/lld.js  designs
+content/topics.js     topic notes   content/lessons.js  lessons, quizzes, stories
+vendor/codemirror.js  editor bundle (npm run build:editor from tools/codemirror-entry.js)
+tests/e2e.js          Playwright checks, run by CI on every push
+```
+
+Every push to `main` runs the tests and deploys to GitHub Pages.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) to add a problem or a design.
+
+## License
+
+- Code: [MIT](LICENSE)
+- Course text, problems and solutions: [CC BY 4.0](LICENSE-CONTENT)
+
+The problem statements are written in our own words and link to LeetCode for reference.
