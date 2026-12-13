@@ -2,8 +2,8 @@
 
 A free, open course for coding and system design interviews. It runs entirely in your browser: no sign-up, no server.
 
-**Live site:** https://carb0ned0.github.io/techinterview/
-**One-file offline copy:** https://carb0ned0.github.io/techinterview/interview-course.html (save the page and open it from disk)
+**Live site:** https://carb0ned0.github.io/techInterview/
+**One-file offline copy:** https://carb0ned0.github.io/techInterview/interview-course.html (save the page and open it from disk)
 
 ## What's inside
 
