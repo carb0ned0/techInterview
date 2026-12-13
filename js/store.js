@@ -51,8 +51,11 @@ const store = (() => {
   // ---------- Layer 2: Claude artifact per-person storage ----------
   const UNION = new Set(["solved", "done", "quiz", "score", "solvedAt"]);
   const docId = k => k.replace(/[^A-Za-z0-9_-]/g, c => "~" + c.charCodeAt(0).toString(16));
-  async function connect() {
-    if (!(window.claude && typeof window.claude.use === "function")) return;
+  async function connect(tries = 0) {
+    if (!(window.claude && typeof window.claude.use === "function")) {
+      if (tries < 10) setTimeout(() => connect(tries + 1).catch(e => console.warn("sync", e)), 300);
+      return;
+    }
     const db = await window.claude.use("db");
     const user = await window.claude.use("user");
     if (!db || !user) return;
@@ -86,7 +89,9 @@ const store = (() => {
       } else if (lv == null || rt > lt) { put(k, rv); const t = ts(); t[k] = rt; put("_ts", JSON.stringify(t)); changed = true; toPush.delete(k); }
     }
     remote = { push };
-    const t = ts(); for (const k of toPush) push(k, raw(k), t[k] || Date.now());
+    // A cached read may be older than another device's data: only upload local-only keys after a fresh read.
+    const fresh = !(snap.metadata && snap.metadata.fromCache);
+    if (fresh) { const t = ts(); for (const k of toPush) push(k, raw(k), t[k] || Date.now()); }
     if (changed) listeners.forEach(f => f());
   }
   setTimeout(() => connect().catch(e => console.warn("sync", e)), 0);
