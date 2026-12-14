@@ -412,14 +412,22 @@ function hl(code,lang){
 
 // ============ editor (textarea over highlighted pre) ============
 const EDS=new Set();
+// [label, action, spoken name]
+const XKEYS=[["⇥",{cmd:"tab"},"Tab"],["⇤",{cmd:"outdent"},"Outdent"],["()",{ins:"()",pair:1}],["[]",{ins:"[]",pair:1}],["{}",{ins:"{}",pair:1}],
+  [":",{ins:":"}],["=",{ins:"="}],["\"\"",{ins:'""',pair:1},"Quotes"],["'",{ins:"'"}],["_",{ins:"_"}],["#",{ins:"# "}],["<",{ins:"<"}],[">",{ins:">"}],
+  ["←",{cmd:"left"},"Left"],["→",{cmd:"right"},"Right"],["↶",{cmd:"undo"},"Undo"]];
 const edFont=()=>(FS[SET.fs]||FS.m)[0];
 // CodeMirror 6 editor (vendor/codemirror.js) with VS Code-style shortcuts
 function mkEditor(host,{code,lang="py",key,onRun,onSubmit,fixedHeight}){
-  host.innerHTML=`<div class="cmw ${fixedHeight?"fixed":""}"></div>`;
-  const w=host.firstChild;
+  host.innerHTML=`<div class="xkeys" role="toolbar" aria-label="Extra keys">${XKEYS.map((k,i)=>`<button type="button" data-k="${i}" aria-label="${k[2]||k[0]}">${esc(k[0])}</button>`).join("")}</div><div class="cmw ${fixedHeight?"fixed":""}"></div>`;
+  const w=host.querySelector(".cmw"),kb=host.querySelector(".xkeys");if(fixedHeight)host.style.flexDirection="column";
   const ed=CM.createEditor(w,{doc:code,lang,dark:true,fontSize:edFont(),onRun,onSubmit,onChange:v=>{if(key)store.set("code:"+key,v)}});
   const api={view:ed.view,ta:ed.view.dom,get:ed.get,set(v){ed.set(v);if(key)store.set("code:"+key,v)},focus:ed.focus,relayout(){ed.setFont(edFont())}};
-  EDS.add(api);host._ed=api;return api;
+  // On-screen keys for phones: pointerdown + preventDefault keeps the keyboard open.
+  kb.addEventListener("pointerdown",e=>{const b=e.target.closest("button[data-k]");if(!b)return;e.preventDefault();
+    const k=XKEYS[+b.dataset.k];if(k[1].cmd)ed.command(k[1].cmd);else ed.insert(k[1].ins,!!k[1].pair)});
+  kb.addEventListener("click",e=>e.preventDefault());
+    EDS.add(api);host._ed=api;return api;
 }
 
 // ============ static code blocks ============
@@ -1065,8 +1073,55 @@ function applySettings(){
   $("#theme-btn").textContent=dark?"☀️":"🌙";$("#theme-btn").title=dark?"Switch to light mode":"Switch to dark mode";
   EDS.forEach(e=>e.ta.isConnected?e.relayout():EDS.delete(e));
   drawCountdown();
+  $$('meta[name="theme-color"]').forEach(m=>{m.content=dark?"#111114":"#ffffff";m.removeAttribute("media")});
 }
 function saveSettings(){store.set("settings",SET);applySettings()}
 applySettings();setupSettings();
 store.onChange(()=>{done=store.get("done",{});solved=store.get("solved",{});Object.assign(qs,store.get("quiz",{}));Object.assign(SET,store.get("settings",{}));applySettings();WS=null;drawHeader();route()});
 drawHeader();tickCd();setInterval(tickCd,30000);route();
+
+// ============ installable app (PWA) ============
+// The service worker only runs on a real website (https or localhost), not from a file or inside an embedded frame.
+const PWA={prompt:null,standalone:matchMedia("(display-mode: standalone)").matches||navigator.standalone===true,
+  ios:/iphone|ipad|ipod/i.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1),
+  web:(location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1")&&window.top===window};
+function toast(msg,action,onAction){
+  const t=$("#toast"),a=$("#toast-a");$("#toast-t").textContent=msg;
+  a.hidden=!action;a.textContent=action||"";a.onclick=onAction||null;t.hidden=false;
+  clearTimeout(toast._t);if(!action)toast._t=setTimeout(()=>{t.hidden=true},5000);
+}
+$("#toast-x").addEventListener("click",()=>{$("#toast").hidden=true});
+function drawInstall(){
+  const can=!!PWA.prompt&&!PWA.standalone;
+  $("#install-btn").hidden=!can;$("#set-install").hidden=!can;
+  $("#set-install-hint").textContent=PWA.standalone?"✓ You're using the installed app. Your progress is shared with this site in the browser."
+    :can?"Adds the course to your home screen. It opens full screen and works offline."
+    :PWA.ios?"On iPhone or iPad: open this site in Safari, tap Share, then “Add to Home Screen”."
+    :!PWA.web?"Open the course website to install it as an app."
+    :"Android: in Chrome, open the ⋮ menu and tap “Install app” (or “Add to Home screen”). Computer: use the install icon in the address bar.";
+}
+async function doInstall(){
+  if(!PWA.prompt)return;const ev=PWA.prompt;PWA.prompt=null;
+  try{await ev.prompt();await ev.userChoice}catch(e){}
+  drawInstall();
+}
+$("#install-btn").addEventListener("click",doInstall);$("#set-install").addEventListener("click",doInstall);
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();PWA.prompt=e;drawInstall()});
+addEventListener("appinstalled",()=>{PWA.prompt=null;drawInstall();toast("Installed! Open “Interview Prep” from your home screen.");keepData()});
+function keepData(){try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}}
+if(PWA.standalone)keepData();
+drawInstall();
+if(PWA.web&&"serviceWorker" in navigator){
+  let switching=false;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(switching)location.reload()});
+  const offer=w=>toast("A new version of the course is ready.","Reload",()=>{switching=true;w.postMessage("skipWaiting")});
+  const startSW=()=>{
+    navigator.serviceWorker.register("sw.js").then(reg=>{
+      if(reg.waiting&&navigator.serviceWorker.controller)offer(reg.waiting);
+      reg.addEventListener("updatefound",()=>{const w=reg.installing;if(!w)return;
+        w.addEventListener("statechange",()=>{if(w.state==="installed"&&navigator.serviceWorker.controller)offer(w)})});
+      setInterval(()=>reg.update().catch(()=>{}),60*60*1000);
+    }).catch(e=>console.warn("service worker",e));
+  };
+  if(document.readyState==="complete")startSW();else addEventListener("load",startSW);
+}

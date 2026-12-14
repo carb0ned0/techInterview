@@ -1,0 +1,83 @@
+// Service worker: makes the course installable and usable offline.
+// VERSION is replaced with the commit id on deploy, so each release gets a fresh app-shell cache.
+const VERSION = "dev";
+const SHELL = "tic-shell-" + VERSION;
+const RUNTIME = "tic-runtime";   // fonts and other same-site files fetched later
+const PYODIDE = "tic-pyodide";   // versioned CDN files: never change, kept across releases
+
+const SHELL_FILES = [
+  "./", "index.html", "manifest.webmanifest",
+  "css/site.css", "vendor/codemirror.js", "js/store.js", "js/app.js",
+  "content/dsa-a.js", "content/dsa-b.js", "content/dsa-c.js",
+  "content/lld.js", "content/topics.js", "content/lessons.js",
+  "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png",
+  "icons/apple-touch-icon.png", "icons/favicon-32.png",
+];
+
+self.addEventListener("install", event => {
+  // Load each file fresh from the network ("reload"), so a new release never mixes in stale browser-cached files.
+  event.waitUntil(caches.open(SHELL).then(c => c.addAll(SHELL_FILES.map(u => new Request(u, { cache: "reload" })))));
+});
+
+self.addEventListener("activate", event => {
+  event.waitUntil((async () => {
+    for (const k of await caches.keys()) if (k.startsWith("tic-shell-") && k !== SHELL) await caches.delete(k);
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener("message", event => {
+  if (event.data === "skipWaiting") self.skipWaiting();
+});
+
+// Every file of the app comes from this version's own cache, so a page never mixes old and new files.
+// A new release installs in the background; the page then offers "Reload" to switch to it.
+async function fromShell(req, isPage) {
+  const cache = await caches.open(SHELL);
+  const hit = isPage ? await cache.match("index.html") : await cache.match(req, { ignoreSearch: true });
+  if (hit) return hit;
+  try {
+    const res = await fetch(req);
+    if (res.ok && !isPage) cache.put(req, res.clone());
+    return res;
+  } catch (e) {
+    return Response.error();
+  }
+}
+
+async function cacheFirst(req, name) {
+  const hit = await caches.match(req);
+  if (hit) return hit;
+  const res = await fetch(req);
+  if (res.ok || res.type === "opaque") (await caches.open(name)).put(req, res.clone());
+  return res;
+}
+
+async function staleWhileRevalidate(req, name) {
+  const cache = await caches.open(name);
+  const hit = await caches.match(req);
+  const fresh = fetch(req).then(res => {
+    if (res.ok || res.type === "opaque") cache.put(req, res.clone());
+    return res;
+  }).catch(() => hit);
+  return hit || fresh;
+}
+
+self.addEventListener("fetch", event => {
+  const req = event.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+
+  const scope = new URL(self.registration.scope).pathname;
+  const isAppPage = url.origin === location.origin && (url.pathname === scope || url.pathname === scope + "index.html");
+  if (req.mode === "navigate" && isAppPage) {
+    event.respondWith(fromShell(req, true));
+  } else if (url.hostname === "cdn.jsdelivr.net" && url.pathname.startsWith("/pyodide/")) {
+    event.respondWith(cacheFirst(req, PYODIDE));
+  } else if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") {
+    event.respondWith(staleWhileRevalidate(req, RUNTIME));
+  } else if (url.origin === location.origin) {
+    event.respondWith(fromShell(req, false));
+  }
+  // Anything else (links to other sites) goes straight to the network.
+});

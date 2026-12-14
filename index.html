@@ -6,6 +6,15 @@
 <title>Tech Interview Course: coding, LLD and system design</title>
 <meta name="description" content="A free, open course for coding and system design interviews: about 200 DSA problems you can run in the browser in Python or JavaScript, ranked by priority, plus runnable low-level designs, patterns, quizzes, a timed mock interview and a cheat sheet. Progress is saved in your browser.">
 <meta name="claude:search" content="An open course for tech coding interviews at any level: about 200 DSA practice problems ranked by priority, solved in a LeetCode-style workspace with a VS Code-style editor (multi-cursor, move line, comment toggle), sample and full test runs, a stop button and endless-loop protection, a timer with pause and reset. Includes simple explanations, runnable low-level designs (parking lot, library, locker, elevator and more), design patterns, quizzes, a mock interview, behavioural story templates and a cheat sheet. Progress is saved and can be exported.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111114" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Interview Prep">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <script>try{var _s=JSON.parse((localStorage.getItem("tic:settings")||localStorage.getItem("isprint:settings"))||"{}"),_t=_s.theme||"light";document.documentElement.dataset.theme=(_t==="dark"||(_t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches))?"dark":"light"}catch(e){}</script>
@@ -14,12 +23,14 @@
 <body>
 <header class="top"><div class="hbar">
 <button class="icon" id="sb-toggle" aria-label="Show or hide the sidebar" title="Show / hide sidebar">☰</button>
-<b class="brand-t">Tech Interview Course</b>
+<b class="brand-t"><span class="long">Tech </span>Interview<span class="long"> Course</span><span class="short-only"> Prep</span></b>
 <span class="sp"></span>
 <div class="chips-h"><a class="hchip mk" id="hc-mock" href="#mock" hidden></a><a class="hchip hide-s" id="hc-solved" href="#arena">0 solved</a><span class="hchip cd" id="hc-cd" hidden></span></div>
+<button class="hinstall" id="install-btn" type="button" hidden title="Install this course as an app">📲 <span>Install app</span></button>
 <button class="icon" id="theme-btn" aria-label="Toggle dark mode" title="Toggle dark mode">🌙</button>
 <button class="icon" id="set-btn" aria-label="Settings" title="Settings">⚙️</button>
 </div></header>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toast-t"></span><button type="button" id="toast-a" hidden></button><button type="button" class="icon" id="toast-x" aria-label="Dismiss">✕</button></div>
 <div class="layout">
 <aside class="side" id="side" aria-label="Course sections"><nav id="nav"></nav></aside>
 <div class="scrim" id="scrim"></div>
@@ -617,6 +628,7 @@
 <div class="srow"><div><b>Sidebar</b><p class="small">Hide it for a wider workspace. The ☰ button toggles it too.</p></div><div class="seg" id="set-sb" role="group" aria-label="Sidebar"><button type="button" data-v="1">Show</button><button type="button" data-v="0">Hide</button></div></div>
 <div class="srow"><div><b>Topic lists in sidebar</b><p class="small">Show every topic and design under its section.</p></div><div class="seg" id="set-sub" role="group" aria-label="Topic lists"><button type="button" data-v="1">Expanded</button><button type="button" data-v="0">Collapsed</button></div></div>
 <div class="srow"><div><b>My interview date</b><p class="small">Optional. Shows a countdown in the top bar.</p></div><input type="date" id="set-date" class="dinp" aria-label="Interview date"></div>
+<div class="srow" id="set-install-row"><div><b>📲 Install as an app</b><p class="small" id="set-install-hint">Adds the course to your home screen. It opens full screen and works offline.</p></div><button type="button" id="set-install" hidden>Install app</button></div>
 <div class="srow"><div><b>Backup &amp; move progress</b><p class="small">Progress is saved in this browser. Export a file to back it up or move it to another device.</p></div><div class="acts" style="margin:0"><button type="button" id="set-export">⬇ Export</button><button type="button" id="set-import">⬆ Import</button><input type="file" id="set-file" accept="application/json,.json" hidden></div></div>
 <div class="srow danger"><div><b>Reset progress</b><p class="small">Clears solved marks, saved code, quiz answers, stories and the mock timer on this browser.</p></div><button type="button" class="danger" id="set-reset">Reset everything…</button></div>
 <div class="setfoot">Settings and progress are saved in this browser. Use Export to keep a backup.</div>

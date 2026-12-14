@@ -5,6 +5,7 @@ It inlines css/site.css and every local <script src="..."> into index.html,
 so the result can be opened straight from disk or shared as one file.
 Usage: python3 tools/build.py
 """
+import base64
 import re
 from pathlib import Path
 
@@ -32,6 +33,10 @@ def inline_js(m):
 
 def main():
     html = read("index.html")
+    # The app manifest and service worker need a web server, so the one-file copy leaves them out.
+    html = re.sub(r'<link rel="(manifest|apple-touch-icon)"[^>]*>\n?', "", html)
+    fav = base64.b64encode((ROOT / "icons" / "favicon-32.png").read_bytes()).decode()
+    html = html.replace('href="icons/favicon-32.png"', f'href="data:image/png;base64,{fav}"')
     html = re.sub(r'<link rel="stylesheet" href="([^"]+)">', inline_css, html)
     html = re.sub(r'<script src="([^"]+)"></script>', inline_js, html)
     OUT.parent.mkdir(exist_ok=True)

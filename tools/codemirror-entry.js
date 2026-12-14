@@ -1,6 +1,6 @@
 import {EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection, dropCursor, rectangularSelection, crosshairCursor, highlightSpecialChars} from "@codemirror/view";
 import {EditorState, Compartment, EditorSelection} from "@codemirror/state";
-import {defaultKeymap, history, historyKeymap, indentWithTab, addCursorAbove, addCursorBelow, selectLine, insertBlankLine, toggleComment} from "@codemirror/commands";
+import {defaultKeymap, history, historyKeymap, indentWithTab, indentLess, cursorCharLeft, cursorCharRight, undo, redo, addCursorAbove, addCursorBelow, selectLine, insertBlankLine, toggleComment} from "@codemirror/commands";
 import {indentOnInput, bracketMatching, foldGutter, foldKeymap, indentUnit, syntaxHighlighting, defaultHighlightStyle} from "@codemirror/language";
 import {closeBrackets, closeBracketsKeymap, autocompletion, completionKeymap} from "@codemirror/autocomplete";
 import {searchKeymap, highlightSelectionMatches} from "@codemirror/search";
@@ -58,6 +58,19 @@ function createEditor(parent, opts) {
     setDark: d => view.dispatch({effects: theme.reconfigure(d ? oneDark : [])}),
     setFont: px => view.dispatch({effects: size.reconfigure(fs(px))}),
     focus: () => view.focus(),
+    // For the on-screen key bar on phones. A pair like "()" puts the cursor between the two characters.
+    insert: (text, pair = false) => {
+      view.dispatch(view.state.changeByRange(r => ({
+        changes: {from: r.from, to: r.to, insert: text},
+        range: EditorSelection.cursor(r.from + (pair ? text.length / 2 : text.length)),
+      })), {scrollIntoView: true, userEvent: "input"});
+      view.focus();
+    },
+    command: name => {
+      const c = {tab: indentWithTab.run, outdent: indentLess, left: cursorCharLeft, right: cursorCharRight, undo, redo}[name];
+      if (c) c(view);
+      view.focus();
+    },
   };
 }
 window.CM = {createEditor};

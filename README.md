@@ -5,6 +5,16 @@ A free, open course for coding and system design interviews. It runs entirely in
 **Live site:** https://carb0ned0.github.io/techInterview/
 **One-file offline copy:** https://carb0ned0.github.io/techInterview/interview-course.html (save the page and open it from disk)
 
+## Install it as an app on your phone
+
+The course installs like an app. It gets an icon on your home screen, opens full screen, and works offline after the first visit (Python included).
+
+- **Android (Chrome):** open the live site, tap **⋮ → Install app** (or **Add to Home screen**). You can also tap the yellow **📲** button in the top bar when it shows.
+- **iPhone / iPad (Safari):** tap **Share → Add to Home Screen**.
+- **Computer (Chrome / Edge):** click the install icon at the right of the address bar.
+
+On phones, a row of extra keys above the editor gives you Tab, outdent, brackets, `:` `=` quotes, arrows and undo. The app and the website share the same progress. Updates arrive automatically: when a new version is ready, a **Reload** button appears.
+
 ## What's inside
 
 - **209 DSA problems** across 21 topics, each tagged by priority (P1 must do → P4 nice to have) and difficulty.
@@ -50,6 +60,7 @@ npm install
 npx playwright install chromium
 npm run test:quick   # a sample of problems + safety, editor, timer and saved-progress checks
 npm test             # every reference solution must pass Submit
+npm run test:pwa     # installable, works offline, update prompt
 npm run build        # dist/interview-course.html, a single-file copy
 ```
 
@@ -63,7 +74,11 @@ js/app.js             router, workspace, runners, views
 content/dsa-*.js      problems      content/lld.js  designs
 content/topics.js     topic notes   content/lessons.js  lessons, quizzes, stories
 vendor/codemirror.js  editor bundle (npm run build:editor from tools/codemirror-entry.js)
+manifest.webmanifest  app name, icons and colours for installing
+sw.js                 service worker: offline cache, Python cached after first use
+icons/                app icons (python3 tools/make_icons.py)
 tests/e2e.js          Playwright checks, run by CI on every push
+tests/pwa.js          install + offline checks (Chrome's installability report)
 ```
 
 Every push to `main` runs the tests and deploys to GitHub Pages.

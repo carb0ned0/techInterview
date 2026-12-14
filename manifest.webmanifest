@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "Tech Interview Course",
+  "short_name": "Interview Prep",
+  "description": "Coding and system design interview practice: run Python or JavaScript in the app, track your progress, and study offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#16161a",
+  "categories": ["education", "productivity"],
+  "lang": "en",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Practice arena", "short_name": "Practice", "url": "./#arena", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Roadmap", "url": "./#roadmap", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Mock interview", "short_name": "Mock", "url": "./#mock", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Cheat sheet", "short_name": "Cheat sheet", "url": "./#cheat", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
