@@ -90,12 +90,14 @@ async function solveH1(pg) {
     const ev = new Event("beforeinstallprompt", { cancelable: true });
     ev.prompt = async () => { prompted = true; }; ev.userChoice = Promise.resolve({ outcome: "accepted" });
     dispatchEvent(ev);
-    const shown = !document.querySelector("#install-btn").hidden;
-    document.querySelector("#install-btn").click();
+    const inHeader = !!document.querySelector("header.top #install-btn, header.top .hinstall");
+    const b = document.querySelector("#set-install");
+    const shown = !b.hidden;
+    b.click();
     await new Promise(r => setTimeout(r, 50));
-    return { shown, prompted, hiddenAfter: document.querySelector("#install-btn").hidden };
+    return { inHeader, shown, prompted, hiddenAfter: b.hidden };
   });
-  check(btn.shown && btn.prompted && btn.hiddenAfter, "Install app button appears, opens the prompt, then hides", JSON.stringify(btn));
+  check(!btn.inHeader && btn.shown && btn.prompted && btn.hiddenAfter, "Install app button is in Settings only (not the top bar), opens the prompt, then hides", JSON.stringify(btn));
 
   // 4. Python works, then works again with no network
   const v1 = await solveH1(pg);

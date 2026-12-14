@@ -9,7 +9,7 @@ A free, open course for coding and system design interviews. It runs entirely in
 
 The course installs like an app. It gets an icon on your home screen, opens full screen, and works offline after the first visit (Python included).
 
-- **Android (Chrome):** open the live site, tap **⋮ → Install app** (or **Add to Home screen**). You can also tap the yellow **📲** button in the top bar when it shows.
+- **Android (Chrome):** open the live site, tap **⋮ → Install app** (or **Add to Home screen**). You can also use **⚙️ Settings → Data & app → Install app**.
 - **iPhone / iPad (Safari):** tap **Share → Add to Home Screen**.
 - **Computer (Chrome / Edge):** click the install icon at the right of the address bar.
 
@@ -17,7 +17,10 @@ On phones, a row of extra keys above the editor gives you Tab, outdent, brackets
 
 ## What's inside
 
-- **209 DSA problems** across 21 topics, each tagged by priority (P1 must do → P4 nice to have) and difficulty.
+- **254 DSA problems** across 21 topics, each tagged by priority (P1 must do → P4 nice to have), difficulty and practice level (🟢 warm-up, 🟡 core, 🔴 challenge).
+- **Guided lessons** for the six must-do topics (warm-ups, arrays & hashing, strings, two pointers, sliding window, stacks & queues). Each one climbs from "like you're 5" to expert:
+  a story → a real problem → try the obvious way → **🤔 ask yourself** how to do better → the new idea → a **🎬 step-by-step visualizer** → worked code you can run → quick checks → a **practice set** at every level → expert notes → what the topic can't do, which leads to the next one.
+- **Exercise types** beyond "write the code": ✏️ fill the blanks, 🐞 fix the bug and 🔍 predict the output. The Practice arena filters by type and level.
 - **LeetCode-style workspace** for every problem:
   - Python (Pyodide) and JavaScript
   - Run on the sample tests, Submit on all of them
@@ -39,6 +42,7 @@ On phones, a row of extra keys above the editor gives you Tab, outdent, brackets
 - **Timer** with Pause, Resume and Reset, as a stopwatch or a 15/25/45-minute countdown.
 - **Low-level design (LLD):** 12 runnable designs (parking lot, library, vending machine, locker, elevator, Splitwise, movie booking, rate limiter and more), plus design patterns and an interview script.
 - **Lessons and the rest:** simple explanations from scratch, quizzes, a timed mock interview, behavioural story templates and a cheat sheet.
+- **Settings** (⚙️), in six tabs: theme, accent colour, text size, reading font, spacing, reading width and animations (auto / full / gentle / off); which sidebar sections and top-bar items you see; editor colours, line numbers, wrapping, auto-close brackets, indent size and the phone key bar; timer, hints, a solution lock, celebrations and hiding solved problems; full guided lessons or quick review.
 - **Your progress is saved in your browser** (localStorage): solved problems, your code and finished modules. Settings → Export/Import moves it to another device.
 
 ## Roadmap
@@ -61,6 +65,7 @@ npx playwright install chromium
 npm run test:quick   # a sample of problems + safety, editor, timer and saved-progress checks
 npm test             # every reference solution must pass Submit
 npm run test:pwa     # installable, works offline, update prompt
+npm run test:settings  # every setting applies and persists; lessons render
 npm run build        # dist/interview-course.html, a single-file copy
 ```
 
@@ -70,7 +75,9 @@ The project layout:
 index.html            page shell and static sections
 css/site.css          styles (light + dark)
 js/store.js           saved progress (localStorage, export/import)
-js/app.js             router, workspace, runners, views
+js/app.js             router, workspace, runners, views, settings
+js/lesson.js          guided lessons: steps, ask-yourself, visualizer, practice sets
+content/learn/*.js    one guided lesson (plus its new exercises) per topic
 content/dsa-*.js      problems      content/lld.js  designs
 content/topics.js     topic notes   content/lessons.js  lessons, quizzes, stories
 vendor/codemirror.js  editor bundle (npm run build:editor from tools/codemirror-entry.js)
@@ -79,6 +86,7 @@ sw.js                 service worker: offline cache, Python cached after first u
 icons/                app icons (python3 tools/make_icons.py)
 tests/e2e.js          Playwright checks, run by CI on every push
 tests/pwa.js          install + offline checks (Chrome's installability report)
+tests/settings.js     settings and lesson checks
 ```
 
 Every push to `main` runs the tests and deploys to GitHub Pages.

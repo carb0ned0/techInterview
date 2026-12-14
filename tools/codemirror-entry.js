@@ -20,6 +20,16 @@ const insertLineAbove = view => {
 
 function createEditor(parent, opts) {
   const lang = new Compartment(), theme = new Compartment(), size = new Compartment();
+  const gutter = new Compartment(), wrap = new Compartment(), brackets = new Compartment(), indent = new Compartment(), active = new Compartment();
+  // Editor preferences from Settings (all optional).
+  const o = Object.assign({lineNumbers: true, wrap: false, closeBrackets: true, indent: 0, activeLine: true}, opts.prefs || {});
+  const unit = n => indentUnit.of(" ".repeat(n || (opts.lang === "js" ? 2 : 4)));
+  const ext = {
+    gutter: on => on ? [lineNumbers(), highlightActiveLineGutter(), foldGutter()] : [],
+    wrap: on => on ? EditorView.lineWrapping : [],
+    brackets: on => on ? [closeBrackets(), keymap.of(closeBracketsKeymap)] : [],
+    active: on => on ? highlightActiveLine() : [],
+  };
   const isJS = opts.lang === "js";
   const fs = px => EditorView.theme({"&": {fontSize: px + "px"}, ".cm-content, .cm-gutter": {fontFamily: "var(--mono)"}});
   const own = [];
@@ -37,13 +47,14 @@ function createEditor(parent, opts) {
     doc: opts.doc || "",
     extensions: [
       keymap.of(own),
-      lineNumbers(), highlightActiveLineGutter(), highlightSpecialChars(), history(), foldGutter(),
+      gutter.of(ext.gutter(o.lineNumbers)), wrap.of(ext.wrap(o.wrap)), brackets.of(ext.brackets(o.closeBrackets)),
+      highlightSpecialChars(), history(),
       drawSelection(), dropCursor(), EditorState.allowMultipleSelections.of(true), indentOnInput(),
-      syntaxHighlighting(defaultHighlightStyle, {fallback: true}), bracketMatching(), closeBrackets(),
+      syntaxHighlighting(defaultHighlightStyle, {fallback: true}), bracketMatching(),
       autocompletion({activateOnTyping: false}), rectangularSelection(), crosshairCursor(),
-      highlightActiveLine(), highlightSelectionMatches(),
-      keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...searchKeymap, ...historyKeymap, ...foldKeymap, ...completionKeymap, indentWithTab]),
-      indentUnit.of(isJS ? "  " : "    "), EditorState.tabSize.of(4),
+      active.of(ext.active(o.activeLine)), highlightSelectionMatches(),
+      keymap.of([...defaultKeymap, ...searchKeymap, ...historyKeymap, ...foldKeymap, ...completionKeymap, indentWithTab]),
+      indent.of(unit(o.indent)), EditorState.tabSize.of(4),
       lang.of(isJS ? javascript() : python()),
       theme.of(opts.dark ? oneDark : []),
       size.of(fs(opts.fontSize || 13.5)),
@@ -56,6 +67,18 @@ function createEditor(parent, opts) {
     get: () => view.state.doc.toString(),
     set: v => view.dispatch({changes: {from: 0, to: view.state.doc.length, insert: v}}),
     setDark: d => view.dispatch({effects: theme.reconfigure(d ? oneDark : [])}),
+    // Apply Settings → Editor preferences without losing the text or undo history.
+    configure: p => {
+      const effects = [];
+      if ("dark" in p) effects.push(theme.reconfigure(p.dark ? oneDark : []));
+      if ("lineNumbers" in p) effects.push(gutter.reconfigure(ext.gutter(p.lineNumbers)));
+      if ("wrap" in p) effects.push(wrap.reconfigure(ext.wrap(p.wrap)));
+      if ("closeBrackets" in p) effects.push(brackets.reconfigure(ext.brackets(p.closeBrackets)));
+      if ("activeLine" in p) effects.push(active.reconfigure(ext.active(p.activeLine)));
+      if ("indent" in p) effects.push(indent.reconfigure(unit(p.indent)));
+      if ("fontSize" in p) effects.push(size.reconfigure(fs(p.fontSize)));
+      view.dispatch({effects});
+    },
     setFont: px => view.dispatch({effects: size.reconfigure(fs(px))}),
     focus: () => view.focus(),
     // For the on-screen key bar on phones. A pair like "()" puts the cursor between the two characters.

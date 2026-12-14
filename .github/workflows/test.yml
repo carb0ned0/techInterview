@@ -19,6 +19,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Every solution passes, runner safety, editor, timer, saved progress
         run: npm test
+      - name: Settings apply and persist; guided lessons render
+        run: node tests/settings.js
       - name: Installable app (manifest, service worker, offline Python, updates)
         run: node tests/pwa.js
       - name: Single-file build works too
