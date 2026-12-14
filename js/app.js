@@ -362,7 +362,14 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 let done=store.get("done",{}), solved=store.get("solved",{});
 const FS={s:[12.5,19],m:[13.5,21],l:[15,23],xl:[16.5,25]};
-const SET=Object.assign({theme:"light",fs:"m",sb:true,sub:true,date:""},store.get("settings",{}));
+// Every setting and its default. Settings → "Reset settings" goes back to these.
+const DEFSET={theme:"light",accent:"yellow",ts:"m",font:"hanken",density:"comfy",width:"normal",anim:"auto",
+  sb:true,sub:true,hdr_solved:true,hdr_cd:true,hdr_mock:true,hdr_theme:true,hero:true,prio:true,diff:true,
+  fs:"m",edTheme:"dark",ln:true,wrap:false,close:true,indent:0,activeLine:true,xkeys:"auto",
+  timer:true,tmode:null,hints:"closed",guard:false,confirmReset:true,celebrate:true,hideSolved:false,afterAC:"next",
+  lesson:"full",ask:"tap",eli5:true,date:""};
+const SET=Object.assign({},DEFSET,store.get("settings",{}));
+if(SET.tmode==null)SET.tmode=+store.get("tmode",0)||0;
 const PRN={1:"P1 Must do",2:"P2 Likely",3:"P3 Good to know",4:"P4 Rare"};
 const DFN={E:"Easy",M:"Medium",H:"Hard"};
 const pill=pr=>`<span class="pp p${pr}">${PRN[pr]}</span>`;
@@ -412,6 +419,7 @@ function hl(code,lang){
 
 // ============ editor (textarea over highlighted pre) ============
 const EDS=new Set();
+const edPrefs=()=>({dark:SET.edTheme!=="light",lineNumbers:SET.ln,wrap:SET.wrap,closeBrackets:SET.close,activeLine:SET.activeLine,indent:SET.indent||0});
 // [label, action, spoken name]
 const XKEYS=[["⇥",{cmd:"tab"},"Tab"],["⇤",{cmd:"outdent"},"Outdent"],["()",{ins:"()",pair:1}],["[]",{ins:"[]",pair:1}],["{}",{ins:"{}",pair:1}],
   [":",{ins:":"}],["=",{ins:"="}],["\"\"",{ins:'""',pair:1},"Quotes"],["'",{ins:"'"}],["_",{ins:"_"}],["#",{ins:"# "}],["<",{ins:"<"}],[">",{ins:">"}],
@@ -421,8 +429,8 @@ const edFont=()=>(FS[SET.fs]||FS.m)[0];
 function mkEditor(host,{code,lang="py",key,onRun,onSubmit,fixedHeight}){
   host.innerHTML=`<div class="xkeys" role="toolbar" aria-label="Extra keys">${XKEYS.map((k,i)=>`<button type="button" data-k="${i}" aria-label="${k[2]||k[0]}">${esc(k[0])}</button>`).join("")}</div><div class="cmw ${fixedHeight?"fixed":""}"></div>`;
   const w=host.querySelector(".cmw"),kb=host.querySelector(".xkeys");if(fixedHeight)host.style.flexDirection="column";
-  const ed=CM.createEditor(w,{doc:code,lang,dark:true,fontSize:edFont(),onRun,onSubmit,onChange:v=>{if(key)store.set("code:"+key,v)}});
-  const api={view:ed.view,ta:ed.view.dom,get:ed.get,set(v){ed.set(v);if(key)store.set("code:"+key,v)},focus:ed.focus,relayout(){ed.setFont(edFont())}};
+  const ed=CM.createEditor(w,{doc:code,lang,dark:SET.edTheme!=="light",prefs:edPrefs(),fontSize:edFont(),onRun,onSubmit,onChange:v=>{if(key)store.set("code:"+key,v)}});
+  const api={view:ed.view,ta:ed.view.dom,get:ed.get,set(v){ed.set(v);if(key)store.set("code:"+key,v)},focus:ed.focus,relayout(pf){ed.configure(Object.assign({fontSize:edFont()},pf||{}))}};
   // On-screen keys for phones: pointerdown + preventDefault keeps the keyboard open.
   kb.addEventListener("pointerdown",e=>{const b=e.target.closest("button[data-k]");if(!b)return;e.preventDefault();
     const k=XKEYS[+b.dataset.k];if(k[1].cmd)ed.command(k[1].cmd);else ed.insert(k[1].ins,!!k[1].pair)});
@@ -747,7 +755,7 @@ function runFail(e){
 // ============ quizzes ============
 const qs=store.get("quiz",{});
 function mountQuiz(d){const id=d.dataset.quiz,Q=QZ[id];if(!Q)return;
-  d.innerHTML=Q.map((q,i)=>`<div class="q" data-q="${id}-${i}"><p>${i+1}. ${esc(q.q)}</p><div class="opts">${q.o.map((o,j)=>`<button data-opt="${j}">${esc(o)}</button>`).join("")}</div><div class="why" hidden></div></div>`).join("")+`<div class="sc" id="sc-${id}"></div>`;
+  d.innerHTML=Q.map((q,i)=>`<div class="q" data-q="${id}-${i}"><p>${i+1}. ${q.html?q.q:esc(q.q)}</p>${q.c?`<pre class="qcode"><code>${hl(q.c,q.lang||"py")}</code></pre>`:""}<div class="opts">${q.o.map((o,j)=>`<button data-opt="${j}">${esc(o)}</button>`).join("")}</div><div class="why" hidden></div></div>`).join("")+`<div class="sc" id="sc-${id}"></div>`;
   Q.forEach((q,i)=>{const prev=qs[id+"-"+i];if(prev!=null)qmark(d,id,i,prev)});qscore(id);
   d.addEventListener("click",e=>{const b=e.target.closest("button[data-opt]");if(!b)return;const qd=b.closest(".q"),i=+qd.dataset.q.split("-").pop();qs[id+"-"+i]=+b.dataset.opt;store.set("quiz",qs);qmark(d,id,i,+b.dataset.opt);qscore(id)});
 }
@@ -775,8 +783,9 @@ function drawNav(cur){
   const si=(id,label,extra,cls="")=>`<a class="si ${cls} ${id===act?"on":""}" href="#${id}">${extra||""}${label}</a>`;
   let h="";
   for(const [g,ids] of SIDE){
+    const vis=ids.filter(id=>SET["nav_"+id]!==false);if(!vis.length)continue;
     h+=`<div class="sgrp">${g}</div>`;
-    for(const id of ids){
+    for(const id of vis){
       let ct="";
       if(id==="arena")ct=`<span class="ct">${sv}/${tot}</span>`;
       else if(done[id])ct=`<span class="ct">✓</span>`;
@@ -809,16 +818,16 @@ function mountDone(d){const id=d.dataset.done,i=ORDER.indexOf(id),nx=i>=0?ORDER[
   $("input",d).addEventListener("change",e=>{done[id]=e.target.checked;store.set("done",done);drawNav(curView)})}
 
 // ============ problem lists ============
-function prow(p){return`<tr class="pr" data-open="${p.id}"><td class="st">${solved[p.id]?'<span class="solvedmark" title="Solved">✓</span>':""}</td><td><a class="pt" href="#solve-${p.id}">${esc(p.t)}</a></td><td class="hide-s"><a href="#t-${p.tp}" class="small">${esc(TP[p.tp].n)}</a></td><td><span class="df ${p.d}">${DFN[p.d]}</span></td><td>${pill(p.pr)}</td></tr>`}
+function prow(p){return`<tr class="pr" data-open="${p.id}"><td class="st">${solved[p.id]?'<span class="solvedmark" title="Solved">✓</span>':""}</td><td><a class="pt" href="#solve-${p.id}">${esc(p.t)}</a> ${kindBadge(p)}</td><td class="hide-s"><a href="#t-${p.tp}" class="small">${esc(TP[p.tp].n)}</a></td><td><span class="df ${p.d}">${DFN[p.d]}</span></td><td>${pill(p.pr)}</td></tr>`}
 const PHEAD=`<tr><th></th><th>Problem</th><th class="hide-s">Topic</th><th>Difficulty</th><th>Priority</th></tr>`;
 document.addEventListener("click",e=>{const tr=e.target.closest("tr[data-open]");if(tr&&!e.target.closest("a"))location.hash="solve-"+tr.dataset.open});
-function mountPlist(d){const tp=d.dataset.plist;const draw=()=>{const ps=sortedPB.filter(p=>p.tp===tp);d.innerHTML=`<div class="scroll"><table class="plist">${PHEAD}${ps.map(prow).join("")}</table></div>`};draw();d._draw=draw}
+function mountPlist(d){const tp=d.dataset.plist;const draw=()=>{const ps=sortedPB.filter(p=>p.tp===tp&&(!SET.hideSolved||!solved[p.id]));d.innerHTML=`<div class="scroll"><table class="plist">${PHEAD}${ps.map(prow).join("")}</table></div>`};draw();d._draw=draw}
 
 // ============ arena ============
-const AF={q:"",tp:"",pr:0,d:"",st:""};
+const AF={q:"",tp:"",pr:0,d:"",st:"",lv:0,k:""};
 function seg(el,opts,key){el.innerHTML=opts.map(([v,l])=>`<button data-v="${v}" class="${String(AF[key])===String(v)?"on":""}">${l}</button>`).join("");
-  el.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;AF[key]=key==="pr"?+b.dataset.v:b.dataset.v;$$("button",el).forEach(x=>x.classList.toggle("on",x===b));drawArena()})}
-function arenaList(){const q=AF.q.trim().toLowerCase();return sortedPB.filter(p=>(!q||p.t.toLowerCase().includes(q)||(p.lc||"").includes(q))&&(!AF.tp||p.tp===AF.tp)&&(!AF.pr||p.pr===AF.pr)&&(!AF.d||p.d===AF.d)&&(!AF.st||(AF.st==="s"?solved[p.id]:!solved[p.id])))}
+  el.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;AF[key]=key==="pr"||key==="lv"?+b.dataset.v:b.dataset.v;$$("button",el).forEach(x=>x.classList.toggle("on",x===b));drawArena()})}
+function arenaList(){const q=AF.q.trim().toLowerCase();return sortedPB.filter(p=>(!SET.hideSolved||AF.st||!solved[p.id])&&(!AF.lv||p.lv===AF.lv)&&(!AF.k||(p.kind||"code")===AF.k)&&(!q||p.t.toLowerCase().includes(q)||(p.lc||"").includes(q))&&(!AF.tp||p.tp===AF.tp)&&(!AF.pr||p.pr===AF.pr)&&(!AF.d||p.d===AF.d)&&(!AF.st||(AF.st==="s"?solved[p.id]:!solved[p.id])))}
 function drawArena(){const ps=arenaList();$("#af-count").textContent=`${ps.length} problems · ${ps.filter(p=>solved[p.id]).length} solved`;$("#af-table").innerHTML=PHEAD+ps.map(prow).join("")}
 function setupArena(){
   $("#af-tp").innerHTML=`<option value="">All topics</option>`+TOPICS.map(t=>`<option value="${t.id}">${esc(t.n)} (${topicStats(t.id).n})</option>`).join("");
@@ -827,6 +836,8 @@ function setupArena(){
   seg($("#af-pr"),[[0,"All"],[1,"P1"],[2,"P2"],[3,"P3"],[4,"P4"]],"pr");
   seg($("#af-d"),[["","All"],["E","Easy"],["M","Medium"],["H","Hard"]],"d");
   seg($("#af-st"),[["","All"],["u","Unsolved"],["s","Solved"]],"st");
+  seg($("#af-lv"),[[0,"All levels"],[1,"🟢 Warm-up"],[2,"🟡 Core"],[3,"🔴 Challenge"]],"lv");
+  $("#af-k").addEventListener("change",e=>{AF.k=e.target.value;drawArena()});
   $("#af-rand").addEventListener("click",()=>{let ps=arenaList().filter(p=>!solved[p.id]);if(!ps.length)ps=arenaList();if(ps.length)location.hash="solve-"+ps[Math.floor(Math.random()*ps.length)].id});
   $("#arena")._onShow=drawArena;
 }
@@ -853,22 +864,23 @@ function openSolve(id){
    </div></div>`;
   const host=$(".edw-host",s);
   const ed=mkEditor(host,{code:store.get("code:"+id,starter(p)),lang,key:id,fixedHeight:true,onRun:()=>doRun(false),onSubmit:()=>doRun(true)});
-    WS={id,ed,t0:Date.now(),acc:0,paused:false,last:null,limit:+(store.get("tmode",0))*60};
+    WS={id,ed,t0:Date.now(),acc:0,paused:false,last:null,limit:(+SET.tmode||0)*60,subs:0};
   const tm=$("#ws-timer"),tp=$("#ws-tpause"),tsel=$("#ws-tmode");tsel.value=String(WS.limit/60);
   const el=()=>WS.acc+(WS.paused?0:Date.now()-WS.t0);
   const drawT=()=>{const e=el()/1000;if(WS.limit){const left=WS.limit-e;tm.textContent=(left<0?"⏰ -":"⏳ ")+fmtT(Math.abs(left));tm.classList.toggle("over",left<0)}else{tm.textContent="⏱ "+fmtT(e);tm.classList.remove("over")}tm.classList.toggle("paused",WS.paused);tp.textContent=WS.paused?"▶ Resume":"⏸ Pause";tp.title=WS.paused?"Resume timer":"Pause timer"};
   WS.tick=setInterval(drawT,500);drawT();
   tp.addEventListener("click",()=>{if(WS.paused){WS.t0=Date.now();WS.paused=false}else{WS.acc+=Date.now()-WS.t0;WS.paused=true}drawT()});
   $("#ws-treset").addEventListener("click",()=>{WS.acc=0;WS.t0=Date.now();drawT()});
-  tsel.addEventListener("change",()=>{WS.limit=+tsel.value*60;store.set("tmode",+tsel.value);WS.acc=0;WS.t0=Date.now();drawT()});
+  tsel.addEventListener("change",()=>{WS.limit=+tsel.value*60;SET.tmode=+tsel.value;store.set("settings",SET);WS.acc=0;WS.t0=Date.now();drawT()});
   $("#ws-rand").addEventListener("click",()=>{const u=sortedPB.filter(x=>!solved[x.id]&&x.pr<=2);const pool=u.length?u:sortedPB;location.hash="solve-"+pool[Math.floor(Math.random()*pool.length)].id});
   // left panel
-  let hintN=0;
+  let hintN=SET.hints==="open"?(p.h||[]).length:0;
   const left=$("#ws-left");
   const drawLeft=t=>{
     $$("#ws-ltabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
-    if(t==="desc")left.innerHTML=`<div class="ptitle">${esc(p.t)}</div><div class="pmeta"><span class="df ${p.d}">${DFN[p.d]}</span>${pill(p.pr)}<a href="#t-${p.tp}">${esc(TP[p.tp].n)}</a>${p.lc?`<a href="https://leetcode.com/problems/${p.lc}/" target="_blank" rel="noopener">LeetCode ↗</a>`:""}${solved[id]?'<span class="solvedmark">✓ Solved</span>':""}</div><div>${p.p}</div>${exampleHTML(p)}<p class="small">${p.T.length} tests in total. <b>Run</b> checks the first 2, and <b>Submit</b> checks all of them. <code>${lang==="js"?"console.log":"print"}()</code> output appears under Stdout.${p.pre==="ll"?" Helpers <code>ListNode</code>, <code>build</code> and <code>to_list</code> are already defined.":p.pre==="tree"?" Helpers <code>TreeNode</code>, <code>build_tree</code> and <code>tree_to_list</code> are already defined.":""}</p><div class="call say"><b>Say it out loud:</b> repeat the problem, ask about edge cases, give the brute force and its Big-O, then the better idea.</div>`;
+    if(t==="desc")left.innerHTML=`<div class="ptitle">${esc(p.t)}</div><div class="pmeta"><span class="df ${p.d}">${DFN[p.d]}</span>${pill(p.pr)}<a href="#t-${p.tp}">${esc(TP[p.tp].n)}</a>${p.lc?`<a href="https://leetcode.com/problems/${p.lc}/" target="_blank" rel="noopener">LeetCode ↗</a>`:""}${solved[id]?'<span class="solvedmark">✓ Solved</span>':""}</div>${p.kind?`<div class="kindtip k-${p.kind}">${{fill:"✏️ <b>Fill the blanks.</b> The code is almost done. Replace every <code>___</code> so all tests pass.",bug:"🐞 <b>Fix the bug.</b> This code runs but gives wrong answers for some tests. Find the mistake and fix it. Run first to see which case fails.",trace:"🔍 <b>Predict.</b> Read the code in the description, work it out by hand, then return the answer.",build:"🧱 <b>Build it.</b> Follow the steps in order."}[p.kind]||""}</div>`:""}<div>${p.p}</div>${exampleHTML(p)}<p class="small">${p.T.length} tests in total. <b>Run</b> checks the first 2, and <b>Submit</b> checks all of them. <code>${lang==="js"?"console.log":"print"}()</code> output appears under Stdout.${p.pre==="ll"?" Helpers <code>ListNode</code>, <code>build</code> and <code>to_list</code> are already defined.":p.pre==="tree"?" Helpers <code>TreeNode</code>, <code>build_tree</code> and <code>tree_to_list</code> are already defined.":""}</p><div class="call say"><b>Say it out loud:</b> repeat the problem, ask about edge cases, give the brute force and its Big-O, then the better idea.</div>`;
     else if(t==="hints"){const hs=p.h||[];left.innerHTML=hs.length?hs.slice(0,hintN).map((h,i)=>`<div class="hintc"><b>Hint ${i+1}:</b> ${h}</div>`).join("")+(hintN<hs.length?`<button id="ws-hint">${hintN?"Next hint":"Show hint 1"}</button>`:`<p class="small">That's every hint. Still stuck? Look at the Solution tab, then retype it from memory.</p>`):`<p>No hints for this one. Try the Solution tab.</p>`;const b=$("#ws-hint");if(b)b.addEventListener("click",()=>{hintN++;drawLeft("hints")})}
+    else if(SET.guard&&!solved[id]&&!WS.subs&&el()<600000){left.innerHTML=`<div class="call trap"><b>🔒 Solution locked.</b> Submit once, or keep going for ${Math.ceil((600000-el())/60000)} more minute(s), and it opens. You can turn this lock off in Settings → Practice.</div>`}
     else{left.innerHTML=`<div class="call trap"><b>Try first.</b> Give it a real 15 minutes. Reading a solution feels like learning, but retyping it from memory is what actually sticks.</div><button id="ws-show">Show solution</button><div id="ws-solbox" hidden><pre><code>${hl(p.sol,lang)}</code></pre><div class="call tip"><b>Why it works:</b> ${p.why||""}</div><p class="small">Now close this tab, press ↺ Reset, and type it from memory.</p></div>`;$("#ws-show").addEventListener("click",e=>{$("#ws-solbox").hidden=false;e.target.remove();$$("#ws-solbox pre").forEach(addCopy)})}
   };
   $("#ws-ltabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)drawLeft(b.dataset.t)});
@@ -887,20 +899,28 @@ function openSolve(id){
     $$("#ws-ctabs button").forEach(b=>b.classList.toggle("on",b.dataset.t==="result"));
     con.innerHTML=spinner(all?"Submitting…":"Running sample cases…");
     const st=t=>{con.innerHTML=spinner(t)};const t0=performance.now();
-    let html;
+    let html,accepted=false;
     try{
       const r=lang==="js"?await runJS({src:code,tests,setup:p.setup||"",norm:p.norm||""}):await runPy({src:code,tests,norm:p.norm||"",setup:p.setup||"",pre:p.pre?PRE[p.pre]:""},st);
       html=resultHTML(r,all,Math.round(performance.now()-t0),tests.length);
-      if(all&&!r.err&&r.tests.length===p.T.length&&r.tests.every(t=>t.ok)){if(!solved[id]){solved[id]=true;store.set("solved",solved);drawHeader()}}
+      if(all)WS.subs++;
+      if(all&&!r.err&&r.tests.length===p.T.length&&r.tests.every(t=>t.ok)){if(!solved[id]){solved[id]=true;store.set("solved",solved);drawHeader()}
+        accepted=true;if(SET.afterAC==="next"){const nx=nextUnsolved(id);if(nx)html+=`<div class="nextup"><span>Nice! Ready for the next one?</span><a class="btn go" href="#solve-${nx.id}">Next: ${esc(nx.t)} →</a></div>`}}
     }catch(e){html=runFail(e)}
     finally{bRun.disabled=bSub.disabled=false;bStop.hidden=true}
     if(!WS||WS.id!==id)return;
     WS.last=html;con.innerHTML=html;wireCases(con);
+    if(accepted){const v=$(".verdict",con);if(v)v.classList.add("pop");if(SET.celebrate)burst(v||bSub)}
   }
   bRun.addEventListener("click",()=>doRun(false));bSub.addEventListener("click",()=>doRun(true));bStop.addEventListener("click",stopActive);
-  $("#ws-reset").addEventListener("click",()=>{if(ed.get()===starter(p)||confirm("Reset to the starter code? Your code here will be replaced."))ed.set(starter(p))});
+  $("#ws-reset").addEventListener("click",()=>{if(ed.get()===starter(p)||!SET.confirmReset||confirm("Reset to the starter code? Your code here will be replaced."))ed.set(starter(p))});
   s._cleanup=()=>{};
 }
+function nextUnsolved(id){const L=arenaList().length?arenaList():sortedPB;const i=L.findIndex(x=>x.id===id);return L.slice(i+1).find(x=>!solved[x.id])||sortedPB.find(x=>!solved[x.id]&&x.id!==id)}
+// A small burst of dots from an element (Settings → Practice → Celebrate).
+function burst(from){if(!from||document.documentElement.dataset.anim==="off")return;const r=from.getBoundingClientRect(),cs=["var(--y)","var(--p1)","var(--p3)","var(--ok)","var(--p2)"];
+  for(let i=0;i<14;i++){const d=document.createElement("i");d.className="dot-burst";const a=Math.PI*2*i/14,dist=50+Math.random()*40;
+    d.style.cssText=`left:${r.left+r.width/2}px;top:${r.top+r.height/2}px;background:${cs[i%cs.length]};--dx:${Math.cos(a)*dist}px;--dy:${Math.sin(a)*dist}px`;document.body.appendChild(d);setTimeout(()=>d.remove(),900)}}
 function resultHTML(r,all,ms,n){
   if(r.err)return`<div class="verdict ${r.err.type==="TLE"?"warn":"bad"}">${r.err.type==="TLE"?"Time Limit Exceeded":/SyntaxError|IndentationError|TabError/.test(r.err.type)?"Compile Error":"Runtime Error"}</div>${errHTML(r.err)}${r.out?`<div class="kv"><div>Stdout</div><pre>${esc(r.out)}</pre></div>`:""}`;
   const ts=r.tests,pass=ts.filter(t=>t.ok).length,tle=ts.find(t=>t.err&&t.err.type==="TLE"),rerr=ts.find(t=>t.err&&t.err.type!=="TLE");
@@ -925,12 +945,20 @@ function wireCases(con){$$(".cases button",con).forEach(b=>b.addEventListener("c
 
 // ============ topic pages ============
 function buildTopics(){
+  Lx.tagLevels();
   const tiers=[1,2,3,4];
   $("#tp-index").innerHTML=tiers.map(pr=>{const ts=TOPICS.filter(t=>t.pr===pr);if(!ts.length)return"";return`<div class="tier">${pill(pr)}<h2>${["","Most likely asked","Likely","Good to know","Rare"][pr]}</h2></div><div class="cards c3">${ts.map(tcard).join("")}</div>`}).join("");
   $("#tp-index").parentNode._onShow=()=>{$("#tp-index").innerHTML=tiers.map(pr=>{const ts=TOPICS.filter(t=>t.pr===pr);return`<div class="tier">${pill(pr)}<h2>${["","Most likely asked","Likely","Good to know","Rare"][pr]}</h2></div><div class="cards c3">${ts.map(tcard).join("")}</div>`}).join("")};
   const holder=$("#topicpages");
   for(const t of TOPICS){
     const sec=document.createElement("section");sec.className="view";sec.id="t-"+t.id;
+    const L=LESSONS[t.id];
+    if(L){
+      sec.innerHTML=`<p class="small"><a href="#topics">← All topics</a></p><h1>${esc(t.n)}</h1><div class="pmeta">${pill(t.pr)}<span class="small">about ${L.hrs||t.hrs} h · ${topicStats(t.id).n} problems · guided lesson</span><span class="lmode small">${SET.lesson==="quick"?"⚡ Quick review":"📖 Full guided"} · <a href="#" data-open-settings>change</a></span></div>${L.intro?`<p class="lede">${L.intro}</p>`:""}${lessonHTML(t,L)}<div class="done" data-done="t-${t.id}"></div>`;
+      C["tpl-"+t.id]=t.tpl;holder.appendChild(sec);mountLesson(sec,t,L);
+      sec._onShow=()=>{sec._onLessonShow();const m=$(".lmode",sec);if(m)m.firstChild.textContent=(SET.lesson==="quick"?"⚡ Quick review":"📖 Full guided")+" · "};
+      continue;
+    }
     sec.innerHTML=`<p class="small"><a href="#topics">← All topics</a></p><h1>${esc(t.n)}</h1><div class="pmeta">${pill(t.pr)}<span class="small">about ${t.hrs} h · ${topicStats(t.id).n} problems</span></div>
     <div class="trig"><b>🎯 When you see:</b> ${t.trig}</div>
     <div class="eli5"><b>Like you're 5</b>${t.eli5}</div>
@@ -1029,7 +1057,7 @@ function bars(el,data,max,unit){if(!el)return;el.innerHTML=data.map(([n,v,l])=>{
 // ============ boot ============
 buildTopics();buildDesigns();setupArena();setupMock();
 $$("pre[data-c]").forEach(p=>codeBlock(p,C[p.dataset.c]||"",p.dataset.lang||"py"));
-$$("[data-scratch]").forEach(scratch);
+$$("[data-scratch]:not([data-lazy])").forEach(scratch);
 $$("[data-quiz]").forEach(mountQuiz);
 $$("[data-plist]").forEach(mountPlist);
 $$("[data-done]").forEach(mountDone);
@@ -1042,13 +1070,80 @@ if($("#tx"))$("#tx").innerHTML=`<tr><th>What</th><th>Python</th><th>JavaScript</
 $("#roadmap")._onShow=drawRoadmap;
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&ACTIVE)stopActive()});
 // ============ settings & theme ============
+// ============ settings ============
+// One list drives the whole Settings panel: [key, title, help, type, options]. Types: seg (pick one), on (on/off), date, html.
+const ONOFF=[[true,"On"],[false,"Off"]];
+const NAVOPT=[["python","🐍 Python basics"],["method","🧭 Solve method"],["oop","🧱 OOP"],["patterns","🧩 Design patterns"],["lld","📐 LLD recipe"],["designs","🏗️ LLD designs"],["mock","⏱️ Mock interview"],["behav","🗣️ Behavioural"],["cheat","📋 Cheat sheet"],["js","🟨 JS / React / Node"],["res","🔗 Resources"]];
+const SETTABS=[
+ ["look","🎨","Appearance",[
+  ["theme","Theme","Dark mode is easier on the eyes at night. System follows your phone or computer.","seg",[["light","☀️ Light"],["dark","🌙 Dark"],["system","💻 System"]]],
+  ["accent","Accent colour","Used for highlights, the active item and buttons that need your attention.","swatch",[["yellow","#ffe600"],["blue","#74c0fc"],["green","#8ce99a"],["purple","#d0bfff"],["pink","#fcc2d7"],["orange","#ffc078"]]],
+  ["ts","Text size","Size of the reading text.","seg",[["s","S"],["m","M"],["l","L"],["xl","XL"]]],
+  ["font","Reading font","Atkinson Hyperlegible is designed to be easy to read.","seg",[["hanken","Hanken"],["system","System"],["atkinson","Atkinson"]]],
+  ["density","Spacing","Compact fits more on the screen.","seg",[["comfy","Comfortable"],["compact","Compact"]]],
+  ["width","Reading width","How wide paragraphs and pages can get.","seg",[["narrow","Narrow"],["normal","Normal"],["wide","Wide"]]],
+  ["anim","Animations","Small motion when pages change and when you solve something. Auto turns it off if your device asks for less motion.","seg",[["auto","Auto"],["full","Full"],["reduced","Gentle"],["off","Off"]]]]],
+ ["layout","🧭","Layout",[
+  ["sb","Sidebar","Hide it for a wider workspace. The ☰ button toggles it too.","on",[[true,"Show"],[false,"Hide"]]],
+  ["sub","Topic lists in sidebar","Show every topic and design under its section.","on",[[true,"Expanded"],[false,"Collapsed"]]],
+  ["nav","Sidebar sections","Untick what you don't need. Roadmap, Practice arena and DSA topics always stay.","checks",NAVOPT.map(([id,l])=>["nav_"+id,l])],
+  ["hdr","Top bar","Choose what sits in the top bar.","checks",[["hdr_solved","✅ Solved counter"],["hdr_cd","⏰ Interview countdown"],["hdr_mock","🔴 Running mock timer"],["hdr_theme","🌙 Dark mode button"]]],
+  ["hero","Roadmap welcome card","The big card at the top of the Roadmap with “Next problem”.","on",[[true,"Show"],[false,"Hide"]]],
+  ["prio","Priority colours","Red / orange / blue / grey tags and dots.","on",[[true,"Show"],[false,"Hide"]]],
+  ["diff","Difficulty labels","Easy / Medium / Hard.","on",[[true,"Show"],[false,"Hide"]]]]],
+ ["editor","⌨️","Editor",[
+  ["fs","Code font size","Editor and code blocks.","seg",[["s","S"],["m","M"],["l","L"],["xl","XL"]]],
+  ["edTheme","Editor colours","","seg",[["dark","🌙 Dark"],["light","☀️ Light"]]],
+  ["ln","Line numbers","","on",ONOFF],
+  ["wrap","Wrap long lines","Long lines continue on the next row instead of scrolling sideways.","on",ONOFF],
+  ["close","Auto-close brackets","Typing ( adds ) for you.","on",ONOFF],
+  ["indent","Indent size","Auto uses 4 spaces for Python and 2 for JavaScript.","seg",[[0,"Auto"],[2,"2"],[4,"4"]]],
+  ["activeLine","Highlight the current line","","on",ONOFF],
+  ["xkeys","Extra keys bar","Tab, brackets and arrows above the editor. Auto shows it on touch screens.","seg",[["auto","Auto"],["always","Always"],["off","Off"]]]]],
+ ["practice","🏋️","Practice",[
+  ["timer","Problem timer","The clock in the workspace bar.","on",[[true,"Show"],[false,"Hide"]]],
+  ["tmode","Timer starts as","","seg",[[0,"Stopwatch"],[15,"15 min"],[25,"25 min"],[45,"45 min"]]],
+  ["hints","Hints","","seg",[["closed","Hidden until I ask"],["open","Always open"]]],
+  ["guard","Solution lock","Keeps the Solution tab locked until you've submitted once or spent 10 minutes.","on",ONOFF],
+  ["confirmReset","Ask before “Reset code”","","on",ONOFF],
+  ["celebrate","Celebrate when accepted","A small burst of colour on Accepted.","on",ONOFF],
+  ["afterAC","After Accepted","","seg",[["next","Offer the next problem"],["stay","Just show the result"]]],
+  ["hideSolved","Hide solved problems in lists","Topic lists and the arena show only what's left.","on",[[false,"Show them"],[true,"Hide them"]]]]],
+ ["learn","🎓","Learning",[
+  ["lesson","Lesson style","Full guided walks you from “like you're 5” to expert with practice at each step. Quick review shows only the summary card.","seg",[["full","📖 Full guided"],["quick","⚡ Quick review"]]],
+  ["ask","“Ask yourself” pauses","Lessons stop and ask you a question before showing the answer.","seg",[["tap","Tap to reveal"],["open","Always open"]]],
+  ["eli5","“Like you're 5” boxes","","on",[[true,"Show"],[false,"Hide"]]],
+  ["date","My interview date","Optional. Shows a countdown in the top bar.","date"]]],
+ ["data","💾","Data & app",[
+  ["install","📲 Install as an app",`<span id="set-install-hint">Adds the course to your home screen. It opens full screen and works offline.</span>`,"html",`<button type="button" id="set-install" hidden>Install app</button>`],
+  ["backup","Backup & move progress","Progress is saved on this device. Export a file to back it up or move it to another device.","html",`<div class="acts" style="margin:0"><button type="button" id="set-export">⬇ Export</button><button type="button" id="set-import">⬆ Import</button><input type="file" id="set-file" accept="application/json,.json" hidden></div>`],
+  ["resetset","Reset settings","Puts every setting back to its default. Your progress stays.","html",`<button type="button" id="set-defaults">Reset settings</button>`],
+  ["resetall","Reset progress","Clears solved marks, saved code, quiz answers, stories and the mock timer on this device.","html",`<button type="button" class="danger" id="set-reset">Reset everything…</button>`,"danger"]]]];
+let SETTAB="look";
+function setRow([k,t,help,type,opt,cls]){
+  const head=`<div class="sinfo"><b>${t}</b>${help?`<p class="small">${help}</p>`:""}</div>`;
+  let ctl="";
+  if(type==="seg"||type==="on")ctl=`<div class="seg" role="group" aria-label="${esc(t)}" data-set="${k}">${opt.map(([v,l])=>`<button type="button" data-v='${JSON.stringify(v)}'>${l}</button>`).join("")}</div>`;
+  else if(type==="swatch")ctl=`<div class="swatches" role="group" aria-label="${esc(t)}" data-set="${k}">${opt.map(([v,c])=>`<button type="button" data-v='${JSON.stringify(v)}' style="--c:${c}" aria-label="${v}" title="${v}"></button>`).join("")}</div>`;
+  else if(type==="checks")ctl=`<div class="checks">${opt.map(([kk,l])=>`<label><input type="checkbox" data-check="${kk}"> ${l}</label>`).join("")}</div>`;
+  else if(type==="date")ctl=`<input type="date" id="set-date" class="dinp" aria-label="${esc(t)}">`;
+  else ctl=opt;
+  return`<div class="srow ${cls||""} ${type==="checks"?"wide":""}" ${k==="install"?'id="set-install-row"':""}>${head}${ctl}</div>`;
+}
 function setupSettings(){
-  const dlg=$("#settings");
-  const segs=[["#set-theme","theme"],["#set-fs","fs"],["#set-sb","sb"],["#set-sub","sub"]];
-  const val=k=>k==="sb"||k==="sub"?(SET[k]?"1":"0"):SET[k];
-  const mark=()=>segs.forEach(([sel,k])=>$$(sel+" button").forEach(b=>b.classList.toggle("on",b.dataset.v===val(k))));
-  segs.forEach(([sel,k])=>$(sel).addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;SET[k]=k==="sb"||k==="sub"?b.dataset.v==="1":b.dataset.v;saveSettings();mark();if(k==="sub")drawNav(curView)}));
-  const open=()=>{mark();dlg.showModal()};
+  const dlg=$("#settings"),body=$("#set-body"),tabs=$("#set-tabs");
+  tabs.innerHTML=SETTABS.map(([id,ic,n])=>`<button type="button" role="tab" data-tab="${id}"><span>${ic}</span> ${n}</button>`).join("");
+  body.innerHTML=SETTABS.map(([id,ic,n,rows])=>`<section class="stab" data-tab="${id}" role="tabpanel"><h4>${ic} ${n}</h4>${rows.map(setRow).join("")}</section>`).join("");
+  const showTab=id=>{SETTAB=id;$$("button",tabs).forEach(b=>{b.classList.toggle("on",b.dataset.tab===id);b.setAttribute("aria-selected",b.dataset.tab===id)});$$(".stab",body).forEach(x=>x.hidden=x.dataset.tab!==id);body.scrollTop=0};
+  tabs.addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(b)showTab(b.dataset.tab)});
+  const mark=()=>{
+    $$("[data-set]",body).forEach(g=>$$("button",g).forEach(b=>b.classList.toggle("on",JSON.stringify(SET[g.dataset.set])===b.dataset.v)));
+    $$("[data-check]",body).forEach(c=>c.checked=SET[c.dataset.check]!==false);
+    $("#set-date").value=SET.date||"";
+  };
+  body.addEventListener("click",e=>{const b=e.target.closest("[data-set] button");if(!b)return;const k=b.closest("[data-set]").dataset.set;SET[k]=JSON.parse(b.dataset.v);saveSettings();mark();if(k==="tmode"&&WS)WS=null});
+  body.addEventListener("change",e=>{const c=e.target.closest("[data-check]");if(c){SET[c.dataset.check]=c.checked;saveSettings()}});
+  const open=()=>{mark();showTab(SETTAB);dlg.showModal()};
   $("#set-btn").addEventListener("click",open);
   document.addEventListener("click",e=>{if(e.target.closest("[data-open-settings]"))open()});
   dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close()});
@@ -1056,24 +1151,38 @@ function setupSettings(){
   $("#sb-toggle").addEventListener("click",()=>{if(matchMedia("(max-width:1000px)").matches)document.body.classList.toggle("sb-open");else{SET.sb=!SET.sb;saveSettings()}});
   $("#scrim").addEventListener("click",()=>document.body.classList.remove("sb-open"));
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{if(SET.theme==="system")applySettings()});
+  matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change",()=>{if(SET.anim==="auto")applySettings()});
+  $("#set-defaults").addEventListener("click",()=>{if(!confirm("Put every setting back to its default? Your progress stays."))return;const keep={date:SET.date};for(const k of Object.keys(SET))delete SET[k];Object.assign(SET,DEFSET,keep);saveSettings();mark();toast("Settings reset to default.")});
   $("#set-reset").addEventListener("click",()=>{if(!confirm("Reset ALL progress? Solved marks, saved code, quiz answers and stories will be deleted. This can't be undone. (Tip: export a backup first.)"))return;
     for(const k of store.keys())if(k!=="settings")store.set(k,null);store.clearAll(["settings","_ts"]);location.hash="roadmap";setTimeout(()=>location.reload(),1200)});
   $("#set-export").addEventListener("click",()=>{const blob=new Blob([JSON.stringify(store.exportAll(),null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="techinterview-progress-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)});
   $("#set-import").addEventListener("click",()=>$("#set-file").click());
   $("#set-file").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{store.importAll(JSON.parse(await f.text()));alert("Progress imported.");location.reload()}catch(err){alert("Import failed: "+err.message)}e.target.value=""});
-  const di=$("#set-date");di.value=SET.date||"";di.addEventListener("change",()=>{SET.date=di.value||"";saveSettings()});
+  $("#set-date").addEventListener("change",e=>{SET.date=e.target.value||"";saveSettings()});
   document.addEventListener("click",e=>{const k=e.target.closest("[data-keys]");if(k){e.preventDefault();$("#keys").showModal()}});
   $("#keys").addEventListener("click",e=>{if(e.target.id==="keys")e.target.close()});
 }
+const ACCENT={yellow:["#ffe600","#5c4d0a"],blue:["#74c0fc","#0b3a5c"],green:["#8ce99a","#0f4020"],purple:["#d0bfff","#3b2a6b"],pink:["#fcc2d7","#5c1a33"],orange:["#ffc078","#5c3305"]};
+const TS={s:15,m:16.5,l:18,xl:19.5};
+function loadFont(f){if(f!=="atkinson"||$("#font-atk"))return;const l=document.createElement("link");l.id="font-atk";l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap";document.head.appendChild(l)}
 function applySettings(){
   const dark=SET.theme==="dark"||(SET.theme==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);
   const r=document.documentElement;r.dataset.theme=dark?"dark":"light";
   const f=FS[SET.fs]||FS.m;r.style.setProperty("--edfs",f[0]+"px");r.style.setProperty("--edlh",f[1]+"px");
+  const ac=ACCENT[SET.accent]||ACCENT.yellow;r.style.setProperty("--y",ac[0]);r.style.setProperty("--ydark",ac[1]);
+  r.style.setProperty("--tfs",(TS[SET.ts]||TS.m)+"px");
+  loadFont(SET.font);r.dataset.font=SET.font;r.dataset.width=SET.width;r.dataset.density=SET.density;
+  const anim=SET.anim==="auto"?(matchMedia("(prefers-reduced-motion: reduce)").matches?"off":"full"):SET.anim;r.dataset.anim=anim;
+  const cls={"no-prio":!SET.prio,"no-diff":!SET.diff,"no-hero":!SET.hero,"no-eli5":!SET.eli5,"ask-open":SET.ask==="open","no-timer":!SET.timer,
+    "no-hc-solved":!SET.hdr_solved,"no-hc-cd":!SET.hdr_cd,"no-hc-mock":!SET.hdr_mock,"no-hc-theme":!SET.hdr_theme,
+    "xk-always":SET.xkeys==="always","xk-off":SET.xkeys==="off","ed-light":SET.edTheme==="light","lesson-quick":SET.lesson==="quick"};
+  for(const [c,on] of Object.entries(cls))r.classList.toggle(c,!!on);
   document.body.classList.toggle("sb-hidden",!SET.sb);
   $("#theme-btn").textContent=dark?"☀️":"🌙";$("#theme-btn").title=dark?"Switch to light mode":"Switch to dark mode";
-  EDS.forEach(e=>e.ta.isConnected?e.relayout():EDS.delete(e));
+  const pf=edPrefs();EDS.forEach(e=>e.ta.isConnected?e.relayout(pf):EDS.delete(e));
   drawCountdown();
   $$('meta[name="theme-color"]').forEach(m=>{m.content=dark?"#111114":"#ffffff";m.removeAttribute("media")});
+  if(typeof curView!=="undefined"&&curView)drawNav(curView);
 }
 function saveSettings(){store.set("settings",SET);applySettings()}
 applySettings();setupSettings();
@@ -1093,7 +1202,7 @@ function toast(msg,action,onAction){
 $("#toast-x").addEventListener("click",()=>{$("#toast").hidden=true});
 function drawInstall(){
   const can=!!PWA.prompt&&!PWA.standalone;
-  $("#install-btn").hidden=!can;$("#set-install").hidden=!can;
+  $("#set-install").hidden=!can;
   $("#set-install-hint").textContent=PWA.standalone?"✓ You're using the installed app. Your progress is shared with this site in the browser."
     :can?"Adds the course to your home screen. It opens full screen and works offline."
     :PWA.ios?"On iPhone or iPad: open this site in Safari, tap Share, then “Add to Home Screen”."
@@ -1105,7 +1214,7 @@ async function doInstall(){
   try{await ev.prompt();await ev.userChoice}catch(e){}
   drawInstall();
 }
-$("#install-btn").addEventListener("click",doInstall);$("#set-install").addEventListener("click",doInstall);
+$("#set-install").addEventListener("click",doInstall);
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();PWA.prompt=e;drawInstall()});
 addEventListener("appinstalled",()=>{PWA.prompt=null;drawInstall();toast("Installed! Open “Interview Prep” from your home screen.");keepData()});
 function keepData(){try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}}

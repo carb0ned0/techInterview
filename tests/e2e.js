@@ -5,6 +5,7 @@ const path = require("path");
 
 const file = path.resolve(process.argv.find(a => a.endsWith(".html")) || path.join(__dirname, "..", "index.html"));
 const QUICK = process.argv.includes("--quick");
+const ONLY = (process.argv.find(a => a.startsWith("--only=")) || "").slice(7).split(",").filter(Boolean);
 const URL = "file://" + file;
 let failures = 0;
 const check = (ok, msg) => { console.log((ok ? "  ✓ " : "  ✗ ") + msg); if (!ok) failures++; };
@@ -30,7 +31,7 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
   await pg.waitForTimeout(500);
 
   console.log("1. Every reference solution passes Submit");
-  const ids = await pg.evaluate(q => q ? ["h1", "ll1", "tr10", "x1", "j7", "pc11", "dp3"] : PB.map(p => p.id), QUICK);
+  const ids = ONLY.length ? ONLY : await pg.evaluate(q => q ? ["h1", "ll1", "tr10", "x1", "j7", "pc11", "dp3", "lw1", "lw3"] : PB.map(p => p.id), QUICK);
   const bad = [];
   const t0 = Date.now();
   for (const id of ids) {
@@ -42,6 +43,18 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
   }
   check(bad.length === 0, `${ids.length - bad.length}/${ids.length} accepted in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   bad.forEach(b => console.log("     " + b));
+
+  console.log("1b. Fill-in, fix-the-bug and predict exercises can't be passed as given");
+  const starters = await pg.evaluate(ids => PB.filter(p => p.kind && p.st && ids.includes(p.id)).map(p => p.id), ids);
+  const easy = [];
+  for (const id of starters) {
+    await open(pg, id);
+    await pg.evaluate(id => $("#solve .edw-host")._ed.set(PBI[id].st), id);
+    await pg.click("#ws-sub");
+    if (/Accepted/.test(await verdict(pg))) easy.push(id);
+  }
+  check(easy.length === 0, `${starters.length} starter(s) all fail until fixed`, easy.join(", "));
+  if (ONLY.length) { await browser.close(); console.log(failures ? `\n${failures} check(s) failed` : "\nAll checks passed"); process.exit(failures ? 1 : 0); }
 
   console.log("2. Safety: endless loops, Stop, errors");
   await open(pg, "h1");

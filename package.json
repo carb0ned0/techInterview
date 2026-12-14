@@ -6,6 +6,7 @@
     "test": "node tests/e2e.js",
     "test:quick": "node tests/e2e.js --quick",
     "test:pwa": "node tests/pwa.js",
+    "test:settings": "node tests/settings.js",
     "icons": "python3 tools/make_icons.py",
     "build": "python3 tools/build.py",
     "build:editor": "esbuild tools/codemirror-entry.js --bundle --minify --format=iife --outfile=vendor/codemirror.js"
