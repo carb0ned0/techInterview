@@ -8971,5 +8971,186 @@
    "InterviewWithBunny: Low Level Designing (LLD-3): Hotel Booking System | Booking.com | AirBnB | MakeMyTrip #lld #lowlevel",
    "Hayk Simonyan: Design a Hotel Booking System Like a Senior Engineer"
   ]
+ },
+ "hld.geo": {
+  "q": "geohash quadtree proximity service system design",
+  "pick": {
+   "y": "OcUKFIjhKu0",
+   "t": "Designing a location database: QuadTrees and Hilbert Curves",
+   "c": "Gaurav Sen",
+   "m": "22:22",
+   "views": 284711
+  },
+  "alt": [
+   {
+    "y": "M4lR_Va97cQ",
+    "t": "FAANG System Design Interview: Design A Location Based Service (Yelp, Google Places)",
+    "c": "ByteByteGo",
+    "m": "24:41",
+    "views": 616657
+   },
+   {
+    "y": "dQXdSxn7d1g",
+    "t": "Proximity Search & Geospatial Indexes Explained",
+    "c": "Hello Interview",
+    "m": "17:07",
+    "views": 56598
+   }
+  ],
+  "other": [
+   "System Design Pal: Design a Proximity Service | Yelp Design | QuadTree | GeoHash"
+  ]
+ },
+ "hld.cqrs": {
+  "q": "CQRS pattern explained",
+  "pick": {
+   "y": "Spp-uzXzzdE",
+   "t": "CQRS in Python: Clean Reads, Clean Writes",
+   "c": "ArjanCodes",
+   "m": "22:25",
+   "views": 45741
+  },
+  "alt": [],
+  "other": [
+   "ByteMonk: Mastering CQRS in Just 5 Minutes",
+   "Milan Jovanović: How to Implement the CQRS Pattern in Clean Architecture (from scratch)",
+   "CodeOps Trek: What is CQRS Design Pattern"
+  ]
+ },
+ "hld.metrics": {
+  "q": "design metrics monitoring alerting system",
+  "pick": {
+   "y": "p_q-n09B8KA",
+   "t": "14: Distributed Logging & Metrics Framework | Systems Design Interview Questions With Ex-Google SWE",
+   "c": "Jordan has no life",
+   "m": "28:08",
+   "views": 82533
+  },
+  "alt": [
+   {
+    "y": "_KoiMoZZ3C8",
+    "t": "Distributed Metrics/Logging Design Deep Dive with Google SWE! | Systems Design Interview Question 14",
+    "c": "Jordan has no life",
+    "m": "21:32",
+    "views": 30181
+   },
+   {
+    "y": "Zcv_899yqhI",
+    "t": "Design an Ad Click Aggregator w/ a Ex-Meta Staff Engineer System Design Interview",
+    "c": "Hello Interview",
+    "m": "1:02:22",
+    "views": 285938
+   }
+  ],
+  "other": [
+   "TechPrep: Design Metrics Monitoring & Alerting System: System Design Interview (Stripe & Amazon Offers)",
+   "McaupyGrinds: How to Design a Monitoring & Alerting System | System Design Interview"
+  ]
+ },
+ "hld.bloom": {
+  "q": "bloom filter explained",
+  "pick": {
+   "y": "V3pzxngeLqw",
+   "t": "Bloom Filters | Algorithms You Should Know #2 | Real-world Examples",
+   "c": "ByteByteGo",
+   "m": "5:40",
+   "views": 315658
+  },
+  "alt": [
+   {
+    "y": "bgzUdBVr5tE",
+    "t": "What are Bloom Filters? - Hashing",
+    "c": "Gaurav Sen",
+    "m": "27:20",
+    "views": 146623
+   },
+   {
+    "y": "gBygn3cVP80",
+    "t": "Bloom Filters Explained by Example",
+    "c": "Hussein Nasser",
+    "m": "9:19",
+    "views": 72099
+   }
+  ],
+  "other": [
+   "Spanning Tree: What Are Bloom Filters?",
+   "The Synthetic Mind: Why Bloom Filters Are Surprisingly Powerful"
+  ]
+ },
+ "hld.scheduler": {
+  "q": "design distributed job scheduler system design",
+  "pick": {
+   "y": "pzDwYHRzEnk",
+   "t": "20: Distributed Job Scheduler | Systems Design Interview Questions With Ex-Google SWE",
+   "c": "Jordan has no life",
+   "m": "30:28",
+   "views": 82824
+  },
+  "alt": [
+   {
+    "y": "WTxG5880EH8",
+    "t": "Distributed Job Scheduler Design Deep Dive with Google SWE! | Systems Design Interview Question 25",
+    "c": "Jordan has no life",
+    "m": "19:40",
+    "views": 37423
+   },
+   {
+    "y": "nH4qjmP2KEE",
+    "t": "Top 7 Most-Used Distributed System Patterns",
+    "c": "ByteByteGo",
+    "m": "6:14",
+    "views": 392827
+   }
+  ],
+  "other": [
+   "TechPrep: Distributed Task Scheduler: System Design Interview (Stripe & Amazon Offers)",
+   "InterviewWithBunny: ✅ System Design 9: Design Distributed Job Scheduler like Airflow | Temporal | Celery | HLD | LLD"
+  ]
+ },
+ "hld.docs": {
+  "q": "design google docs collaborative editing system design",
+  "pick": {
+   "y": "YCjVIDv0zQY",
+   "t": "12: Design Google Docs/Real Time Text Editor | Systems Design Interview Questions With Ex-Google SWE",
+   "c": "Jordan has no life",
+   "m": "47:11",
+   "views": 63112
+  },
+  "alt": [],
+  "other": [
+   "Arpit Vaish: Design Google Docs | Real-Time Collaborative Editing System Design | OT vs CRDT Explained",
+   "NeetCodeIO: Design Google Docs - System Design Interview",
+   "Pritam: Design Google Docs (Real-Time Collaboration) (System… | Interview Prep"
+  ]
+ },
+ "dist.gossip": {
+  "q": "gossip protocol distributed systems",
+  "pick": {
+   "y": "8dz0riI13j8",
+   "t": "Google SWE teaches systems design | EP18: Gossip Protocol",
+   "c": "Jordan has no life",
+   "m": "4:54",
+   "views": 18987
+  },
+  "alt": [
+   {
+    "y": "77qpCahU3fo",
+    "t": "Distributed Systems 4.3: Broadcast algorithms",
+    "c": "Martin Kleppmann",
+    "m": "13:45",
+    "views": 58993
+   },
+   {
+    "y": "nH4qjmP2KEE",
+    "t": "Top 7 Most-Used Distributed System Patterns",
+    "c": "ByteByteGo",
+    "m": "6:14",
+    "views": 392827
+   }
+  ],
+  "other": [
+   "Software Interviews Prep: Gossip Protocols Explained: The Secret to Decentralized Harmony in Distributed Systems",
+   "Piyush Garg: Gossip Protocol System Design"
+  ]
  }
 }

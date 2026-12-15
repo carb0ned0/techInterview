@@ -477,6 +477,15 @@ add(LLD,
     ("lld.hotel", "hotel booking system low level design"),
     ("lld.library", "library management system low level design object oriented"),
     )
+add(SD,
+    ("hld.geo", "geohash quadtree proximity service system design"),
+    ("hld.cqrs", "CQRS event sourcing explained"),
+    ("hld.metrics", "design metrics monitoring alerting system"),
+    ("hld.bloom", "bloom filter explained"),
+    ("hld.scheduler", "design distributed job scheduler system design"),
+    ("hld.docs", "design google docs collaborative editing system design"),
+    ("dist.gossip", "gossip protocol distributed systems"),
+    )
 
 out = Path(__file__).with_name("queries.json")
 out.write_text(json.dumps(Q, indent=1, ensure_ascii=False), encoding="utf-8")

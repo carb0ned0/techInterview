@@ -8744,5 +8744,166 @@
    "Bro Code",
    "CS Dojo"
   ]
+ },
+ {
+  "key": "hld.geo",
+  "q": "geohash quadtree proximity service system design",
+  "ch": [
+   "ByteByteGo",
+   "Hello Interview - SWE Interview Preparation",
+   "Hello Interview",
+   "Gaurav Sen",
+   "Hussein Nasser",
+   "Jordan has no life",
+   "Exponent",
+   "codeKarle",
+   "System Design Interview",
+   "Arpit Bhayani",
+   "IBM Technology",
+   "Tech Dummies Narendra L",
+   "Martin Kleppmann",
+   "Fireship",
+   "AlgoMaster",
+   "Ashish Pratap Singh",
+   "Sudocode"
+  ]
+ },
+ {
+  "key": "hld.cqrs",
+  "q": "CQRS event sourcing explained",
+  "ch": [
+   "ByteByteGo",
+   "Hello Interview - SWE Interview Preparation",
+   "Hello Interview",
+   "Gaurav Sen",
+   "Hussein Nasser",
+   "Jordan has no life",
+   "Exponent",
+   "codeKarle",
+   "System Design Interview",
+   "Arpit Bhayani",
+   "IBM Technology",
+   "Tech Dummies Narendra L",
+   "Martin Kleppmann",
+   "Fireship",
+   "AlgoMaster",
+   "Ashish Pratap Singh",
+   "Sudocode"
+  ]
+ },
+ {
+  "key": "hld.metrics",
+  "q": "design metrics monitoring alerting system",
+  "ch": [
+   "ByteByteGo",
+   "Hello Interview - SWE Interview Preparation",
+   "Hello Interview",
+   "Gaurav Sen",
+   "Hussein Nasser",
+   "Jordan has no life",
+   "Exponent",
+   "codeKarle",
+   "System Design Interview",
+   "Arpit Bhayani",
+   "IBM Technology",
+   "Tech Dummies Narendra L",
+   "Martin Kleppmann",
+   "Fireship",
+   "AlgoMaster",
+   "Ashish Pratap Singh",
+   "Sudocode"
+  ]
+ },
+ {
+  "key": "hld.bloom",
+  "q": "bloom filter explained",
+  "ch": [
+   "ByteByteGo",
+   "Hello Interview - SWE Interview Preparation",
+   "Hello Interview",
+   "Gaurav Sen",
+   "Hussein Nasser",
+   "Jordan has no life",
+   "Exponent",
+   "codeKarle",
+   "System Design Interview",
+   "Arpit Bhayani",
+   "IBM Technology",
+   "Tech Dummies Narendra L",
+   "Martin Kleppmann",
+   "Fireship",
+   "AlgoMaster",
+   "Ashish Pratap Singh",
+   "Sudocode"
+  ]
+ },
+ {
+  "key": "hld.scheduler",
+  "q": "design distributed job scheduler system design",
+  "ch": [
+   "ByteByteGo",
+   "Hello Interview - SWE Interview Preparation",
+   "Hello Interview",
+   "Gaurav Sen",
+   "Hussein Nasser",
+   "Jordan has no life",
+   "Exponent",
+   "codeKarle",
+   "System Design Interview",
+   "Arpit Bhayani",
+   "IBM Technology",
+   "Tech Dummies Narendra L",
+   "Martin Kleppmann",
+   "Fireship",
+   "AlgoMaster",
+   "Ashish Pratap Singh",
+   "Sudocode"
+  ]
+ },
+ {
+  "key": "hld.docs",
+  "q": "design google docs collaborative editing system design",
+  "ch": [
+   "ByteByteGo",
+   "Hello Interview - SWE Interview Preparation",
+   "Hello Interview",
+   "Gaurav Sen",
+   "Hussein Nasser",
+   "Jordan has no life",
+   "Exponent",
+   "codeKarle",
+   "System Design Interview",
+   "Arpit Bhayani",
+   "IBM Technology",
+   "Tech Dummies Narendra L",
+   "Martin Kleppmann",
+   "Fireship",
+   "AlgoMaster",
+   "Ashish Pratap Singh",
+   "Sudocode"
+  ]
+ },
+ {
+  "key": "dist.gossip",
+  "q": "gossip protocol distributed systems",
+  "ch": [
+   "ByteByteGo",
+   "Hello Interview - SWE Interview Preparation",
+   "Hello Interview",
+   "Gaurav Sen",
+   "Hussein Nasser",
+   "Jordan has no life",
+   "Exponent",
+   "codeKarle",
+   "System Design Interview",
+   "Arpit Bhayani",
+   "IBM Technology",
+   "Tech Dummies Narendra L",
+   "Martin Kleppmann",
+   "Fireship",
+   "AlgoMaster",
+   "Ashish Pratap Singh",
+   "Sudocode"
+  ]
  }
 ]
