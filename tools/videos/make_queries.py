@@ -450,6 +450,26 @@ add(LANG,
     ("lang.go", "go in 100 seconds"),
     )
 
+# Lessons added later (content/atlas/x-*.js)
+add(BEH + ["NeetCode", "CS Dojo", "freeCodeCamp.org", "Kevin Naughton Jr.", "interviewing.io"],
+    ("method.edgecases", "edge cases coding interview how to test your code"),
+    ("method.mock", "mock coding interview example software engineer"),
+    )
+add(PY,
+    ("py.files", "python file handling read write files tutorial"),
+    ("py.venv", "python virtual environments pip tutorial"),
+    ("py.classes", "python classes and objects tutorial for beginners"),
+    )
+add(DSA,
+    ("dsa.fastslow", "fast and slow pointers floyd cycle detection linked list"),
+    ("dsa.quickselect", "quickselect algorithm kth largest element"),
+    ("dsa.twoheaps", "find median from data stream two heaps"),
+    ("dsa.shortest", "bellman ford algorithm shortest path negative weights"),
+    ("dsa.mst", "minimum spanning tree kruskal prim algorithm"),
+    ("dsa.strmatch", "KMP string matching algorithm explained"),
+    ("dsa.knapsack", "0/1 knapsack problem dynamic programming"),
+    )
+
 out = Path(__file__).with_name("queries.json")
 out.write_text(json.dumps(Q, indent=1, ensure_ascii=False), encoding="utf-8")
 print(len(Q), "queries ->", out)

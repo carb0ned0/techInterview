@@ -8554,5 +8554,308 @@
    "Gerald Yerden: Golang Made Easy: Learn the Basics in Just 10 Minutes",
    "Techistry: Go (Golang) in 100 Seconds — Why It Runs the Cloud #golang #goroutines #learngolang #dockergolang"
   ]
+ },
+ "method.edgecases": {
+  "q": "edge cases coding interview how to test your code",
+  "pick": {
+   "y": "WYMmbu9r2Ek",
+   "t": "Why Your Code Fails on Hidden Test Cases (And How to Fix It!) | Strivers A2Z DSA Sheet",
+   "c": "take U forward",
+   "m": "21:47",
+   "views": 17516
+  },
+  "alt": [],
+  "other": [
+   "CodeLucky: How To Test Your Code In Interviews (Verification & Edge Cases)",
+   "Coding with Tom: Edge Cases - Coding Concepts",
+   "TestinGil  - Gil Zilberfeld: Edge Cases & Negative Cases"
+  ]
+ },
+ "method.mock": {
+  "q": "mock coding interview example software engineer",
+  "pick": {
+   "y": "1qw5ITr3k9E",
+   "t": "Software Engineering Job Interview – Full Mock Interview",
+   "c": "freeCodeCamp.org",
+   "m": "1:14:29",
+   "views": 2111884
+  },
+  "alt": [
+   {
+    "y": "46dZH7LDbf8",
+    "t": "Mock Google Coding Interview with a Meta Intern",
+    "c": "NeetCode",
+    "m": "47:04",
+    "views": 1745694
+   }
+  ],
+  "other": [
+   "Sajjaad Khader: Google Coding Interview With a Meta Software Engineer"
+  ]
+ },
+ "py.files": {
+  "q": "python file handling read write files tutorial",
+  "pick": {
+   "y": "Uh2ebFW8OYM",
+   "t": "Python Tutorial: File Objects - Reading and Writing to Files",
+   "c": "Corey Schafer",
+   "m": "24:33",
+   "views": 2109358
+  },
+  "alt": [
+   {
+    "y": "1IYrmTTKOoI",
+    "t": "Write files using Python! ✍",
+    "c": "Bro Code",
+    "m": "13:47",
+    "views": 118279
+   },
+   {
+    "y": "LpZmZs2_BC4",
+    "t": "Python read a file 🔍",
+    "c": "Bro Code",
+    "m": "3:40",
+    "views": 140578
+   }
+  ],
+  "other": [
+   "Alex The Analyst: Reading, Writing, and Appending Files in Python | Python for Beginners"
+  ]
+ },
+ "py.venv": {
+  "q": "python virtual environments pip tutorial",
+  "pick": {
+   "y": "Y21OR1OPC9A",
+   "t": "Python Virtual Environments - Full Tutorial for Beginners",
+   "c": "Tech With Tim",
+   "m": "9:05",
+   "views": 416084
+  },
+  "alt": [
+   {
+    "y": "Kg1Yvry_Ydk",
+    "t": "Python Tutorial: VENV (Mac & Linux) - How to Use Virtual Environments with the Built-In venv Module",
+    "c": "Corey Schafer",
+    "m": "14:18",
+    "views": 312458
+   },
+   {
+    "y": "APOPm01BVrk",
+    "t": "Python Tutorial: VENV (Windows) - How to Use Virtual Environments with the Built-In venv Module",
+    "c": "Corey Schafer",
+    "m": "17:10",
+    "views": 609723
+   }
+  ],
+  "other": [
+   "Dave Gray: Python Virtual Environment and pip for Beginners"
+  ]
+ },
+ "py.classes": {
+  "q": "python classes and objects tutorial for beginners",
+  "pick": {
+   "y": "JeznW_7DlB0",
+   "t": "Python Object Oriented Programming (OOP) - For Beginners",
+   "c": "Tech With Tim",
+   "m": "53:06",
+   "views": 4113859
+  },
+  "alt": [
+   {
+    "y": "rLyYb7BFgQI",
+    "t": "Learn Python OOP in under 20 Minutes",
+    "c": "Indently",
+    "m": "18:32",
+    "views": 769858
+   },
+   {
+    "y": "ZDa-Z5JzLYM",
+    "t": "Python OOP Tutorial 1: Classes and Instances",
+    "c": "Corey Schafer",
+    "m": "15:24",
+    "views": 5151938
+   }
+  ],
+  "other": [
+   "b001: Python Classes in 1 Minute!",
+   "Python Simplified: Python Classes and Objects - OOP for Beginners"
+  ]
+ },
+ "dsa.fastslow": {
+  "q": "fast and slow pointers floyd cycle detection linked list",
+  "pick": {
+   "y": "gBTe7lFR3vc",
+   "t": "Linked List Cycle - Floyd's Tortoise and Hare - Leetcode 141 - Python",
+   "c": "NeetCode",
+   "m": "10:44",
+   "views": 354427
+  },
+  "alt": [
+   {
+    "y": "wjYnzkAhcNk",
+    "t": "Find the Duplicate Number - Floyd's Cycle Detection - Leetcode 287 - Python",
+    "c": "NeetCode",
+    "m": "17:34",
+    "views": 503546
+   },
+   {
+    "y": "PvrxZaH_eZ4",
+    "t": "Floyd's cycle detection algorithm (Tortoise and hare) - Inside code",
+    "c": "Inside code",
+    "m": "11:19",
+    "views": 102857
+   }
+  ],
+  "other": [
+   "AlgoMasterIO: Fast and Slow Pointers in 6 Minutes | LeetCode Pattern",
+   "DKodeTree: Linked List Cycle 🧩- Fast and Slow Pointers (Floyd's Tortoise and Hare) 🐢🐇 with Intuition 🎯Python"
+  ]
+ },
+ "dsa.quickselect": {
+  "q": "quickselect algorithm kth largest element",
+  "pick": {
+   "y": "XEmy13g1Qxc",
+   "t": "Kth Largest Element in an Array - Quick Select - Leetcode 215 - Python",
+   "c": "NeetCode",
+   "m": "18:48",
+   "views": 445262
+  },
+  "alt": [],
+  "other": [
+   "AlgosWithMichael: Quick Select Algorithm Visualized (and how it compares to Quick Sort!)",
+   "Code Scribbler: QuickSelect: Finding the Kth Element in Linear Time $O(n)$"
+  ]
+ },
+ "dsa.twoheaps": {
+  "q": "find median from data stream two heaps",
+  "pick": {
+   "y": "itmhHWaHupI",
+   "t": "Find Median from Data Stream - Heap & Priority Queue - Leetcode 295",
+   "c": "NeetCode",
+   "m": "23:35",
+   "views": 305300
+  },
+  "alt": [],
+  "other": [
+   "Geekific: Find Median from Data Stream: Real-Time Median with Heaps | LeetCode 295 | Geekific",
+   "Eric Programming: [Java] Leetcode 295. Find Median from Data Stream [Two Heaps #1]"
+  ]
+ },
+ "dsa.shortest": {
+  "q": "bellman ford algorithm shortest path negative weights",
+  "pick": {
+   "y": "lyw4FaxrwHg",
+   "t": "Bellman Ford Algorithm | Shortest path & Negative cycles | Graph Theory",
+   "c": "WilliamFiset",
+   "m": "15:01",
+   "views": 304385
+  },
+  "alt": [
+   {
+    "y": "obWXjtg0L64",
+    "t": "Bellman-Ford in 5 minutes — Step by step example",
+    "c": "Michael Sambol",
+    "m": "5:10",
+    "views": 1861345
+   },
+   {
+    "y": "FtN3BYH2Zes",
+    "t": "4.4 Bellman Ford Algorithm - Single Source Shortest Path - Dynamic Programming",
+    "c": "Abdul Bari",
+    "m": "17:12",
+    "views": 2525311
+   }
+  ],
+  "other": [
+   "b001: Shortest Path Algorithms Explained (Dijkstra's & Bellman-Ford)"
+  ]
+ },
+ "dsa.mst": {
+  "q": "minimum spanning tree kruskal prim algorithm",
+  "pick": {
+   "y": "4ZlRH0eK-qQ",
+   "t": "3.5 Prims and Kruskals Algorithms - Greedy Method",
+   "c": "Abdul Bari",
+   "m": "20:12",
+   "views": 4036474
+  },
+  "alt": [
+   {
+    "y": "cplfcGZmX7I",
+    "t": "Prim's algorithm in 2 minutes",
+    "c": "Michael Sambol",
+    "m": "2:17",
+    "views": 1666600
+   },
+   {
+    "y": "jsmMtJpPnhU",
+    "t": "Prim's Minimum Spanning Tree Algorithm | Graph Theory",
+    "c": "WilliamFiset",
+    "m": "14:53",
+    "views": 169071
+   }
+  ],
+  "other": [
+   "Michael Sambol: Kruskal's algorithm in 2 minutes"
+  ]
+ },
+ "dsa.strmatch": {
+  "q": "KMP string matching algorithm explained",
+  "pick": {
+   "y": "V5-7GzOfADQ",
+   "t": "9.1 Knuth-Morris-Pratt KMP String Matching Algorithm",
+   "c": "Abdul Bari",
+   "m": "18:56",
+   "views": 2642373
+  },
+  "alt": [
+   {
+    "y": "JoF0Z7nVSrA",
+    "t": "Knuth–Morris–Pratt KMP - Find the Index of the First Occurrence in a String - Leetcode 28 - Python",
+    "c": "NeetCode",
+    "m": "35:52",
+    "views": 208755
+   },
+   {
+    "y": "GTJr8OvyEVQ",
+    "t": "Knuth–Morris–Pratt(KMP) Pattern Matching(Substring search)",
+    "c": "Tushar Roy - Coding Made Simple",
+    "m": "12:50",
+    "views": 1264475
+   }
+  ],
+  "other": [
+   "ByteQuest: Knuth-Morris-Pratt Algorithm Visually Explained",
+   "Computer Science Lessons: String Matching 3. The KMP Algorithm"
+  ]
+ },
+ "dsa.knapsack": {
+  "q": "0/1 knapsack problem dynamic programming",
+  "pick": {
+   "y": "nLmhmB6NzcM",
+   "t": "4.5 0/1 Knapsack - Two Methods - Dynamic Programming",
+   "c": "Abdul Bari",
+   "m": "28:24",
+   "views": 4487887
+  },
+  "alt": [
+   {
+    "y": "cJ21moQpofY",
+    "t": "0/1 Knapsack problem | Dynamic Programming",
+    "c": "WilliamFiset",
+    "m": "13:29",
+    "views": 315692
+   },
+   {
+    "y": "8LusJS5-AGo",
+    "t": "0/1 Knapsack Problem Dynamic Programming",
+    "c": "Tushar Roy - Coding Made Simple",
+    "m": "15:50",
+    "views": 2139895
+   }
+  ],
+  "other": [
+   "ByteQuest: 0/1 Knapsack Problem Explained Visually"
+  ]
  }
 }
