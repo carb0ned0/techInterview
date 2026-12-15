@@ -628,7 +628,8 @@ function pyWorkerMain(URL_,H_){
   importScripts(URL_+"pyodide.js");
   let py=null;
   loadPyodide({indexURL:URL_}).then(p=>{py=p;py.runPython(H_);postMessage({ready:true})},e=>postMessage({loadFail:String(e)}));
-  onmessage=e=>{const d=e.data;try{py.globals.set("_job",d.job);postMessage({id:d.id,r:py.runPython("_run(_job)")})}catch(err){postMessage({id:d.id,fail:String(err)})}};
+  let sq=false;
+  onmessage=async e=>{const d=e.data;try{if(!sq&&/\bsqlite3\b/.test(d.job)){await py.loadPackage("sqlite3");sq=true}py.globals.set("_job",d.job);postMessage({id:d.id,r:py.runPython("_run(_job)")})}catch(err){postMessage({id:d.id,fail:String(err)})}};
 }
 let W=null,Wready=null,pyIsReady=false,seq=0;
 function bootPy(){
