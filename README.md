@@ -19,7 +19,7 @@ On phones, a row of extra keys above the editor gives you Tab, outdent, brackets
 
 A complete, Python-only preparation system that starts from zero and goes all the way to expert, across every area of tech.
 
-- **The course:** one page you read from top to bottom. 9 parts, 29 chapters and 343 lessons in order, from "how to solve a problem" and Python from zero through DSA, design, CS fundamentals, system design, the modern stack, AI and interview day. Every lesson has a video, an explanation, runnable code, interview questions and its practice problems, and a **Done** button that takes you to the next lesson. The course reopens where you left off.
+- **The course:** 9 parts, 29 chapters and 343 lessons in order: a course outline, a page per chapter and a page per lesson. It runs, from "how to solve a problem" and Python from zero through DSA, design, CS fundamentals, system design, the modern stack, AI and interview day. Every lesson has a video, an explanation, runnable code, interview questions and its practice problems, and a **Done** button that takes you to the next lesson. The **← →** buttons in the header go back and forward and return you to the same spot on each page.
 - **Today's plan:** four tasks a day (reviews due, the next lesson, one coding problem, explain a concept out loud).
 - **Tech map (Atlas): 23 domains, 340+ concepts, each graded L0 Zero → L4 Expert.**
   - Domains: interview method, Python from zero, Python in depth, languages and compilers, engineering practice, DSA, OOP and low-level design, system design, distributed systems, databases and SQL, operating systems, networking, hardware, machine learning, LLMs and AI engineering, web, mobile, cloud and DevOps, security, data engineering, graphics and games, behavioural, career.
@@ -76,7 +76,7 @@ css/site.css          styles (light + dark)
 js/store.js           saved progress (localStorage, export/import, Claude artifact sync)
 js/ai.js              AI helpers (Claude in the artifact; copy prompt / open in Claude elsewhere)
 js/atlas.js           Today, Atlas, concepts, drill, tracker, coach, trends
-js/course.js          the course page: every lesson in order, top to bottom
+js/course.js          the course: outline and chapter pages, lesson order, practice per lesson
 js/app.js             router, workspace, runners, views, settings
 js/lesson.js          guided lessons: steps, ask-yourself, visualizer, practice sets
 content/learn/*.js    one guided lesson (plus its new exercises) per topic

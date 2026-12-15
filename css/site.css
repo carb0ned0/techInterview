@@ -583,29 +583,27 @@ a.dbar em{font-style:normal;font-size:13px;color:var(--mute);text-align:right}
 .vblock h2{margin-top:10px}
 #solve .vblock .vids{grid-template-columns:1fr}
 #solve .vblock h2{font-size:1rem}
-/* ---------- the course: one page, top to bottom ---------- */
+/* ---------- the course: outline → chapters → lessons ---------- */
 .chero{border-bottom:3px solid var(--line);padding-bottom:18px;margin-bottom:8px}
 .cprog{display:grid;gap:6px;max-width:520px;margin:14px 0}
-.ctoc{margin-top:16px;border:1.5px solid var(--pbd);border-radius:10px;padding:10px 14px;background:var(--card)}
-.ctoc summary{cursor:pointer;font-weight:700}
-.tocp,.tocc{list-style:none}.tocp{margin:10px 0 0;padding-left:0}.tocp>li{margin:10px 0}.tocc{padding-left:18px;margin:4px 0}.tocc li{margin:2px 0}
-.ctoc a{text-decoration:none}.ctoc a:hover{text-decoration:underline}
-.parth{margin:56px 0 8px;padding:22px 0 10px;border-top:6px solid var(--line)}
-.parth span,.chaph span{display:inline-block;font-weight:800;font-size:13px;background:var(--y);color:#111;padding:2px 8px;border-radius:4px}
-.parth h2{font-size:34px;line-height:1.1;margin:8px 0 4px}.parth p{color:var(--mute);margin:0}
-.chaph{margin:36px 0 10px;padding-top:10px;border-top:2px solid var(--plane)}
-.chaph span{background:var(--soft);color:var(--ink);border:1.5px solid var(--pbd)}
-.chaph h2{font-size:26px;margin:8px 0 2px}.chaph p{margin:2px 0}
-.lesson{border:1.5px solid var(--pbd);border-radius:12px;margin:18px 0;background:var(--card);scroll-margin-top:70px}
-.lh{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1.5px solid var(--plane)}
-.lh h3{margin:0;font-size:21px;flex:1}
+.parth{margin:40px 0 12px}
+.parth span,.chno{display:inline-block;font-weight:800;font-size:13px;background:var(--y);color:#111;padding:2px 8px;border-radius:4px;vertical-align:middle}
+.parth h2{font-size:30px;line-height:1.1;margin:8px 0 4px}.parth p{color:var(--mute);margin:0}
+.chcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.chcard{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border:1.5px solid var(--pbd);border-radius:12px;background:var(--card);color:var(--ink);text-decoration:none}
+.chcard:hover{border-color:var(--line);background:var(--hover)}
+.chcard b{font-size:18px;line-height:1.25}.chcard .chno{align-self:flex-start;background:var(--soft);color:var(--ink);border:1px solid var(--pbd)}
+.chcard.done{border-color:var(--ok)}.chmeta{display:grid;gap:4px;margin-top:auto}
+h1 .chno{font-size:15px;margin-right:6px}
+.llist{list-style:none;padding:0;margin:16px 0;display:grid;gap:8px}
+.lrow{display:flex;align-items:center;gap:14px;padding:12px 16px;border:1.5px solid var(--pbd);border-radius:10px;background:var(--card);color:var(--ink);text-decoration:none}
+.lrow:hover{border-color:var(--line);background:var(--hover)}.lrow.done{border-color:var(--ok)}
+.lrow .lt{display:grid;flex:1}.lrow .lt b{font-size:17px}
 .lnum{font-weight:800;font-variant-numeric:tabular-nums;color:var(--mute);min-width:3ch}
-.ldone{visibility:hidden;color:var(--ok);font-weight:800;font-size:20px}
-.lesson.done .ldone{visibility:visible}.lesson.done{border-color:var(--ok)}
-.lb{padding:6px 18px 16px}.lb[data-lazy]{min-height:360px}
-.lb h4{font-size:17px;margin:22px 0 8px}
+h1 .lnum{font-size:.7em;vertical-align:middle}
 .lprobs{list-style:none;padding:0;margin:6px 0;columns:2 280px}.lprobs li{margin:4px 0;break-inside:avoid}
 .lmore{margin:6px 0}.lmore summary{cursor:pointer;color:var(--link)}
-.lfoot{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:22px;padding-top:14px;border-top:1.5px solid var(--plane)}
-.cend{margin:48px 0 24px;padding:24px;border:3px solid var(--line);border-radius:12px;text-align:center}
-@media(max-width:600px){.parth h2{font-size:27px}.chaph h2{font-size:22px}.lh{padding:12px}.lb{padding:4px 12px 14px}.lh h3{font-size:18px}}
+.spart>summary{cursor:pointer;padding:6px 10px;font-weight:600;font-size:14px;list-style-position:inside}
+.spart>summary span{display:inline-block;min-width:1.4em;color:var(--mute)}
+@media(max-width:600px){.parth h2{font-size:25px}.lrow{padding:10px 12px;gap:10px}}
+.navarrow{font-weight:800;padding:0 8px;min-width:36px}.navarrow:disabled{opacity:.3;cursor:default}

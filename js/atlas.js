@@ -186,13 +186,13 @@ function crow(c) {
 // ---------- Concept ----------
 function openConcept(id, sub) {
   const c = CI[id], d = DI[c.d], el = $("#concept"), s = conStatus(c);
-  const sib = (CBYD[c.d] || []).slice().sort((a, b) => a.lv - b.lv || a.pr - b.pr), i = sib.indexOf(c), prev = sib[i - 1], next = sib[i + 1];
+  // a lesson of the course: previous / next follow the course order
+  const L = lessonInfo(c.id), prev = L && L.prev && L.prev.c, next = L && L.next && L.next.c;
   const vids = videosOf(c);
   const rel = c.rel || {};
-  const probs = (rel.p || []).map(x => PBI[x]).filter(Boolean).concat(
-    (rel.dsa || []).flatMap(tp => sortedPB.filter(p => p.tp === tp).slice(0, rel.p ? 0 : 6)));
-  el.innerHTML = `<p class="crumb"><a href="#atlas">Tech map</a> › <a href="#dom-${d.id}">${d.ic} ${esc(d.n)}</a> › ${LV[c.lv][0]} ${LV[c.lv][1]}</p>
-  <h1>${esc(c.n)}</h1>
+  const probs = coursePractice()[c.id] || [], guides = guideFor(c.id);
+  el.innerHTML = `<p class="crumb"><a href="#course">Course</a> › ${L ? `<a href="#ch-${L.ch.no}">Chapter ${L.ch.no}: ${esc(L.ch.ch.n)}</a> › Lesson ${L.num}` : `<a href="#dom-${d.id}">${d.ic} ${esc(d.n)}</a>`}</p>
+  <h1>${L ? `<span class="lnum">${L.num}</span> ` : ""}${esc(c.n)}</h1>
   <div class="pmeta">${lvBadge(c.lv)}${c.pr ? pill(c.pr) : ""}<span class="stsel" role="group" aria-label="Your status">${STN.map((n, k) => `<button type="button" data-st="${k}" class="${k === s ? "on" : ""}">${STI[k]} ${n}</button>`).join("")}</span></div>
   ${vids.length ? `<div class="vids">${vids.map((v, k) => vidCard(v, k ? null : c.id)).join("")}</div>` : ""}
   ${c.eli5 && SET.eli5 !== false ? `<div class="eli5"><b>Like you're 5</b>${c.eli5}</div>` : ""}
@@ -207,17 +207,19 @@ function openConcept(id, sub) {
   <h2 id="explain">Practise with AI</h2>
   <div class="aitabs seg" id="c-aitabs"><button data-m="explain" class="on">🗣️ Grade my explanation</button><button data-m="simpler">🧸 Explain it differently</button><button data-m="new">➕ New question + follow-ups</button><button data-m="real">🏭 Real-world example</button></div>
   <div id="c-ai"></div>
-  ${probs.length || (rel.lld || []).length || (rel.c || []).length ? `<h2>Practise and go further</h2><div class="relg">
-    ${probs.length ? `<div><h3>Coding problems</h3><ul>${probs.map(p => `<li>${solved[p.id] ? "✅" : "▫️"} <a href="#solve-${p.id}">${esc(p.t)}</a> <span class="df ${p.d}">${DFN[p.d]}</span></li>`).join("")}</ul></div>` : ""}
+  ${probs.length || guides.length ? `<h2>Practice problems</h2>
+    ${guides.map(tp => `<p><a class="btn" href="#t-${tp}">📖 Guided lesson: ${esc(TP[tp].n)}</a> <span class="small">step-by-step exercises for this pattern</span></p>`).join("")}
+    ${probs.length ? probList(probs) : ""}` : ""}
+  ${(rel.lld || []).length || (rel.c || []).length ? `<h2>Go further</h2><div class="relg">
     ${(rel.lld || []).length ? `<div><h3>Designs to build</h3><ul>${rel.lld.map(x => DES.find(z => z.id === x)).filter(Boolean).map(z => `<li><a href="#d-${z.id}">${esc(z.t)}</a></li>`).join("")}</ul></div>` : ""}
     ${(rel.c || []).length ? `<div><h3>Related concepts</h3><ul>${rel.c.filter(x => CI[x]).map(x => `<li>${stDot(conStatus(CI[x]))} <a href="#c-${x}">${esc(CI[x].n)}</a></li>`).join("")}</ul></div>` : ""}
   </div>` : ""}
-  <div class="cnav">${prev ? `<a class="btn" href="#c-${prev.id}">← ${esc(prev.n)}</a>` : "<span></span>"}<button type="button" class="go" id="c-done">${s >= 2 ? "✓ Learned" : "I can explain this now ✓"}</button>${next ? `<a class="btn" href="#c-${next.id}">${esc(next.n)} →</a>` : `<a class="btn" href="#dom-${d.id}">Back to ${esc(d.n)}</a>`}</div>`;
+  <div class="cnav">${prev ? `<a class="btn" href="#c-${prev.id}">← ${esc(prev.n)}</a>` : "<span></span>"}<button type="button" class="go" id="c-done">${s >= 2 ? "✓ Done" : "✓ Done, next lesson"}</button>${next ? `<a class="btn" href="#c-${next.id}">${esc(next.n)} →</a>` : `<a class="btn" href="#course">Back to the course</a>`}</div>`;
   if (c.code) { C["con:" + c.id] = c.code; $$("[data-scratch]", el).forEach(scratch); }
   $$("pre[data-c]", el).forEach(p => codeBlock(p, C[p.dataset.c] || "", "py"));
   $$("pre:not([data-c]) > code.py", el).forEach(x => { x.innerHTML = hl(x.textContent, "py"); });
   $$(".stsel button", el).forEach(b => b.addEventListener("click", () => { setStatus(c.id, +b.dataset.st); openConcept(id); }));
-  $("#c-done").addEventListener("click", () => { setStatus(c.id, Math.max(2, (cst[c.id] || {}).s || 0)); drawNav(curView); if (next) location.hash = "c-" + next.id; else openConcept(id); });
+  $("#c-done").addEventListener("click", () => { setStatus(c.id, Math.max(2, (cst[c.id] || {}).s || 0)); drawNav(curView); if (next) location.hash = "c-" + next.id; else location.hash = "course"; });
   $("#c-drill").addEventListener("click", () => { DR.f = { c: c.id }; DR.mode = "all"; location.hash = "drill"; });
   $("#c-moreq").addEventListener("click", () => { pickAI("new"); $("#explain").scrollIntoView({ behavior: "smooth" }); });
   wireQCards(el);

@@ -805,9 +805,9 @@ function drawHeader(){const n=PB.filter(p=>solved[p.id]).length;$("#hc-solved").
 const VIEWS=[["course","The course"],["home","Today's plan"],["atlas","Tech map"],["drill","Question drill"],["tracker","Tracker"],["coach","AI coach"],["trends","Tech & AI trends"],["roadmap","DSA roadmap"],["python","Python basics"],["method","Solve method"],["topics","DSA topics"],["arena","Practice arena"],["oop","OOP"],["patterns","Design patterns"],["lld","LLD recipe"],["designs","LLD designs"],["behav","Behavioural"],["mock","Mock interview"],["cheat","Cheat sheet"],["res","Resources"]];
 const ALIAS={plan:"home",hash:"t-arrays",two:"t-two",stack:"t-stack",run:"t-window",parking:"d-parking",library:"d-library",practice:"designs"};
 const ORDER=["python","method","t-warm","t-arrays","t-strings","t-two","t-stack","t-practical","t-oopcode","oop","patterns","lld","designs","t-window","t-sort","t-ll","t-tree","t-bsearch","t-heap","t-graph","t-dp","t-back","t-greedy","t-matrix","t-math","t-advanced","behav","mock","cheat","res"];
-function viewName(id){const v=VIEWS.find(v=>v[0]===id);if(v)return v[1];if(id.startsWith("dom-")&&DI[id.slice(4)])return DI[id.slice(4)].n;if(id.startsWith("c-")&&CI[id.slice(2).split("/")[0]])return CI[id.slice(2).split("/")[0]].n;if(id.startsWith("t-")&&TP[id.slice(2)])return TP[id.slice(2)].n;const d=DES.find(d=>"d-"+d.id===id);return d?d.t:id}
+function viewName(id){const v=VIEWS.find(v=>v[0]===id);if(v)return v[1];if(id.startsWith("dom-")&&DI[id.slice(4)])return DI[id.slice(4)].n;if(id.startsWith("c-")&&CI[id.slice(2).split("/")[0]])return CI[id.slice(2).split("/")[0]].n;if(id.startsWith("ch-")){const ch=courseChapters().find(x=>x.no===+id.slice(3));if(ch)return ch.ch.n}if(id.startsWith("t-")&&TP[id.slice(2)])return TP[id.slice(2)].n;const d=DES.find(d=>"d-"+d.id===id);return d?d.t:id}
 const NAVPR={};
-function navOf(id){if(id.startsWith("course-")){const P=courseTree(),m=id.match(/^course-(part|ch|L)-(.+)$/);if(m){const x=m[1]==="part"?P[+m[2]-1]:P.find(x=>x.ch.some(ch=>m[1]==="ch"?ch.no===+m[2]:ch.ls.some(c=>c.id===m[2])));if(x)return"course-part-"+(x.pi+1)}return"course"}if(id.startsWith("c-")&&CI[id.slice(2).split("/")[0]])return"dom-"+CI[id.slice(2).split("/")[0]].d;if(id.startsWith("t-"))return"topics";if(id.startsWith("d-"))return"designs";if(id.startsWith("solve-"))return"arena";return id}
+function navOf(id){if(id.startsWith("c-")){const L=lessonInfo(id.slice(2).split("/")[0]);if(L)return"ch-"+L.ch.no}if(id.startsWith("c-")&&CI[id.slice(2).split("/")[0]])return"dom-"+CI[id.slice(2).split("/")[0]].d;if(id.startsWith("t-"))return"topics";if(id.startsWith("d-"))return"designs";if(id.startsWith("solve-"))return"arena";return id}
 const SIDE=[["Learn",["course","@parts"]],["Practise",["arena","drill","mock","coach"]],["Progress",["tracker","home"]],["More",["@more"]]];
 // Extra pages, kept for reference: everything in them is also taught in the course.
 const MORE=["atlas","trends","cheat","res","roadmap","python","method","topics","oop","patterns","lld","designs","behav"];
@@ -821,8 +821,10 @@ function drawNav(cur){
     const vis=ids.filter(id=>id[0]==="@"||SET["nav_"+id]!==false);if(!vis.length)continue;
     h+=`<div class="sgrp">${g}</div>`;
     for(const id of vis){
-      if(id==="@parts"){const P=courseTree();
-        h+=P.map(x=>si("course-part-"+(x.pi+1),`<span>${x.pi+1}</span><span>${esc(x.p.n)}</span><span class="ct">${(()=>{const ls=x.ch.flatMap(c=>c.ls),d=ls.filter(c=>conStatus(c)>=2).length;return d===ls.length?"✓":d?d+"/"+ls.length:""})()}</span>`,"","sub")).join("");continue}
+      if(id==="@parts"){
+        for(const x of courseTree()){const open=x.ch.some(ch=>act==="ch-"+ch.no);
+          h+=`<details class="spart" ${open?"open":""}><summary><span>${x.pi+1}</span> ${esc(x.p.n)}</summary>`+x.ch.map(ch=>{const d=chDone(ch);return si("ch-"+ch.no,`<span>${ch.no}</span><span>${esc(ch.ch.n)}</span><span class="ct">${d===ch.ls.length?"✓":d?d+"/"+ch.ls.length:""}</span>`,"","sub")}).join("")+`</details>`}
+        continue}
       if(id==="@more"){const open=MORE.includes(act)||(act||"").startsWith("dom-");
         h+=`<details ${open?"open":""}><summary>Reference pages</summary>`+MORE.filter(m=>SET["nav_"+m]!==false).map(m=>si(m,`<span>${SICON[m]||""}</span><span>${esc(viewName(m))}</span>`,"","sub")).join("")+`</details>`;continue}
       if(id==="@domains"){const open=SET.sub||(act||"").startsWith("dom-");
@@ -853,8 +855,38 @@ function route(){
   const sec=document.getElementById(secId);if(sec&&sec._onShow)sec._onShow();
   curView=id;drawNav(id);document.body.classList.remove("sb-open");const a=$("#nav a.on");if(a)a.scrollIntoView({block:"nearest"});
   if(!(xr&&id.includes("/")))window.scrollTo(0,0);
+  histNote(id);
 }
 addEventListener("hashchange",route);
+
+// ============ back / forward with scroll positions ============
+// The Claude artifact has no browser buttons, so the header has its own ← →. Every page visited
+// remembers how far down it was scrolled; going back or forward returns to that exact spot.
+// The browser's own back / forward buttons get the same restore.
+const HIST={s:[],i:-1,move:0,lock:0};
+function histNote(id){
+  const cur=HIST.s[HIST.i];
+  if(cur&&cur.h===id&&!HIST.move){drawArrows();return}
+  let j=-1;
+  if(HIST.move){j=HIST.i;HIST.move=0}
+  else if(HIST.s[HIST.i-1]&&HIST.s[HIST.i-1].h===id)j=HIST.i-1;      // browser back
+  else if(HIST.s[HIST.i+1]&&HIST.s[HIST.i+1].h===id)j=HIST.i+1;      // browser forward
+  if(j>=0){
+    HIST.i=j;const y=HIST.s[j].y||0;HIST.lock=1;
+    const go=()=>window.scrollTo(0,y);setTimeout(go,30);setTimeout(()=>{go();HIST.lock=0},250);
+  }else{HIST.s.splice(HIST.i+1);HIST.s.push({h:id,y:0});if(HIST.s.length>300)HIST.s.shift();HIST.i=HIST.s.length-1}
+  drawArrows();
+}
+function histGo(d){
+  const j=HIST.i+d;if(j<0||j>=HIST.s.length)return;
+  HIST.i=j;HIST.move=1;HIST.lock=1;const h=HIST.s[j].h;
+  if(decodeURIComponent(location.hash.slice(1))===h)route();else location.hash=h;
+}
+function drawArrows(){const b=$("#nav-back"),f=$("#nav-fwd");if(b)b.disabled=HIST.i<=0;if(f)f.disabled=HIST.i>=HIST.s.length-1}
+addEventListener("scroll",()=>{if(HIST.lock)return;const e=HIST.s[HIST.i];if(e)e.y=window.scrollY},{passive:true});
+$("#nav-back").addEventListener("click",()=>histGo(-1));
+$("#nav-fwd").addEventListener("click",()=>histGo(1));
+addEventListener("keydown",e=>{if(e.altKey&&!e.ctrlKey&&!e.metaKey&&(e.key==="ArrowLeft"||e.key==="ArrowRight")&&!e.target.closest("input,textarea,.cm-editor")){e.preventDefault();histGo(e.key==="ArrowLeft"?-1:1)}});
 
 // ============ done boxes ============
 function mountDone(d){const id=d.dataset.done,i=ORDER.indexOf(id),nx=i>=0?ORDER[i+1]:null;
