@@ -9364,5 +9364,188 @@
    "Java Guides: How JVM Works Internally in Java | JVM Architecture | Java Virtual Machine",
    "The Coding Gopher: How the Java Virtual Machine Works (and Why You Should Care)"
   ]
+ },
+ "web.a11y": {
+  "q": "web accessibility explained semantic HTML ARIA",
+  "pick": {
+   "y": "e2nkq3h1P68",
+   "t": "Learn Accessibility - Full a11y Tutorial",
+   "c": "freeCodeCamp.org",
+   "m": "1:33:06",
+   "views": 148962
+  },
+  "alt": [
+   {
+    "y": "2oiBKSjOOFE",
+    "t": "The Only Accessibility Video You Will Ever Need",
+    "c": "Web Dev Simplified",
+    "m": "37:33",
+    "views": 134578
+   }
+  ],
+  "other": [
+   "Skills Singh: What is ARIA and Semantic HTML? Unlock the Secrets of Web Accessibility!",
+   "Coding2GO: Why you should start using ARIA Attributes in HTML",
+   "RoadsideCoder: Web Accessibility Tutorial (A11y) - Keyboard Navigation, Aria Tags, Contrast, Semantics and more!"
+  ]
+ },
+ "web.typescript": {
+  "q": "TypeScript tutorial for beginners",
+  "pick": {
+   "y": "d56mG7DezGs",
+   "t": "TypeScript Tutorial for Beginners",
+   "c": "Programming with Mosh",
+   "m": "1:04:28",
+   "views": 2312364
+  },
+  "alt": [
+   {
+    "y": "NNS4a9_nY44",
+    "t": "TypeScript Crash Course 2027: Everything You Need To Know",
+    "c": "Traversy Media",
+    "m": "21:56",
+    "views": 91315
+   },
+   {
+    "y": "SpwzRDUQ1GI",
+    "t": "Learn TypeScript - Full Course for Beginners",
+    "c": "freeCodeCamp.org",
+    "m": "2:06:13",
+    "views": 358488
+   }
+  ],
+  "other": []
+ },
+ "web.graphql": {
+  "q": "GraphQL explained REST vs GraphQL vs gRPC",
+  "pick": {
+   "y": "yWzKJPw_VzM",
+   "t": "What Is GraphQL? REST vs. GraphQL",
+   "c": "ByteByteGo",
+   "m": "5:15",
+   "views": 544189
+  },
+  "alt": [
+   {
+    "y": "eIQh02xuVw4",
+    "t": "GraphQL Explained in 100 Seconds",
+    "c": "Fireship",
+    "m": "2:22",
+    "views": 1518631
+   },
+   {
+    "y": "PTfZcN20fro",
+    "t": "GraphQL vs REST: Which is Better for APIs?",
+    "c": "IBM Technology",
+    "m": "7:31",
+    "views": 303528
+   }
+  ],
+  "other": [
+   "Software Developer Diaries: tRPC, gRPC, GraphQL or REST: when to use what?"
+  ]
+ },
+ "mobile.push": {
+  "q": "how push notifications work APNs FCM",
+  "pick": {
+   "y": "q6TL2RyysV4",
+   "t": "How to Implement Firebase Push Notifications on Android (FCM + Backend)",
+   "c": "Philipp Lackner",
+   "m": "1:06:31",
+   "views": 130905
+  },
+  "alt": [
+   {
+    "y": "2TSm2YGBT1s",
+    "t": "Smart Push Notifications with Flutter & FCM",
+    "c": "Fireship",
+    "m": "11:10",
+    "views": 225472
+   }
+  ],
+  "other": [
+   "ProgrammingVerse | iOS & Mobile Dev: Push notifications — how FCM and APNs work | Mobile System Design (8.6)",
+   "Code with Beto: Push Notifications in 2026: Expo, APNs and FCM Basics",
+   "Apple Developer: WWDC23: Meet Push Notifications Console | Apple"
+  ]
+ },
+ "cloud.vpc": {
+  "q": "AWS VPC subnets security groups explained",
+  "pick": {
+   "y": "QM63dyA_4Pc",
+   "t": "AWS Networking Basics | AWS VPC & Subnets for Beginners | AWS Training | KodeKloud",
+   "c": "KodeKloud",
+   "m": "18:20",
+   "views": 25098
+  },
+  "alt": [],
+  "other": [
+   "Tiny Technical Tutorials: Amazon/AWS VPC (Virtual Private Cloud) Basics | VPC Tutorial | AWS for Beginners",
+   "Sam Meech-Ward: AWS VPC & Subnets For Beginners",
+   "Tiny Technical Tutorials: AWS Security Groups Simply Explained: A Step-by-Step Tutorial for Beginners"
+  ]
+ },
+ "cloud.iam": {
+  "q": "AWS IAM roles policies explained",
+  "pick": {
+   "y": "_ZCTvmaPgao",
+   "t": "AWS IAM Core Concepts You NEED to Know",
+   "c": "Be A Better Dev",
+   "m": "21:40",
+   "views": 356004
+  },
+  "alt": [],
+  "other": [
+   "CodeSnippet by Chetan: AWS IAM Explained for Beginners | Users, Groups, Roles, Permissions with Examples",
+   "Tiny Technical Tutorials: UPDATED - AWS Identity and Access Management (IAM) Basics | AWS Tutorials For Beginners"
+  ]
+ },
+ "sec.secrets": {
+  "q": "secrets management vault explained",
+  "pick": {
+   "y": "iETENR5MEB8",
+   "t": "What is Secrets Management?",
+   "c": "IBM Technology",
+   "m": "9:11",
+   "views": 24262
+  },
+  "alt": [],
+  "other": [
+   "Cybr: HashiCorp Vault Explained in 180 seconds",
+   "KodeKloud: HashiCorp Vault + Terraform: The Ultimate Secrets Management Guide",
+   "TechWorld with Nana: HashiCorp Vault Tutorial for Beginners - What, Why and How"
+  ]
+ },
+ "cloud.cost": {
+  "q": "what is FinOps cloud cost management",
+  "pick": {
+   "y": "hP5rhIcx9Ck",
+   "t": "What is FinOps and 3 reasons why you should care about it",
+   "c": "Google Cloud Tech",
+   "m": "4:21",
+   "views": 15127
+  },
+  "alt": [],
+  "other": [
+   "CodeLucky: FinOps Explained: Master Cloud Cost Management & Optimization for Beginners",
+   "Anglepoint: FinOps Explained in 5 Minutes | What is FinOps?",
+   "BeUpwardlyTech: What is FinOps? (Cloud Cost Explained for Beginners — No Coding Needed)"
+  ]
+ },
+ "sec.threatmodel": {
+  "q": "threat modeling explained",
+  "pick": {
+   "y": "GqmQg-cszw4",
+   "t": "1. Introduction, Threat Models",
+   "c": "MIT OpenCourseWare",
+   "m": "1:17:13",
+   "views": 898644
+  },
+  "alt": [],
+  "other": [
+   "CBT Nuggets: What is Threat Modeling and Why Is It Important?",
+   "Netsec Explained: STRIDE Threat Modeling for Beginners - In 20 Minutes",
+   "Go Cloud Architects: What is Threat Modeling? (Threat Modeling Explained)"
+  ]
  }
 }

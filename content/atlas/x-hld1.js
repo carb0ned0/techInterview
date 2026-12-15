@@ -673,11 +673,11 @@ class Bloom:
     def __contains__(self, item):
         return all(self.bits[i // 8] >> (i % 8) & 1 for i in self._idx(item))
 
-bf = Bloom(n=20_000, p=0.01)
-for i in range(20_000): bf.add(f"https://site/{i}")
-fp = sum(f"https://other/{i}" in bf for i in range(20_000)) / 20_000
+bf = Bloom(n=5_000, p=0.01)
+for i in range(5_000): bf.add(f"https://site/{i}")
+fp = sum(f"https://other/{i}" in bf for i in range(5_000)) / 5_000
 print(f"{bf.m} bits ({bf.m/8/1024:.0f} KB), k={bf.k}, measured false positives {fp:.2%}")
-print("no false negatives:", all(f"https://site/{i}" in bf for i in range(20_000)))
+print("no false negatives:", all(f"https://site/{i}" in bf for i in range(5_000)))
 
 def hll_count(items, b=10):
     m = 1 << b; reg = [0] * m
@@ -688,7 +688,7 @@ def hll_count(items, b=10):
     est = 0.7213 / (1 + 1.079 / m) * m * m / sum(2.0 ** -r for r in reg)
     zeros = reg.count(0)
     return m * math.log(m / zeros) if est < 2.5 * m and zeros else est
-users = [f"user{i % 37_000}" for i in range(200_000)]               # 37,000 distinct
-print(f"HyperLogLog estimate {hll_count(users):,.0f} vs true 37,000, using {1 << 10} small registers")`,run:true}],
+users = [f"user{i % 12_000}" for i in range(30_000)]                # 12,000 distinct
+print(f"HyperLogLog estimate {hll_count(users):,.0f} vs true 12,000, using {1 << 10} small registers")`,run:true}],
 rel:{c:["hld.crawler","hld.leaderboard","hld.kvstore"]}});
 }

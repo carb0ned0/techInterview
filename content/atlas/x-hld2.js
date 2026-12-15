@@ -639,7 +639,7 @@ q:[{q:"Why does gossip spread in O(log N) rounds?",a:`<p>Each round, every infor
  f:[["What's an incarnation number?","A counter a node increments to refute suspicion about itself; newer incarnations override older suspicion messages."]]},
  {q:"What are the downsides of gossip?",a:`<p>Convergence is probabilistic and eventual (no instant global view), bandwidth grows with the size of the state exchanged, and debugging propagation is harder. It's ideal for membership and soft state, not for decisions that need agreement (use consensus for those).</p>`,
  f:[["How do you keep exchanged state small?","Send digests (versions only) first and exchange full entries only for what differs."]]}],
-ex:[{t:"Simulating how fast gossip reaches 10,000 nodes",code:R`import random, math
+ex:[{t:"Simulating how fast gossip reaches every node",code:R`import random, math
 random.seed(2)
 def gossip_rounds(n, fanout=1):
     informed = {0}; rounds = 0
@@ -650,9 +650,10 @@ def gossip_rounds(n, fanout=1):
         informed |= new; rounds += 1
     return rounds
 
-for n in (100, 1_000, 10_000):
-    r = sum(gossip_rounds(n) for _ in range(5)) / 5
+for n in (100, 1_000, 4_000):
+    r = sum(gossip_rounds(n) for _ in range(3)) / 3
     print(f"{n:>6} nodes: {r:.1f} rounds on average (log2 n = {math.log2(n):.1f})")
-print("fanout 3, 10,000 nodes:", gossip_rounds(10_000, fanout=3), "rounds")`,run:true}],
+print("fanout 3, 4,000 nodes:", gossip_rounds(4_000, fanout=3), "rounds")
+print("rounds grow with log n, so even a million nodes need only a few dozen rounds")`,run:true}],
 rel:{c:["hld.kvstore","dist.intro","dist.quorum"]}});
 }

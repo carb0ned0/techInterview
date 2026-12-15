@@ -9093,5 +9093,191 @@
    "Reducible",
    "Neso Academy"
   ]
+ },
+ {
+  "key": "web.a11y",
+  "q": "web accessibility explained semantic HTML ARIA",
+  "ch": [
+   "Fireship",
+   "Traversy Media",
+   "Web Dev Simplified",
+   "Kevin Powell",
+   "freeCodeCamp.org",
+   "Hussein Nasser",
+   "ByteByteGo",
+   "Academind",
+   "Net Ninja",
+   "The Net Ninja",
+   "Programming with Mosh",
+   "CS50",
+   "Corey Schafer",
+   "ArjanCodes",
+   "Theo - t3․gg",
+   "Google for Developers",
+   "IBM Technology",
+   "Jack Herrington"
+  ]
+ },
+ {
+  "key": "web.typescript",
+  "q": "TypeScript tutorial for beginners",
+  "ch": [
+   "Fireship",
+   "Traversy Media",
+   "Web Dev Simplified",
+   "Kevin Powell",
+   "freeCodeCamp.org",
+   "Hussein Nasser",
+   "ByteByteGo",
+   "Academind",
+   "Net Ninja",
+   "The Net Ninja",
+   "Programming with Mosh",
+   "CS50",
+   "Corey Schafer",
+   "ArjanCodes",
+   "Theo - t3․gg",
+   "Google for Developers",
+   "IBM Technology",
+   "Jack Herrington"
+  ]
+ },
+ {
+  "key": "web.graphql",
+  "q": "GraphQL explained REST vs GraphQL vs gRPC",
+  "ch": [
+   "Fireship",
+   "Traversy Media",
+   "Web Dev Simplified",
+   "Kevin Powell",
+   "freeCodeCamp.org",
+   "Hussein Nasser",
+   "ByteByteGo",
+   "Academind",
+   "Net Ninja",
+   "The Net Ninja",
+   "Programming with Mosh",
+   "CS50",
+   "Corey Schafer",
+   "ArjanCodes",
+   "Theo - t3․gg",
+   "Google for Developers",
+   "IBM Technology",
+   "Jack Herrington"
+  ]
+ },
+ {
+  "key": "mobile.push",
+  "q": "how push notifications work APNs FCM",
+  "ch": [
+   "Philipp Lackner",
+   "Fireship",
+   "Sean Allen",
+   "CodeWithChris",
+   "Flutter",
+   "Android Developers",
+   "freeCodeCamp.org",
+   "ByteByteGo",
+   "Web Dev Simplified",
+   "Hello Interview - SWE Interview Preparation",
+   "Google for Developers",
+   "Academind",
+   "Programming with Mosh"
+  ]
+ },
+ {
+  "key": "cloud.vpc",
+  "q": "AWS VPC subnets security groups explained",
+  "ch": [
+   "TechWorld with Nana",
+   "Fireship",
+   "IBM Technology",
+   "ByteByteGo",
+   "freeCodeCamp.org",
+   "KodeKloud",
+   "NetworkChuck",
+   "Google Cloud Tech",
+   "Amazon Web Services",
+   "HashiCorp",
+   "DevOps Toolkit",
+   "Hussein Nasser",
+   "Be A Better Dev"
+  ]
+ },
+ {
+  "key": "cloud.iam",
+  "q": "AWS IAM roles policies explained",
+  "ch": [
+   "TechWorld with Nana",
+   "Fireship",
+   "IBM Technology",
+   "ByteByteGo",
+   "freeCodeCamp.org",
+   "KodeKloud",
+   "NetworkChuck",
+   "Google Cloud Tech",
+   "Amazon Web Services",
+   "HashiCorp",
+   "DevOps Toolkit",
+   "Hussein Nasser",
+   "Be A Better Dev"
+  ]
+ },
+ {
+  "key": "cloud.cost",
+  "q": "cloud cost optimization FinOps",
+  "ch": [
+   "TechWorld with Nana",
+   "Fireship",
+   "IBM Technology",
+   "ByteByteGo",
+   "freeCodeCamp.org",
+   "KodeKloud",
+   "NetworkChuck",
+   "Google Cloud Tech",
+   "Amazon Web Services",
+   "HashiCorp",
+   "DevOps Toolkit",
+   "Hussein Nasser",
+   "Be A Better Dev"
+  ]
+ },
+ {
+  "key": "sec.threatmodel",
+  "q": "threat modeling STRIDE explained",
+  "ch": [
+   "Computerphile",
+   "LiveOverflow",
+   "John Hammond",
+   "PwnFunction",
+   "IBM Technology",
+   "Hussein Nasser",
+   "ByteByteGo",
+   "Fireship",
+   "Professor Messer",
+   "NetworkChuck",
+   "David Bombal",
+   "Low Level",
+   "Low Level Learning"
+  ]
+ },
+ {
+  "key": "sec.secrets",
+  "q": "secrets management vault explained",
+  "ch": [
+   "Computerphile",
+   "LiveOverflow",
+   "John Hammond",
+   "PwnFunction",
+   "IBM Technology",
+   "Hussein Nasser",
+   "ByteByteGo",
+   "Fireship",
+   "Professor Messer",
+   "NetworkChuck",
+   "David Bombal",
+   "Low Level",
+   "Low Level Learning"
+  ]
  }
 ]

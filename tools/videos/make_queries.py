@@ -507,6 +507,24 @@ add(LANG,
     ("lang.jvm", "how the JVM works JIT bytecode garbage collection"),
     )
 
+add(WEB,
+    ("web.a11y", "web accessibility explained semantic HTML ARIA"),
+    ("web.typescript", "TypeScript tutorial for beginners"),
+    ("web.graphql", "GraphQL explained REST vs GraphQL vs gRPC"),
+    )
+add(MOB,
+    ("mobile.push", "how push notifications work APNs FCM"),
+    )
+add(CLOUD,
+    ("cloud.vpc", "AWS VPC subnets security groups explained"),
+    ("cloud.iam", "AWS IAM roles policies explained"),
+    ("cloud.cost", "cloud cost optimization FinOps"),
+    )
+add(SEC,
+    ("sec.threatmodel", "threat modeling STRIDE explained"),
+    ("sec.secrets", "secrets management vault explained"),
+    )
+
 out = Path(__file__).with_name("queries.json")
 out.write_text(json.dumps(Q, indent=1, ensure_ascii=False), encoding="utf-8")
 print(len(Q), "queries ->", out)

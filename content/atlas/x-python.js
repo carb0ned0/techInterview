@@ -881,7 +881,7 @@ def f(a, b):
     return a + b * 2
 dis.dis(f)
 
-N = 1_000_000
+N = 200_000                                     # kept small so the browser runner stays under its step limit
 def use_global():
     total = 0
     for i in range(N): total += len("x")      # 'len' is looked up globally each time
