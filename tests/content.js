@@ -28,6 +28,12 @@ const { DOMS, CONS, VID, PB, DES, PATH, TRENDS, MOREQ } = ctx;
     if (m.ex) c.ex = (c.ex || []).concat(m.ex);
     if (m.deep) c.deep = (c.deep || "") + m.deep;
     if (m.keys) c.keys = (c.keys || []).concat(m.keys);
+    for (const k in m.fx || {}) {
+      const q = (c.q || [])[k];
+      if (!q) { bad(`${m.id}: follow-ups for question ${k}, which doesn't exist`); continue; }
+      for (const f of m.fx[k]) if (!Array.isArray(f) || f.length !== 2 || !f[0] || !f[1]) bad(`${m.id}: follow-up for question ${k} must be [question, answer]`);
+      q.f = (q.f || []).concat(m.fx[k]);
+    }
   }
   for (const c of CONS) {
     for (const [i, x] of (c.ex || []).entries()) if (!x.t || !(x.h || x.code)) bad(`${c.id}: example ${i + 1} needs a title and an explanation or code`);

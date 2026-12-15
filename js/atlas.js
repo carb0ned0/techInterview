@@ -217,7 +217,8 @@ function openConcept(id, sub) {
     ${(rel.c || []).length ? `<div><h3>Related concepts</h3><ul>${rel.c.filter(x => CI[x]).map(x => `<li>${stDot(conStatus(CI[x]))} <a href="#c-${x}">${esc(CI[x].n)}</a></li>`).join("")}</ul></div>` : ""}
   </div>` : ""}
   <div class="cnav">${prev ? `<a class="btn" href="#c-${prev.id}">← ${esc(prev.n)}</a>` : "<span></span>"}<button type="button" class="go" id="c-done">${s >= 2 ? "✓ Done" : "✓ Done, next lesson"}</button>${next ? `<a class="btn" href="#c-${next.id}">${esc(next.n)} →</a>` : `<a class="btn" href="#course">Back to the course</a>`}</div>`;
-  if (c.code) { C["con:" + c.id] = c.code; $$("[data-scratch]", el).forEach(scratch); }
+  if (c.code) C["con:" + c.id] = c.code;
+  $$("[data-scratch]", el).forEach(scratch);
   $$("pre[data-c]", el).forEach(p => { const l = p.dataset.l || "py"; if (l === "py" || l === "js") codeBlock(p, C[p.dataset.c] || "", l); else { p.classList.add("plain"); p.textContent = C[p.dataset.c] || ""; addCopy(p); } });
   $$("pre:not([data-c]) > code.py", el).forEach(x => { x.innerHTML = hl(x.textContent, "py"); });
   $$(".stsel button", el).forEach(b => b.addEventListener("click", () => { setStatus(c.id, +b.dataset.st); openConcept(id); }));
@@ -467,6 +468,7 @@ function applyMore() {
     if (m.ex) c.ex = (c.ex || []).concat(m.ex);
     if (m.deep) c.deep = (c.deep || "") + m.deep;
     if (m.keys) c.keys = (c.keys || []).concat(m.keys);
+    for (const k in m.fx || {}) { const q = (c.q || [])[k]; if (q) q.f = (q.f || []).concat(m.fx[k]); else console.warn("MORE fx: no question", m.id, k); }
   }
 }
 function atlasBoot() {

@@ -810,7 +810,7 @@ const NAVPR={};
 function navOf(id){if(id.startsWith("c-")){const L=lessonInfo(id.slice(2).split("/")[0]);if(L)return"ch-"+L.ch.no}if(id.startsWith("c-")&&CI[id.slice(2).split("/")[0]])return"dom-"+CI[id.slice(2).split("/")[0]].d;if(id.startsWith("t-"))return"topics";if(id.startsWith("d-"))return"designs";if(id.startsWith("solve-"))return"arena";return id}
 const SIDE=[["Learn",["course","@parts"]],["Practise",["arena","drill","mock","coach"]],["Progress",["tracker","home"]],["More",["@more"]]];
 // Extra pages, kept for reference: everything in them is also taught in the course.
-const MORE=["atlas","trends","cheat","res","roadmap","python","method","topics","oop","patterns","lld","designs","behav"];
+const MOREPAGES=["atlas","trends","cheat","res","roadmap","python","method","topics","oop","patterns","lld","designs","behav"];
 const SICON={course:"📘",home:"🗓️",strategy:"🧭",atlas:"🌐",drill:"🃏",tracker:"📈",coach:"🤖",trends:"📡",roadmap:"🗺️",python:"🐍",method:"🪜",arena:"⚔️",topics:"📚",oop:"🧱",patterns:"🧩",lld:"📐",designs:"🏗️",mock:"⏱️",behav:"🗣️",cheat:"📝",js:"🟨",res:"🔗"};
 function drawNav(cur){
   const act=cur&&cur.startsWith("solve-")?"arena":navOf(cur||"");
@@ -825,8 +825,8 @@ function drawNav(cur){
         for(const x of courseTree()){const open=x.ch.some(ch=>act==="ch-"+ch.no);
           h+=`<details class="spart" ${open?"open":""}><summary><span>${x.pi+1}</span> ${esc(x.p.n)}</summary>`+x.ch.map(ch=>{const d=chDone(ch);return si("ch-"+ch.no,`<span>${ch.no}</span><span>${esc(ch.ch.n)}</span><span class="ct">${d===ch.ls.length?"✓":d?d+"/"+ch.ls.length:""}</span>`,"","sub")}).join("")+`</details>`}
         continue}
-      if(id==="@more"){const open=MORE.includes(act)||(act||"").startsWith("dom-");
-        h+=`<details ${open?"open":""}><summary>Reference pages</summary>`+MORE.filter(m=>SET["nav_"+m]!==false).map(m=>si(m,`<span>${SICON[m]||""}</span><span>${esc(viewName(m))}</span>`,"","sub")).join("")+`</details>`;continue}
+      if(id==="@more"){const open=MOREPAGES.includes(act)||(act||"").startsWith("dom-");
+        h+=`<details ${open?"open":""}><summary>Reference pages</summary>`+MOREPAGES.filter(m=>SET["nav_"+m]!==false).map(m=>si(m,`<span>${SICON[m]||""}</span><span>${esc(viewName(m))}</span>`,"","sub")).join("")+`</details>`;continue}
       if(id==="@domains"){const open=SET.sub||(act||"").startsWith("dom-");
         h+=`<details ${open?"open":""}><summary>${DOMS.length} domains</summary>`+DOMS.map(d=>si("dom-"+d.id,`<span>${d.ic}</span><span>${esc(d.n)}</span><span class="ct">${Math.round(domScore(d)*100)}%</span>`,"","sub")).join("")+`</details>`;continue}
       let ct="";
