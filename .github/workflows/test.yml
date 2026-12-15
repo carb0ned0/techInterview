@@ -17,6 +17,8 @@ jobs:
           node-version: 20
       - run: npm install
       - run: npx playwright install --with-deps chromium
+      - name: Course content is complete and consistent (concepts, questions, videos, links)
+        run: node tests/content.js
       - name: Every solution passes, runner safety, editor, timer, saved progress
         run: npm test
       - name: Settings apply and persist; guided lessons render

@@ -628,7 +628,8 @@ function pyWorkerMain(URL_,H_){
   importScripts(URL_+"pyodide.js");
   let py=null;
   loadPyodide({indexURL:URL_}).then(p=>{py=p;py.runPython(H_);postMessage({ready:true})},e=>postMessage({loadFail:String(e)}));
-  onmessage=e=>{const d=e.data;try{py.globals.set("_job",d.job);postMessage({id:d.id,r:py.runPython("_run(_job)")})}catch(err){postMessage({id:d.id,fail:String(err)})}};
+  let sq=false;
+  onmessage=async e=>{const d=e.data;try{if(!sq&&/\bsqlite3\b/.test(d.job)){await py.loadPackage("sqlite3");sq=true}py.globals.set("_job",d.job);postMessage({id:d.id,r:py.runPython("_run(_job)")})}catch(err){postMessage({id:d.id,fail:String(err)})}};
 }
 let W=null,Wready=null,pyIsReady=false,seq=0;
 function bootPy(){
@@ -769,23 +770,25 @@ function pbar(s,n){return`<div class="pbar" title="${s}/${n}"><span style="width
 function drawHeader(){const n=PB.filter(p=>solved[p.id]).length;$("#hc-solved").textContent=`✅ ${n} / ${PB.length} solved`;if(curView)drawNav(curView)}
 
 // ============ navigation & routing ============
-const VIEWS=[["roadmap","Roadmap"],["python","Python basics"],["method","Solve method"],["topics","DSA topics"],["arena","Practice arena"],["oop","OOP"],["patterns","Design patterns"],["lld","LLD recipe"],["designs","LLD designs"],["js","JS / React / Node"],["behav","Behavioural"],["mock","Mock interview"],["cheat","Cheat sheet"],["res","Resources"]];
-const ALIAS={plan:"roadmap",hash:"t-arrays",two:"t-two",stack:"t-stack",run:"t-window",parking:"d-parking",library:"d-library",practice:"designs"};
-const ORDER=["python","method","t-warm","t-arrays","t-strings","t-two","t-stack","t-practical","t-oopcode","oop","patterns","lld","designs","t-window","t-sort","t-ll","t-tree","t-bsearch","t-heap","t-graph","t-js","js","t-dp","t-back","t-greedy","t-matrix","t-math","t-advanced","behav","mock","cheat","res"];
-function viewName(id){const v=VIEWS.find(v=>v[0]===id);if(v)return v[1];if(id.startsWith("t-")&&TP[id.slice(2)])return TP[id.slice(2)].n;const d=DES.find(d=>"d-"+d.id===id);return d?d.t:id}
-const NAVPR={python:1,method:1,topics:1,arena:1,oop:1,patterns:1,lld:1,designs:1,js:3,behav:1,mock:1,cheat:1,res:4};
-function navOf(id){if(id.startsWith("t-"))return"topics";if(id.startsWith("d-"))return"designs";if(id.startsWith("solve-"))return"arena";return id}
-const SIDE=[["Start",["roadmap","python","method"]],["Coding",["arena","topics"]],["Design (LLD)",["oop","patterns","lld","designs"]],["Interview",["mock","behav","cheat"]],["Extra",["js","res"]]];
-const SICON={roadmap:"🗺️",python:"🐍",method:"🧭",arena:"⚔️",topics:"📚",oop:"🧱",patterns:"🧩",lld:"📐",designs:"🏗️",mock:"⏱️",behav:"🗣️",cheat:"📝",js:"🟨",res:"🔗"};
+const VIEWS=[["home","Today"],["strategy","Strategy & method"],["atlas","Tech map"],["drill","Question drill"],["tracker","Tracker"],["coach","AI coach"],["trends","Tech & AI trends"],["roadmap","DSA roadmap"],["python","Python basics"],["method","Solve method"],["topics","DSA topics"],["arena","Practice arena"],["oop","OOP"],["patterns","Design patterns"],["lld","LLD recipe"],["designs","LLD designs"],["behav","Behavioural"],["mock","Mock interview"],["cheat","Cheat sheet"],["res","Resources"]];
+const ALIAS={plan:"home",hash:"t-arrays",two:"t-two",stack:"t-stack",run:"t-window",parking:"d-parking",library:"d-library",practice:"designs"};
+const ORDER=["python","method","t-warm","t-arrays","t-strings","t-two","t-stack","t-practical","t-oopcode","oop","patterns","lld","designs","t-window","t-sort","t-ll","t-tree","t-bsearch","t-heap","t-graph","t-dp","t-back","t-greedy","t-matrix","t-math","t-advanced","behav","mock","cheat","res"];
+function viewName(id){const v=VIEWS.find(v=>v[0]===id);if(v)return v[1];if(id.startsWith("dom-")&&DI[id.slice(4)])return DI[id.slice(4)].n;if(id.startsWith("c-")&&CI[id.slice(2).split("/")[0]])return CI[id.slice(2).split("/")[0]].n;if(id.startsWith("t-")&&TP[id.slice(2)])return TP[id.slice(2)].n;const d=DES.find(d=>"d-"+d.id===id);return d?d.t:id}
+const NAVPR={};
+function navOf(id){if(id.startsWith("c-")&&CI[id.slice(2).split("/")[0]])return"dom-"+CI[id.slice(2).split("/")[0]].d;if(id.startsWith("t-"))return"topics";if(id.startsWith("d-"))return"designs";if(id.startsWith("solve-"))return"arena";return id}
+const SIDE=[["Start here",["home","strategy","atlas"]],["Practise",["drill","coach","arena","mock"]],["Track",["tracker"]],["All domains",["@domains"]],["Coding (DSA) in depth",["roadmap","python","method","topics"]],["Design (LLD) in depth",["oop","patterns","lld","designs"]],["Interview day",["behav","cheat"]],["Stay ahead",["trends","res"]]];
+const SICON={home:"🏠",strategy:"🧭",atlas:"🌐",drill:"🃏",tracker:"📈",coach:"🤖",trends:"📡",roadmap:"🗺️",python:"🐍",method:"🪜",arena:"⚔️",topics:"📚",oop:"🧱",patterns:"🧩",lld:"📐",designs:"🏗️",mock:"⏱️",behav:"🗣️",cheat:"📝",js:"🟨",res:"🔗"};
 function drawNav(cur){
-  const act=cur&&cur.startsWith("solve-")?"arena":cur;
+  const act=cur&&cur.startsWith("solve-")?"arena":navOf(cur||"");
   const tot=PB.length,sv=PB.filter(p=>solved[p.id]).length;
   const si=(id,label,extra,cls="")=>`<a class="si ${cls} ${id===act?"on":""}" href="#${id}">${extra||""}${label}</a>`;
   let h="";
   for(const [g,ids] of SIDE){
-    const vis=ids.filter(id=>SET["nav_"+id]!==false);if(!vis.length)continue;
+    const vis=ids.filter(id=>id[0]==="@"||SET["nav_"+id]!==false);if(!vis.length)continue;
     h+=`<div class="sgrp">${g}</div>`;
     for(const id of vis){
+      if(id==="@domains"){const open=SET.sub||(act||"").startsWith("dom-");
+        h+=`<details ${open?"open":""}><summary>${DOMS.length} domains</summary>`+DOMS.map(d=>si("dom-"+d.id,`<span>${d.ic}</span><span>${esc(d.n)}</span><span class="ct">${Math.round(domScore(d)*100)}%</span>`,"","sub")).join("")+`</details>`;continue}
       let ct="";
       if(id==="arena")ct=`<span class="ct">${sv}/${tot}</span>`;
       else if(done[id])ct=`<span class="ct">✓</span>`;
@@ -800,15 +803,18 @@ function drawNav(cur){
   const side=$("#side"),top=side.scrollTop;$("#nav").innerHTML=h;side.scrollTop=top;
 }
 let curView=null;
+const XROUTES=[];
 function route(){
   let id=decodeURIComponent(location.hash.slice(1));if(ALIAS[id])id=ALIAS[id];
-  if(id.startsWith("solve-")&&PBI[id.slice(6)]){openSolve(id.slice(6))}
-  else if(!document.getElementById(id)||!document.getElementById(id).classList.contains("view"))id="roadmap";
-  const secId=id.startsWith("solve-")?"solve":id;
+  const xr=XROUTES.find(r=>id.startsWith(r.pre)&&r.ok(id.slice(r.pre.length)));
+  if(xr){xr.open(id.slice(xr.pre.length))}
+  else if(id.startsWith("solve-")&&PBI[id.slice(6)]){openSolve(id.slice(6))}
+  else if(!document.getElementById(id)||!document.getElementById(id).classList.contains("view")||id==="domain"||id==="concept"||id==="solve")id="home";
+  const secId=xr?xr.sec:id.startsWith("solve-")?"solve":id;
   $$(".view").forEach(v=>v.classList.toggle("on",v.id===secId));
   const sec=document.getElementById(secId);if(sec&&sec._onShow)sec._onShow();
   curView=id;drawNav(id);document.body.classList.remove("sb-open");const a=$("#nav a.on");if(a)a.scrollIntoView({block:"nearest"});
-  window.scrollTo(0,0);
+  if(!(xr&&id.includes("/")))window.scrollTo(0,0);
 }
 addEventListener("hashchange",route);
 
@@ -878,7 +884,7 @@ function openSolve(id){
   const left=$("#ws-left");
   const drawLeft=t=>{
     $$("#ws-ltabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
-    if(t==="desc")left.innerHTML=`<div class="ptitle">${esc(p.t)}</div><div class="pmeta"><span class="df ${p.d}">${DFN[p.d]}</span>${pill(p.pr)}<a href="#t-${p.tp}">${esc(TP[p.tp].n)}</a>${p.lc?`<a href="https://leetcode.com/problems/${p.lc}/" target="_blank" rel="noopener">LeetCode ↗</a>`:""}${solved[id]?'<span class="solvedmark">✓ Solved</span>':""}</div>${p.kind?`<div class="kindtip k-${p.kind}">${{fill:"✏️ <b>Fill the blanks.</b> The code is almost done. Replace every <code>___</code> so all tests pass.",bug:"🐞 <b>Fix the bug.</b> This code runs but gives wrong answers for some tests. Find the mistake and fix it. Run first to see which case fails.",trace:"🔍 <b>Predict.</b> Read the code in the description, work it out by hand, then return the answer.",build:"🧱 <b>Build it.</b> Follow the steps in order."}[p.kind]||""}</div>`:""}<div>${p.p}</div>${exampleHTML(p)}<p class="small">${p.T.length} tests in total. <b>Run</b> checks the first 2, and <b>Submit</b> checks all of them. <code>${lang==="js"?"console.log":"print"}()</code> output appears under Stdout.${p.pre==="ll"?" Helpers <code>ListNode</code>, <code>build</code> and <code>to_list</code> are already defined.":p.pre==="tree"?" Helpers <code>TreeNode</code>, <code>build_tree</code> and <code>tree_to_list</code> are already defined.":""}</p><div class="call say"><b>Say it out loud:</b> repeat the problem, ask about edge cases, give the brute force and its Big-O, then the better idea.</div>`;
+    if(t==="desc")left.innerHTML=`<div class="ptitle">${esc(p.t)}</div><div class="pmeta"><span class="df ${p.d}">${DFN[p.d]}</span>${pill(p.pr)}<a href="#t-${p.tp}">${esc(TP[p.tp].n)}</a>${p.lc?`<a href="https://leetcode.com/problems/${p.lc}/" target="_blank" rel="noopener">LeetCode ↗</a>`:""}${solved[id]?'<span class="solvedmark">✓ Solved</span>':""}</div>${p.kind?`<div class="kindtip k-${p.kind}">${{fill:"✏️ <b>Fill the blanks.</b> The code is almost done. Replace every <code>___</code> so all tests pass.",bug:"🐞 <b>Fix the bug.</b> This code runs but gives wrong answers for some tests. Find the mistake and fix it. Run first to see which case fails.",trace:"🔍 <b>Predict.</b> Read the code in the description, work it out by hand, then return the answer.",build:"🧱 <b>Build it.</b> Follow the steps in order."}[p.kind]||""}</div>`:""}<div>${p.p}</div>${exampleHTML(p)}${probVid(p)}<p class="small">${p.T.length} tests in total. <b>Run</b> checks the first 2, and <b>Submit</b> checks all of them. <code>${lang==="js"?"console.log":"print"}()</code> output appears under Stdout.${p.pre==="ll"?" Helpers <code>ListNode</code>, <code>build</code> and <code>to_list</code> are already defined.":p.pre==="tree"?" Helpers <code>TreeNode</code>, <code>build_tree</code> and <code>tree_to_list</code> are already defined.":""}</p><div class="call say"><b>Say it out loud:</b> repeat the problem, ask about edge cases, give the brute force and its Big-O, then the better idea.</div>`;
     else if(t==="hints"){const hs=p.h||[];left.innerHTML=hs.length?hs.slice(0,hintN).map((h,i)=>`<div class="hintc"><b>Hint ${i+1}:</b> ${h}</div>`).join("")+(hintN<hs.length?`<button id="ws-hint">${hintN?"Next hint":"Show hint 1"}</button>`:`<p class="small">That's every hint. Still stuck? Look at the Solution tab, then retype it from memory.</p>`):`<p>No hints for this one. Try the Solution tab.</p>`;const b=$("#ws-hint");if(b)b.addEventListener("click",()=>{hintN++;drawLeft("hints")})}
     else if(SET.guard&&!solved[id]&&!WS.subs&&el()<600000){left.innerHTML=`<div class="call trap"><b>🔒 Solution locked.</b> Submit once, or keep going for ${Math.ceil((600000-el())/60000)} more minute(s), and it opens. You can turn this lock off in Settings → Practice.</div>`}
     else{left.innerHTML=`<div class="call trap"><b>Try first.</b> Give it a real 15 minutes. Reading a solution feels like learning, but retyping it from memory is what actually sticks.</div><button id="ws-show">Show solution</button><div id="ws-solbox" hidden><pre><code>${hl(p.sol,lang)}</code></pre><div class="call tip"><b>Why it works:</b> ${p.why||""}</div><p class="small">Now close this tab, press ↺ Reset, and type it from memory.</p></div>`;$("#ws-show").addEventListener("click",e=>{$("#ws-solbox").hidden=false;e.target.remove();$$("#ws-solbox pre").forEach(addCopy)})}
@@ -904,7 +910,7 @@ function openSolve(id){
       const r=lang==="js"?await runJS({src:code,tests,setup:p.setup||"",norm:p.norm||""}):await runPy({src:code,tests,norm:p.norm||"",setup:p.setup||"",pre:p.pre?PRE[p.pre]:""},st);
       html=resultHTML(r,all,Math.round(performance.now()-t0),tests.length);
       if(all)WS.subs++;
-      if(all&&!r.err&&r.tests.length===p.T.length&&r.tests.every(t=>t.ok)){if(!solved[id]){solved[id]=true;store.set("solved",solved);drawHeader()}
+      if(all&&!r.err&&r.tests.length===p.T.length&&r.tests.every(t=>t.ok)){if(!solved[id]){solved[id]=true;store.set("solved",solved);logActivity("s");drawHeader()}
         accepted=true;if(SET.afterAC==="next"){const nx=nextUnsolved(id);if(nx)html+=`<div class="nextup"><span>Nice! Ready for the next one?</span><a class="btn go" href="#solve-${nx.id}">Next: ${esc(nx.t)} →</a></div>`}}
     }catch(e){html=runFail(e)}
     finally{bRun.disabled=bSub.disabled=false;bStop.hidden=true}
@@ -955,7 +961,7 @@ function buildTopics(){
     const L=LESSONS[t.id];
     if(L){
       sec.innerHTML=`<p class="small"><a href="#topics">← All topics</a></p><h1>${esc(t.n)}</h1><div class="pmeta">${pill(t.pr)}<span class="small">about ${L.hrs||t.hrs} h · ${topicStats(t.id).n} problems · guided lesson</span><span class="lmode small">${SET.lesson==="quick"?"⚡ Quick review":"📖 Full guided"} · <a href="#" data-open-settings>change</a></span></div>${L.intro?`<p class="lede">${L.intro}</p>`:""}${lessonHTML(t,L)}<div class="done" data-done="t-${t.id}"></div>`;
-      C["tpl-"+t.id]=t.tpl;holder.appendChild(sec);mountLesson(sec,t,L);
+      C["tpl-"+t.id]=t.tpl;addVids(sec,TPV[t.id]||[],"🎬 Watch first","The best explanations of this pattern. Watch one, then do the lesson.");holder.appendChild(sec);mountLesson(sec,t,L);
       sec._onShow=()=>{sec._onLessonShow();const m=$(".lmode",sec);if(m)m.firstChild.textContent=(SET.lesson==="quick"?"⚡ Quick review":"📖 Full guided")+" · "};
       continue;
     }
@@ -966,9 +972,9 @@ function buildTopics(){
     <h2>Template to memorise</h2><pre data-c="tpl-${t.id}" data-lang="${t.id==="js"?"js":"py"}"></pre>
     ${t.old?`<h2>Full lesson</h2><div class="oldlesson"></div>`:""}
     <h2>Practice problems</h2><p class="meta">Sorted by priority. Click one to open the workspace.</p><div data-plist="${t.id}"></div>
-    ${t.id==="js"?`<p>Read the <a href="#js">JS / React / Node lesson</a> too.</p>`:""}
     <div class="done" data-done="t-${t.id}"></div>`;
     C["tpl-"+t.id]=t.tpl;
+    addVids(sec,TPV[t.id]||[],"🎬 Watch first","The best explanations of this pattern. Watch one, then do the lesson.");
     holder.appendChild(sec);
     if(t.old){$(".oldlesson",sec).appendChild($("#L-"+t.old))}
     sec._onShow=()=>{const pl=$("[data-plist]",sec);if(pl._draw)pl._draw()};
@@ -976,6 +982,19 @@ function buildTopics(){
 }
 function tcard(t){const s=topicStats(t.id);return`<a class="tcard p${t.pr}" href="#t-${t.id}"><div class="row"><b>${esc(t.n)}</b>${pill(t.pr)}</div><p>${t.trig.replace(/<[^>]+>/g,"").slice(0,110)}${t.trig.length>110?"…":""}</p><div class="row small"><span>${s.s} / ${s.n} solved</span><span>~${t.hrs} h</span></div>${pbar(s.s,s.n)}</a>`}
 
+// ============ reference videos on topic, design and problem pages ============
+// Each DSA topic and LLD design points at the Atlas concepts (and their verified videos) that teach it.
+const TPV={warm:["method.bigo","method.framework"],arrays:["dsa.arrays","dsa.hashing"],strings:["dsa.strings"],two:["dsa.two"],window:["dsa.window","dsa.prefix"],stack:["dsa.stack","dsa.monostack"],practical:["dsa.queue","dsa.hashing"],oopcode:["lld.oop","lld.lru"],sort:["dsa.sort","dsa.intervals"],ll:["dsa.ll"],tree:["dsa.tree","dsa.bst"],bsearch:["dsa.bsearch"],heap:["dsa.heap"],graph:["dsa.graph","dsa.topo","dsa.dijkstra"],dp:["dsa.dp","dsa.dp2"],back:["dsa.back","dsa.recursion"],greedy:["dsa.greedy"],matrix:["dsa.matrix"],math:["dsa.math","dsa.bits"],advanced:["dsa.trie","dsa.unionfind"]};
+function vidBlock(keys,title,note){
+  const v=keys.filter(k=>VID[k]);if(!v.length)return"";
+  const cons=keys.filter(k=>typeof CI!=="undefined"&&CI[k]);
+  return`<div class="vblock"><h2>${title}</h2>${note?`<p class="small">${note}</p>`:""}<div class="vids">${v.map(k=>vidCard(VID[k])).join("")}</div>${cons.length?`<p class="small">Concept pages with questions and follow-ups: ${cons.map(k=>`<a href="#c-${k}">${esc(CI[k].n)}</a>`).join(" · ")}</p>`:""}</div>`;
+}
+function addVids(sec,keys,title,note){const h=vidBlock(keys,title,note);if(!h)return;const m=$(".pmeta",sec);(m||$("h1",sec)).insertAdjacentHTML("afterend",h)}
+function probVid(p){
+  if(VID["p:"+p.id])return vidBlock(["p:"+p.id],"🎬 Video walkthrough","Try the problem first for 15 minutes. Then watch, close the video, and code it again from memory.");
+  return vidBlock(TPV[p.tp]||[],"🎬 Concept video","No walkthrough for this exact problem yet; this video teaches the pattern it uses.");
+}
 // ============ design pages ============
 function buildDesigns(){
   const tiers=[1,2];
@@ -996,6 +1015,7 @@ function buildDesigns(){
     <div class="call say"><b>Wrap-up line:</b> "To summarise: [manager class] coordinates, [resource] classes hold state, [record] tracks each transaction, and the strategy makes [rule] swappable. For concurrency I'd lock around the critical section."</div>
     <h2>Now retype it from memory</h2><p class="meta">Close the code above and type the core classes and the main flow here.</p><div class="dslot" data-k="d-${d.id}-mine"></div>
     <div class="done" data-done="d-${d.id}"></div>`;
+    addVids(sec,["lld."+d.id].concat(d.id==="parking"?["lld.parking2"]:[],["lld.approach"]),"🎬 Watch a walkthrough","Watch how an experienced engineer runs this interview, then follow the five steps below yourself.");
     holder.appendChild(sec);
     sec._onShow=()=>{$$(".dslot",sec).forEach(s=>{if(!s.dataset.mounted){s.dataset.mounted=1;s.dataset.scratch=s.dataset.k;scratch(s)}})};
   }
@@ -1005,8 +1025,8 @@ function buildDesigns(){
 const TOP=["h1","s1","ll1","in1","g1","a1","x2","r1","r4","h6","tr1","tr5","w6","dp1","a2","g4","hp2","dp7","st13","st14","x1","pc1","h2","h4","t1","r2","s4","hp1","oc1","pc2"];
 const ROAD=[
  [1,[["page","python","Python basics","Variables, lists, dicts, sets, loops, functions, Big-O. Everything else builds on this."],["page","method","Solve method","The 6-step routine that stops you freezing. Comment-first coding."],["topic","warm"],["topic","arrays"],["topic","strings"],["topic","two"],["topic","stack"],["topic","practical"],["topic","oopcode"],["page","oop","OOP from zero","Classes, objects, the four pillars. LLD is impossible without this."],["page","patterns","Design patterns","SOLID plus Strategy, Factory, Singleton, Observer, State, Decorator, Builder, Adapter, Command."],["page","lld","LLD recipe","Five steps in 25 minutes. What they score."],["design","parking"],["design","library"],["design","vending"],["design","locker"],["design","ratelimiter"],["page","behav","Behavioural","Your 60-second intro and three STAR stories."],["page","mock","Mock interview","A full 60 minutes against the clock, with a scorecard."],["page","cheat","Cheat sheet","Read it on the morning of the interview."]]],
- [2,[["topic","window"],["topic","sort"],["topic","ll"],["topic","tree"],["topic","bsearch"],["topic","heap"],["topic","graph"],["topic","js"],["design","elevator"],["design","snake"],["design","splitwise"],["design","movie"],["design","logger"],["design","atm"],["design","notify"]]],
- [3,[["topic","dp"],["topic","back"],["topic","greedy"],["topic","matrix"],["page","js","JS / React / Node","Closures, async, event loop, React hooks, Express. Only matters if the team asks."]]],
+ [2,[["topic","window"],["topic","sort"],["topic","ll"],["topic","tree"],["topic","bsearch"],["topic","heap"],["topic","graph"],["design","elevator"],["design","snake"],["design","splitwise"],["design","movie"],["design","logger"],["design","atm"],["design","notify"]]],
+ [3,[["topic","dp"],["topic","back"],["topic","greedy"],["topic","matrix"]]],
  [4,[["topic","math"],["topic","advanced"],["page","res","Resources","The best external links for after the interview."]]]
 ];
 function roadCard(pr,it){
@@ -1066,14 +1086,13 @@ bars($("#lldbars"),[["Requirements",4],["Entities",4],["Class outline",4],["Code
 bars($("#bigo"),[["O(1) dict lookup",Math.log10(1)+.15,"1 step"],["O(log n) binary search",Math.log10(10),"about 10"],["O(n) one loop",Math.log10(1000),"1,000"],["O(n log n) sorting",Math.log10(10000),"about 10,000"],["O(n²) nested loops",Math.log10(1e6),"1,000,000"]],6,"");
 if($("#stories")){$("#stories").innerHTML=ST.map(([k,l])=>`<label for="st-${k}"><h3>${esc(l)}</h3></label><textarea class="story" id="st-${k}" data-story="${k}" placeholder="S: …&#10;T: …&#10;A: I … then I … then I …&#10;R: (a number)">${esc(store.get("story:"+k,""))}</textarea>`).join("");
   document.addEventListener("input",e=>{const t=e.target;if(t.dataset&&t.dataset.story)store.set("story:"+t.dataset.story,t.value)})}
-if($("#tx"))$("#tx").innerHTML=`<tr><th>What</th><th>Python</th><th>JavaScript</th><th>C++</th></tr>`+TX.map(r=>`<tr><td>${esc(r[0])}</td>${r.slice(1).map((c,i)=>`<td><pre style="margin:0;padding:6px 8px"><code>${hl(c,i===0?"py":"js")}</code></pre></td>`).join("")}</tr>`).join("");
 $("#roadmap")._onShow=drawRoadmap;
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&ACTIVE)stopActive()});
 // ============ settings & theme ============
 // ============ settings ============
 // One list drives the whole Settings panel: [key, title, help, type, options]. Types: seg (pick one), on (on/off), date, html.
 const ONOFF=[[true,"On"],[false,"Off"]];
-const NAVOPT=[["python","🐍 Python basics"],["method","🧭 Solve method"],["oop","🧱 OOP"],["patterns","🧩 Design patterns"],["lld","📐 LLD recipe"],["designs","🏗️ LLD designs"],["mock","⏱️ Mock interview"],["behav","🗣️ Behavioural"],["cheat","📋 Cheat sheet"],["js","🟨 JS / React / Node"],["res","🔗 Resources"]];
+const NAVOPT=[["python","🐍 Python basics"],["method","🧭 Solve method"],["oop","🧱 OOP"],["patterns","🧩 Design patterns"],["lld","📐 LLD recipe"],["designs","🏗️ LLD designs"],["mock","⏱️ Mock interview"],["behav","🗣️ Behavioural"],["cheat","📋 Cheat sheet"],["res","🔗 Resources"]];
 const SETTABS=[
  ["look","🎨","Appearance",[
   ["theme","Theme","Dark mode is easier on the eyes at night. System follows your phone or computer.","seg",[["light","☀️ Light"],["dark","🌙 Dark"],["system","💻 System"]]],
@@ -1154,7 +1173,7 @@ function setupSettings(){
   matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change",()=>{if(SET.anim==="auto")applySettings()});
   $("#set-defaults").addEventListener("click",()=>{if(!confirm("Put every setting back to its default? Your progress stays."))return;const keep={date:SET.date};for(const k of Object.keys(SET))delete SET[k];Object.assign(SET,DEFSET,keep);saveSettings();mark();toast("Settings reset to default.")});
   $("#set-reset").addEventListener("click",()=>{if(!confirm("Reset ALL progress? Solved marks, saved code, quiz answers and stories will be deleted. This can't be undone. (Tip: export a backup first.)"))return;
-    for(const k of store.keys())if(k!=="settings")store.set(k,null);store.clearAll(["settings","_ts"]);location.hash="roadmap";setTimeout(()=>location.reload(),1200)});
+    for(const k of store.keys())if(k!=="settings")store.set(k,null);store.clearAll(["settings","_ts"]);location.hash="home";setTimeout(()=>location.reload(),1200)});
   $("#set-export").addEventListener("click",()=>{const blob=new Blob([JSON.stringify(store.exportAll(),null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="techinterview-progress-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)});
   $("#set-import").addEventListener("click",()=>$("#set-file").click());
   $("#set-file").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{store.importAll(JSON.parse(await f.text()));alert("Progress imported.");location.reload()}catch(err){alert("Import failed: "+err.message)}e.target.value=""});
@@ -1186,8 +1205,8 @@ function applySettings(){
 }
 function saveSettings(){store.set("settings",SET);applySettings()}
 applySettings();setupSettings();
-store.onChange(()=>{done=store.get("done",{});solved=store.get("solved",{});Object.assign(qs,store.get("quiz",{}));Object.assign(SET,store.get("settings",{}));applySettings();WS=null;drawHeader();route()});
-drawHeader();tickCd();setInterval(tickCd,30000);route();
+store.onChange(()=>{atlasLoad();done=store.get("done",{});solved=store.get("solved",{});Object.assign(qs,store.get("quiz",{}));Object.assign(SET,store.get("settings",{}));applySettings();WS=null;drawHeader();route()});
+atlasBoot();drawHeader();tickCd();setInterval(tickCd,30000);route();
 
 // ============ installable app (PWA) ============
 // The service worker only runs on a real website (https or localhost), not from a file or inside an embedded frame.

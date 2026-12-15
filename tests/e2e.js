@@ -31,7 +31,7 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
   await pg.waitForTimeout(500);
 
   console.log("1. Every reference solution passes Submit");
-  const ids = ONLY.length ? ONLY : await pg.evaluate(q => q ? ["h1", "ll1", "tr10", "x1", "j7", "pc11", "dp3", "lw1", "lw3"] : PB.map(p => p.id), QUICK);
+  const ids = ONLY.length ? ONLY : await pg.evaluate(q => q ? ["h1", "ll1", "tr10", "x1", "st7", "pc11", "dp3", "lw1", "lw3"] : PB.map(p => p.id), QUICK);
   const bad = [];
   const t0 = Date.now();
   for (const id of ids) {
@@ -71,10 +71,6 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
   check(/Stopped/.test(await verdict(pg)), "Stop button ends a stuck run");
   await pg.evaluate(() => $("#solve .edw-host")._ed.set(PBI.h1.sol)); await pg.click("#ws-run");
   check(/passed/.test(await verdict(pg)), "Python works again after Stop");
-  await open(pg, "j1");
-  await setCode(pg, "function twoSum(nums, target) {\n  while (true) {}\n}\n");
-  await pg.click("#ws-run"); await pg.waitForTimeout(800); await pg.click("#ws-stop");
-  check(/Stopped/.test(await verdict(pg)), "Stop works for JavaScript");
 
   console.log("3. Editor shortcuts (CodeMirror)");
   await open(pg, "w1");

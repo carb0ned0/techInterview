@@ -1,0 +1,51 @@
+// Checks the course content without a browser: every file parses, ids are unique,
+// every concept belongs to a real domain and level, has a video and questions with answers,
+// and every link (related concepts, problems, designs, extra videos) points at something real.
+// Usage: node tests/content.js
+const fs = require("fs"), path = require("path"), vm = require("vm");
+const root = path.join(__dirname, "..");
+const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+const files = [...html.matchAll(/<script src="(content\/[^"]+)"><\/script>/g)].map(m => m[1]);
+const ctx = { console };
+vm.createContext(ctx);
+vm.runInContext(`var R=String.raw, PB=[], P=o=>{if(o.lang!=="js")PB.push(o)}, DES=[], D=o=>DES.push(o);
+var DOMS=[], DOM=o=>DOMS.push(o), CONS=[], CON=o=>CONS.push(o), VID={}, PATH=[], TRENDS=[];
+var LESSON=()=>{}, LESSONS={};`, ctx);
+let fails = 0;
+const bad = m => { fails++; console.log("✗ " + m); };
+for (const f of files) {
+  try { vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f }); }
+  catch (e) { if (!/is not defined/.test(e.message) || /CON|DOM|VID|PATH/.test(e.message)) bad(`${f}: ${e.message}`); }
+}
+const { DOMS, CONS, VID, PB, DES, PATH, TRENDS } = ctx;
+const dom = new Set(DOMS.map(d => d.id)), ids = new Set(), pb = new Set(PB.map(p => p.id)), des = new Set(DES.map(d => d.id));
+// The offline app must cache every script the page loads.
+const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
+for (const m of html.matchAll(/<script src="([^"]+)"><\/script>/g)) if (!sw.includes(`"${m[1]}"`)) bad(`sw.js SHELL_FILES is missing ${m[1]}`);
+// Problem walkthrough videos must point at real problems.
+for (const k of Object.keys(VID)) if (k.startsWith("p:") && !pb.has(k.slice(2))) bad(`video ${k} is for an unknown problem`);
+for (const d of DOMS) if (!d.n || !d.blurb || !d.why) bad(`domain ${d.id} is missing n/blurb/why`);
+let qn = 0, fn = 0, nov = 0;
+for (const c of CONS) {
+  if (ids.has(c.id)) bad(`duplicate concept id ${c.id}`); ids.add(c.id);
+  if (!dom.has(c.d)) bad(`${c.id}: unknown domain ${c.d}`);
+  if (!c.id.startsWith(c.d + ".")) bad(`${c.id}: id should start with its domain "${c.d}."`);
+  if (![0, 1, 2, 3, 4].includes(c.lv)) bad(`${c.id}: level must be 0–4`);
+  if (!c.n || !c.eli5) bad(`${c.id}: missing name or eli5`);
+  if (!(c.q || []).length) bad(`${c.id}: no questions`);
+  for (const q of c.q || []) { qn++; if (!q.q || !q.a) bad(`${c.id}: a question is missing q or a`); for (const f of q.f || []) { fn++; if (f.length !== 2 || !f[0] || !f[1]) bad(`${c.id}: bad follow-up in "${String(q.q).slice(0, 40)}"`); } }
+  const vids = [c.id].concat(c.vx || []);
+  for (const k of c.vx || []) if (!VID[k]) bad(`${c.id}: extra video key ${k} has no video`);
+  if (!vids.some(k => VID[k])) nov++;
+  const r = c.rel || {};
+  for (const p of r.p || []) if (!pb.has(p)) bad(`${c.id}: unknown problem ${p}`);
+  for (const l of r.lld || []) if (!des.has(l)) bad(`${c.id}: unknown design ${l}`);
+}
+for (const c of CONS) for (const x of (c.rel || {}).c || []) if (!ids.has(x)) bad(`${c.id}: related concept ${x} doesn't exist`);
+for (const ph of PATH) for (const s of ph.sel) if (!dom.has(s.split(":")[0])) bad(`path selector ${s}: unknown domain`);
+for (const d of DOMS) if (!CONS.some(c => c.d === d.id)) bad(`domain ${d.id} has no concepts`);
+const novids = CONS.filter(c => ![c.id].concat(c.vx || []).some(k => VID[k])).map(c => c.id);
+console.log(`${DOMS.length} domains · ${CONS.length} concepts · ${qn} questions · ${fn} follow-ups · ${Object.keys(VID).length} videos · ${PB.length} problems · ${TRENDS.length} trends`);
+if (novids.length) console.log(`concepts without a video (${novids.length}): ${novids.join(", ")}`);
+if (novids.length > Math.max(3, CONS.length * 0.03)) bad("too many concepts without a video");
+if (fails) { console.log(`${fails} problem(s)`); process.exit(1); } else console.log("content OK");
