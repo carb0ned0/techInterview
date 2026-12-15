@@ -16,6 +16,11 @@ function courseTree() {
       for (const c of (CBYD[d] || []).filter(c => c.lv >= a && c.lv <= (b == null ? a : b)).sort((x, y) => x.lv - y.lv || at.get(x.id) - at.get(y.id)))
         if (!seen.has(c.id)) { seen.add(c.id); ls.push(c); }
     }
+    // a lesson with `after` sits right after that lesson when both are in this chapter
+    for (const c of ls.filter(c => c.after)) {
+      const j = ls.findIndex(x => x.id === c.after);
+      if (j >= 0) { ls.splice(ls.indexOf(c), 1); ls.splice(ls.findIndex(x => x.id === c.after) + 1, 0, c); }
+    }
     return { ch, no: ++chapterNo, ls };
   }) }));
   const left = CONS.filter(c => !seen.has(c.id));   // a concept no chapter selects still gets taught

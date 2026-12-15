@@ -9,7 +9,7 @@ const files = [...html.matchAll(/<script src="(content\/[^"]+)"><\/script>/g)].m
 const ctx = { console };
 vm.createContext(ctx);
 vm.runInContext(`var R=String.raw, PB=[], P=o=>{if(o.lang!=="js")PB.push(o)}, DES=[], D=o=>DES.push(o);
-var DOMS=[], DOM=o=>DOMS.push(o), CONS=[], CON=o=>CONS.push(o), VID={}, PATH=[], TRENDS=[];
+var DOMS=[], DOM=o=>DOMS.push(o), CONS=[], CON=o=>CONS.push(o), VID={}, PATH=[], TRENDS=[], MOREQ=[], MORE=o=>MOREQ.push(o);
 var LESSON=()=>{}, LESSONS={};`, ctx);
 let fails = 0;
 const bad = m => { fails++; console.log("✗ " + m); };
@@ -17,7 +17,23 @@ for (const f of files) {
   try { vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f }); }
   catch (e) { if (!/is not defined/.test(e.message) || /CON|DOM|VID|PATH/.test(e.message)) bad(`${f}: ${e.message}`); }
 }
-const { DOMS, CONS, VID, PB, DES, PATH, TRENDS } = ctx;
+const { DOMS, CONS, VID, PB, DES, PATH, TRENDS, MOREQ } = ctx;
+// MORE({id, deep, ex, q, keys}) extends an existing lesson (same merge as applyMore in js/atlas.js).
+{
+  const by = Object.fromEntries(CONS.map(c => [c.id, c]));
+  for (const m of MOREQ) {
+    const c = by[m.id];
+    if (!c) { bad(`MORE for unknown concept ${m.id}`); continue; }
+    if (m.q) c.q = (c.q || []).concat(m.q);
+    if (m.ex) c.ex = (c.ex || []).concat(m.ex);
+    if (m.deep) c.deep = (c.deep || "") + m.deep;
+    if (m.keys) c.keys = (c.keys || []).concat(m.keys);
+  }
+  for (const c of CONS) {
+    for (const [i, x] of (c.ex || []).entries()) if (!x.t || !(x.h || x.code)) bad(`${c.id}: example ${i + 1} needs a title and an explanation or code`);
+    if (c.after && !by[c.after]) bad(`${c.id}: after ${c.after} doesn't exist`);
+  }
+}
 const dom = new Set(DOMS.map(d => d.id)), ids = new Set(), pb = new Set(PB.map(p => p.id)), des = new Set(DES.map(d => d.id));
 // The offline app must cache every script the page loads.
 const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");

@@ -197,6 +197,8 @@ function openConcept(id, sub) {
   ${vids.length ? `<div class="vids">${vids.map((v, k) => vidCard(v, k ? null : c.id)).join("")}</div>` : ""}
   ${c.eli5 && SET.eli5 !== false ? `<div class="eli5"><b>Like you're 5</b>${c.eli5}</div>` : ""}
   ${c.body ? `<div class="cbody">${c.body}</div>` : ""}
+  ${c.deep ? `<h2>Going deeper</h2><div class="cbody">${c.deep}</div>` : ""}
+  ${(c.ex || []).length ? `<h2>Worked example${c.ex.length > 1 ? "s" : ""}</h2>${c.ex.map((x, k) => { const key = "ex:" + c.id + ":" + k; C[key] = x.code || ""; return `<div class="wex"><h3>${c.ex.length > 1 ? `Example ${k + 1}: ` : ""}${esc(x.t)}</h3>${x.h || ""}${x.code ? (x.run ? `<div class="scratch" data-scratch="${key}" data-seed="${key}"></div>` : `<pre data-c="${key}" data-l="${x.lang || "py"}"></pre>`) : ""}${x.after || ""}</div>`; }).join("")}` : ""}
   ${c.keys ? `<div class="call tip"><b>Remember:</b><ul>${c.keys.map(k => `<li>${k}</li>`).join("")}</ul></div>` : ""}
   ${c.steps ? `<h2>Step by step</h2><ol class="csteps">${c.steps.map(([t, h], k) => `<li><details ${k === 0 ? "open" : ""}><summary><b>${esc(t)}</b></summary><div>${h}</div></details></li>`).join("")}</ol>` : ""}
   ${c.code ? `<h2>Try it (runs in your browser)</h2><div class="scratch" data-scratch="con-${c.id}" data-seed="con:${c.id}"></div>` : ""}
@@ -216,7 +218,7 @@ function openConcept(id, sub) {
   </div>` : ""}
   <div class="cnav">${prev ? `<a class="btn" href="#c-${prev.id}">← ${esc(prev.n)}</a>` : "<span></span>"}<button type="button" class="go" id="c-done">${s >= 2 ? "✓ Done" : "✓ Done, next lesson"}</button>${next ? `<a class="btn" href="#c-${next.id}">${esc(next.n)} →</a>` : `<a class="btn" href="#course">Back to the course</a>`}</div>`;
   if (c.code) { C["con:" + c.id] = c.code; $$("[data-scratch]", el).forEach(scratch); }
-  $$("pre[data-c]", el).forEach(p => codeBlock(p, C[p.dataset.c] || "", "py"));
+  $$("pre[data-c]", el).forEach(p => { const l = p.dataset.l || "py"; if (l === "py" || l === "js") codeBlock(p, C[p.dataset.c] || "", l); else { p.classList.add("plain"); p.textContent = C[p.dataset.c] || ""; addCopy(p); } });
   $$("pre:not([data-c]) > code.py", el).forEach(x => { x.innerHTML = hl(x.textContent, "py"); });
   $$(".stsel button", el).forEach(b => b.addEventListener("click", () => { setStatus(c.id, +b.dataset.st); openConcept(id); }));
   $("#c-done").addEventListener("click", () => { setStatus(c.id, Math.max(2, (cst[c.id] || {}).s || 0)); drawNav(curView); if (next) location.hash = "c-" + next.id; else location.hash = "course"; });
@@ -455,8 +457,20 @@ function drawTrends() {
 // ---------- Strategy ----------
 
 // ---------- boot ----------
+// content/atlas/x-*.js extend existing lessons with MORE({id, deep, ex, q, keys}).
+// New questions go after the existing ones, so saved review progress keeps its keys.
+function applyMore() {
+  const by = Object.fromEntries(CONS.map(c => [c.id, c]));
+  for (const m of MOREQ) {
+    const c = by[m.id]; if (!c) { console.warn("MORE for unknown concept", m.id); continue; }
+    if (m.q) c.q = (c.q || []).concat(m.q);
+    if (m.ex) c.ex = (c.ex || []).concat(m.ex);
+    if (m.deep) c.deep = (c.deep || "") + m.deep;
+    if (m.keys) c.keys = (c.keys || []).concat(m.keys);
+  }
+}
 function atlasBoot() {
-  atlasLoad();
+  atlasLoad(); applyMore();
   CI = Object.fromEntries(CONS.map(c => [c.id, c])); DI = Object.fromEntries(DOMS.map(d => [d.id, d]));
   CBYD = {}; for (const c of CONS) (CBYD[c.d] = CBYD[c.d] || []).push(c);
   $("#home")._onShow = drawHome; $("#atlas")._onShow = drawAtlas; $("#drill")._onShow = drawDrill;

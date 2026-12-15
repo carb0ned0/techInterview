@@ -607,3 +607,4 @@ h1 .lnum{font-size:.7em;vertical-align:middle}
 .spart>summary span{display:inline-block;min-width:1.4em;color:var(--mute)}
 @media(max-width:600px){.parth h2{font-size:25px}.lrow{padding:10px 12px;gap:10px}}
 .navarrow{font-weight:800;padding:0 8px;min-width:36px}.navarrow:disabled{opacity:.3;cursor:default}
+.wex{border:1.5px solid var(--pbd);border-radius:10px;padding:4px 16px 12px;margin:14px 0;background:var(--card)}.wex h3{font-size:17px;margin:12px 0 6px}
