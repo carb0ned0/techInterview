@@ -487,6 +487,26 @@ add(SD,
     ("dist.gossip", "gossip protocol distributed systems"),
     )
 
+add(DB,
+    ("db.keys", "primary key foreign key constraints SQL explained"),
+    ("db.sqlinterview", "SQL interview questions window functions solved"),
+    )
+add(OS,
+    ("os.ipc", "inter process communication pipes shared memory explained"),
+    ("os.io", "epoll select non blocking IO explained"),
+    ("os.containers", "linux namespaces cgroups how containers work"),
+    )
+add(NET,
+    ("net.httpcodes", "HTTP status codes explained"),
+    ("net.troubleshoot", "network troubleshooting commands ping traceroute dig curl"),
+    )
+add(HW,
+    ("hw.numbers", "two's complement floating point IEEE 754 explained"),
+    )
+add(LANG,
+    ("lang.jvm", "how the JVM works JIT bytecode garbage collection"),
+    )
+
 out = Path(__file__).with_name("queries.json")
 out.write_text(json.dumps(Q, indent=1, ensure_ascii=False), encoding="utf-8")
 print(len(Q), "queries ->", out)

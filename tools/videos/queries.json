@@ -8905,5 +8905,193 @@
    "Ashish Pratap Singh",
    "Sudocode"
   ]
+ },
+ {
+  "key": "db.keys",
+  "q": "primary key foreign key constraints SQL explained",
+  "ch": [
+   "CMU Database Group",
+   "Hussein Nasser",
+   "ByteByteGo",
+   "freeCodeCamp.org",
+   "Alex The Analyst",
+   "techTFQ",
+   "Neso Academy",
+   "Database Star",
+   "Decomplexify",
+   "Fireship",
+   "IBM Technology",
+   "Programming with Mosh",
+   "Socratica"
+  ]
+ },
+ {
+  "key": "db.sqlinterview",
+  "q": "SQL interview questions window functions solved",
+  "ch": [
+   "CMU Database Group",
+   "Hussein Nasser",
+   "ByteByteGo",
+   "freeCodeCamp.org",
+   "Alex The Analyst",
+   "techTFQ",
+   "Neso Academy",
+   "Database Star",
+   "Decomplexify",
+   "Fireship",
+   "IBM Technology",
+   "Programming with Mosh",
+   "Socratica"
+  ]
+ },
+ {
+  "key": "os.ipc",
+  "q": "inter process communication pipes shared memory explained",
+  "ch": [
+   "Core Dumped",
+   "Neso Academy",
+   "Computerphile",
+   "CS50",
+   "MIT OpenCourseWare",
+   "Jacob Sorber",
+   "Low Level",
+   "Low Level Learning",
+   "ByteByteGo",
+   "Fireship",
+   "NetworkChuck",
+   "Learn Linux TV",
+   "Hussein Nasser",
+   "Crash Course",
+   "CrashCourse"
+  ]
+ },
+ {
+  "key": "os.io",
+  "q": "epoll select non blocking IO explained",
+  "ch": [
+   "Core Dumped",
+   "Neso Academy",
+   "Computerphile",
+   "CS50",
+   "MIT OpenCourseWare",
+   "Jacob Sorber",
+   "Low Level",
+   "Low Level Learning",
+   "ByteByteGo",
+   "Fireship",
+   "NetworkChuck",
+   "Learn Linux TV",
+   "Hussein Nasser",
+   "Crash Course",
+   "CrashCourse"
+  ]
+ },
+ {
+  "key": "os.containers",
+  "q": "linux namespaces cgroups how containers work",
+  "ch": [
+   "Core Dumped",
+   "Neso Academy",
+   "Computerphile",
+   "CS50",
+   "MIT OpenCourseWare",
+   "Jacob Sorber",
+   "Low Level",
+   "Low Level Learning",
+   "ByteByteGo",
+   "Fireship",
+   "NetworkChuck",
+   "Learn Linux TV",
+   "Hussein Nasser",
+   "Crash Course",
+   "CrashCourse"
+  ]
+ },
+ {
+  "key": "net.httpcodes",
+  "q": "HTTP status codes explained",
+  "ch": [
+   "Ben Eater",
+   "PowerCert Animated Videos",
+   "Computerphile",
+   "NetworkChuck",
+   "Practical Networking",
+   "Hussein Nasser",
+   "ByteByteGo",
+   "Cloudflare",
+   "IBM Technology",
+   "Fireship",
+   "Crash Course",
+   "CrashCourse",
+   "Chris Greer",
+   "Neso Academy"
+  ]
+ },
+ {
+  "key": "net.troubleshoot",
+  "q": "network troubleshooting commands ping traceroute dig curl",
+  "ch": [
+   "Ben Eater",
+   "PowerCert Animated Videos",
+   "Computerphile",
+   "NetworkChuck",
+   "Practical Networking",
+   "Hussein Nasser",
+   "ByteByteGo",
+   "Cloudflare",
+   "IBM Technology",
+   "Fireship",
+   "Crash Course",
+   "CrashCourse",
+   "Chris Greer",
+   "Neso Academy"
+  ]
+ },
+ {
+  "key": "hw.numbers",
+  "q": "two's complement floating point IEEE 754 explained",
+  "ch": [
+   "Ben Eater",
+   "Branch Education",
+   "Computerphile",
+   "Crash Course",
+   "CrashCourse",
+   "Core Dumped",
+   "Sebastian Lague",
+   "Onur Mutlu Lectures",
+   "Asianometry",
+   "Veritasium",
+   "Techquickie",
+   "Gary Explains",
+   "Low Level",
+   "Low Level Learning",
+   "Engineering Guy",
+   "Zach Star",
+   "Kurzgesagt – In a Nutshell",
+   "IBM Technology",
+   "Fireship",
+   "Neso Academy"
+  ]
+ },
+ {
+  "key": "lang.jvm",
+  "q": "how the JVM works JIT bytecode garbage collection",
+  "ch": [
+   "Computerphile",
+   "Core Dumped",
+   "Fireship",
+   "CS50",
+   "mCoding",
+   "Low Level",
+   "Low Level Learning",
+   "Crash Course",
+   "CrashCourse",
+   "ByteByteGo",
+   "Programming with Mosh",
+   "Tsoding Daily",
+   "Jacob Sorber",
+   "Reducible",
+   "Neso Academy"
+  ]
  }
 ]

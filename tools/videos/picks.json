@@ -9152,5 +9152,217 @@
    "Software Interviews Prep: Gossip Protocols Explained: The Secret to Decentralized Harmony in Distributed Systems",
    "Piyush Garg: Gossip Protocol System Design"
   ]
+ },
+ "db.keys": {
+  "q": "primary key foreign key constraints SQL explained",
+  "pick": {
+   "y": "MR0PK0qkCD8",
+   "t": "Primary Key and Foreign Key Constraints in SQL",
+   "c": "Neso Academy",
+   "m": "12:41",
+   "views": 108435
+  },
+  "alt": [
+   {
+    "y": "8wUUMOKAK-c",
+    "t": "Database Keys Made Easy - Primary, Foreign, Candidate, Surrogate, & Many More",
+    "c": "Decomplexify",
+    "m": "23:19",
+    "views": 300149
+   }
+  ],
+  "other": [
+   "CockroachDB: What is a Foreign Key Constraint? Understanding Primary & Foreign Keys",
+   "Bro Code: MySQL: FOREIGN KEYS are easy (kind of)",
+   "Eddie Woo: Primary & Foreign Keys"
+  ]
+ },
+ "db.sqlinterview": {
+  "q": "SQL interview questions window functions solved",
+  "pick": {
+   "y": "Ww71knvhQ-s",
+   "t": "SQL Window Function | How to write SQL Query using RANK, DENSE RANK, LEAD/LAG | SQL Queries Tutorial",
+   "c": "techTFQ",
+   "m": "24:55",
+   "views": 1701947
+  },
+  "alt": [
+   {
+    "y": "ZML_EJrBhnY",
+    "t": "Top 10 SQL Interview Queries | Popular SQL Queries for SQL Interview",
+    "c": "techTFQ",
+    "m": "36:33",
+    "views": 533154
+   },
+   {
+    "y": "7NBt0V8ebGk",
+    "t": "Window Functions in MySQL | Intermediate MySQL",
+    "c": "Alex The Analyst",
+    "m": "13:29",
+    "views": 294999
+   }
+  ],
+  "other": [
+   "Maven Analytics: SQL Window Functions | Clearly Explained | PARTITION BY, ORDER BY, ROW_NUMBER, RANK, DENSE_RANK",
+   "CodeEra: Top 5 SQL Window Function Questions for Interviews (With Solutions)"
+  ]
+ },
+ "os.ipc": {
+  "q": "inter process communication pipes shared memory explained",
+  "pick": {
+   "y": "Y2mDwW2pMv4",
+   "t": "IPC: To Share Memory Or To Send Messages",
+   "c": "Core Dumped",
+   "m": "14:15",
+   "views": 303578
+  },
+  "alt": [
+   {
+    "y": "dJuYKfR8vec",
+    "t": "Interprocess Communication",
+    "c": "Neso Academy",
+    "m": "12:49",
+    "views": 894279
+   },
+   {
+    "y": "WgVSq-sgHOc",
+    "t": "How to Set up Shared Memory in Your Linux and MacOS Programs. (shmget, shmat, shmdt, shmctl, ftok)",
+    "c": "Jacob Sorber",
+    "m": "12:49",
+    "views": 89838
+   }
+  ],
+  "other": [
+   "CodeLucky: Shared Memory Explained: Inter-Process Communication for Beginners"
+  ]
+ },
+ "os.io": {
+  "q": "epoll select non blocking IO explained",
+  "pick": {
+   "y": "Y6pFtgRdUts",
+   "t": "How one thread listens to many sockets with select in C.",
+   "c": "Jacob Sorber",
+   "m": "12:01",
+   "views": 119188
+  },
+  "alt": [],
+  "other": [
+   "Studying With Alex: Non-blocking I/O and how Node uses it, in friendly terms: blocking vs async IO, CPU vs IO",
+   "SoftPrayog: I/O multiplexing: Doing I/O with many sources  using select, poll and epoll calls in Linux.",
+   "hoff._world: All About Epoll - Scalable I/O Syscalls in Linux!"
+  ]
+ },
+ "os.containers": {
+  "q": "linux namespaces cgroups how containers work",
+  "pick": {
+   "y": "sK5i-N34im8",
+   "t": "Cgroups, namespaces, and beyond: what are containers made from?",
+   "c": "Docker",
+   "m": "54:25",
+   "views": 269977
+  },
+  "alt": [
+   {
+    "y": "-YnMr1lj4Z8",
+    "t": "How Docker Works - Intro to Namespaces",
+    "c": "LiveOverflow",
+    "m": "12:56",
+    "views": 189580
+   }
+  ],
+  "other": [
+   "Sean: Containers: cgroups, Linux kernel namespaces, ufs, Docker, and intro to Kubernetes pods",
+   "Shubham gour: Namespaces & Cgroups Explained | How Docker Containers Stay Isolated"
+  ]
+ },
+ "net.httpcodes": {
+  "q": "HTTP status codes explained",
+  "pick": {
+   "y": "qmpUfWN7hh4",
+   "t": "HTTP Status Codes Explained In 5 Minutes",
+   "c": "ByteByteGo",
+   "m": "5:07",
+   "views": 166272
+  },
+  "alt": [],
+  "other": [
+   "Codist : Every HTTP Status Code Explained in 8 Minutes!",
+   "Web Dev Simplified: Learn HTTP Status Codes In 10 Minutes"
+  ]
+ },
+ "net.troubleshoot": {
+  "q": "network troubleshooting commands ping traceroute dig curl",
+  "pick": {
+   "y": "vJV-GBZ6PeM",
+   "t": "PING and TRACERT (traceroute) networking commands",
+   "c": "PowerCert Animated Videos",
+   "m": "4:40",
+   "views": 1026875
+  },
+  "alt": [
+   {
+    "y": "up3bcBLZS74",
+    "t": "Traceroute (tracert) Explained - Network Troubleshooting",
+    "c": "PowerCert Animated Videos",
+    "m": "9:24",
+    "views": 708548
+   },
+   {
+    "y": "rurs7cdT5cc",
+    "t": "Basic Networking Commands (Part 1)",
+    "c": "Neso Academy",
+    "m": "14:11",
+    "views": 2130350
+   }
+  ],
+  "other": [
+   "sakitech: Network Troubleshooting using PING, TRACERT, IPCONFIG, NSLOOKUP COMMANDS"
+  ]
+ },
+ "hw.numbers": {
+  "q": "two's complement floating point IEEE 754 explained",
+  "pick": {
+   "y": "lKTsv6iVxV4",
+   "t": "Binary: Plusses & Minuses (Why We Use Two's Complement) - Computerphile",
+   "c": "Computerphile",
+   "m": "16:16",
+   "views": 437274
+  },
+  "alt": [
+   {
+    "y": "_NFaYk9R9jI",
+    "t": "IEEE Standard for Floating-Point Arithmetic (IEEE 754)",
+    "c": "Neso Academy",
+    "m": "9:16",
+    "views": 249136
+   },
+   {
+    "y": "PZRI1IfStY0",
+    "t": "Floating Point Numbers - Computerphile",
+    "c": "Computerphile",
+    "m": "9:16",
+    "views": 2550547
+   }
+  ],
+  "other": [
+   "Spanning Tree: How Floating-Point Numbers Are Represented",
+   "Computer Science Lessons: IEEE 754 Standard for Floating Point Binary Arithmetic",
+   "Alex Mux: How do Floating Point Numbers Work?"
+  ]
+ },
+ "lang.jvm": {
+  "q": "how the JVM works JIT bytecode garbage collection",
+  "pick": {
+   "y": "bF28LFPjFsI",
+   "t": "How the JVM Actually Works",
+   "c": "ByteByteGo",
+   "m": "6:43",
+   "views": 87559
+  },
+  "alt": [],
+  "other": [
+   "Java Guides: How JVM Works Internally in Java | JVM Architecture | Java Virtual Machine",
+   "The Coding Gopher: How the Java Virtual Machine Works (and Why You Should Care)"
+  ]
  }
 }

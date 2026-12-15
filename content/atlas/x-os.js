@@ -238,8 +238,11 @@ atomic_write(path, {"version": 1}); atomic_write(path, {"version": 2})
 print(open(path).read())
 st = os.stat(path)
 print("inode:", st.st_ino, "size:", st.st_size, "bytes", "links:", st.st_nlink, "mode:", oct(st.st_mode & 0o777))
-os.link(path, path + ".hard")
-print("after a hard link, link count:", os.stat(path).st_nlink, "| same inode:", os.stat(path + ".hard").st_ino == st.st_ino)`,run:true}],
+if hasattr(os, "link"):
+    os.link(path, path + ".hard")
+    print("after a hard link, link count:", os.stat(path).st_nlink, "| same inode:", os.stat(path + ".hard").st_ino == st.st_ino)
+else:
+    print("(this in-browser file system has no hard links; on Linux, os.link would add a second name for the same inode)")`,run:true}],
 q:[{q:"Hard link vs symbolic link?",a:`<p>A hard link is another directory entry pointing to the same inode; the file survives until all hard links are removed; can't cross file systems or (usually) point to directories. A symlink is a separate file storing a path; it can cross file systems and point to directories, but breaks (dangles) if the target moves or is deleted.</p>`,
  f:[["Why can disk space stay used after you delete a big log file?","A process still has it open; the inode isn't freed until the descriptor closes (find it with lsof +L1)."]]},
  {q:"What does 'chmod 640 file' mean?",a:`<p>Permission bits in octal for owner, group, others: 6 = read+write (4+2) for the owner, 4 = read for the group, 0 = nothing for others.</p>`,
@@ -255,8 +258,8 @@ ex:[{t:"The classic log one-liner, reproduced in Python: top IPs by request coun
 from collections import Counter
 # shell: awk '{print $1}' access.log | sort | uniq -c | sort -rn | head
 print(Counter(line.split()[0] for line in log.splitlines()).most_common(3))
-# shell: awk '$9 >= 500 {print $7}' access.log | sort | uniq -c
-print(Counter(l.split()[6] for l in log.splitlines() if int(l.split()[8]) >= 500))`,run:true}],
+# shell: awk '$8 >= 500 {print $6}' access.log | sort | uniq -c     (field 6 = path, field 8 = status here)
+print(Counter(l.split()[5] for l in log.splitlines() if int(l.split()[7]) >= 500))`,run:true}],
 q:[{q:"What does load average mean, and is a load of 4 high?",a:`<p>The average number of tasks running or waiting to run (on Linux, also those in uninterruptible I/O wait) over 1, 5 and 15 minutes. It's relative to CPU count: 4 on a 16-core machine is light; 4 on a single core means tasks are queuing.</p>`,
  f:[["Load is high but CPU usage is low. What does that suggest?","Tasks blocked in uninterruptible I/O (disk or NFS waits); check iostat and %wa."]]},
  {q:"A process was killed and dmesg says 'Out of memory: Killed process'. What happened and what do you do?",a:`<p>The kernel's OOM killer ran because the system (or the container's cgroup memory limit) ran out of memory, and it chose a process with a high oom_score. Investigate memory growth (leaks, unbounded caches, too many workers), right-size limits, add swap or memory, and set oom_score_adj to protect critical processes.</p>`,
