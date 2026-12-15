@@ -27,7 +27,7 @@ q:[{q:"Walk me through how you approach a coding problem you've never seen.",a:`
  f:[["Should you code the brute force first?","Usually no: state it and its complexity, then optimise before coding. Code it only if you're stuck or short on time. Always ask: “Should I code this first or try to optimise?”"],["How do you get from brute force to optimal?","Name the bottleneck (“the inner loop searches again”), then ask which data structure removes it: hash set/map for lookups, sorting plus two pointers, a heap for repeated min/max, prefix sums for range sums, a window for contiguous subarrays."]]},
  {q:"You have 45 minutes. How do you split your time?",a:`<p>Roughly: 5 minutes understanding and examples, 5–8 minutes on the approach and agreeing it, 15–20 minutes coding, 5 minutes testing, and whatever's left for follow-ups and my questions. If I'm 20 minutes in with no plan, I code the brute force so there's a working solution.</p>`,
  f:[["What do you do when time is almost up and your code isn't finished?","Stop and explain the remaining steps clearly in words or comments, say what's left to handle and the final complexity. A clear plan with partial code scores better than silent rushed typing."]]}],
-rel:{c:["method.thinkaloud","method.stuck","method.testing","method.bigo"],p:["a1","w4"]}});
+rel:{c:["method.thinkaloud","method.stuck","method.testing","method.bigo"],p:["h1","w4"]}});
 
 CON({id:"method.thinkaloud",d:"method",lv:0,pr:1,n:"Thinking out loud: communicating in interviews",
 eli5:`Imagine a friend watching you solve a maze through a window, but they can't hear you. They only see you standing still. If you say “I'll try the left path because the right one looks like a dead end”, they can cheer, warn or help. Talking out loud lets the interviewer help you, and lets them give you points for good thinking even before the code works.`,
@@ -112,7 +112,7 @@ q:[{q:"Your function returns the wrong answer for one test. How do you debug it 
  f:[["What are the most common bugs in interview code?","Off-by-one in loops and slices, not handling empty input, updating a variable before using its old value, mutating a list while iterating, returning inside the loop too early, and forgetting to return at all (Python returns None)."]]},
  {q:"List the edge cases you'd test for “find the maximum subarray sum”.",a:`<p>All negative numbers (answer is the largest single number, not 0), a single element, all positives (the whole array), zeros, a mix where the best subarray is in the middle, very large values, and the empty array (clarify: error or 0?).</p>`,
  f:[["Why is “all negative” the classic trap here?","If you initialise the best sum to 0, you'd return 0, which isn't a valid non-empty subarray sum. Initialise with the first element instead."]]}],
-rel:{c:["method.framework","swe.debug","swe.testing"]}});
+rel:{c:["method.framework","swe.debug","swe.testing"]},vx:["method.framework"]});
 
 CON({id:"method.process",d:"method",lv:0,pr:2,n:"How tech interviews work: rounds and formats",
 eli5:`A tech hiring process is like a series of short exams, each checking one skill: can you code, can you design, can you work with people. Knowing what each exam checks lets you study for the right thing.`,
@@ -147,7 +147,7 @@ q:[{q:"What signals do interviewers look for beyond a correct answer?",a:`<p>Cla
  f:[["Can you pass without finishing the code?","Sometimes, yes. If your approach is optimal, clearly explained and mostly coded with a clear plan for the rest, many interviewers will still lean hire, especially for harder problems."]]},
  {q:"What are red flags for interviewers?",a:`<p>Coding immediately without understanding the problem; long silences; ignoring hints; claiming code works without testing it; wrong complexity analysis; arguing defensively; messy code with unclear names; and not knowing your own resume projects.</p>`,
  f:[["How should you respond if the interviewer says your solution has a bug?","Thank them, trace the case they mention, find the cause, and fix it calmly. Arguing or panicking is the red flag, not the bug."]]}],
-rel:{c:["method.framework","method.thinkaloud"]}});
+rel:{c:["method.framework","method.thinkaloud"]},vx:["method.mistakes","method.failed"]});
 
 CON({id:"method.learn",d:"method",lv:0,pr:1,n:"How to practise so it actually sticks",
 eli5:`You don't learn to ride a bike by watching videos of bikes. You ride, wobble, fall, and try again tomorrow. Coding problems are the same: you have to solve them yourself, then solve them again a few days later.`,
@@ -158,7 +158,7 @@ body:`<p>The research on learning is clear: <b>active recall</b> (answering from
 keys:["Active recall + spaced repetition beat re-watching.","20–25 minutes of real struggle before the solution.","Write down the signal you missed; re-solve from memory in 2 and 7 days.","Explain concepts out loud: if you can't explain it, you don't know it yet."],
 q:[{q:"How do you prepare for coding interviews efficiently?",a:`<p>I learn patterns, not problems: for each pattern I study the idea, then solve 5–10 problems of increasing difficulty, out loud and timed. I review with spaced repetition, re-solve problems I failed, and do regular mock interviews to practise communication under pressure.</p>`,
  f:[["How many problems is enough?","There's no magic number; around 150–250 problems across all major patterns, each truly understood, is typical for strong preparation. Quality and review matter more than count."],["How do you know you're ready?","When you can solve most unseen medium problems in about 25 minutes while explaining clearly, and your mock interview feedback is consistently “hire”."]]}],
-rel:{c:["career.learning","method.framework"]},vx:["career.learning"]});
+rel:{c:["career.learning","method.framework"]},vx:["method.leetwrong","career.learning"]});
 
 CON({id:"method.recognise",d:"method",lv:2,pr:1,n:"Pattern recognition: from problem words to the technique",
 eli5:`A doctor sees a rash and a fever and thinks “measles” in seconds, because they've seen the pattern many times. Problems have symptoms too: certain words in the question point straight to a technique.`,
