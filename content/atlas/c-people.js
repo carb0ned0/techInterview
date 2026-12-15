@@ -3,8 +3,8 @@
 const K = (d) => (id, lv, n, eli5, body, keys, q, c, extra) => CON(Object.assign({id: d + "." + id, d, lv, pr: lv <= 1 ? 1 : 2, n, eli5, body, keys, q, rel: {c: c || []}}, extra || {}));
 const B = K("behav"), CR = K("career");
 
-B("explain",0,"Explaining your thinking clearly (the anti-freeze skill)",
-`When nervous, people either go silent or ramble “left, right and centre”. The fix is a simple shape for every answer: headline first, then a few numbered points, then check in.`,
+B("explain",0,"Explaining your thinking clearly",
+`When nervous, people either go silent or ramble from one idea to the next. The fix is a simple shape for every answer: headline first, then a few numbered points, then check in.`,
 `<p>Interviewers can only grade what they hear. A clear structure stops rambling and gives you something to hold on to when you feel stuck:</p>
 <ol><li><b>Headline first</b> (one sentence): “I'd use a hash map so it's one pass, O(n).”</li>
 <li><b>Signpost:</b> “Three parts: the idea, an example, then edge cases.”</li>

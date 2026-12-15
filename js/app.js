@@ -624,26 +624,58 @@ def find(root, val):
         return root
     return find(root.left, val) or find(root.right, val)
 `};
-function pyWorkerMain(URL_,H_){
+function pyWorkerMain(URL_,H_,LOCAL_){
   importScripts(URL_+"pyodide.js");
+  // Bundled copy: the standard library is stored as stdlib.json ({path: source}) because
+  // artifacts don't serve archives. Rebuild python_stdlib.zip in memory (stored, no compression).
+  const stdlibZip=async()=>{
+    const files=Object.entries(await (await fetch(URL_+"stdlib.json")).json());
+    const T=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;T[n]=c>>>0}
+    const crc=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=T[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+    const en=new TextEncoder(),body=[],dir=[];let off=0;
+    for(const[name,text]of files){
+      const nb=en.encode(name),data=en.encode(text),c=crc(data),h=new DataView(new ArrayBuffer(30)),e=new DataView(new ArrayBuffer(46));
+      h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x800,true);h.setUint16(12,0x21,true);h.setUint32(14,c,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nb.length,true);
+      e.setUint32(0,0x02014b50,true);e.setUint16(4,20,true);e.setUint16(6,20,true);e.setUint16(8,0x800,true);e.setUint16(14,0x21,true);e.setUint32(16,c,true);e.setUint32(20,data.length,true);e.setUint32(24,data.length,true);e.setUint16(28,nb.length,true);e.setUint32(42,off,true);
+      body.push(new Uint8Array(h.buffer),nb,data);dir.push(new Uint8Array(e.buffer),nb);off+=30+nb.length+data.length;
+    }
+    const size=dir.reduce((a,b)=>a+b.length,0),end=new DataView(new ArrayBuffer(22));
+    end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);end.setUint32(12,size,true);end.setUint32(16,off,true);
+    return URL.createObjectURL(new Blob([...body,...dir,new Uint8Array(end.buffer)],{type:"application/zip"}));
+  };
   let py=null;
-  loadPyodide({indexURL:URL_}).then(p=>{py=p;py.runPython(H_);postMessage({ready:true})},e=>postMessage({loadFail:String(e)}));
+  (LOCAL_?stdlibZip().then(z=>loadPyodide({indexURL:URL_,stdLibURL:z})):loadPyodide({indexURL:URL_}))
+    .then(p=>{py=p;py.runPython(H_);postMessage({ready:true})},e=>postMessage({loadFail:String(e)}));
   let sq=false;
-  onmessage=async e=>{const d=e.data;try{if(!sq&&/\bsqlite3\b/.test(d.job)){await py.loadPackage("sqlite3");sq=true}py.globals.set("_job",d.job);postMessage({id:d.id,r:py.runPython("_run(_job)")})}catch(err){postMessage({id:d.id,fail:String(err)})}};
+  onmessage=async e=>{const d=e.data;try{if(!sq&&/\bsqlite3\b/.test(d.job)){if(LOCAL_){const so=new Uint8Array(await(await fetch(URL_+"_sqlite3.wasm")).arrayBuffer());py.FS.writeFile(py.runPython("import sysconfig; sysconfig.get_paths()['purelib']")+"/_sqlite3.so",so)}else await py.loadPackage("sqlite3");sq=true}py.globals.set("_job",d.job);postMessage({id:d.id,r:py.runPython("_run(_job)")})}catch(err){postMessage({id:d.id,fail:String(err)})}};
 }
 let W=null,Wready=null,pyIsReady=false,seq=0;
+// Inside the Claude artifact, a page may only fetch its own files, so Python's runtime is
+// published with it under vendor/pyodide/ (python3 tools/fetch_pyodide.py). Everywhere else it
+// comes from the CDN, which the service worker caches for offline use.
+let PYBASE=null;
+async function pyBase(){
+  if(PYBASE)return PYBASE;
+  if(window.claude&&typeof window.claude.use==="function")try{const local=new URL("vendor/pyodide/",location.href).href;const r=await fetch(local+"pyodide.js",{method:"HEAD",cache:"no-store"});if(r.ok)return PYBASE=local}catch(e){}
+  return PYBASE=PYURL;
+}
 function bootPy(){
   if(Wready)return Wready;
-  const src="("+pyWorkerMain.toString()+")("+JSON.stringify(PYURL)+","+JSON.stringify(H)+")";
+  Wready=pyBase().then(startPy);
+  Wready.catch(()=>{W=null;Wready=null;pyIsReady=false});
+  return Wready;
+}
+function startPy(base){
+  const src="("+pyWorkerMain.toString()+")("+JSON.stringify(base)+","+JSON.stringify(H)+","+(base!==PYURL)+")";
   const w=new Worker(URL.createObjectURL(new Blob([src],{type:"text/javascript"})));
   W=w;
-  Wready=new Promise((res,rej)=>{
+  const ready=new Promise((res,rej)=>{
     w._rej=rej;
     w.onmessage=e=>{const d=e.data;if(d.ready){pyIsReady=true;res(w)}else if(d.loadFail)rej(new Error("Python failed to load: "+d.loadFail));else if(w._cb)w._cb(d)};
     w.onerror=e=>{e.preventDefault&&e.preventDefault();const er=new Error(e.message||"Python worker crashed");rej(er);if(w._cbErr)w._cbErr(er)};
   });
-  Wready.catch(()=>{if(W===w){try{w.terminate()}catch(e){}W=null;Wready=null;pyIsReady=false}});
-  return Wready;
+  ready.catch(()=>{if(W===w){try{w.terminate()}catch(e){}W=null;Wready=null;pyIsReady=false}});
+  return ready;
 }
 function killPy(){if(W){try{W._rej&&W._rej(new Error("stopped"))}catch(e){}try{W.terminate()}catch(e){}}W=null;Wready=null;pyIsReady=false}
 class Stopped extends Error{}
@@ -770,13 +802,13 @@ function pbar(s,n){return`<div class="pbar" title="${s}/${n}"><span style="width
 function drawHeader(){const n=PB.filter(p=>solved[p.id]).length;$("#hc-solved").textContent=`✅ ${n} / ${PB.length} solved`;if(curView)drawNav(curView)}
 
 // ============ navigation & routing ============
-const VIEWS=[["home","Today"],["strategy","Strategy & method"],["atlas","Tech map"],["drill","Question drill"],["tracker","Tracker"],["coach","AI coach"],["trends","Tech & AI trends"],["roadmap","DSA roadmap"],["python","Python basics"],["method","Solve method"],["topics","DSA topics"],["arena","Practice arena"],["oop","OOP"],["patterns","Design patterns"],["lld","LLD recipe"],["designs","LLD designs"],["behav","Behavioural"],["mock","Mock interview"],["cheat","Cheat sheet"],["res","Resources"]];
+const VIEWS=[["home","Today"],["atlas","Tech map"],["drill","Question drill"],["tracker","Tracker"],["coach","AI coach"],["trends","Tech & AI trends"],["roadmap","DSA roadmap"],["python","Python basics"],["method","Solve method"],["topics","DSA topics"],["arena","Practice arena"],["oop","OOP"],["patterns","Design patterns"],["lld","LLD recipe"],["designs","LLD designs"],["behav","Behavioural"],["mock","Mock interview"],["cheat","Cheat sheet"],["res","Resources"]];
 const ALIAS={plan:"home",hash:"t-arrays",two:"t-two",stack:"t-stack",run:"t-window",parking:"d-parking",library:"d-library",practice:"designs"};
 const ORDER=["python","method","t-warm","t-arrays","t-strings","t-two","t-stack","t-practical","t-oopcode","oop","patterns","lld","designs","t-window","t-sort","t-ll","t-tree","t-bsearch","t-heap","t-graph","t-dp","t-back","t-greedy","t-matrix","t-math","t-advanced","behav","mock","cheat","res"];
 function viewName(id){const v=VIEWS.find(v=>v[0]===id);if(v)return v[1];if(id.startsWith("dom-")&&DI[id.slice(4)])return DI[id.slice(4)].n;if(id.startsWith("c-")&&CI[id.slice(2).split("/")[0]])return CI[id.slice(2).split("/")[0]].n;if(id.startsWith("t-")&&TP[id.slice(2)])return TP[id.slice(2)].n;const d=DES.find(d=>"d-"+d.id===id);return d?d.t:id}
 const NAVPR={};
 function navOf(id){if(id.startsWith("c-")&&CI[id.slice(2).split("/")[0]])return"dom-"+CI[id.slice(2).split("/")[0]].d;if(id.startsWith("t-"))return"topics";if(id.startsWith("d-"))return"designs";if(id.startsWith("solve-"))return"arena";return id}
-const SIDE=[["Start here",["home","strategy","atlas"]],["Practise",["drill","coach","arena","mock"]],["Track",["tracker"]],["All domains",["@domains"]],["Coding (DSA) in depth",["roadmap","python","method","topics"]],["Design (LLD) in depth",["oop","patterns","lld","designs"]],["Interview day",["behav","cheat"]],["Stay ahead",["trends","res"]]];
+const SIDE=[["Start here",["home","atlas"]],["Practise",["drill","coach","arena","mock"]],["Track",["tracker"]],["All domains",["@domains"]],["Coding (DSA) in depth",["roadmap","python","method","topics"]],["Design (LLD) in depth",["oop","patterns","lld","designs"]],["Interview day",["behav","cheat"]],["Stay ahead",["trends","res"]]];
 const SICON={home:"🏠",strategy:"🧭",atlas:"🌐",drill:"🃏",tracker:"📈",coach:"🤖",trends:"📡",roadmap:"🗺️",python:"🐍",method:"🪜",arena:"⚔️",topics:"📚",oop:"🧱",patterns:"🧩",lld:"📐",designs:"🏗️",mock:"⏱️",behav:"🗣️",cheat:"📝",js:"🟨",res:"🔗"};
 function drawNav(cur){
   const act=cur&&cur.startsWith("solve-")?"arena":navOf(cur||"");

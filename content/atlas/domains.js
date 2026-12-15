@@ -2,7 +2,7 @@
 // tutors: [name, why they're good] — the best English teachers for the domain.
 {
 DOM({id:"method",ic:"🧭",grp:"Start here",n:"The interview method",
-blurb:"How to think, talk and stay calm in any technical round. The skill that stops the freeze.",
+blurb:"How to think, talk and stay calm in any technical round. The skill that keeps you from going blank.",
 why:"Interviewers score <b>how</b> you solve as much as <b>whether</b> you solve. A clear method (clarify → examples → brute force → improve → code → test) turns panic into steps, and talking through it gives the interviewer something to give credit for and hint at.",
 tutors:[["NeetCode","Calm, structured explanations of how to approach problems."],["Exponent","Real mock interviews with commentary on what interviewers look for."],["interviewing.io","Anonymised real interviews: see what good and bad look like."],["A Life Engineered","Honest advice from a senior engineer about interviews and careers."]]});
 

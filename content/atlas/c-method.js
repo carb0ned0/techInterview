@@ -41,7 +41,7 @@ body:`<p>Interviewers write notes on what you <b>say</b>. Silence gives them not
 <li><b>Checking in:</b> “Does this approach sound reasonable before I code it?”</li>
 <li><b>Testing:</b> “Let me trace this with the example…”</li></ul>
 <h3>What NOT to do</h3>
-<ul><li>Jumping between ideas without finishing any of them (“going left, right, centre”). Pick one, say it, follow it to the end, and only then switch, saying why.</li>
+<ul><li>Jumping between ideas without finishing any of them. Pick one, say it, follow it to the end, and only then switch, saying why.</li>
 <li>Apologising repeatedly, or saying “I'm bad at this”.</li>
 <li>Long silences. If you need to think, say “Let me think quietly for 30 seconds,” then share what you found.</li></ul>`,
 keys:["Narrate decisions with a reason: “X, because Y.”","One idea at a time: finish it or explicitly drop it, saying why.","Check in at the plan stage: “Does this sound good?”","Ask for thinking time out loud instead of going silent."],

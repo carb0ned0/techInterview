@@ -3,3 +3,6 @@ dist/
 _site/
 .DS_Store
 *.log
+
+# Python runtime for the Claude artifact (python3 tools/fetch_pyodide.py)
+vendor/pyodide/

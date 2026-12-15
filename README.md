@@ -20,7 +20,6 @@ On phones, a row of extra keys above the editor gives you Tab, outdent, brackets
 A complete, Python-only preparation system that starts from zero and goes all the way to expert, across every area of tech.
 
 - **Today:** four tasks a day (reviews due, the next concept on your path, one coding problem, explain a concept out loud). Follow it and you're always working on the right thing.
-- **Strategy:** a step-by-step preparation plan: phases, a daily loop, a weekly rhythm, an anti-freeze protocol for interviews, and a mock schedule.
 - **Tech map (Atlas): 23 domains, 340+ concepts, each graded L0 Zero → L4 Expert.**
   - Domains: interview method, Python from zero, Python in depth, languages and compilers, engineering practice, DSA, OOP and low-level design, system design, distributed systems, databases and SQL, operating systems, networking, hardware, machine learning, LLMs and AI engineering, web, mobile, cloud and DevOps, security, data engineering, graphics and games, behavioural, career.
   - Every concept has a **reference video from a top English-language tutor** (each one checked to exist on YouTube), a "like you're 5" explanation, the full explanation, key points, runnable code (SQL runs too, with SQLite in the browser), and **interview questions with follow-ups**.
@@ -65,6 +64,7 @@ npm run test:settings  # every setting applies and persists; lessons render
 npm run test:content # every concept, question, follow-up, video key and link is valid
 npm run videos:check # every YouTube video still exists (oEmbed)
 npm run build        # dist/interview-course.html, a single-file copy
+python3 tools/fetch_pyodide.py  # Python runtime files to publish with the Claude artifact (vendor/pyodide/)
 ```
 
 The project layout:
@@ -74,14 +74,14 @@ index.html            page shell and static sections
 css/site.css          styles (light + dark)
 js/store.js           saved progress (localStorage, export/import, Claude artifact sync)
 js/ai.js              AI helpers (Claude in the artifact; copy prompt / open in Claude elsewhere)
-js/atlas.js           Today, Atlas, concepts, drill, tracker, coach, trends, strategy
+js/atlas.js           Today, Atlas, concepts, drill, tracker, coach, trends
 js/app.js             router, workspace, runners, views, settings
 js/lesson.js          guided lessons: steps, ask-yourself, visualizer, practice sets
 content/learn/*.js    one guided lesson (plus its new exercises) per topic
 content/dsa-*.js      problems      content/lld.js  designs
 content/topics.js     topic notes   content/lessons.js  lessons, quizzes, stories
 content/atlas/        domains.js, path.js, c-*.js (concepts by domain), videos.js,
-                      pvideos.js (problem walkthroughs), trends.js, strategy.js
+                      pvideos.js (problem walkthroughs), trends.js
 tools/find_videos.py  YouTube search over trusted channels; tools/videos/* builds videos.js
 tools/check_videos.py verifies every video id with YouTube oEmbed
 vendor/codemirror.js  editor bundle (npm run build:editor from tools/codemirror-entry.js)

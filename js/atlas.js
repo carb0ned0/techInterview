@@ -104,7 +104,7 @@ const inArtifact = () => !!(window.claude && typeof window.claude.use === "funct
 function vidCard(v, cid) {
   if (!v) return "";
   const url = "https://www.youtube.com/watch?v=" + encodeURIComponent(v.y);
-  return `<div class="vcard" data-y="${esc(v.y)}"><a class="vthumb" href="${url}" target="_blank" rel="noopener" aria-label="Play: ${esc(v.t)}"><span class="vcover"><b>${esc(v.c)}</b><span>${esc(v.t)}</span></span><img loading="lazy" alt="" src="https://i.ytimg.com/vi/${esc(v.y)}/mqdefault.jpg" onerror="this.remove()"><span class="vplay">▶</span>${v.m ? `<span class="vlen">${esc(v.m)}</span>` : ""}</a>
+  return `<div class="vcard" data-y="${esc(v.y)}"><a class="vthumb" href="${url}" target="_blank" rel="noopener" aria-label="Play: ${esc(v.t)}"><span class="vcover"><b>${esc(v.c)}</b><span>${esc(v.t)}</span></span>${inArtifact() ? "" : `<img loading="lazy" alt="" src="https://i.ytimg.com/vi/${esc(v.y)}/mqdefault.jpg" onerror="this.remove()">`}<span class="vplay">▶</span>${v.m ? `<span class="vlen">${esc(v.m)}</span>` : ""}</a>
   <div class="vmeta"><b>${esc(v.t)}</b><span class="small">${esc(v.c)}</span><span class="acts" style="margin:6px 0 0"><a class="btn" href="${url}" target="_blank" rel="noopener">Open on YouTube ↗</a>${cid ? `<label class="small vw"><input type="checkbox" data-watched="${esc(cid)}" ${(cst[cid] || {}).v ? "checked" : ""}> Watched</label>` : ""}</span></div></div>`;
 }
 document.addEventListener("click", e => {
@@ -149,9 +149,9 @@ function drawHome() {
   <div class="grid2 home-g">
    <div><h2>Where you are on the path</h2><div id="home-path"></div></div>
    <div><h2>Domains</h2><div class="dbars">${DOMS.map(d => `<a class="dbar" href="#dom-${d.id}"><span>${d.ic} ${esc(d.n)}</span><span class="pbar"><span style="width:${pct(domScore(d))}"></span></span><em>${pct(domScore(d))}</em></a>`).join("")}</div>
-   <p class="acts"><a class="btn" href="#atlas">🗺️ Whole tech map</a><a class="btn" href="#tracker">📈 Tracker</a><a class="btn" href="#strategy">🧭 Strategy</a></p></div>
+   <p class="acts"><a class="btn" href="#atlas">🗺️ Whole tech map</a><a class="btn" href="#tracker">📈 Tracker</a><a class="btn" href="#dom-method">🧭 Interview method</a></p></div>
   </div>
-  <p class="small">You're in phase: <b>${esc(ph.n)}</b>. ${learned ? "" : "New here? Read the <a href=\"#strategy\">Strategy</a> page first (10 minutes). It explains the method that stops the freeze."}</p>`;
+  <p class="small">You're in phase: <b>${esc(ph.n)}</b>. ${learned ? "" : "New here? Start with <a href=\"#dom-method\">The interview method</a>: how to approach a problem and talk through it."}</p>`;
   const pl = pathList();
   $("#home-path").innerHTML = PATH.map(p => {
     const cs = pl.filter(([q]) => q === p).map(([, c]) => c), d = cs.filter(c => conStatus(c) >= 2).length;
@@ -237,7 +237,7 @@ function openConcept(id, sub) {
 function conContext(c) {
   return `Topic: ${c.n} (${DI[c.d].n}, level ${LV[c.lv][0]} ${LV[c.lv][1]}).\nWhat the course says: ${(c.eli5 || "").replace(/<[^>]+>/g, "")} ${(c.keys || []).join(" ").replace(/<[^>]+>/g, "")}`.slice(0, 2500);
 }
-const LEARNER = "The learner is preparing for software engineering interviews (SDE-1 now, growing toward all of tech). They use Python. They froze in a real interview because they had no clear method and couldn't communicate their ideas, so reward structure and clear communication, and point out rambling.";
+const LEARNER = "The learner is preparing for software engineering interviews and codes in Python. Reward structure and clear communication, and point out rambling.";
 function mountConceptAI(c, m) {
   const box = $("#c-ai"), ctx = conContext(c);
   if (m === "explain") mountAI(box, {
@@ -459,7 +459,6 @@ function drawTrends() {
 }
 
 // ---------- Strategy ----------
-function drawStrategy() { $("#strategy").innerHTML = STRATEGY_HTML; $$("pre[data-c]", $("#strategy")).forEach(p => codeBlock(p, C[p.dataset.c] || "", "py")); }
 
 // ---------- boot ----------
 function atlasBoot() {
@@ -467,7 +466,7 @@ function atlasBoot() {
   CI = Object.fromEntries(CONS.map(c => [c.id, c])); DI = Object.fromEntries(DOMS.map(d => [d.id, d]));
   CBYD = {}; for (const c of CONS) (CBYD[c.d] = CBYD[c.d] || []).push(c);
   $("#home")._onShow = drawHome; $("#atlas")._onShow = drawAtlas; $("#drill")._onShow = drawDrill;
-  $("#tracker")._onShow = drawTracker; $("#coach")._onShow = drawCoach; $("#trends")._onShow = drawTrends; $("#strategy")._onShow = drawStrategy;
+  $("#tracker")._onShow = drawTracker; $("#coach")._onShow = drawCoach; $("#trends")._onShow = drawTrends;
   XROUTES.push({ pre: "dom-", sec: "domain", ok: id => !!DI[id], open: id => openDomain(id) });
   XROUTES.push({ pre: "c-", sec: "concept", ok: id => !!CI[id.split("/")[0]], open: id => { const [cid, sub] = id.split("/"); openConcept(cid, sub); } });
 }
