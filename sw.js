@@ -17,7 +17,7 @@ const SHELL_FILES = [
   "content/atlas/c-design.js", "content/atlas/c-hld.js", "content/atlas/c-core.js",
   "content/atlas/c-ai.js", "content/atlas/c-eng.js", "content/atlas/c-more.js",
   "content/atlas/c-people.js", "content/atlas/videos.js", "content/atlas/pvideos.js",
-  "content/atlas/path.js", "content/atlas/trends.js", "content/atlas/x-method.js", "content/atlas/x-python.js", "content/atlas/x-dsa1.js", "content/atlas/x-dsa2.js", "content/atlas/x-lld.js", "content/atlas/x-hld1.js", "content/atlas/x-hld2.js", "content/atlas/x-db.js", "content/atlas/x-os.js", "content/atlas/x-hw.js", "content/atlas/x-web.js", "content/atlas/x-cloud.js", "content/atlas/x-eng.js",
+  "content/atlas/path.js", "content/atlas/trends.js", "content/atlas/x-method.js", "content/atlas/x-python.js", "content/atlas/x-dsa1.js", "content/atlas/x-dsa2.js", "content/atlas/x-lld.js", "content/atlas/x-hld1.js", "content/atlas/x-hld2.js", "content/atlas/x-db.js", "content/atlas/x-os.js", "content/atlas/x-hw.js", "content/atlas/x-web.js", "content/atlas/x-cloud.js", "content/atlas/x-eng.js", "content/atlas/x-ai.js",
   "js/store.js", "js/ai.js", "js/atlas.js", "js/course.js",
   "js/app.js",
   "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png",

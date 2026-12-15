@@ -9601,5 +9601,100 @@
    "Eric Andrews: Customer Retention & Cohort Analysis | How VCs Calculate Customer Retention",
    "Data, AI & Us: Funnel Analysis Beyond Metrics: The Skill That Makes Great Data Analysts"
   ]
+ },
+ "ml.features": {
+  "q": "feature engineering machine learning explained",
+  "pick": {
+   "y": "Bg3CjiJ67Cc",
+   "t": "Feature Engineering for AI: Transforming Raw Data into Predictions",
+   "c": "IBM Technology",
+   "m": "5:49",
+   "views": 59933
+  },
+  "alt": [],
+  "other": [
+   "EasyDev: Feature Engineering Explained 🚀 Build Better ML Models Faster",
+   "Mario Filho English: Feature Engineering Secret From A Kaggle Grandmaster"
+  ]
+ },
+ "ml.knn": {
+  "q": "k nearest neighbors explained",
+  "pick": {
+   "y": "gs9E7E0qOIc",
+   "t": "K-nearest Neighbors (KNN) in 3 min",
+   "c": "Visually Explained",
+   "m": "3:12",
+   "views": 195428
+  },
+  "alt": [
+   {
+    "y": "HVXime0nQeI",
+    "t": "StatQuest: K-nearest neighbors, Clearly Explained",
+    "c": "StatQuest with Josh Starmer",
+    "m": "5:30",
+    "views": 838429
+   },
+   {
+    "y": "b6uHw7QW_n4",
+    "t": "What is the K-Nearest Neighbor (KNN) Algorithm?",
+    "c": "IBM Technology",
+    "m": "8:01",
+    "views": 161608
+   }
+  ],
+  "other": []
+ },
+ "ml.rnn": {
+  "q": "recurrent neural networks LSTM explained",
+  "pick": {
+   "y": "b61DPVFX03I",
+   "t": "What is LSTM (Long Short Term Memory)?",
+   "c": "IBM Technology",
+   "m": "8:19",
+   "views": 410215
+  },
+  "alt": [
+   {
+    "y": "AsNTP8Kwu80",
+    "t": "Recurrent Neural Networks (RNNs), Clearly Explained!!!",
+    "c": "StatQuest with Josh Starmer",
+    "m": "16:37",
+    "views": 1114449
+   },
+   {
+    "y": "YCzL96nL7j0",
+    "t": "Long Short-Term Memory (LSTM), Clearly Explained",
+    "c": "StatQuest with Josh Starmer",
+    "m": "20:45",
+    "views": 1085881
+   }
+  ],
+  "other": [
+   "MATLAB: Deep Learning: Long Short-Term Memory Networks (LSTMs)"
+  ]
+ },
+ "llm.structured": {
+  "q": "LLM structured outputs JSON schema",
+  "pick": {
+   "y": "fuMKrKlaku4",
+   "t": "OpenAI Structured Output - All You Need to Know",
+   "c": "Dave Ebbelaar",
+   "m": "24:46",
+   "views": 66125
+  },
+  "alt": [
+   {
+    "y": "kE4BkATIl9c",
+    "t": "OpenAI DevDay 2024 | Structured outputs for reliable applications",
+    "c": "OpenAI",
+    "m": "40:40",
+    "views": 98224
+   }
+  ],
+  "other": [
+   "Efficient NLP: Structured Output from LLMs: Grammars, Regex, and State Machines",
+   "Telusko: Getting Structured Output in JSON format",
+   "ByteBuilder: OpenAI Structured Outputs + Pydantic: Type-Safe JSON from Any LLM Call"
+  ]
  }
 }

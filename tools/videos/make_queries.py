@@ -533,6 +533,14 @@ add(DATA,
     ("data.metrics", "product metrics funnel retention cohort analysis"),
     )
 
+add(ML,
+    ("ml.features", "feature engineering machine learning explained"),
+    ("ml.knn", "k nearest neighbors explained"),
+    ("ml.rnn", "recurrent neural networks LSTM explained"),
+    )
+add(LLM,
+    ("llm.structured", "LLM structured outputs JSON schema"),
+    )
 out = Path(__file__).with_name("queries.json")
 out.write_text(json.dumps(Q, indent=1, ensure_ascii=False), encoding="utf-8")
 print(len(Q), "queries ->", out)
