@@ -9,7 +9,7 @@ const PYODIDE = "tic-pyodide";   // versioned CDN files: never change, kept acro
 const SHELL_FILES = [
   "./", "index.html", "manifest.webmanifest", "css/site.css",
   "vendor/codemirror.js", "content/dsa-a.js", "content/dsa-b.js",
-  "content/dsa-c.js", "content/lld.js", "content/topics.js",
+  "content/dsa-c.js", "content/dsa-d.js", "content/lld.js", "content/topics.js",
   "content/lessons.js", "js/lesson.js", "content/learn/warm.js",
   "content/learn/arrays.js", "content/learn/strings.js", "content/learn/two.js",
   "content/learn/window.js", "content/learn/stack.js", "content/atlas/domains.js",

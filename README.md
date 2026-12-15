@@ -19,17 +19,17 @@ On phones, a row of extra keys above the editor gives you Tab, outdent, brackets
 
 A complete, Python-only preparation system that starts from zero and goes all the way to expert, across every area of tech.
 
-- **The course:** 9 parts, 29 chapters and 343 lessons in order: a course outline, a page per chapter and a page per lesson. It runs from "how to solve a problem" and Python from zero through DSA, design, CS fundamentals, system design, the modern stack, AI and interview day. Every lesson has a video, an explanation, runnable code, interview questions and its practice problems, and a **Done** button that takes you to the next lesson. The **← →** buttons in the header go back and forward and return you to the same spot on each page.
+- **The course:** 9 parts, 29 chapters and 398 lessons in order: a course outline, a page per chapter and a page per lesson. It runs from "how to solve a problem" and Python from zero through DSA, design, CS fundamentals, system design, the modern stack, AI and interview day. Every lesson has a video, an explanation, runnable code, interview questions and its practice problems, and a **Done** button that takes you to the next lesson. The **← →** buttons in the header go back and forward and return you to the same spot on each page.
 - **Today's plan:** four tasks a day (reviews due, the next lesson, one coding problem, explain a concept out loud).
-- **Tech map (Atlas): 23 domains, 340+ concepts, each graded L0 Zero → L4 Expert.**
+- **Tech map (Atlas): 23 domains, 398 concepts, each graded L0 Zero → L4 Expert.**
   - Domains: interview method, Python from zero, Python in depth, languages and compilers, engineering practice, DSA, OOP and low-level design, system design, distributed systems, databases and SQL, operating systems, networking, hardware, machine learning, LLMs and AI engineering, web, mobile, cloud and DevOps, security, data engineering, graphics and games, behavioural, career.
   - Every concept has a **reference video from a top English-language tutor** (each one checked to exist on YouTube), a "like you're 5" explanation, the full explanation, key points, runnable code (SQL runs too, with SQLite in the browser), and **interview questions with follow-ups**.
   - System design and LLD case studies go **step by step** (requirements → estimates → API → data → design → deep dives → trade-offs).
-- **Question drill:** 420+ questions and 300+ follow-ups with spaced repetition (Again / Hard / Good / Easy). Filter by domain, concept or level. **🔀 Another question** asks the AI for a fresh question on the same concept and saves it.
+- **Question drill:** 1,000+ questions and 1,250+ follow-ups with spaced repetition (Again / Hard / Good / Easy). Filter by domain, concept or level. **🔀 Another question** asks the AI for a fresh question on the same concept and saves it.
 - **AI coach:** an interviewer for coding, concepts, LLD, HLD and behavioural rounds, plus teach-me and code-review modes. It asks, follows up and gives feedback. Every concept page also has AI tabs: grade my explanation, explain it simpler, real-world use, new question.
 - **Tracker:** streak, 16-week activity heatmap, level per domain, items due, weak spots, every concept by status.
 - **Trends:** curated tools and shifts in AI, platforms, languages, security and hardware, a weekly routine, the best sources, and a **live AI briefing with web search**.
-- **242 runnable Python DSA problems** across 20 topics, with priorities, levels, hints, solutions and a **walkthrough video** (or the pattern's concept video). Guided lessons for the six must-do topics, and fill-in, fix-the-bug and predict exercises.
+- **283 runnable Python DSA problems** across 20 topics, with priorities, levels, hints, solutions and a **walkthrough video** (or the pattern's concept video). Guided lessons for the six must-do topics, and fill-in, fix-the-bug and predict exercises.
 - **LeetCode-style workspace:** Python (Pyodide) in the browser, Run and Submit, a Stop button with endless-loop protection, a VS Code-style editor (CodeMirror 6), and a timer.
 
   | Action | Keys |
