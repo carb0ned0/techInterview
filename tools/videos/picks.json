@@ -2165,19 +2165,13 @@
   ]
  },
  "lld.library": {
-  "q": "library management system low level design",
-  "pick": {
-   "y": "OhCp6ppX6bg",
-   "t": "How I Mastered Low Level Design Interviews",
-   "c": "Ashish Pratap Singh",
-   "m": "8:41",
-   "views": 330158
-  },
+  "q": "library management system low level design object oriented",
+  "pick": null,
   "alt": [],
   "other": [
+   "Jhabar Singh Bhati: Library Management System LLD | System Design Interview (Step-by-Step UML + Code)",
    "Reactify Labs: Library Management System LLD - Low Level Design",
-   "Soumyajit Bhattacharyay: Google Interview Question Solved | Low Level Design of Library Management System - Part 1",
-   "Code And Joy: Amazon Google FAANG LLD interview question | Library Management System"
+   "Prateek Goel | GrowAsEngineers: Library Management System Low-Level Design: Who Gets the Book?"
   ]
  },
  "lld.vending": {
@@ -8596,19 +8590,19 @@
  "py.files": {
   "q": "python file handling read write files tutorial",
   "pick": {
-   "y": "Uh2ebFW8OYM",
-   "t": "Python Tutorial: File Objects - Reading and Writing to Files",
-   "c": "Corey Schafer",
-   "m": "24:33",
-   "views": 2109358
+   "y": "1IYrmTTKOoI",
+   "t": "Write files using Python! ✍",
+   "c": "Bro Code",
+   "m": "13:47",
+   "views": 118279
   },
   "alt": [
    {
-    "y": "1IYrmTTKOoI",
-    "t": "Write files using Python! ✍",
-    "c": "Bro Code",
-    "m": "13:47",
-    "views": 118279
+    "y": "Uh2ebFW8OYM",
+    "t": "Python Tutorial: File Objects - Reading and Writing to Files",
+    "c": "Corey Schafer",
+    "m": "24:33",
+    "views": 2109358
    },
    {
     "y": "LpZmZs2_BC4",
@@ -8856,6 +8850,126 @@
   ],
   "other": [
    "ByteQuest: 0/1 Knapsack Problem Explained Visually"
+  ]
+ },
+ "lld.template": {
+  "q": "template method design pattern",
+  "pick": {
+   "y": "cGoVDzHvD4A",
+   "t": "The Template Method Pattern Explained Implemented in Java | Behavioral Design Patterns | Geekific",
+   "c": "Geekific",
+   "m": "6:09",
+   "views": 59855
+  },
+  "alt": [
+   {
+    "y": "aR1B8MlwbRI",
+    "t": "Template Method Design Pattern",
+    "c": "Derek Banas",
+    "m": "14:05",
+    "views": 152088
+   },
+   {
+    "y": "7ocpwK9uesw",
+    "t": "Template Method Pattern – Design Patterns (ep 13)",
+    "c": "Christopher Okhravi",
+    "m": "50:42",
+    "views": 106691
+   }
+  ],
+  "other": [
+   "Hello Byte: Template Method Design Pattern: Easy Guide for Beginners",
+   "levonog: Template Method - Design Patterns in 5 minutes"
+  ]
+ },
+ "lld.composite": {
+  "q": "composite design pattern",
+  "pick": {
+   "y": "oo9AsGqnisk",
+   "t": "The Composite Pattern Explained and Implemented in Java | Structural Design Patterns | Geekific",
+   "c": "Geekific",
+   "m": "5:36",
+   "views": 91482
+  },
+  "alt": [
+   {
+    "y": "ss6je4-nDx8",
+    "t": "This Design Pattern Simplifies Everything",
+    "c": "ArjanCodes",
+    "m": "19:39",
+    "views": 34739
+   },
+   {
+    "y": "2HUnoKyC9l0",
+    "t": "Composite Design Pattern",
+    "c": "Derek Banas",
+    "m": "16:47",
+    "views": 249237
+   }
+  ],
+  "other": [
+   "Hello Byte: Composite Design Pattern: Easy Guide For Beginners"
+  ]
+ },
+ "lld.proxy": {
+  "q": "proxy design pattern",
+  "pick": {
+   "y": "NwaabHqPHeM",
+   "t": "Proxy Pattern – Design Patterns (ep 10)",
+   "c": "Christopher Okhravi",
+   "m": "37:35",
+   "views": 178345
+  },
+  "alt": [
+   {
+    "y": "TS5i-uPXLs8",
+    "t": "The Proxy Pattern Explained and Implemented in Java | Structural Design Patterns | Geekific",
+    "c": "Geekific",
+    "m": "5:49",
+    "views": 64493
+   },
+   {
+    "y": "cHg5bWW4nUI",
+    "t": "Proxy Design Pattern Tutorial",
+    "c": "Derek Banas",
+    "m": "8:13",
+    "views": 170341
+   }
+  ],
+  "other": [
+   "Coder Army: Proxy Design Pattern | Virtual Proxy | Protection Proxy | Remote Proxy"
+  ]
+ },
+ "lld.chess": {
+  "q": "design chess game low level design object oriented",
+  "pick": {
+   "y": "9UI4ikKP3Ws",
+   "t": "Low-Level Design Interview: Design Connect Four w/ a Ex-Meta Staff Engineer",
+   "c": "Hello Interview",
+   "m": "59:50",
+   "views": 73680
+  },
+  "alt": [],
+  "other": [
+   "codeWithAryan: 🟢 Chess Full System Design + LLD | OOP Design + Coding Explained",
+   "System Design and Gossip: Low Level Design of Game of Chess using Factory Design Pattern",
+   "TechGeeks: Design Chess (LLD Part - 1)"
+  ]
+ },
+ "lld.hotel": {
+  "q": "hotel booking system low level design",
+  "pick": {
+   "y": "pYYmvaKy-yQ",
+   "t": "Database Design for a Hotel Management System",
+   "c": "Database Star",
+   "m": "12:14",
+   "views": 33687
+  },
+  "alt": [],
+  "other": [
+   "InterviewWithBunny: Low Level Designing (LLD -1) - Flight Booking System | MakeMyTrip | Booking.com | Airlines",
+   "InterviewWithBunny: Low Level Designing (LLD-3): Hotel Booking System | Booking.com | AirBnB | MakeMyTrip #lld #lowlevel",
+   "Hayk Simonyan: Design a Hotel Booking System Like a Senior Engineer"
   ]
  }
 }

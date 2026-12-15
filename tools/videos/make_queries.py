@@ -469,6 +469,14 @@ add(DSA,
     ("dsa.strmatch", "KMP string matching algorithm explained"),
     ("dsa.knapsack", "0/1 knapsack problem dynamic programming"),
     )
+add(LLD,
+    ("lld.template", "template method design pattern"),
+    ("lld.composite", "composite design pattern"),
+    ("lld.proxy", "proxy design pattern"),
+    ("lld.chess", "design chess game low level design object oriented"),
+    ("lld.hotel", "hotel booking system low level design"),
+    ("lld.library", "library management system low level design object oriented"),
+    )
 
 out = Path(__file__).with_name("queries.json")
 out.write_text(json.dumps(Q, indent=1, ensure_ascii=False), encoding="utf-8")
