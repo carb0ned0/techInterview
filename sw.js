@@ -5,13 +5,21 @@ const SHELL = "tic-shell-" + VERSION;
 const RUNTIME = "tic-runtime";   // fonts and other same-site files fetched later
 const PYODIDE = "tic-pyodide";   // versioned CDN files: never change, kept across releases
 
+// Every script index.html loads (tests/content.js checks this list stays in sync).
 const SHELL_FILES = [
-  "./", "index.html", "manifest.webmanifest",
-  "css/site.css", "vendor/codemirror.js", "js/store.js", "js/lesson.js", "js/app.js",
-  "content/learn/warm.js", "content/learn/arrays.js", "content/learn/strings.js",
-  "content/learn/two.js", "content/learn/window.js", "content/learn/stack.js",
-  "content/dsa-a.js", "content/dsa-b.js", "content/dsa-c.js",
-  "content/lld.js", "content/topics.js", "content/lessons.js",
+  "./", "index.html", "manifest.webmanifest", "css/site.css",
+  "vendor/codemirror.js", "content/dsa-a.js", "content/dsa-b.js",
+  "content/dsa-c.js", "content/lld.js", "content/topics.js",
+  "content/lessons.js", "js/lesson.js", "content/learn/warm.js",
+  "content/learn/arrays.js", "content/learn/strings.js", "content/learn/two.js",
+  "content/learn/window.js", "content/learn/stack.js", "content/atlas/domains.js",
+  "content/atlas/c-method.js", "content/atlas/c-python.js", "content/atlas/c-dsa.js",
+  "content/atlas/c-design.js", "content/atlas/c-hld.js", "content/atlas/c-core.js",
+  "content/atlas/c-ai.js", "content/atlas/c-eng.js", "content/atlas/c-more.js",
+  "content/atlas/c-people.js", "content/atlas/videos.js", "content/atlas/pvideos.js",
+  "content/atlas/path.js", "content/atlas/trends.js", "content/atlas/strategy.js",
+  "js/store.js", "js/ai.js", "js/atlas.js",
+  "js/app.js",
   "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png",
   "icons/apple-touch-icon.png", "icons/favicon-32.png",
 ];

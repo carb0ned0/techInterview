@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tech Interview Course: coding, LLD and system design</title>
-<meta name="description" content="A free, open course for coding and system design interviews: about 200 DSA problems you can run in the browser in Python or JavaScript, ranked by priority, plus runnable low-level designs, patterns, quizzes, a timed mock interview and a cheat sheet. Progress is saved in your browser.">
-<meta name="claude:search" content="An open course for tech coding interviews at any level: about 200 DSA practice problems ranked by priority, solved in a LeetCode-style workspace with a VS Code-style editor (multi-cursor, move line, comment toggle), sample and full test runs, a stop button and endless-loop protection, a timer with pause and reset. Includes simple explanations, runnable low-level designs (parking lot, library, locker, elevator and more), design patterns, quizzes, a mock interview, behavioural story templates and a cheat sheet. Progress is saved and can be exported.">
+<meta name="description" content="A free, open tech interview course from zero: a map of 23 tech domains (Python, DSA, LLD, system design, databases, OS, networking, AI/LLMs, cloud, security, data, graphics, mobile, hardware, behavioural) with a video from a top tutor on every concept, interview questions with follow-ups, a spaced-repetition drill, a progress tracker, an AI interviewer, and 230+ Python problems you run in the browser.">
+<meta name="claude:search" content="An open, Python-only tech interview course from level zero to expert: 23 domains (interview method, Python, DSA, LLD, HLD, distributed systems, databases and SQL, OS, networking, hardware, ML, LLMs and AI engineering, web, cloud, security, data, graphics, mobile, engineering practice, behavioural, career) with 340+ concepts, each with a reference video from a top English-language tutor, a plain-words explanation, runnable code, interview questions and follow-ups. Includes a spaced-repetition question drill, a progress tracker with streaks and levels, an AI interviewer and coach, a tech-trends page with a live AI briefing, a personal preparation strategy, and 230+ runnable Python problems.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -50,7 +50,7 @@
 <section class="view" id="roadmap">
 <div class="hero">
 <h1>Everything for the coding + LLD round, ranked by how likely it is to come up.</h1>
-<p class="lede">Every DSA topic, about 200 runnable problems with solutions, 12 low-level designs, patterns, JavaScript/React notes, a mock and a cheat sheet. The colours tell you what to do first. Red is what they're most likely to ask.</p>
+<p class="lede">Every DSA topic, 230+ runnable Python problems with solutions, 12 low-level designs, patterns, a mock and a cheat sheet. The colours tell you what to do first. Red is what they're most likely to ask.</p>
 <div class="legend"><span class="pp p1">P1 Must do</span><span>most likely asked</span><span class="pp p2">P2 Likely</span><span>common follow-ups</span><span class="pp p3">P3 Good to know</span><span>if you have time</span><span class="pp p4">P4 Rare</span><span>stretch</span></div>
 <div class="acts" id="rm-next"></div>
 </div>
@@ -89,7 +89,7 @@
 </div>
 
 <h2>Why Python, and what if they say no</h2>
-<p>Python has the least syntax to remember: no semicolons, no types, no curly braces. That matters most for someone who struggles with syntax under pressure. Most companies let you pick your interview language. If yours must be JavaScript, use the <a href="#js">JavaScript track</a> and the Python → JavaScript → C++ table on the <a href="#cheat">Cheat sheet</a>.</p>
+<p>Python has the least syntax to remember: no semicolons, no types, no curly braces. That matters most for someone who struggles with syntax under pressure. Most companies let you pick your interview language. This course is Python-only on purpose: one language, practised until it is automatic.</p>
 
 </details>
 <div class="call tip"><b>How to use this page:</b> work down the red tier first. For each topic, read the lesson (5–10 min), then open the problems in the <a href="#arena">Practice arena</a>. Try each one for 15 minutes, then use the hints, then the solution. Afterwards press Reset and retype the solution from memory. Retyping is what makes the syntax stick.</div>
@@ -475,55 +475,6 @@
 <div id="designpages"></div>
 
 <!-- ================= JS / REACT / NODE ================= -->
-<section class="view" id="js">
-<h1>JavaScript, React and Node: the survival kit</h1>
-<p class="lede">The rumour says the team uses C++, JavaScript or React/Node. Coding rounds almost always let you choose your language, so stay with Python unless they say otherwise. This page covers what to say if they ask about JS/React, and how to code in JS if you're made to.</p>
-<div class="call imp"><b>Strategy:</b> if they ask for JavaScript, write the same algorithm you know in Python and translate it with the table on the <a href="#cheat">Cheat sheet</a>. The ideas are identical; only the words change.</div>
-<h2>JavaScript in 10 minutes</h2>
-<div class="eli5"><b>Like you're 5</b>JavaScript is Python with curly braces and semicolons. <code>let</code> and <code>const</code> make boxes, <code>{}</code> wraps blocks instead of indentation, and <code>===</code> asks "are these exactly equal?"</div>
-<pre data-c="js-basics" data-lang="js"></pre>
-<h2>The four things every JS interview asks</h2>
-<div class="cards">
-<div class="card"><h4>1. Closures</h4>A function remembers the variables from where it was created, even after that outer function has finished. Used for counters, private data, debounce and memoize.<pre data-c="js-closure" data-lang="js"></pre></div>
-<div class="card"><h4>2. <code>==</code> vs <code>===</code>, <code>let</code> vs <code>var</code></h4><code>==</code> converts types first (<code>"1" == 1</code> is true), so always use <code>===</code>. <code>var</code> is function-scoped and hoisted. <code>let</code>/<code>const</code> are block-scoped. Use <code>const</code> by default.</div>
-<div class="card"><h4>3. <code>this</code></h4>Inside a normal function, <code>this</code> is whatever is left of the dot when it's called (<code>obj.f()</code> → obj). Arrow functions don't have their own <code>this</code>. They use the surrounding one. <code>bind</code> fixes <code>this</code> permanently.</div>
-<div class="card"><h4>4. The event loop</h4>JS runs one thing at a time. Slow work (timers, network) is handed off, and its callback waits in a queue. Promise callbacks (microtasks) run before timer callbacks (macrotasks).<pre data-c="js-loop" data-lang="js"></pre></div>
-</div>
-<h2>Async: callbacks → promises → async/await</h2>
-<div class="eli5"><b>Like you're 5</b>A promise is a restaurant buzzer. You order, get a buzzer (the promise), and sit down. When food is ready, it buzzes (resolve), or it tells you they ran out (reject). <code>await</code> means "wait here until it buzzes".</div>
-<pre data-c="js-async" data-lang="js"></pre>
-<h2>Classic JS machine-coding questions</h2>
-<p class="meta">These are asked a lot for frontend roles. Read them, then try the runnable versions in the <a href="#t-js">JavaScript problems</a>.</p>
-<div class="grid2"><div><h3>Debounce</h3><p class="small">Wait until the user stops typing for <code>ms</code> before calling the function (search boxes).</p><pre data-c="js-debounce" data-lang="js"></pre></div>
-<div><h3>Throttle</h3><p class="small">Call at most once every <code>ms</code> (scroll and resize handlers).</p><pre data-c="js-throttle" data-lang="js"></pre></div></div>
-<h3>Promise.all from scratch</h3><pre data-c="js-pall" data-lang="js"></pre>
-<h2>React in one page</h2>
-<div class="eli5"><b>Like you're 5</b>A React app is built from Lego blocks called <b>components</b>. Each block is a function that returns what the screen should look like. <b>Props</b> are what a parent hands to a child, and <b>state</b> is the block's own memory. When state changes, React redraws that block for you.</div>
-<div class="grid2">
-<div><h3>Counter (useState)</h3><pre data-c="r-counter" data-lang="js"></pre></div>
-<div><h3>Todo list (lists, keys, forms)</h3><pre data-c="r-todo" data-lang="js"></pre></div>
-<div><h3>Fetch data (useEffect)</h3><pre data-c="r-fetch" data-lang="js"></pre></div>
-<div><h3>Custom hook: useDebounce</h3><pre data-c="r-hook" data-lang="js"></pre></div>
-</div>
-<h3>React questions with short answers</h3>
-<details><summary>Why do list items need a <code>key</code>?</summary><p>So React can tell which item changed, moved or was removed between renders. Use a stable ID, not the array index, when items can be reordered or deleted.</p></details>
-<details><summary>What's the virtual DOM?</summary><p>A lightweight copy of the page in memory. On each change React builds a new copy, diffs it with the old one, and updates only the parts of the real DOM that changed, because touching the real DOM is slow.</p></details>
-<details><summary>useEffect dependency array?</summary><p><code>[]</code> runs once after the first render. <code>[x]</code> runs whenever x changes. With no array it runs after every render. Return a cleanup function to cancel timers and subscriptions.</p></details>
-<details><summary>useMemo vs useCallback?</summary><p><code>useMemo</code> remembers a computed <i>value</i>. <code>useCallback</code> remembers a <i>function</i>, so children don't re-render because of a new function every time. Only use them when there's a measured cost.</p></details>
-<details><summary>Lifting state up?</summary><p>When two siblings need the same data, move the state to their closest common parent and pass it down as props, along with a setter.</p></details>
-<details><summary>Controlled vs uncontrolled inputs?</summary><p>Controlled: React state holds the value (<code>value={text} onChange=…</code>). Uncontrolled: the DOM holds it and you read it with a ref. Controlled is the default answer.</p></details>
-<h2>Node.js and Express in one page</h2>
-<div class="eli5"><b>Like you're 5</b>Node lets JavaScript run on a server. Express is a waiter. Each <b>route</b> is a table ("GET /books"), and <b>middleware</b> is a checkpoint every order passes through first (logging, auth, parsing JSON).</div>
-<pre data-c="n-express" data-lang="js"></pre>
-<details><summary>Why is Node good for APIs?</summary><p>It's non-blocking. While waiting for the database or the network, the single thread serves other requests. It's bad for CPU-heavy work, which needs worker threads or another service.</p></details>
-<details><summary>Status codes to know</summary><p>200 OK, 201 Created, 204 No Content, 400 Bad Request, 401 Unauthorized (not logged in), 403 Forbidden (no permission), 404 Not Found, 409 Conflict, 429 Too Many Requests, 500 Server Error.</p></details>
-<details><summary>REST in one line</summary><p>Nouns in URLs, verbs as HTTP methods: <code>GET /books</code>, <code>GET /books/7</code>, <code>POST /books</code>, <code>PUT/PATCH /books/7</code>, <code>DELETE /books/7</code>.</p></details>
-<h2>JavaScript playground</h2>
-<p class="meta">Runs real JavaScript in your browser. Use <code>console.log</code>. Endless loops are stopped after 5 seconds, or press Stop.</p>
-<div data-scratch="js-scratch" data-seed="js-play" data-lang="js"></div>
-<div class="done" data-done="js"></div>
-</section>
-
 <!-- ================= BEHAVIOURAL ================= -->
 <section class="view" id="behav">
 <h1>Behavioural: the part everyone under-prepares</h1>
@@ -586,8 +537,6 @@
  <div><h3>Coding routine</h3><ol><li>Repeat the problem and clarify (empty? duplicates? negatives?)</li><li>Work an example by hand</li><li>Brute force and its Big-O</li><li>Pattern picker → better idea and its Big-O → "shall I code it?"</li><li>Comments first, then code</li><li>Trace one example, then the edge cases</li></ol></div>
  <div><h3>LLD recipe</h3><ol><li>Requirements: 4–6 lines, plus what's out of scope</li><li>Nouns → classes, verbs → methods, types → enums</li><li>Class outline, HAS-A / IS-A, check with the interviewer</li><li>Code: enums → small classes → manager class with 2–3 key methods</li><li>Walk-through, then extensions: Strategy, Observer, Factory, a lock for concurrency</li></ol></div>
 </div>
-<h3>Python → JavaScript → C++ (if they make you switch)</h3>
-<div class="scroll"><table id="tx"></table></div>
 <h3>Interview-day checklist</h3>
 <ul>
  <li>Laptop charged, charger plugged in, meeting link and audio tested 30 minutes before.</li>
@@ -698,6 +647,7 @@ const DOMS=[], DOM=o=>DOMS.push(o), CONS=[], CON=o=>CONS.push(o), VID={}, PATH=[
 <script src="content/atlas/c-more.js"></script>
 <script src="content/atlas/c-people.js"></script>
 <script src="content/atlas/videos.js"></script>
+<script src="content/atlas/pvideos.js"></script>
 <script src="content/atlas/path.js"></script>
 <script src="content/atlas/trends.js"></script>
 <script src="content/atlas/strategy.js"></script>

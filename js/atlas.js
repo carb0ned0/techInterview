@@ -97,13 +97,19 @@ function nextConcept() { const p = pathList().find(([, c]) => conStatus(c) < 2);
 const lvBadge = lv => `<span class="lvb l${lv}" title="${LV[lv][2]}">${LV[lv][0]} · ${LV[lv][1]}</span>`;
 const stDot = s => `<span class="std s${s}" title="${STN[s]}">${STI[s]}</span>`;
 const pct = x => Math.round(x * 100) + "%";
+// Video cards. On the website a click plays the video inline (youtube-nocookie). Inside the Claude
+// artifact, remote images and other sites' iframes are blocked, so the card is a plain link with a
+// drawn cover, and a click opens YouTube in a new tab.
+const inArtifact = () => !!(window.claude && typeof window.claude.use === "function");
 function vidCard(v, cid) {
   if (!v) return "";
-  return `<div class="vcard" data-y="${esc(v.y)}"><button type="button" class="vthumb" aria-label="Play: ${esc(v.t)}"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/${esc(v.y)}/mqdefault.jpg"><span class="vplay">▶</span>${v.m ? `<span class="vlen">${esc(v.m)}</span>` : ""}</button>
-  <div class="vmeta"><b>${esc(v.t)}</b><span class="small">${esc(v.c)}</span><span class="acts" style="margin:6px 0 0"><a class="btn" href="https://www.youtube.com/watch?v=${esc(v.y)}" target="_blank" rel="noopener">Open on YouTube ↗</a>${cid ? `<label class="small vw"><input type="checkbox" data-watched="${esc(cid)}" ${(cst[cid] || {}).v ? "checked" : ""}> Watched</label>` : ""}</span></div></div>`;
+  const url = "https://www.youtube.com/watch?v=" + encodeURIComponent(v.y);
+  return `<div class="vcard" data-y="${esc(v.y)}"><a class="vthumb" href="${url}" target="_blank" rel="noopener" aria-label="Play: ${esc(v.t)}"><span class="vcover"><b>${esc(v.c)}</b><span>${esc(v.t)}</span></span><img loading="lazy" alt="" src="https://i.ytimg.com/vi/${esc(v.y)}/mqdefault.jpg" onerror="this.remove()"><span class="vplay">▶</span>${v.m ? `<span class="vlen">${esc(v.m)}</span>` : ""}</a>
+  <div class="vmeta"><b>${esc(v.t)}</b><span class="small">${esc(v.c)}</span><span class="acts" style="margin:6px 0 0"><a class="btn" href="${url}" target="_blank" rel="noopener">Open on YouTube ↗</a>${cid ? `<label class="small vw"><input type="checkbox" data-watched="${esc(cid)}" ${(cst[cid] || {}).v ? "checked" : ""}> Watched</label>` : ""}</span></div></div>`;
 }
 document.addEventListener("click", e => {
-  const b = e.target.closest(".vthumb"); if (!b) return;
+  const b = e.target.closest(".vthumb"); if (!b || inArtifact()) return;   // artifact: follow the link
+  e.preventDefault();
   const card = b.closest(".vcard"), y = card.dataset.y;
   const f = document.createElement("iframe");
   f.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(y) + "?autoplay=1&rel=0";
