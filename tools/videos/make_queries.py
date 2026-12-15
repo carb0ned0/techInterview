@@ -541,6 +541,14 @@ add(ML,
 add(LLM,
     ("llm.structured", "LLM structured outputs JSON schema"),
     )
+add(BEH,
+    ("behav.leadership", "behavioral interview leadership without authority"),
+    ("behav.ambiguity", "behavioral interview ambiguity prioritization"),
+    ("behav.feedback", "how to give and receive feedback at work"),
+    ("behav.weakness", "what is your greatest weakness interview answer"),
+    ("career.process", "software engineer hiring process explained"),
+    ("career.onboarding", "first 90 days new software engineer job"),
+    )
 out = Path(__file__).with_name("queries.json")
 out.write_text(json.dumps(Q, indent=1, ensure_ascii=False), encoding="utf-8")
 print(len(Q), "queries ->", out)

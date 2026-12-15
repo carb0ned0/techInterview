@@ -608,3 +608,5 @@ h1 .lnum{font-size:.7em;vertical-align:middle}
 @media(max-width:600px){.parth h2{font-size:25px}.lrow{padding:10px 12px;gap:10px}}
 .navarrow{font-weight:800;padding:0 8px;min-width:36px}.navarrow:disabled{opacity:.3;cursor:default}
 .wex{border:1.5px solid var(--pbd);border-radius:10px;padding:4px 16px 12px;margin:14px 0;background:var(--card)}.wex h3{font-size:17px;margin:12px 0 6px}
+.wex .cols2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.wex .cols2>div:first-child blockquote{border-left-color:var(--badink);background:var(--trapbg)}.wex .cols2>div:last-child blockquote{border-left-color:var(--okink);background:var(--tipbg)}.wex blockquote{margin:4px 0 8px;padding:8px 12px;border-left:4px solid var(--pbd);border-radius:6px;font-size:15px;line-height:1.55}.wex table{border-collapse:collapse;width:100%;font-size:14.5px}.wex th,.wex td{border:1px solid var(--pbd);padding:6px 8px;text-align:left;vertical-align:top}
+@media (max-width:720px){.wex .cols2{grid-template-columns:1fr}}

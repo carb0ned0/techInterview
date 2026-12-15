@@ -9696,5 +9696,138 @@
    "Telusko: Getting Structured Output in JSON format",
    "ByteBuilder: OpenAI Structured Outputs + Pydantic: Type-Safe JSON from Any LLM Call"
   ]
+ },
+ "behav.leadership": {
+  "q": "behavioral interview leadership without authority",
+  "pick": {
+   "y": "LZ6EXX3hLLg",
+   "t": "Leading without authority | Mary Meaney Haynes | TEDxBasel",
+   "c": "TEDx Talks",
+   "m": "11:32",
+   "views": 17270
+  },
+  "alt": [
+   {
+    "y": "2Cr3-et4xkI",
+    "t": "Prepare for Your Google Interview: Leadership",
+    "c": "Life at Google",
+    "m": "4:58",
+    "views": 520966
+   },
+   {
+    "y": "kCvdNUZ9d4w",
+    "t": "Leading When You Are Not in Charge | Tyler Robertson | TEDxCongaree Vista",
+    "c": "TEDx Talks",
+    "m": "14:23",
+    "views": 53885
+   }
+  ],
+  "other": [
+   "Mock Questions: LEADERSHIP Interview Questions and Answers!",
+   "CareerVidz: 7 LEADERSHIP Interview Questions & Top-Scoring ANSWERS! (PASS a Leadership & Management Interview!)",
+   "TheWorkChat: How to Influence Without Authority (4-Step Soft Power Framework for Work & Leadership)"
+  ]
+ },
+ "behav.ambiguity": {
+  "q": "behavioral interview ambiguity prioritization",
+  "pick": {
+   "y": "bBvPQZmPXwQ",
+   "t": "Behavioral Interview Discussion with Ex-Meta Hiring Committee Member",
+   "c": "Hello Interview",
+   "m": "40:10",
+   "views": 219534
+  },
+  "alt": [
+   {
+    "y": "CAda15Tawlg",
+    "t": "Behavioral Interview: Common Questions Broken Down by Ex-Meta & Amazon Senior Managers",
+    "c": "Hello Interview",
+    "m": "1:06:49",
+    "views": 231544
+   }
+  ],
+  "other": [
+   "Dan Croitor: How to Answer Google's #1 Googleyness Interview Question (how do you handle ambiguous situations)",
+   "CareerVidz: \"Tell Me About A Time You Had to Deal With Ambiguity\" (Interview QUESTION & TOP SCORING ANSWER!)",
+   "IGotAnOffer: Product management: PM behavioral interview - STRUCTURED approach (with Meta Product Manager)"
+  ]
+ },
+ "behav.feedback": {
+  "q": "how to give and receive feedback at work",
+  "pick": {
+   "y": "wtl5UrrgU8c",
+   "t": "The secret to giving great feedback | The Way We Work, a TED series",
+   "c": "TED",
+   "m": "5:02",
+   "views": 2088853
+  },
+  "alt": [],
+  "other": [
+   "Let Us Lead: How to give & receive feedback ? Simon Sinek Tips",
+   "Erik Jentges: Receiving Feedback"
+  ]
+ },
+ "behav.weakness": {
+  "q": "what is your greatest weakness interview answer",
+  "pick": {
+   "y": "WSRC-rGrHF8",
+   "t": "How to Answer the Greatest Weakness Question",
+   "c": "Andrew LaCivita",
+   "m": "4:35",
+   "views": 151012
+  },
+  "alt": [
+   {
+    "y": "ubE405nVkZg",
+    "t": "How to Answer: What Is Your Greatest Weakness?",
+    "c": "Big Interview",
+    "m": "7:44",
+    "views": 574812
+   },
+   {
+    "y": "2mc2B8NZhvY",
+    "t": "What are Your Weaknesses? - Sample Answer",
+    "c": "Linda Raynier",
+    "m": "5:43",
+    "views": 4995433
+   }
+  ],
+  "other": [
+   "AdviceWithErin: How to Answer: \"What is your Greatest Weakness?\" (25+ EXAMPLES!)",
+   "The Companies Expert: What is your Weakness? | Best Answer (from former CEO)",
+   "Dan Lok: Interview Question: “What Are Your Weaknesses?” And You Say, “...”"
+  ]
+ },
+ "career.process": {
+  "q": "software engineer hiring process explained",
+  "pick": {
+   "y": "vFOw_m5zNCs",
+   "t": "Confessions from a Big Tech Hiring Manager: Tips for Software Engineering Interviews",
+   "c": "The Pragmatic Engineer",
+   "m": "20:16",
+   "views": 746160
+  },
+  "alt": [],
+  "other": [
+   "Aced (formerly Exponent): Anthropic Software Engineer Interview Process and Questions",
+   "Fireship: How to NOT Fail a Technical Interview",
+   "Shivana Talks: my FULL google interview process + timeline 🤖 new grad software engineer"
+  ]
+ },
+ "career.onboarding": {
+  "q": "starting a new job as a software engineer advice",
+  "pick": {
+   "y": "WgR6mUSsEig",
+   "t": "How to Succeed in Your New Job | The Way We Work, a TED series",
+   "c": "TED",
+   "m": "5:29",
+   "views": 451875
+  },
+  "alt": [],
+  "other": [
+   "Coding With Zhia: FIRST DAY AS SOFTWARE ENGINEER - Things I Wish I Knew",
+   "A Dev' Story: 5 Things to do When Joining a New Company (as a Software Engineer)",
+   "mayuko: Preparing for your first day at a new tech job (emotionally, mentally, and professionally)"
+  ]
  }
 }
