@@ -209,19 +209,6 @@ def bfs(grid, sr, sc):
             if 0 <= nr < rows and 0 <= nc < cols and (nr, nc) not in seen and grid[nr][nc] != "#":
                 seen.add((nr, nc))
                 q.append((nr, nc, d + 1))`},
-{id:"js",n:"JavaScript coding",pr:2,hrs:2,old:null,
-trig:`If they say "solve it in JavaScript" or the team is frontend/Node: Map/Set, closures, flatten, debounce, deep clone, event emitter.`,
-eli5:`Same ideas as Python, different words: <code>dict</code> → <code>Map</code>, <code>list</code> → array, <code>len(x)</code> → <code>x.length</code>, <code>None</code> → <code>null</code>. Plus a few JS-only favourites (closures, <code>this</code>, promises).`,
-ideas:["<code>const</code> by default, <code>let</code> if it changes, never <code>var</code>.","<code>===</code> not <code>==</code>.","Map: <code>m.get/set/has</code>; object keys are strings.","Array: <code>push, pop, shift, slice, map, filter, reduce, includes</code>.","Closures: an inner function remembers variables from where it was created."],
-tpl:`function twoSum(nums, target) {
-  const seen = new Map();
-  for (let i = 0; i < nums.length; i++) {
-    const need = target - nums[i];
-    if (seen.has(need)) return [seen.get(need), i];
-    seen.set(nums[i], i);
-  }
-  return [];
-}`},
 {id:"dp",n:"Dynamic programming",pr:3,hrs:3,old:null,
 trig:`"number of ways", "minimum cost", "maximum sum/profit", "can you reach/make", "longest increasing/common"`,
 eli5:`Write answers to small questions on sticky notes so you never solve the same small question twice. Big answer = combine a couple of sticky notes.`,

@@ -19,6 +19,11 @@ for (const f of files) {
 }
 const { DOMS, CONS, VID, PB, DES, PATH, TRENDS } = ctx;
 const dom = new Set(DOMS.map(d => d.id)), ids = new Set(), pb = new Set(PB.map(p => p.id)), des = new Set(DES.map(d => d.id));
+// The offline app must cache every script the page loads.
+const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
+for (const m of html.matchAll(/<script src="([^"]+)"><\/script>/g)) if (!sw.includes(`"${m[1]}"`)) bad(`sw.js SHELL_FILES is missing ${m[1]}`);
+// Problem walkthrough videos must point at real problems.
+for (const k of Object.keys(VID)) if (k.startsWith("p:") && !pb.has(k.slice(2))) bad(`video ${k} is for an unknown problem`);
 for (const d of DOMS) if (!d.n || !d.blurb || !d.why) bad(`domain ${d.id} is missing n/blurb/why`);
 let qn = 0, fn = 0, nov = 0;
 for (const c of CONS) {

@@ -1,6 +1,6 @@
 # Tech Interview Course
 
-A free, open course for coding and system design interviews. It runs entirely in your browser: no sign-up, no server.
+A free, open course that prepares you for tech interviews from zero: coding (Python), DSA, low-level and system design, core computer science, AI and the modern stack, and behavioural rounds. It runs entirely in your browser: no sign-up, no server.
 
 **Live site:** https://carb0ned0.github.io/techInterview/
 **One-file offline copy:** https://carb0ned0.github.io/techInterview/interview-course.html (save the page and open it from disk)
@@ -17,16 +17,20 @@ On phones, a row of extra keys above the editor gives you Tab, outdent, brackets
 
 ## What's inside
 
-- **254 DSA problems** across 21 topics, each tagged by priority (P1 must do → P4 nice to have), difficulty and practice level (🟢 warm-up, 🟡 core, 🔴 challenge).
-- **Guided lessons** for the six must-do topics (warm-ups, arrays & hashing, strings, two pointers, sliding window, stacks & queues). Each one climbs from "like you're 5" to expert:
-  a story → a real problem → try the obvious way → **🤔 ask yourself** how to do better → the new idea → a **🎬 step-by-step visualizer** → worked code you can run → quick checks → a **practice set** at every level → expert notes → what the topic can't do, which leads to the next one.
-- **Exercise types** beyond "write the code": ✏️ fill the blanks, 🐞 fix the bug and 🔍 predict the output. The Practice arena filters by type and level.
-- **LeetCode-style workspace** for every problem:
-  - Python (Pyodide) and JavaScript
-  - Run on the sample tests, Submit on all of them
-  - A **Stop** button, with endless-loop protection that names the line
-  - Hints and a reference solution with its Big-O
-- **VS Code-style editor** (CodeMirror 6). Click **⌨ Shortcuts** in the editor for the full list.
+A complete, Python-only preparation system that starts from zero and goes all the way to expert, across every area of tech.
+
+- **Today:** four tasks a day (reviews due, the next concept on your path, one coding problem, explain a concept out loud). Follow it and you're always working on the right thing.
+- **Strategy:** a step-by-step preparation plan: phases, a daily loop, a weekly rhythm, an anti-freeze protocol for interviews, and a mock schedule.
+- **Tech map (Atlas): 23 domains, 340+ concepts, each graded L0 Zero → L4 Expert.**
+  - Domains: interview method, Python from zero, Python in depth, languages and compilers, engineering practice, DSA, OOP and low-level design, system design, distributed systems, databases and SQL, operating systems, networking, hardware, machine learning, LLMs and AI engineering, web, mobile, cloud and DevOps, security, data engineering, graphics and games, behavioural, career.
+  - Every concept has a **reference video from a top English-language tutor** (each one checked to exist on YouTube), a "like you're 5" explanation, the full explanation, key points, runnable code (SQL runs too, with SQLite in the browser), and **interview questions with follow-ups**.
+  - System design and LLD case studies go **step by step** (requirements → estimates → API → data → design → deep dives → trade-offs).
+- **Question drill:** 420+ questions and 300+ follow-ups with spaced repetition (Again / Hard / Good / Easy). Filter by domain, concept or level. **🔀 Another question** asks the AI for a fresh question on the same concept and saves it.
+- **AI coach:** an interviewer for coding, concepts, LLD, HLD and behavioural rounds, plus teach-me and code-review modes. It asks, follows up and gives feedback. Every concept page also has AI tabs: grade my explanation, explain it simpler, real-world use, new question.
+- **Tracker:** streak, 16-week activity heatmap, level per domain, items due, weak spots, every concept by status.
+- **Trends:** curated tools and shifts in AI, platforms, languages, security and hardware, a weekly routine, the best sources, and a **live AI briefing with web search**.
+- **242 runnable Python DSA problems** across 20 topics, with priorities, levels, hints, solutions and a **walkthrough video** (or the pattern's concept video). Guided lessons for the six must-do topics, and fill-in, fix-the-bug and predict exercises.
+- **LeetCode-style workspace:** Python (Pyodide) in the browser, Run and Submit, a Stop button with endless-loop protection, a VS Code-style editor (CodeMirror 6), and a timer.
 
   | Action | Keys |
   |---|---|
@@ -35,23 +39,15 @@ On phones, a row of extra keys above the editor gives you Tab, outdent, brackets
   | Add cursor above/below | Ctrl+Shift+↑/↓ or Ctrl+Alt+↑/↓ |
   | Select next match | Ctrl+D |
   | Toggle comment | Ctrl+/ |
-  | Delete line | Ctrl+Shift+K |
   | Find / replace | Ctrl+F / Ctrl+H |
   | Run / Submit | Ctrl+' / Ctrl+Shift+' |
 
-- **Timer** with Pause, Resume and Reset, as a stopwatch or a 15/25/45-minute countdown.
-- **Low-level design (LLD):** 12 runnable designs (parking lot, library, vending machine, locker, elevator, Splitwise, movie booking, rate limiter and more), plus design patterns and an interview script.
-- **Lessons and the rest:** simple explanations from scratch, quizzes, a timed mock interview, behavioural story templates and a cheat sheet.
-- **Settings** (⚙️), in six tabs: theme, accent colour, text size, reading font, spacing, reading width and animations (auto / full / gentle / off); which sidebar sections and top-bar items you see; editor colours, line numbers, wrapping, auto-close brackets, indent size and the phone key bar; timer, hints, a solution lock, celebrations and hiding solved problems; full guided lessons or quick review.
-- **Your progress is saved in your browser** (localStorage): solved problems, your code and finished modules. Settings → Export/Import moves it to another device.
+- **Low-level design:** 12 runnable designs with walkthrough videos, design patterns and an interview script. Plus a timed mock interview, behavioural templates and a cheat sheet.
+- **Settings** for theme, fonts, editor, timer, sidebar and lessons. **Progress is saved in your browser** and can be exported. In the Claude artifact version it also syncs across your devices.
 
-## Roadmap
+## AI features
 
-1. Choose your level: Beginner / New grad (SDE-1) / Mid (SDE-2) / Senior+. Priorities re-rank for the level you pick.
-2. High-level system design: fundamentals, about 18 case studies with diagrams, and a timed practice worksheet with a rubric.
-3. More LLD designs: hotel, food delivery, ride sharing, chess, file system, cache with TTL, meeting scheduler and more.
-4. About 300 DSA problems, with read-only Java and C++ solutions for the top 60.
-5. A practice hub with a daily set and spaced repetition.
+AI features work when the course runs as a Claude artifact (they use Claude through the artifact runtime: no API key needed). On the plain website, every AI box offers **📋 Copy prompt** and **Open in Claude ↗** instead, so the features still work in one extra click.
 
 ## Run it locally
 
@@ -66,6 +62,8 @@ npm run test:quick   # a sample of problems + safety, editor, timer and saved-pr
 npm test             # every reference solution must pass Submit
 npm run test:pwa     # installable, works offline, update prompt
 npm run test:settings  # every setting applies and persists; lessons render
+npm run test:content # every concept, question, follow-up, video key and link is valid
+npm run videos:check # every YouTube video still exists (oEmbed)
 npm run build        # dist/interview-course.html, a single-file copy
 ```
 
@@ -74,12 +72,18 @@ The project layout:
 ```
 index.html            page shell and static sections
 css/site.css          styles (light + dark)
-js/store.js           saved progress (localStorage, export/import)
+js/store.js           saved progress (localStorage, export/import, Claude artifact sync)
+js/ai.js              AI helpers (Claude in the artifact; copy prompt / open in Claude elsewhere)
+js/atlas.js           Today, Atlas, concepts, drill, tracker, coach, trends, strategy
 js/app.js             router, workspace, runners, views, settings
 js/lesson.js          guided lessons: steps, ask-yourself, visualizer, practice sets
 content/learn/*.js    one guided lesson (plus its new exercises) per topic
 content/dsa-*.js      problems      content/lld.js  designs
 content/topics.js     topic notes   content/lessons.js  lessons, quizzes, stories
+content/atlas/        domains.js, path.js, c-*.js (concepts by domain), videos.js,
+                      pvideos.js (problem walkthroughs), trends.js, strategy.js
+tools/find_videos.py  YouTube search over trusted channels; tools/videos/* builds videos.js
+tools/check_videos.py verifies every video id with YouTube oEmbed
 vendor/codemirror.js  editor bundle (npm run build:editor from tools/codemirror-entry.js)
 manifest.webmanifest  app name, icons and colours for installing
 sw.js                 service worker: offline cache, Python cached after first use
@@ -87,11 +91,12 @@ icons/                app icons (python3 tools/make_icons.py)
 tests/e2e.js          Playwright checks, run by CI on every push
 tests/pwa.js          install + offline checks (Chrome's installability report)
 tests/settings.js     settings and lesson checks
+tests/content.js      course content checks (ids, questions, follow-ups, videos, links)
 ```
 
 Every push to `main` runs the tests and deploys to GitHub Pages.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) to add a problem or a design.
+See [CONTRIBUTING.md](CONTRIBUTING.md) to add a concept, a problem or a design.
 
 ## License
 

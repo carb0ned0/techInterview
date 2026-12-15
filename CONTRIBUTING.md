@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping! Most contributions are content: a new problem, a better hint, a design. Content lives in plain JavaScript files under `content/`.
+Thanks for helping! Most contributions are content: a new concept, a better question or follow-up, a problem, a design. Content lives in plain JavaScript files under `content/`. The course is **Python-only** for coding.
 
 ## Add a coding problem
 
@@ -33,7 +33,32 @@ P({id:"w99", tp:"warm", t:"Count the vowels", d:"E", pr:2,
 | `pre` | Optional helpers: `"ll"` for linked lists, `"tree"` for binary trees. |
 | `setup`, `norm` | Optional: extra code run before the tests, and output normalisation. |
 
-Problems with `lang:"js"` are JavaScript problems: their tests and solution are JavaScript.
+## Add a concept to the tech map
+
+Concepts live in `content/atlas/c-*.js`, one file per group of domains. Add one `CON({...})` call (or use the file's short helper):
+
+```js
+CON({id:"db.indexes", d:"db", lv:2, pr:1, n:"Indexes and B-trees",
+  eli5:`An index is the alphabetical index at the back of a book…`,
+  body:`<p>Full explanation as HTML…</p>`,
+  keys:["One-line takeaways."],
+  code:R`print("optional runnable Python; import sqlite3 works too")`,
+  steps:[["1. Step title", "<p>HTML</p>"]],            // optional step-by-step walkthrough
+  q:[{q:"Interview question?", a:"<p>Model answer.</p>",
+      f:[["Follow-up question?", "Its answer."]]}],
+  rel:{c:["dsa.bst"], p:["tr9"], lld:["parking"], dsa:["tree"]},
+  vx:["extra.video.key"]});
+```
+
+| Field | Meaning |
+|---|---|
+| `id` | `<domain>.<name>`. It is also the key of its video in `content/atlas/videos.js`. Never change a published id. |
+| `lv` | Level: 0 Zero, 1 Foundations, 2 Interview-ready, 3 Deep, 4 Expert. |
+| `q` | Questions with model answers and follow-ups. Aim for 2+ questions and 2+ follow-ups. |
+| `rel` | Related concepts, problems, designs and DSA topics. |
+
+**Videos:** English only, from the best tutor for that topic. Add the query to `tools/videos/make_queries.py` (or a hand pick to `tools/videos/manual.json`), run `python3 tools/videos/apply.py`, then `npm run videos:check`. `node tests/content.js` checks everything else.
+
 
 ## Add an LLD design
 
@@ -43,6 +68,7 @@ Add a `D({...})` call to `content/lld.js`. Copy an existing one such as `parking
 
 ```bash
 npm install && npx playwright install chromium
+npm run test:content
 npm test
 ```
 
