@@ -769,23 +769,25 @@ function pbar(s,n){return`<div class="pbar" title="${s}/${n}"><span style="width
 function drawHeader(){const n=PB.filter(p=>solved[p.id]).length;$("#hc-solved").textContent=`✅ ${n} / ${PB.length} solved`;if(curView)drawNav(curView)}
 
 // ============ navigation & routing ============
-const VIEWS=[["roadmap","Roadmap"],["python","Python basics"],["method","Solve method"],["topics","DSA topics"],["arena","Practice arena"],["oop","OOP"],["patterns","Design patterns"],["lld","LLD recipe"],["designs","LLD designs"],["js","JS / React / Node"],["behav","Behavioural"],["mock","Mock interview"],["cheat","Cheat sheet"],["res","Resources"]];
-const ALIAS={plan:"roadmap",hash:"t-arrays",two:"t-two",stack:"t-stack",run:"t-window",parking:"d-parking",library:"d-library",practice:"designs"};
+const VIEWS=[["home","Today"],["strategy","Strategy & method"],["atlas","Tech map"],["drill","Question drill"],["tracker","Tracker"],["coach","AI coach"],["trends","Tech & AI trends"],["roadmap","DSA roadmap"],["python","Python basics"],["method","Solve method"],["topics","DSA topics"],["arena","Practice arena"],["oop","OOP"],["patterns","Design patterns"],["lld","LLD recipe"],["designs","LLD designs"],["behav","Behavioural"],["mock","Mock interview"],["cheat","Cheat sheet"],["res","Resources"]];
+const ALIAS={plan:"home",hash:"t-arrays",two:"t-two",stack:"t-stack",run:"t-window",parking:"d-parking",library:"d-library",practice:"designs"};
 const ORDER=["python","method","t-warm","t-arrays","t-strings","t-two","t-stack","t-practical","t-oopcode","oop","patterns","lld","designs","t-window","t-sort","t-ll","t-tree","t-bsearch","t-heap","t-graph","t-js","js","t-dp","t-back","t-greedy","t-matrix","t-math","t-advanced","behav","mock","cheat","res"];
-function viewName(id){const v=VIEWS.find(v=>v[0]===id);if(v)return v[1];if(id.startsWith("t-")&&TP[id.slice(2)])return TP[id.slice(2)].n;const d=DES.find(d=>"d-"+d.id===id);return d?d.t:id}
-const NAVPR={python:1,method:1,topics:1,arena:1,oop:1,patterns:1,lld:1,designs:1,js:3,behav:1,mock:1,cheat:1,res:4};
-function navOf(id){if(id.startsWith("t-"))return"topics";if(id.startsWith("d-"))return"designs";if(id.startsWith("solve-"))return"arena";return id}
-const SIDE=[["Start",["roadmap","python","method"]],["Coding",["arena","topics"]],["Design (LLD)",["oop","patterns","lld","designs"]],["Interview",["mock","behav","cheat"]],["Extra",["js","res"]]];
-const SICON={roadmap:"🗺️",python:"🐍",method:"🧭",arena:"⚔️",topics:"📚",oop:"🧱",patterns:"🧩",lld:"📐",designs:"🏗️",mock:"⏱️",behav:"🗣️",cheat:"📝",js:"🟨",res:"🔗"};
+function viewName(id){const v=VIEWS.find(v=>v[0]===id);if(v)return v[1];if(id.startsWith("dom-")&&DI[id.slice(4)])return DI[id.slice(4)].n;if(id.startsWith("c-")&&CI[id.slice(2).split("/")[0]])return CI[id.slice(2).split("/")[0]].n;if(id.startsWith("t-")&&TP[id.slice(2)])return TP[id.slice(2)].n;const d=DES.find(d=>"d-"+d.id===id);return d?d.t:id}
+const NAVPR={};
+function navOf(id){if(id.startsWith("c-")&&CI[id.slice(2).split("/")[0]])return"dom-"+CI[id.slice(2).split("/")[0]].d;if(id.startsWith("t-"))return"topics";if(id.startsWith("d-"))return"designs";if(id.startsWith("solve-"))return"arena";return id}
+const SIDE=[["Start here",["home","strategy","atlas"]],["Practise",["drill","coach","arena","mock"]],["Track",["tracker"]],["All domains",["@domains"]],["Coding (DSA) in depth",["roadmap","python","method","topics"]],["Design (LLD) in depth",["oop","patterns","lld","designs"]],["Interview day",["behav","cheat"]],["Stay ahead",["trends","res"]]];
+const SICON={home:"🏠",strategy:"🧭",atlas:"🌐",drill:"🃏",tracker:"📈",coach:"🤖",trends:"📡",roadmap:"🗺️",python:"🐍",method:"🪜",arena:"⚔️",topics:"📚",oop:"🧱",patterns:"🧩",lld:"📐",designs:"🏗️",mock:"⏱️",behav:"🗣️",cheat:"📝",js:"🟨",res:"🔗"};
 function drawNav(cur){
-  const act=cur&&cur.startsWith("solve-")?"arena":cur;
+  const act=cur&&cur.startsWith("solve-")?"arena":navOf(cur||"");
   const tot=PB.length,sv=PB.filter(p=>solved[p.id]).length;
   const si=(id,label,extra,cls="")=>`<a class="si ${cls} ${id===act?"on":""}" href="#${id}">${extra||""}${label}</a>`;
   let h="";
   for(const [g,ids] of SIDE){
-    const vis=ids.filter(id=>SET["nav_"+id]!==false);if(!vis.length)continue;
+    const vis=ids.filter(id=>id[0]==="@"||SET["nav_"+id]!==false);if(!vis.length)continue;
     h+=`<div class="sgrp">${g}</div>`;
     for(const id of vis){
+      if(id==="@domains"){const open=SET.sub||(act||"").startsWith("dom-");
+        h+=`<details ${open?"open":""}><summary>${DOMS.length} domains</summary>`+DOMS.map(d=>si("dom-"+d.id,`<span>${d.ic}</span><span>${esc(d.n)}</span><span class="ct">${Math.round(domScore(d)*100)}%</span>`,"","sub")).join("")+`</details>`;continue}
       let ct="";
       if(id==="arena")ct=`<span class="ct">${sv}/${tot}</span>`;
       else if(done[id])ct=`<span class="ct">✓</span>`;
@@ -800,15 +802,18 @@ function drawNav(cur){
   const side=$("#side"),top=side.scrollTop;$("#nav").innerHTML=h;side.scrollTop=top;
 }
 let curView=null;
+const XROUTES=[];
 function route(){
   let id=decodeURIComponent(location.hash.slice(1));if(ALIAS[id])id=ALIAS[id];
-  if(id.startsWith("solve-")&&PBI[id.slice(6)]){openSolve(id.slice(6))}
-  else if(!document.getElementById(id)||!document.getElementById(id).classList.contains("view"))id="roadmap";
-  const secId=id.startsWith("solve-")?"solve":id;
+  const xr=XROUTES.find(r=>id.startsWith(r.pre)&&r.ok(id.slice(r.pre.length)));
+  if(xr){xr.open(id.slice(xr.pre.length))}
+  else if(id.startsWith("solve-")&&PBI[id.slice(6)]){openSolve(id.slice(6))}
+  else if(!document.getElementById(id)||!document.getElementById(id).classList.contains("view")||id==="domain"||id==="concept"||id==="solve")id="home";
+  const secId=xr?xr.sec:id.startsWith("solve-")?"solve":id;
   $$(".view").forEach(v=>v.classList.toggle("on",v.id===secId));
   const sec=document.getElementById(secId);if(sec&&sec._onShow)sec._onShow();
   curView=id;drawNav(id);document.body.classList.remove("sb-open");const a=$("#nav a.on");if(a)a.scrollIntoView({block:"nearest"});
-  window.scrollTo(0,0);
+  if(!(xr&&id.includes("/")))window.scrollTo(0,0);
 }
 addEventListener("hashchange",route);
 
@@ -904,7 +909,7 @@ function openSolve(id){
       const r=lang==="js"?await runJS({src:code,tests,setup:p.setup||"",norm:p.norm||""}):await runPy({src:code,tests,norm:p.norm||"",setup:p.setup||"",pre:p.pre?PRE[p.pre]:""},st);
       html=resultHTML(r,all,Math.round(performance.now()-t0),tests.length);
       if(all)WS.subs++;
-      if(all&&!r.err&&r.tests.length===p.T.length&&r.tests.every(t=>t.ok)){if(!solved[id]){solved[id]=true;store.set("solved",solved);drawHeader()}
+      if(all&&!r.err&&r.tests.length===p.T.length&&r.tests.every(t=>t.ok)){if(!solved[id]){solved[id]=true;store.set("solved",solved);logActivity("s");drawHeader()}
         accepted=true;if(SET.afterAC==="next"){const nx=nextUnsolved(id);if(nx)html+=`<div class="nextup"><span>Nice! Ready for the next one?</span><a class="btn go" href="#solve-${nx.id}">Next: ${esc(nx.t)} →</a></div>`}}
     }catch(e){html=runFail(e)}
     finally{bRun.disabled=bSub.disabled=false;bStop.hidden=true}
@@ -1154,7 +1159,7 @@ function setupSettings(){
   matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change",()=>{if(SET.anim==="auto")applySettings()});
   $("#set-defaults").addEventListener("click",()=>{if(!confirm("Put every setting back to its default? Your progress stays."))return;const keep={date:SET.date};for(const k of Object.keys(SET))delete SET[k];Object.assign(SET,DEFSET,keep);saveSettings();mark();toast("Settings reset to default.")});
   $("#set-reset").addEventListener("click",()=>{if(!confirm("Reset ALL progress? Solved marks, saved code, quiz answers and stories will be deleted. This can't be undone. (Tip: export a backup first.)"))return;
-    for(const k of store.keys())if(k!=="settings")store.set(k,null);store.clearAll(["settings","_ts"]);location.hash="roadmap";setTimeout(()=>location.reload(),1200)});
+    for(const k of store.keys())if(k!=="settings")store.set(k,null);store.clearAll(["settings","_ts"]);location.hash="home";setTimeout(()=>location.reload(),1200)});
   $("#set-export").addEventListener("click",()=>{const blob=new Blob([JSON.stringify(store.exportAll(),null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="techinterview-progress-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)});
   $("#set-import").addEventListener("click",()=>$("#set-file").click());
   $("#set-file").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{store.importAll(JSON.parse(await f.text()));alert("Progress imported.");location.reload()}catch(err){alert("Import failed: "+err.message)}e.target.value=""});
@@ -1186,8 +1191,8 @@ function applySettings(){
 }
 function saveSettings(){store.set("settings",SET);applySettings()}
 applySettings();setupSettings();
-store.onChange(()=>{done=store.get("done",{});solved=store.get("solved",{});Object.assign(qs,store.get("quiz",{}));Object.assign(SET,store.get("settings",{}));applySettings();WS=null;drawHeader();route()});
-drawHeader();tickCd();setInterval(tickCd,30000);route();
+store.onChange(()=>{atlasLoad();done=store.get("done",{});solved=store.get("solved",{});Object.assign(qs,store.get("quiz",{}));Object.assign(SET,store.get("settings",{}));applySettings();WS=null;drawHeader();route()});
+atlasBoot();drawHeader();tickCd();setInterval(tickCd,30000);route();
 
 // ============ installable app (PWA) ============
 // The service worker only runs on a real website (https or localhost), not from a file or inside an embedded frame.
