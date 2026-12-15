@@ -383,7 +383,8 @@ user_file = "notes.txt; rm -rf /"
 print("never: subprocess.run(f'cat {user_file}', shell=True)")
 print("safe:  subprocess.run(['cat', user_file]) passes one literal argument:", shlex.join(["cat", user_file]))`,run:true}],
 q:[{q:"Is using an ORM enough to prevent SQL injection?",a:`<p>Mostly, for normal query building, because it parameterises values. But raw SQL escape hatches (Django's raw/extra, SQLAlchemy text() with f-strings), dynamic identifiers like column names, and LIKE patterns built by concatenation can still be injectable. Review raw queries, use allow-lists for identifiers, and bind parameters even in raw SQL.</p>`,
- f:[["What's second-order SQL injection?","Malicious input stored safely, then later concatenated into another query by a different code path."]]}]});
+ f:[["What's second-order SQL injection?","Malicious input stored safely, then later concatenated into another query by a different code path."]]}],
+fx:{0:[["Why does parameterisation work?","The query text and the values travel separately, so the database never interprets a value as SQL, whatever characters it contains."]]}});
 
 MORE({id:"sec.xss",
 deep:`<p><b>Types:</b> stored (malicious script saved in the database and shown to others), reflected (in a URL parameter echoed back), DOM-based (client-side JS writes untrusted data into the page via innerHTML, document.write, or eval). <b>Defences:</b> context-aware output encoding (HTML body, attributes, JavaScript, URLs each need different escaping; templating engines and React escape by default), avoid dangerouslySetInnerHTML/innerHTML or sanitise with DOMPurify, a strict <b>Content Security Policy</b> (nonces, no inline scripts), HttpOnly cookies so scripts can't steal sessions, and validating URL schemes (block javascript: links).</p>`,

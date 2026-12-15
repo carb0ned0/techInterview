@@ -525,6 +525,14 @@ add(SEC,
     ("sec.secrets", "secrets management vault explained"),
     )
 
+add(SWE,
+    ("swe.refactor", "refactoring legacy code safely"),
+    )
+add(DATA,
+    ("data.quality", "data quality testing explained"),
+    ("data.metrics", "product metrics funnel retention cohort analysis"),
+    )
+
 out = Path(__file__).with_name("queries.json")
 out.write_text(json.dumps(Q, indent=1, ensure_ascii=False), encoding="utf-8")
 print(len(Q), "queries ->", out)

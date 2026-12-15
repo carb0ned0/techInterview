@@ -9279,5 +9279,69 @@
    "Low Level",
    "Low Level Learning"
   ]
+ },
+ {
+  "key": "swe.refactor",
+  "q": "refactoring legacy code safely",
+  "ch": [
+   "Fireship",
+   "freeCodeCamp.org",
+   "ByteByteGo",
+   "Programming with Mosh",
+   "Corey Schafer",
+   "ArjanCodes",
+   "CS50",
+   "Web Dev Simplified",
+   "The Coding Train",
+   "Exponent",
+   "IBM Technology",
+   "Traversy Media",
+   "TechWorld with Nana",
+   "Kevin Powell",
+   "Continuous Delivery",
+   "The Pragmatic Engineer",
+   "mCoding",
+   "Computerphile"
+  ]
+ },
+ {
+  "key": "data.quality",
+  "q": "data quality testing explained",
+  "ch": [
+   "Seattle Data Guy",
+   "Darshil Parmar",
+   "ByteByteGo",
+   "Confluent",
+   "Data with Baraa",
+   "Databricks",
+   "IBM Technology",
+   "freeCodeCamp.org",
+   "Fireship",
+   "TechWorld with Nana",
+   "Corey Schafer",
+   "Alex The Analyst",
+   "StatQuest with Josh Starmer",
+   "Zach Wilson"
+  ]
+ },
+ {
+  "key": "data.metrics",
+  "q": "product metrics funnel retention cohort analysis",
+  "ch": [
+   "Seattle Data Guy",
+   "Darshil Parmar",
+   "ByteByteGo",
+   "Confluent",
+   "Data with Baraa",
+   "Databricks",
+   "IBM Technology",
+   "freeCodeCamp.org",
+   "Fireship",
+   "TechWorld with Nana",
+   "Corey Schafer",
+   "Alex The Analyst",
+   "StatQuest with Josh Starmer",
+   "Zach Wilson"
+  ]
  }
 ]

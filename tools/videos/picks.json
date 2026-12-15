@@ -9547,5 +9547,59 @@
    "Netsec Explained: STRIDE Threat Modeling for Beginners - In 20 Minutes",
    "Go Cloud Architects: What is Threat Modeling? (Threat Modeling Explained)"
   ]
+ },
+ "swe.refactor": {
+  "q": "refactoring legacy code safely",
+  "pick": {
+   "y": "Rryo6CoKamE",
+   "t": "How to Avoid Refactoring Legacy Code HELL",
+   "c": "ArjanCodes",
+   "m": "35:57",
+   "views": 43075
+  },
+  "alt": [],
+  "other": [
+   "Emily Bache: How to Safely Refactor Legacy Code Using Adapt Parameter",
+   "TestinGil  - Gil Zilberfeld: How to Refactor Legacy Code With AI: Characterization Tests"
+  ]
+ },
+ "data.quality": {
+  "q": "data quality testing explained",
+  "pick": {
+   "y": "5HcDJ8e9NwY",
+   "t": "Data Quality Explained",
+   "c": "IBM Technology",
+   "m": "3:53",
+   "views": 95174
+  },
+  "alt": [
+   {
+    "y": "wvUiRHd47M0",
+    "t": "How And Why Data Engineers Need To Care About Data Quality Now - And How To Implement It",
+    "c": "Seattle Data Guy",
+    "m": "16:06",
+    "views": 26089
+   }
+  ],
+  "other": [
+   "The Data and AI Guy: How to Use dbt for Data Quality Testing and Validation! dbt Data Quality Testing for Beginners!",
+   "DataMuscle: 💡ETL Tester vs Data Quality Engineer! 🚀"
+  ]
+ },
+ "data.metrics": {
+  "q": "product metrics funnel retention cohort analysis",
+  "pick": {
+   "y": "eieefQIVBR0",
+   "t": "What Is Customer Retention? | Customer Retention Cohort Analysis With Demo | Simplilearn",
+   "c": "Simplilearn",
+   "m": "11:53",
+   "views": 6118
+  },
+  "alt": [],
+  "other": [
+   "mackan.sql: Senior Data Analytics & Modeling: How to Calculate Churn & Retention with Cohort Analysis (SQL + Google Sheets)",
+   "Eric Andrews: Customer Retention & Cohort Analysis | How VCs Calculate Customer Retention",
+   "Data, AI & Us: Funnel Analysis Beyond Metrics: The Skill That Makes Great Data Analysts"
+  ]
  }
 }
