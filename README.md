@@ -19,7 +19,8 @@ On phones, a row of extra keys above the editor gives you Tab, outdent, brackets
 
 A complete, Python-only preparation system that starts from zero and goes all the way to expert, across every area of tech.
 
-- **Today:** four tasks a day (reviews due, the next concept on your path, one coding problem, explain a concept out loud). Follow it and you're always working on the right thing.
+- **The course:** one page you read from top to bottom. 9 parts, 29 chapters and 343 lessons in order, from "how to solve a problem" and Python from zero through DSA, design, CS fundamentals, system design, the modern stack, AI and interview day. Every lesson has a video, an explanation, runnable code, interview questions and its practice problems, and a **Done** button that takes you to the next lesson. The course reopens where you left off.
+- **Today's plan:** four tasks a day (reviews due, the next lesson, one coding problem, explain a concept out loud).
 - **Tech map (Atlas): 23 domains, 340+ concepts, each graded L0 Zero → L4 Expert.**
   - Domains: interview method, Python from zero, Python in depth, languages and compilers, engineering practice, DSA, OOP and low-level design, system design, distributed systems, databases and SQL, operating systems, networking, hardware, machine learning, LLMs and AI engineering, web, mobile, cloud and DevOps, security, data engineering, graphics and games, behavioural, career.
   - Every concept has a **reference video from a top English-language tutor** (each one checked to exist on YouTube), a "like you're 5" explanation, the full explanation, key points, runnable code (SQL runs too, with SQLite in the browser), and **interview questions with follow-ups**.
@@ -75,12 +76,13 @@ css/site.css          styles (light + dark)
 js/store.js           saved progress (localStorage, export/import, Claude artifact sync)
 js/ai.js              AI helpers (Claude in the artifact; copy prompt / open in Claude elsewhere)
 js/atlas.js           Today, Atlas, concepts, drill, tracker, coach, trends
+js/course.js          the course page: every lesson in order, top to bottom
 js/app.js             router, workspace, runners, views, settings
 js/lesson.js          guided lessons: steps, ask-yourself, visualizer, practice sets
 content/learn/*.js    one guided lesson (plus its new exercises) per topic
 content/dsa-*.js      problems      content/lld.js  designs
 content/topics.js     topic notes   content/lessons.js  lessons, quizzes, stories
-content/atlas/        domains.js, path.js, c-*.js (concepts by domain), videos.js,
+content/atlas/        domains.js, path.js (the course syllabus), c-*.js (concepts by domain), videos.js,
                       pvideos.js (problem walkthroughs), trends.js
 tools/find_videos.py  YouTube search over trusted channels; tools/videos/* builds videos.js
 tools/check_videos.py verifies every video id with YouTube oEmbed

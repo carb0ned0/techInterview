@@ -1,18 +1,54 @@
-// The learning path: phases in order. Each selector is "domain:levels".
-// The Today page always points at the first concept on this path you haven't learned yet.
+// The course syllabus: parts → chapters → lessons, read from top to bottom.
+// Each chapter lists selectors "domain:levels" (levels "0-4" when left out). Inside a chapter, lessons
+// are ordered by level, then in the order they're written in their content file.
+// Every concept appears exactly once (tests/content.js checks it). Practice problems, guided
+// lessons and design exercises are attached to the lesson that teaches them.
 PATH.push(
- {n:"Phase 0 · The method and Python from zero", why:"Learn how to approach a problem and talk about it, and make basic Python automatic. A clear method is what keeps you from freezing.",
-  sel:["method:0-1","py:0","dsa:0","py:1"]},
- {n:"Phase 1 · Core coding patterns", why:"Arrays, hashing, strings, two pointers, windows, stacks, recursion, sorting, binary search. Most coding rounds use these.",
-  sel:["dsa:1","method:2","pydeep:1","behav:0"]},
- {n:"Phase 2 · CS fundamentals every interviewer expects", why:"OOP, databases and SQL, operating systems and networking, the theory questions asked at every level.",
-  sel:["lld:0-1","db:0-1","os:0-1","net:0-1","swe:0-1","career:0"]},
- {n:"Phase 3 · Interview-ready", why:"Trees, graphs, heaps, DP; design patterns and LLD; system design fundamentals; behavioural stories.",
-  sel:["dsa:2","lld:2","hld:0-2","db:2","os:2","net:2","pydeep:2","behav:1-2","llm:0-1","ml:0-1"]},
- {n:"Phase 4 · Modern stack breadth", why:"AI engineering, cloud and DevOps, web, security, data. What makes you useful on any team today.",
-  sel:["llm:2","ml:2","cloud:0-2","web:0-2","sec:0-2","data:0-2","lang:0-2","hw:0-2","career:1-2"]},
- {n:"Phase 5 · Deep and senior", why:"Distributed systems, system design case studies in depth, internals of databases, OS, Python and LLMs.",
-  sel:["hld:3","dist:0-3","dsa:3","db:3","os:3","net:3","pydeep:3","llm:3","ml:3","swe:2-3","lld:3"]},
- {n:"Phase 6 · Specialist and frontier", why:"Graphics and GPUs, mobile, hardware depth and expert-level topics. Pick what excites you.",
-  sel:["gfx:0-4","mobile:0-4","hw:3-4","llm:4","ml:4","dist:4","hld:4","dsa:4","lang:3-4"]},
+ {n:"Foundations", why:"How to approach any interview question, and Python from the very first line.", ch:[
+  {n:"How to solve and explain a problem", sel:["method"], why:"A fixed routine for every coding question, and how to talk while you work."},
+  {n:"Python from zero", sel:["py"], why:"Variables to classes: every piece of Python you need, with code you can run."},
+  {n:"Tools of the trade", sel:["swe:0-1"], why:"The terminal, Git, your editor, testing and reading code."},
+ ]},
+ {n:"Data structures and algorithms", why:"The patterns behind almost every coding round, each with practice problems.", ch:[
+  {n:"Core patterns", sel:["dsa:0-1"], why:"Big-O, arrays and hashing, strings, two pointers, windows, stacks, recursion, sorting and binary search."},
+  {n:"Python in depth", sel:["pydeep"], why:"How Python really works, and the idioms interviewers like to see."},
+  {n:"Trees, graphs, heaps and dynamic programming", sel:["dsa:2"], why:"The medium-level topics that separate a pass from a fail."},
+  {n:"Advanced algorithms", sel:["dsa:3-4"], why:"Tries, union-find, segment trees and the rarer patterns."},
+ ]},
+ {n:"Object-oriented and low-level design", why:"Design classes that are easy to change, then design whole small systems in code.", ch:[
+  {n:"OOP, SOLID and design patterns", sel:["lld:0-2"], why:"The building blocks and the patterns that come up again and again."},
+  {n:"Low-level design case studies", sel:["lld:3-4"], why:"Parking lot, elevator, LRU cache and more, step by step."},
+ ]},
+ {n:"Computer science core", why:"What happens underneath your code: the theory questions asked at every level.", ch:[
+  {n:"How computers work", sel:["hw:0-2"], why:"From bits and logic gates to CPUs, memory, GPUs and AI chips."},
+  {n:"Operating systems", sel:["os"], why:"Processes, threads, memory, scheduling, files and Linux."},
+  {n:"Computer networks", sel:["net"], why:"What happens when you type a URL: DNS, TCP, HTTP, TLS and more."},
+  {n:"Databases and SQL", sel:["db"], why:"SQL you can run in the page, then indexes, transactions and how databases store data."},
+  {n:"Programming languages and compilers", sel:["lang"], why:"How code becomes something a machine runs, and how languages differ."},
+ ]},
+ {n:"System design", why:"Design large systems on a whiteboard, from the building blocks to full case studies.", ch:[
+  {n:"System design fundamentals", sel:["hld:0-2"], why:"Scaling, caching, load balancing, databases, queues and the trade-offs between them."},
+  {n:"Distributed systems", sel:["dist"], why:"Consistency, consensus, clocks and what goes wrong when machines talk to each other."},
+  {n:"System design case studies", sel:["hld:3-4"], why:"URL shortener, chat, news feed, video streaming and more, in seven steps each."},
+ ]},
+ {n:"Building modern software", why:"The stack most teams work in today.", ch:[
+  {n:"Web development", sel:["web"], why:"HTML, CSS, JavaScript, React, APIs, authentication and performance."},
+  {n:"Mobile development", sel:["mobile"], why:"How iOS, Android and cross-platform apps are built."},
+  {n:"Cloud and DevOps", sel:["cloud"], why:"Containers, Kubernetes, CI/CD, infrastructure as code and observability."},
+  {n:"Security", sel:["sec"], why:"The common attacks and how to defend against them."},
+  {n:"Engineering practice", sel:["swe:2-4"], why:"Code review, design documents, agile and versioning."},
+  {n:"Data engineering", sel:["data"], why:"Pipelines, warehouses, streaming and analytics."},
+ ]},
+ {n:"AI and machine learning", why:"From the maths behind machine learning to building with large language models.", ch:[
+  {n:"Machine learning", sel:["ml"], why:"Regression to neural networks, and how ML systems are designed."},
+  {n:"LLMs and AI engineering", sel:["llm"], why:"Transformers, prompting, RAG, agents, evaluation and AI-assisted coding."},
+ ]},
+ {n:"Specialist topics", why:"Graphics, GPUs and the deep end of hardware.", ch:[
+  {n:"Graphics, games and GPU computing", sel:["gfx"], why:"How images, video, games and GPU programs work."},
+  {n:"Hardware in depth", sel:["hw:3-4"], why:"Instruction sets, pipelines, embedded systems and quantum computing."},
+ ]},
+ {n:"Interview day and career", why:"Tell your story well, then keep growing after the offer.", ch:[
+  {n:"Behavioural interviews and communication", sel:["behav"], why:"Explaining clearly, STAR stories and the questions every company asks."},
+  {n:"Career and learning", sel:["career"], why:"Résumé, projects, levels, negotiation and staying current."},
+ ]},
 );

@@ -42,7 +42,18 @@ for (const c of CONS) {
   for (const l of r.lld || []) if (!des.has(l)) bad(`${c.id}: unknown design ${l}`);
 }
 for (const c of CONS) for (const x of (c.rel || {}).c || []) if (!ids.has(x)) bad(`${c.id}: related concept ${x} doesn't exist`);
-for (const ph of PATH) for (const s of ph.sel) if (!dom.has(s.split(":")[0])) bad(`path selector ${s}: unknown domain`);
+// The course syllabus: every concept is taught in exactly one chapter.
+const placed = new Map();
+for (const part of PATH) for (const ch of part.ch || []) {
+  if (!part.n || !ch.n) bad("every part and chapter needs a name");
+  for (const s of ch.sel) {
+    const [d, lv] = s.split(":"), [a, b] = (lv || "0-4").split("-").map(Number);
+    if (!dom.has(d)) bad(`course selector ${s}: unknown domain`);
+    for (const c of CONS) if (c.d === d && c.lv >= a && c.lv <= (b == null ? a : b) && !placed.has(c.id)) placed.set(c.id, ch.n);
+  }
+}
+const unplaced = CONS.filter(c => !placed.has(c.id)).map(c => c.id);
+if (unplaced.length) bad(`concepts in no course chapter: ${unplaced.join(", ")}`);
 for (const d of DOMS) if (!CONS.some(c => c.d === d.id)) bad(`domain ${d.id} has no concepts`);
 const novids = CONS.filter(c => ![c.id].concat(c.vx || []).some(k => VID[k])).map(c => c.id);
 console.log(`${DOMS.length} domains · ${CONS.length} concepts · ${qn} questions · ${fn} follow-ups · ${Object.keys(VID).length} videos · ${PB.length} problems · ${TRENDS.length} trends`);

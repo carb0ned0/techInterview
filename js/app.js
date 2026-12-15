@@ -802,14 +802,16 @@ function pbar(s,n){return`<div class="pbar" title="${s}/${n}"><span style="width
 function drawHeader(){const n=PB.filter(p=>solved[p.id]).length;$("#hc-solved").textContent=`✅ ${n} / ${PB.length} solved`;if(curView)drawNav(curView)}
 
 // ============ navigation & routing ============
-const VIEWS=[["home","Today"],["atlas","Tech map"],["drill","Question drill"],["tracker","Tracker"],["coach","AI coach"],["trends","Tech & AI trends"],["roadmap","DSA roadmap"],["python","Python basics"],["method","Solve method"],["topics","DSA topics"],["arena","Practice arena"],["oop","OOP"],["patterns","Design patterns"],["lld","LLD recipe"],["designs","LLD designs"],["behav","Behavioural"],["mock","Mock interview"],["cheat","Cheat sheet"],["res","Resources"]];
+const VIEWS=[["course","The course"],["home","Today's plan"],["atlas","Tech map"],["drill","Question drill"],["tracker","Tracker"],["coach","AI coach"],["trends","Tech & AI trends"],["roadmap","DSA roadmap"],["python","Python basics"],["method","Solve method"],["topics","DSA topics"],["arena","Practice arena"],["oop","OOP"],["patterns","Design patterns"],["lld","LLD recipe"],["designs","LLD designs"],["behav","Behavioural"],["mock","Mock interview"],["cheat","Cheat sheet"],["res","Resources"]];
 const ALIAS={plan:"home",hash:"t-arrays",two:"t-two",stack:"t-stack",run:"t-window",parking:"d-parking",library:"d-library",practice:"designs"};
 const ORDER=["python","method","t-warm","t-arrays","t-strings","t-two","t-stack","t-practical","t-oopcode","oop","patterns","lld","designs","t-window","t-sort","t-ll","t-tree","t-bsearch","t-heap","t-graph","t-dp","t-back","t-greedy","t-matrix","t-math","t-advanced","behav","mock","cheat","res"];
 function viewName(id){const v=VIEWS.find(v=>v[0]===id);if(v)return v[1];if(id.startsWith("dom-")&&DI[id.slice(4)])return DI[id.slice(4)].n;if(id.startsWith("c-")&&CI[id.slice(2).split("/")[0]])return CI[id.slice(2).split("/")[0]].n;if(id.startsWith("t-")&&TP[id.slice(2)])return TP[id.slice(2)].n;const d=DES.find(d=>"d-"+d.id===id);return d?d.t:id}
 const NAVPR={};
-function navOf(id){if(id.startsWith("c-")&&CI[id.slice(2).split("/")[0]])return"dom-"+CI[id.slice(2).split("/")[0]].d;if(id.startsWith("t-"))return"topics";if(id.startsWith("d-"))return"designs";if(id.startsWith("solve-"))return"arena";return id}
-const SIDE=[["Start here",["home","atlas"]],["Practise",["drill","coach","arena","mock"]],["Track",["tracker"]],["All domains",["@domains"]],["Coding (DSA) in depth",["roadmap","python","method","topics"]],["Design (LLD) in depth",["oop","patterns","lld","designs"]],["Interview day",["behav","cheat"]],["Stay ahead",["trends","res"]]];
-const SICON={home:"🏠",strategy:"🧭",atlas:"🌐",drill:"🃏",tracker:"📈",coach:"🤖",trends:"📡",roadmap:"🗺️",python:"🐍",method:"🪜",arena:"⚔️",topics:"📚",oop:"🧱",patterns:"🧩",lld:"📐",designs:"🏗️",mock:"⏱️",behav:"🗣️",cheat:"📝",js:"🟨",res:"🔗"};
+function navOf(id){if(id.startsWith("course-")){const P=courseTree(),m=id.match(/^course-(part|ch|L)-(.+)$/);if(m){const x=m[1]==="part"?P[+m[2]-1]:P.find(x=>x.ch.some(ch=>m[1]==="ch"?ch.no===+m[2]:ch.ls.some(c=>c.id===m[2])));if(x)return"course-part-"+(x.pi+1)}return"course"}if(id.startsWith("c-")&&CI[id.slice(2).split("/")[0]])return"dom-"+CI[id.slice(2).split("/")[0]].d;if(id.startsWith("t-"))return"topics";if(id.startsWith("d-"))return"designs";if(id.startsWith("solve-"))return"arena";return id}
+const SIDE=[["Learn",["course","@parts"]],["Practise",["arena","drill","mock","coach"]],["Progress",["tracker","home"]],["More",["@more"]]];
+// Extra pages, kept for reference: everything in them is also taught in the course.
+const MORE=["atlas","trends","cheat","res","roadmap","python","method","topics","oop","patterns","lld","designs","behav"];
+const SICON={course:"📘",home:"🗓️",strategy:"🧭",atlas:"🌐",drill:"🃏",tracker:"📈",coach:"🤖",trends:"📡",roadmap:"🗺️",python:"🐍",method:"🪜",arena:"⚔️",topics:"📚",oop:"🧱",patterns:"🧩",lld:"📐",designs:"🏗️",mock:"⏱️",behav:"🗣️",cheat:"📝",js:"🟨",res:"🔗"};
 function drawNav(cur){
   const act=cur&&cur.startsWith("solve-")?"arena":navOf(cur||"");
   const tot=PB.length,sv=PB.filter(p=>solved[p.id]).length;
@@ -819,6 +821,10 @@ function drawNav(cur){
     const vis=ids.filter(id=>id[0]==="@"||SET["nav_"+id]!==false);if(!vis.length)continue;
     h+=`<div class="sgrp">${g}</div>`;
     for(const id of vis){
+      if(id==="@parts"){const P=courseTree();
+        h+=P.map(x=>si("course-part-"+(x.pi+1),`<span>${x.pi+1}</span><span>${esc(x.p.n)}</span><span class="ct">${(()=>{const ls=x.ch.flatMap(c=>c.ls),d=ls.filter(c=>conStatus(c)>=2).length;return d===ls.length?"✓":d?d+"/"+ls.length:""})()}</span>`,"","sub")).join("");continue}
+      if(id==="@more"){const open=MORE.includes(act)||(act||"").startsWith("dom-");
+        h+=`<details ${open?"open":""}><summary>Reference pages</summary>`+MORE.filter(m=>SET["nav_"+m]!==false).map(m=>si(m,`<span>${SICON[m]||""}</span><span>${esc(viewName(m))}</span>`,"","sub")).join("")+`</details>`;continue}
       if(id==="@domains"){const open=SET.sub||(act||"").startsWith("dom-");
         h+=`<details ${open?"open":""}><summary>${DOMS.length} domains</summary>`+DOMS.map(d=>si("dom-"+d.id,`<span>${d.ic}</span><span>${esc(d.n)}</span><span class="ct">${Math.round(domScore(d)*100)}%</span>`,"","sub")).join("")+`</details>`;continue}
       let ct="";
@@ -841,7 +847,7 @@ function route(){
   const xr=XROUTES.find(r=>id.startsWith(r.pre)&&r.ok(id.slice(r.pre.length)));
   if(xr){xr.open(id.slice(xr.pre.length))}
   else if(id.startsWith("solve-")&&PBI[id.slice(6)]){openSolve(id.slice(6))}
-  else if(!document.getElementById(id)||!document.getElementById(id).classList.contains("view")||id==="domain"||id==="concept"||id==="solve")id="home";
+  else if(!document.getElementById(id)||!document.getElementById(id).classList.contains("view")||id==="domain"||id==="concept"||id==="solve")id="course";
   const secId=xr?xr.sec:id.startsWith("solve-")?"solve":id;
   $$(".view").forEach(v=>v.classList.toggle("on",v.id===secId));
   const sec=document.getElementById(secId);if(sec&&sec._onShow)sec._onShow();
@@ -890,7 +896,7 @@ function openSolve(id){
   const list=arenaList().length?arenaList():sortedPB;let idx=list.findIndex(x=>x.id===id);const nav=idx>=0?list:sortedPB;idx=nav.findIndex(x=>x.id===id);
   const prev=nav[idx-1],next=nav[idx+1],lang=isJS(p)?"js":"py";
   const s=$("#solve");
-  s.innerHTML=`<div class="wsbar"><a class="btn" href="#arena">☰ Problems</a><a class="btn" ${prev?`href="#solve-${prev.id}"`:"aria-disabled=true"} title="Previous">‹</a><a class="btn" ${next?`href="#solve-${next.id}"`:"aria-disabled=true"} title="Next">›</a><button id="ws-rand" title="Random unsolved">🎲</button><span class="sp"></span><span class="timer" id="ws-timer" title="Time on this problem">⏱ 00:00</span><button id="ws-tpause" title="Pause timer">⏸ Pause</button><button id="ws-treset" title="Reset timer">↺</button><select id="ws-tmode" class="tsel" aria-label="Timer mode"><option value="0">Stopwatch</option><option value="15">15 min</option><option value="25">25 min</option><option value="45">45 min</option></select></div>
+  s.innerHTML=`<div class="wsbar"><a class="btn" href="#course" title="Back to where you were in the course">📘 Course</a><a class="btn" href="#arena">☰ Problems</a><a class="btn" ${prev?`href="#solve-${prev.id}"`:"aria-disabled=true"} title="Previous">‹</a><a class="btn" ${next?`href="#solve-${next.id}"`:"aria-disabled=true"} title="Next">›</a><button id="ws-rand" title="Random unsolved">🎲</button><span class="sp"></span><span class="timer" id="ws-timer" title="Time on this problem">⏱ 00:00</span><button id="ws-tpause" title="Pause timer">⏸ Pause</button><button id="ws-treset" title="Reset timer">↺</button><select id="ws-tmode" class="tsel" aria-label="Timer mode"><option value="0">Stopwatch</option><option value="15">15 min</option><option value="25">25 min</option><option value="45">45 min</option></select></div>
   <div class="ws">
    <div class="panel"><div class="ptabs" id="ws-ltabs"><button class="on" data-t="desc">📄 Description</button><button data-t="hints">💡 Hints (${(p.h||[]).length})</button><button data-t="sol">✅ Solution</button></div>
     <div class="pbody" id="ws-left"></div></div>
@@ -1137,7 +1143,7 @@ const SETTABS=[
  ["layout","🧭","Layout",[
   ["sb","Sidebar","Hide it for a wider workspace. The ☰ button toggles it too.","on",[[true,"Show"],[false,"Hide"]]],
   ["sub","Topic lists in sidebar","Show every topic and design under its section.","on",[[true,"Expanded"],[false,"Collapsed"]]],
-  ["nav","Sidebar sections","Untick what you don't need. Roadmap, Practice arena and DSA topics always stay.","checks",NAVOPT.map(([id,l])=>["nav_"+id,l])],
+  ["nav","Sidebar sections","Untick the reference pages you don't need. The course and the practice tools always stay.","checks",NAVOPT.map(([id,l])=>["nav_"+id,l])],
   ["hdr","Top bar","Choose what sits in the top bar.","checks",[["hdr_solved","✅ Solved counter"],["hdr_cd","⏰ Interview countdown"],["hdr_mock","🔴 Running mock timer"],["hdr_theme","🌙 Dark mode button"]]],
   ["hero","Roadmap welcome card","The big card at the top of the Roadmap with “Next problem”.","on",[[true,"Show"],[false,"Hide"]]],
   ["prio","Priority colours","Red / orange / blue / grey tags and dots.","on",[[true,"Show"],[false,"Hide"]]],

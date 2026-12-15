@@ -81,16 +81,8 @@ const nextIn = (k, r) => { const b = (srs[k] || { b: 0 }).b; if (r === 0) return
 function setStatus(id, s) { cst[id] = Object.assign({}, cst[id], { s, t: Date.now() }); store.set("cst", cst); if (s >= 2) logActivity("l"); }
 
 // ---------- the learning path ----------
-function pathList() {
-  const out = [], seen = new Set();
-  for (const ph of PATH) for (const sel of ph.sel) {
-    const [d, lv] = sel.split(":"); const [a, b] = (lv || "0-4").split("-").map(Number);
-    for (const c of (CBYD[d] || []).filter(c => c.lv >= a && c.lv <= (b == null ? a : b)).sort((x, y) => x.lv - y.lv || x.pr - y.pr))
-      if (!seen.has(c.id)) { seen.add(c.id); out.push([ph, c]); }
-  }
-  for (const c of CONS) if (!seen.has(c.id)) out.push([PATH[PATH.length - 1], c]);
-  return out;
-}
+// [part, concept, chapter] in course order (js/course.js builds the syllabus)
+function pathList() { return courseLessons().map(l => [l.P.p, l.c, l.ch]); }
 function nextConcept() { const p = pathList().find(([, c]) => conStatus(c) < 2); return p ? p[1] : null; }
 
 // ---------- small render helpers ----------
@@ -468,5 +460,6 @@ function atlasBoot() {
   $("#home")._onShow = drawHome; $("#atlas")._onShow = drawAtlas; $("#drill")._onShow = drawDrill;
   $("#tracker")._onShow = drawTracker; $("#coach")._onShow = drawCoach; $("#trends")._onShow = drawTrends;
   XROUTES.push({ pre: "dom-", sec: "domain", ok: id => !!DI[id], open: id => openDomain(id) });
+  courseBoot();
   XROUTES.push({ pre: "c-", sec: "concept", ok: id => !!CI[id.split("/")[0]], open: id => { const [cid, sub] = id.split("/"); openConcept(cid, sub); } });
 }

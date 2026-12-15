@@ -37,6 +37,8 @@ P({id:"w99", tp:"warm", t:"Count the vowels", d:"E", pr:2,
 
 Concepts live in `content/atlas/c-*.js`, one file per group of domains. Add one `CON({...})` call (or use the file's short helper):
 
+A new concept joins the course automatically: `content/atlas/path.js` is the syllabus, and each chapter takes every concept of its domain and level range. Its place in a chapter follows its level, then its order in the file. `npm run test:content` fails if a concept fits no chapter.
+
 ```js
 CON({id:"db.indexes", d:"db", lv:2, pr:1, n:"Indexes and B-trees",
   eli5:`An index is the alphabetical index at the back of a book…`,

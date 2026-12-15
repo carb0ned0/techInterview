@@ -18,7 +18,7 @@ const SHELL_FILES = [
   "content/atlas/c-ai.js", "content/atlas/c-eng.js", "content/atlas/c-more.js",
   "content/atlas/c-people.js", "content/atlas/videos.js", "content/atlas/pvideos.js",
   "content/atlas/path.js", "content/atlas/trends.js",
-  "js/store.js", "js/ai.js", "js/atlas.js",
+  "js/store.js", "js/ai.js", "js/atlas.js", "js/course.js",
   "js/app.js",
   "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png",
   "icons/apple-touch-icon.png", "icons/favicon-32.png",
