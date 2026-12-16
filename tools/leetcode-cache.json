@@ -326,6 +326,11 @@
   "isPaidOnly": false,
   "title": "Design Parking System"
  },
+ "design-search-autocomplete-system": {
+  "difficulty": "Hard",
+  "isPaidOnly": true,
+  "title": "Design Search Autocomplete System"
+ },
  "detect-squares": {
   "difficulty": "Medium",
   "isPaidOnly": false,
