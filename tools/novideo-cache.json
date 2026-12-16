@@ -1,0 +1,2653 @@
+{
+ "cs50": {
+  "ai/0": {
+   "lo": "https://cdn.cs50.net/ai/2020/spring/lectures/0/lecture0-360p.mp4",
+   "pg": "https://cs50.harvard.edu/ai/weeks/0/",
+   "t": "Week 0: Search",
+   "u": "https://cdn.cs50.net/ai/2020/spring/lectures/0/lecture0-720p.mp4"
+  },
+  "ai/2": {
+   "lo": "https://cdn.cs50.net/ai/2020/spring/lectures/2/lecture2-360p.mp4",
+   "pg": "https://cs50.harvard.edu/ai/weeks/2/",
+   "t": "Week 2: Uncertainty",
+   "u": "https://cdn.cs50.net/ai/2020/spring/lectures/2/lecture2-720p.mp4"
+  },
+  "ai/3": {
+   "lo": "https://cdn.cs50.net/ai/2020/spring/lectures/3/lecture3-360p.mp4",
+   "pg": "https://cs50.harvard.edu/ai/weeks/3/",
+   "t": "Week 3: Optimization",
+   "u": "https://cdn.cs50.net/ai/2020/spring/lectures/3/lecture3-720p.mp4"
+  },
+  "ai/4": {
+   "lo": "https://cdn.cs50.net/ai/2020/spring/lectures/4/lecture4-360p.mp4",
+   "pg": "https://cs50.harvard.edu/ai/weeks/4/",
+   "t": "Week 4: Learning",
+   "u": "https://cdn.cs50.net/ai/2020/spring/lectures/4/lecture4-720p.mp4"
+  },
+  "ai/5": {
+   "lo": "https://cdn.cs50.net/ai/2020/spring/lectures/5/lecture5-360p.mp4",
+   "pg": "https://cs50.harvard.edu/ai/weeks/5/",
+   "t": "Week 5: Neural Networks",
+   "u": "https://cdn.cs50.net/ai/2020/spring/lectures/5/lecture5-720p.mp4"
+  },
+  "ai/6": {
+   "lo": "https://cdn.cs50.net/ai/2023/x/lectures/6/lecture6-360p.mp4",
+   "pg": "https://cs50.harvard.edu/ai/weeks/6/",
+   "t": "Week 6: Language",
+   "u": "https://cdn.cs50.net/ai/2023/x/lectures/6/lecture6-720p.mp4"
+  },
+  "business/1": {
+   "lo": "https://cdn.cs50.net/business/2025/x/lectures/1/lecture1-360p.mp4",
+   "pg": "https://cs50.harvard.edu/business/weeks/1/",
+   "t": "Week 1: Analyzing Algorithms",
+   "u": "https://cdn.cs50.net/business/2025/x/lectures/1/lecture1-720p.mp4"
+  },
+  "business/4": {
+   "lo": "https://cdn.cs50.net/business/2025/x/lectures/4/lecture4-360p.mp4",
+   "pg": "https://cs50.harvard.edu/business/weeks/4/",
+   "t": "Week 4: Approaching Artificial Intelligence",
+   "u": "https://cdn.cs50.net/business/2025/x/lectures/4/lecture4-720p.mp4"
+  },
+  "business/5": {
+   "lo": "https://cdn.cs50.net/business/2025/x/lectures/5/lecture5-360p.mp4",
+   "pg": "https://cs50.harvard.edu/business/weeks/5/",
+   "t": "Week 5: Implementing the Internet",
+   "u": "https://cdn.cs50.net/business/2025/x/lectures/5/lecture5-720p.mp4"
+  },
+  "business/6": {
+   "lo": "https://cdn.cs50.net/business/2025/x/lectures/6/lecture6-360p.mp4",
+   "pg": "https://cs50.harvard.edu/business/weeks/6/",
+   "t": "Week 6: Weaving the Web",
+   "u": "https://cdn.cs50.net/business/2025/x/lectures/6/lecture6-720p.mp4"
+  },
+  "business/7": {
+   "lo": "https://cdn.cs50.net/business/2025/x/lectures/7/lecture7-360p.mp4",
+   "pg": "https://cs50.harvard.edu/business/weeks/7/",
+   "t": "Week 7: Deploying Databases",
+   "u": "https://cdn.cs50.net/business/2025/x/lectures/7/lecture7-720p.mp4"
+  },
+  "cybersecurity/0": {
+   "lo": "https://cdn.cs50.net/cybersecurity/2023/x/lectures/0/lecture0-360p.mp4",
+   "pg": "https://cs50.harvard.edu/cybersecurity/weeks/0/",
+   "t": "Week 0: Securing Accounts",
+   "u": "https://cdn.cs50.net/cybersecurity/2023/x/lectures/0/lecture0-720p.mp4"
+  },
+  "cybersecurity/1": {
+   "lo": "https://cdn.cs50.net/cybersecurity/2023/x/lectures/1/lecture1-360p.mp4",
+   "pg": "https://cs50.harvard.edu/cybersecurity/weeks/1/",
+   "t": "Week 1: Securing Data",
+   "u": "https://cdn.cs50.net/cybersecurity/2023/x/lectures/1/lecture1-720p.mp4"
+  },
+  "cybersecurity/2": {
+   "lo": "https://cdn.cs50.net/cybersecurity/2023/x/lectures/2/lecture2-360p.mp4",
+   "pg": "https://cs50.harvard.edu/cybersecurity/weeks/2/",
+   "t": "Week 2: Securing Systems",
+   "u": "https://cdn.cs50.net/cybersecurity/2023/x/lectures/2/lecture2-720p.mp4"
+  },
+  "cybersecurity/3": {
+   "lo": "https://cdn.cs50.net/cybersecurity/2023/x/lectures/3/lecture3-360p.mp4",
+   "pg": "https://cs50.harvard.edu/cybersecurity/weeks/3/",
+   "t": "Week 3: Securing Software",
+   "u": "https://cdn.cs50.net/cybersecurity/2023/x/lectures/3/lecture3-720p.mp4"
+  },
+  "games/0": {
+   "lo": "https://cdn.cs50.net/2d/2025/x/lectures/0/lecture0-360p.mp4",
+   "pg": "https://cs50.harvard.edu/games/weeks/0/",
+   "t": "Week 0: Pong",
+   "u": "https://cdn.cs50.net/2d/2025/x/lectures/0/lecture0-720p.mp4"
+  },
+  "games/2": {
+   "lo": "https://cdn.cs50.net/2d/2025/x/lectures/2/lecture2-360p.mp4",
+   "pg": "https://cs50.harvard.edu/games/weeks/2/",
+   "t": "Week 2: Breakout",
+   "u": "https://cdn.cs50.net/2d/2025/x/lectures/2/lecture2-720p.mp4"
+  },
+  "games/6": {
+   "lo": "https://cdn.cs50.net/2d/2025/x/lectures/6/lecture6-360p.mp4",
+   "pg": "https://cs50.harvard.edu/games/weeks/6/",
+   "t": "Week 6: Angry Birds",
+   "u": "https://cdn.cs50.net/2d/2025/x/lectures/6/lecture6-720p.mp4"
+  },
+  "python/0": {
+   "lo": "https://cdn.cs50.net/python/2022/x/lectures/0/lecture0-360p.mp4",
+   "pg": "https://cs50.harvard.edu/python/weeks/0/",
+   "t": "Week 0: Functions",
+   "u": "https://cdn.cs50.net/python/2022/x/lectures/0/lecture0-720p.mp4"
+  },
+  "python/1": {
+   "lo": "https://cdn.cs50.net/python/2022/x/lectures/1/lecture1-360p.mp4",
+   "pg": "https://cs50.harvard.edu/python/weeks/1/",
+   "t": "Week 1: Conditionals",
+   "u": "https://cdn.cs50.net/python/2022/x/lectures/1/lecture1-720p.mp4"
+  },
+  "python/2": {
+   "lo": "https://cdn.cs50.net/python/2022/x/lectures/2/lecture2-360p.mp4",
+   "pg": "https://cs50.harvard.edu/python/weeks/2/",
+   "t": "Week 2: Loops",
+   "u": "https://cdn.cs50.net/python/2022/x/lectures/2/lecture2-720p.mp4"
+  },
+  "python/3": {
+   "lo": "https://cdn.cs50.net/python/2022/x/lectures/3/lecture3-360p.mp4",
+   "pg": "https://cs50.harvard.edu/python/weeks/3/",
+   "t": "Week 3: Exceptions",
+   "u": "https://cdn.cs50.net/python/2022/x/lectures/3/lecture3-720p.mp4"
+  },
+  "python/4": {
+   "lo": "https://cdn.cs50.net/python/2022/x/lectures/4/lecture4-360p.mp4",
+   "pg": "https://cs50.harvard.edu/python/weeks/4/",
+   "t": "Week 4: Libraries",
+   "u": "https://cdn.cs50.net/python/2022/x/lectures/4/lecture4-720p.mp4"
+  },
+  "python/5": {
+   "lo": "https://cdn.cs50.net/python/2022/x/lectures/5/lecture5-360p.mp4",
+   "pg": "https://cs50.harvard.edu/python/weeks/5/",
+   "t": "Week 5: Unit Tests",
+   "u": "https://cdn.cs50.net/python/2022/x/lectures/5/lecture5-720p.mp4"
+  },
+  "python/6": {
+   "lo": "https://cdn.cs50.net/python/2022/x/lectures/6/lecture6-360p.mp4",
+   "pg": "https://cs50.harvard.edu/python/weeks/6/",
+   "t": "Week 6: File I/O",
+   "u": "https://cdn.cs50.net/python/2022/x/lectures/6/lecture6-720p.mp4"
+  },
+  "python/7": {
+   "lo": "https://cdn.cs50.net/python/2022/x/lectures/7/lecture7-360p.mp4",
+   "pg": "https://cs50.harvard.edu/python/weeks/7/",
+   "t": "Week 7: Regular Expressions",
+   "u": "https://cdn.cs50.net/python/2022/x/lectures/7/lecture7-720p.mp4"
+  },
+  "python/8": {
+   "lo": "https://cdn.cs50.net/python/2022/x/lectures/8/lecture8-360p.mp4",
+   "pg": "https://cs50.harvard.edu/python/weeks/8/",
+   "t": "Week 8: Object-Oriented Programming",
+   "u": "https://cdn.cs50.net/python/2022/x/lectures/8/lecture8-720p.mp4"
+  },
+  "python/9": {
+   "lo": "https://cdn.cs50.net/python/2022/x/lectures/9/lecture9-360p.mp4",
+   "pg": "https://cs50.harvard.edu/python/weeks/9/",
+   "t": "Week 9: Et Cetera",
+   "u": "https://cdn.cs50.net/python/2022/x/lectures/9/lecture9-720p.mp4"
+  },
+  "sql/0": {
+   "lo": "https://cdn.cs50.net/sql/2023/x/lectures/0/lecture0-360p.mp4",
+   "pg": "https://cs50.harvard.edu/sql/weeks/0/",
+   "t": "Week 0: Querying",
+   "u": "https://cdn.cs50.net/sql/2023/x/lectures/0/lecture0-720p.mp4"
+  },
+  "sql/1": {
+   "lo": "https://cdn.cs50.net/sql/2023/x/lectures/1/lecture1-360p.mp4",
+   "pg": "https://cs50.harvard.edu/sql/weeks/1/",
+   "t": "Week 1: Relating",
+   "u": "https://cdn.cs50.net/sql/2023/x/lectures/1/lecture1-720p.mp4"
+  },
+  "sql/2": {
+   "lo": "https://cdn.cs50.net/sql/2023/x/lectures/2/lecture2-360p.mp4",
+   "pg": "https://cs50.harvard.edu/sql/weeks/2/",
+   "t": "Week 2: Designing",
+   "u": "https://cdn.cs50.net/sql/2023/x/lectures/2/lecture2-720p.mp4"
+  },
+  "sql/4": {
+   "lo": "https://cdn.cs50.net/sql/2023/x/lectures/4/lecture4-360p.mp4",
+   "pg": "https://cs50.harvard.edu/sql/weeks/4/",
+   "t": "Week 4: Viewing",
+   "u": "https://cdn.cs50.net/sql/2023/x/lectures/4/lecture4-720p.mp4"
+  },
+  "sql/5": {
+   "lo": "https://cdn.cs50.net/sql/2023/x/lectures/5/lecture5-360p.mp4",
+   "pg": "https://cs50.harvard.edu/sql/weeks/5/",
+   "t": "Week 5: Optimizing",
+   "u": "https://cdn.cs50.net/sql/2023/x/lectures/5/lecture5-720p.mp4"
+  },
+  "sql/6": {
+   "lo": "https://cdn.cs50.net/sql/2023/x/lectures/6/lecture6-360p.mp4",
+   "pg": "https://cs50.harvard.edu/sql/weeks/6/",
+   "t": "Week 6: Scaling",
+   "u": "https://cdn.cs50.net/sql/2023/x/lectures/6/lecture6-720p.mp4"
+  },
+  "technology/1": {
+   "lo": "https://cdn.cs50.net/cscie1a/2017/fall/lectures/hardware/hardware-360p.mp4",
+   "pg": "https://cs50.harvard.edu/technology/weeks/1/",
+   "t": "Week 1: Hardware",
+   "u": "https://cdn.cs50.net/cscie1a/2017/fall/lectures/hardware/hardware-720p.mp4"
+  },
+  "technology/2": {
+   "lo": "https://cdn.cs50.net/cscie1a/2017/fall/lectures/internet/internet-360p.mp4",
+   "pg": "https://cs50.harvard.edu/technology/weeks/2/",
+   "t": "Week 2: Internet",
+   "u": "https://cdn.cs50.net/cscie1a/2017/fall/lectures/internet/internet-720p.mp4"
+  },
+  "technology/3": {
+   "lo": "https://cdn.cs50.net/cscie1a/2017/fall/lectures/multimedia/multimedia-360p.mp4",
+   "pg": "https://cs50.harvard.edu/technology/weeks/3/",
+   "t": "Week 3: Multimedia",
+   "u": "https://cdn.cs50.net/cscie1a/2017/fall/lectures/multimedia/multimedia-720p.mp4"
+  },
+  "technology/4": {
+   "lo": "https://cdn.cs50.net/cscie1a/2017/fall/lectures/security/security-360p.mp4",
+   "pg": "https://cs50.harvard.edu/technology/weeks/4/",
+   "t": "Week 4: Security",
+   "u": "https://cdn.cs50.net/cscie1a/2017/fall/lectures/security/security-720p.mp4"
+  },
+  "technology/5": {
+   "lo": "https://cdn.cs50.net/cscie1a/2017/fall/lectures/web_development/web_development-360p.mp4",
+   "pg": "https://cs50.harvard.edu/technology/weeks/5/",
+   "t": "Week 5: Web Development",
+   "u": "https://cdn.cs50.net/cscie1a/2017/fall/lectures/web_development/web_development-720p.mp4"
+  },
+  "technology/6": {
+   "lo": "https://cdn.cs50.net/cscie1a/2017/fall/lectures/programming/programming-360p.mp4",
+   "pg": "https://cs50.harvard.edu/technology/weeks/6/",
+   "t": "Week 6: Programming",
+   "u": "https://cdn.cs50.net/cscie1a/2017/fall/lectures/programming/programming-720p.mp4"
+  },
+  "web/0": {
+   "lo": "https://cdn.cs50.net/web/2020/spring/lectures/0/lecture0-360p.mp4",
+   "pg": "https://cs50.harvard.edu/web/weeks/0/",
+   "t": "Week 0: HTML and CSS",
+   "u": "https://cdn.cs50.net/web/2020/spring/lectures/0/lecture0-720p.mp4"
+  },
+  "web/1": {
+   "lo": "https://cdn.cs50.net/web/2020/spring/lectures/1/lecture1-360p.mp4",
+   "pg": "https://cs50.harvard.edu/web/weeks/1/",
+   "t": "Week 1: Git",
+   "u": "https://cdn.cs50.net/web/2020/spring/lectures/1/lecture1-720p.mp4"
+  },
+  "web/3": {
+   "lo": "https://cdn.cs50.net/web/2020/spring/lectures/3/lecture3-360p.mp4",
+   "pg": "https://cs50.harvard.edu/web/weeks/3/",
+   "t": "Week 3: Django",
+   "u": "https://cdn.cs50.net/web/2020/spring/lectures/3/lecture3-720p.mp4"
+  },
+  "web/5": {
+   "lo": "https://cdn.cs50.net/web/2020/spring/lectures/5/lecture5-360p.mp4",
+   "pg": "https://cs50.harvard.edu/web/weeks/5/",
+   "t": "Week 5: JavaScript",
+   "u": "https://cdn.cs50.net/web/2020/spring/lectures/5/lecture5-720p.mp4"
+  },
+  "web/6": {
+   "lo": "https://cdn.cs50.net/web/2020/spring/lectures/6/lecture6-360p.mp4",
+   "pg": "https://cs50.harvard.edu/web/weeks/6/",
+   "t": "Week 6: User Interfaces",
+   "u": "https://cdn.cs50.net/web/2020/spring/lectures/6/lecture6-720p.mp4"
+  },
+  "web/7": {
+   "lo": "https://cdn.cs50.net/web/2020/spring/lectures/7/lecture7-360p.mp4",
+   "pg": "https://cs50.harvard.edu/web/weeks/7/",
+   "t": "Week 7: Testing, CI/CD",
+   "u": "https://cdn.cs50.net/web/2020/spring/lectures/7/lecture7-720p.mp4"
+  },
+  "web/8": {
+   "lo": "https://cdn.cs50.net/web/2020/spring/lectures/8/lecture8-360p.mp4",
+   "pg": "https://cs50.harvard.edu/web/weeks/8/",
+   "t": "Week 8: Scalability and Security",
+   "u": "https://cdn.cs50.net/web/2020/spring/lectures/8/lecture8-720p.mp4"
+  },
+  "x/0": {
+   "lo": "https://cdn.cs50.net/2025/fall/lectures/0/lecture0-360p.mp4",
+   "pg": "https://cs50.harvard.edu/x/weeks/0/",
+   "t": "Week 0: Scratch",
+   "u": "https://cdn.cs50.net/2025/fall/lectures/0/lecture0-720p.mp4"
+  },
+  "x/1": {
+   "lo": "https://cdn.cs50.net/2025/fall/lectures/1/lecture1-360p.mp4",
+   "pg": "https://cs50.harvard.edu/x/weeks/1/",
+   "t": "Week 1: C",
+   "u": "https://cdn.cs50.net/2025/fall/lectures/1/lecture1-720p.mp4"
+  },
+  "x/2": {
+   "lo": "https://cdn.cs50.net/2025/fall/lectures/2/lecture2-360p.mp4",
+   "pg": "https://cs50.harvard.edu/x/weeks/2/",
+   "t": "Week 2: Arrays",
+   "u": "https://cdn.cs50.net/2025/fall/lectures/2/lecture2-720p.mp4"
+  },
+  "x/3": {
+   "lo": "https://cdn.cs50.net/2025/fall/lectures/3/lecture3-360p.mp4",
+   "pg": "https://cs50.harvard.edu/x/weeks/3/",
+   "t": "Week 3: Algorithms",
+   "u": "https://cdn.cs50.net/2025/fall/lectures/3/lecture3-720p.mp4"
+  },
+  "x/4": {
+   "lo": "https://cdn.cs50.net/2025/fall/lectures/4/lecture4-360p.mp4",
+   "pg": "https://cs50.harvard.edu/x/weeks/4/",
+   "t": "Week 4: Memory",
+   "u": "https://cdn.cs50.net/2025/fall/lectures/4/lecture4-720p.mp4"
+  },
+  "x/5": {
+   "lo": "https://cdn.cs50.net/2025/fall/lectures/5/lecture5-360p.mp4",
+   "pg": "https://cs50.harvard.edu/x/weeks/5/",
+   "t": "Week 5: Data Structures",
+   "u": "https://cdn.cs50.net/2025/fall/lectures/5/lecture5-720p.mp4"
+  },
+  "x/7": {
+   "lo": "https://cdn.cs50.net/2025/fall/lectures/7/lecture7-360p.mp4",
+   "pg": "https://cs50.harvard.edu/x/weeks/7/",
+   "t": "Week 7: SQL",
+   "u": "https://cdn.cs50.net/2025/fall/lectures/7/lecture7-720p.mp4"
+  },
+  "x/8": {
+   "lo": "https://cdn.cs50.net/2025/fall/lectures/8/lecture8-360p.mp4",
+   "pg": "https://cs50.harvard.edu/x/weeks/8/",
+   "t": "Week 8: HTML, CSS, JavaScript",
+   "u": "https://cdn.cs50.net/2025/fall/lectures/8/lecture8-720p.mp4"
+  },
+  "x/9": {
+   "lo": "https://cdn.cs50.net/2025/fall/lectures/9/lecture9-360p.mp4",
+   "pg": "https://cs50.harvard.edu/x/weeks/9/",
+   "t": "Week 9: Flask",
+   "u": "https://cdn.cs50.net/2025/fall/lectures/9/lecture9-720p.mp4"
+  }
+ },
+ "mit": {
+  "MIT18.06S05": [
+   {
+    "name": "strang-1806-lec01-26aug1999-220k.mp4",
+    "t": "The Geometry of Linear Equations"
+   },
+   {
+    "name": "strang-1806-lec02-10sep1999-220k.mp4",
+    "t": "Elimination with Matrices"
+   },
+   {
+    "name": "strang-1806-lec03-13sep1999-220k.mp4",
+    "t": "Multiplication and Inverse Matrices"
+   },
+   {
+    "name": "strang-1806-lec04-16sep1999-220k.mp4",
+    "t": "Factorization into A = LU"
+   },
+   {
+    "name": "strang-1806-lec05-18sep1999-220k.mp4",
+    "t": "Transposes, Permutations, Spaces R^n"
+   },
+   {
+    "name": "strang-1806-lec06-20sep1999-220k.mp4",
+    "t": "Column Space and Nullspace"
+   },
+   {
+    "name": "strang-1806-lec07-22sep1999-220k.mp4",
+    "t": "Solving Ax = 0: Pivot Variables, Special Solutions"
+   },
+   {
+    "name": "strang-1806-lec08-24sep1999-220k.mp4",
+    "t": "Solving Ax = b: Row Reduced Form R"
+   },
+   {
+    "name": "strang-1806-lec09-27sep1999-220k.mp4",
+    "t": "Independence, Basis, and Dimension"
+   },
+   {
+    "name": "strang-1806-lec10-29sep1999-220k.mp4",
+    "t": "The Four Fundamental Subspaces"
+   },
+   {
+    "name": "strang-1806-lec11-01oct1999-220k.mp4",
+    "t": "Matrix Spaces; Rank 1; Small World Graphs"
+   },
+   {
+    "name": "strang-1806-lec12-04oct1999-220k.mp4",
+    "t": "Graphs, Networks, Incidence Matrices"
+   },
+   {
+    "name": "strang-1806-lec13-10oct1999-220k.mp4",
+    "t": "Quiz 1 Review"
+   },
+   {
+    "name": "strang-1806-lec14-13oct1999-220k.mp4",
+    "t": "Orthogonal Vectors and Subspaces"
+   },
+   {
+    "name": "strang-1806-lec15-15oct1999-220k.mp4",
+    "t": "Projections onto Subspaces"
+   },
+   {
+    "name": "strang-1806-lec16-18oct1999-220k.mp4",
+    "t": "Projection Matrices and Least Squares"
+   },
+   {
+    "name": "strang-1806-lec17-20oct1999-220k.mp4",
+    "t": "Orthogonal Matrices and Gram-Schmidt"
+   },
+   {
+    "name": "strang-1806-lec18-22oct1999-220k.mp4",
+    "t": "Properties of Determinants"
+   },
+   {
+    "name": "strang-1806-lec19-25oct1999-220k.mp4",
+    "t": "Determinant Formulas and Cofactors"
+   },
+   {
+    "name": "strang-1806-lec20-27oct1999-220k.mp4",
+    "t": "Cramer's Rule, Inverse Matrix, and Volume"
+   },
+   {
+    "name": "strang-1806-lec21-29oct1999-220k.mp4",
+    "t": "Eigenvalues and Eigenvectors"
+   },
+   {
+    "name": "strang-1806-lec22-01nov1999-220k.mp4",
+    "t": "Diagonalization and Powers of A"
+   },
+   {
+    "name": "strang-1806-lec23-03nov1999-220k.mp4",
+    "t": "Differential Equations and exp(At)"
+   },
+   {
+    "name": "strang-1806-lec24-05nov1999-220k.mp4",
+    "t": "Markov Matrices; Fourier Series"
+   },
+   {
+    "name": "strang-1806-lec24b-08nov1999-220k.mp4",
+    "t": "Quiz 2 Review"
+   },
+   {
+    "name": "strang-1806-lec25-12nov1999-220k.mp4",
+    "t": "Symmetric Matrices and Positive Definiteness"
+   },
+   {
+    "name": "strang-1806-lec26-15nov1999-220k.mp4",
+    "t": "Complex Matrices; Fast Fourier Transform"
+   },
+   {
+    "name": "strang-1806-lec27-17nov1999-220k.mp4",
+    "t": "Positive Definite Matrices and Minima"
+   },
+   {
+    "name": "strang-1806-lec28-19nov1999-220k.mp4",
+    "t": "Similar Matrices and Jordan Form"
+   },
+   {
+    "name": "strang-1806-lec29-19nov1999-220k.mp4",
+    "t": "Singular Value Decomposition"
+   },
+   {
+    "name": "strang-1806-lec30-24nov1999-220k.mp4",
+    "t": "Linear Transformations and Their Matrices"
+   },
+   {
+    "name": "strang-1806-lec31-29nov1999-220k.mp4",
+    "t": "Change of Basis; Image Compression"
+   },
+   {
+    "name": "strang-1806-lec32-01dec1999-220k.mp4",
+    "t": "Quiz 3 Review"
+   },
+   {
+    "name": "strang-1806-lec33-06dec1999-220k.mp4",
+    "t": "Left and Right Inverses; Pseudoinverse"
+   },
+   {
+    "name": "strang-1806-lec34-08dec1999-220k.mp4",
+    "t": "Final Course Review"
+   }
+  ],
+  "MIT6.0001F16": [
+   {
+    "name": "MIT6_0001F16_Lecture_01_300k.mp4",
+    "t": "Lecture 1: What is Computation?"
+   },
+   {
+    "name": "MIT6_0001F16_Lecture_01_exercise_01_300k.mp4",
+    "t": "Shell vs. Editor"
+   },
+   {
+    "name": "MIT6_0001F16_Lecture_01_exercise_02_300k.mp4",
+    "t": "Python vs. Math"
+   },
+   {
+    "name": "MIT6_0001F16_Lecture_01_exercise_03_300k.mp4",
+    "t": "Bindings"
+   },
+   {
+    "name": "MIT6_0001F16_Lecture_02_300k.mp4",
+    "t": "Lecture 2: Branching and Iteration"
+   },
+   {
+    "name": "MIT6_0001F16_Lecture_02_exercise_01_300k.mp4",
+    "t": "Strings"
+   },
+   {
+    "name": "MIT6_0001F16_Lecture_02_exercise_02_300k.mp4",
+    "t": "Comparisons"
+   },
+   {
+    "name": "MIT6_0001F16_Lecture_02_exercise_03_300k.mp4",
+    "t": "Branching"
+   },
+   {
+    "name": "MIT6_0001F16_Lecture_02_exercise_04_300k.mp4",
+    "t": "While Loops"
+   },
+   {
+    "name": "MIT6_0001F16_Lecture_02_exercise_05_300k.mp4",
+    "t": "For Loops"
+   },
+   {
+    "name": "MIT6_0001F16_Lecture_03_300k.mp4",
+    "t": "Lecture 3: String Manipulation, Guess and Check, Approximations, Bisection"
+   },
+   {
+    "name": "MIT6_0001F16_Lecture_03_exercise_01_300k.mp4",
+    "t": "String Manipulations"
+   },
+   {
+    "name": "MIT6_0001F16_Lecture_03_exercise_02_300k.mp4",
+    "t": "For Loops With Strings"
+   },
+   {
+    "name": "MIT6_0001F16_Lecture_04_300k.mp4",
+    "t": "Lecture 4: Decomposition, Abstraction, and Functions"
+   },
+   {
+    "name": "MIT6_0001F16_Lecture_04_exercise_01_300k.mp4",
+    "t": "Function Calls"
+   },
+   {
+    "name": "MIT6_0001F16_Lecture_04_exercise_02_300k.mp4",
+    "t": "Functions as Arguments"
+   },
+   {
+    "name": "MIT6_0001F16_Lecture_05_300k.mp4",
+    "t": "Lecture 5: Tuples, Lists, Aliasing, Mutability, and Cloning"
+   },
+   {
+    "name": "MIT6_0001F16_Lecture_05_exercise_01_300k.mp4",
+    "t": "Tuples"
+   },
+   {
+    "name": "MIT6_0001F16_Lecture_05_exercise_02_300k.mp4",
+    "t": "Simple Lists"
+   },
+   {
+    "name": "MIT6_0001F16_Lecture_05_exercise_03_300k.mp4",
+    "t": "List Operations"
+   },
+   {
+    "name": "MIT6_0001F16_Lecture_05_exercise_04_300k.mp4",
+    "t": "List Aliasing/Mutation"
+   },
+   {
+    "name": "MIT6_0001F16_Lecture_06_300k.mp4",
+    "t": "Lecture 6: Recursion and Dictionaries"
+   },
+   {
+    "name": "MIT6_0001F16_Lecture_07_300k.mp4",
+    "t": "Lecture 7: Testing, Debugging, Exceptions, and Assertions"
+   },
+   {
+    "name": "MIT6_0001F16_Lecture_07_exercise_01_300k.mp4",
+    "t": "Black Box and Glass Box Testing"
+   },
+   {
+    "name": "MIT6_0001F16_Lecture_07_exercise_02_300k.mp4",
+    "t": "Errors"
+   },
+   {
+    "name": "MIT6_0001F16_Lecture_07_exercise_03_300k.mp4",
+    "t": "Exceptions"
+   },
+   {
+    "name": "MIT6_0001F16_Lecture_08_300k.mp4",
+    "t": "Lecture 8: Object Oriented Programming"
+   },
+   {
+    "name": "MIT6_0001F16_Lecture_08_exercise_01_300k.mp4",
+    "t": "Class Definition"
+   },
+   {
+    "name": "MIT6_0001F16_Lecture_08_exercise_02_300k.mp4",
+    "t": "Class Instance"
+   },
+   {
+    "name": "MIT6_0001F16_Lecture_08_exercise_03_300k.mp4",
+    "t": "Methods"
+   },
+   {
+    "name": "MIT6_0001F16_Lecture_08_exercise_04_300k.mp4",
+    "t": "Method Call"
+   },
+   {
+    "name": "MIT6_0001F16_Lecture_08_exercise_05_300k.mp4",
+    "t": "Special Methods"
+   },
+   {
+    "name": "MIT6_0001F16_Lecture_09_300k.mp4",
+    "t": "Lecture 9: Python Classes and Inheritance"
+   },
+   {
+    "name": "MIT6_0001F16_Lecture_09_exercise_01_300k.mp4",
+    "t": "Getters and Setters"
+   },
+   {
+    "name": "MIT6_0001F16_Lecture_09_exercise_02_300k.mp4",
+    "t": "Subclass"
+   },
+   {
+    "name": "MIT6_0001F16_Lecture_10_300k.mp4",
+    "t": "Lecture 10: Understanding Program Efficiency, Part 1"
+   },
+   {
+    "name": "MIT6_0001F16_Lecture_11_300k.mp4",
+    "t": "Lecture 11: Understanding Program Efficiency, Part 2"
+   },
+   {
+    "name": "MIT6_0001F16_Lecture_12_300k.mp4",
+    "t": "Lecture 12: Searching and Sorting"
+   }
+  ],
+  "MIT6.0002F16": [
+   {
+    "name": "MIT6_0002F16_lec01_300k.mp4",
+    "t": "1. Introduction and Optimization Problems"
+   },
+   {
+    "name": "MIT6_0002F16_lec02_300k.mp4",
+    "t": "2. Optimization Problems"
+   },
+   {
+    "name": "MIT6_0002F16_lec03_300k.mp4",
+    "t": "3. Graph-theoretic Models"
+   },
+   {
+    "name": "MIT6_0002F16_lec04_300k.mp4",
+    "t": "4. Stochastic Thinking"
+   },
+   {
+    "name": "MIT6_0002F16_lec05_300k.mp4",
+    "t": "5. Random Walks"
+   },
+   {
+    "name": "MIT6_0002F16_lec06_300k.mp4",
+    "t": "6. Monte Carlo Simulation"
+   },
+   {
+    "name": "MIT6_0002F16_lec07_300k.mp4",
+    "t": "7. Confidence Intervals"
+   },
+   {
+    "name": "MIT6_0002F16_lec08_300k.mp4",
+    "t": "8. Sampling and Standard Error"
+   },
+   {
+    "name": "MIT6_0002F16_lec09_300k.mp4",
+    "t": "9. Understanding Experimental Data"
+   },
+   {
+    "name": "MIT6_0002F16_lec10_300k.mp4",
+    "t": "10. Understanding Experimental Data (cont.)"
+   },
+   {
+    "name": "MIT6_0002F16_lec11_300k.mp4",
+    "t": "11. Introduction to Machine Learning"
+   },
+   {
+    "name": "MIT6_0002F16_lec12_300k.mp4",
+    "t": "12. Clustering"
+   },
+   {
+    "name": "MIT6_0002F16_lec13_300k.mp4",
+    "t": "13. Classification"
+   },
+   {
+    "name": "MIT6_0002F16_lec14_300k.mp4",
+    "t": "14. Classification and Statistical Sins"
+   },
+   {
+    "name": "MIT6_0002F16_lec15_300k.mp4",
+    "t": "15. Statistical Sins and Wrap Up"
+   }
+  ],
+  "MIT6.004S17": [
+   {
+    "name": "MIT6_004S17_01-02-01_300k.mp4",
+    "t": "1.2.1 What is Inf1.2.1 What is Information?ormation?"
+   },
+   {
+    "name": "MIT6_004S17_01-02-02_300k.mp4",
+    "t": "1.2.2 Quantifying Information"
+   },
+   {
+    "name": "MIT6_004S17_01-02-03_300k.mp4",
+    "t": "1.2.3 Entropy"
+   },
+   {
+    "name": "MIT6_004S17_01-02-04_300k.mp4",
+    "t": "1.2.4 Encoding"
+   },
+   {
+    "name": "MIT6_004S17_01-02-05_300k.mp4",
+    "t": "1.2.5 Fixed-length Encodings"
+   },
+   {
+    "name": "MIT6_004S17_01-02-06_300k.mp4",
+    "t": "1.2.6 Signed Integers: 2's complement"
+   },
+   {
+    "name": "MIT6_004S17_01-02-07_300k.mp4",
+    "t": "1.2.7 Variable-length Encoding"
+   },
+   {
+    "name": "MIT6_004S17_01-02-08_300k.mp4",
+    "t": "1.2.8 Huffman's Algorithm"
+   },
+   {
+    "name": "MIT6_004S17_01-02-09_300k.mp4",
+    "t": "1.2.9 Huffman Code"
+   },
+   {
+    "name": "MIT6_004S17_01-02-10_300k.mp4",
+    "t": "1.2.10 Error Detection and Correction"
+   },
+   {
+    "name": "MIT6_004S17_01-02-11_300k.mp4",
+    "t": "1.2.11 Error Correction"
+   },
+   {
+    "name": "MIT6_004S17_01-02-12-01_300k.mp4",
+    "t": "1.2.12 Worked Examples: Quantifying Information"
+   },
+   {
+    "name": "MIT6_004S17_01-02-12-02_300k.mp4",
+    "t": "1.2.12 Worked Examples: Two's Complement Representation"
+   },
+   {
+    "name": "MIT6_004S17_01-02-12-03_300k.mp4",
+    "t": "1.2.12 Worked Examples: Two's Complement Addition"
+   },
+   {
+    "name": "MIT6_004S17_01-02-12-04_300k.mp4",
+    "t": "1.2.12 Worked Examples: Huffman Encoding"
+   },
+   {
+    "name": "MIT6_004S17_01-02-12-05_300k.mp4",
+    "t": "1.2.12 Worked Examples: Error Correction"
+   },
+   {
+    "name": "MIT6_004S17_02-02-01_300k.mp4",
+    "t": "2.2.1 Concrete Encoding of Information"
+   },
+   {
+    "name": "MIT6_004S17_02-02-02_300k.mp4",
+    "t": "2.2.2 Analog Signaling"
+   },
+   {
+    "name": "MIT6_004S17_02-02-03_300k.mp4",
+    "t": "2.2.3 Using Voltages Digitally"
+   },
+   {
+    "name": "MIT6_004S17_02-02-04_300k.mp4",
+    "t": "2.2.4 Combinational Devices"
+   },
+   {
+    "name": "MIT6_004S17_02-02-05_300k.mp4",
+    "t": "2.2.5 Dealing with Noise"
+   },
+   {
+    "name": "MIT6_004S17_02-02-06_300k.mp4",
+    "t": "2.2.6 Voltage Transfer Characteristic"
+   },
+   {
+    "name": "MIT6_004S17_02-02-07_300k.mp4",
+    "t": "2.2.7 VTC Example"
+   },
+   {
+    "name": "MIT6_004S17_02-02-08-01_300k.mp4",
+    "t": "2.2.8 Worked Examples: The Static Discipline"
+   },
+   {
+    "name": "MIT6_004S17_03-02-01_300k.mp4",
+    "t": "3.2.1 MOSFET: Physical View"
+   },
+   {
+    "name": "MIT6_004S17_03-02-02_300k.mp4",
+    "t": "3.2.2 MOSFET: Electrical View"
+   },
+   {
+    "name": "MIT6_004S17_03-02-03_300k.mp4",
+    "t": "3.2.3 CMOS Recipe"
+   },
+   {
+    "name": "MIT6_004S17_03-02-04_300k.mp4",
+    "t": "3.2.4 Beyond Inverters"
+   },
+   {
+    "name": "MIT6_004S17_03-02-05_300k.mp4",
+    "t": "3.2.5 CMOS Gates"
+   },
+   {
+    "name": "MIT6_004S17_03-02-06_300k.mp4",
+    "t": "3.2.6 CMOS Timing"
+   },
+   {
+    "name": "MIT6_004S17_03-02-07_300k.mp4",
+    "t": "3.2.7 Lenient Gates"
+   },
+   {
+    "name": "MIT6_004S17_03-02-08-01_300k.mp4",
+    "t": "3.2.8 Worked Examples: CMOS Functions"
+   },
+   {
+    "name": "MIT6_004S17_03-02-08-02_300k.mp4",
+    "t": "3.2.8 Worked Examples: CMOS Logic Gates"
+   },
+   {
+    "name": "MIT6_004S17_04-02-01_300k.mp4",
+    "t": "4.2.1 Sum of Products"
+   },
+   {
+    "name": "MIT6_004S17_04-02-02_300k.mp4",
+    "t": "4.2.2 Useful Logic Gates"
+   },
+   {
+    "name": "MIT6_004S17_04-02-03_300k.mp4",
+    "t": "4.2.3 Inverting Logic"
+   },
+   {
+    "name": "MIT6_004S17_04-02-04_300k.mp4",
+    "t": "4.2.4 Logic Simplification"
+   },
+   {
+    "name": "MIT6_004S17_04-02-05_300k.mp4",
+    "t": "4.2.5 Karnaugh Maps"
+   },
+   {
+    "name": "MIT6_004S17_04-02-06_300k.mp4",
+    "t": "4.2.6 Multiplexers"
+   },
+   {
+    "name": "MIT6_004S17_04-02-07_300k.mp4",
+    "t": "4.2.7 Read-only Memories"
+   },
+   {
+    "name": "MIT6_004S17_04-02-08-01_300k.mp4",
+    "t": "4.2.8 Worked Examples: Truth Tables"
+   },
+   {
+    "name": "MIT6_004S17_04-02-08-02_300k.mp4",
+    "t": "4.2.8 Worked Examples: Gates and Boolean Logic"
+   },
+   {
+    "name": "MIT6_004S17_04-02-08-03_300k.mp4",
+    "t": "4.2.8 Worked Examples: Combinational Logic Timing"
+   },
+   {
+    "name": "MIT6_004S17_04-02-08-04_300k.mp4",
+    "t": "4.2.8 Worked Examples: Karnaugh Maps"
+   },
+   {
+    "name": "MIT6_004S17_05-02-01_300k.mp4",
+    "t": "5.2.1 Digital State"
+   },
+   {
+    "name": "MIT6_004S17_05-02-02_300k.mp4",
+    "t": "5.2.2 D Latch"
+   },
+   {
+    "name": "MIT6_004S17_05-02-03_300k.mp4",
+    "t": "5.2.3 D Register"
+   },
+   {
+    "name": "MIT6_004S17_05-02-04_300k.mp4",
+    "t": "5.2.4 D Register Timing"
+   },
+   {
+    "name": "MIT6_004S17_05-02-05_300k.mp4",
+    "t": "5.2.5 Sequential Circuit Timing"
+   },
+   {
+    "name": "MIT6_004S17_05-02-06_300k.mp4",
+    "t": "5.2.6 Timing Example"
+   },
+   {
+    "name": "MIT6_004S17_05-02-07-01_300k.mp4",
+    "t": "5.2.7 Worked Example 1"
+   },
+   {
+    "name": "MIT6_004S17_05-02-08-01_300k.mp4",
+    "t": "5.2.8 Worked Example 2"
+   },
+   {
+    "name": "MIT6_004S17_06-02-01_300k.mp4",
+    "t": "6.2.1 Finite State Machines"
+   },
+   {
+    "name": "MIT6_004S17_06-02-02_300k.mp4",
+    "t": "6.2.2 State Transition Diagrams"
+   },
+   {
+    "name": "MIT6_004S17_06-02-03_300k.mp4",
+    "t": "6.2.3 FSM States"
+   },
+   {
+    "name": "MIT6_004S17_06-02-04_300k.mp4",
+    "t": "6.2.4 Roboant Example"
+   },
+   {
+    "name": "MIT6_004S17_06-02-05_300k.mp4",
+    "t": "6.2.5 Equivalent States; Implementation"
+   },
+   {
+    "name": "MIT6_004S17_06-02-06_300k.mp4",
+    "t": "6.2.6 Synchronization and Metastability"
+   },
+   {
+    "name": "MIT6_004S17_06-02-07-01_300k.mp4",
+    "t": "6.2.7 Worked Examples: FSM States and Transitions"
+   },
+   {
+    "name": "MIT6_004S17_06-02-07-02_300k.mp4",
+    "t": "6.2.7 Worked Examples: FSM Implementation"
+   },
+   {
+    "name": "MIT6_004S17_07-02-01_300k.mp4",
+    "t": "7.2.1 Latency and Throughput"
+   },
+   {
+    "name": "MIT6_004S17_07-02-02_300k.mp4",
+    "t": "7.2.2 Pipelined Circuits"
+   },
+   {
+    "name": "MIT6_004S17_07-02-03_300k.mp4",
+    "t": "7.2.3 Pipelining Methodology"
+   },
+   {
+    "name": "MIT6_004S17_07-02-04_300k.mp4",
+    "t": "7.2.4 Circuit Interleaving"
+   },
+   {
+    "name": "MIT6_004S17_07-02-05_300k.mp4",
+    "t": "7.2.5 Self-timed Circuits"
+   },
+   {
+    "name": "MIT6_004S17_07-02-06_300k.mp4",
+    "t": "7.2.6 Control Structures"
+   },
+   {
+    "name": "MIT6_004S17_07-02-07-01_300k.mp4",
+    "t": "7.2.7 Worked Examples-Pipelining"
+   },
+   {
+    "name": "MIT6_004S17_07-02-07-02_300k.mp4",
+    "t": "7.2.7 Worked Examples-Pipelining 2"
+   },
+   {
+    "name": "MIT6_004S17_08-02-01_300k.mp4",
+    "t": "8.2.1 Power Dissipation"
+   },
+   {
+    "name": "MIT6_004S17_08-02-02_300k.mp4",
+    "t": "8.2.2 Carry-select Adders"
+   },
+   {
+    "name": "MIT6_004S17_08-02-03_300k.mp4",
+    "t": "8.2.3 Carry-lookahead Adders"
+   },
+   {
+    "name": "MIT6_004S17_08-02-04_300k.mp4",
+    "t": "8.2.4 Binary Multiplication"
+   },
+   {
+    "name": "MIT6_004S17_08-02-05_300k.mp4",
+    "t": "8.2.5 Multiplier Tradeoffs"
+   },
+   {
+    "name": "MIT6_004S17_08-02-06_300k.mp4",
+    "t": "8.2.6 Part 1 Wrap-up"
+   },
+   {
+    "name": "MIT6_004S17_09-02-01_300k.mp4",
+    "t": "9.2.1 Datapaths and FSMs"
+   },
+   {
+    "name": "MIT6_004S17_09-02-02_300k.mp4",
+    "t": "9.2.2 Programmable Datapaths"
+   },
+   {
+    "name": "MIT6_004S17_09-02-03_300k.mp4",
+    "t": "9.2.3 The von Neumann Model"
+   },
+   {
+    "name": "MIT6_004S17_09-02-04_300k.mp4",
+    "t": "9.2.4 Storage"
+   },
+   {
+    "name": "MIT6_004S17_09-02-05_300k.mp4",
+    "t": "9.2.5 ALU Instructions"
+   },
+   {
+    "name": "MIT6_004S17_09-02-06_300k.mp4",
+    "t": "9.2.6 Constant Operands"
+   },
+   {
+    "name": "MIT6_004S17_09-02-07_300k.mp4",
+    "t": "9.2.7 Memory Access"
+   },
+   {
+    "name": "MIT6_004S17_09-02-08_300k.mp4",
+    "t": "9.2.8 Branches"
+   },
+   {
+    "name": "MIT6_004S17_09-02-09_300k.mp4",
+    "t": "9.2.9 Jumps"
+   },
+   {
+    "name": "MIT6_004S17_09-02-10-01_300k.mp4",
+    "t": "9.2.10 Worked Examples-Programmable Architectures"
+   },
+   {
+    "name": "MIT6_004S17_10-02-01_300k.mp4",
+    "t": "10.2.1 Intro to Assembly Language"
+   },
+   {
+    "name": "MIT6_004S17_10-02-02_300k.mp4",
+    "t": "10.2.2 Symbols and Labels"
+   },
+   {
+    "name": "MIT6_004S17_10-02-03_300k.mp4",
+    "t": "10.2.3 Instruction Macros"
+   },
+   {
+    "name": "MIT6_004S17_10-02-04_300k.mp4",
+    "t": "10.2.4 Assembly Wrap-up"
+   },
+   {
+    "name": "MIT6_004S17_10-02-05_300k.mp4",
+    "t": "10.2.5 Models of Computation"
+   },
+   {
+    "name": "MIT6_004S17_10-02-06_300k.mp4",
+    "t": "10.2.6 Computability, Universality"
+   },
+   {
+    "name": "MIT6_004S17_10-02-07_300k.mp4",
+    "t": "10.2.7 Uncomputable Functions"
+   },
+   {
+    "name": "MIT6_004S17_10-02-08-01_300k.mp4",
+    "t": "10.2.8 Worked Examples-Beta Assembly"
+   },
+   {
+    "name": "MIT6_004S17_11-02-01_300k.mp4",
+    "t": "11.2.1 Iterpretation and Compilation"
+   },
+   {
+    "name": "MIT6_004S17_11-02-02_300k.mp4",
+    "t": "11.2.2 Compiling Expressions"
+   },
+   {
+    "name": "MIT6_004S17_11-02-03_300k.mp4",
+    "t": "11.2.3 Compiling Statements"
+   },
+   {
+    "name": "MIT6_004S17_11-02-04_300k.mp4",
+    "t": "11.2.4 Compiler Frontend"
+   },
+   {
+    "name": "MIT6_004S17_11-02-05_300k.mp4",
+    "t": "11.2.5 Optimization and Code Generation"
+   },
+   {
+    "name": "MIT6_004S17_11-02-06-01_300k.mp4",
+    "t": "11.2.6 Worked Examples"
+   },
+   {
+    "name": "MIT6_004S17_12-02-01_300k.mp4",
+    "t": "12.2.1 Procedures"
+   },
+   {
+    "name": "MIT6_004S17_12-02-02_300k.mp4",
+    "t": "12.2.2 Activation Records and Stacks"
+   },
+   {
+    "name": "MIT6_004S17_12-02-03_300k.mp4",
+    "t": "12.2.3 Stack Frame Organization"
+   },
+   {
+    "name": "MIT6_004S17_12-02-04_300k.mp4",
+    "t": "12.2.4 Compiling a Procedure"
+   },
+   {
+    "name": "MIT6_004S17_12-02-05_300k.mp4",
+    "t": "12.2.5 Stack Detective"
+   },
+   {
+    "name": "MIT6_004S17_12-02-06-01_300k.mp4",
+    "t": "12.2.6 Worked Examples-Procedures and Stacks"
+   },
+   {
+    "name": "MIT6_004S17_13-02-01_300k.mp4",
+    "t": "13.2.1 Building Blocks"
+   },
+   {
+    "name": "MIT6_004S17_13-02-02_300k.mp4",
+    "t": "13.2.2 ALU Instructions"
+   },
+   {
+    "name": "MIT6_004S17_13-02-03_300k.mp4",
+    "t": "13.2.3 Load and Store"
+   },
+   {
+    "name": "MIT6_004S17_13-02-04_300k.mp4",
+    "t": "13.2.4 Jumps and Branches"
+   },
+   {
+    "name": "MIT6_004S17_13-02-05_300k.mp4",
+    "t": "13.2.5 Exceptions"
+   },
+   {
+    "name": "MIT6_004S17_13-02-06_300k.mp4",
+    "t": "13.2.6 Summary"
+   },
+   {
+    "name": "MIT6_004S17_13-02-07-01_300k.mp4",
+    "t": "13.2.7 Worked Examples-A Better Beta"
+   },
+   {
+    "name": "MIT6_004S17_13-02-07-02_300k.mp4",
+    "t": "13.2.7 Worked Examples-Beta Control Signals"
+   },
+   {
+    "name": "MIT6_004S17_14-02-01_300k.mp4",
+    "t": "14.2.1 Memory Technologies"
+   },
+   {
+    "name": "MIT6_004S17_14-02-02_300k.mp4",
+    "t": "14.2.2 SRAM"
+   },
+   {
+    "name": "MIT6_004S17_14-02-03_300k.mp4",
+    "t": "14.2.3 DRAM"
+   },
+   {
+    "name": "MIT6_004S17_14-02-04_300k.mp4",
+    "t": "14.2.4 Non-volatile Storage; Using the Hierarchy"
+   },
+   {
+    "name": "MIT6_004S17_14-02-05_300k.mp4",
+    "t": "14.2.5 The Locality Principle"
+   },
+   {
+    "name": "MIT6_004S17_14-02-06_300k.mp4",
+    "t": "14.2.6 Caches"
+   },
+   {
+    "name": "MIT6_004S17_14-02-07_300k.mp4",
+    "t": "14.2.7 Direct-mapped Caches"
+   },
+   {
+    "name": "MIT6_004S17_14-02-08_300k.mp4",
+    "t": "14.2.8 Block Size; Cache Conflicts"
+   },
+   {
+    "name": "MIT6_004S17_14-02-09_300k.mp4",
+    "t": "14.2.9 Associative Caches"
+   },
+   {
+    "name": "MIT6_004S17_14-02-10_300k.mp4",
+    "t": "14.2.10 Write Strategies"
+   },
+   {
+    "name": "MIT6_004S17_14-02-11-01_300k.mp4",
+    "t": "14.2.11 Worked Examples-Cache Benefits"
+   },
+   {
+    "name": "MIT6_004S17_14-02-11-02_300k.mp4",
+    "t": "14.2.11 Worked Examples-Caches"
+   },
+   {
+    "name": "MIT6_004S17_15-02-01_300k.mp4",
+    "t": "15.2.1 Improving Beta Performance"
+   },
+   {
+    "name": "MIT6_004S17_15-02-02_300k.mp4",
+    "t": "15.2.2 Basic 5-Stage Pipeline"
+   },
+   {
+    "name": "MIT6_004S17_15-02-03_300k.mp4",
+    "t": "15.2.3 Data Hazards"
+   },
+   {
+    "name": "MIT6_004S17_15-02-04_300k.mp4",
+    "t": "15.2.4 Control Hazards"
+   },
+   {
+    "name": "MIT6_004S17_15-02-05_300k.mp4",
+    "t": "15.2.5 Exceptions and Interrupts"
+   },
+   {
+    "name": "MIT6_004S17_15-02-06_300k.mp4",
+    "t": "15.2.6 Pipelining Summary"
+   },
+   {
+    "name": "MIT6_004S17_15-02-07-01_300k.mp4",
+    "t": "15.2.7 Worked Examples-Pipelined Beta"
+   },
+   {
+    "name": "MIT6_004S17_15-02-07-02_300k.mp4",
+    "t": "15.2.7 Worked Examples-Beta Junkyard"
+   },
+   {
+    "name": "MIT6_004S17_16-02-01_300k.mp4",
+    "t": "16.2.1 Even More Memory Hierarchy"
+   },
+   {
+    "name": "MIT6_004S17_16-02-02_300k.mp4",
+    "t": "16.2.2 Basics of Virtual Memory"
+   },
+   {
+    "name": "MIT6_004S17_16-02-03_300k.mp4",
+    "t": "16.2.3 Page Faults"
+   },
+   {
+    "name": "MIT6_004S17_16-02-04_300k.mp4",
+    "t": "16.2.4 Building the MMU"
+   },
+   {
+    "name": "MIT6_004S17_16-02-05_300k.mp4",
+    "t": "16.2.5 Contexts"
+   },
+   {
+    "name": "MIT6_004S17_16-02-06_300k.mp4",
+    "t": "16.2.6 MMU Improvements"
+   },
+   {
+    "name": "MIT6_004S17_16-02-07-01_300k.mp4",
+    "t": "16.2.7 Worked Examples-Virtual Memory"
+   },
+   {
+    "name": "MIT6_004S17_17-02-01_300k.mp4",
+    "t": "17.2.1 Recap: Virtual Memory"
+   },
+   {
+    "name": "MIT6_004S17_17-02-02_300k.mp4",
+    "t": "17.2.2 Processes"
+   },
+   {
+    "name": "MIT6_004S17_17-02-03_300k.mp4",
+    "t": "17.2.3 Timesharing"
+   },
+   {
+    "name": "MIT6_004S17_17-02-04_300k.mp4",
+    "t": "17.2.4 Handling Illegal Instructions"
+   },
+   {
+    "name": "MIT6_004S17_17-02-05_300k.mp4",
+    "t": "17.2.5 Supevisor Calls"
+   },
+   {
+    "name": "MIT6_004S17_17-02-06-01_300k.mp4",
+    "t": "17.2.6 Worked Examples-operating systems"
+   },
+   {
+    "name": "MIT6_004S17_18-02-01_300k.mp4",
+    "t": "18.2.1 OS Device Handlers"
+   },
+   {
+    "name": "MIT6_004S17_18-02-02_300k.mp4",
+    "t": "18.2.2 SVCs for Input/Output"
+   },
+   {
+    "name": "MIT6_004S17_18-02-03_300k.mp4",
+    "t": "18.2.3 Example: Match Handler with OS"
+   },
+   {
+    "name": "MIT6_004S17_18-02-04_300k.mp4",
+    "t": "18.2.4 Real Time"
+   },
+   {
+    "name": "MIT6_004S17_18-02-05_300k.mp4",
+    "t": "18.2.5 Weak Priorities"
+   },
+   {
+    "name": "MIT6_004S17_18-02-06_300k.mp4",
+    "t": "18.2.6 Strong Priorities"
+   },
+   {
+    "name": "MIT6_004S17_18-02-07_300k.mp4",
+    "t": "18.2.7 Example: Priorities in Action!"
+   },
+   {
+    "name": "MIT6_004S17_18-02-08-01_300k.mp4",
+    "t": "18.2.8 Worked Examples-devices and interrupts"
+   },
+   {
+    "name": "MIT6_004S17_19-02-01_300k.mp4",
+    "t": "19.2.1 Interprocess Communication"
+   },
+   {
+    "name": "MIT6_004S17_19-02-02_300k.mp4",
+    "t": "19.2.2 Semaphores"
+   },
+   {
+    "name": "MIT6_004S17_19-02-03_300k.mp4",
+    "t": "19.2.3 Atomic Transactions"
+   },
+   {
+    "name": "MIT6_004S17_19-02-04_300k.mp4",
+    "t": "19.2.4 Semaphore Implementation"
+   },
+   {
+    "name": "MIT6_004S17_19-02-05_300k.mp4",
+    "t": "19.2.5 Deadlock"
+   },
+   {
+    "name": "MIT6_004S17_19-02-06-01_300k.mp4",
+    "t": "19.2.6 Worked Examples-semaphores"
+   },
+   {
+    "name": "MIT6_004S17_20-02-01_300k.mp4",
+    "t": "20.2.1 System-level Interfaces"
+   },
+   {
+    "name": "MIT6_004S17_20-02-02_300k.mp4",
+    "t": "20.2.2 Wires"
+   },
+   {
+    "name": "MIT6_004S17_20-02-03_300k.mp4",
+    "t": "20.2.3 Buses"
+   },
+   {
+    "name": "MIT6_004S17_20-02-04_300k.mp4",
+    "t": "20.2.4 Point-to-point Communication"
+   },
+   {
+    "name": "MIT6_004S17_20-02-05_300k.mp4",
+    "t": "20.2.5 System-level Interconnect"
+   },
+   {
+    "name": "MIT6_004S17_20-02-06_300k.mp4",
+    "t": "20.2.6 Communication Topologies"
+   },
+   {
+    "name": "MIT6_004S17_21-02-01_300k.mp4",
+    "t": "21.2.1 Instruction-level Parallelism"
+   },
+   {
+    "name": "MIT6_004S17_21-02-02_300k.mp4",
+    "t": "21.2.2 Data-level Parallelism"
+   },
+   {
+    "name": "MIT6_004S17_21-02-03_300k.mp4",
+    "t": "21.2.3 Thread-level Parallelism"
+   },
+   {
+    "name": "MIT6_004S17_21-02-04_300k.mp4",
+    "t": "21.2.4 Shared Memory & Caches"
+   },
+   {
+    "name": "MIT6_004S17_21-02-05_300k.mp4",
+    "t": "21.2.5 Cache Coherence"
+   },
+   {
+    "name": "MIT6_004S17_21-02-06_300k.mp4",
+    "t": "21.2.6 6.004 Wrap-up"
+   },
+   {
+    "name": "MIT6_004S17_Terman_Interview_300k.mp4",
+    "t": "An Interview with Christopher Terman on Teaching Computation Structures"
+   }
+  ],
+  "MIT6.006F11": [
+   {
+    "name": "MIT6_006F11_lec01_300k.mp4",
+    "t": "Lecture 1: Algorithmic Thinking, Peak Finding"
+   },
+   {
+    "name": "MIT6_006F11_lec02_300k.mp4",
+    "t": "Lecture 2: Models of Computation, Document Distance"
+   },
+   {
+    "name": "MIT6_006F11_lec03_300k.mp4",
+    "t": "Lecture 3: Insertion Sort, Merge Sort"
+   },
+   {
+    "name": "MIT6_006F11_lec04_300k.mp4",
+    "t": "Lecture 4: Heaps and Heap Sort"
+   },
+   {
+    "name": "MIT6_006F11_lec05_300k.mp4",
+    "t": "Lecture 5: Binary Search Trees, BST Sort"
+   },
+   {
+    "name": "MIT6_006F11_lec06_300k.mp4",
+    "t": "Lecture 6: AVL Trees, AVL Sort"
+   },
+   {
+    "name": "MIT6_006F11_lec07_300k.mp4",
+    "t": "Lecture 7: Counting Sort, Radix Sort, Lower Bounds for Sorting"
+   },
+   {
+    "name": "MIT6_006F11_lec08_300k.mp4",
+    "t": "Lecture 8: Hashing with Chaining"
+   },
+   {
+    "name": "MIT6_006F11_lec09_300k.mp4",
+    "t": "Lecture 9: Table Doubling, Karp-Rabin"
+   },
+   {
+    "name": "MIT6_006F11_lec10_300k.mp4",
+    "t": "Lecture 10: Open Addressing, Cryptographic Hashing"
+   },
+   {
+    "name": "MIT6_006F11_lec11_300k.mp4",
+    "t": "Lecture 11: Integer Arithmetic, Karatsuba Multiplication"
+   },
+   {
+    "name": "MIT6_006F11_lec12_300k.mp4",
+    "t": "Lecture 12: Square Roots, Newton's Method"
+   },
+   {
+    "name": "MIT6_006F11_lec13_300k.mp4",
+    "t": "Lecture 13: Breadth-First Search (BFS)"
+   },
+   {
+    "name": "MIT6_006F11_lec14_300k.mp4",
+    "t": "Lecture 14: Depth-First Search (DFS), Topological Sort"
+   },
+   {
+    "name": "MIT6_006F11_lec15_300k.mp4",
+    "t": "Lecture 15: Single-Source Shortest Paths Problem"
+   },
+   {
+    "name": "MIT6_006F11_lec16_300k.mp4",
+    "t": "Lecture 16: Dijkstra"
+   },
+   {
+    "name": "MIT6_006F11_lec17_300k.mp4",
+    "t": "Lecture 17: Bellman-Ford"
+   },
+   {
+    "name": "MIT6_006F11_lec18_300k.mp4",
+    "t": "Lecture 18: Speeding up Dijkstra"
+   },
+   {
+    "name": "MIT6_006F11_lec19_300k.mp4",
+    "t": "Lecture 19: Dynamic Programming I: Fibonacci, Shortest Paths"
+   },
+   {
+    "name": "MIT6_006F11_lec20_300k.mp4",
+    "t": "Lecture 20: Dynamic Programming II: Text Justification, Blackjack"
+   },
+   {
+    "name": "MIT6_006F11_lec21_300k.mp4",
+    "t": "Lecture 21: Dynamic Programming III: Parenthesization, Edit Distance, Knapsack"
+   },
+   {
+    "name": "MIT6_006F11_lec22_300k.mp4",
+    "t": "Lecture 22: Dynamic Programming IV: Guitar Fingering, Tetris, Super Mario Bros."
+   },
+   {
+    "name": "MIT6_006F11_lec23_300k.mp4",
+    "t": "Lecture 23: Computational Complexity"
+   },
+   {
+    "name": "MIT6_006F11_lec24_300k.mp4",
+    "t": "Lecture 24: Topics in Algorithms Research"
+   },
+   {
+    "name": "MIT6_006F11_rec01_300k.mp4",
+    "t": "Recitation 1: Asymptotic Complexity, Peak Finding"
+   },
+   {
+    "name": "MIT6_006F11_rec02_300k.mp4",
+    "t": "Recitation 2: Python Cost Model, Document Distance"
+   },
+   {
+    "name": "MIT6_006F11_rec03_300k.mp4",
+    "t": "Recitation 3: Document Distance, Insertion and Merge Sort"
+   },
+   {
+    "name": "MIT6_006F11_rec05_300k.mp4",
+    "t": "Recitation 5: Recursion Trees, Binary Search Trees"
+   },
+   {
+    "name": "MIT6_006F11_rec06_300k.mp4",
+    "t": "Recitation 6: AVL Trees"
+   },
+   {
+    "name": "MIT6_006F11_rec07_300k.mp4",
+    "t": "Recitation 7: Comparison Sort, Counting and Radix Sort"
+   },
+   {
+    "name": "MIT6_006F11_rec08_300k.mp4",
+    "t": "Recitation 8: Simulation Algorithms"
+   },
+   {
+    "name": "MIT6_006F11_rec09_300k.mp4",
+    "t": "Recitation 9: Rolling Hashes, Amortized Analysis"
+   },
+   {
+    "name": "MIT6_006F11_rec09b_300k.mp4",
+    "t": "Recitation 9b: DNA Sequence Matching"
+   },
+   {
+    "name": "MIT6_006F11_rec10_300k.mp4",
+    "t": "Recitation 10: Quiz 1 Review"
+   },
+   {
+    "name": "MIT6_006F11_rec11_300k.mp4",
+    "t": "Recitation 11: Principles of Algorithm Design"
+   },
+   {
+    "name": "MIT6_006F11_rec12_300k.mp4",
+    "t": "Recitation 12: Karatsuba Multiplication, Newton's Method"
+   },
+   {
+    "name": "MIT6_006F11_rec13_300k.mp4",
+    "t": "Recitation 13: Breadth-First Search (BFS)"
+   },
+   {
+    "name": "MIT6_006F11_rec14_300k.mp4",
+    "t": "Recitation 14: Depth-First Search (DFS)"
+   },
+   {
+    "name": "MIT6_006F11_rec15_300k.mp4",
+    "t": "Recitation 15: Shortest Paths"
+   },
+   {
+    "name": "MIT6_006F11_rec16_300k.mp4",
+    "t": "Recitation 16: Rubik's Cube, StarCraft Zero"
+   },
+   {
+    "name": "MIT6_006F11_rec18_300k.mp4",
+    "t": "Recitation 18: Quiz 2 Review"
+   },
+   {
+    "name": "MIT6_006F11_rec19_300k.mp4",
+    "t": "Recitation 19: Dynamic Programming: Crazy Eights, Shortest Path"
+   },
+   {
+    "name": "MIT6_006F11_rec20_300k.mp4",
+    "t": "Recitation 20: Dynamic Programming: Blackjack"
+   },
+   {
+    "name": "MIT6_006F11_rec21_300k.mp4",
+    "t": "Recitation 21: Dynamic Programming: Knapsack Problem"
+   },
+   {
+    "name": "MIT6_006F11_rec22_300k.mp4",
+    "t": "Recitation 22: Dynamic Programming: Dance Dance Revolution"
+   },
+   {
+    "name": "MIT6_006F11_rec23_300k.mp4",
+    "t": "Recitation 23: Computational CompleRecitation"
+   },
+   {
+    "name": "MIT6_006F11_rec24_300k.mp4",
+    "t": "Recitation 24: Final Exam Review"
+   }
+  ],
+  "MIT6.006S20": [
+   {
+    "name": "MIT6_006S20_02_04_Lecture_1_300k.mp4",
+    "t": "Lecture 1: Algorithms and Computation"
+   },
+   {
+    "name": "MIT6_006S20_02_06_Lecture_2_300k.mp4",
+    "t": "Lecture 2: Data Structures and Dynamic Arrays"
+   },
+   {
+    "name": "MIT6_006S20_02_07_Problem_Session_1_300k.mp4",
+    "t": "Problem Session 1"
+   },
+   {
+    "name": "MIT6_006S20_02_11_Lecture_3_300k.mp4",
+    "t": "Lecture 3: Sets and Sorting"
+   },
+   {
+    "name": "MIT6_006S20_02_13_Lecture_4_300k.mp4",
+    "t": "Lecture 4: Hashing"
+   },
+   {
+    "name": "MIT6_006S20_02_14_Problem_Session_2_300k.mp4",
+    "t": "Problem Session 2"
+   },
+   {
+    "name": "MIT6_006S20_02_20_Lecture_5_300k.mp4",
+    "t": "Lecture 5: Linear Sorting"
+   },
+   {
+    "name": "MIT6_006S20_02_21_Problem_Session_3_300k.mp4",
+    "t": "Problem Session 3"
+   },
+   {
+    "name": "MIT6_006S20_02_25_Lecture_6_300k.mp4",
+    "t": "Lecture 6: Binary Trees, Part 1"
+   },
+   {
+    "name": "MIT6_006S20_02_27_Lecture_7_300k.mp4",
+    "t": "Lecture 7: Binary Trees, Part 2: AVL"
+   },
+   {
+    "name": "MIT6_006S20_02_28_Problem_Session_4_300k.mp4",
+    "t": "Problem Session 4"
+   },
+   {
+    "name": "MIT6_006S20_03_03_Lecture_8_300k.mp4",
+    "t": "Lecture 8: Binary Heaps"
+   },
+   {
+    "name": "MIT6_006S20_03_05_Lecture_9_300k.mp4",
+    "t": "Lecture 9: Breadth-First Search"
+   },
+   {
+    "name": "MIT6_006S20_03_06_Quiz_1_Review_300k.mp4",
+    "t": "Quiz 1 review"
+   },
+   {
+    "name": "MIT6_006S20_03_10_Lecture_10_300k.mp4",
+    "t": "Lecture 10: Depth-First Search"
+   },
+   {
+    "name": "MIT6_006S20_03_12_Lecture_11_300k.mp4",
+    "t": "Lecture 11: Weighted Shortest Paths"
+   },
+   {
+    "name": "MIT6_006S20_03_13_Problem_Session_5_300k.mp4",
+    "t": "Problem Session 5"
+   },
+   {
+    "name": "MIT6_006S20_03_19_Lecture_12_300k.mp4",
+    "t": "Lecture 12: Bellman-Ford"
+   },
+   {
+    "name": "MIT6_006S20_04_07_Lecture_13_300k.mp4",
+    "t": "Lecture 13: Dijkstra"
+   },
+   {
+    "name": "MIT6_006S20_04_07_Problem_Session_7_300k.mp4",
+    "t": "Problem Session 7"
+   },
+   {
+    "name": "MIT6_006S20_04_09_Lecture_14_300k.mp4",
+    "t": "Lecture 14: APSP and Johnson"
+   },
+   {
+    "name": "MIT6_006S20_04_13_Quiz_2_Review_300k.mp4",
+    "t": "Quiz 2 Review"
+   },
+   {
+    "name": "MIT6_006S20_04_14_Lecture_15_300k.mp4",
+    "t": "Lecture 15: Dynamic Programming, Part 1: SRTBOT, Fib, DAGs, Bowling"
+   },
+   {
+    "name": "MIT6_006S20_04_16_Lecture_16_300k.mp4",
+    "t": "Lecture 16: Dynamic Programming, Part 2: LCS, LIS, Coins"
+   },
+   {
+    "name": "MIT6_006S20_04_17_Problem_Session_8_300k.mp4",
+    "t": "Problem Session 8"
+   },
+   {
+    "name": "MIT6_006S20_04_23_Lecture_17_300k.mp4",
+    "t": "Lecture 17: Dynamic Programming, Part 3: APSP, Parens, Piano"
+   },
+   {
+    "name": "MIT6_006S20_04_28_Lecture_18_300k.mp4",
+    "t": "Lecture 18: Dynamic Programming, Part 4: Rods, Subset Sum, Pseudopolynomial"
+   },
+   {
+    "name": "MIT6_006S20_04_30_Lecture_19_300k.mp4",
+    "t": "Lecture 19: Complexity"
+   },
+   {
+    "name": "MIT6_006S20_05_01_Problem_Session_9_300k.mp4",
+    "t": "Problem Session 9"
+   },
+   {
+    "name": "MIT6_006S20_05_02_Quiz_3_Review_300k.mp4",
+    "t": "Quiz 3 Review"
+   },
+   {
+    "name": "MIT6_006S20_05_05_Lecture_20_300k.mp4",
+    "t": "Lecture 20: Course Review"
+   },
+   {
+    "name": "MIT6_006S20_05_12_Lecture_21_300k.mp4",
+    "t": "Lecture 21: Algorithms\u2014Next Steps"
+   }
+  ],
+  "MIT6.02F12": [
+   {
+    "name": "MIT6_02F12_lec01_300k.mp4",
+    "t": "1. Overview: information and entropy"
+   },
+   {
+    "name": "MIT6_02F12_lec02_300k.mp4",
+    "t": "2. Compression: Huffman and LZW"
+   },
+   {
+    "name": "MIT6_02F12_lec03_300k.mp4",
+    "t": "3. Errors, channel codes"
+   },
+   {
+    "name": "MIT6_02F12_lec04_300k.mp4",
+    "t": "4. Linear block codes, parity relations"
+   },
+   {
+    "name": "MIT6_02F12_lec05_300k.mp4",
+    "t": "5. Error correction, syndrome decoding"
+   },
+   {
+    "name": "MIT6_02F12_lec06_300k.mp4",
+    "t": "6. Convolutional codes"
+   },
+   {
+    "name": "MIT6_02F12_lec07_300k.mp4",
+    "t": "7. Viterbi decoding"
+   },
+   {
+    "name": "MIT6_02F12_lec08_300k.mp4",
+    "t": "8. Noise"
+   },
+   {
+    "name": "MIT6_02F12_lec09_300k.mp4",
+    "t": "9. Transmitting on a physical channel"
+   },
+   {
+    "name": "MIT6_02F12_lec10_300k.mp4",
+    "t": "10. Linear time-invariant (LTI) systems"
+   },
+   {
+    "name": "MIT6_02F12_lec11_300k.mp4",
+    "t": "11. LTI channel and intersymbol interference"
+   },
+   {
+    "name": "MIT6_02F12_lec12_300k.mp4",
+    "t": "12. Filters and composition"
+   },
+   {
+    "name": "MIT6_02F12_lec13_300k.mp4",
+    "t": "13. Frequency response of LTI systems"
+   },
+   {
+    "name": "MIT6_02F12_lec14_300k.mp4",
+    "t": "14. Spectral representation of signals"
+   },
+   {
+    "name": "MIT6_02F12_lec15_300k.mp4",
+    "t": "15. Modulation/demodulation"
+   },
+   {
+    "name": "MIT6_02F12_lec16_300k.mp4",
+    "t": "16. More on modulation/demodulation"
+   },
+   {
+    "name": "MIT6_02F12_lec17_300k.mp4",
+    "t": "17. Packet switching"
+   },
+   {
+    "name": "MIT6_02F12_lec18_300k.mp4",
+    "t": "18. MAC protocols"
+   },
+   {
+    "name": "MIT6_02F12_lec19_300k.mp4",
+    "t": "19. Network routing (without failures)"
+   },
+   {
+    "name": "MIT6_02F12_lec20_300k.mp4",
+    "t": "20. Network routing (with failures)"
+   },
+   {
+    "name": "MIT6_02F12_lec21_300k.mp4",
+    "t": "21. Reliable transport"
+   },
+   {
+    "name": "MIT6_02F12_lec22_300k.mp4",
+    "t": "22. Sliding window analysis, Little's law"
+   },
+   {
+    "name": "MIT6_02F12_lec23_300k.mp4",
+    "t": "23. A brief history of the Internet"
+   },
+   {
+    "name": "MIT6_02F12_lec24_300k.mp4",
+    "t": "24. History of the Internet cont'd, course summary"
+   }
+  ],
+  "MIT6.034F10": [
+   {
+    "name": "MIT6_034F10_lec01_300k.mp4",
+    "t": "1. Introduction and Scope"
+   },
+   {
+    "name": "MIT6_034F10_lec02_300k.mp4",
+    "t": "2. Reasoning: Goal Trees and Problem Solving"
+   },
+   {
+    "name": "MIT6_034F10_lec03_300k.mp4",
+    "t": "3. Reasoning: Goal Trees and Rule-Based Expert Systems"
+   },
+   {
+    "name": "MIT6_034F10_lec04_300k.mp4",
+    "t": "4. Search: Depth-First, Hill Climbing, Beam"
+   },
+   {
+    "name": "MIT6_034F10_lec05_300k.mp4",
+    "t": "5. Search: Optimal, Branch and Bound, A*"
+   },
+   {
+    "name": "MIT6_034F10_lec06_300k.mp4",
+    "t": "6. Search: Games, Minimax, and Alpha-Beta"
+   },
+   {
+    "name": "MIT6_034F10_lec07_300k.mp4",
+    "t": "7. Constraints: Interpreting Line Drawings"
+   },
+   {
+    "name": "MIT6_034F10_lec08_300k.mp4",
+    "t": "8. Constraints: Search, Domain Reduction"
+   },
+   {
+    "name": "MIT6_034F10_lec09_300k.mp4",
+    "t": "9. Constraints: Visual Object Recognition"
+   },
+   {
+    "name": "MIT6_034F10_lec10_300k.mp4",
+    "t": "10. Introduction to Learning, Nearest Neighbors"
+   },
+   {
+    "name": "MIT6_034F10_lec11_300k.mp4",
+    "t": "11. Learning: Identification Trees, Disorder"
+   },
+   {
+    "name": "MIT6_034F10_lec12A_300k.mp4",
+    "t": "12a. Neural Nets"
+   },
+   {
+    "name": "MIT6_034F10_lec12B_300k.mp4",
+    "t": "12b. Deep Neural Nets"
+   },
+   {
+    "name": "MIT6_034F10_lec12_300k.mp4",
+    "t": "12. Learning: Neural Nets, Back Propagation"
+   },
+   {
+    "name": "MIT6_034F10_lec13_300k.mp4",
+    "t": "13. Learning: Genetic Algorithms"
+   },
+   {
+    "name": "MIT6_034F10_lec14_300k.mp4",
+    "t": "14. Learning: Sparse Spaces, Phonology"
+   },
+   {
+    "name": "MIT6_034F10_lec15_300k.mp4",
+    "t": "15. Learning: Near Misses, Felicity Conditions"
+   },
+   {
+    "name": "MIT6_034F10_lec16_300k.mp4",
+    "t": "16. Learning: Support Vector Machines"
+   },
+   {
+    "name": "MIT6_034F10_lec17_300k.mp4",
+    "t": "17. Learning: Boosting"
+   },
+   {
+    "name": "MIT6_034F10_lec18_300k.mp4",
+    "t": "18. Representations: Classes, Trajectories, Transitions"
+   },
+   {
+    "name": "MIT6_034F10_lec19_300k.mp4",
+    "t": "19. Architectures: GPS, SOAR, Subsumption, Society of Mind"
+   },
+   {
+    "name": "MIT6_034F10_lec21_300k.mp4",
+    "t": "21. Probabilistic Inference I"
+   },
+   {
+    "name": "MIT6_034F10_lec22_300k.mp4",
+    "t": "22. Probabilistic Inference II"
+   },
+   {
+    "name": "MIT6_034F10_lec23_300k.mp4",
+    "t": "23. Model Merging, Cross-Modal Coupling, Course Summary"
+   },
+   {
+    "name": "MIT6_034F10_rec01_300k.mp4",
+    "t": "Mega-R1. Rule-Based Systems"
+   },
+   {
+    "name": "MIT6_034F10_rec02_300k.mp4",
+    "t": "Mega-R2. Basic Search, Optimal Search"
+   },
+   {
+    "name": "MIT6_034F10_rec03_300k.mp4",
+    "t": "Mega-R3. Games, Minimax, Alpha-Beta"
+   },
+   {
+    "name": "MIT6_034F10_rec04_300k.mp4",
+    "t": "Mega-R4. Neural Nets"
+   },
+   {
+    "name": "MIT6_034F10_rec05_300k.mp4",
+    "t": "Mega-R5. Support Vector Machines"
+   },
+   {
+    "name": "MIT6_034F10_rec06_300k.mp4",
+    "t": "Mega-R6. Boosting"
+   },
+   {
+    "name": "MIT6_034F10_rec07_300k.mp4",
+    "t": "Mega-R7. Near Misses, Arch Learning"
+   }
+  ],
+  "MIT6.042JF10": [
+   {
+    "name": "MIT6_042JF10_lec01_300k.mp4",
+    "t": "Lecture 1: Introduction and Proofs"
+   },
+   {
+    "name": "MIT6_042JF10_lec02_300k.mp4",
+    "t": "Lecture 2: Induction"
+   },
+   {
+    "name": "MIT6_042JF10_lec03_300k.mp4",
+    "t": "Lecture 3: Strong Induction"
+   },
+   {
+    "name": "MIT6_042JF10_lec04_300k.mp4",
+    "t": "Lecture 4: Number Theory I"
+   },
+   {
+    "name": "MIT6_042JF10_lec05_300k.mp4",
+    "t": "Lecture 5: Number Theory II"
+   },
+   {
+    "name": "MIT6_042JF10_lec06_300k.mp4",
+    "t": "Lecture 6: Graph Theory and Coloring"
+   },
+   {
+    "name": "MIT6_042JF10_lec07_300k.mp4",
+    "t": "Lecture 7: Matching Problems"
+   },
+   {
+    "name": "MIT6_042JF10_lec08_300k.mp4",
+    "t": "Lecture 8: Graph Theory II: Minimum Spanning Trees"
+   },
+   {
+    "name": "MIT6_042JF10_lec09_300k.mp4",
+    "t": "Lecture 9: Communication Networks"
+   },
+   {
+    "name": "MIT6_042JF10_lec10_300k.mp4",
+    "t": "Lecture 10: Graph Theory III"
+   },
+   {
+    "name": "MIT6_042JF10_lec11_300k.mp4",
+    "t": "Lecture 11: Relations, Partial Orders, and Scheduling"
+   },
+   {
+    "name": "MIT6_042JF10_lec12_300k.mp4",
+    "t": "Lecture 12: Sums"
+   },
+   {
+    "name": "MIT6_042JF10_lec13_300k.mp4",
+    "t": "Lecture 13: Sums and Asymptotics"
+   },
+   {
+    "name": "MIT6_042JF10_lec14_300k.mp4",
+    "t": "Lecture 14: Divide and Conquer Recurrences"
+   },
+   {
+    "name": "MIT6_042JF10_lec15_300k.mp4",
+    "t": "Lecture 15: Linear Recurrences"
+   },
+   {
+    "name": "MIT6_042JF10_lec16_300k.mp4",
+    "t": "Lecture 16: Counting Rules I"
+   },
+   {
+    "name": "MIT6_042JF10_lec17_300k.mp4",
+    "t": "Lecture 17: Counting Rules II"
+   },
+   {
+    "name": "MIT6_042JF10_lec18_300k.mp4",
+    "t": "Lecture 18: Probability Introduction"
+   },
+   {
+    "name": "MIT6_042JF10_lec19_300k.mp4",
+    "t": "Lecture 19: Conditional Probability"
+   },
+   {
+    "name": "MIT6_042JF10_lec20_300k.mp4",
+    "t": "Lecture 20: Independence"
+   },
+   {
+    "name": "MIT6_042JF10_lec21_300k.mp4",
+    "t": "Lecture 21: Random Variables"
+   },
+   {
+    "name": "MIT6_042JF10_lec22_300k.mp4",
+    "t": "Lecture 22: Expectation I"
+   },
+   {
+    "name": "MIT6_042JF10_lec23_300k.mp4",
+    "t": "Lecture 23: Expectation II"
+   },
+   {
+    "name": "MIT6_042JF10_lec24_300k.mp4",
+    "t": "Lecture 24: Large Deviations"
+   },
+   {
+    "name": "MIT6_042JF10_lec25_300k.mp4",
+    "t": "Lecture 25: Random Walks"
+   }
+  ],
+  "MIT6.046JS15": [
+   {
+    "name": "MIT6_046JS15_assessment_300k.mp4",
+    "t": "On the Challenge of Assessing Students' Abiliites to Apply Algorithms in New and Creative Ways"
+   },
+   {
+    "name": "MIT6_046JS15_complex_content_300k.mp4",
+    "t": "On Teaching Complex Content"
+   },
+   {
+    "name": "MIT6_046JS15_coteaching_300k.mp4",
+    "t": "Co-Teaching the Course"
+   },
+   {
+    "name": "MIT6_046JS15_engaging_students_300k.mp4",
+    "t": "Engaging Students"
+   },
+   {
+    "name": "MIT6_046JS15_lec01_300k.mp4",
+    "t": "1. Course Overview, Interval Scheduling"
+   },
+   {
+    "name": "MIT6_046JS15_lec02_300k.mp4",
+    "t": "2. Divide & Conquer: Convex Hull, Median Finding"
+   },
+   {
+    "name": "MIT6_046JS15_lec03_300k.mp4",
+    "t": "3. Divide & Conquer: FFT"
+   },
+   {
+    "name": "MIT6_046JS15_lec04_300k.mp4",
+    "t": "4. Divide & Conquer: van Emde Boas Trees"
+   },
+   {
+    "name": "MIT6_046JS15_lec05_300k.mp4",
+    "t": "5. Amortization: Amortized Analysis"
+   },
+   {
+    "name": "MIT6_046JS15_lec06_300k.mp4",
+    "t": "6. Randomization: Matrix Multiply, Quicksort"
+   },
+   {
+    "name": "MIT6_046JS15_lec07_300k.mp4",
+    "t": "7. Randomization: Skip Lists"
+   },
+   {
+    "name": "MIT6_046JS15_lec08_300k.mp4",
+    "t": "8. Randomization: Universal & Perfect Hashing"
+   },
+   {
+    "name": "MIT6_046JS15_lec09_300k.mp4",
+    "t": "9. Augmentation: Range Trees"
+   },
+   {
+    "name": "MIT6_046JS15_lec10_300k.mp4",
+    "t": "10. Dynamic Programming: Advanced DP"
+   },
+   {
+    "name": "MIT6_046JS15_lec11_300k.mp4",
+    "t": "11. Dynamic Programming: All-Pairs Shortest Paths"
+   },
+   {
+    "name": "MIT6_046JS15_lec12_300k.mp4",
+    "t": "12. Greedy Algorithms: Minimum Spanning Tree"
+   },
+   {
+    "name": "MIT6_046JS15_lec13_300k.mp4",
+    "t": "13. Incremental Improvement: Max Flow, Min Cut"
+   },
+   {
+    "name": "MIT6_046JS15_lec14_300k.mp4",
+    "t": "14. Incremental Improvement: Matching"
+   },
+   {
+    "name": "MIT6_046JS15_lec15_300k.mp4",
+    "t": "15. Linear Programming: LP, reductions, Simplex"
+   },
+   {
+    "name": "MIT6_046JS15_lec16_300k.mp4",
+    "t": "16. Complexity: P, NP, NP-completeness, Reductions"
+   },
+   {
+    "name": "MIT6_046JS15_lec17_300k.mp4",
+    "t": "17. Complexity: Approximation Algorithms"
+   },
+   {
+    "name": "MIT6_046JS15_lec18_300k.mp4",
+    "t": "18. Complexity: Fixed-Parameter Algorithms"
+   },
+   {
+    "name": "MIT6_046JS15_lec19_300k.mp4",
+    "t": "19. Synchronous Distributed Algorithms: Symmetry-Breaking. Shortest-Paths Spanning Trees"
+   },
+   {
+    "name": "MIT6_046JS15_lec20_300k.mp4",
+    "t": ""
+   },
+   {
+    "name": "MIT6_046JS15_lec21_300k.mp4",
+    "t": "21. Cryptography: Hash Functions"
+   },
+   {
+    "name": "MIT6_046JS15_lec22_300k.mp4",
+    "t": "22. Cryptography: Encryption"
+   },
+   {
+    "name": "MIT6_046JS15_lec23_300k.mp4",
+    "t": "23. Cache-Oblivious Algorithms: Medians & Matrices"
+   },
+   {
+    "name": "MIT6_046JS15_lec24_300k.mp4",
+    "t": "24. Cache-Oblivious Algorithms: Searching & Sorting"
+   },
+   {
+    "name": "MIT6_046JS15_meet_the_educator_300k.mp4",
+    "t": "Meet the Educator"
+   },
+   {
+    "name": "MIT6_046JS15_rec01_300k.mp4",
+    "t": "R1. Matrix Multiplication and the Master Theorem"
+   },
+   {
+    "name": "MIT6_046JS15_rec02_300k.mp4",
+    "t": "R2. 2-3 Trees and B-Trees"
+   },
+   {
+    "name": "MIT6_046JS15_rec04_300k.mp4",
+    "t": "R4. Randomized Select and Randomized Quicksort"
+   },
+   {
+    "name": "MIT6_046JS15_rec05_300k.mp4",
+    "t": "R5. Dynamic Programming"
+   },
+   {
+    "name": "MIT6_046JS15_rec06_300k.mp4",
+    "t": "R6. Greedy Algorithms"
+   },
+   {
+    "name": "MIT6_046JS15_rec07_300k.mp4",
+    "t": "R7. Network Flow and Matching"
+   },
+   {
+    "name": "MIT6_046JS15_rec08_300k.mp4",
+    "t": "R8. NP-Complete Problems"
+   },
+   {
+    "name": "MIT6_046JS15_rec09_300k.mp4",
+    "t": "R9. Approximation Algorithms: Traveling Salesman Problem"
+   },
+   {
+    "name": "MIT6_046JS15_rec10_300k.mp4",
+    "t": "R10. Distributed Algorithms"
+   },
+   {
+    "name": "MIT6_046JS15_rec11_300k.mp4",
+    "t": "R11. Cryptography: More Primitives"
+   }
+  ],
+  "MIT6.172F18": [
+   {
+    "name": "MIT6_172F18_lecture_01_300k.mp4",
+    "t": "1. Introduction and Matrix Multiplication"
+   },
+   {
+    "name": "MIT6_172F18_lecture_02_300k.mp4",
+    "t": "2. Bentley Rules for Optimizing Work"
+   },
+   {
+    "name": "MIT6_172F18_lecture_03_300k.mp4",
+    "t": "3. Bit Hacks"
+   },
+   {
+    "name": "MIT6_172F18_lecture_04_300k.mp4",
+    "t": "4. Assembly Language & Computer Architecture"
+   },
+   {
+    "name": "MIT6_172F18_lecture_05_300k.mp4",
+    "t": "5. C to Assembly"
+   },
+   {
+    "name": "MIT6_172F18_lecture_06_300k.mp4",
+    "t": "6. Multicore Programming"
+   },
+   {
+    "name": "MIT6_172F18_lecture_07_300k.mp4",
+    "t": "7. Races and Parallelism"
+   },
+   {
+    "name": "MIT6_172F18_lecture_08_300k.mp4",
+    "t": "8. Analysis of Multithreaded Algorithms"
+   },
+   {
+    "name": "MIT6_172F18_lecture_09_300k.mp4",
+    "t": "9. What Compilers Can and Cannot Do"
+   },
+   {
+    "name": "MIT6_172F18_lecture_10_300k.mp4",
+    "t": "10. Measurement and Timing"
+   },
+   {
+    "name": "MIT6_172F18_lecture_11_300k.mp4",
+    "t": "11. Storage Allocation"
+   },
+   {
+    "name": "MIT6_172F18_lecture_12_300k.mp4",
+    "t": "12. Parallel Storage Allocation"
+   },
+   {
+    "name": "MIT6_172F18_lecture_13_300k.mp4",
+    "t": "13. The Cilk Runtime System"
+   },
+   {
+    "name": "MIT6_172F18_lecture_14_300k.mp4",
+    "t": "14. Caching and Cache-Efficient Algorithms"
+   },
+   {
+    "name": "MIT6_172F18_lecture_15_300k.mp4",
+    "t": "15. Cache-Oblivious Algorithms"
+   },
+   {
+    "name": "MIT6_172F18_lecture_16_300k.mp4",
+    "t": "16. Nondeterministic Parallel Programming"
+   },
+   {
+    "name": "MIT6_172F18_lecture_17_300k.mp4",
+    "t": "17. Synchronization Without Locks"
+   },
+   {
+    "name": "MIT6_172F18_lecture_18_300k.mp4",
+    "t": "18. Domain Specific Languages and Autotuning"
+   },
+   {
+    "name": "MIT6_172F18_lecture_19_300k.mp4",
+    "t": "19. Leiserchess Codewalk"
+   },
+   {
+    "name": "MIT6_172F18_lecture_20_300k.mp4",
+    "t": "20. Speculative Parallelism & Leiserchess"
+   },
+   {
+    "name": "MIT6_172F18_lecture_21_300k.mp4",
+    "t": "21. Tuning a TSP Algorithm"
+   },
+   {
+    "name": "MIT6_172F18_lecture_22_300k.mp4",
+    "t": "22. Graph Optimization"
+   },
+   {
+    "name": "MIT6_172F18_lecture_23_300k.mp4",
+    "t": "23. High Performance in Dynamic Languages"
+   }
+  ],
+  "MIT6.858F14": [
+   {
+    "name": "MIT6_858F14_lec01_300k.mp4",
+    "t": "Lecture 1: Introduction, Threat Models"
+   },
+   {
+    "name": "MIT6_858F14_lec02_300k.mp4",
+    "t": "Lecture 2: Control Hijacking Attacks"
+   },
+   {
+    "name": "MIT6_858F14_lec03_300k.mp4",
+    "t": "Lecture 3: Buffer Overflow Exploits and Defenses"
+   },
+   {
+    "name": "MIT6_858F14_lec04_300k.mp4",
+    "t": "Lecture 4: Privilege Separation"
+   },
+   {
+    "name": "MIT6_858F14_lec06_300k.mp4",
+    "t": "Lecture 6: Capabilities"
+   },
+   {
+    "name": "MIT6_858F14_lec07_300k.mp4",
+    "t": "Lecture 7: Sandboxing Native Code"
+   },
+   {
+    "name": "MIT6_858F14_lec08_300k.mp4",
+    "t": "Lecture 8: Web Security Model"
+   },
+   {
+    "name": "MIT6_858F14_lec09_300k.mp4",
+    "t": "Lecture 9: Securing Web Applications"
+   },
+   {
+    "name": "MIT6_858F14_lec10_300k.mp4",
+    "t": "Lecture 10: Symbolic Execution"
+   },
+   {
+    "name": "MIT6_858F14_lec11_300k.mp4",
+    "t": "Lecture 11: Ur/Web"
+   },
+   {
+    "name": "MIT6_858F14_lec12_300k.mp4",
+    "t": "Lecture 12: Network Security"
+   },
+   {
+    "name": "MIT6_858F14_lec13_300k.mp4",
+    "t": "Lecture 13: Network Protocols"
+   },
+   {
+    "name": "MIT6_858F14_lec14_300k.mp4",
+    "t": "Lecture 14: SSL and HTTPS"
+   },
+   {
+    "name": "MIT6_858F14_lec15_300k.mp4",
+    "t": "Lecture 15: Medical Software"
+   },
+   {
+    "name": "MIT6_858F14_lec16_300k.mp4",
+    "t": "Lecture 16: Side-Channel Attacks"
+   },
+   {
+    "name": "MIT6_858F14_lec17_300k.mp4",
+    "t": "Lecture 17: User Authentication"
+   },
+   {
+    "name": "MIT6_858F14_lec18_300k.mp4",
+    "t": "Lecture 18: Private Browsing"
+   },
+   {
+    "name": "MIT6_858F14_lec19_300k.mp4",
+    "t": "Lecture 19: Anonymous Communication"
+   },
+   {
+    "name": "MIT6_858F14_lec20_300k.mp4",
+    "t": "Lecture 20: Mobile Phone Security"
+   },
+   {
+    "name": "MIT6_858F14_lec21_300k.mp4",
+    "t": "Lecture 21: Data Tracking"
+   },
+   {
+    "name": "MIT6_858F14_lec22_300k.mp4",
+    "t": "Lecture 22: Guest Lecture by MIT IS&T"
+   },
+   {
+    "name": "MIT6_858F14_lec23_300k.mp4",
+    "t": "Lecture 23: Security Economics"
+   }
+  ]
+ },
+ "ok": {
+  "https://archive.org/download/MIT18.06S05/strang-1806-lec01-26aug1999-220k.mp4": true,
+  "https://archive.org/download/MIT18.06S05/strang-1806-lec16-18oct1999-220k.mp4": true,
+  "https://archive.org/download/MIT18.06S05/strang-1806-lec21-29oct1999-220k.mp4": true,
+  "https://archive.org/download/MIT18.06S05/strang-1806-lec29-19nov1999-220k.mp4": true,
+  "https://archive.org/download/MIT6.0001F16/MIT6_0001F16_Lecture_01_300k.mp4": true,
+  "https://archive.org/download/MIT6.0001F16/MIT6_0001F16_Lecture_01_exercise_03_300k.mp4": true,
+  "https://archive.org/download/MIT6.0001F16/MIT6_0001F16_Lecture_02_300k.mp4": true,
+  "https://archive.org/download/MIT6.0001F16/MIT6_0001F16_Lecture_02_exercise_05_300k.mp4": true,
+  "https://archive.org/download/MIT6.0001F16/MIT6_0001F16_Lecture_03_300k.mp4": true,
+  "https://archive.org/download/MIT6.0001F16/MIT6_0001F16_Lecture_04_300k.mp4": true,
+  "https://archive.org/download/MIT6.0001F16/MIT6_0001F16_Lecture_05_300k.mp4": true,
+  "https://archive.org/download/MIT6.0001F16/MIT6_0001F16_Lecture_05_exercise_04_300k.mp4": true,
+  "https://archive.org/download/MIT6.0001F16/MIT6_0001F16_Lecture_06_300k.mp4": true,
+  "https://archive.org/download/MIT6.0001F16/MIT6_0001F16_Lecture_07_300k.mp4": true,
+  "https://archive.org/download/MIT6.0001F16/MIT6_0001F16_Lecture_07_exercise_01_300k.mp4": true,
+  "https://archive.org/download/MIT6.0001F16/MIT6_0001F16_Lecture_08_300k.mp4": true,
+  "https://archive.org/download/MIT6.0001F16/MIT6_0001F16_Lecture_08_exercise_05_300k.mp4": true,
+  "https://archive.org/download/MIT6.0001F16/MIT6_0001F16_Lecture_09_300k.mp4": true,
+  "https://archive.org/download/MIT6.0001F16/MIT6_0001F16_Lecture_10_300k.mp4": true,
+  "https://archive.org/download/MIT6.0001F16/MIT6_0001F16_Lecture_11_300k.mp4": true,
+  "https://archive.org/download/MIT6.0001F16/MIT6_0001F16_Lecture_12_300k.mp4": true,
+  "https://archive.org/download/MIT6.0002F16/MIT6_0002F16_lec01_300k.mp4": true,
+  "https://archive.org/download/MIT6.0002F16/MIT6_0002F16_lec04_300k.mp4": true,
+  "https://archive.org/download/MIT6.0002F16/MIT6_0002F16_lec07_300k.mp4": true,
+  "https://archive.org/download/MIT6.0002F16/MIT6_0002F16_lec08_300k.mp4": true,
+  "https://archive.org/download/MIT6.0002F16/MIT6_0002F16_lec09_300k.mp4": true,
+  "https://archive.org/download/MIT6.0002F16/MIT6_0002F16_lec10_300k.mp4": true,
+  "https://archive.org/download/MIT6.0002F16/MIT6_0002F16_lec11_300k.mp4": true,
+  "https://archive.org/download/MIT6.0002F16/MIT6_0002F16_lec12_300k.mp4": true,
+  "https://archive.org/download/MIT6.0002F16/MIT6_0002F16_lec13_300k.mp4": true,
+  "https://archive.org/download/MIT6.0002F16/MIT6_0002F16_lec14_300k.mp4": true,
+  "https://archive.org/download/MIT6.0002F16/MIT6_0002F16_lec15_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_01-02-05_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_01-02-06_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_01-02-12-03_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_03-02-01_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_03-02-03_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_04-02-01_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_04-02-02_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_06-02-01_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_06-02-02_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_07-02-02_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_09-02-01_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_09-02-02_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_09-02-03_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_09-02-05_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_11-02-01_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_11-02-04_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_11-02-05_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_12-02-02_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_13-02-01_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_14-02-01_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_14-02-03_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_14-02-04_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_14-02-05_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_14-02-06_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_14-02-09_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_15-02-02_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_15-02-04_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_16-02-02_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_16-02-03_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_16-02-04_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_17-02-02_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_17-02-03_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_17-02-05_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_18-02-01_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_18-02-02_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_18-02-05_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_18-02-06_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_19-02-01_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_19-02-02_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_19-02-03_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_19-02-04_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_19-02-05_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_21-02-02_300k.mp4": true,
+  "https://archive.org/download/MIT6.004S17/MIT6_004S17_21-02-03_300k.mp4": true,
+  "https://archive.org/download/MIT6.006F11/MIT6_006F11_lec01_300k.mp4": true,
+  "https://archive.org/download/MIT6.006F11/MIT6_006F11_lec03_300k.mp4": true,
+  "https://archive.org/download/MIT6.006F11/MIT6_006F11_lec04_300k.mp4": true,
+  "https://archive.org/download/MIT6.006F11/MIT6_006F11_lec05_300k.mp4": true,
+  "https://archive.org/download/MIT6.006F11/MIT6_006F11_lec06_300k.mp4": true,
+  "https://archive.org/download/MIT6.006F11/MIT6_006F11_lec07_300k.mp4": true,
+  "https://archive.org/download/MIT6.006F11/MIT6_006F11_lec08_300k.mp4": true,
+  "https://archive.org/download/MIT6.006F11/MIT6_006F11_lec09_300k.mp4": true,
+  "https://archive.org/download/MIT6.006F11/MIT6_006F11_lec10_300k.mp4": true,
+  "https://archive.org/download/MIT6.006F11/MIT6_006F11_lec11_300k.mp4": true,
+  "https://archive.org/download/MIT6.006F11/MIT6_006F11_lec13_300k.mp4": true,
+  "https://archive.org/download/MIT6.006F11/MIT6_006F11_lec14_300k.mp4": true,
+  "https://archive.org/download/MIT6.006F11/MIT6_006F11_lec15_300k.mp4": true,
+  "https://archive.org/download/MIT6.006F11/MIT6_006F11_lec16_300k.mp4": true,
+  "https://archive.org/download/MIT6.006F11/MIT6_006F11_lec17_300k.mp4": true,
+  "https://archive.org/download/MIT6.006F11/MIT6_006F11_lec19_300k.mp4": true,
+  "https://archive.org/download/MIT6.006F11/MIT6_006F11_lec20_300k.mp4": true,
+  "https://archive.org/download/MIT6.006F11/MIT6_006F11_lec21_300k.mp4": true,
+  "https://archive.org/download/MIT6.006F11/MIT6_006F11_rec01_300k.mp4": true,
+  "https://archive.org/download/MIT6.006F11/MIT6_006F11_rec02_300k.mp4": true,
+  "https://archive.org/download/MIT6.006F11/MIT6_006F11_rec09_300k.mp4": true,
+  "https://archive.org/download/MIT6.006F11/MIT6_006F11_rec11_300k.mp4": true,
+  "https://archive.org/download/MIT6.006F11/MIT6_006F11_rec21_300k.mp4": true,
+  "https://archive.org/download/MIT6.006S20/MIT6_006S20_02_04_Lecture_1_300k.mp4": true,
+  "https://archive.org/download/MIT6.006S20/MIT6_006S20_02_06_Lecture_2_300k.mp4": true,
+  "https://archive.org/download/MIT6.006S20/MIT6_006S20_02_13_Lecture_4_300k.mp4": true,
+  "https://archive.org/download/MIT6.006S20/MIT6_006S20_02_25_Lecture_6_300k.mp4": true,
+  "https://archive.org/download/MIT6.006S20/MIT6_006S20_02_27_Lecture_7_300k.mp4": true,
+  "https://archive.org/download/MIT6.006S20/MIT6_006S20_03_03_Lecture_8_300k.mp4": true,
+  "https://archive.org/download/MIT6.006S20/MIT6_006S20_03_05_Lecture_9_300k.mp4": true,
+  "https://archive.org/download/MIT6.006S20/MIT6_006S20_03_10_Lecture_10_300k.mp4": true,
+  "https://archive.org/download/MIT6.006S20/MIT6_006S20_03_19_Lecture_12_300k.mp4": true,
+  "https://archive.org/download/MIT6.006S20/MIT6_006S20_04_07_Lecture_13_300k.mp4": true,
+  "https://archive.org/download/MIT6.006S20/MIT6_006S20_04_09_Lecture_14_300k.mp4": true,
+  "https://archive.org/download/MIT6.006S20/MIT6_006S20_04_14_Lecture_15_300k.mp4": true,
+  "https://archive.org/download/MIT6.006S20/MIT6_006S20_04_16_Lecture_16_300k.mp4": true,
+  "https://archive.org/download/MIT6.006S20/MIT6_006S20_04_28_Lecture_18_300k.mp4": true,
+  "https://archive.org/download/MIT6.006S20/MIT6_006S20_05_05_Lecture_20_300k.mp4": true,
+  "https://archive.org/download/MIT6.02F12/MIT6_02F12_lec02_300k.mp4": true,
+  "https://archive.org/download/MIT6.02F12/MIT6_02F12_lec17_300k.mp4": true,
+  "https://archive.org/download/MIT6.02F12/MIT6_02F12_lec19_300k.mp4": true,
+  "https://archive.org/download/MIT6.02F12/MIT6_02F12_lec20_300k.mp4": true,
+  "https://archive.org/download/MIT6.02F12/MIT6_02F12_lec21_300k.mp4": true,
+  "https://archive.org/download/MIT6.02F12/MIT6_02F12_lec22_300k.mp4": true,
+  "https://archive.org/download/MIT6.02F12/MIT6_02F12_lec23_300k.mp4": true,
+  "https://archive.org/download/MIT6.034F10/MIT6_034F10_lec04_300k.mp4": true,
+  "https://archive.org/download/MIT6.034F10/MIT6_034F10_lec06_300k.mp4": true,
+  "https://archive.org/download/MIT6.034F10/MIT6_034F10_lec10_300k.mp4": true,
+  "https://archive.org/download/MIT6.034F10/MIT6_034F10_lec11_300k.mp4": true,
+  "https://archive.org/download/MIT6.034F10/MIT6_034F10_lec12A_300k.mp4": true,
+  "https://archive.org/download/MIT6.034F10/MIT6_034F10_lec12B_300k.mp4": true,
+  "https://archive.org/download/MIT6.034F10/MIT6_034F10_lec12_300k.mp4": true,
+  "https://archive.org/download/MIT6.034F10/MIT6_034F10_lec17_300k.mp4": true,
+  "https://archive.org/download/MIT6.042JF10/MIT6_042JF10_lec04_300k.mp4": true,
+  "https://archive.org/download/MIT6.042JF10/MIT6_042JF10_lec05_300k.mp4": true,
+  "https://archive.org/download/MIT6.042JF10/MIT6_042JF10_lec08_300k.mp4": true,
+  "https://archive.org/download/MIT6.042JF10/MIT6_042JF10_lec18_300k.mp4": true,
+  "https://archive.org/download/MIT6.046JS15/MIT6_046JS15_lec01_300k.mp4": true,
+  "https://archive.org/download/MIT6.046JS15/MIT6_046JS15_lec02_300k.mp4": true,
+  "https://archive.org/download/MIT6.046JS15/MIT6_046JS15_lec08_300k.mp4": true,
+  "https://archive.org/download/MIT6.046JS15/MIT6_046JS15_lec09_300k.mp4": true,
+  "https://archive.org/download/MIT6.046JS15/MIT6_046JS15_lec12_300k.mp4": true,
+  "https://archive.org/download/MIT6.046JS15/MIT6_046JS15_lec19_300k.mp4": true,
+  "https://archive.org/download/MIT6.046JS15/MIT6_046JS15_lec20_300k.mp4": true,
+  "https://archive.org/download/MIT6.046JS15/MIT6_046JS15_lec21_300k.mp4": true,
+  "https://archive.org/download/MIT6.046JS15/MIT6_046JS15_lec22_300k.mp4": true,
+  "https://archive.org/download/MIT6.046JS15/MIT6_046JS15_rec02_300k.mp4": true,
+  "https://archive.org/download/MIT6.046JS15/MIT6_046JS15_rec04_300k.mp4": true,
+  "https://archive.org/download/MIT6.046JS15/MIT6_046JS15_rec06_300k.mp4": true,
+  "https://archive.org/download/MIT6.046JS15/MIT6_046JS15_rec10_300k.mp4": true,
+  "https://archive.org/download/MIT6.172F18/MIT6_172F18_lecture_03_300k.mp4": true,
+  "https://archive.org/download/MIT6.172F18/MIT6_172F18_lecture_04_300k.mp4": true,
+  "https://archive.org/download/MIT6.172F18/MIT6_172F18_lecture_06_300k.mp4": true,
+  "https://archive.org/download/MIT6.172F18/MIT6_172F18_lecture_07_300k.mp4": true,
+  "https://archive.org/download/MIT6.172F18/MIT6_172F18_lecture_09_300k.mp4": true,
+  "https://archive.org/download/MIT6.172F18/MIT6_172F18_lecture_11_300k.mp4": true,
+  "https://archive.org/download/MIT6.172F18/MIT6_172F18_lecture_14_300k.mp4": true,
+  "https://archive.org/download/MIT6.172F18/MIT6_172F18_lecture_16_300k.mp4": true,
+  "https://archive.org/download/MIT6.172F18/MIT6_172F18_lecture_23_300k.mp4": true,
+  "https://archive.org/download/MIT6.858F14/MIT6_858F14_lec01_300k.mp4": true,
+  "https://archive.org/download/MIT6.858F14/MIT6_858F14_lec09_300k.mp4": true,
+  "https://archive.org/download/MIT6.858F14/MIT6_858F14_lec12_300k.mp4": true,
+  "https://archive.org/download/MIT6.858F14/MIT6_858F14_lec13_300k.mp4": true,
+  "https://archive.org/download/MIT6.858F14/MIT6_858F14_lec14_300k.mp4": true,
+  "https://archive.org/download/MIT6.858F14/MIT6_858F14_lec17_300k.mp4": true,
+  "https://cdn.cs50.net/2025/fall/lectures/0/lecture0-360p.mp4": true,
+  "https://cdn.cs50.net/2025/fall/lectures/0/lecture0-720p.mp4": true,
+  "https://cdn.cs50.net/2025/fall/lectures/1/lecture1-360p.mp4": true,
+  "https://cdn.cs50.net/2025/fall/lectures/1/lecture1-720p.mp4": true,
+  "https://cdn.cs50.net/2025/fall/lectures/2/lecture2-360p.mp4": true,
+  "https://cdn.cs50.net/2025/fall/lectures/2/lecture2-720p.mp4": true,
+  "https://cdn.cs50.net/2025/fall/lectures/3/lecture3-360p.mp4": true,
+  "https://cdn.cs50.net/2025/fall/lectures/3/lecture3-720p.mp4": true,
+  "https://cdn.cs50.net/2025/fall/lectures/4/lecture4-360p.mp4": true,
+  "https://cdn.cs50.net/2025/fall/lectures/4/lecture4-720p.mp4": true,
+  "https://cdn.cs50.net/2025/fall/lectures/5/lecture5-360p.mp4": true,
+  "https://cdn.cs50.net/2025/fall/lectures/5/lecture5-720p.mp4": true,
+  "https://cdn.cs50.net/2025/fall/lectures/7/lecture7-360p.mp4": true,
+  "https://cdn.cs50.net/2025/fall/lectures/7/lecture7-720p.mp4": true,
+  "https://cdn.cs50.net/2025/fall/lectures/8/lecture8-360p.mp4": true,
+  "https://cdn.cs50.net/2025/fall/lectures/8/lecture8-720p.mp4": true,
+  "https://cdn.cs50.net/2025/fall/lectures/9/lecture9-360p.mp4": true,
+  "https://cdn.cs50.net/2025/fall/lectures/9/lecture9-720p.mp4": true,
+  "https://cdn.cs50.net/2d/2025/x/lectures/0/lecture0-360p.mp4": true,
+  "https://cdn.cs50.net/2d/2025/x/lectures/0/lecture0-720p.mp4": true,
+  "https://cdn.cs50.net/2d/2025/x/lectures/2/lecture2-360p.mp4": true,
+  "https://cdn.cs50.net/2d/2025/x/lectures/2/lecture2-720p.mp4": true,
+  "https://cdn.cs50.net/2d/2025/x/lectures/6/lecture6-360p.mp4": true,
+  "https://cdn.cs50.net/2d/2025/x/lectures/6/lecture6-720p.mp4": true,
+  "https://cdn.cs50.net/ai/2020/spring/lectures/0/lecture0-360p.mp4": true,
+  "https://cdn.cs50.net/ai/2020/spring/lectures/0/lecture0-720p.mp4": true,
+  "https://cdn.cs50.net/ai/2020/spring/lectures/2/lecture2-360p.mp4": true,
+  "https://cdn.cs50.net/ai/2020/spring/lectures/2/lecture2-720p.mp4": true,
+  "https://cdn.cs50.net/ai/2020/spring/lectures/3/lecture3-360p.mp4": true,
+  "https://cdn.cs50.net/ai/2020/spring/lectures/3/lecture3-720p.mp4": true,
+  "https://cdn.cs50.net/ai/2020/spring/lectures/4/lecture4-360p.mp4": true,
+  "https://cdn.cs50.net/ai/2020/spring/lectures/4/lecture4-720p.mp4": true,
+  "https://cdn.cs50.net/ai/2020/spring/lectures/5/lecture5-360p.mp4": true,
+  "https://cdn.cs50.net/ai/2020/spring/lectures/5/lecture5-720p.mp4": true,
+  "https://cdn.cs50.net/ai/2023/x/lectures/6/lecture6-360p.mp4": true,
+  "https://cdn.cs50.net/ai/2023/x/lectures/6/lecture6-720p.mp4": true,
+  "https://cdn.cs50.net/business/2025/x/lectures/1/lecture1-360p.mp4": true,
+  "https://cdn.cs50.net/business/2025/x/lectures/1/lecture1-720p.mp4": true,
+  "https://cdn.cs50.net/business/2025/x/lectures/4/lecture4-360p.mp4": true,
+  "https://cdn.cs50.net/business/2025/x/lectures/4/lecture4-720p.mp4": true,
+  "https://cdn.cs50.net/business/2025/x/lectures/5/lecture5-360p.mp4": true,
+  "https://cdn.cs50.net/business/2025/x/lectures/5/lecture5-720p.mp4": true,
+  "https://cdn.cs50.net/business/2025/x/lectures/6/lecture6-360p.mp4": true,
+  "https://cdn.cs50.net/business/2025/x/lectures/6/lecture6-720p.mp4": true,
+  "https://cdn.cs50.net/business/2025/x/lectures/7/lecture7-360p.mp4": true,
+  "https://cdn.cs50.net/business/2025/x/lectures/7/lecture7-720p.mp4": true,
+  "https://cdn.cs50.net/cscie1a/2017/fall/lectures/hardware/hardware-360p.mp4": true,
+  "https://cdn.cs50.net/cscie1a/2017/fall/lectures/hardware/hardware-720p.mp4": true,
+  "https://cdn.cs50.net/cscie1a/2017/fall/lectures/internet/internet-360p.mp4": true,
+  "https://cdn.cs50.net/cscie1a/2017/fall/lectures/internet/internet-720p.mp4": true,
+  "https://cdn.cs50.net/cscie1a/2017/fall/lectures/multimedia/multimedia-360p.mp4": true,
+  "https://cdn.cs50.net/cscie1a/2017/fall/lectures/multimedia/multimedia-720p.mp4": true,
+  "https://cdn.cs50.net/cscie1a/2017/fall/lectures/programming/programming-360p.mp4": true,
+  "https://cdn.cs50.net/cscie1a/2017/fall/lectures/programming/programming-720p.mp4": true,
+  "https://cdn.cs50.net/cscie1a/2017/fall/lectures/security/security-360p.mp4": true,
+  "https://cdn.cs50.net/cscie1a/2017/fall/lectures/security/security-720p.mp4": true,
+  "https://cdn.cs50.net/cscie1a/2017/fall/lectures/web_development/web_development-360p.mp4": true,
+  "https://cdn.cs50.net/cscie1a/2017/fall/lectures/web_development/web_development-720p.mp4": true,
+  "https://cdn.cs50.net/cybersecurity/2023/x/lectures/0/lecture0-360p.mp4": true,
+  "https://cdn.cs50.net/cybersecurity/2023/x/lectures/0/lecture0-720p.mp4": true,
+  "https://cdn.cs50.net/cybersecurity/2023/x/lectures/1/lecture1-360p.mp4": true,
+  "https://cdn.cs50.net/cybersecurity/2023/x/lectures/1/lecture1-720p.mp4": true,
+  "https://cdn.cs50.net/cybersecurity/2023/x/lectures/2/lecture2-360p.mp4": true,
+  "https://cdn.cs50.net/cybersecurity/2023/x/lectures/2/lecture2-720p.mp4": true,
+  "https://cdn.cs50.net/cybersecurity/2023/x/lectures/3/lecture3-360p.mp4": true,
+  "https://cdn.cs50.net/cybersecurity/2023/x/lectures/3/lecture3-720p.mp4": true,
+  "https://cdn.cs50.net/python/2022/x/lectures/0/lecture0-360p.mp4": true,
+  "https://cdn.cs50.net/python/2022/x/lectures/0/lecture0-720p.mp4": true,
+  "https://cdn.cs50.net/python/2022/x/lectures/1/lecture1-360p.mp4": true,
+  "https://cdn.cs50.net/python/2022/x/lectures/1/lecture1-720p.mp4": true,
+  "https://cdn.cs50.net/python/2022/x/lectures/2/lecture2-360p.mp4": true,
+  "https://cdn.cs50.net/python/2022/x/lectures/2/lecture2-720p.mp4": true,
+  "https://cdn.cs50.net/python/2022/x/lectures/3/lecture3-360p.mp4": true,
+  "https://cdn.cs50.net/python/2022/x/lectures/3/lecture3-720p.mp4": true,
+  "https://cdn.cs50.net/python/2022/x/lectures/4/lecture4-360p.mp4": true,
+  "https://cdn.cs50.net/python/2022/x/lectures/4/lecture4-720p.mp4": true,
+  "https://cdn.cs50.net/python/2022/x/lectures/5/lecture5-360p.mp4": true,
+  "https://cdn.cs50.net/python/2022/x/lectures/5/lecture5-720p.mp4": true,
+  "https://cdn.cs50.net/python/2022/x/lectures/6/lecture6-360p.mp4": true,
+  "https://cdn.cs50.net/python/2022/x/lectures/6/lecture6-720p.mp4": true,
+  "https://cdn.cs50.net/python/2022/x/lectures/7/lecture7-360p.mp4": true,
+  "https://cdn.cs50.net/python/2022/x/lectures/7/lecture7-720p.mp4": true,
+  "https://cdn.cs50.net/python/2022/x/lectures/8/lecture8-360p.mp4": true,
+  "https://cdn.cs50.net/python/2022/x/lectures/8/lecture8-720p.mp4": true,
+  "https://cdn.cs50.net/python/2022/x/lectures/9/lecture9-360p.mp4": true,
+  "https://cdn.cs50.net/python/2022/x/lectures/9/lecture9-720p.mp4": true,
+  "https://cdn.cs50.net/sql/2023/x/lectures/0/lecture0-360p.mp4": true,
+  "https://cdn.cs50.net/sql/2023/x/lectures/0/lecture0-720p.mp4": true,
+  "https://cdn.cs50.net/sql/2023/x/lectures/1/lecture1-360p.mp4": true,
+  "https://cdn.cs50.net/sql/2023/x/lectures/1/lecture1-720p.mp4": true,
+  "https://cdn.cs50.net/sql/2023/x/lectures/2/lecture2-360p.mp4": true,
+  "https://cdn.cs50.net/sql/2023/x/lectures/2/lecture2-720p.mp4": true,
+  "https://cdn.cs50.net/sql/2023/x/lectures/4/lecture4-360p.mp4": true,
+  "https://cdn.cs50.net/sql/2023/x/lectures/4/lecture4-720p.mp4": true,
+  "https://cdn.cs50.net/sql/2023/x/lectures/5/lecture5-360p.mp4": true,
+  "https://cdn.cs50.net/sql/2023/x/lectures/5/lecture5-720p.mp4": true,
+  "https://cdn.cs50.net/sql/2023/x/lectures/6/lecture6-360p.mp4": true,
+  "https://cdn.cs50.net/sql/2023/x/lectures/6/lecture6-720p.mp4": true,
+  "https://cdn.cs50.net/web/2020/spring/lectures/0/lecture0-360p.mp4": true,
+  "https://cdn.cs50.net/web/2020/spring/lectures/0/lecture0-720p.mp4": true,
+  "https://cdn.cs50.net/web/2020/spring/lectures/1/lecture1-360p.mp4": true,
+  "https://cdn.cs50.net/web/2020/spring/lectures/1/lecture1-720p.mp4": true,
+  "https://cdn.cs50.net/web/2020/spring/lectures/3/lecture3-360p.mp4": true,
+  "https://cdn.cs50.net/web/2020/spring/lectures/3/lecture3-720p.mp4": true,
+  "https://cdn.cs50.net/web/2020/spring/lectures/5/lecture5-360p.mp4": true,
+  "https://cdn.cs50.net/web/2020/spring/lectures/5/lecture5-720p.mp4": true,
+  "https://cdn.cs50.net/web/2020/spring/lectures/6/lecture6-360p.mp4": true,
+  "https://cdn.cs50.net/web/2020/spring/lectures/6/lecture6-720p.mp4": true,
+  "https://cdn.cs50.net/web/2020/spring/lectures/7/lecture7-360p.mp4": true,
+  "https://cdn.cs50.net/web/2020/spring/lectures/7/lecture7-720p.mp4": true,
+  "https://cdn.cs50.net/web/2020/spring/lectures/8/lecture8-360p.mp4": true,
+  "https://cdn.cs50.net/web/2020/spring/lectures/8/lecture8-720p.mp4": true
+ }
+}

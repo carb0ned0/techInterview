@@ -16,7 +16,7 @@ const SHELL_FILES = [
   "content/atlas/c-method.js", "content/atlas/c-python.js", "content/atlas/c-dsa.js",
   "content/atlas/c-design.js", "content/atlas/c-hld.js", "content/atlas/c-core.js",
   "content/atlas/c-ai.js", "content/atlas/c-eng.js", "content/atlas/c-more.js",
-  "content/atlas/c-people.js", "content/atlas/videos.js", "content/atlas/pvideos.js",
+  "content/atlas/c-people.js", "content/atlas/videos.js", "content/atlas/pvideos.js", "content/atlas/novid.js",
   "content/atlas/path.js", "content/atlas/trends.js", "content/atlas/x-method.js", "content/atlas/x-python.js", "content/atlas/x-dsa1.js", "content/atlas/x-dsa2.js", "content/atlas/x-lld.js", "content/atlas/x-hld1.js", "content/atlas/x-hld2.js", "content/atlas/x-db.js", "content/atlas/x-os.js", "content/atlas/x-hw.js", "content/atlas/x-web.js", "content/atlas/x-cloud.js", "content/atlas/x-eng.js", "content/atlas/x-ai.js", "content/atlas/x-people.js",
   "content/walk-a.js", "content/walk-b.js", "content/walk-c.js",
   "content/practice/topics.js", "content/practice/python-a.js", "content/practice/python-b.js",

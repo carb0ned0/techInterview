@@ -1056,16 +1056,17 @@ function tcard(t){const s=topicStats(t.id);return`<a class="tcard p${t.pr}" href
 // Each DSA topic and LLD design points at the Atlas concepts (and their verified videos) that teach it.
 const TPV={warm:["method.bigo","method.framework"],arrays:["dsa.arrays","dsa.hashing"],strings:["dsa.strings"],two:["dsa.two"],window:["dsa.window","dsa.prefix"],stack:["dsa.stack","dsa.monostack"],practical:["dsa.queue","dsa.hashing"],oopcode:["lld.oop","lld.lru"],sort:["dsa.sort","dsa.intervals"],ll:["dsa.ll"],tree:["dsa.tree","dsa.bst"],bsearch:["dsa.bsearch"],heap:["dsa.heap"],graph:["dsa.graph","dsa.topo","dsa.dijkstra"],dp:["dsa.dp","dsa.dp2"],back:["dsa.back","dsa.recursion"],greedy:["dsa.greedy"],matrix:["dsa.matrix"],math:["dsa.math","dsa.bits"],advanced:["dsa.trie","dsa.unionfind"]};
 const TALT=vidSummary("No video? Learn it in writing",`<p>The guided lesson on this page teaches the same pattern step by step, with the idea in plain words, a worked example, code you can run and exercises. You don't need the video to finish it.</p>`,true);
-function vidBlock(keys,title,note,alt){
+function vidBlock(keys,title,note,alt,lk){
   const v=keys.filter(k=>VID[k]);if(!v.length)return"";
   const cons=keys.filter(k=>typeof CI!=="undefined"&&CI[k]);
-  return`<div class="vblock"><h2>${title}</h2>${note?`<p class="small">${note}</p>`:""}${vnote()}<div class="vids">${v.map(k=>vidCard(VID[k])).join("")}</div>${alt||""}${cons.length?`<p class="small">Concept pages with questions and follow-ups: ${cons.map(k=>`<a href="#c-${k}">${esc(CI[k].n)}</a>`).join(" · ")}</p>`:""}</div>`;
+  return`<div class="vblock"><h2>${title}</h2>${note?`<p class="small">${note}</p>`:""}${vnote()}<div class="vids">${v.map(k=>vidCard(VID[k])).join("")}</div>${novidHTML(lk||keys,false,3)}${alt||""}${cons.length?`<p class="small">Concept pages with questions and follow-ups: ${cons.map(k=>`<a href="#c-${k}">${esc(CI[k].n)}</a>`).join(" · ")}</p>`:""}</div>`;
 }
 function addVids(sec,keys,title,note,alt){const h=vidBlock(keys,title,note,alt);if(!h)return;const m=$(".pmeta",sec);(m||$("h1",sec)).insertAdjacentHTML("afterend",h)}
 function probVid(p){
   const w=vidSummary("Written walkthrough (no video needed). Try the problem first!",walkHTML(p),false);
-  if(VID["p:"+p.id])return vidBlock(["p:"+p.id],"🎬 Video walkthrough","Try the problem first for 15 minutes. Then watch (or read the written walkthrough), close it, and code it again from memory.",w);
-  return vidBlock(p.c&&VID[p.c]?[p.c]:TPV[p.tp]||[],"🎬 Concept video","This video teaches the pattern the problem uses. The written walkthrough below covers this exact problem.",w)||`<div class="vblock">${w}</div>`;
+  const lk=(p.c?[p.c]:[]).concat(TPV[p.tp]||[]);
+  if(VID["p:"+p.id])return vidBlock(["p:"+p.id],"🎬 Video walkthrough","Try the problem first for 15 minutes. Then watch (or read the written walkthrough), close it, and code it again from memory.",w,lk);
+  return vidBlock(p.c&&VID[p.c]?[p.c]:TPV[p.tp]||[],"🎬 Concept video","This video teaches the pattern the problem uses. The written walkthrough below covers this exact problem.",w,lk)||`<div class="vblock">${novidHTML(lk,false,3)}${w}</div>`;
 }
 // A problem's walkthrough in writing: what a video walkthrough would say, without the video.
 // WALK[id] = [start simple, key idea, [steps], watch out] (content/walk-*.js); hints fill in if missing.
@@ -1219,7 +1220,7 @@ const SETTABS=[
   ["lesson","Lesson style","Full guided walks you from “like you're 5” to expert with practice at each step. Quick review shows only the summary card.","seg",[["full","📖 Full guided"],["quick","⚡ Quick review"]]],
   ["ask","“Ask yourself” pauses","Lessons stop and ask you a question before showing the answer.","seg",[["tap","Tap to reveal"],["open","Always open"]]],
   ["eli5","“Like you're 5” boxes","","on",[[true,"Show"],[false,"Hide"]]],
-  ["vsrc","Videos","Can't open YouTube? Pick <b>Mirror</b> to watch the same videos through Invidious, an open-source front-end that streams them from its own servers, or <b>Text only</b> to hide videos and open the written summaries. <b>Automatic</b> checks whether YouTube works here and switches to the mirror if it doesn't.","seg",[["auto","Automatic"],["yt","YouTube"],["inv","Mirror"],["text","Text only"]]],
+  ["vsrc","Videos","Can't open YouTube? Pick <b>University lectures</b>: lessons then lead with full lectures from Harvard CS50 and MIT OpenCourseWare that play on the page from cdn.cs50.net and archive.org, with the written summaries open. <b>Mirror</b> sends YouTube links through a volunteer Invidious server (these are often down). <b>Text only</b> hides all videos. <b>Automatic</b> checks whether YouTube works here and switches to university lectures if it doesn't.","seg",[["auto","Automatic"],["yt","YouTube"],["lec","University lectures"],["inv","Mirror"],["text","Text only"]]],
   ["vinst","Mirror server","Mirrors are run by volunteers. If one is slow or down, pick another, or find more at <a href=\"https://docs.invidious.io/instances/\" target=\"_blank\" rel=\"noopener\">docs.invidious.io/instances</a>. (Some show a short \u201cyou're not a bot\u201d check first.)","seg",INV_HOSTS.map(h=>[h,h])],
   ["date","My interview date","Optional. Shows a countdown in the top bar.","date"]]],
  ["data","💾","Data & app",[

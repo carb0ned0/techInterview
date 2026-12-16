@@ -89,7 +89,7 @@ function openChapter(no) {
   <div class="cprog"><span>${d} of ${ch.ls.length} lessons done${np ? ` · ${np} practice problems` : ""}</span>${pbar(d, ch.ls.length)}</div>
   <p class="acts">${nx ? `<a class="btn go" href="#c-${nx.id}">${d ? "▶ Continue: " + esc(nx.n) : "▶ Start this chapter"}</a>` : `<span class="btn">✓ Chapter complete</span>`}</p>
   <ol class="llist">${ch.ls.map((c, i) => { const s = conStatus(c), q = conQs(c).length, pn = (prac[c.id] || []).length; return `<li><a class="lrow ${s >= 2 ? "done" : ""}" href="#c-${c.id}">
-    <span class="lnum">${ch.no}.${i + 1}</span><span class="lt"><b>${esc(c.n)}</b><span class="small">${LV[c.lv][0]} ${LV[c.lv][1]} · ${videosOf(c).length ? "🎬 video · " : ""}${q} question${q === 1 ? "" : "s"}${c.code ? " · runnable code" : ""}${pn ? ` · ${pn} problem${pn === 1 ? "" : "s"}` : ""}</span></span>${stDot(s)}</a></li>`; }).join("")}</ol>
+    <span class="lnum">${ch.no}.${i + 1}</span><span class="lt"><b>${esc(c.n)}</b><span class="small">${LV[c.lv][0]} ${LV[c.lv][1]} · ${videosOf(c).length ? "🎬 video · " : ""}${typeof NOVID !== "undefined" && NOVID[c.id] ? "🎓 lecture · " : ""}${q} question${q === 1 ? "" : "s"}${c.code ? " · runnable code" : ""}${pn ? ` · ${pn} problem${pn === 1 ? "" : "s"}` : ""}</span></span>${stDot(s)}</a></li>`; }).join("")}</ol>
   <div class="cnav">${prev ? `<a class="btn" href="#ch-${prev.no}">← Chapter ${prev.no}: ${esc(prev.ch.n)}</a>` : "<span></span>"}${next ? `<a class="btn" href="#ch-${next.no}">Chapter ${next.no}: ${esc(next.ch.n)} →</a>` : `<a class="btn" href="#course">Back to the course</a>`}</div>`;
 }
 

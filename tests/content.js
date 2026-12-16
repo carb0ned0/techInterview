@@ -9,15 +9,15 @@ const files = [...html.matchAll(/<script src="(content\/[^"]+)"><\/script>/g)].m
 const ctx = { console };
 vm.createContext(ctx);
 vm.runInContext(`var R=String.raw, PB=[], P=o=>{if(o.lang!=="js")PB.push(o)}, DES=[], D=o=>DES.push(o);
-var DOMS=[], DOM=o=>DOMS.push(o), CONS=[], CON=o=>CONS.push(o), VID={}, WALK={}, PRACS={}, PRAC=(id,o)=>{PRACS[id]=Object.assign(PRACS[id]||{},o)}, LC={}, PATH=[], TRENDS=[], MOREQ=[], MORE=o=>MOREQ.push(o);
+var DOMS=[], DOM=o=>DOMS.push(o), CONS=[], CON=o=>CONS.push(o), VID={}, NOVID={}, WALK={}, PRACS={}, PRAC=(id,o)=>{PRACS[id]=Object.assign(PRACS[id]||{},o)}, LC={}, PATH=[], TRENDS=[], MOREQ=[], MORE=o=>MOREQ.push(o);
 var LESSON=()=>{}, LESSONS={};`, ctx);
 let fails = 0;
 const bad = m => { fails++; console.log("✗ " + m); };
 for (const f of files) {
   try { vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f }); }
-  catch (e) { if (!/is not defined/.test(e.message) || /CON|DOM|VID|PATH|PRAC|WALK|LC\b/.test(e.message)) bad(`${f}: ${e.message}`); }
+  catch (e) { if (!/is not defined/.test(e.message) || /CON|DOM|N?VID|PATH|PRAC|WALK|LC\b/.test(e.message)) bad(`${f}: ${e.message}`); }
 }
-const { DOMS, CONS, VID, PB, DES, PATH, TRENDS, MOREQ, WALK, PRACS, LC } = ctx;
+const { DOMS, CONS, VID, NOVID, PB, DES, PATH, TRENDS, MOREQ, WALK, PRACS, LC } = ctx;
 const TOPICS = vm.runInContext("TOPICS", ctx);
 // MORE({id, deep, ex, q, keys}) extends an existing lesson (same merge as applyMore in js/atlas.js).
 {
@@ -72,6 +72,17 @@ for (const [k, w] of Object.entries(WALK)) {
   const pq = Object.values(PRACS).reduce((a, o) => a + (o.q || []).length, 0), xr = Object.values(PRACS).reduce((a, o) => a + (o.x || []).length, 0);
   console.log(`practice: ${Object.keys(PRACS).length} lessons with practice sets · ${pq} practice questions · ${xr} written exercises · ${PB.filter(p => p.c).length} lesson problems`);
   if (thin.length) (process.env.PRACTICE_STRICT ? bad : console.log)(`lessons without a full practice set (${thin.length}): ${thin.map(c => c.id).slice(0, 12).join(", ")}${thin.length > 12 ? "…" : ""}`);
+}
+// Lectures that play without YouTube (content/atlas/novid.js, built by tools/novideo.py).
+{
+  const cids = new Set(CONS.map(c => c.id)), okHost = /^https:\/\/(cdn\.cs50\.net|archive\.org)\//;
+  let n = 0;
+  for (const [id, vs] of Object.entries(NOVID)) {
+    if (!cids.has(id)) bad(`lecture video for unknown lesson ${id}`);
+    for (const v of vs) { n++; if (!v.s || !v.t || !okHost.test(v.u || "") || (v.lo && !okHost.test(v.lo))) bad(`${id}: lecture video needs s, t and a cdn.cs50.net / archive.org URL`); }
+  }
+  if (!n) bad("content/atlas/novid.js has no lectures");
+  console.log(`no-YouTube lectures: ${n} for ${Object.keys(NOVID).length} lessons`);
 }
 // Problem walkthrough videos must point at real problems.
 for (const k of Object.keys(VID)) if (k.startsWith("p:") && !pb.has(k.slice(2))) bad(`video ${k} is for an unknown problem`);

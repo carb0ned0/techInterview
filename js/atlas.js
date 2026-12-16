@@ -102,25 +102,57 @@ const INV_HOSTS = ["yewtu.be", "inv.nadeko.net", "invidious.nerdvpn.de", "invidi
 let YT_OK = null;            // null = not checked yet, true / false after the check
 const vSet = k => (typeof SET !== "undefined" && SET[k]) || "";
 function invHost() { const h = String(vSet("vinst") || INV_HOSTS[0]).trim().replace(/^https?:\/\//, "").replace(/\/.*$/, ""); return /^[a-z0-9.-]+(:\d+)?$/i.test(h) ? h : INV_HOSTS[0]; }
-function vSrc() { const s = vSet("vsrc") || "auto"; return s === "auto" ? (YT_OK === false ? "inv" : "yt") : s; }
+// "lec" = YouTube is out of reach: university lectures (Harvard CS50, MIT OCW) that play on the page itself.
+function vSrc() { const s = vSet("vsrc") || "auto"; return s === "auto" ? (YT_OK === false ? "lec" : "yt") : s; }
 const ytUrl = y => "https://www.youtube.com/watch?v=" + encodeURIComponent(y);
 const invUrl = y => "https://" + invHost() + "/watch?v=" + encodeURIComponent(y);
 const vidUrl = y => vSrc() === "inv" ? invUrl(y) : ytUrl(y);
-const vidOpen = () => vSrc() === "text" || YT_OK === false;   // open the written summaries by default?
+const vidOpen = () => vSrc() === "text" || vSrc() === "lec" || YT_OK === false;   // open the written summaries by default?
+const lecFirst = () => vSrc() === "lec" || vSrc() === "inv" || YT_OK === false;   // open the lecture block by default?
 function vidCard(v, cid) {
   if (!v) return "";
   const url = vidUrl(v.y), inv = vSrc() === "inv";
   const img = inArtifact() ? "" : `<img loading="lazy" alt="" src="${inv ? "https://" + invHost() + "/vi/" : "https://i.ytimg.com/vi/"}${esc(v.y)}/mqdefault.jpg" onerror="this.remove()">`;
   return `<div class="vcard" data-y="${esc(v.y)}"><a class="vthumb" href="${url}" target="_blank" rel="noopener" aria-label="Play: ${esc(v.t)}"><span class="vcover"><b>${esc(v.c)}</b><span>${esc(v.t)}</span></span>${img}<span class="vplay">▶</span>${v.m ? `<span class="vlen">${esc(v.m)}</span>` : ""}</a>
-  <div class="vmeta"><b>${esc(v.t)}</b><span class="small">${esc(v.c)}${v.m ? " · " + esc(v.m) : ""}</span><span class="acts vlinks" style="margin:6px 0 0"><a class="btn vyt" href="${ytUrl(v.y)}" target="_blank" rel="noopener">YouTube ↗</a><a class="btn vinv" href="${invUrl(v.y)}" target="_blank" rel="noopener" title="Watch the same video through an Invidious mirror, for when YouTube is blocked">No YouTube? Mirror ↗</a>${cid ? `<label class="small vw"><input type="checkbox" data-watched="${esc(cid)}" ${(cst[cid] || {}).v ? "checked" : ""}> Watched</label>` : ""}</span></div></div>`;
+  <div class="vmeta"><b>${esc(v.t)}</b><span class="small">${esc(v.c)}${v.m ? " · " + esc(v.m) : ""}</span><span class="acts vlinks" style="margin:6px 0 0"><a class="btn vyt" href="${ytUrl(v.y)}" target="_blank" rel="noopener">YouTube ↗</a><a class="btn vinv" href="${invUrl(v.y)}" target="_blank" rel="noopener" title="Watch the same video through an Invidious mirror. Volunteer mirrors are often down or ask for a bot check: the university lectures on this page are the reliable option.">Mirror ↗</a>${cid ? `<label class="small vw"><input type="checkbox" data-watched="${esc(cid)}" ${(cst[cid] || {}).v ? "checked" : ""}> Watched</label>` : ""}</span></div></div>`;
 }
+// ---------- Lectures that play without YouTube ----------
+// NOVID (content/atlas/novid.js, built by tools/novideo.py) maps a lesson to full university lectures
+// served as plain MP4 files by cdn.cs50.net and archive.org, so they play in a <video> tag on this page.
+// keys: lesson ids, best first; open: start expanded; max: how many lectures to list.
+function novidItems(keys, max) {
+  const seen = new Set(), out = [];
+  for (const k of keys || []) for (const v of (typeof NOVID !== "undefined" && NOVID[k]) || []) if (!seen.has(v.u)) { seen.add(v.u); out.push(v); }
+  return out.slice(0, max || 4);
+}
+function novidHTML(keys, open, max) {
+  const vs = novidItems(keys, max); if (!vs.length) return "";
+  return `<details class="nvb" data-nv${open || lecFirst() ? " open" : ""}><summary>🎓 Watch without YouTube: ${vs.length === 1 ? "a university lecture" : vs.length + " university lectures"} on this</summary>
+  <p class="small">Full lectures from Harvard CS50 and MIT OpenCourseWare, served by their own sites (cdn.cs50.net and archive.org), not YouTube. Press play to watch here. Lectures are long: use the timeline to skip to the part you need.</p>
+  <div class="nvl">${vs.map(v => `<div class="nv" data-u="${esc(v.u)}"${v.lo ? ` data-lo="${esc(v.lo)}"` : ""}><button type="button" class="nvp" aria-label="Play: ${esc(v.t)}">▶</button><div class="nvm"><b>${esc(v.t)}</b><span class="small">${esc(v.s)}</span><span class="small nvx"><a href="${esc(v.u)}" target="_blank" rel="noopener">Open video ↗</a>${v.lo ? ` · <a href="${esc(v.lo)}" target="_blank" rel="noopener" title="360p: a much smaller download for slow connections">Small file ↗</a>` : ""}${v.pg ? ` · <a href="${esc(v.pg)}" target="_blank" rel="noopener">Course page ↗</a>` : ""}</span></div></div>`).join("")}</div></details>`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest(".nvp"); if (!b) return;
+  const row = b.closest(".nv"), slow = navigator.connection && /(^|-)2g$/.test(navigator.connection.effectiveType || "");
+  const v = document.createElement("video");
+  v.controls = true; v.autoplay = true; v.preload = "metadata"; v.playsInline = true; v.className = "nvv";
+  v.src = (slow && row.dataset.lo) || row.dataset.u;
+  v.onerror = () => {   // e.g. the Claude artifact blocks other sites' media: keep the links, explain
+    if (row.dataset.lo && v.src !== row.dataset.lo && !v.dataset.retry) { v.dataset.retry = 1; v.src = row.dataset.lo; return; }
+    v.replaceWith(Object.assign(document.createElement("p"), { className: "small nverr", textContent: "This page can't play the video here. Use “Open video” to watch it in a new tab." }));
+  };
+  b.replaceWith(v); row.classList.add("on");
+  for (const o of document.querySelectorAll("video.nvv")) if (o !== v) o.pause();
+});
+
 // A written stand-in for a video, shown under it: summary = HTML, open = start expanded
 function vidSummary(title, html, auto) {
   return `<details class="vsum"${auto ? " data-auto" : ""}${auto && vidOpen() ? " open" : ""}><summary>📝 ${title}</summary><div class="vsumb">${html}</div></details>`;
 }
 // Called when the YouTube check finishes or the video setting changes: re-point every card on the page.
 function refreshVids() {
-  document.body.classList.toggle("vtext", vSrc() === "text");
+  document.body.classList.toggle("vtext", vSrc() === "text" || vSrc() === "lec");
+  document.body.classList.toggle("vnone", vSrc() === "text");
   document.body.classList.toggle("ytblocked", YT_OK === false);
   for (const card of document.querySelectorAll(".vcard[data-y]")) {
     const y = card.dataset.y, a = card.querySelector(".vthumb"), inv = card.querySelector(".vinv");
@@ -128,6 +160,7 @@ function refreshVids() {
     if (inv) inv.href = invUrl(y);
   }
   if (vidOpen()) for (const d of document.querySelectorAll("details.vsum[data-auto]")) d.open = true;
+  if (lecFirst()) for (const d of document.querySelectorAll("details.nvb[data-nv]")) d.open = true;
   for (const n of document.querySelectorAll(".vnote")) n.hidden = !(YT_OK === false && (vSet("vsrc") || "auto") === "auto");
 }
 // One quiet check per visit: can this browser load anything from youtube.com?
@@ -151,7 +184,7 @@ document.addEventListener("click", e => {
   f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; f.allowFullscreen = true; f.title = "Video"; f.className = "vframe";
   b.replaceWith(f);
 });
-const vnote = () => `<p class="call warn vnote"${YT_OK === false && (vSet("vsrc") || "auto") === "auto" ? "" : " hidden"}><b>YouTube doesn't seem reachable from here.</b> Video links now open through an Invidious mirror instead, and the written summary below is open. You can change this in <button type="button" class="lnk" data-open-settings>Settings → Learning → Videos</button>.</p>`;
+const vnote = () => `<p class="call warn vnote"${YT_OK === false && (vSet("vsrc") || "auto") === "auto" ? "" : " hidden"}><b>YouTube doesn't seem reachable from here.</b> Where a university lecture covers the topic, it plays on the page below (Harvard CS50 or MIT, no YouTube needed), and the written summary is open. You can change this in <button type="button" class="lnk" data-open-settings>Settings → Learning → Videos</button>.</p>`;
 document.addEventListener("change", e => {
   const w = e.target.closest("[data-watched]"); if (!w) return;
   const id = w.dataset.watched; cst[id] = Object.assign({}, cst[id], { v: w.checked ? 1 : 0 }); store.set("cst", cst);
@@ -245,7 +278,7 @@ function openConcept(id, sub) {
   el.innerHTML = `<p class="crumb"><a href="#course">Course</a> › ${L ? `<a href="#ch-${L.ch.no}">Chapter ${L.ch.no}: ${esc(L.ch.ch.n)}</a> › Lesson ${L.num}` : `<a href="#dom-${d.id}">${d.ic} ${esc(d.n)}</a>`}</p>
   <h1>${L ? `<span class="lnum">${L.num}</span> ` : ""}${esc(c.n)}</h1>
   <div class="pmeta">${lvBadge(c.lv)}${c.pr ? pill(c.pr) : ""}<span class="stsel" role="group" aria-label="Your status">${STN.map((n, k) => `<button type="button" data-st="${k}" class="${k === s ? "on" : ""}">${STI[k]} ${n}</button>`).join("")}</span></div>
-  ${vids.length ? `${vnote()}<div class="vids">${vids.map((v, k) => vidCard(v, k ? null : c.id)).join("")}</div>${conSummary(c, vids)}` : ""}
+  ${vids.length ? `${vnote()}<div class="vids">${vids.map((v, k) => vidCard(v, k ? null : c.id)).join("")}</div>${novidHTML([c.id].concat(c.vx || []), false)}${conSummary(c, vids)}` : novidHTML([c.id].concat(c.vx || []), true)}
   ${c.eli5 && SET.eli5 !== false ? `<div class="eli5"><b>Like you're 5</b>${c.eli5}</div>` : ""}
   ${c.body ? `<div class="cbody">${c.body}</div>` : ""}
   ${c.deep ? `<h2>Going deeper</h2><div class="cbody">${c.deep}</div>` : ""}
