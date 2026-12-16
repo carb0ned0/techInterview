@@ -20,7 +20,7 @@ On phones, a row of extra keys above the editor gives you Tab, outdent, brackets
 A complete, Python-only preparation system that starts from zero and goes all the way to expert, across every area of tech.
 
 - **The course:** 9 parts, 29 chapters and 398 lessons in order: a course outline, a page per chapter and a page per lesson. It runs from "how to solve a problem" and Python from zero through DSA, design, CS fundamentals, system design, the modern stack, AI and interview day. Every lesson has a video, an explanation, runnable code, interview questions, a **practice set**, and a **Done** button that takes you to the next lesson. The **← →** buttons in the header go back and forward and return you to the same spot on each page.
-- **Practice for every lesson:** all 398 lessons have a practice set: **2,000 open-ended practice questions with model answers** (not multiple choice), **118 written exercises** (design a system, write a STAR story, review this code) with worked answers, and **448 runnable Python problems** written for the lessons themselves, on top of the DSA problem bank. Lesson problems cover everything from SQL injection and JWT signing to Kubernetes reconcile loops, A/B test analysis, attention and KV-cache sizing, Raft and consistent hashing. Coding lessons also link **319 free LeetCode problems** (each checked to be free, not Premium).
+- **Practice you can check:** every one of the 398 lessons has **runnable Python problems with expected output**: at least two per lesson (one for behavioural and career lessons), **745 written for the lessons themselves** plus the 283-problem DSA bank, **1,028 in all**, more than the 1,023 interview questions. Each problem shows its tests and the expected results, runs in the browser and tells you which tests pass, so you learn by writing code until it is right rather than by reading answers. They cover everything from SQL injection and JWT signing to Kubernetes reconcile loops, A/B test analysis, attention and KV-cache sizing, Raft, consistent hashing, triangle rasterisation, offline sync, and even behavioural tools (a STAR checker, RICE prioritisation, spaced repetition). Lessons also have **118 written exercises** (design a system, write a STAR story) with worked answers, and coding lessons link **319 free LeetCode problems** (each checked to be free, not Premium).
 - **Today's plan:** four tasks a day (reviews due, the next lesson, one coding problem, explain a concept out loud).
 - **Tech map (Atlas): 23 domains, 398 concepts, each graded L0 Zero → L4 Expert.**
   - Domains: interview method, Python from zero, Python in depth, languages and compilers, engineering practice, DSA, OOP and low-level design, system design, distributed systems, databases and SQL, operating systems, networking, hardware, machine learning, LLMs and AI engineering, web, mobile, cloud and DevOps, security, data engineering, graphics and games, behavioural, career.
@@ -65,7 +65,7 @@ npm test             # every reference solution must pass Submit
 npm run test:pwa     # installable, works offline, update prompt
 npm run test:settings  # every setting applies and persists; lessons render
 npm run test:content # every concept, question, follow-up, video key, link and practice set is valid
-PRACTICE_STRICT=1 npm run test:content  # also fail if any lesson lacks a full practice set
+PRACTICE_STRICT=1 npm run test:content  # also fail if any lesson has too few runnable problems
 python3 tests/practice.py  # every lesson problem's reference solution passes its tests (CPython)
 python3 tools/leetcode.py  # re-check the linked LeetCode problems are free; writes content/practice/lc.js
 python3 tools/novideo.py   # rebuild the no-YouTube lecture list (checks every MP4 link)
@@ -89,7 +89,7 @@ content/learn/*.js    one guided lesson (plus its new exercises) per topic
 content/dsa-*.js      problems      content/lld.js  designs
 content/walk-*.js     written walkthrough for every problem (no video needed)
 content/topics.js     topic notes   content/lessons.js  lessons, quizzes, stories
-content/practice/     practice sets per lesson: PRAC(...) questions and exercises, P(...) lesson problems, lc.js
+content/practice/     practice per lesson: P(...) runnable problems with tests, PRAC(...) exercises and LeetCode links, lc.js
 content/atlas/        domains.js, path.js (the course syllabus), c-*.js (concepts by domain), videos.js,
                       pvideos.js (problem walkthroughs), novid.js (lectures without YouTube), trends.js
 tools/find_videos.py  YouTube search over trusted channels; tools/videos/* builds videos.js
@@ -101,7 +101,7 @@ icons/                app icons (python3 tools/make_icons.py)
 tests/e2e.js          Playwright checks, run by CI on every push
 tests/pwa.js          install + offline checks (Chrome's installability report)
 tests/settings.js     settings and lesson checks
-tests/content.js      course content checks (ids, questions, follow-ups, videos, links, practice sets)
+tests/content.js      course content checks (ids, questions, follow-ups, videos, links, problems per lesson)
 tests/practice.py     runs every lesson problem's reference solution against its tests
 ```
 

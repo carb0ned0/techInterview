@@ -62,16 +62,27 @@ for (const [k, w] of Object.entries(WALK)) {
   }
   for (const [id, o] of Object.entries(PRACS)) {
     if (!cids.has(id)) { bad(`PRAC for unknown lesson ${id}`); continue; }
-    for (const q of o.q || []) if (!Array.isArray(q) || !q[0] || !q[1]) bad(`${id}: practice questions must be [question, answer]`);
+    if (o.q) bad(`${id}: open-ended practice questions were replaced by runnable problems; add a P({...}) with tests instead`);
     for (const x of o.x || []) if (!Array.isArray(x) || x.length !== 3 || x.some(v => !v)) bad(`${id}: exercises must be [title, task, solution]`);
     for (const s of o.lc || []) if (!LC[s]) bad(`${id}: LeetCode problem ${s} is not in content/practice/lc.js`);
   }
-  const byC = {}; for (const p of PB) if (p.c) byC[p.c] = (byC[p.c] || 0) + 1;
-  const dsaTopic = new Set(PB.filter(p => !p.c).map(p => p.tp));
-  const thin = CONS.filter(c => { const o = PRACS[c.id] || {}; return (o.q || []).length < 4 || !((o.x || []).length || byC[c.id] || (o.lc || []).length || ((c.rel || {}).p || []).length); });
-  const pq = Object.values(PRACS).reduce((a, o) => a + (o.q || []).length, 0), xr = Object.values(PRACS).reduce((a, o) => a + (o.x || []).length, 0);
-  console.log(`practice: ${Object.keys(PRACS).length} lessons with practice sets · ${pq} practice questions · ${xr} written exercises · ${PB.filter(p => p.c).length} lesson problems`);
-  if (thin.length) (process.env.PRACTICE_STRICT ? bad : console.log)(`lessons without a full practice set (${thin.length}): ${thin.map(c => c.id).slice(0, 12).join(", ")}${thin.length > 12 ? "…" : ""}`);
+  // Every lesson needs runnable problems with expected output (behavioural and career
+  // lessons at least one, every other lesson at least two), counted the way the course
+  // assigns them (coursePractice in js/course.js): a problem's own lesson, then rel.p links,
+  // then the first lesson of its DSA topic (TPV in js/app.js).
+  const TPV = JSON.parse(fs.readFileSync(path.join(root, "js/app.js"), "utf8").match(/const TPV=(\{.*?\});/)[1].replace(/(\w+):\[/g, '"$1":['));
+  const CI = Object.fromEntries(CONS.map(c => [c.id, c])), PBI = Object.fromEntries(PB.map(p => [p.id, p]));
+  const per = {}, taken = new Set(), put = (cid, p) => { taken.add(p.id); per[cid] = (per[cid] || 0) + 1; };
+  for (const p of PB) if (p.c && CI[p.c]) put(p.c, p);
+  for (const c of CONS) for (const id of (c.rel || {}).p || []) if (PBI[id] && !taken.has(id)) put(c.id, PBI[id]);
+  for (const p of PB) if (!taken.has(p.id)) put((TPV[p.tp] || []).find(k => CI[k]) || "dsa.patterns", p);
+  const need = c => /^(behav|career)\./.test(c.id) ? 1 : 2;
+  const thin = CONS.filter(c => (per[c.id] || 0) < need(c));
+  const xr = Object.values(PRACS).reduce((a, o) => a + (o.x || []).length, 0);
+  const iq = CONS.reduce((a, c) => a + (c.q || []).length, 0);
+  console.log(`practice: ${PB.length} runnable problems (${PB.filter(p => p.c).length} in lessons) · ${xr} written exercises · ${iq} interview questions`);
+  if (PB.length <= iq) bad(`runnable problems (${PB.length}) should outnumber interview questions (${iq})`);
+  if (thin.length) (process.env.PRACTICE_STRICT ? bad : console.log)(`lessons with too few runnable problems (${thin.length}): ${thin.map(c => c.id + ":" + (per[c.id] || 0)).slice(0, 12).join(", ")}${thin.length > 12 ? "…" : ""}`);
 }
 // Lectures that play without YouTube (content/atlas/novid.js, built by tools/novideo.py).
 {
