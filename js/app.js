@@ -370,7 +370,7 @@ const DEFSET={theme:"light",accent:"yellow",ts:"m",font:"hanken",density:"comfy"
   lesson:"full",ask:"tap",eli5:true,date:"",vsrc:"auto",vinst:"yewtu.be"};
 const SET=Object.assign({},DEFSET,store.get("settings",{}));
 if(SET.tmode==null)SET.tmode=+store.get("tmode",0)||0;
-const PRN={1:"P1 Must do",2:"P2 Likely",3:"P3 Good to know",4:"P4 Rare"};
+const PRN={1:"P1 Must do",2:"P2 Likely",3:"P3 Good to know",4:"P4 Rare",5:"Beyond DSA"};
 const DFN={E:"Easy",M:"Medium",H:"Hard"};
 const pill=pr=>`<span class="pp p${pr}">${PRN[pr]}</span>`;
 const TP=Object.fromEntries(TOPICS.map(t=>[t.id,t]));
@@ -957,7 +957,7 @@ function openSolve(id){
     if(t==="desc")left.innerHTML=`<div class="ptitle">${esc(p.t)}</div><div class="pmeta"><span class="df ${p.d}">${DFN[p.d]}</span>${pill(p.pr)}<a href="#t-${p.tp}">${esc(TP[p.tp].n)}</a>${p.lc?`<a href="https://leetcode.com/problems/${p.lc}/" target="_blank" rel="noopener">LeetCode ↗</a>`:""}${solved[id]?'<span class="solvedmark">✓ Solved</span>':""}</div>${p.kind?`<div class="kindtip k-${p.kind}">${{fill:"✏️ <b>Fill the blanks.</b> The code is almost done. Replace every <code>___</code> so all tests pass.",bug:"🐞 <b>Fix the bug.</b> This code runs but gives wrong answers for some tests. Find the mistake and fix it. Run first to see which case fails.",trace:"🔍 <b>Predict.</b> Read the code in the description, work it out by hand, then return the answer.",build:"🧱 <b>Build it.</b> Follow the steps in order."}[p.kind]||""}</div>`:""}<div>${p.p}</div>${exampleHTML(p)}${probVid(p)}<p class="small">${p.T.length} tests in total. <b>Run</b> checks the first 2, and <b>Submit</b> checks all of them. <code>${lang==="js"?"console.log":"print"}()</code> output appears under Stdout.${p.pre==="ll"?" Helpers <code>ListNode</code>, <code>build</code> and <code>to_list</code> are already defined.":p.pre==="tree"?" Helpers <code>TreeNode</code>, <code>build_tree</code> and <code>tree_to_list</code> are already defined.":""}</p><div class="call say"><b>Say it out loud:</b> repeat the problem, ask about edge cases, give the brute force and its Big-O, then the better idea.</div>`;
     else if(t==="hints"){const hs=p.h||[];left.innerHTML=hs.length?hs.slice(0,hintN).map((h,i)=>`<div class="hintc"><b>Hint ${i+1}:</b> ${h}</div>`).join("")+(hintN<hs.length?`<button id="ws-hint">${hintN?"Next hint":"Show hint 1"}</button>`:`<p class="small">That's every hint. Still stuck? Look at the Solution tab, then retype it from memory.</p>`):`<p>No hints for this one. Try the Solution tab.</p>`;const b=$("#ws-hint");if(b)b.addEventListener("click",()=>{hintN++;drawLeft("hints")})}
     else if(SET.guard&&!solved[id]&&!WS.subs&&el()<600000){left.innerHTML=`<div class="call trap"><b>🔒 Solution locked.</b> Submit once, or keep going for ${Math.ceil((600000-el())/60000)} more minute(s), and it opens. You can turn this lock off in Settings → Practice.</div>`}
-    else{left.innerHTML=`<div class="call trap"><b>Try first.</b> Give it a real 15 minutes. Reading a solution feels like learning, but retyping it from memory is what actually sticks.</div><button id="ws-show">Show solution</button><div id="ws-solbox" hidden>${typeof WALK!=="undefined"&&WALK[p.id]?`<div class="vsumb walkin">${walkHTML(p).replace(/<p class="small">Now write it yourself[\s\S]*$/,"")}</div>`:""}<pre><code>${hl(p.sol,lang)}</code></pre><div class="call tip"><b>Why it works:</b> ${p.why||""}</div><p class="small">Now close this tab, press ↺ Reset, and type it from memory.</p></div>`;$("#ws-show").addEventListener("click",e=>{$("#ws-solbox").hidden=false;e.target.remove();$$("#ws-solbox pre").forEach(addCopy)})}
+    else{left.innerHTML=`<div class="call trap"><b>Try first.</b> Give it a real 15 minutes. Reading a solution feels like learning, but retyping it from memory is what actually sticks.</div><button id="ws-show">Show solution</button><div id="ws-solbox" hidden>${p.w||(typeof WALK!=="undefined"&&WALK[p.id])?`<div class="vsumb walkin">${walkHTML(p).replace(/<p class="small">Now write it yourself[\s\S]*$/,"")}</div>`:""}<pre><code>${hl(p.sol,lang)}</code></pre><div class="call tip"><b>Why it works:</b> ${p.why||""}</div><p class="small">Now close this tab, press ↺ Reset, and type it from memory.</p></div>`;$("#ws-show").addEventListener("click",e=>{$("#ws-solbox").hidden=false;e.target.remove();$$("#ws-solbox pre").forEach(addCopy)})}
   };
   $("#ws-ltabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)drawLeft(b.dataset.t)});
   drawLeft("desc");
@@ -1022,9 +1022,9 @@ function wireCases(con){$$(".cases button",con).forEach(b=>b.addEventListener("c
 // ============ topic pages ============
 function buildTopics(){
   Lx.tagLevels();
-  const tiers=[1,2,3,4];
-  $("#tp-index").innerHTML=tiers.map(pr=>{const ts=TOPICS.filter(t=>t.pr===pr);if(!ts.length)return"";return`<div class="tier">${pill(pr)}<h2>${["","Most likely asked","Likely","Good to know","Rare"][pr]}</h2></div><div class="cards c3">${ts.map(tcard).join("")}</div>`}).join("");
-  $("#tp-index").parentNode._onShow=()=>{$("#tp-index").innerHTML=tiers.map(pr=>{const ts=TOPICS.filter(t=>t.pr===pr);return`<div class="tier">${pill(pr)}<h2>${["","Most likely asked","Likely","Good to know","Rare"][pr]}</h2></div><div class="cards c3">${ts.map(tcard).join("")}</div>`}).join("")};
+  const tiers=[1,2,3,4,5];
+  $("#tp-index").innerHTML=tiers.map(pr=>{const ts=TOPICS.filter(t=>t.pr===pr);if(!ts.length)return"";return`<div class="tier">${pill(pr)}<h2>${["","Most likely asked","Likely","Good to know","Rare","Practice for every other part of the course"][pr]}</h2></div><div class="cards c3">${ts.map(tcard).join("")}</div>`}).join("");
+  $("#tp-index").parentNode._onShow=()=>{$("#tp-index").innerHTML=tiers.map(pr=>{const ts=TOPICS.filter(t=>t.pr===pr);return`<div class="tier">${pill(pr)}<h2>${["","Most likely asked","Likely","Good to know","Rare","Practice for every other part of the course"][pr]}</h2></div><div class="cards c3">${ts.map(tcard).join("")}</div>`}).join("")};
   const holder=$("#topicpages");
   for(const t of TOPICS){
     const sec=document.createElement("section");sec.className="view";sec.id="t-"+t.id;
@@ -1065,12 +1065,12 @@ function addVids(sec,keys,title,note,alt){const h=vidBlock(keys,title,note,alt);
 function probVid(p){
   const w=vidSummary("Written walkthrough (no video needed). Try the problem first!",walkHTML(p),false);
   if(VID["p:"+p.id])return vidBlock(["p:"+p.id],"🎬 Video walkthrough","Try the problem first for 15 minutes. Then watch (or read the written walkthrough), close it, and code it again from memory.",w);
-  return vidBlock(TPV[p.tp]||[],"🎬 Concept video","This video teaches the pattern the problem uses. The written walkthrough below covers this exact problem.",w)||`<div class="vblock">${w}</div>`;
+  return vidBlock(p.c&&VID[p.c]?[p.c]:TPV[p.tp]||[],"🎬 Concept video","This video teaches the pattern the problem uses. The written walkthrough below covers this exact problem.",w)||`<div class="vblock">${w}</div>`;
 }
 // A problem's walkthrough in writing: what a video walkthrough would say, without the video.
 // WALK[id] = [start simple, key idea, [steps], watch out] (content/walk-*.js); hints fill in if missing.
 function walkHTML(p){
-  const w=(typeof WALK!=="undefined"&&WALK[p.id])||null,ex=(p.T||[])[0];
+  const w=p.w||(typeof WALK!=="undefined"&&WALK[p.id])||null,ex=(p.T||[])[0];
   let h="";
   if(w){const[brute,idea,steps,trap]=w;
     if(brute)h+=`<p><b>Start simple:</b> ${brute}</p>`;

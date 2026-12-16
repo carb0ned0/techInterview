@@ -40,7 +40,8 @@ function streak() {
 function conQs(c) {
   const base = (c.q || []).map((q, i) => Object.assign({ k: c.id + "#" + i, c: c.id }, q));
   const extra = (aiq[c.id] || []).map((q, i) => Object.assign({ k: c.id + "#ai" + i, c: c.id, ai: true }, q));
-  return base.concat(extra);
+  const prac = (c.pq || []).map(([q, a, f], i) => ({ k: c.id + "#p" + i, c: c.id, pq: true, q, a, f: f || [] }));
+  return base.concat(extra, prac);
 }
 function qScore(k) { const s = srs[k]; return s ? Math.min(s.b, 4) / 4 : 0; }
 function conScore(c) {
@@ -240,6 +241,7 @@ function openConcept(id, sub) {
   const vids = videosOf(c);
   const rel = c.rel || {};
   const probs = coursePractice()[c.id] || [], guides = guideFor(c.id);
+  const allq = conQs(c), pqs = allq.filter(q => q.pq), iqs = allq.filter(q => !q.pq);
   el.innerHTML = `<p class="crumb"><a href="#course">Course</a> › ${L ? `<a href="#ch-${L.ch.no}">Chapter ${L.ch.no}: ${esc(L.ch.ch.n)}</a> › Lesson ${L.num}` : `<a href="#dom-${d.id}">${d.ic} ${esc(d.n)}</a>`}</p>
   <h1>${L ? `<span class="lnum">${L.num}</span> ` : ""}${esc(c.n)}</h1>
   <div class="pmeta">${lvBadge(c.lv)}${c.pr ? pill(c.pr) : ""}<span class="stsel" role="group" aria-label="Your status">${STN.map((n, k) => `<button type="button" data-st="${k}" class="${k === s ? "on" : ""}">${STI[k]} ${n}</button>`).join("")}</span></div>
@@ -251,16 +253,17 @@ function openConcept(id, sub) {
   ${c.keys ? `<div class="call tip"><b>Remember:</b><ul>${c.keys.map(k => `<li>${k}</li>`).join("")}</ul></div>` : ""}
   ${c.steps ? `<h2>Step by step</h2><ol class="csteps">${c.steps.map(([t, h], k) => `<li><details ${k === 0 ? "open" : ""}><summary><b>${esc(t)}</b></summary><div>${h}</div></details></li>`).join("")}</ol>` : ""}
   ${c.code ? `<h2>Try it (runs in your browser)</h2><div class="scratch" data-scratch="con-${c.id}" data-seed="con:${c.id}"></div>` : ""}
-  <h2 id="qs">Interview questions <span class="small">(${conQs(c).length})</span></h2>
+  ${pracHTML(c, probs, guides)}
+  ${pqs.length ? `<h2 id="pqs">Practice questions <span class="small">(${pqs.length})</span></h2>
+  <p class="meta">Open-ended questions to check you can <b>use</b> the idea: scenarios, calculations, comparisons and "what goes wrong". Write or say your answer first, then compare it with the model answer and rate yourself.</p>
+  <div class="iqs">${pqs.map(qCard).join("")}</div>` : ""}
+  <h2 id="qs">Interview questions <span class="small">(${iqs.length})</span></h2>
   <p class="meta">Answer each one <b>out loud</b> before you reveal it, then rate yourself. Ratings schedule the question for review: hard ones come back soon, easy ones much later.</p>
-  <div class="iqs">${conQs(c).map(qCard).join("")}</div>
+  <div class="iqs">${iqs.map(qCard).join("")}</div>
   <div class="acts"><button type="button" class="go" id="c-drill">🃏 Drill this concept</button><button type="button" id="c-moreq">🤖 Generate new questions</button></div>
   <h2 id="explain">Practise with AI</h2>
   <div class="aitabs seg" id="c-aitabs"><button data-m="explain" class="on">🗣️ Grade my explanation</button><button data-m="simpler">🧸 Explain it differently</button><button data-m="new">➕ New question + follow-ups</button><button data-m="real">🏭 Real-world example</button></div>
   <div id="c-ai"></div>
-  ${probs.length || guides.length ? `<h2>Practice problems</h2>
-    ${guides.map(tp => `<p><a class="btn" href="#t-${tp}">📖 Guided lesson: ${esc(TP[tp].n)}</a> <span class="small">step-by-step exercises for this pattern</span></p>`).join("")}
-    ${probs.length ? probList(probs) : ""}` : ""}
   ${(rel.lld || []).length || (rel.c || []).length ? `<h2>Go further</h2><div class="relg">
     ${(rel.lld || []).length ? `<div><h3>Designs to build</h3><ul>${rel.lld.map(x => DES.find(z => z.id === x)).filter(Boolean).map(z => `<li><a href="#d-${z.id}">${esc(z.t)}</a></li>`).join("")}</ul></div>` : ""}
     ${(rel.c || []).length ? `<div><h3>Related concepts</h3><ul>${rel.c.filter(x => CI[x]).map(x => `<li>${stDot(conStatus(CI[x]))} <a href="#c-${x}">${esc(CI[x].n)}</a></li>`).join("")}</ul></div>` : ""}
@@ -274,7 +277,7 @@ function openConcept(id, sub) {
   $("#c-done").addEventListener("click", () => { setStatus(c.id, Math.max(2, (cst[c.id] || {}).s || 0)); drawNav(curView); if (next) location.hash = "c-" + next.id; else location.hash = "course"; });
   $("#c-drill").addEventListener("click", () => { DR.f = { c: c.id }; DR.mode = "all"; location.hash = "drill"; });
   $("#c-moreq").addEventListener("click", () => { pickAI("new"); $("#explain").scrollIntoView({ behavior: "smooth" }); });
-  wireQCards(el);
+  wireQCards(el); wireXR(el);
   const pickAI = m => { $$("#c-aitabs button").forEach(b => b.classList.toggle("on", b.dataset.m === m)); mountConceptAI(c, m); };
   $("#c-aitabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) pickAI(b.dataset.m); });
   pickAI("explain");
@@ -330,12 +333,34 @@ function wireQCards(root) {
   });
 }
 
+// ---------- Practice: runnable problems, written exercises, LeetCode picks ----------
+let xdone = store.get("xdone", {});
+function pracHTML(c, probs, guides) {
+  const xr = c.xr || [], lc = (c.lc || []).filter(s => LC[s]);
+  if (!probs.length && !guides.length && !xr.length && !lc.length) return "";
+  const nx = xr.filter((x, i) => xdone[c.id + "#" + i]).length;
+  return `<h2 id="practice">Practice problems</h2>
+  <p class="meta">Reading teaches you the idea; solving problems is what makes it stick.</p>
+  ${guides.map(tp => `<p><a class="btn" href="#t-${tp}">📖 Guided lesson: ${esc(TP[tp].n)}</a> <span class="small">step-by-step exercises for this pattern</span></p>`).join("")}
+  ${probs.length ? `<h3>💻 Code it (runs in your browser, checked by tests)</h3>${probList(probs)}` : ""}
+  ${xr.length ? `<h3>✍️ Work it out <span class="small">(${nx} / ${xr.length} done)</span></h3>
+   <p class="small">Real tasks to do on paper or in a text file: designs, calculations, plans and write-ups. Do the task, then compare with the model solution.</p>
+   <div class="xrs">${xr.map(([t, task, sol], i) => { const k = c.id + "#" + i; return `<details class="xr" data-k="${esc(k)}"><summary>${xdone[k] ? "✅" : "▫️"} <b>Exercise ${i + 1}:</b> ${t}</summary><div class="xrb"><div class="xrt">${task}</div><button type="button" class="reveal">Show a model solution</button><div class="ans" hidden>${sol}</div><label class="xrd"><input type="checkbox" ${xdone[k] ? "checked" : ""}> I did this exercise</label></div></details>`; }).join("")}</div>` : ""}
+  ${lc.length ? `<h3>🏆 More practice on LeetCode</h3><p class="small">Hand-picked free problems for this topic (opens leetcode.com). Solve them in Python.</p><ul class="lprobs lcl">${lc.map(s => `<li><a href="https://leetcode.com/problems/${s}/" target="_blank" rel="noopener">${esc(LC[s][0])} ↗</a> <span class="df ${LC[s][1][0]}">${DFN[LC[s][1][0]]}</span></li>`).join("")}</ul>` : ""}`;
+}
+function wireXR(root) {
+  $$(".xr", root).forEach(d => {
+    $(".reveal", d).addEventListener("click", e => { e.target.hidden = true; $(".ans", d).hidden = false; });
+    $(".xrd input", d).addEventListener("change", e => { const k = d.dataset.k; if (e.target.checked) { xdone[k] = Date.now(); logActivity("x"); } else delete xdone[k]; store.set("xdone", xdone); $("summary", d).firstChild.textContent = e.target.checked ? "✅" : "▫️"; });
+  });
+}
+
 // ---------- Drill (flashcards with spaced repetition) ----------
 const DR = { mode: "due", f: {}, q: [], i: 0, cur: null };
 function drillPool() {
   const f = DR.f, now = Date.now();
   const okC = c => (!f.d || c.d === f.d) && (!f.c || c.id === f.c) && (f.lv == null || f.lv === "" || c.lv <= +f.lv);
-  let qs = CONS.filter(okC).flatMap(conQs);
+  let qs = CONS.filter(okC).flatMap(conQs).filter(q => !f.k || (f.k === "p") === !!q.pq);
   if (DR.mode === "due") qs = qs.filter(q => srs[q.k] && srs[q.k].due <= now).sort((a, b) => srs[a.k].due - srs[b.k].due);
   else if (DR.mode === "new") { const order = new Map(pathList().map(([, c], i) => [c.id, i])); qs = qs.filter(q => !srs[q.k]).sort((a, b) => order.get(a.c) - order.get(b.c)); }
   else if (DR.mode === "weak") qs = qs.filter(q => srs[q.k] && srs[q.k].b <= 1);
@@ -352,12 +377,14 @@ function drawDrill() {
    <div class="seg" id="dr-mode">${[["due", `Due (${counts.due})`], ["new", "New"], ["weak", "Weak spots"], ["all", "Shuffle all"]].map(([v, l]) => `<button data-v="${v}" class="${DR.mode === v ? "on" : ""}">${l}</button>`).join("")}</div>
    <select id="dr-d" aria-label="Domain"><option value="">All domains</option>${DOMS.map(d => `<option value="${d.id}" ${f.d === d.id ? "selected" : ""}>${d.ic} ${esc(d.n)}</option>`).join("")}</select>
    <select id="dr-c" aria-label="Concept"><option value="">All concepts</option>${CONS.filter(c => !f.d || c.d === f.d).map(c => `<option value="${c.id}" ${f.c === c.id ? "selected" : ""}>${esc(c.n)}</option>`).join("")}</select>
+   <select id="dr-k" aria-label="Question type"><option value="">Interview + practice questions</option><option value="i" ${f.k === "i" ? "selected" : ""}>Interview questions only</option><option value="p" ${f.k === "p" ? "selected" : ""}>Practice questions only</option></select>
    <select id="dr-lv" aria-label="Level"><option value="">Any level</option>${LV.map((l, i) => `<option value="${i}" ${String(f.lv) === String(i) ? "selected" : ""}>Up to ${l[0]} ${l[1]}</option>`).join("")}</select>
   </div><div id="dr-card"></div>`;
   $("#dr-mode").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; DR.mode = b.dataset.v; DR.picked = true; startDrill(); });
-  $("#dr-d").addEventListener("change", e => { DR.f = { d: e.target.value, lv: DR.f.lv }; startDrill(); });
+  $("#dr-d").addEventListener("change", e => { DR.f = { d: e.target.value, lv: DR.f.lv, k: DR.f.k }; startDrill(); });
   $("#dr-c").addEventListener("change", e => { DR.f.c = e.target.value; startDrill(); });
   $("#dr-lv").addEventListener("change", e => { DR.f.lv = e.target.value; startDrill(); });
+  $("#dr-k").addEventListener("change", e => { DR.f.k = e.target.value; startDrill(); });
   DR.q = drillPool(); DR.i = 0; drawCard();
 }
 function startDrill() { drawDrill(); }
@@ -520,8 +547,13 @@ function applyMore() {
     for (const k in m.fx || {}) { const q = (c.q || [])[k]; if (q) q.f = (q.f || []).concat(m.fx[k]); else console.warn("MORE fx: no question", m.id, k); }
   }
 }
+// content/practice/*.js: PRAC(id, {q: [[question, answer]], x: [[title, task, solution]], lc: [LeetCode slugs]}).
+function applyPrac() {
+  const by = Object.fromEntries(CONS.map(c => [c.id, c]));
+  for (const id in PRACS) { const c = by[id], o = PRACS[id]; if (!c) { console.warn("PRAC for unknown concept", id); continue; } c.pq = o.q || []; c.xr = o.x || []; c.lc = o.lc || []; }
+}
 function atlasBoot() {
-  atlasLoad(); applyMore();
+  atlasLoad(); applyMore(); applyPrac();
   CI = Object.fromEntries(CONS.map(c => [c.id, c])); DI = Object.fromEntries(DOMS.map(d => [d.id, d]));
   CBYD = {}; for (const c of CONS) (CBYD[c.d] = CBYD[c.d] || []).push(c);
   $("#home")._onShow = drawHome; $("#atlas")._onShow = drawAtlas; $("#drill")._onShow = drawDrill;

@@ -1,0 +1,89 @@
+"""Fast check for practice problems, without a browser.
+
+Every problem's reference solution must pass all of its tests, and the empty starter
+must fail at least one (so a test can't pass by accident). Problems come from
+content/**/*.js, extracted with node. Usage: python3 tests/practice.py [id ...]
+"""
+import json, math, subprocess, sys, traceback, signal
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+JS = r"""
+const fs=require("fs"),vm=require("vm"),path=require("path");const root=process.argv[1];
+const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
+const files=[...html.matchAll(/<script src="(content\/[^"]+)"><\/script>/g)].map(m=>m[1]);
+const ctx={};vm.createContext(ctx);
+vm.runInContext(`var R=String.raw,PB=[],P=o=>{if(o.lang!=="js")PB.push(o)},DES=[],D=o=>DES.push(o);var DOMS=[],DOM=o=>DOMS.push(o),CONS=[],CON=o=>CONS.push(o),VID={},WALK={},PRACS={},PRAC=()=>{},LC={},PATH=[],TRENDS=[],MOREQ=[],MORE=o=>MOREQ.push(o);var LESSON=()=>{},LESSONS={};`,ctx);
+for(const f of files){try{vm.runInContext(fs.readFileSync(path.join(root,f),"utf8"),ctx,{filename:f})}catch(e){if(!/is not defined/.test(e.message))console.error(f,e.message)}}
+process.stdout.write(JSON.stringify(ctx.PB.filter(p=>p.c)));
+"""
+PRE_SRC = (ROOT / "js" / "app.js").read_text()
+
+def pre_helpers(kind):
+    # the ListNode / TreeNode helpers live in app.js as PRE={ll:R`...`,tree:R`...`}
+    import re
+    m = re.search(kind + r":R`(.*?)`", PRE_SRC, re.S)
+    return m.group(1) if m else ""
+
+def eq(a, b):
+    if isinstance(a, float) or isinstance(b, float):
+        try: return abs(a - b) < 1e-6
+        except Exception: return False
+    return a == b
+
+class TLE(Exception): pass
+def _alarm(*_): raise TLE()
+signal.signal(signal.SIGALRM, _alarm)
+
+def run(p, src):
+    g = {"__name__": "__main__"}
+    if p.get("pre"): exec(pre_helpers(p["pre"]), g)
+    exec(compile(src, "solution.py", "exec"), g)
+    if p.get("setup"): exec(p["setup"], g)
+    nf = eval(p["norm"], g) if p.get("norm") else None
+    res = []
+    for t in p["T"]:
+        try:
+            signal.alarm(5)
+            got = eval(t[0], g); exp = eval(t[1], g)
+            signal.alarm(0)
+            ok = eq(nf(got), nf(exp)) if nf else eq(got, exp)
+            res.append((ok, t[0], repr(got), repr(exp)))
+        except Exception as e:
+            signal.alarm(0)
+            res.append((False, t[0], f"{type(e).__name__}: {e}", t[1]))
+    return res
+
+def main():
+    data = json.loads(subprocess.check_output(["node", "-e", JS, str(ROOT)]))
+    only = set(sys.argv[1:])
+    fails = 0
+    ids = set()
+    for p in data:
+        if only and p["id"] not in only: continue
+        if p["id"] in ids: print("✗ duplicate id", p["id"]); fails += 1
+        ids.add(p["id"])
+        import io, contextlib
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                r = run(p, p["sol"])
+            bad = [x for x in r if not x[0]]
+            if bad:
+                fails += 1
+                print(f"✗ {p['id']} solution fails: {bad[0][1]} → got {bad[0][2]}, expected {bad[0][3]}")
+        except Exception:
+            fails += 1; print(f"✗ {p['id']} solution crashed:\n" + traceback.format_exc(limit=2))
+        starter = p.get("st") or f"def {p['sig']}:\n    pass\n"
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                r = run(p, starter)
+            if all(x[0] for x in r):
+                fails += 1; print(f"✗ {p['id']} starter already passes every test")
+        except Exception:
+            pass
+        if len(p["T"]) < 3: fails += 1; print(f"✗ {p['id']} needs at least 3 tests")
+        if not p.get("w") or len(p["w"]) != 4: fails += 1; print(f"✗ {p['id']} needs a walkthrough w: [start, idea, [steps], trap]")
+    print(f"{len(ids)} practice problems checked, {fails} problem(s)")
+    sys.exit(1 if fails else 0)
+
+main()
