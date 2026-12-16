@@ -1266,7 +1266,7 @@ const SETTABS=[
   ["vinst","Mirror server","Mirrors are run by volunteers. If one is slow or down, pick another, or find more at <a href=\"https://docs.invidious.io/instances/\" target=\"_blank\" rel=\"noopener\">docs.invidious.io/instances</a>. (Some show a short \u201cyou're not a bot\u201d check first.)","seg",INV_HOSTS.map(h=>[h,h])],
   ["date","My interview date","Optional. Shows a countdown in the top bar.","date"]]],
  ["data","💾","Data & app",[
-  ["install","📲 Install as an app",`<span id="set-install-hint">Adds the course to your home screen. It opens full screen and works offline.</span>`,"html",`<button type="button" id="set-install" hidden>Install app</button>`],
+  ["install","📲 Install as an app",`<span id="set-install-hint">Adds the course to your home screen. It opens full screen and works offline.</span>`,"html",`<button type="button" id="set-install" hidden>Install app</button> <button type="button" id="set-update" hidden>Check for updates</button><span id="set-version" class="small"></span>`],
   ["backup","Backup & move progress","Progress is saved on this device. Export a file to back it up or move it to another device.","html",`<div class="acts" style="margin:0"><button type="button" id="set-export">⬇ Export</button><button type="button" id="set-import">⬆ Import</button><input type="file" id="set-file" accept="application/json,.json" hidden></div>`],
   ["resetset","Reset settings","Puts every setting back to its default. Your progress stays.","html",`<button type="button" id="set-defaults">Reset settings</button>`],
   ["resetall","Reset progress","Clears solved marks, saved code, quiz answers, stories and the mock timer on this device.","html",`<button type="button" class="danger" id="set-reset">Reset everything…</button>`,"danger"]]]];
@@ -1348,9 +1348,10 @@ const PWA={prompt:null,standalone:matchMedia("(display-mode: standalone)").match
 function toast(msg,action,onAction){
   const t=$("#toast"),a=$("#toast-a");$("#toast-t").textContent=msg;
   a.hidden=!action;a.textContent=action||"";a.onclick=onAction||null;t.hidden=false;
-  clearTimeout(toast._t);if(!action)toast._t=setTimeout(()=>{t.hidden=true},5000);
+  clearTimeout(toast._t);if(!action)toast._t=setTimeout(()=>{t.hidden=true;if(toast._update)toast._update()},5000);
 }
-$("#toast-x").addEventListener("click",()=>{$("#toast").hidden=true});
+async function appVersion(){try{const k=(await caches.keys()).find(k=>k.startsWith("tic-shell-"));return k?k.slice(10):"not cached"}catch(e){return"unknown"}}
+$("#toast-x").addEventListener("click",()=>{$("#toast").hidden=true;toast._update=null});
 function drawInstall(){
   const can=!!PWA.prompt&&!PWA.standalone;
   $("#set-install").hidden=!can;
@@ -1366,22 +1367,50 @@ async function doInstall(){
   drawInstall();
 }
 $("#set-install").addEventListener("click",doInstall);
+if(PWA.web&&"serviceWorker" in navigator){$("#set-update").hidden=false;$("#set-update").addEventListener("click",()=>PWA.check&&PWA.check());appVersion().then(v=>{$("#set-version").textContent=" Version "+v})}
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();PWA.prompt=e;drawInstall()});
 addEventListener("appinstalled",()=>{PWA.prompt=null;drawInstall();toast("Installed! Open “Interview Prep” from your home screen.");keepData()});
 function keepData(){try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}}
 if(PWA.standalone)keepData();
 drawInstall();
 if(PWA.web&&"serviceWorker" in navigator){
-  let switching=false;
+  // Updates: a new release installs in the background, then takes over:
+  // - at once if the app was just opened and not touched yet, or comes back after 10+ minutes away
+  //   (code is saved as you type, and the address keeps your place);
+  // - otherwise a "Reload" offer stays on screen (other messages don't replace it for good).
+  let switching=false,touched=false,hiddenAt=0;const boot=Date.now();
+  addEventListener("pointerdown",()=>{touched=true},{capture:true,once:true});
+  addEventListener("keydown",()=>{touched=true},{capture:true,once:true});
   navigator.serviceWorker.addEventListener("controllerchange",()=>{if(switching)location.reload()});
-  const offer=w=>toast("A new version of the course is ready.","Reload",()=>{switching=true;w.postMessage("skipWaiting")});
+  const apply=w=>{switching=true;w.postMessage("skipWaiting")};
+  const fresh=()=>!touched&&Date.now()-boot<20000;
+  const offer=w=>{if(fresh())return apply(w);toast._update=()=>toast("A new version of the course is ready.","Reload",()=>{toast._update=null;apply(w)});toast._update()};
   const startSW=()=>{
     navigator.serviceWorker.register("sw.js").then(reg=>{
+      PWA.reg=reg;
       if(reg.waiting&&navigator.serviceWorker.controller)offer(reg.waiting);
       reg.addEventListener("updatefound",()=>{const w=reg.installing;if(!w)return;
         w.addEventListener("statechange",()=>{if(w.state==="installed"&&navigator.serviceWorker.controller)offer(w)})});
       setInterval(()=>reg.update().catch(()=>{}),60*60*1000);
+      // Android keeps an installed app alive in the background: look for a new release each time it comes back
+      document.addEventListener("visibilitychange",()=>{
+        if(document.hidden){hiddenAt=Date.now();return}
+        const away=hiddenAt&&Date.now()-hiddenAt>10*60*1000;
+        if(away&&reg.waiting&&navigator.serviceWorker.controller)return apply(reg.waiting);
+        reg.update().catch(()=>{});
+      });
     }).catch(e=>console.warn("service worker",e));
+  };
+  // Settings → "Check for updates": shows the version and fetches a new one if there is one
+  PWA.check=async()=>{
+    const reg=PWA.reg||await navigator.serviceWorker.getRegistration();
+    if(!reg){toast("Updates work on the course website, after it has loaded once.");return}
+    toast("Checking for a new version…");
+    try{await reg.update()}catch(e){toast("Couldn't check: you seem to be offline.");return}
+    const w=reg.waiting||reg.installing;
+    if(!w){toast("You have the latest version ("+(await appVersion())+").");return}
+    if(w.state==="installed")return apply(w);
+    w.addEventListener("statechange",()=>{if(w.state==="installed")apply(w)});
   };
   if(document.readyState==="complete")startSW();else addEventListener("load",startSW);
 }

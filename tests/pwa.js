@@ -130,6 +130,25 @@ async function solveH1(pg) {
       const keys = await pg.evaluate(() => caches.keys());
       check(keys.includes("tic-shell-test-update") && !keys.includes("tic-shell-dev"), "Reload switches to the new version and clears the old cache", keys.join(", "));
     }
+    // 6. Just opened and not touched yet: a new release takes over by itself (no offer to miss)
+    const release = v => fs.writeFileSync(path.join(dir, "sw.js"), sw.replace(/const VERSION = "[^"]*"/, `const VERSION = "${v}"`));
+    const shellKeys = () => pg.evaluate(() => caches.keys());
+    release("test-auto");
+    // opening the page checks for a release by itself; the switch then reloads the page once more
+    const again = new Promise(r => { let n = 0; pg.on("load", () => { if (++n === 2) r(); }); setTimeout(r, 30000); });
+    await pg.reload(); await again; await pg.waitForTimeout(1500);
+    let keys = await shellKeys();
+    check(keys.includes("tic-shell-test-auto") && !keys.includes("tic-shell-test-update"), "a release found right after opening is applied automatically", keys.join(", "));
+    // 7. Settings shows the version, and "Check for updates" fetches and applies a new one
+    await pg.reload(); await pg.waitForTimeout(1500);
+    await pg.mouse.click(5, 300);   // the person is using the page now, so nothing switches by itself
+    release("test-check");
+    const ver = await pg.evaluate(() => { const b = document.querySelector("#set-update"); return { shown: b && !b.hidden, v: document.querySelector("#set-version")?.textContent || "" }; });
+    check(ver.shown && /test-auto/.test(ver.v), "Settings shows the app version and a Check for updates button", JSON.stringify(ver));
+    await Promise.all([pg.waitForEvent("load", { timeout: 30000 }).catch(() => {}), pg.evaluate(() => document.querySelector("#set-update").click())]);
+    await pg.waitForTimeout(1500);
+    keys = await shellKeys();
+    check(keys.includes("tic-shell-test-check"), "Check for updates installs and switches to the new release", keys.join(", "));
   }
 
   check(errs.length === 0, "no page errors", errs.join(" | "));
