@@ -19,7 +19,8 @@ On phones, a row of extra keys above the editor gives you Tab, outdent, brackets
 
 A complete, Python-only preparation system that starts from zero and goes all the way to expert, across every area of tech.
 
-- **The course:** 9 parts, 29 chapters and 398 lessons in order: a course outline, a page per chapter and a page per lesson. It runs from "how to solve a problem" and Python from zero through DSA, design, CS fundamentals, system design, the modern stack, AI and interview day. Every lesson has a video, an explanation, runnable code, interview questions and its practice problems, and a **Done** button that takes you to the next lesson. The **← →** buttons in the header go back and forward and return you to the same spot on each page.
+- **The course:** 9 parts, 29 chapters and 398 lessons in order: a course outline, a page per chapter and a page per lesson. It runs from "how to solve a problem" and Python from zero through DSA, design, CS fundamentals, system design, the modern stack, AI and interview day. Every lesson has a video, an explanation, runnable code, interview questions, a **practice set**, and a **Done** button that takes you to the next lesson. The **← →** buttons in the header go back and forward and return you to the same spot on each page.
+- **Practice for every lesson:** all 398 lessons have a practice set: **2,000 open-ended practice questions with model answers** (not multiple choice), **118 written exercises** (design a system, write a STAR story, review this code) with worked answers, and **448 runnable Python problems** written for the lessons themselves, on top of the DSA problem bank. Lesson problems cover everything from SQL injection and JWT signing to Kubernetes reconcile loops, A/B test analysis, attention and KV-cache sizing, Raft and consistent hashing. Coding lessons also link **319 free LeetCode problems** (each checked to be free, not Premium).
 - **Today's plan:** four tasks a day (reviews due, the next lesson, one coding problem, explain a concept out loud).
 - **Tech map (Atlas): 23 domains, 398 concepts, each graded L0 Zero → L4 Expert.**
   - Domains: interview method, Python from zero, Python in depth, languages and compilers, engineering practice, DSA, OOP and low-level design, system design, distributed systems, databases and SQL, operating systems, networking, hardware, machine learning, LLMs and AI engineering, web, mobile, cloud and DevOps, security, data engineering, graphics and games, behavioural, career.
@@ -42,7 +43,7 @@ A complete, Python-only preparation system that starts from zero and goes all th
   | Find / replace | Ctrl+F / Ctrl+H |
   | Run / Submit | Ctrl+' / Ctrl+Shift+' |
 
-- **No YouTube? Still works.** If YouTube is blocked where you are, the app notices and switches every video link to an **Invidious mirror** (an open-source YouTube front-end that streams the same video from its own server), so you can still watch. Every video card also has a "No YouTube? Mirror ↗" button. Settings → Learning → Videos lets you pick Automatic, YouTube, Mirror or **Text only**, and which mirror server to use. Nothing depends on the videos: every lesson has a written version of what its video teaches, and **every one of the 283 problems has a written walkthrough** (start simple → the key idea → step by step → watch out → a check on the first example), also shown at the top of the Solution tab.
+- **No YouTube? Still works.** If YouTube is blocked where you are, the app notices and switches to **university lectures that play on the page**: 389 full lectures from Harvard CS50 and MIT OpenCourseWare, matched to 228 lessons and streamed from cdn.cs50.net and archive.org, not YouTube. Settings → Learning → Videos lets you pick Automatic, YouTube, University lectures, Mirror (a volunteer Invidious server) or **Text only**. Nothing depends on the videos: every lesson has a written version of what its video teaches, and **every one of the 283 problems has a written walkthrough** (start simple → the key idea → step by step → watch out → a check on the first example), also shown at the top of the Solution tab.
 - **Low-level design:** 12 runnable designs with walkthrough videos, design patterns and an interview script. Plus a timed mock interview, behavioural templates and a cheat sheet.
 - **Settings** for theme, fonts, editor, timer, sidebar and lessons. **Progress is saved in your browser** and can be exported. In the Claude artifact version it also syncs across your devices.
 
@@ -63,7 +64,11 @@ npm run test:quick   # a sample of problems + safety, editor, timer and saved-pr
 npm test             # every reference solution must pass Submit
 npm run test:pwa     # installable, works offline, update prompt
 npm run test:settings  # every setting applies and persists; lessons render
-npm run test:content # every concept, question, follow-up, video key and link is valid
+npm run test:content # every concept, question, follow-up, video key, link and practice set is valid
+PRACTICE_STRICT=1 npm run test:content  # also fail if any lesson lacks a full practice set
+python3 tests/practice.py  # every lesson problem's reference solution passes its tests (CPython)
+python3 tools/leetcode.py  # re-check the linked LeetCode problems are free; writes content/practice/lc.js
+python3 tools/novideo.py   # rebuild the no-YouTube lecture list (checks every MP4 link)
 npm run videos:check # every YouTube video still exists (oEmbed)
 npm run build        # dist/interview-course.html, a single-file copy
 python3 tools/fetch_pyodide.py  # Python runtime files to publish with the Claude artifact (vendor/pyodide/)
@@ -84,8 +89,9 @@ content/learn/*.js    one guided lesson (plus its new exercises) per topic
 content/dsa-*.js      problems      content/lld.js  designs
 content/walk-*.js     written walkthrough for every problem (no video needed)
 content/topics.js     topic notes   content/lessons.js  lessons, quizzes, stories
+content/practice/     practice sets per lesson: PRAC(...) questions and exercises, P(...) lesson problems, lc.js
 content/atlas/        domains.js, path.js (the course syllabus), c-*.js (concepts by domain), videos.js,
-                      pvideos.js (problem walkthroughs), trends.js
+                      pvideos.js (problem walkthroughs), novid.js (lectures without YouTube), trends.js
 tools/find_videos.py  YouTube search over trusted channels; tools/videos/* builds videos.js
 tools/check_videos.py verifies every video id with YouTube oEmbed
 vendor/codemirror.js  editor bundle (npm run build:editor from tools/codemirror-entry.js)
@@ -95,7 +101,8 @@ icons/                app icons (python3 tools/make_icons.py)
 tests/e2e.js          Playwright checks, run by CI on every push
 tests/pwa.js          install + offline checks (Chrome's installability report)
 tests/settings.js     settings and lesson checks
-tests/content.js      course content checks (ids, questions, follow-ups, videos, links)
+tests/content.js      course content checks (ids, questions, follow-ups, videos, links, practice sets)
+tests/practice.py     runs every lesson problem's reference solution against its tests
 ```
 
 Every push to `main` runs the tests and deploys to GitHub Pages.
