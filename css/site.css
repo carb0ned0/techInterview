@@ -644,3 +644,13 @@ details.xr[open]>summary{border-bottom:1px solid var(--plane)}
 video.nvv{width:100%;max-width:820px;aspect-ratio:16/9;background:#000;border-radius:8px}
 .nverr{color:var(--warnink)}
 body.vnone .nvb{display:none}
+
+/* problem page: helpers, layered hints, phone layout */
+.helpers{margin:12px 0;border:1px solid var(--plane);border-radius:8px;background:var(--soft);padding:8px 12px}
+.helpers summary{cursor:pointer;font-weight:600}
+.helpers pre{margin:8px 0 4px;max-height:320px;overflow:auto}
+.hsteps{margin:6px 0 0 18px;padding:0}
+.wsmob{display:none;margin:0 0 10px}
+@media(max-width:979px){.wsmob{display:flex}.ws>.panel{display:flex}.ws>.rcol{display:none}.ws.show-code>.panel{display:none}.ws.show-code>.rcol{display:grid}}
+@media(max-width:600px){#ws-treset,#ws-tmode,#ws-rand{display:none}.wsbar{gap:6px}.wsbar .btn,.wsbar button{padding:6px 9px}}
+.exm .arrow{color:var(--mut,#888)}

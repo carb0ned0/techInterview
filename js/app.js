@@ -921,16 +921,33 @@ function setupArena(){
 // ============ workspace ============
 let WS=null; // {id, ed, timer}
 function fmtT(s){s=Math.floor(s);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
-function exampleHTML(p){return p.T.slice(0,Math.min(3,p.T.length)).map((t,i)=>`<div class="exm"><b>Example ${i+1}${t[2]?": "+esc(t[2]):""}</b>\n<b>Input:</b>  ${esc(t[0])}\n<b>Output:</b> ${esc(t[1])}</div>`).join("")}
+// "[f(a), f(b)]" → ["f(a)", "f(b)"] at the top level only (brackets and quotes respected)
+function splitTop(s){s=String(s).trim();if(s[0]!=="["||s[s.length-1]!=="]")return null;const out=[];let d=0,q=null,cur="";
+  for(let i=1;i<s.length-1;i++){const c=s[i];if(q){cur+=c;if(c==="\\"){cur+=s[++i];continue}if(c===q)q=null;continue}
+    if(c==='"'||c==="'"){q=c;cur+=c}else if("([{".includes(c)){d++;cur+=c}else if(")]}".includes(c)){d--;cur+=c}else if(c===","&&d===0){out.push(cur.trim());cur=""}else cur+=c}
+  if(cur.trim())out.push(cur.trim());return out}
+// a test that checks several calls at once, shown one call per line
+function callRows(t){const a=splitTop(t[0]),b=splitTop(t[1]);if(!a||!b||a.length<2||a.length!==b.length||!a.every(x=>/\w\(/.test(x)))return null;return a.map((x,i)=>[x,b[i]])}
+function exampleHTML(p){return p.T.slice(0,Math.min(3,p.T.length)).map((t,i)=>{const rows=callRows(t);return rows?`<div class="exm"><b>Example ${i+1}${t[2]?": "+esc(t[2]):""}</b> <span class="small">(${rows.length} calls)</span>${rows.map(([x,y])=>`\n${esc(x)}  <span class="arrow">→</span> ${esc(y)}`).join("")}</div>`:`<div class="exm"><b>Example ${i+1}${t[2]?": "+esc(t[2]):""}</b>\n<b>Input:</b>  ${esc(t[0])}\n<b>Output:</b> ${esc(t[1])}</div>`}).join("")}
+// the lesson a problem belongs to (same mapping as the lesson pages)
+let P2L=null;
+function lessonOfProb(pid){if(!P2L){P2L={};const cp=typeof coursePractice==="function"?coursePractice():{};for(const cid in cp)for(const q of cp[cid])P2L[q.id]=cid}const cid=P2L[pid];return cid&&typeof lessonInfo==="function"?lessonInfo(cid):null}
+// hints in layers: the problem's own hints, then the key idea and the steps from its walkthrough
+function hintsOf(p){const w=p.w||(typeof WALK!=="undefined"&&WALK[p.id]);const hs=(p.h||[]).slice();
+  if(w&&w[1])hs.push(`<b>Key idea:</b> ${w[1]}`);if(w&&(w[2]||[]).length)hs.push(`<b>Steps:</b><ol class="hsteps">${w[2].map(x=>`<li>${x}</li>`).join("")}</ol>`);return hs}
+function trapOf(p){const w=p.w||(typeof WALK!=="undefined"&&WALK[p.id]);return w&&w[3]?w[3]:""}
+function helpersHTML(p){if(!p.setup||!p.setup.trim())return"";const n=p.setup.trim().split("\n").length;
+  return`<details class="helpers"${n<=14?" open":""}><summary>🔧 Helpers and data the tests use <span class="small">(${n} line${n>1?"s":""}, already defined for you)</span></summary><pre><code>${hl(p.setup.trim(),"py")}</code></pre><p class="small">You don't write these. The tests call them, so read them to see exactly what is being checked.</p></details>`}
 function openSolve(id){
   const p=PBI[id];if(WS&&WS.id===id)return;
   if(WS&&WS.tick)clearInterval(WS.tick);
   const list=arenaList().length?arenaList():sortedPB;let idx=list.findIndex(x=>x.id===id);const nav=idx>=0?list:sortedPB;idx=nav.findIndex(x=>x.id===id);
-  const prev=nav[idx-1],next=nav[idx+1],lang=isJS(p)?"js":"py";
+  const prev=nav[idx-1],next=nav[idx+1],lang=isJS(p)?"js":"py",L0=lessonOfProb(id),HS=hintsOf(p);
   const s=$("#solve");
-  s.innerHTML=`<div class="wsbar"><a class="btn" href="#course" title="Back to where you were in the course">📘 Course</a><a class="btn" href="#arena">☰ Problems</a><a class="btn" ${prev?`href="#solve-${prev.id}"`:"aria-disabled=true"} title="Previous">‹</a><a class="btn" ${next?`href="#solve-${next.id}"`:"aria-disabled=true"} title="Next">›</a><button id="ws-rand" title="Random unsolved">🎲</button><span class="sp"></span><span class="timer" id="ws-timer" title="Time on this problem">⏱ 00:00</span><button id="ws-tpause" title="Pause timer">⏸ Pause</button><button id="ws-treset" title="Reset timer">↺</button><select id="ws-tmode" class="tsel" aria-label="Timer mode"><option value="0">Stopwatch</option><option value="15">15 min</option><option value="25">25 min</option><option value="45">45 min</option></select></div>
+  s.innerHTML=`<div class="wsbar">${L0?`<a class="btn" href="#c-${L0.c.id}" title="Back to the lesson: ${esc(L0.c.n)}">📘 Lesson ${L0.num}</a>`:`<a class="btn" href="#course" title="Back to where you were in the course">📘 Course</a>`}<a class="btn" href="#arena">☰ Problems</a><a class="btn" ${prev?`href="#solve-${prev.id}"`:"aria-disabled=true"} title="Previous">‹</a><a class="btn" ${next?`href="#solve-${next.id}"`:"aria-disabled=true"} title="Next">›</a><button id="ws-rand" title="Random unsolved">🎲</button><span class="sp"></span><span class="timer" id="ws-timer" title="Time on this problem">⏱ 00:00</span><button id="ws-tpause" title="Pause timer">⏸ Pause</button><button id="ws-treset" title="Reset timer">↺</button><select id="ws-tmode" class="tsel" aria-label="Timer mode"><option value="0">Stopwatch</option><option value="15">15 min</option><option value="25">25 min</option><option value="45">45 min</option></select></div>
+  <div class="seg wsmob" id="ws-mob"><button class="on" data-v="desc">📄 Problem</button><button data-v="code">💻 Code &amp; tests</button></div>
   <div class="ws">
-   <div class="panel"><div class="ptabs" id="ws-ltabs"><button class="on" data-t="desc">📄 Description</button><button data-t="hints">💡 Hints (${(p.h||[]).length})</button><button data-t="sol">✅ Solution</button></div>
+   <div class="panel"><div class="ptabs" id="ws-ltabs"><button class="on" data-t="desc">📄 Description</button><button data-t="hints">💡 Hints (${HS.length})</button><button data-t="sol">✅ Solution</button></div>
     <div class="pbody" id="ws-left"></div></div>
    <div class="rcol">
     <div class="panel edpanel"><div class="ptabs"><span>${lang==="js"?"JavaScript":"Python 3"}</span><span class="sp"></span><button data-keys title="Keyboard shortcuts">⌨ Shortcuts</button><button id="ws-reset" title="Reset to starter code">↺ Reset code</button></div><div class="edw-host" style="flex:1;display:flex;min-height:0"></div></div>
@@ -950,12 +967,13 @@ function openSolve(id){
   tsel.addEventListener("change",()=>{WS.limit=+tsel.value*60;SET.tmode=+tsel.value;store.set("settings",SET);WS.acc=0;WS.t0=Date.now();drawT()});
   $("#ws-rand").addEventListener("click",()=>{const u=sortedPB.filter(x=>!solved[x.id]&&x.pr<=2);const pool=u.length?u:sortedPB;location.hash="solve-"+pool[Math.floor(Math.random()*pool.length)].id});
   // left panel
-  let hintN=SET.hints==="open"?(p.h||[]).length:0;
+  let hintN=SET.hints==="open"?HS.length:0;
+  const wsEl=$(".ws",s);$("#ws-mob").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;$$("#ws-mob button").forEach(x=>x.classList.toggle("on",x===b));wsEl.classList.toggle("show-code",b.dataset.v==="code");if(b.dataset.v==="code")ed.focus&&ed.focus()});
   const left=$("#ws-left");
   const drawLeft=t=>{
     $$("#ws-ltabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
-    if(t==="desc")left.innerHTML=`<div class="ptitle">${esc(p.t)}</div><div class="pmeta"><span class="df ${p.d}">${DFN[p.d]}</span>${pill(p.pr)}<a href="#t-${p.tp}">${esc(TP[p.tp].n)}</a>${p.lc?`<a href="https://leetcode.com/problems/${p.lc}/" target="_blank" rel="noopener">LeetCode ↗</a>`:""}${solved[id]?'<span class="solvedmark">✓ Solved</span>':""}</div>${p.kind?`<div class="kindtip k-${p.kind}">${{fill:"✏️ <b>Fill the blanks.</b> The code is almost done. Replace every <code>___</code> so all tests pass.",bug:"🐞 <b>Fix the bug.</b> This code runs but gives wrong answers for some tests. Find the mistake and fix it. Run first to see which case fails.",trace:"🔍 <b>Predict.</b> Read the code in the description, work it out by hand, then return the answer.",build:"🧱 <b>Build it.</b> Follow the steps in order."}[p.kind]||""}</div>`:""}<div>${p.p}</div>${exampleHTML(p)}${probVid(p)}<p class="small">${p.T.length} tests in total. <b>Run</b> checks the first 2, and <b>Submit</b> checks all of them. <code>${lang==="js"?"console.log":"print"}()</code> output appears under Stdout.${p.pre==="ll"?" Helpers <code>ListNode</code>, <code>build</code> and <code>to_list</code> are already defined.":p.pre==="tree"?" Helpers <code>TreeNode</code>, <code>build_tree</code> and <code>tree_to_list</code> are already defined.":""}</p><div class="call say"><b>Say it out loud:</b> repeat the problem, ask about edge cases, give the brute force and its Big-O, then the better idea.</div>`;
-    else if(t==="hints"){const hs=p.h||[];left.innerHTML=hs.length?hs.slice(0,hintN).map((h,i)=>`<div class="hintc"><b>Hint ${i+1}:</b> ${h}</div>`).join("")+(hintN<hs.length?`<button id="ws-hint">${hintN?"Next hint":"Show hint 1"}</button>`:`<p class="small">That's every hint. Still stuck? Look at the Solution tab, then retype it from memory.</p>`):`<p>No hints for this one. Try the Solution tab.</p>`;const b=$("#ws-hint");if(b)b.addEventListener("click",()=>{hintN++;drawLeft("hints")})}
+    if(t==="desc")left.innerHTML=`<div class="ptitle">${esc(p.t)}</div><div class="pmeta"><span class="df ${p.d}">${DFN[p.d]}</span>${pill(p.pr)}${L0?`<a href="#c-${L0.c.id}">📘 Lesson ${L0.num}: ${esc(L0.c.n)}</a>`:`<a href="#t-${p.tp}">${esc(TP[p.tp].n)}</a>`}${p.lc?`<a href="https://leetcode.com/problems/${p.lc}/" target="_blank" rel="noopener">LeetCode ↗</a>`:""}${solved[id]?'<span class="solvedmark">✓ Solved</span>':""}</div>${p.kind?`<div class="kindtip k-${p.kind}">${{fill:"✏️ <b>Fill the blanks.</b> The code is almost done. Replace every <code>___</code> so all tests pass.",bug:"🐞 <b>Fix the bug.</b> This code runs but gives wrong answers for some tests. Find the mistake and fix it. Run first to see which case fails.",trace:"🔍 <b>Predict.</b> Read the code in the description, work it out by hand, then return the answer.",build:"🧱 <b>Build it.</b> Follow the steps in order."}[p.kind]||""}</div>`:""}<div>${p.p}</div>${exampleHTML(p)}${helpersHTML(p)}${probVid(p)}<p class="small">${p.T.length} tests in total. <b>Run</b> checks the first 2, and <b>Submit</b> checks all of them. <code>${lang==="js"?"console.log":"print"}()</code> output appears under Stdout.${p.pre==="ll"?" Helpers <code>ListNode</code>, <code>build</code> and <code>to_list</code> are already defined.":p.pre==="tree"?" Helpers <code>TreeNode</code>, <code>build_tree</code> and <code>tree_to_list</code> are already defined.":""}</p><div class="call say"><b>Say it out loud:</b> repeat the problem, ask about edge cases, give the brute force and its Big-O, then the better idea.</div>`;
+    else if(t==="hints"){const hs=HS;left.innerHTML=hs.length?hs.slice(0,hintN).map((h,i)=>`<div class="hintc"><b>Hint ${i+1}:</b> ${h}</div>`).join("")+(hintN<hs.length?`<button id="ws-hint">${hintN?`Show hint ${hintN+1} of ${hs.length}`:"Show hint 1"}</button><p class="small">Each hint gives away a little more. Take one, then try again before the next.</p>`:`<p class="small">That's every hint. Still stuck? Look at the Solution tab, then retype it from memory.</p>`):`<p>No hints for this one. Try the Solution tab.</p>`;const b=$("#ws-hint");if(b)b.addEventListener("click",()=>{hintN++;drawLeft("hints")})}
     else if(SET.guard&&!solved[id]&&!WS.subs&&el()<600000){left.innerHTML=`<div class="call trap"><b>🔒 Solution locked.</b> Submit once, or keep going for ${Math.ceil((600000-el())/60000)} more minute(s), and it opens. You can turn this lock off in Settings → Practice.</div>`}
     else{left.innerHTML=`<div class="call trap"><b>Try first.</b> Give it a real 15 minutes. Reading a solution feels like learning, but retyping it from memory is what actually sticks.</div><button id="ws-show">Show solution</button><div id="ws-solbox" hidden>${p.w||(typeof WALK!=="undefined"&&WALK[p.id])?`<div class="vsumb walkin">${walkHTML(p).replace(/<p class="small">Now write it yourself[\s\S]*$/,"")}</div>`:""}<pre><code>${hl(p.sol,lang)}</code></pre><div class="call tip"><b>Why it works:</b> ${p.why||""}</div><p class="small">Now close this tab, press ↺ Reset, and type it from memory.</p></div>`;$("#ws-show").addEventListener("click",e=>{$("#ws-solbox").hidden=false;e.target.remove();$$("#ws-solbox pre").forEach(addCopy)})}
   };
@@ -963,7 +981,7 @@ function openSolve(id){
   drawLeft("desc");
   // console
   const con=$("#ws-con");
-  const drawCases=()=>{$$("#ws-ctabs button").forEach(b=>b.classList.toggle("on",b.dataset.t==="cases"));con.innerHTML=p.T.map((t,i)=>`<div class="kv"><div>Case ${i+1}${i<2?" (sample)":""}${t[2]?" · "+esc(t[2]):""}</div><pre>${esc(t[0])}\n→ ${esc(t[1])}</pre></div>`).join("")};
+  const drawCases=()=>{$$("#ws-ctabs button").forEach(b=>b.classList.toggle("on",b.dataset.t==="cases"));con.innerHTML=p.T.map((t,i)=>{const rows=callRows(t);return`<div class="kv"><div>Case ${i+1}${i<2?" (sample)":""}${t[2]?" · "+esc(t[2]):""}</div><pre>${rows?rows.map(([x,y])=>`${esc(x)}\n  → ${esc(y)}`).join("\n"):`${esc(t[0])}\n→ ${esc(t[1])}`}</pre></div>`}).join("")};
   const drawResult=()=>{$$("#ws-ctabs button").forEach(b=>b.classList.toggle("on",b.dataset.t==="result"));con.innerHTML=WS.last||`<p class="small">Run your code to see results here.</p>`};
   $("#ws-ctabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;b.dataset.t==="cases"?drawCases():drawResult()});
   drawCases();
@@ -981,7 +999,8 @@ function openSolve(id){
       html=resultHTML(r,all,Math.round(performance.now()-t0),tests.length);
       if(all)WS.subs++;
       if(all&&!r.err&&r.tests.length===p.T.length&&r.tests.every(t=>t.ok)){if(!solved[id]){solved[id]=true;store.set("solved",solved);logActivity("s");drawHeader()}
-        accepted=true;if(SET.afterAC==="next"){const nx=nextUnsolved(id);if(nx)html+=`<div class="nextup"><span>Nice! Ready for the next one?</span><a class="btn go" href="#solve-${nx.id}">Next: ${esc(nx.t)} →</a></div>`}}
+        accepted=true;const tr=trapOf(p);if(tr)html+=`<div class="call tip"><b>Watch out next time:</b> ${tr}</div>`;
+        if(L0)html+=`<p class="small"><a href="#c-${L0.c.id}">↩ Back to lesson ${L0.num}: ${esc(L0.c.n)}</a></p>`;if(SET.afterAC==="next"){const nx=nextUnsolved(id);if(nx)html+=`<div class="nextup"><span>Nice! Ready for the next one?</span><a class="btn go" href="#solve-${nx.id}">Next: ${esc(nx.t)} →</a></div>`}}
     }catch(e){html=runFail(e)}
     finally{bRun.disabled=bSub.disabled=false;bStop.hidden=true}
     if(!WS||WS.id!==id)return;
