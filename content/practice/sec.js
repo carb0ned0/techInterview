@@ -156,8 +156,11 @@ why:`Broken access control is #1 in the OWASP Top 10. The classic bug is an IDOR
 w:["Checking only that the user is logged in, or hiding buttons in the UI.","Centralise authorisation: tenant, role permission, then object ownership; default deny.",["Same org or deny","Role must grant the action","Owner/shared rules for non-admins"],"Unknown roles must get no permissions."]});
 
 // ---------- sec.passwords ----------
-P({id:"sc6",tp:"eng",c:"sec.passwords",t:"Hash and verify passwords properly",d:"M",pr:1,p:`Write <code>hash_password(pw, salt, iterations=100000)</code> returning a string <code>"pbkdf2_sha256$iterations$salt_hex$hash_hex"</code> using hashlib.pbkdf2_hmac with SHA-256. Write <code>verify(pw, stored)</code> that parses the stored string, recomputes and compares with hmac.compare_digest. Write <code>needs_rehash(stored, min_iterations)</code>, True if the stored hash used fewer iterations (so it can be upgraded at next login).`,
+P({id:"sc6",tp:"eng",c:"sec.passwords",t:"Hash and verify passwords properly",d:"M",pr:1,p:`First write <code>pbkdf2(pw_bytes, salt, iterations)</code> yourself with <code>hmac</code> (the browser's Python has no hashlib.pbkdf2_hmac): for a 32-byte key, U₁ = HMAC-SHA256(pw, salt + (1).to_bytes(4, "big")), each next Uᵢ = HMAC-SHA256(pw, Uᵢ₋₁), and the key is U₁ XOR U₂ XOR … XOR U_iterations. Then <code>hash_password(pw, salt, iterations=100000)</code> returning a string <code>"pbkdf2_sha256$iterations$salt_hex$hash_hex"</code>. Write <code>verify(pw, stored)</code> that parses the stored string, recomputes and compares with hmac.compare_digest. Write <code>needs_rehash(stored, min_iterations)</code>, True if the stored hash used fewer iterations (so it can be upgraded at next login).`,
 sig:"hash_password(pw, salt, iterations=100000)",st:R`import hashlib, hmac
+
+def pbkdf2(pw, salt, iterations):
+    pass
 
 def hash_password(pw, salt, iterations=100000):
     pass
@@ -167,12 +170,20 @@ def verify(pw, stored):
 
 def needs_rehash(stored, min_iterations):
     pass`,
-T:[["hash_password('hunter2', b'salt1234', 1000)[:36]","'pbkdf2_sha256$1000$73616c7431323334$'"],["verify('hunter2', hash_password('hunter2', b'abc', 1000))","True"],["verify('Hunter2', hash_password('hunter2', b'abc', 1000))","False"],["hash_password('pw', b'a', 1000) != hash_password('pw', b'b', 1000)","True"],["needs_rehash(hash_password('pw', b'a', 1000), 600000)","True"]],
-h:[`salt.hex() and bytes.fromhex(...) convert salts. Split the stored string on "$".`],
+T:[["pbkdf2(b'hunter2', b'salt1234', 1000).hex()[:16]","'694c0063e3ec1812'"],["hash_password('hunter2', b'salt1234', 1000)[:36]","'pbkdf2_sha256$1000$73616c7431323334$'"],["verify('hunter2', hash_password('hunter2', b'abc', 1000))","True"],["verify('Hunter2', hash_password('hunter2', b'abc', 1000))","False"],["hash_password('pw', b'a', 1000) != hash_password('pw', b'b', 1000)","True"],["needs_rehash(hash_password('pw', b'a', 1000), 600000)","True"]],
+h:[`XOR two byte strings with bytes(a ^ b for a, b in zip(x, y)). salt.hex() and bytes.fromhex(...) convert salts. Split the stored string on "$".`],
 sol:R`import hashlib, hmac
 
+def pbkdf2(pw, salt, iterations):
+    u = hmac.new(pw, salt + (1).to_bytes(4, "big"), hashlib.sha256).digest()
+    key = u
+    for _ in range(iterations - 1):
+        u = hmac.new(pw, u, hashlib.sha256).digest()
+        key = bytes(a ^ b for a, b in zip(key, u))
+    return key
+
 def hash_password(pw, salt, iterations=100000):
-    dk = hashlib.pbkdf2_hmac("sha256", pw.encode(), salt, iterations)
+    dk = pbkdf2(pw.encode(), salt, iterations)
     return "pbkdf2_sha256$" + str(iterations) + "$" + salt.hex() + "$" + dk.hex()
 
 def verify(pw, stored):
@@ -182,7 +193,7 @@ def verify(pw, stored):
 
 def needs_rehash(stored, min_iterations):
     return int(stored.split("$")[1]) < min_iterations`,
-why:`Fast hashes (MD5, SHA-256) let attackers test billions of guesses per second on a leaked database. Slow, salted key-derivation functions (Argon2id, bcrypt, scrypt, or PBKDF2 with ~600,000 iterations) make each guess expensive, and unique salts defeat precomputed rainbow tables. Storing the parameters lets you upgrade hashes over time.`,
+why:`Fast hashes (MD5, SHA-256) let attackers test billions of guesses per second on a leaked database. Slow, salted key-derivation functions (Argon2id, bcrypt, scrypt, or PBKDF2 with ~600,000 iterations) make each guess expensive, and unique salts defeat precomputed rainbow tables. Storing the parameters lets you upgrade hashes over time. In real code call hashlib.pbkdf2_hmac (same result as this one, verified) or a library like argon2-cffi: never ship your own crypto.`,
 w:["Storing plain SHA-256 of passwords (or worse, plain text).","Use a slow salted KDF and store algorithm, cost and salt with the hash.",["PBKDF2-HMAC-SHA256 with a per-user salt","Store all parameters in one string","Constant-time compare; rehash when cost increases"],"Generate salts with os.urandom(16) or secrets.token_bytes; fixed salts here are only for testing."]});
 
 P({id:"sc7",tp:"eng",c:"sec.passwords",t:"Password policy the modern way",d:"E",pr:1,p:`Implement a NIST-style check. Write <code>check_password(pw, username, breached)</code> returning a list of problems (empty if fine): "too short" (fewer than 12 characters), "too long" (over 128), "contains username" (case-insensitive), "found in breach list" (the lowercase password is in the <code>breached</code> set), "repetitive" (one character makes up more than half). Don't require special characters or digits.`,
