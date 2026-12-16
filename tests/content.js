@@ -9,15 +9,16 @@ const files = [...html.matchAll(/<script src="(content\/[^"]+)"><\/script>/g)].m
 const ctx = { console };
 vm.createContext(ctx);
 vm.runInContext(`var R=String.raw, PB=[], P=o=>{if(o.lang!=="js")PB.push(o)}, DES=[], D=o=>DES.push(o);
-var DOMS=[], DOM=o=>DOMS.push(o), CONS=[], CON=o=>CONS.push(o), VID={}, WALK={}, PATH=[], TRENDS=[], MOREQ=[], MORE=o=>MOREQ.push(o);
+var DOMS=[], DOM=o=>DOMS.push(o), CONS=[], CON=o=>CONS.push(o), VID={}, WALK={}, PRACS={}, PRAC=(id,o)=>{PRACS[id]=Object.assign(PRACS[id]||{},o)}, LC={}, PATH=[], TRENDS=[], MOREQ=[], MORE=o=>MOREQ.push(o);
 var LESSON=()=>{}, LESSONS={};`, ctx);
 let fails = 0;
 const bad = m => { fails++; console.log("✗ " + m); };
 for (const f of files) {
   try { vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f }); }
-  catch (e) { if (!/is not defined/.test(e.message) || /CON|DOM|VID|PATH/.test(e.message)) bad(`${f}: ${e.message}`); }
+  catch (e) { if (!/is not defined/.test(e.message) || /CON|DOM|VID|PATH|PRAC|WALK|LC\b/.test(e.message)) bad(`${f}: ${e.message}`); }
 }
-const { DOMS, CONS, VID, PB, DES, PATH, TRENDS, MOREQ, WALK } = ctx;
+const { DOMS, CONS, VID, PB, DES, PATH, TRENDS, MOREQ, WALK, PRACS, LC } = ctx;
+const TOPICS = vm.runInContext("TOPICS", ctx);
 // MORE({id, deep, ex, q, keys}) extends an existing lesson (same merge as applyMore in js/atlas.js).
 {
   const by = Object.fromEntries(CONS.map(c => [c.id, c]));
@@ -45,10 +46,32 @@ const dom = new Set(DOMS.map(d => d.id)), ids = new Set(), pb = new Set(PB.map(p
 const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 for (const m of html.matchAll(/<script src="([^"]+)"><\/script>/g)) if (!sw.includes(`"${m[1]}"`)) bad(`sw.js SHELL_FILES is missing ${m[1]}`);
 // Every problem has a written walkthrough (for people who can't watch videos): [start, idea, [steps], trap].
-for (const p of PB) if (!WALK[p.id]) bad(`problem ${p.id} has no written walkthrough in content/walk-*.js`);
+for (const p of PB) if (!p.w && !WALK[p.id]) bad(`problem ${p.id} has no written walkthrough in content/walk-*.js`);
 for (const [k, w] of Object.entries(WALK)) {
   if (!pb.has(k)) bad(`walkthrough ${k} is for an unknown problem`);
   else if (!Array.isArray(w) || w.length !== 4 || !w[1] || !Array.isArray(w[2]) || !w[2].length) bad(`walkthrough ${k} must be [start, idea, [steps], trap]`);
+}
+// Practice: problems link to real lessons and topics; practice sets are well formed.
+{
+  const cids = new Set(CONS.map(c => c.id)), tps = new Set(TOPICS.map(t => t.id)), seen = new Set();
+  for (const p of PB) {
+    if (seen.has(p.id)) bad(`duplicate problem id ${p.id}`); seen.add(p.id);
+    if (!tps.has(p.tp)) bad(`problem ${p.id}: unknown topic ${p.tp}`);
+    if (p.c && !cids.has(p.c)) bad(`problem ${p.id}: unknown lesson ${p.c}`);
+    if (p.w && (!Array.isArray(p.w) || p.w.length !== 4 || !p.w[1] || !(p.w[2] || []).length)) bad(`problem ${p.id}: w must be [start, idea, [steps], trap]`);
+  }
+  for (const [id, o] of Object.entries(PRACS)) {
+    if (!cids.has(id)) { bad(`PRAC for unknown lesson ${id}`); continue; }
+    for (const q of o.q || []) if (!Array.isArray(q) || !q[0] || !q[1]) bad(`${id}: practice questions must be [question, answer]`);
+    for (const x of o.x || []) if (!Array.isArray(x) || x.length !== 3 || x.some(v => !v)) bad(`${id}: exercises must be [title, task, solution]`);
+    for (const s of o.lc || []) if (!LC[s]) bad(`${id}: LeetCode problem ${s} is not in content/practice/lc.js`);
+  }
+  const byC = {}; for (const p of PB) if (p.c) byC[p.c] = (byC[p.c] || 0) + 1;
+  const dsaTopic = new Set(PB.filter(p => !p.c).map(p => p.tp));
+  const thin = CONS.filter(c => { const o = PRACS[c.id] || {}; return (o.q || []).length < 4 || !((o.x || []).length || byC[c.id] || (o.lc || []).length || ((c.rel || {}).p || []).length); });
+  const pq = Object.values(PRACS).reduce((a, o) => a + (o.q || []).length, 0), xr = Object.values(PRACS).reduce((a, o) => a + (o.x || []).length, 0);
+  console.log(`practice: ${Object.keys(PRACS).length} lessons with practice sets · ${pq} practice questions · ${xr} written exercises · ${PB.filter(p => p.c).length} lesson problems`);
+  if (thin.length) (process.env.PRACTICE_STRICT ? bad : console.log)(`lessons without a full practice set (${thin.length}): ${thin.map(c => c.id).slice(0, 12).join(", ")}${thin.length > 12 ? "…" : ""}`);
 }
 // Problem walkthrough videos must point at real problems.
 for (const k of Object.keys(VID)) if (k.startsWith("p:") && !pb.has(k.slice(2))) bad(`video ${k} is for an unknown problem`);
