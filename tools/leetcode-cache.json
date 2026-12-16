@@ -9,6 +9,11 @@
   "isPaidOnly": false,
   "title": "Accounts Merge"
  },
+ "add-binary": {
+  "difficulty": "Medium",
+  "isPaidOnly": false,
+  "title": "Add Binary"
+ },
  "add-two-numbers": {
   "difficulty": "Medium",
   "isPaidOnly": false,
@@ -176,6 +181,11 @@
   "isPaidOnly": false,
   "title": "Continuous Subarray Sum"
  },
+ "convert-a-number-to-hexadecimal": {
+  "difficulty": "Easy",
+  "isPaidOnly": false,
+  "title": "Convert a Number to Hexadecimal"
+ },
  "convert-sorted-array-to-binary-search-tree": {
   "difficulty": "Easy",
   "isPaidOnly": false,
@@ -315,6 +325,11 @@
   "difficulty": "Hard",
   "isPaidOnly": false,
   "title": "Distinct Subsequences"
+ },
+ "divide-two-integers": {
+  "difficulty": "Medium",
+  "isPaidOnly": false,
+  "title": "Divide Two Integers"
  },
  "dota2-senate": {
   "difficulty": "Medium",
@@ -1150,6 +1165,11 @@
   "difficulty": "Easy",
   "isPaidOnly": false,
   "title": "Reverse Bits"
+ },
+ "reverse-integer": {
+  "difficulty": "Medium",
+  "isPaidOnly": false,
+  "title": "Reverse Integer"
  },
  "reverse-linked-list": {
   "difficulty": "Easy",

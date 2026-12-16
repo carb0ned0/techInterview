@@ -9,6 +9,10 @@ Object.assign(LC, {
 "Accounts Merge",
 "Medium"
 ],
+"add-binary": [
+"Add Binary",
+"Medium"
+],
 "add-two-numbers": [
 "Add Two Numbers",
 "Medium"
@@ -141,6 +145,10 @@ Object.assign(LC, {
 "Continuous Subarray Sum",
 "Medium"
 ],
+"convert-a-number-to-hexadecimal": [
+"Convert a Number to Hexadecimal",
+"Easy"
+],
 "convert-sorted-array-to-binary-search-tree": [
 "Convert Sorted Array to Binary Search Tree",
 "Easy"
@@ -252,6 +260,10 @@ Object.assign(LC, {
 "distinct-subsequences": [
 "Distinct Subsequences",
 "Hard"
+],
+"divide-two-integers": [
+"Divide Two Integers",
+"Medium"
 ],
 "dota2-senate": [
 "Dota2 Senate",
@@ -920,6 +932,10 @@ Object.assign(LC, {
 "reverse-bits": [
 "Reverse Bits",
 "Easy"
+],
+"reverse-integer": [
+"Reverse Integer",
+"Medium"
 ],
 "reverse-linked-list": [
 "Reverse Linked List",
