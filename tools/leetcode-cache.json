@@ -14,6 +14,11 @@
   "isPaidOnly": false,
   "title": "Add Two Numbers"
  },
+ "article-views-i": {
+  "difficulty": "Easy",
+  "isPaidOnly": false,
+  "title": "Article Views I"
+ },
  "assign-cookies": {
   "difficulty": "Easy",
   "isPaidOnly": false,
@@ -23,6 +28,11 @@
   "difficulty": "Medium",
   "isPaidOnly": false,
   "title": "Asteroid Collision"
+ },
+ "average-time-of-process-per-machine": {
+  "difficulty": "Easy",
+  "isPaidOnly": false,
+  "title": "Average Time of Process per Machine"
  },
  "basic-calculator": {
   "difficulty": "Hard",
@@ -38,6 +48,16 @@
   "difficulty": "Medium",
   "isPaidOnly": false,
   "title": "Best Time to Buy and Sell Stock with Cooldown"
+ },
+ "big-countries": {
+  "difficulty": "Easy",
+  "isPaidOnly": false,
+  "title": "Big Countries"
+ },
+ "biggest-single-number": {
+  "difficulty": "Easy",
+  "isPaidOnly": false,
+  "title": "Biggest Single Number"
  },
  "binary-search": {
   "difficulty": "Easy",
@@ -84,6 +104,8 @@
   "isPaidOnly": false,
   "title": "Cheapest Flights Within K Stops"
  },
+ "classes-more-than-5-students": null,
+ "classes-more-than-k-students": null,
  "climbing-stairs": {
   "difficulty": "Easy",
   "isPaidOnly": false,
@@ -118,6 +140,21 @@
   "difficulty": "Medium",
   "isPaidOnly": false,
   "title": "Combination Sum IV"
+ },
+ "combine-two-tables": {
+  "difficulty": "Easy",
+  "isPaidOnly": false,
+  "title": "Combine Two Tables"
+ },
+ "confirmation-rate": {
+  "difficulty": "Medium",
+  "isPaidOnly": false,
+  "title": "Confirmation Rate"
+ },
+ "consecutive-numbers": {
+  "difficulty": "Medium",
+  "isPaidOnly": false,
+  "title": "Consecutive Numbers"
  },
  "construct-binary-tree-from-preorder-and-inorder-traversal": {
   "difficulty": "Medium",
@@ -169,6 +206,11 @@
   "isPaidOnly": false,
   "title": "Count Primes"
  },
+ "count-salary-categories": {
+  "difficulty": "Medium",
+  "isPaidOnly": false,
+  "title": "Count Salary Categories"
+ },
  "counting-bits": {
   "difficulty": "Easy",
   "isPaidOnly": false,
@@ -183,6 +225,26 @@
   "difficulty": "Medium",
   "isPaidOnly": false,
   "title": "Course Schedule II"
+ },
+ "customer-placing-the-largest-number-of-orders": {
+  "difficulty": "Easy",
+  "isPaidOnly": false,
+  "title": "Customer Placing the Largest Number of Orders"
+ },
+ "customer-who-visited-but-did-not-make-any-transactions": {
+  "difficulty": "Easy",
+  "isPaidOnly": false,
+  "title": "Customer Who Visited but Did Not Make Any Transactions"
+ },
+ "customers-who-bought-all-products": {
+  "difficulty": "Medium",
+  "isPaidOnly": false,
+  "title": "Customers Who Bought All Products"
+ },
+ "customers-who-never-order": {
+  "difficulty": "Easy",
+  "isPaidOnly": false,
+  "title": "Customers Who Never Order"
  },
  "daily-temperatures": {
   "difficulty": "Medium",
@@ -199,10 +261,25 @@
   "isPaidOnly": false,
   "title": "Decode Ways"
  },
+ "delete-duplicate-emails": {
+  "difficulty": "Easy",
+  "isPaidOnly": false,
+  "title": "Delete Duplicate Emails"
+ },
  "delete-node-in-a-bst": {
   "difficulty": "Medium",
   "isPaidOnly": false,
   "title": "Delete Node in a BST"
+ },
+ "department-highest-salary": {
+  "difficulty": "Medium",
+  "isPaidOnly": false,
+  "title": "Department Highest Salary"
+ },
+ "department-top-three-salaries": {
+  "difficulty": "Hard",
+  "isPaidOnly": false,
+  "title": "Department Top Three Salaries"
  },
  "design-add-and-search-words-data-structure": {
   "difficulty": "Medium",
@@ -244,10 +321,20 @@
   "isPaidOnly": false,
   "title": "Dota2 Senate"
  },
+ "duplicate-emails": {
+  "difficulty": "Easy",
+  "isPaidOnly": false,
+  "title": "Duplicate Emails"
+ },
  "edit-distance": {
   "difficulty": "Medium",
   "isPaidOnly": false,
   "title": "Edit Distance"
+ },
+ "employees-earning-more-than-their-managers": {
+  "difficulty": "Easy",
+  "isPaidOnly": false,
+  "title": "Employees Earning More Than Their Managers"
  },
  "evaluate-reverse-polish-notation": {
   "difficulty": "Medium",
@@ -258,6 +345,11 @@
   "difficulty": "Easy",
   "isPaidOnly": false,
   "title": "Excel Sheet Column Title"
+ },
+ "exchange-seats": {
+  "difficulty": "Medium",
+  "isPaidOnly": false,
+  "title": "Exchange Seats"
  },
  "factorial-trailing-zeroes": {
   "difficulty": "Medium",
@@ -279,6 +371,11 @@
   "isPaidOnly": false,
   "title": "Find Critical and Pseudo-Critical Edges in Minimum Spanning Tree"
  },
+ "find-customer-referee": {
+  "difficulty": "Easy",
+  "isPaidOnly": false,
+  "title": "Find Customer Referee"
+ },
  "find-eventual-safe-states": {
   "difficulty": "Medium",
   "isPaidOnly": false,
@@ -288,6 +385,11 @@
   "difficulty": "Medium",
   "isPaidOnly": false,
   "title": "Find First and Last Position of Element in Sorted Array"
+ },
+ "find-followers-count": {
+  "difficulty": "Easy",
+  "isPaidOnly": false,
+  "title": "Find Followers Count"
  },
  "find-k-closest-elements": {
   "difficulty": "Medium",
@@ -339,6 +441,11 @@
   "isPaidOnly": false,
   "title": "Flood Fill"
  },
+ "friend-requests-ii-who-has-the-most-friends": {
+  "difficulty": "Medium",
+  "isPaidOnly": false,
+  "title": "Friend Requests II: Who Has the Most Friends"
+ },
  "fruit-into-baskets": {
   "difficulty": "Medium",
   "isPaidOnly": false,
@@ -348,6 +455,11 @@
   "difficulty": "Medium",
   "isPaidOnly": false,
   "title": "Game of Life"
+ },
+ "game-play-analysis-iv": {
+  "difficulty": "Medium",
+  "isPaidOnly": false,
+  "title": "Game Play Analysis IV"
  },
  "gas-station": {
   "difficulty": "Medium",
@@ -389,6 +501,11 @@
   "isPaidOnly": false,
   "title": "House Robber II"
  },
+ "immediate-food-delivery-ii": {
+  "difficulty": "Medium",
+  "isPaidOnly": false,
+  "title": "Immediate Food Delivery II"
+ },
  "implement-queue-using-stacks": {
   "difficulty": "Easy",
   "isPaidOnly": false,
@@ -424,10 +541,20 @@
   "isPaidOnly": false,
   "title": "Interval List Intersections"
  },
+ "invalid-tweets": {
+  "difficulty": "Easy",
+  "isPaidOnly": false,
+  "title": "Invalid Tweets"
+ },
  "invert-binary-tree": {
   "difficulty": "Easy",
   "isPaidOnly": false,
   "title": "Invert Binary Tree"
+ },
+ "investments-in-2016": {
+  "difficulty": "Medium",
+  "isPaidOnly": false,
+  "title": "Investments in 2016"
  },
  "ipo": {
   "difficulty": "Hard",
@@ -498,6 +625,11 @@
   "difficulty": "Hard",
   "isPaidOnly": false,
   "title": "Largest Rectangle in Histogram"
+ },
+ "last-person-to-fit-in-the-bus": {
+  "difficulty": "Medium",
+  "isPaidOnly": false,
+  "title": "Last Person to Fit in the Bus"
  },
  "last-stone-weight": {
   "difficulty": "Easy",
@@ -603,6 +735,11 @@
   "difficulty": "Easy",
   "isPaidOnly": false,
   "title": "Majority Element"
+ },
+ "managers-with-at-least-5-direct-reports": {
+  "difficulty": "Medium",
+  "isPaidOnly": false,
+  "title": "Managers with at Least 5 Direct Reports"
  },
  "max-area-of-island": {
   "difficulty": "Medium",
@@ -729,6 +866,11 @@
   "isPaidOnly": false,
   "title": "Missing Number"
  },
+ "monthly-transactions-i": {
+  "difficulty": "Medium",
+  "isPaidOnly": false,
+  "title": "Monthly Transactions I"
+ },
  "most-stones-removed-with-same-row-or-column": {
   "difficulty": "Medium",
   "isPaidOnly": false,
@@ -738,6 +880,11 @@
   "difficulty": "Easy",
   "isPaidOnly": false,
   "title": "Move Zeroes"
+ },
+ "movie-rating": {
+  "difficulty": "Medium",
+  "isPaidOnly": false,
+  "title": "Movie Rating"
  },
  "multiply-strings": {
   "difficulty": "Medium",
@@ -774,6 +921,16 @@
   "isPaidOnly": false,
   "title": "Non-overlapping Intervals"
  },
+ "not-boring-movies": {
+  "difficulty": "Easy",
+  "isPaidOnly": false,
+  "title": "Not Boring Movies"
+ },
+ "nth-highest-salary": {
+  "difficulty": "Medium",
+  "isPaidOnly": false,
+  "title": "Nth Highest Salary"
+ },
  "number-of-1-bits": {
   "difficulty": "Easy",
   "isPaidOnly": false,
@@ -793,6 +950,11 @@
   "difficulty": "Easy",
   "isPaidOnly": false,
   "title": "Number of Recent Calls"
+ },
+ "number-of-unique-subjects-taught-by-each-teacher": {
+  "difficulty": "Easy",
+  "isPaidOnly": false,
+  "title": "Number of Unique Subjects Taught by Each Teacher"
  },
  "ones-and-zeroes": {
   "difficulty": "Medium",
@@ -889,6 +1051,11 @@
   "isPaidOnly": false,
   "title": "Product of Array Except Self"
  },
+ "product-sales-analysis-i": {
+  "difficulty": "Easy",
+  "isPaidOnly": false,
+  "title": "Product Sales Analysis I"
+ },
  "range-sum-query-2d-immutable": {
   "difficulty": "Medium",
   "isPaidOnly": false,
@@ -904,10 +1071,20 @@
   "isPaidOnly": false,
   "title": "Range Sum Query - Mutable"
  },
+ "rank-scores": {
+  "difficulty": "Medium",
+  "isPaidOnly": false,
+  "title": "Rank Scores"
+ },
  "ransom-note": {
   "difficulty": "Easy",
   "isPaidOnly": false,
   "title": "Ransom Note"
+ },
+ "recyclable-and-low-fat-products": {
+  "difficulty": "Easy",
+  "isPaidOnly": false,
+  "title": "Recyclable and Low Fat Products"
  },
  "redundant-connection": {
   "difficulty": "Medium",
@@ -954,10 +1131,20 @@
   "isPaidOnly": false,
   "title": "Repeated Substring Pattern"
  },
+ "replace-employee-id-with-the-unique-identifier": {
+  "difficulty": "Easy",
+  "isPaidOnly": false,
+  "title": "Replace Employee ID With The Unique Identifier"
+ },
  "replace-words": {
   "difficulty": "Medium",
   "isPaidOnly": false,
   "title": "Replace Words"
+ },
+ "restaurant-growth": {
+  "difficulty": "Medium",
+  "isPaidOnly": false,
+  "title": "Restaurant Growth"
  },
  "reverse-bits": {
   "difficulty": "Easy",
@@ -983,6 +1170,11 @@
   "difficulty": "Medium",
   "isPaidOnly": false,
   "title": "Reverse Words in a String"
+ },
+ "rising-temperature": {
+  "difficulty": "Easy",
+  "isPaidOnly": false,
+  "title": "Rising Temperature"
  },
  "roman-to-integer": {
   "difficulty": "Easy",
@@ -1043,6 +1235,11 @@
   "difficulty": "Medium",
   "isPaidOnly": false,
   "title": "Search Suggestions System"
+ },
+ "second-highest-salary": {
+  "difficulty": "Medium",
+  "isPaidOnly": false,
+  "title": "Second Highest Salary"
  },
  "serialize-and-deserialize-binary-tree": {
   "difficulty": "Hard",
@@ -1134,6 +1331,11 @@
   "isPaidOnly": false,
   "title": "String to Integer (atoi)"
  },
+ "students-and-examinations": {
+  "difficulty": "Easy",
+  "isPaidOnly": false,
+  "title": "Students and Examinations"
+ },
  "subarray-sum-equals-k": {
   "difficulty": "Medium",
   "isPaidOnly": false,
@@ -1224,6 +1426,11 @@
   "isPaidOnly": false,
   "title": "Trapping Rain Water"
  },
+ "trips-and-users": {
+  "difficulty": "Hard",
+  "isPaidOnly": false,
+  "title": "Trips and Users"
+ },
  "two-sum": {
   "difficulty": "Easy",
   "isPaidOnly": false,
@@ -1238,6 +1445,11 @@
   "difficulty": "Medium",
   "isPaidOnly": false,
   "title": "Unique Paths"
+ },
+ "user-activity-for-the-past-30-days-i": {
+  "difficulty": "Easy",
+  "isPaidOnly": false,
+  "title": "User Activity for the Past 30 Days I"
  },
  "valid-anagram": {
   "difficulty": "Easy",

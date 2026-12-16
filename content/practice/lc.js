@@ -13,6 +13,10 @@ Object.assign(LC, {
 "Add Two Numbers",
 "Medium"
 ],
+"article-views-i": [
+"Article Views I",
+"Easy"
+],
 "assign-cookies": [
 "Assign Cookies",
 "Easy"
@@ -20,6 +24,10 @@ Object.assign(LC, {
 "asteroid-collision": [
 "Asteroid Collision",
 "Medium"
+],
+"average-time-of-process-per-machine": [
+"Average Time of Process per Machine",
+"Easy"
 ],
 "basic-calculator": [
 "Basic Calculator",
@@ -32,6 +40,14 @@ Object.assign(LC, {
 "best-time-to-buy-and-sell-stock-with-cooldown": [
 "Best Time to Buy and Sell Stock with Cooldown",
 "Medium"
+],
+"big-countries": [
+"Big Countries",
+"Easy"
+],
+"biggest-single-number": [
+"Biggest Single Number",
+"Easy"
 ],
 "binary-search": [
 "Binary Search",
@@ -97,6 +113,18 @@ Object.assign(LC, {
 "Combination Sum IV",
 "Medium"
 ],
+"combine-two-tables": [
+"Combine Two Tables",
+"Easy"
+],
+"confirmation-rate": [
+"Confirmation Rate",
+"Medium"
+],
+"consecutive-numbers": [
+"Consecutive Numbers",
+"Medium"
+],
 "construct-binary-tree-from-preorder-and-inorder-traversal": [
 "Construct Binary Tree from Preorder and Inorder Traversal",
 "Medium"
@@ -137,6 +165,10 @@ Object.assign(LC, {
 "Count Primes",
 "Medium"
 ],
+"count-salary-categories": [
+"Count Salary Categories",
+"Medium"
+],
 "counting-bits": [
 "Counting Bits",
 "Easy"
@@ -148,6 +180,22 @@ Object.assign(LC, {
 "course-schedule-ii": [
 "Course Schedule II",
 "Medium"
+],
+"customer-placing-the-largest-number-of-orders": [
+"Customer Placing the Largest Number of Orders",
+"Easy"
+],
+"customer-who-visited-but-did-not-make-any-transactions": [
+"Customer Who Visited but Did Not Make Any Transactions",
+"Easy"
+],
+"customers-who-bought-all-products": [
+"Customers Who Bought All Products",
+"Medium"
+],
+"customers-who-never-order": [
+"Customers Who Never Order",
+"Easy"
 ],
 "daily-temperatures": [
 "Daily Temperatures",
@@ -161,9 +209,21 @@ Object.assign(LC, {
 "Decode Ways",
 "Medium"
 ],
+"delete-duplicate-emails": [
+"Delete Duplicate Emails",
+"Easy"
+],
 "delete-node-in-a-bst": [
 "Delete Node in a BST",
 "Medium"
+],
+"department-highest-salary": [
+"Department Highest Salary",
+"Medium"
+],
+"department-top-three-salaries": [
+"Department Top Three Salaries",
+"Hard"
 ],
 "design-add-and-search-words-data-structure": [
 "Design Add and Search Words Data Structure",
@@ -197,9 +257,17 @@ Object.assign(LC, {
 "Dota2 Senate",
 "Medium"
 ],
+"duplicate-emails": [
+"Duplicate Emails",
+"Easy"
+],
 "edit-distance": [
 "Edit Distance",
 "Medium"
+],
+"employees-earning-more-than-their-managers": [
+"Employees Earning More Than Their Managers",
+"Easy"
 ],
 "evaluate-reverse-polish-notation": [
 "Evaluate Reverse Polish Notation",
@@ -208,6 +276,10 @@ Object.assign(LC, {
 "excel-sheet-column-title": [
 "Excel Sheet Column Title",
 "Easy"
+],
+"exchange-seats": [
+"Exchange Seats",
+"Medium"
 ],
 "factorial-trailing-zeroes": [
 "Factorial Trailing Zeroes",
@@ -225,6 +297,10 @@ Object.assign(LC, {
 "Find Critical and Pseudo-Critical Edges in Minimum Spanning Tree",
 "Hard"
 ],
+"find-customer-referee": [
+"Find Customer Referee",
+"Easy"
+],
 "find-eventual-safe-states": [
 "Find Eventual Safe States",
 "Medium"
@@ -232,6 +308,10 @@ Object.assign(LC, {
 "find-first-and-last-position-of-element-in-sorted-array": [
 "Find First and Last Position of Element in Sorted Array",
 "Medium"
+],
+"find-followers-count": [
+"Find Followers Count",
+"Easy"
 ],
 "find-k-closest-elements": [
 "Find K Closest Elements",
@@ -273,12 +353,20 @@ Object.assign(LC, {
 "Flood Fill",
 "Easy"
 ],
+"friend-requests-ii-who-has-the-most-friends": [
+"Friend Requests II: Who Has the Most Friends",
+"Medium"
+],
 "fruit-into-baskets": [
 "Fruit Into Baskets",
 "Medium"
 ],
 "game-of-life": [
 "Game of Life",
+"Medium"
+],
+"game-play-analysis-iv": [
+"Game Play Analysis IV",
 "Medium"
 ],
 "gas-station": [
@@ -313,6 +401,10 @@ Object.assign(LC, {
 "House Robber II",
 "Medium"
 ],
+"immediate-food-delivery-ii": [
+"Immediate Food Delivery II",
+"Medium"
+],
 "implement-queue-using-stacks": [
 "Implement Queue using Stacks",
 "Easy"
@@ -341,9 +433,17 @@ Object.assign(LC, {
 "Interval List Intersections",
 "Medium"
 ],
+"invalid-tweets": [
+"Invalid Tweets",
+"Easy"
+],
 "invert-binary-tree": [
 "Invert Binary Tree",
 "Easy"
+],
+"investments-in-2016": [
+"Investments in 2016",
+"Medium"
 ],
 "ipo": [
 "IPO",
@@ -400,6 +500,10 @@ Object.assign(LC, {
 "largest-rectangle-in-histogram": [
 "Largest Rectangle in Histogram",
 "Hard"
+],
+"last-person-to-fit-in-the-bus": [
+"Last Person to Fit in the Bus",
+"Medium"
 ],
 "last-stone-weight": [
 "Last Stone Weight",
@@ -484,6 +588,10 @@ Object.assign(LC, {
 "majority-element": [
 "Majority Element",
 "Easy"
+],
+"managers-with-at-least-5-direct-reports": [
+"Managers with at Least 5 Direct Reports",
+"Medium"
 ],
 "max-area-of-island": [
 "Max Area of Island",
@@ -585,6 +693,10 @@ Object.assign(LC, {
 "Missing Number",
 "Easy"
 ],
+"monthly-transactions-i": [
+"Monthly Transactions I",
+"Medium"
+],
 "most-stones-removed-with-same-row-or-column": [
 "Most Stones Removed with Same Row or Column",
 "Medium"
@@ -592,6 +704,10 @@ Object.assign(LC, {
 "move-zeroes": [
 "Move Zeroes",
 "Easy"
+],
+"movie-rating": [
+"Movie Rating",
+"Medium"
 ],
 "multiply-strings": [
 "Multiply Strings",
@@ -621,6 +737,14 @@ Object.assign(LC, {
 "Non-overlapping Intervals",
 "Medium"
 ],
+"not-boring-movies": [
+"Not Boring Movies",
+"Easy"
+],
+"nth-highest-salary": [
+"Nth Highest Salary",
+"Medium"
+],
 "number-of-1-bits": [
 "Number of 1 Bits",
 "Easy"
@@ -635,6 +759,10 @@ Object.assign(LC, {
 ],
 "number-of-recent-calls": [
 "Number of Recent Calls",
+"Easy"
+],
+"number-of-unique-subjects-taught-by-each-teacher": [
+"Number of Unique Subjects Taught by Each Teacher",
 "Easy"
 ],
 "ones-and-zeroes": [
@@ -713,6 +841,10 @@ Object.assign(LC, {
 "Product of Array Except Self",
 "Medium"
 ],
+"product-sales-analysis-i": [
+"Product Sales Analysis I",
+"Easy"
+],
 "range-sum-query-2d-immutable": [
 "Range Sum Query 2D - Immutable",
 "Medium"
@@ -725,8 +857,16 @@ Object.assign(LC, {
 "Range Sum Query - Mutable",
 "Medium"
 ],
+"rank-scores": [
+"Rank Scores",
+"Medium"
+],
 "ransom-note": [
 "Ransom Note",
+"Easy"
+],
+"recyclable-and-low-fat-products": [
+"Recyclable and Low Fat Products",
 "Easy"
 ],
 "redundant-connection": [
@@ -765,8 +905,16 @@ Object.assign(LC, {
 "Repeated Substring Pattern",
 "Easy"
 ],
+"replace-employee-id-with-the-unique-identifier": [
+"Replace Employee ID With The Unique Identifier",
+"Easy"
+],
 "replace-words": [
 "Replace Words",
+"Medium"
+],
+"restaurant-growth": [
+"Restaurant Growth",
 "Medium"
 ],
 "reverse-bits": [
@@ -788,6 +936,10 @@ Object.assign(LC, {
 "reverse-words-in-a-string": [
 "Reverse Words in a String",
 "Medium"
+],
+"rising-temperature": [
+"Rising Temperature",
+"Easy"
 ],
 "roman-to-integer": [
 "Roman to Integer",
@@ -835,6 +987,10 @@ Object.assign(LC, {
 ],
 "search-suggestions-system": [
 "Search Suggestions System",
+"Medium"
+],
+"second-highest-salary": [
+"Second Highest Salary",
 "Medium"
 ],
 "serialize-and-deserialize-binary-tree": [
@@ -909,6 +1065,10 @@ Object.assign(LC, {
 "String to Integer (atoi)",
 "Medium"
 ],
+"students-and-examinations": [
+"Students and Examinations",
+"Easy"
+],
 "subarray-sum-equals-k": [
 "Subarray Sum Equals K",
 "Medium"
@@ -981,6 +1141,10 @@ Object.assign(LC, {
 "Trapping Rain Water",
 "Hard"
 ],
+"trips-and-users": [
+"Trips and Users",
+"Hard"
+],
 "two-sum": [
 "Two Sum",
 "Easy"
@@ -992,6 +1156,10 @@ Object.assign(LC, {
 "unique-paths": [
 "Unique Paths",
 "Medium"
+],
+"user-activity-for-the-past-30-days-i": [
+"User Activity for the Past 30 Days I",
+"Easy"
 ],
 "valid-anagram": [
 "Valid Anagram",

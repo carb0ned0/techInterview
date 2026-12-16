@@ -13,7 +13,7 @@ const fs=require("fs"),vm=require("vm"),path=require("path");const root=process.
 const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
 const files=[...html.matchAll(/<script src="(content\/[^"]+)"><\/script>/g)].map(m=>m[1]);
 const ctx={};vm.createContext(ctx);
-vm.runInContext(`var R=String.raw,PB=[],P=o=>{if(o.lang!=="js")PB.push(o)},DES=[],D=o=>DES.push(o);var DOMS=[],DOM=o=>DOMS.push(o),CONS=[],CON=o=>CONS.push(o),VID={},WALK={},PRACS={},PRAC=()=>{},LC={},PATH=[],TRENDS=[],MOREQ=[],MORE=o=>MOREQ.push(o);var LESSON=()=>{},LESSONS={};`,ctx);
+vm.runInContext(`var R=String.raw,PB=[],P=o=>{if(o.lang!=="js")PB.push(o)},DES=[],D=o=>DES.push(o);var DOMS=[],DOM=o=>DOMS.push(o),CONS=[],CON=o=>CONS.push(o),VID={},NOVID={},WALK={},PRACS={},PRAC=()=>{},LC={},PATH=[],TRENDS=[],MOREQ=[],MORE=o=>MOREQ.push(o);var LESSON=()=>{},LESSONS={};`,ctx);
 for(const f of files){try{vm.runInContext(fs.readFileSync(path.join(root,f),"utf8"),ctx,{filename:f})}catch(e){if(!/is not defined/.test(e.message))console.error(f,e.message)}}
 process.stdout.write(JSON.stringify(ctx.PB.filter(p=>p.c)));
 """
