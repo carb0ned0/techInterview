@@ -1121,6 +1121,10 @@ Object.assign(LC, {
 "Task Scheduler",
 "Medium"
 ],
+"tenth-line": [
+"Tenth Line",
+"Easy"
+],
 "the-skyline-problem": [
 "The Skyline Problem",
 "Hard"
@@ -1135,6 +1139,10 @@ Object.assign(LC, {
 ],
 "top-k-frequent-elements": [
 "Top K Frequent Elements",
+"Medium"
+],
+"transpose-file": [
+"Transpose File",
 "Medium"
 ],
 "trapping-rain-water": [
@@ -1177,6 +1185,10 @@ Object.assign(LC, {
 "Valid Parenthesis String",
 "Medium"
 ],
+"valid-phone-numbers": [
+"Valid Phone Numbers",
+"Easy"
+],
 "valid-sudoku": [
 "Valid Sudoku",
 "Medium"
@@ -1191,6 +1203,10 @@ Object.assign(LC, {
 ],
 "word-break": [
 "Word Break",
+"Medium"
+],
+"word-frequency": [
+"Word Frequency",
 "Medium"
 ],
 "word-ladder": [

@@ -1401,6 +1401,11 @@
   "isPaidOnly": false,
   "title": "Task Scheduler"
  },
+ "tenth-line": {
+  "difficulty": "Easy",
+  "isPaidOnly": false,
+  "title": "Tenth Line"
+ },
  "the-skyline-problem": {
   "difficulty": "Hard",
   "isPaidOnly": false,
@@ -1420,6 +1425,11 @@
   "difficulty": "Medium",
   "isPaidOnly": false,
   "title": "Top K Frequent Elements"
+ },
+ "transpose-file": {
+  "difficulty": "Medium",
+  "isPaidOnly": false,
+  "title": "Transpose File"
  },
  "trapping-rain-water": {
   "difficulty": "Hard",
@@ -1471,6 +1481,11 @@
   "isPaidOnly": false,
   "title": "Valid Parenthesis String"
  },
+ "valid-phone-numbers": {
+  "difficulty": "Easy",
+  "isPaidOnly": false,
+  "title": "Valid Phone Numbers"
+ },
  "valid-sudoku": {
   "difficulty": "Medium",
   "isPaidOnly": false,
@@ -1490,6 +1505,11 @@
   "difficulty": "Medium",
   "isPaidOnly": false,
   "title": "Word Break"
+ },
+ "word-frequency": {
+  "difficulty": "Medium",
+  "isPaidOnly": false,
+  "title": "Word Frequency"
  },
  "word-ladder": {
   "difficulty": "Hard",
