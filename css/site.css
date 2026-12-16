@@ -680,3 +680,5 @@ details.watch[open]>summary{margin-bottom:10px}
 .chk .acts{margin:8px 0 0}.chkr .call{margin:8px 0 0}
 .partbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px dashed var(--plane);border-radius:8px;padding:8px 12px;margin:0 0 10px;font-size:14.5px}
 .cpcard{border:2px solid var(--line);border-radius:12px;padding:14px 16px;margin:18px 0}.cpcard p{margin:6px 0 10px}
+.wex table.trace{width:auto;min-width:min(100%,420px);margin:8px 0 10px}.wex table.trace td{font-family:var(--mono,ui-monospace,monospace);font-size:13.5px}.wex table.trace tr:first-child th{background:var(--hover)}
+@media(max-width:600px){.lsteps{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:5px}.lsteps::-webkit-scrollbar{display:none}.lsteps a{white-space:nowrap;padding:4px 9px;font-size:13px}}

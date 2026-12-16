@@ -1,0 +1,14 @@
+// Build-ups: one bigger program written in 3–4 parts. Each part adds a piece; its tests keep every
+// earlier part's tests, and its reference solution is the earlier code plus the new piece (or, with
+// full:true, a complete rewrite). Part 2 onwards starts from your own code for the previous part.
+// SER(series id, {c: lesson, tp: topic, sn: what you build}, [part, part, ...])
+var SER = (ser, base, parts) => {
+  let T = [], sol = "", setup;
+  parts.forEach((q, i) => {
+    const o = Object.assign({ pr: 2 }, base, q, { ser, pt: i + 1, nown: q.T.length });
+    T = T.concat(q.T); o.T = T.slice();
+    sol = q.full || !sol ? q.sol : sol.replace(/\s+$/, "") + "\n\n" + q.sol; o.sol = sol;
+    if (q.setup != null) setup = q.setup; if (setup != null) o.setup = setup;
+    delete o.full; P(o);
+  });
+};

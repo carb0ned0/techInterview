@@ -107,6 +107,32 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
   const exported = await pg.evaluate(() => store.exportAll());
   check(exported.data.solved && JSON.parse(exported.data.solved).h2 === true, "Export contains progress");
 
+  console.log("6. Learning features: helpers, hints, build-ups, check yourself, checkpoints");
+  await open(pg, "lm4");
+  check(/def measure/.test(await pg.evaluate(() => ($("#solve details.helpers") || {}).textContent || "")), "Problem page shows the helpers the tests use");
+  await pg.click('#ws-ltabs button[data-t="hints"]');
+  const nh = await pg.evaluate(() => hintsOf(PBI.lm4).length);
+  for (let i = 0; i < nh; i++) { if (await pg.$("#ws-hint")) await pg.click("#ws-hint"); }
+  check(nh >= 3 && await pg.evaluate(() => document.querySelectorAll("#solve .hintc").length) === nh, `Hints open one level at a time (${nh} levels)`);
+  await open(pg, "bpy-start-1");
+  await setCode(pg, "# my part 1\n" + await pg.evaluate(() => PBI["bpy-start-1"].sol));
+  await pg.click("#ws-sub"); check(/Accepted/.test(await verdict(pg)), "Build-up part 1 accepted");
+  await open(pg, "bpy-start-2");
+  const carried = await pg.evaluate(() => WS.ed.get());
+  check(carried.startsWith("# my part 1") && /def receipt_lines/.test(carried), "Part 2 starts from your part-1 code plus the new stub");
+  check(/Part 2 of 3/.test(await pg.evaluate(() => ($("#solve .partbar") || {}).textContent || "")), "Part bar shows Part 2 of 3");
+  await pg.evaluate(() => { location.hash = "c-py.vars"; }); await pg.waitForTimeout(300);
+  const box = '#concept .chk[data-i="0"]';
+  await pg.fill(box + " .chki", "4"); await pg.click(box + " .chkb");
+  check(/Not quite/.test(await pg.textContent(box + " .chkr")), "Check yourself marks a wrong answer");
+  await pg.fill(box + " .chki", "3"); await pg.click(box + " .chkb");
+  check(/Right/.test(await pg.textContent(box + " .chkr")) && await pg.evaluate(b => document.querySelector(b).classList.contains("done"), box), "…and a right one");
+  check(await pg.evaluate(() => !!document.querySelector("#concept .ladder") && !!document.querySelector("#concept .bseries")), "Lesson shows the practice ladder and the build-up");
+  await pg.evaluate(() => { location.hash = "cp-1"; }); await pg.waitForTimeout(300);
+  check(/Checkpoint/.test(await pg.textContent("#chapter h1")) && !!await pg.$("#cp-start"), "Chapter checkpoint page opens");
+  await pg.click("#cp-start"); await pg.waitForTimeout(200);
+  check(await pg.evaluate(() => document.querySelectorAll('#chapter .ladder a[href^="#solve-"]').length) >= 3, "Starting the checkpoint reveals its problems");
+
   check(errors.length === 0, "No page errors" + (errors.length ? ": " + errors.slice(0, 5).join(" | ") : ""));
   await browser.close();
   console.log(failures ? `\n${failures} check(s) FAILED` : "\nAll checks passed");

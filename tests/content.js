@@ -105,6 +105,25 @@ for (const [k, w] of Object.entries(WALK)) {
     const sorted = ps.slice().sort((a, b) => a.pt - b.pt);
     for (let i = 1; i < sorted.length; i++) { const prev = new Set(sorted[i - 1].T.map(t => t[0])); if (![...prev].every(x => sorted[i].T.some(t => t[0] === x))) bad(`series ${sid}: part ${sorted[i].pt} must keep part ${sorted[i - 1].pt}'s tests`); }
   }
+  // Domains that have been through the learning rework: every lesson has objectives, common
+  // mistakes, 2+ check-yourself questions, 4+ interview questions, an Easy, a Medium and a Hard
+  // problem in its ladder, and a build-up. Add a domain here once its batch is written.
+  const REWORKED = ["method", "py"];
+  const TPV = JSON.parse(fs.readFileSync(path.join(root, "js/app.js"), "utf8").match(/const TPV=(\{.*?\});/)[1].replace(/(\w+):\[/g, '"$1":['));
+  const PBI = Object.fromEntries(PB.map(p => [p.id, p])), lad = {}, taken = new Set(), put = (cid, p) => { taken.add(p.id); (lad[cid] = lad[cid] || []).push(p); };
+  for (const p of PB) if (p.c && by[p.c]) put(p.c, p);
+  for (const c of CONS) for (const id of (c.rel || {}).p || []) if (PBI[id] && !taken.has(id)) put(c.id, PBI[id]);
+  for (const p of PB) if (!taken.has(p.id)) put((TPV[p.tp] || []).find(k => by[k]) || "dsa.patterns", p);
+  for (const c of CONS.filter(c => REWORKED.includes(c.d))) {
+    const ms = MOREQ.filter(m => m.id === c.id), all = k => ms.flatMap(m => m[k] || []).concat(c[k] || []);
+    const ds = new Set((lad[c.id] || []).filter(p => !p.ser).map(p => p.d)), miss = ["E", "M", "H"].filter(d => !ds.has(d));
+    if (all("obj").length < 3) bad(`${c.id}: needs 3 objectives (obj)`);
+    if (all("pit").length < 2) bad(`${c.id}: needs common mistakes (pit)`);
+    if (all("chk").length < 2) bad(`${c.id}: needs 2+ check-yourself questions (chk)`);
+    if (all("q").length < 4) bad(`${c.id}: needs 4+ interview questions (has ${all("q").length})`);
+    if (miss.length) bad(`${c.id}: practice ladder is missing ${miss.join(", ")}`);
+    if (!(lad[c.id] || []).some(p => p.ser)) bad(`${c.id}: needs a build-up series`);
+  }
   const nchk = MOREQ.reduce((a, m) => a + (m.chk || []).length, 0), nobj = new Set(MOREQ.filter(m => (m.obj || []).length).map(m => m.id)).size;
   console.log(`structure: ${Object.keys(ser).length} build-up series · ${nchk} check-yourself questions · ${nobj} lessons with objectives`);
 }

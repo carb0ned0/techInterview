@@ -20,7 +20,10 @@ On phones, a row of extra keys above the editor gives you Tab, outdent, brackets
 A complete, Python-only preparation system that starts from zero and goes all the way to expert, across every area of tech.
 
 - **The course:** 9 parts, 29 chapters and 398 lessons in order: a course outline, a page per chapter and a page per lesson. It runs from "how to solve a problem" and Python from zero through DSA, design, CS fundamentals, system design, the modern stack, AI and interview day. Every lesson has a video, an explanation, runnable code, interview questions, a **practice set**, and a **Done** button that takes you to the next lesson. The **← →** buttons in the header go back and forward and return you to the same spot on each page.
-- **Practice you can check:** every one of the 398 lessons has **runnable Python problems with expected output**: at least two per lesson (one for behavioural and career lessons), **745 written for the lessons themselves** plus the 283-problem DSA bank, **1,028 in all**, more than the 1,023 interview questions. Each problem shows its tests and the expected results, runs in the browser and tells you which tests pass, so you learn by writing code until it is right rather than by reading answers. They cover everything from SQL injection and JWT signing to Kubernetes reconcile loops, A/B test analysis, attention and KV-cache sizing, Raft, consistent hashing, triangle rasterisation, offline sync, and even behavioural tools (a STAR checker, RICE prioritisation, spaced repetition). Lessons also have **118 written exercises** (design a system, write a STAR story) with worked answers, and coding lessons link **319 free LeetCode problems** (each checked to be free, not Premium).
+- **Practice you can check:** every one of the 398 lessons has **runnable Python problems with expected output**: at least two per lesson (one for behavioural and career lessons), **871 written for the lessons themselves** plus the 283-problem DSA bank, **1,154 in all**, more than the 1,042 interview questions. Each problem shows its tests and the expected results, runs in the browser and tells you which tests pass, so you learn by writing code until it is right rather than by reading answers. They cover everything from SQL injection and JWT signing to Kubernetes reconcile loops, A/B test analysis, attention and KV-cache sizing, Raft, consistent hashing, triangle rasterisation, offline sync, and even behavioural tools (a STAR checker, RICE prioritisation, spaced repetition). Lessons also have **118 written exercises** (design a system, write a STAR story) with worked answers, and coding lessons link **319 free LeetCode problems** (each checked to be free, not Premium).
+- **How a lesson teaches:** each lesson opens with what you'll be able to do and what it builds on, then a section bar (Learn · Check · Practice · Interview · Recap) that stays on screen. The idea comes first in plain words with a concrete scenario, then the **simplest example traced step by step** in a table, then harder examples and **common mistakes**. **Check yourself** asks short questions with one right answer (predict the output, a value, or pick one) and marks them on the spot. Practice is a **ladder**: Warm-up (Easy) → Core (Medium) → Challenge (Hard), plus a **build-up**: one bigger program written in 3 parts, where each part starts from your own code for the last one. The lesson videos sit in a "Prefer to watch?" box (open by default if you choose that in Settings). *Rolled out so far for the interview-method and Python-from-zero lessons; the other domains follow.*
+- **Problem pages that teach:** the helper functions and data the tests use are shown, hints open in three levels (a nudge, the key idea, the steps), the page links back to its lesson, and on a phone the problem and the editor are two tabs.
+- **Remembering it:** solved problems come back in Today's plan as **Re-solve** after 3, 10 and 30 days, with a blank editor. Each chapter ends with a **checkpoint**: about six mixed problems from across the chapter; pass 5 of 6 and you can mark the whole chapter as known (a way to test out of what you already know).
 - **Today's plan:** four tasks a day (reviews due, the next lesson, one coding problem, explain a concept out loud).
 - **Tech map (Atlas): 23 domains, 398 concepts, each graded L0 Zero → L4 Expert.**
   - Domains: interview method, Python from zero, Python in depth, languages and compilers, engineering practice, DSA, OOP and low-level design, system design, distributed systems, databases and SQL, operating systems, networking, hardware, machine learning, LLMs and AI engineering, web, mobile, cloud and DevOps, security, data engineering, graphics and games, behavioural, career.
@@ -89,19 +92,21 @@ content/learn/*.js    one guided lesson (plus its new exercises) per topic
 content/dsa-*.js      problems      content/lld.js  designs
 content/walk-*.js     written walkthrough for every problem (no video needed)
 content/topics.js     topic notes   content/lessons.js  lessons, quizzes, stories
-content/practice/     practice per lesson: P(...) runnable problems with tests, PRAC(...) exercises and LeetCode links, lc.js
+content/practice/     practice per lesson: P(...) runnable problems with tests, PRAC(...) exercises and LeetCode links, lc.js;
+                      ladder-*.js (Easy/Medium/Hard per lesson), build.js + build-*.js (SER(...) build-ups in parts)
 content/atlas/        domains.js, path.js (the course syllabus), c-*.js (concepts by domain), videos.js,
-                      pvideos.js (problem walkthroughs), novid.js (lectures without YouTube), trends.js
+                      pvideos.js (problem walkthroughs), novid.js (lectures without YouTube), trends.js,
+                      x-*.js / y-*.js (MORE(...): extra examples, questions, objectives, traced examples, checks)
 tools/find_videos.py  YouTube search over trusted channels; tools/videos/* builds videos.js
 tools/check_videos.py verifies every video id with YouTube oEmbed
 vendor/codemirror.js  editor bundle (npm run build:editor from tools/codemirror-entry.js)
 manifest.webmanifest  app name, icons and colours for installing
 sw.js                 service worker: offline cache, Python cached after first use
 icons/                app icons (python3 tools/make_icons.py)
-tests/e2e.js          Playwright checks, run by CI on every push
+tests/e2e.js          Playwright checks, run by CI on every push (problems, editor, progress, learning features)
 tests/pwa.js          install + offline checks (Chrome's installability report)
 tests/settings.js     settings and lesson checks
-tests/content.js      course content checks (ids, questions, follow-ups, videos, links, problems per lesson)
+tests/content.js      course content checks (ids, questions, videos, links, problems per lesson, lesson structure, build-ups)
 tests/practice.py     runs every lesson problem's reference solution against its tests
 ```
 
