@@ -35,6 +35,8 @@ async function verdict(pg) {
 async function solveH1(pg) {
   await pg.waitForFunction(() => typeof WS !== "undefined" && WS && WS.id === "h1", null, { timeout: 30000 });
   await pg.evaluate(() => document.querySelector("#solve .edw-host")._ed.set(PB.find(p => p.id === "h1").sol));
+  // on a phone the editor and Submit live under the "Code & tests" tab
+  if (await pg.isVisible("#ws-mob")) await pg.click('#ws-mob button[data-v="code"]');
   await pg.click("#ws-sub");
   return verdict(pg);
 }

@@ -654,3 +654,29 @@ body.vnone .nvb{display:none}
 @media(max-width:979px){.wsmob{display:flex}.ws>.panel{display:flex}.ws>.rcol{display:none}.ws.show-code>.panel{display:none}.ws.show-code>.rcol{display:grid}}
 @media(max-width:600px){#ws-treset,#ws-tmode,#ws-rand{display:none}.wsbar{gap:6px}.wsbar .btn,.wsbar button{padding:6px 9px}}
 .exm .arrow{color:var(--mut,#888)}
+
+/* lesson page: header, section bar, ladder, build-ups, check yourself */
+.lgoal{border:1px solid var(--plane);background:var(--soft);border-radius:10px;padding:12px 16px;margin:14px 0}
+.lgoal ul{margin:6px 0 4px 20px;padding:0}.lgoal p{margin:6px 0 0}
+.lsteps{position:sticky;top:var(--hh);z-index:5;display:flex;gap:6px;flex-wrap:wrap;background:var(--bg);padding:6px 0;margin:0 0 8px;border-bottom:1px solid var(--plane)}
+.lsteps a{padding:5px 11px;border-radius:999px;border:1px solid var(--plane);text-decoration:none;color:inherit;font-size:14px}
+.lsteps a.on{background:var(--ink, #16161a);color:var(--bg, #fff);border-color:transparent}
+.lsec{scroll-margin-top:calc(var(--hh, 56px) + 56px)}
+#qs,#practice{scroll-margin-top:calc(var(--hh, 56px) + 56px)}
+details.watch{border:1px solid var(--plane);border-radius:10px;padding:10px 14px;margin:16px 0}
+details.watch>summary{cursor:pointer;font-weight:600}
+details.watch[open]>summary{margin-bottom:10px}
+.ladder{list-style:none;margin:8px 0;padding:0;display:grid;gap:8px}
+.ladder li{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid var(--plane);border-radius:10px;padding:10px 14px}
+.ladder li.ok{background:var(--okbg, #eaf7ee)}
+.ladder .lstep{font-weight:700;font-size:13.5px;color:var(--mut, #666)}
+@media(max-width:600px){.ladder li{grid-template-columns:minmax(0,1fr) auto}.ladder .lstep{grid-column:1/-1}}
+.bseries{border:1px dashed var(--plane);border-radius:10px;padding:10px 14px;margin:12px 0}
+.bseries h4{margin:0 0 4px}.bseries ol.parts{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
+.chk{border:1px solid var(--plane);border-radius:10px;padding:12px 14px;margin:10px 0}
+.chk.done{border-color:var(--ok, #2da44e)}
+.chkq{margin-bottom:8px}.chki{width:100%;max-width:420px;font:15px var(--mono);padding:8px 10px;border:1px solid var(--plane);border-radius:7px;background:var(--bg);color:inherit}
+.chko{display:grid;gap:6px}.chko label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
+.chk .acts{margin:8px 0 0}.chkr .call{margin:8px 0 0}
+.partbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px dashed var(--plane);border-radius:8px;padding:8px 12px;margin:0 0 10px;font-size:14.5px}
+.cpcard{border:2px solid var(--line);border-radius:12px;padding:14px 16px;margin:18px 0}.cpcard p{margin:6px 0 10px}

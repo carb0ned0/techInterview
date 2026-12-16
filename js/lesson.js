@@ -8,7 +8,7 @@ function LESSON(l) { LESSONS[l.id] = l; }
 const KIND = {
   fill: ["✏️", "Fill the blanks"], bug: ["🐞", "Fix the bug"], trace: ["🔍", "Predict"], build: ["🧱", "Build it"],
 };
-const kindBadge = p => { const k = KIND[p.kind]; return k ? `<span class="kind k-${p.kind}">${k[0]} ${k[1]}</span>` : ""; };
+const kindBadge = p => { const k = KIND[p.kind]; return (p.ser ? `<span class="kind k-build">🧩 Part ${p.pt}</span>` : "") + (k ? `<span class="kind k-${p.kind}">${k[0]} ${k[1]}</span>` : ""); };
 const LVNAME = { 1: "🟢 Warm-up", 2: "🟡 Core", 3: "🔴 Challenge" };
 
 const Lx = {

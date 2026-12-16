@@ -194,6 +194,7 @@ const videosOf = c => [c.id].concat(c.vx || []).map(k => VID[k]).filter(Boolean)
 // ---------- Today ----------
 function drawHome() {
   const el = $("#home"), nc = nextConcept(), due = dueQs().length, t = alog[today()] || {};
+  const rsd = typeof resolveDue === "function" ? resolveDue() : [];
   const nextP = sortedPB.find(p => !solved[p.id] && p.pr === 1) || sortedPB.find(p => !solved[p.id]);
   const learned = CONS.filter(c => conStatus(c) >= 2).length, mast = CONS.filter(c => conStatus(c) === 3).length;
   const conf = CONS.filter(c => conStatus(c) >= 2); const expl = conf.length ? conf[(new Date().getDate()) % conf.length] : nc;
@@ -212,6 +213,7 @@ function drawHome() {
    ${item(due === 0 || (t.r || 0) >= Math.min(20, due), "1", due ? `Review ${due} card${due > 1 ? "s" : ""} that are due` : "Reviews: nothing due", due ? "Spaced repetition. Say each answer out loud before you reveal it." : "New cards appear here as you rate questions.", due ? "#drill" : "", "Start review")}
    ${nc ? item((t.l || 0) > 0, "2", "Learn: " + esc(nc.n), `${esc(DI[nc.d].n)} · ${LV[nc.lv][0]} ${LV[nc.lv][1]}. Watch the video, read, then answer its questions.`, "#c-" + nc.id, "Open") : item(true, "2", "You've learned every concept on the path", "Keep reviewing and use the AI coach for new questions.", "", "")}
    ${nextP ? item((t.s || 0) > 0, "3", "Code: " + esc(nextP.t), "Use the method: clarify, examples, brute force, improve, code, test. Talk out loud.", "#solve-" + nextP.id, "Solve") : ""}
+   ${rsd.length ? item(false, "🔁", `Re-solve ${rsd.length} problem${rsd.length > 1 ? "s" : ""} from scratch`, `Spaced review of problems you solved before: ${rsd.slice(0, 3).map(p => esc(p.t)).join(", ")}${rsd.length > 3 ? "…" : ""}. Blank editor, no peeking.`, "#solve-" + rsd[0].id, "Start") : ""}
    ${expl ? item((t.x || 0) > 0, "4", "Explain out loud: " + esc(expl.n), "Two minutes, as if to an interviewer. Then let the AI grade your explanation.", "#c-" + expl.id + "/explain", "Explain") : ""}
   </ol>
   <div class="grid2 home-g">
@@ -265,6 +267,39 @@ function conSummary(c, vids) {
   return vidSummary("No video? The same lesson in writing",
     `<p>The ${vids.length > 1 ? "videos" : "video"} above ${vids.length > 1 ? "teach" : "teaches"} <b>${esc(c.n)}</b>. What to take away:</p><ul>${(c.keys || []).map(k => `<li>${k}</li>`).join("")}</ul><p class="small">This page teaches the same topic in writing: ${parts.join(", ")}. Read it top to bottom and you don't need the video.</p>`, true);
 }
+// ---------- Check yourself: short questions with one right answer, marked on the spot ----------
+// chk: {q, a (string or list of accepted answers), k: "val" | "out" | "pick", o: [options] for pick, why}
+let chkSt = store.get("chk", {});
+const normAns = x => String(x).trim().toLowerCase().replace(/^["'](.*)["']$/, "$1").replace(/\s+/g, " ").replace(/\s*([,()[\]{}:])\s*/g, "$1");
+function chkOK(q, v) {
+  const ans = [].concat(q.a);
+  return ans.some(a => { if (normAns(a) === normAns(v)) return true; const x = parseFloat(String(v).replace(/[, _%]/g, "")), y = parseFloat(String(a).replace(/[, _%]/g, "")); return q.k !== "out" && isFinite(x) && isFinite(y) && /^[-+\d.,_%\s]+$/.test(String(v).trim()) && Math.abs(x - y) <= 1e-9 + Math.abs(y) * 0.005; });
+}
+function chkHTML(c, q, i) {
+  const k = c.id + "#" + i, st = chkSt[k];
+  const input = q.k === "pick" ? `<div class="chko">${q.o.map((o, j) => `<label><input type="radio" name="chk-${esc(k)}" value="${j}"> <span>${o}</span></label>`).join("")}</div>`
+    : `<input type="text" class="chki" autocomplete="off" spellcheck="false" placeholder="${q.k === "out" ? "Exactly what is printed" : "Your answer"}" aria-label="Your answer">`;
+  return `<div class="chk${st ? " done" : ""}" data-i="${i}"><div class="chkq"><b>${i + 1}.</b> ${q.q}</div>${input}<div class="acts"><button type="button" class="chkb">Check</button><button type="button" class="chks">Show answer</button>${st ? `<span class="small">${st === 1 ? "✅ answered correctly before" : "seen before"}</span>` : ""}</div><div class="chkr" aria-live="polite"></div></div>`;
+}
+function wireChk(root, c) {
+  $$(".chk", root).forEach(box => {
+    const i = +box.dataset.i, q = c.chk[i], k = c.id + "#" + i, out = $(".chkr", box);
+    const val = () => q.k === "pick" ? (($("input:checked", box) || {}).value ?? "") : $(".chki", box).value;
+    const show = (ok, reveal) => { out.innerHTML = `<div class="call ${ok ? "tip" : reveal ? "say" : "trap"}">${ok ? "✅ <b>Right.</b> " : reveal ? `<b>Answer:</b> <code>${esc(q.k === "pick" ? q.o[+[].concat(q.a)[0]].replace(/<[^>]+>/g, "") : [].concat(q.a)[0])}</code>. ` : "❌ <b>Not quite.</b> Try again, or press Show answer. "}${ok || reveal ? q.why || "" : ""}</div>`; };
+    $(".chkb", box).addEventListener("click", () => { const v = val(); if (v === "") return; const ok = q.k === "pick" ? [].concat(q.a).map(String).includes(String(v)) : chkOK(q, v); show(ok, false); if (ok || !chkSt[k]) { chkSt[k] = ok ? 1 : 2; store.set("chk", chkSt); } if (ok) { box.classList.add("done"); logActivity("x"); } });
+    $(".chks", box).addEventListener("click", () => { show(false, true); if (!chkSt[k]) { chkSt[k] = 2; store.set("chk", chkSt); } });
+    const inp = $(".chki", box); if (inp) inp.addEventListener("keydown", e => { if (e.key === "Enter") $(".chkb", box).click(); });
+  });
+}
+// the lesson's section bar: jump to a section, and highlight the one you're reading
+function wireSteps(root) {
+  const bar = $("#c-steps", root); if (!bar) return;
+  bar.addEventListener("click", e => { const a = e.target.closest("a[data-to]"); if (!a) return; e.preventDefault(); const t = document.getElementById(a.dataset.to); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); });
+  if (!("IntersectionObserver" in window)) return;
+  const secs = $$("a[data-to]", bar).map(a => document.getElementById(a.dataset.to)).filter(Boolean);
+  const io = new IntersectionObserver(ents => { for (const en of ents) if (en.isIntersecting) $$("a[data-to]", bar).forEach(a => a.classList.toggle("on", a.dataset.to === en.target.id)); }, { rootMargin: "-30% 0px -60% 0px" });
+  secs.forEach(x => io.observe(x));
+}
 // ---------- Concept ----------
 function openConcept(id, sub) {
   const c = CI[id], d = DI[c.d], el = $("#concept"), s = conStatus(c);
@@ -274,17 +309,27 @@ function openConcept(id, sub) {
   const rel = c.rel || {};
   const probs = coursePractice()[c.id] || [], guides = guideFor(c.id);
   const iqs = conQs(c);
+  const core = coreProbs(c.id), wmin = Math.max(5, Math.round((((c.body || "") + (c.deep || "") + (c.lead || "")).replace(/<[^>]+>/g, " ").split(/\s+/).length) / 180 + (c.ex || []).length * 4 + core.length * 12 + (c.chk || []).length));
+  const objs = (c.obj || []).length ? c.obj : (c.keys || []).slice(0, 3);
+  const pre = c.after && CI[c.after] ? CI[c.after] : null;
+  const chk = c.chk || [];
   el.innerHTML = `<p class="crumb"><a href="#course">Course</a> › ${L ? `<a href="#ch-${L.ch.no}">Chapter ${L.ch.no}: ${esc(L.ch.ch.n)}</a> › Lesson ${L.num}` : `<a href="#dom-${d.id}">${d.ic} ${esc(d.n)}</a>`}</p>
   <h1>${L ? `<span class="lnum">${L.num}</span> ` : ""}${esc(c.n)}</h1>
-  <div class="pmeta">${lvBadge(c.lv)}${c.pr ? pill(c.pr) : ""}<span class="stsel" role="group" aria-label="Your status">${STN.map((n, k) => `<button type="button" data-st="${k}" class="${k === s ? "on" : ""}">${STI[k]} ${n}</button>`).join("")}</span></div>
-  ${vids.length ? `${vnote()}<div class="vids">${vids.map((v, k) => vidCard(v, k ? null : c.id)).join("")}</div>${novidHTML([c.id].concat(c.vx || []), false)}${conSummary(c, vids)}` : novidHTML([c.id].concat(c.vx || []), true)}
+  <div class="pmeta">${lvBadge(c.lv)}${c.pr ? pill(c.pr) : ""}<span class="small">⏱ about ${wmin} min</span><span class="stsel" role="group" aria-label="Your status">${STN.map((n, k) => `<button type="button" data-st="${k}" class="${k === s ? "on" : ""}">${STI[k]} ${n}</button>`).join("")}</span></div>
+  <div class="lgoal"><b>${(c.obj || []).length ? "By the end of this lesson you can:" : "What you'll learn:"}</b><ul>${objs.map(o => `<li>${o}</li>`).join("")}</ul>${pre ? `<p class="small">Builds on: ${stDot(conStatus(pre))} <a href="#c-${pre.id}">${esc(pre.n)}</a></p>` : ""}</div>
+  <nav class="lsteps" id="c-steps" aria-label="Lesson sections"><a href="#c-${c.id}" data-to="learn" class="on">1 Learn</a>${chk.length ? `<a href="#c-${c.id}" data-to="check">2 Check</a>` : ""}<a href="#c-${c.id}" data-to="practice">${chk.length ? 3 : 2} Practice</a><a href="#c-${c.id}" data-to="qs">${chk.length ? 4 : 3} Interview</a><a href="#c-${c.id}" data-to="recap">${chk.length ? 5 : 4} Recap</a></nav>
+  <section id="learn" class="lsec">
   ${c.eli5 && SET.eli5 !== false ? `<div class="eli5"><b>Like you're 5</b>${c.eli5}</div>` : ""}
+  ${c.lead ? `<div class="cbody">${c.lead}</div>` : ""}
   ${c.body ? `<div class="cbody">${c.body}</div>` : ""}
+  ${vids.length ? `<details class="watch"${SET.vfirst ? " open" : ""}><summary>🎬 Prefer to watch? ${vids.length} video${vids.length > 1 ? "s" : ""} on this lesson <span class="small">(${vids.map(v => v.m || "").filter(Boolean).join(", ")})</span></summary>${vnote()}<div class="vids">${vids.map((v, k) => vidCard(v, k ? null : c.id)).join("")}</div>${novidHTML([c.id].concat(c.vx || []), false)}</details>` : novidHTML([c.id].concat(c.vx || []), true)}
   ${c.deep ? `<h2>Going deeper</h2><div class="cbody">${c.deep}</div>` : ""}
   ${(c.ex || []).length ? `<h2>Worked example${c.ex.length > 1 ? "s" : ""}</h2>${c.ex.map((x, k) => { const key = "ex:" + c.id + ":" + k; C[key] = x.code || ""; return `<div class="wex"><h3>${c.ex.length > 1 ? `Example ${k + 1}: ` : ""}${esc(x.t)}</h3>${x.h || ""}${x.code ? (x.run ? `<div class="scratch" data-scratch="${key}" data-seed="${key}"></div>` : `<pre data-c="${key}" data-l="${x.lang || "py"}"></pre>`) : ""}${x.after || ""}</div>`; }).join("")}` : ""}
-  ${c.keys ? `<div class="call tip"><b>Remember:</b><ul>${c.keys.map(k => `<li>${k}</li>`).join("")}</ul></div>` : ""}
   ${c.steps ? `<h2>Step by step</h2><ol class="csteps">${c.steps.map(([t, h], k) => `<li><details ${k === 0 ? "open" : ""}><summary><b>${esc(t)}</b></summary><div>${h}</div></details></li>`).join("")}</ol>` : ""}
   ${c.code ? `<h2>Try it (runs in your browser)</h2><div class="scratch" data-scratch="con-${c.id}" data-seed="con:${c.id}"></div>` : ""}
+  ${(c.pit || []).length ? `<div class="call trap"><b>Common mistakes</b><ul>${c.pit.map(x => `<li>${x}</li>`).join("")}</ul></div>` : ""}
+  </section>
+  ${chk.length ? `<section id="check" class="lsec"><h2>Check yourself</h2><p class="meta">Quick questions with one right answer. Work each out in your head or on paper, type it, and press Check.</p>${chk.map((q, i) => chkHTML(c, q, i)).join("")}</section>` : ""}
   ${pracHTML(c, probs, guides)}
   <h2 id="qs">Interview questions <span class="small">(${iqs.length})</span></h2>
   <p class="meta">Answer each one <b>out loud</b> before you reveal it, then rate yourself. Ratings schedule the question for review: hard ones come back soon, easy ones much later.</p>
@@ -293,17 +338,26 @@ function openConcept(id, sub) {
   <h2 id="explain">Practise with AI</h2>
   <div class="aitabs seg" id="c-aitabs"><button data-m="explain" class="on">🗣️ Grade my explanation</button><button data-m="simpler">🧸 Explain it differently</button><button data-m="new">➕ New question + follow-ups</button><button data-m="real">🏭 Real-world example</button></div>
   <div id="c-ai"></div>
+  <section id="recap" class="lsec">${c.keys ? `<div class="call tip"><b>Recap: remember these</b><ul>${c.keys.map(k => `<li>${k}</li>`).join("")}</ul></div>` : ""}</section>
   ${(rel.lld || []).length || (rel.c || []).length ? `<h2>Go further</h2><div class="relg">
     ${(rel.lld || []).length ? `<div><h3>Designs to build</h3><ul>${rel.lld.map(x => DES.find(z => z.id === x)).filter(Boolean).map(z => `<li><a href="#d-${z.id}">${esc(z.t)}</a></li>`).join("")}</ul></div>` : ""}
     ${(rel.c || []).length ? `<div><h3>Related concepts</h3><ul>${rel.c.filter(x => CI[x]).map(x => `<li>${stDot(conStatus(CI[x]))} <a href="#c-${x}">${esc(CI[x].n)}</a></li>`).join("")}</ul></div>` : ""}
   </div>` : ""}
-  <div class="cnav">${prev ? `<a class="btn" href="#c-${prev.id}">← ${esc(prev.n)}</a>` : "<span></span>"}<button type="button" class="go" id="c-done">${s >= 2 ? "✓ Done" : "✓ Done, next lesson"}</button>${next ? `<a class="btn" href="#c-${next.id}">${esc(next.n)} →</a>` : `<a class="btn" href="#course">Back to the course</a>`}</div>`;
+  <div class="cnav">${prev ? `<a class="btn" href="#c-${prev.id}">← ${esc(prev.n)}</a>` : "<span></span>"}<button type="button" class="go" id="c-done">${s >= 2 ? "✓ Done" : "✓ Done, next lesson"}</button>${next ? `<a class="btn" href="#c-${next.id}">${esc(next.n)} →</a>` : `<a class="btn" href="#course">Back to the course</a>`}</div>
+  <div id="c-donewarn"></div>`;
   if (c.code) C["con:" + c.id] = c.code;
   $$("[data-scratch]", el).forEach(scratch);
   $$("pre[data-c]", el).forEach(p => { const l = p.dataset.l || "py"; if (l === "py" || l === "js") codeBlock(p, C[p.dataset.c] || "", l); else { p.classList.add("plain"); p.textContent = C[p.dataset.c] || ""; addCopy(p); } });
   $$("pre:not([data-c]) > code.py", el).forEach(x => { x.innerHTML = hl(x.textContent, "py"); });
   $$(".stsel button", el).forEach(b => b.addEventListener("click", () => { setStatus(c.id, +b.dataset.st); openConcept(id); }));
-  $("#c-done").addEventListener("click", () => { setStatus(c.id, Math.max(2, (cst[c.id] || {}).s || 0)); drawNav(curView); if (next) location.hash = "c-" + next.id; else location.hash = "course"; });
+  const finish = () => { setStatus(c.id, Math.max(2, (cst[c.id] || {}).s || 0)); drawNav(curView); if (next) location.hash = "c-" + next.id; else location.hash = "course"; };
+  $("#c-done").addEventListener("click", () => {
+    const left = core.filter(p => !solved[p.id]);
+    if (!left.length || s >= 2) return finish();
+    $("#c-donewarn").innerHTML = `<div class="call trap"><b>Not quite yet?</b> This lesson expects you to solve ${left.map(p => `<a href="#solve-${p.id}">${esc(p.t)}</a>`).join(" and ")} first. Solving is what makes it stick.<div class="acts"><a class="btn go" href="#solve-${left[0].id}">Solve it now</a><button type="button" id="c-doneany">Mark done anyway</button></div></div>`;
+    $("#c-doneany").addEventListener("click", finish);
+  });
+  wireChk(el, c); wireSteps(el);
   $("#c-drill").addEventListener("click", () => { DR.f = { c: c.id }; DR.mode = "all"; location.hash = "drill"; });
   $("#c-moreq").addEventListener("click", () => { pickAI("new"); $("#explain").scrollIntoView({ behavior: "smooth" }); });
   wireQCards(el); wireXR(el);
@@ -571,6 +625,9 @@ function applyMore() {
     if (m.ex) c.ex = (c.ex || []).concat(m.ex);
     if (m.deep) c.deep = (c.deep || "") + m.deep;
     if (m.keys) c.keys = (c.keys || []).concat(m.keys);
+    if (m.ex0) c.ex = m.ex0.concat(c.ex || []);
+    if (m.lead) c.lead = (c.lead || "") + m.lead;
+    for (const k of ["obj", "pit", "chk"]) if (m[k]) c[k] = (c[k] || []).concat(m[k]);
     for (const k in m.fx || {}) { const q = (c.q || [])[k]; if (q) q.f = (q.f || []).concat(m.fx[k]); else console.warn("MORE fx: no question", m.id, k); }
   }
 }

@@ -84,6 +84,30 @@ for (const [k, w] of Object.entries(WALK)) {
   if (PB.length <= iq) bad(`runnable problems (${PB.length}) should outnumber interview questions (${iq})`);
   if (thin.length) (process.env.PRACTICE_STRICT ? bad : console.log)(`lessons with too few runnable problems (${thin.length}): ${thin.map(c => c.id + ":" + (per[c.id] || 0)).slice(0, 12).join(", ")}${thin.length > 12 ? "…" : ""}`);
 }
+// Lesson structure (obj, pit, chk from MORE) and build-up series (ser/pt on problems).
+{
+  const by = Object.fromEntries(CONS.map(c => [c.id, c]));
+  for (const m of MOREQ) {
+    for (const k of ["obj", "pit"]) for (const x of m[k] || []) if (typeof x !== "string" || !x.trim()) bad(`${m.id}: ${k} entries must be non-empty strings`);
+    for (const [i, q] of (m.chk || []).entries()) {
+      const where = `${m.id}: check ${i + 1}`;
+      if (!q.q || q.a == null || q.a === "" || !q.why) bad(`${where} needs q, a and why`);
+      if (!["val", "out", "pick"].includes(q.k)) bad(`${where}: k must be val, out or pick`);
+      if (q.k === "pick" && (!Array.isArray(q.o) || q.o.length < 2 || [].concat(q.a).some(a => !(+a >= 0 && +a < q.o.length)))) bad(`${where}: pick needs options o and a valid option index in a`);
+    }
+  }
+  const ser = {};
+  for (const p of PB) if (p.ser || p.pt) { if (!p.ser || !(p.pt >= 1)) bad(`problem ${p.id}: build-up parts need ser and pt`); else (ser[p.ser] = ser[p.ser] || []).push(p); }
+  for (const [sid, ps] of Object.entries(ser)) {
+    const pts = ps.map(p => p.pt).sort((a, b) => a - b);
+    if (pts.length < 3 || pts.some((v, i) => v !== i + 1)) bad(`series ${sid}: parts must be 1..n with n ≥ 3 (got ${pts.join(",")})`);
+    if (new Set(ps.map(p => p.c)).size !== 1 || !by[ps[0].c]) bad(`series ${sid}: every part needs the same real lesson c`);
+    const sorted = ps.slice().sort((a, b) => a.pt - b.pt);
+    for (let i = 1; i < sorted.length; i++) { const prev = new Set(sorted[i - 1].T.map(t => t[0])); if (![...prev].every(x => sorted[i].T.some(t => t[0] === x))) bad(`series ${sid}: part ${sorted[i].pt} must keep part ${sorted[i - 1].pt}'s tests`); }
+  }
+  const nchk = MOREQ.reduce((a, m) => a + (m.chk || []).length, 0), nobj = new Set(MOREQ.filter(m => (m.obj || []).length).map(m => m.id)).size;
+  console.log(`structure: ${Object.keys(ser).length} build-up series · ${nchk} check-yourself questions · ${nobj} lessons with objectives`);
+}
 // Lectures that play without YouTube (content/atlas/novid.js, built by tools/novideo.py).
 {
   const cids = new Set(CONS.map(c => c.id)), okHost = /^https:\/\/(cdn\.cs50\.net|archive\.org)\//;
