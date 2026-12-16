@@ -117,6 +117,8 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
   await open(pg, "bpy-start-1");
   await setCode(pg, "# my part 1\n" + await pg.evaluate(() => PBI["bpy-start-1"].sol));
   await pg.click("#ws-sub"); check(/Accepted/.test(await verdict(pg)), "Build-up part 1 accepted");
+  // the full run already saved code for part 2 in check 1, and saved code rightly wins; clear it
+  await pg.evaluate(() => store.remove("code:bpy-start-2"));
   await open(pg, "bpy-start-2");
   const carried = await pg.evaluate(() => WS.ed.get());
   check(carried.startsWith("# my part 1") && /def receipt_lines/.test(carried), "Part 2 starts from your part-1 code plus the new stub");
