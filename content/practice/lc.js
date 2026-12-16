@@ -17,6 +17,10 @@ Object.assign(LC, {
 "Add Two Numbers",
 "Medium"
 ],
+"all-oone-data-structure": [
+"All O`one Data Structure",
+"Hard"
+],
 "article-views-i": [
 "Article Views I",
 "Easy"
@@ -237,9 +241,25 @@ Object.assign(LC, {
 "Design Add and Search Words Data Structure",
 "Medium"
 ],
+"design-browser-history": [
+"Design Browser History",
+"Medium"
+],
 "design-circular-queue": [
 "Design Circular Queue",
 "Medium"
+],
+"design-hashmap": [
+"Design HashMap",
+"Easy"
+],
+"design-hashset": [
+"Design HashSet",
+"Easy"
+],
+"design-parking-system": [
+"Design Parking System",
+"Easy"
 ],
 "detect-squares": [
 "Detect Squares",
@@ -359,6 +379,10 @@ Object.assign(LC, {
 ],
 "find-the-index-of-the-first-occurrence-in-a-string": [
 "Find the Index of the First Occurrence in a String",
+"Easy"
+],
+"find-winner-on-a-tic-tac-toe-game": [
+"Find Winner on a Tic Tac Toe Game",
 "Easy"
 ],
 "flood-fill": [
@@ -528,6 +552,10 @@ Object.assign(LC, {
 "letter-combinations-of-a-phone-number": [
 "Letter Combinations of a Phone Number",
 "Medium"
+],
+"lfu-cache": [
+"LFU Cache",
+"Hard"
 ],
 "linked-list-cycle": [
 "Linked List Cycle",
@@ -1049,6 +1077,10 @@ Object.assign(LC, {
 "Sliding Window Median",
 "Hard"
 ],
+"snapshot-array": [
+"Snapshot Array",
+"Medium"
+],
 "sort-an-array": [
 "Sort an Array",
 "Medium"
@@ -1207,6 +1239,10 @@ Object.assign(LC, {
 ],
 "valid-sudoku": [
 "Valid Sudoku",
+"Medium"
+],
+"valid-tic-tac-toe-state": [
+"Valid Tic-Tac-Toe State",
 "Medium"
 ],
 "validate-binary-search-tree": [

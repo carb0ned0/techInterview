@@ -19,6 +19,11 @@
   "isPaidOnly": false,
   "title": "Add Two Numbers"
  },
+ "all-oone-data-structure": {
+  "difficulty": "Hard",
+  "isPaidOnly": false,
+  "title": "All O`one Data Structure"
+ },
  "article-views-i": {
   "difficulty": "Easy",
   "isPaidOnly": false,
@@ -296,10 +301,30 @@
   "isPaidOnly": false,
   "title": "Design Add and Search Words Data Structure"
  },
+ "design-browser-history": {
+  "difficulty": "Medium",
+  "isPaidOnly": false,
+  "title": "Design Browser History"
+ },
  "design-circular-queue": {
   "difficulty": "Medium",
   "isPaidOnly": false,
   "title": "Design Circular Queue"
+ },
+ "design-hashmap": {
+  "difficulty": "Easy",
+  "isPaidOnly": false,
+  "title": "Design HashMap"
+ },
+ "design-hashset": {
+  "difficulty": "Easy",
+  "isPaidOnly": false,
+  "title": "Design HashSet"
+ },
+ "design-parking-system": {
+  "difficulty": "Easy",
+  "isPaidOnly": false,
+  "title": "Design Parking System"
  },
  "detect-squares": {
   "difficulty": "Medium",
@@ -450,6 +475,11 @@
   "difficulty": "Easy",
   "isPaidOnly": false,
   "title": "Find the Index of the First Occurrence in a String"
+ },
+ "find-winner-on-a-tic-tac-toe-game": {
+  "difficulty": "Easy",
+  "isPaidOnly": false,
+  "title": "Find Winner on a Tic Tac Toe Game"
  },
  "flood-fill": {
   "difficulty": "Easy",
@@ -660,6 +690,11 @@
   "difficulty": "Medium",
   "isPaidOnly": false,
   "title": "Letter Combinations of a Phone Number"
+ },
+ "lfu-cache": {
+  "difficulty": "Hard",
+  "isPaidOnly": false,
+  "title": "LFU Cache"
  },
  "linked-list-cycle": {
   "difficulty": "Easy",
@@ -1311,6 +1346,11 @@
   "isPaidOnly": false,
   "title": "Sliding Window Median"
  },
+ "snapshot-array": {
+  "difficulty": "Medium",
+  "isPaidOnly": false,
+  "title": "Snapshot Array"
+ },
  "sort-an-array": {
   "difficulty": "Medium",
   "isPaidOnly": false,
@@ -1510,6 +1550,11 @@
   "difficulty": "Medium",
   "isPaidOnly": false,
   "title": "Valid Sudoku"
+ },
+ "valid-tic-tac-toe-state": {
+  "difficulty": "Medium",
+  "isPaidOnly": false,
+  "title": "Valid Tic-Tac-Toe State"
  },
  "validate-binary-search-tree": {
   "difficulty": "Medium",

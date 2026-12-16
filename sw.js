@@ -29,6 +29,7 @@ const SHELL_FILES = [
   "content/practice/os.js",
   "content/practice/hw.js",
   "content/practice/net.js",
+  "content/practice/lld.js",
   "js/store.js", "js/ai.js", "js/atlas.js", "js/course.js",
   "js/app.js",
   "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png",
