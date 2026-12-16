@@ -89,18 +89,60 @@ function nextConcept() { const p = pathList().find(([, c]) => conStatus(c) < 2);
 const lvBadge = lv => `<span class="lvb l${lv}" title="${LV[lv][2]}">${LV[lv][0]} · ${LV[lv][1]}</span>`;
 const stDot = s => `<span class="std s${s}" title="${STN[s]}">${STI[s]}</span>`;
 const pct = x => Math.round(x * 100) + "%";
-// Video cards. On the website a click plays the video inline (youtube-nocookie). Inside the Claude
-// artifact, remote images and other sites' iframes are blocked, so the card is a plain link with a
-// drawn cover, and a click opens YouTube in a new tab.
+// Video cards. Not everyone can reach YouTube (blocked at work, school or in their country), so:
+//  - every card links to YouTube AND to an Invidious mirror (an open-source front-end that streams the
+//    same video from its own servers), and Settings → Learning → Videos picks which one a click plays;
+//  - on "Automatic" the site checks once whether YouTube is reachable and switches to the mirror if not;
+//  - every video has a written summary next to it (concept key points, problem walkthroughs), opened
+//    automatically when YouTube is unreachable or videos are set to "Text only".
+// Inside the Claude artifact remote images and other sites' iframes are blocked, so cards are plain links.
 const inArtifact = () => !!(window.claude && typeof window.claude.use === "function");
+const INV_HOSTS = ["yewtu.be", "inv.nadeko.net", "invidious.nerdvpn.de", "invidious.tiekoetter.com"];
+let YT_OK = null;            // null = not checked yet, true / false after the check
+const vSet = k => (typeof SET !== "undefined" && SET[k]) || "";
+function invHost() { const h = String(vSet("vinst") || INV_HOSTS[0]).trim().replace(/^https?:\/\//, "").replace(/\/.*$/, ""); return /^[a-z0-9.-]+(:\d+)?$/i.test(h) ? h : INV_HOSTS[0]; }
+function vSrc() { const s = vSet("vsrc") || "auto"; return s === "auto" ? (YT_OK === false ? "inv" : "yt") : s; }
+const ytUrl = y => "https://www.youtube.com/watch?v=" + encodeURIComponent(y);
+const invUrl = y => "https://" + invHost() + "/watch?v=" + encodeURIComponent(y);
+const vidUrl = y => vSrc() === "inv" ? invUrl(y) : ytUrl(y);
+const vidOpen = () => vSrc() === "text" || YT_OK === false;   // open the written summaries by default?
 function vidCard(v, cid) {
   if (!v) return "";
-  const url = "https://www.youtube.com/watch?v=" + encodeURIComponent(v.y);
-  return `<div class="vcard" data-y="${esc(v.y)}"><a class="vthumb" href="${url}" target="_blank" rel="noopener" aria-label="Play: ${esc(v.t)}"><span class="vcover"><b>${esc(v.c)}</b><span>${esc(v.t)}</span></span>${inArtifact() ? "" : `<img loading="lazy" alt="" src="https://i.ytimg.com/vi/${esc(v.y)}/mqdefault.jpg" onerror="this.remove()">`}<span class="vplay">▶</span>${v.m ? `<span class="vlen">${esc(v.m)}</span>` : ""}</a>
-  <div class="vmeta"><b>${esc(v.t)}</b><span class="small">${esc(v.c)}</span><span class="acts" style="margin:6px 0 0"><a class="btn" href="${url}" target="_blank" rel="noopener">Open on YouTube ↗</a>${cid ? `<label class="small vw"><input type="checkbox" data-watched="${esc(cid)}" ${(cst[cid] || {}).v ? "checked" : ""}> Watched</label>` : ""}</span></div></div>`;
+  const url = vidUrl(v.y), inv = vSrc() === "inv";
+  const img = inArtifact() ? "" : `<img loading="lazy" alt="" src="${inv ? "https://" + invHost() + "/vi/" : "https://i.ytimg.com/vi/"}${esc(v.y)}/mqdefault.jpg" onerror="this.remove()">`;
+  return `<div class="vcard" data-y="${esc(v.y)}"><a class="vthumb" href="${url}" target="_blank" rel="noopener" aria-label="Play: ${esc(v.t)}"><span class="vcover"><b>${esc(v.c)}</b><span>${esc(v.t)}</span></span>${img}<span class="vplay">▶</span>${v.m ? `<span class="vlen">${esc(v.m)}</span>` : ""}</a>
+  <div class="vmeta"><b>${esc(v.t)}</b><span class="small">${esc(v.c)}${v.m ? " · " + esc(v.m) : ""}</span><span class="acts vlinks" style="margin:6px 0 0"><a class="btn vyt" href="${ytUrl(v.y)}" target="_blank" rel="noopener">YouTube ↗</a><a class="btn vinv" href="${invUrl(v.y)}" target="_blank" rel="noopener" title="Watch the same video through an Invidious mirror, for when YouTube is blocked">No YouTube? Mirror ↗</a>${cid ? `<label class="small vw"><input type="checkbox" data-watched="${esc(cid)}" ${(cst[cid] || {}).v ? "checked" : ""}> Watched</label>` : ""}</span></div></div>`;
+}
+// A written stand-in for a video, shown under it: summary = HTML, open = start expanded
+function vidSummary(title, html, auto) {
+  return `<details class="vsum"${auto ? " data-auto" : ""}${auto && vidOpen() ? " open" : ""}><summary>📝 ${title}</summary><div class="vsumb">${html}</div></details>`;
+}
+// Called when the YouTube check finishes or the video setting changes: re-point every card on the page.
+function refreshVids() {
+  document.body.classList.toggle("vtext", vSrc() === "text");
+  document.body.classList.toggle("ytblocked", YT_OK === false);
+  for (const card of document.querySelectorAll(".vcard[data-y]")) {
+    const y = card.dataset.y, a = card.querySelector(".vthumb"), inv = card.querySelector(".vinv");
+    if (a) a.href = vidUrl(y);
+    if (inv) inv.href = invUrl(y);
+  }
+  if (vidOpen()) for (const d of document.querySelectorAll("details.vsum[data-auto]")) d.open = true;
+  for (const n of document.querySelectorAll(".vnote")) n.hidden = !(YT_OK === false && (vSet("vsrc") || "auto") === "auto");
+}
+// One quiet check per visit: can this browser load anything from youtube.com?
+function checkYouTube() {
+  if (inArtifact() || (vSet("vsrc") || "auto") !== "auto") return;
+  let cached = null; try { cached = sessionStorage.getItem("ytok"); } catch (e) {}
+  if (cached !== null) { YT_OK = cached === "1"; refreshVids(); return; }
+  if (navigator.onLine === false) return;
+  const img = new Image(); let done = false;
+  const finish = ok => { if (done) return; done = true; YT_OK = ok; try { sessionStorage.setItem("ytok", ok ? "1" : "0"); } catch (e) {} refreshVids(); };
+  img.onload = () => finish(true); img.onerror = () => finish(false);
+  setTimeout(() => finish(false), 8000);
+  img.src = "https://www.youtube.com/favicon.ico?check=" + Date.now();
 }
 document.addEventListener("click", e => {
-  const b = e.target.closest(".vthumb"); if (!b || inArtifact()) return;   // artifact: follow the link
+  const b = e.target.closest(".vthumb"); if (!b || inArtifact() || vSrc() !== "yt") return;   // otherwise follow the link
   e.preventDefault();
   const card = b.closest(".vcard"), y = card.dataset.y;
   const f = document.createElement("iframe");
@@ -108,6 +150,7 @@ document.addEventListener("click", e => {
   f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; f.allowFullscreen = true; f.title = "Video"; f.className = "vframe";
   b.replaceWith(f);
 });
+const vnote = () => `<p class="call warn vnote"${YT_OK === false && (vSet("vsrc") || "auto") === "auto" ? "" : " hidden"}><b>YouTube doesn't seem reachable from here.</b> Video links now open through an Invidious mirror instead, and the written summary below is open. You can change this in <button type="button" class="lnk" data-open-settings>Settings → Learning → Videos</button>.</p>`;
 document.addEventListener("change", e => {
   const w = e.target.closest("[data-watched]"); if (!w) return;
   const id = w.dataset.watched; cst[id] = Object.assign({}, cst[id], { v: w.checked ? 1 : 0 }); store.set("cst", cst);
@@ -183,6 +226,12 @@ function crow(c) {
   return `<a class="crow" href="#c-${c.id}">${stDot(s)}<span class="cn">${esc(c.n)}</span><span class="small cx">${v ? "🎬 " : ""}${qn} Q${c.steps ? " · step-by-step" : ""}</span>${c.pr ? pill(c.pr) : ""}<span class="pbar sm"><span style="width:${pct(conScore(c))}"></span></span></a>`;
 }
 
+// The written stand-in for a lesson's video: its key points plus a map of the written lesson below.
+function conSummary(c, vids) {
+  const parts = ["the explanation"].concat(c.deep ? ["“Going deeper”"] : [], (c.ex || []).length ? [`${c.ex.length} worked example${c.ex.length > 1 ? "s" : ""}`] : [], c.steps ? ["the step-by-step section"] : [], c.code ? ["runnable code"] : [], [`${conQs(c).length} interview question${conQs(c).length === 1 ? "" : "s"} with answers`]);
+  return vidSummary("No video? The same lesson in writing",
+    `<p>The ${vids.length > 1 ? "videos" : "video"} above ${vids.length > 1 ? "teach" : "teaches"} <b>${esc(c.n)}</b>. What to take away:</p><ul>${(c.keys || []).map(k => `<li>${k}</li>`).join("")}</ul><p class="small">This page teaches the same topic in writing: ${parts.join(", ")}. Read it top to bottom and you don't need the video.</p>`, true);
+}
 // ---------- Concept ----------
 function openConcept(id, sub) {
   const c = CI[id], d = DI[c.d], el = $("#concept"), s = conStatus(c);
@@ -194,7 +243,7 @@ function openConcept(id, sub) {
   el.innerHTML = `<p class="crumb"><a href="#course">Course</a> › ${L ? `<a href="#ch-${L.ch.no}">Chapter ${L.ch.no}: ${esc(L.ch.ch.n)}</a> › Lesson ${L.num}` : `<a href="#dom-${d.id}">${d.ic} ${esc(d.n)}</a>`}</p>
   <h1>${L ? `<span class="lnum">${L.num}</span> ` : ""}${esc(c.n)}</h1>
   <div class="pmeta">${lvBadge(c.lv)}${c.pr ? pill(c.pr) : ""}<span class="stsel" role="group" aria-label="Your status">${STN.map((n, k) => `<button type="button" data-st="${k}" class="${k === s ? "on" : ""}">${STI[k]} ${n}</button>`).join("")}</span></div>
-  ${vids.length ? `<div class="vids">${vids.map((v, k) => vidCard(v, k ? null : c.id)).join("")}</div>` : ""}
+  ${vids.length ? `${vnote()}<div class="vids">${vids.map((v, k) => vidCard(v, k ? null : c.id)).join("")}</div>${conSummary(c, vids)}` : ""}
   ${c.eli5 && SET.eli5 !== false ? `<div class="eli5"><b>Like you're 5</b>${c.eli5}</div>` : ""}
   ${c.body ? `<div class="cbody">${c.body}</div>` : ""}
   ${c.deep ? `<h2>Going deeper</h2><div class="cbody">${c.deep}</div>` : ""}

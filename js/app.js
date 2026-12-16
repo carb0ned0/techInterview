@@ -367,7 +367,7 @@ const DEFSET={theme:"light",accent:"yellow",ts:"m",font:"hanken",density:"comfy"
   sb:true,sub:true,hdr_solved:true,hdr_cd:true,hdr_mock:true,hdr_theme:true,hero:true,prio:true,diff:true,
   fs:"m",edTheme:"dark",ln:true,wrap:false,close:true,indent:0,activeLine:true,xkeys:"auto",
   timer:true,tmode:null,hints:"closed",guard:false,confirmReset:true,celebrate:true,hideSolved:false,afterAC:"next",
-  lesson:"full",ask:"tap",eli5:true,date:""};
+  lesson:"full",ask:"tap",eli5:true,date:"",vsrc:"auto",vinst:"yewtu.be"};
 const SET=Object.assign({},DEFSET,store.get("settings",{}));
 if(SET.tmode==null)SET.tmode=+store.get("tmode",0)||0;
 const PRN={1:"P1 Must do",2:"P2 Likely",3:"P3 Good to know",4:"P4 Rare"};
@@ -957,7 +957,7 @@ function openSolve(id){
     if(t==="desc")left.innerHTML=`<div class="ptitle">${esc(p.t)}</div><div class="pmeta"><span class="df ${p.d}">${DFN[p.d]}</span>${pill(p.pr)}<a href="#t-${p.tp}">${esc(TP[p.tp].n)}</a>${p.lc?`<a href="https://leetcode.com/problems/${p.lc}/" target="_blank" rel="noopener">LeetCode ↗</a>`:""}${solved[id]?'<span class="solvedmark">✓ Solved</span>':""}</div>${p.kind?`<div class="kindtip k-${p.kind}">${{fill:"✏️ <b>Fill the blanks.</b> The code is almost done. Replace every <code>___</code> so all tests pass.",bug:"🐞 <b>Fix the bug.</b> This code runs but gives wrong answers for some tests. Find the mistake and fix it. Run first to see which case fails.",trace:"🔍 <b>Predict.</b> Read the code in the description, work it out by hand, then return the answer.",build:"🧱 <b>Build it.</b> Follow the steps in order."}[p.kind]||""}</div>`:""}<div>${p.p}</div>${exampleHTML(p)}${probVid(p)}<p class="small">${p.T.length} tests in total. <b>Run</b> checks the first 2, and <b>Submit</b> checks all of them. <code>${lang==="js"?"console.log":"print"}()</code> output appears under Stdout.${p.pre==="ll"?" Helpers <code>ListNode</code>, <code>build</code> and <code>to_list</code> are already defined.":p.pre==="tree"?" Helpers <code>TreeNode</code>, <code>build_tree</code> and <code>tree_to_list</code> are already defined.":""}</p><div class="call say"><b>Say it out loud:</b> repeat the problem, ask about edge cases, give the brute force and its Big-O, then the better idea.</div>`;
     else if(t==="hints"){const hs=p.h||[];left.innerHTML=hs.length?hs.slice(0,hintN).map((h,i)=>`<div class="hintc"><b>Hint ${i+1}:</b> ${h}</div>`).join("")+(hintN<hs.length?`<button id="ws-hint">${hintN?"Next hint":"Show hint 1"}</button>`:`<p class="small">That's every hint. Still stuck? Look at the Solution tab, then retype it from memory.</p>`):`<p>No hints for this one. Try the Solution tab.</p>`;const b=$("#ws-hint");if(b)b.addEventListener("click",()=>{hintN++;drawLeft("hints")})}
     else if(SET.guard&&!solved[id]&&!WS.subs&&el()<600000){left.innerHTML=`<div class="call trap"><b>🔒 Solution locked.</b> Submit once, or keep going for ${Math.ceil((600000-el())/60000)} more minute(s), and it opens. You can turn this lock off in Settings → Practice.</div>`}
-    else{left.innerHTML=`<div class="call trap"><b>Try first.</b> Give it a real 15 minutes. Reading a solution feels like learning, but retyping it from memory is what actually sticks.</div><button id="ws-show">Show solution</button><div id="ws-solbox" hidden><pre><code>${hl(p.sol,lang)}</code></pre><div class="call tip"><b>Why it works:</b> ${p.why||""}</div><p class="small">Now close this tab, press ↺ Reset, and type it from memory.</p></div>`;$("#ws-show").addEventListener("click",e=>{$("#ws-solbox").hidden=false;e.target.remove();$$("#ws-solbox pre").forEach(addCopy)})}
+    else{left.innerHTML=`<div class="call trap"><b>Try first.</b> Give it a real 15 minutes. Reading a solution feels like learning, but retyping it from memory is what actually sticks.</div><button id="ws-show">Show solution</button><div id="ws-solbox" hidden>${typeof WALK!=="undefined"&&WALK[p.id]?`<div class="vsumb walkin">${walkHTML(p).replace(/<p class="small">Now write it yourself[\s\S]*$/,"")}</div>`:""}<pre><code>${hl(p.sol,lang)}</code></pre><div class="call tip"><b>Why it works:</b> ${p.why||""}</div><p class="small">Now close this tab, press ↺ Reset, and type it from memory.</p></div>`;$("#ws-show").addEventListener("click",e=>{$("#ws-solbox").hidden=false;e.target.remove();$$("#ws-solbox pre").forEach(addCopy)})}
   };
   $("#ws-ltabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)drawLeft(b.dataset.t)});
   drawLeft("desc");
@@ -1031,7 +1031,7 @@ function buildTopics(){
     const L=LESSONS[t.id];
     if(L){
       sec.innerHTML=`<p class="small"><a href="#topics">← All topics</a></p><h1>${esc(t.n)}</h1><div class="pmeta">${pill(t.pr)}<span class="small">about ${L.hrs||t.hrs} h · ${topicStats(t.id).n} problems · guided lesson</span><span class="lmode small">${SET.lesson==="quick"?"⚡ Quick review":"📖 Full guided"} · <a href="#" data-open-settings>change</a></span></div>${L.intro?`<p class="lede">${L.intro}</p>`:""}${lessonHTML(t,L)}<div class="done" data-done="t-${t.id}"></div>`;
-      C["tpl-"+t.id]=t.tpl;addVids(sec,TPV[t.id]||[],"🎬 Watch first","The best explanations of this pattern. Watch one, then do the lesson.");holder.appendChild(sec);mountLesson(sec,t,L);
+      C["tpl-"+t.id]=t.tpl;addVids(sec,TPV[t.id]||[],"🎬 Watch first","The best explanations of this pattern. Watch one, then do the lesson.",TALT);holder.appendChild(sec);mountLesson(sec,t,L);
       sec._onShow=()=>{sec._onLessonShow();const m=$(".lmode",sec);if(m)m.firstChild.textContent=(SET.lesson==="quick"?"⚡ Quick review":"📖 Full guided")+" · "};
       continue;
     }
@@ -1044,7 +1044,7 @@ function buildTopics(){
     <h2>Practice problems</h2><p class="meta">Sorted by priority. Click one to open the workspace.</p><div data-plist="${t.id}"></div>
     <div class="done" data-done="t-${t.id}"></div>`;
     C["tpl-"+t.id]=t.tpl;
-    addVids(sec,TPV[t.id]||[],"🎬 Watch first","The best explanations of this pattern. Watch one, then do the lesson.");
+    addVids(sec,TPV[t.id]||[],"🎬 Watch first","The best explanations of this pattern. Watch one, then do the lesson.",TALT);
     holder.appendChild(sec);
     if(t.old){$(".oldlesson",sec).appendChild($("#L-"+t.old))}
     sec._onShow=()=>{const pl=$("[data-plist]",sec);if(pl._draw)pl._draw()};
@@ -1055,15 +1055,32 @@ function tcard(t){const s=topicStats(t.id);return`<a class="tcard p${t.pr}" href
 // ============ reference videos on topic, design and problem pages ============
 // Each DSA topic and LLD design points at the Atlas concepts (and their verified videos) that teach it.
 const TPV={warm:["method.bigo","method.framework"],arrays:["dsa.arrays","dsa.hashing"],strings:["dsa.strings"],two:["dsa.two"],window:["dsa.window","dsa.prefix"],stack:["dsa.stack","dsa.monostack"],practical:["dsa.queue","dsa.hashing"],oopcode:["lld.oop","lld.lru"],sort:["dsa.sort","dsa.intervals"],ll:["dsa.ll"],tree:["dsa.tree","dsa.bst"],bsearch:["dsa.bsearch"],heap:["dsa.heap"],graph:["dsa.graph","dsa.topo","dsa.dijkstra"],dp:["dsa.dp","dsa.dp2"],back:["dsa.back","dsa.recursion"],greedy:["dsa.greedy"],matrix:["dsa.matrix"],math:["dsa.math","dsa.bits"],advanced:["dsa.trie","dsa.unionfind"]};
-function vidBlock(keys,title,note){
+const TALT=vidSummary("No video? Learn it in writing",`<p>The guided lesson on this page teaches the same pattern step by step, with the idea in plain words, a worked example, code you can run and exercises. You don't need the video to finish it.</p>`,true);
+function vidBlock(keys,title,note,alt){
   const v=keys.filter(k=>VID[k]);if(!v.length)return"";
   const cons=keys.filter(k=>typeof CI!=="undefined"&&CI[k]);
-  return`<div class="vblock"><h2>${title}</h2>${note?`<p class="small">${note}</p>`:""}<div class="vids">${v.map(k=>vidCard(VID[k])).join("")}</div>${cons.length?`<p class="small">Concept pages with questions and follow-ups: ${cons.map(k=>`<a href="#c-${k}">${esc(CI[k].n)}</a>`).join(" · ")}</p>`:""}</div>`;
+  return`<div class="vblock"><h2>${title}</h2>${note?`<p class="small">${note}</p>`:""}${vnote()}<div class="vids">${v.map(k=>vidCard(VID[k])).join("")}</div>${alt||""}${cons.length?`<p class="small">Concept pages with questions and follow-ups: ${cons.map(k=>`<a href="#c-${k}">${esc(CI[k].n)}</a>`).join(" · ")}</p>`:""}</div>`;
 }
-function addVids(sec,keys,title,note){const h=vidBlock(keys,title,note);if(!h)return;const m=$(".pmeta",sec);(m||$("h1",sec)).insertAdjacentHTML("afterend",h)}
+function addVids(sec,keys,title,note,alt){const h=vidBlock(keys,title,note,alt);if(!h)return;const m=$(".pmeta",sec);(m||$("h1",sec)).insertAdjacentHTML("afterend",h)}
 function probVid(p){
-  if(VID["p:"+p.id])return vidBlock(["p:"+p.id],"🎬 Video walkthrough","Try the problem first for 15 minutes. Then watch, close the video, and code it again from memory.");
-  return vidBlock(TPV[p.tp]||[],"🎬 Concept video","No walkthrough for this exact problem yet; this video teaches the pattern it uses.");
+  const w=vidSummary("Written walkthrough (no video needed). Try the problem first!",walkHTML(p),false);
+  if(VID["p:"+p.id])return vidBlock(["p:"+p.id],"🎬 Video walkthrough","Try the problem first for 15 minutes. Then watch (or read the written walkthrough), close it, and code it again from memory.",w);
+  return vidBlock(TPV[p.tp]||[],"🎬 Concept video","This video teaches the pattern the problem uses. The written walkthrough below covers this exact problem.",w)||`<div class="vblock">${w}</div>`;
+}
+// A problem's walkthrough in writing: what a video walkthrough would say, without the video.
+// WALK[id] = [start simple, key idea, [steps], watch out] (content/walk-*.js); hints fill in if missing.
+function walkHTML(p){
+  const w=(typeof WALK!=="undefined"&&WALK[p.id])||null,ex=(p.T||[])[0];
+  let h="";
+  if(w){const[brute,idea,steps,trap]=w;
+    if(brute)h+=`<p><b>Start simple:</b> ${brute}</p>`;
+    if(idea)h+=`<p><b>The key idea:</b> ${idea}</p>`;
+    if((steps||[]).length)h+=`<p><b>Step by step:</b></p><ol>${steps.map(x=>`<li>${x}</li>`).join("")}</ol>`;
+    if(trap)h+=`<p><b>Watch out:</b> ${trap}</p>`;
+  }else if((p.h||[]).length)h+=`<p><b>Step by step:</b></p><ol>${p.h.map(x=>`<li>${x}</li>`).join("")}</ol>`;
+  if(ex&&!p.kind)h+=`<p><b>Check it on the first example:</b> <code>${esc(ex[0])}</code> should give <code>${esc(ex[1])}</code>. Work it through by hand before you run it.</p>`;
+  if(p.why)h+=`<p><b>Cost and takeaway:</b> ${p.why}</p>`;
+  return h+`<p class="small">Now write it yourself. The full reference code is in the <b>✅ Solution</b> tab.</p>`;
 }
 // ============ design pages ============
 function buildDesigns(){
@@ -1085,7 +1102,7 @@ function buildDesigns(){
     <div class="call say"><b>Wrap-up line:</b> "To summarise: [manager class] coordinates, [resource] classes hold state, [record] tracks each transaction, and the strategy makes [rule] swappable. For concurrency I'd lock around the critical section."</div>
     <h2>Now retype it from memory</h2><p class="meta">Close the code above and type the core classes and the main flow here.</p><div class="dslot" data-k="d-${d.id}-mine"></div>
     <div class="done" data-done="d-${d.id}"></div>`;
-    addVids(sec,["lld."+d.id].concat(d.id==="parking"?["lld.parking2"]:[],["lld.approach"]),"🎬 Watch a walkthrough","Watch how an experienced engineer runs this interview, then follow the five steps below yourself.");
+    addVids(sec,["lld."+d.id].concat(d.id==="parking"?["lld.parking2"]:[],["lld.approach"]),"🎬 Watch a walkthrough","Watch how an experienced engineer runs this interview, then follow the five steps below yourself.",vidSummary("No video? The same interview in writing",`<p>Steps 1–5 below are exactly what the video walks through: the requirements to ask for, the entities and classes, runnable code, the follow-up questions with answers, and a wrap-up line to say at the end. Read them in order.</p>`,true));
     holder.appendChild(sec);
     sec._onShow=()=>{$$(".dslot",sec).forEach(s=>{if(!s.dataset.mounted){s.dataset.mounted=1;s.dataset.scratch=s.dataset.k;scratch(s)}})};
   }
@@ -1202,6 +1219,8 @@ const SETTABS=[
   ["lesson","Lesson style","Full guided walks you from “like you're 5” to expert with practice at each step. Quick review shows only the summary card.","seg",[["full","📖 Full guided"],["quick","⚡ Quick review"]]],
   ["ask","“Ask yourself” pauses","Lessons stop and ask you a question before showing the answer.","seg",[["tap","Tap to reveal"],["open","Always open"]]],
   ["eli5","“Like you're 5” boxes","","on",[[true,"Show"],[false,"Hide"]]],
+  ["vsrc","Videos","Can't open YouTube? Pick <b>Mirror</b> to watch the same videos through Invidious, an open-source front-end that streams them from its own servers, or <b>Text only</b> to hide videos and open the written summaries. <b>Automatic</b> checks whether YouTube works here and switches to the mirror if it doesn't.","seg",[["auto","Automatic"],["yt","YouTube"],["inv","Mirror"],["text","Text only"]]],
+  ["vinst","Mirror server","Mirrors are run by volunteers. If one is slow or down, pick another, or find more at <a href=\"https://docs.invidious.io/instances/\" target=\"_blank\" rel=\"noopener\">docs.invidious.io/instances</a>. (Some show a short \u201cyou're not a bot\u201d check first.)","seg",INV_HOSTS.map(h=>[h,h])],
   ["date","My interview date","Optional. Shows a countdown in the top bar.","date"]]],
  ["data","💾","Data & app",[
   ["install","📲 Install as an app",`<span id="set-install-hint">Adds the course to your home screen. It opens full screen and works offline.</span>`,"html",`<button type="button" id="set-install" hidden>Install app</button>`],
@@ -1273,10 +1292,10 @@ function applySettings(){
   $$('meta[name="theme-color"]').forEach(m=>{m.content=dark?"#111114":"#ffffff";m.removeAttribute("media")});
   if(typeof curView!=="undefined"&&curView)drawNav(curView);
 }
-function saveSettings(){store.set("settings",SET);applySettings()}
+function saveSettings(){store.set("settings",SET);applySettings();refreshVids();checkYouTube()}
 applySettings();setupSettings();
 store.onChange(()=>{atlasLoad();done=store.get("done",{});solved=store.get("solved",{});Object.assign(qs,store.get("quiz",{}));Object.assign(SET,store.get("settings",{}));applySettings();WS=null;drawHeader();route()});
-atlasBoot();drawHeader();tickCd();setInterval(tickCd,30000);route();
+atlasBoot();drawHeader();tickCd();setInterval(tickCd,30000);route();refreshVids();checkYouTube();
 
 // ============ installable app (PWA) ============
 // The service worker only runs on a real website (https or localhost), not from a file or inside an embedded frame.

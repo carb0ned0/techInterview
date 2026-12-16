@@ -9,7 +9,7 @@ const files = [...html.matchAll(/<script src="(content\/[^"]+)"><\/script>/g)].m
 const ctx = { console };
 vm.createContext(ctx);
 vm.runInContext(`var R=String.raw, PB=[], P=o=>{if(o.lang!=="js")PB.push(o)}, DES=[], D=o=>DES.push(o);
-var DOMS=[], DOM=o=>DOMS.push(o), CONS=[], CON=o=>CONS.push(o), VID={}, PATH=[], TRENDS=[], MOREQ=[], MORE=o=>MOREQ.push(o);
+var DOMS=[], DOM=o=>DOMS.push(o), CONS=[], CON=o=>CONS.push(o), VID={}, WALK={}, PATH=[], TRENDS=[], MOREQ=[], MORE=o=>MOREQ.push(o);
 var LESSON=()=>{}, LESSONS={};`, ctx);
 let fails = 0;
 const bad = m => { fails++; console.log("✗ " + m); };
@@ -17,7 +17,7 @@ for (const f of files) {
   try { vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f }); }
   catch (e) { if (!/is not defined/.test(e.message) || /CON|DOM|VID|PATH/.test(e.message)) bad(`${f}: ${e.message}`); }
 }
-const { DOMS, CONS, VID, PB, DES, PATH, TRENDS, MOREQ } = ctx;
+const { DOMS, CONS, VID, PB, DES, PATH, TRENDS, MOREQ, WALK } = ctx;
 // MORE({id, deep, ex, q, keys}) extends an existing lesson (same merge as applyMore in js/atlas.js).
 {
   const by = Object.fromEntries(CONS.map(c => [c.id, c]));
@@ -44,6 +44,12 @@ const dom = new Set(DOMS.map(d => d.id)), ids = new Set(), pb = new Set(PB.map(p
 // The offline app must cache every script the page loads.
 const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 for (const m of html.matchAll(/<script src="([^"]+)"><\/script>/g)) if (!sw.includes(`"${m[1]}"`)) bad(`sw.js SHELL_FILES is missing ${m[1]}`);
+// Every problem has a written walkthrough (for people who can't watch videos): [start, idea, [steps], trap].
+for (const p of PB) if (!WALK[p.id]) bad(`problem ${p.id} has no written walkthrough in content/walk-*.js`);
+for (const [k, w] of Object.entries(WALK)) {
+  if (!pb.has(k)) bad(`walkthrough ${k} is for an unknown problem`);
+  else if (!Array.isArray(w) || w.length !== 4 || !w[1] || !Array.isArray(w[2]) || !w[2].length) bad(`walkthrough ${k} must be [start, idea, [steps], trap]`);
+}
 // Problem walkthrough videos must point at real problems.
 for (const k of Object.keys(VID)) if (k.startsWith("p:") && !pb.has(k.slice(2))) bad(`video ${k} is for an unknown problem`);
 for (const d of DOMS) if (!d.n || !d.blurb || !d.why) bad(`domain ${d.id} is missing n/blurb/why`);

@@ -42,6 +42,7 @@ A complete, Python-only preparation system that starts from zero and goes all th
   | Find / replace | Ctrl+F / Ctrl+H |
   | Run / Submit | Ctrl+' / Ctrl+Shift+' |
 
+- **No YouTube? Still works.** If YouTube is blocked where you are, the app notices and switches every video link to an **Invidious mirror** (an open-source YouTube front-end that streams the same video from its own server), so you can still watch. Every video card also has a "No YouTube? Mirror ↗" button. Settings → Learning → Videos lets you pick Automatic, YouTube, Mirror or **Text only**, and which mirror server to use. Nothing depends on the videos: every lesson has a written version of what its video teaches, and **every one of the 283 problems has a written walkthrough** (start simple → the key idea → step by step → watch out → a check on the first example), also shown at the top of the Solution tab.
 - **Low-level design:** 12 runnable designs with walkthrough videos, design patterns and an interview script. Plus a timed mock interview, behavioural templates and a cheat sheet.
 - **Settings** for theme, fonts, editor, timer, sidebar and lessons. **Progress is saved in your browser** and can be exported. In the Claude artifact version it also syncs across your devices.
 
@@ -81,6 +82,7 @@ js/app.js             router, workspace, runners, views, settings
 js/lesson.js          guided lessons: steps, ask-yourself, visualizer, practice sets
 content/learn/*.js    one guided lesson (plus its new exercises) per topic
 content/dsa-*.js      problems      content/lld.js  designs
+content/walk-*.js     written walkthrough for every problem (no video needed)
 content/topics.js     topic notes   content/lessons.js  lessons, quizzes, stories
 content/atlas/        domains.js, path.js (the course syllabus), c-*.js (concepts by domain), videos.js,
                       pvideos.js (problem walkthroughs), trends.js
