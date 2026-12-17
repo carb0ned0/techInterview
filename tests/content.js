@@ -115,7 +115,7 @@ for (const [k, w] of Object.entries(WALK)) {
   for (const p of PB) if (p.c && by[p.c]) put(p.c, p);
   for (const c of CONS) for (const id of (c.rel || {}).p || []) if (PBI[id] && !taken.has(id)) put(c.id, PBI[id]);
   for (const p of PB) if (!taken.has(p.id)) put((TPV[p.tp] || []).find(k => by[k]) || "dsa.patterns", p);
-  for (const c of CONS.filter(c => REWORKED.includes(c.d))) {
+  for (const c of CONS.filter(c => REWORKED.includes(c.d) || NEWLAYOUT.includes(c.d))) {
     const ms = MOREQ.filter(m => m.id === c.id), all = k => ms.flatMap(m => m[k] || []).concat(c[k] || []);
     const ds = new Set((lad[c.id] || []).filter(p => !p.ser).map(p => p.d)), miss = ["E", "M", "H"].filter(d => !ds.has(d));
     if (all("obj").length < 3) bad(`${c.id}: needs 3 objectives (obj)`);
@@ -123,7 +123,7 @@ for (const [k, w] of Object.entries(WALK)) {
     if (all("chk").length < 2 && !NEWLAYOUT.includes(c.d)) bad(`${c.id}: needs 2+ check-yourself questions (chk)`);
     if (all("q").length < 4) bad(`${c.id}: needs 4+ interview questions (has ${all("q").length})`);
     if (miss.length) bad(`${c.id}: practice ladder is missing ${miss.join(", ")}`);
-    if (!(lad[c.id] || []).some(p => p.ser)) bad(`${c.id}: needs a build-up series`);
+    if (REWORKED.includes(c.d) && !(lad[c.id] || []).some(p => p.ser)) bad(`${c.id}: needs a build-up series`);
   }
   // The lesson layout's own content (opening problem, named levels, multiple choice, exercise, summary,
   // glossary, researched video) and problem hints/constraints: checked wherever present, and required
