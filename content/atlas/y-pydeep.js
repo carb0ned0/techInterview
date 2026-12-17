@@ -533,12 +533,11 @@ class User:
     name: str = "anon"
     age: int`,a:["age"],why:"A field without a default can't follow one with a default, just like function parameters. The dataclass raises TypeError about <code>age</code>. Reorder the fields, or give age a default."}]});
 MORE({id:"pydeep.pytest",mcq:[
-{k:"out",code:R`import pytest
-cases = [(2, 4), (3, 9), (4, 15)]
+{k:"out",code:R`cases = [(2, 4), (3, 9), (4, 15)]
 def square(x): return x * x
 failed = [x for x, want in cases if square(x) != want]
 print(len(cases), failed)`,a:"3 [4]",why:"This mimics <code>@pytest.mark.parametrize</code>: three separate test cases, and only the one with a wrong expected value (4 → 15) fails. Each case is reported on its own."},
-{k:"out",code:R`import pytest
+{k:"val",q:"What does the last line print?",code:R`import pytest
 def parse(s):
     if not s: raise ValueError("empty")
     return int(s)
@@ -594,4 +593,11 @@ def slow(xs):
     return [math.sqrt(x) for x in xs]
 def fast(xs, sqrt=math.sqrt):
     return [sqrt(x) for x in xs]`,o:["sqrt is compiled differently","sqrt is a local: one LOAD_FAST instead of a global lookup plus an attribute lookup per item","fast uses less memory","They compile to the same bytecode"],a:1,why:"In <code>slow</code>, every item does a global lookup for <code>math</code> and an attribute lookup for <code>sqrt</code>. Binding it to a local turns that into one fast array read."}]});
+MORE({id:"pydeep.pytest",mcq:[{k:"out",code:R`def check(x):
+    try:
+        assert x > 0, "must be positive"
+        return "pass"
+    except AssertionError as e:
+        return "fail: " + str(e)
+print(check(1), "|", check(-1))`,a:"pass | fail: must be positive",why:"A failing <code>assert</code> raises <code>AssertionError</code> carrying the message after the comma. That exception is exactly what pytest catches to mark a test failed; it also rewrites asserts to show the values that didn't match."}]});
 }
