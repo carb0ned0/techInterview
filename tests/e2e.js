@@ -148,11 +148,13 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
   check(tabs === "Learn|Practice|Test yourself|Summary", `Lesson tabs are Learn, Practice, Test yourself, Summary (${tabs})`);
   check(await pg.evaluate(() => !!$("#concept .hook") && !/Like you're 5|Prefer to watch|Going deeper|Worked example|Interview questions/.test($("#concept").textContent) && !$("#c-done") && !$("#concept .stsel")), "Lesson opens with the problem; old labels and the manual Done button are gone");
   check(await pg.evaluate(() => document.querySelectorAll("#concept .plist > li").length === lessonList(CI["py.vars"]).length && !$("#concept .lmore")), "Practice is one ordered list with lesson-named levels");
-  const box = '#concept .mcq[data-i="0"]';
-  await pg.fill(box + " .chki", "4"); await pg.click(box + " .chkb");
+  // the lesson's first typed question (its position depends on the lesson's mix of kinds)
+  const tq = await pg.evaluate(() => { const qs = mcqOf(CI["py.vars"]), i = qs.findIndex(q => q.typed); return { i, a: String([].concat(qs[i].ans)[0]) }; });
+  const box = `#concept .mcq[data-i="${tq.i}"]`;
+  await pg.fill(box + " .chki", "definitely-not-the-answer"); await pg.click(box + " .chkb");
   check(/Not this time/.test(await pg.textContent(box + " .chkr")) && await pg.evaluate(b => document.querySelector(b + " .chki").disabled, box), "A wrong answer is marked and locks the question");
   await pg.click(box + " .mreset");
-  await pg.fill(box + " .chki", "3"); await pg.click(box + " .chkb");
+  await pg.fill(box + " .chki", tq.a); await pg.click(box + " .chkb");
   check(/Right/.test(await pg.textContent(box + " .chkr")) && await pg.evaluate(b => document.querySelector(b).classList.contains("ok"), box), "…reset one question, and a right answer");
   await pg.click("#m-resetall");
   check(await pg.evaluate(() => !document.querySelector("#concept .mcq.ok, #concept .mcq.bad")), "Reset all clears every answer");
