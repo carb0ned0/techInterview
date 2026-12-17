@@ -120,7 +120,7 @@ sol:R`def parse_req(line):
 w:["","Clean the line, then look for an operator, checking the two-character ones first.",["s = line.split('#')[0].replace(' ', '').","For op in ('==', '>=', '<=', '~=', '!=', '>', '<'): if op in s, split once and return.","No operator: return (s.lower(), '', '')."],"Checking '>' before '>=' would split 'flask>=3.0' wrongly."]});
 
 // ---------- py.classes ----------
-P({id:"py33",tp:"pyl",c:"py.classes",t:"A Counter class",d:"E",pr:1,p:`Write <code>class Tally</code> with <code>add(item)</code>, <code>count(item)</code> (0 if never added) and <code>most_common()</code> (the item with the highest count; earliest added wins ties; None if empty).`,
+P({id:"py33",sig:"class Tally",tp:"pyl",c:"py.classes",t:"A Counter class",d:"E",pr:1,p:`Write <code>class Tally</code> with <code>add(item)</code>, <code>count(item)</code> (0 if never added) and <code>most_common()</code> (the item with the highest count; earliest added wins ties; None if empty).`,
 st:R`class Tally:
     def __init__(self):
         pass
@@ -157,7 +157,7 @@ sol:R`class Tally:
             return None
         return max(self.counts, key=self.counts.get)`,why:`A class bundles state (the counts) with the operations on it.`,
 w:["","Store the counts in an instance dict created in __init__; each method reads or updates it.",["__init__: self.counts = {}.","add: increment with get(item, 0) + 1.","count: self.counts.get(item, 0).","most_common: None if empty, else max(self.counts, key=self.counts.get)."],"Forgetting self. creates a local variable that disappears after the method."]});
-P({id:"py34",tp:"pyl",c:"py.classes",t:"Rectangle with properties",d:"E",pr:2,p:`<code>Rectangle(w, h)</code> with an <code>area</code> property, a <code>scale(k)</code> method that returns a <b>new</b> rectangle, and <code>__repr__</code> returning "Rectangle(2, 3)". Width and height must be positive, otherwise raise ValueError.`,
+P({id:"py34",sig:"class Rectangle",tp:"pyl",c:"py.classes",t:"Rectangle with properties",d:"E",pr:2,p:`<code>Rectangle(w, h)</code> with an <code>area</code> property, a <code>scale(k)</code> method that returns a <b>new</b> rectangle, and <code>__repr__</code> returning "Rectangle(2, 3)". Width and height must be positive, otherwise raise ValueError.`,
 st:R`class Rectangle:
     def __init__(self, w, h):
         pass`,
