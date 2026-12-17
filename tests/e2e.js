@@ -167,6 +167,16 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
     return [was, conStatus(c)];
   });
   check(auto[0] < 2 && auto[1] >= 2, `A lesson marks itself done once everything in it is done (${auto})`);
+  // Test yourself mixes kinds: a "what does this print?" question takes a typed answer, shows the code, and locks
+  await pg.evaluate(() => { location.hash = "c-pydeep.names"; }); await pg.waitForTimeout(300);
+  const mix = await pg.evaluate(() => { const qs = mcqOf(CI["pydeep.names"]); return { i: qs.findIndex(q => q.typed === "out" && q.code), kinds: new Set(qs.map(q => q.typed || "mc")).size }; });
+  check(mix.kinds >= 3, `A reworked lesson mixes question kinds (${mix.kinds} kinds)`);
+  const ob = `#concept .mcq[data-i="${mix.i}"]`;
+  check(await pg.evaluate(b => !!document.querySelector(b + " pre.mcode") && /output/i.test(document.querySelector(b + " .mkind").textContent), ob), "An output question shows its code and kind label");
+  await pg.fill(ob + " textarea", await pg.evaluate(i => [].concat(mcqOf(CI["pydeep.names"])[i].ans)[0], mix.i));
+  await pg.click(ob + " .chkb");
+  check(await pg.evaluate(b => document.querySelector(b).classList.contains("ok") && document.querySelector(b + " textarea").disabled, ob), "…a typed output answer is marked right and can't be edited");
+  await pg.click(ob + " .mreset");
   await pg.evaluate(() => { location.hash = "cp-1"; }); await pg.waitForTimeout(300);
   check(/Checkpoint/.test(await pg.textContent("#chapter h1")) && !!await pg.$("#cp-start"), "Chapter checkpoint page opens");
   await pg.click("#cp-start"); await pg.waitForTimeout(200);

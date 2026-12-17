@@ -6,3 +6,6 @@ _site/
 
 # Python runtime for the Claude artifact (python3 tools/fetch_pyodide.py)
 vendor/pyodide/
+
+# Helper-agent worktrees
+.claude/worktrees/

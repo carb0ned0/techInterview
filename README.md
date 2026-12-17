@@ -26,11 +26,11 @@ A complete, Python-only preparation system that starts from zero and goes all th
   - **Four sections**, in a bar that stays on screen: **Learn · Practice · Test yourself · Summary**.
   - **Learn.** The plain-words explanation for someone who knows nothing, then **Here's the video** (the best one found for the topic, plus more from the same teacher), a **detailed explanation**, one **example** that shows everything, **Try it** (runnable code to change and break), an **exercise** (fill the blanks or fix the bug, checked by tests), and common mistakes.
   - **Practice.** One numbered list, top to bottom, with levels named for the lesson (understand it → use it fluently → think it through). Build-up series (one program written in parts, each starting from your own code) sit in the middle. Written tasks open their model answer only after you've written an attempt.
-  - **Test yourself.** Multiple-choice questions. Your first answer locks in and is marked with the reason; reset one question or all of them to try again.
+  - **Test yourself.** A mix of question kinds: multiple choice, **what does this code print?** (type the output), and short questions about a piece of code (which line is wrong, what a value ends up as). Your first answer locks in and is marked with the reason; reset one question or all of them to try again.
   - **Practise with AI.** Grade my explanation (judged against the whole lesson), explain it differently, a new question, follow-ups, a real-world example.
   - **Summary.** What you learned, the points to remember, and a glossary.
-  - *The new content for each part (opening problems, multiple-choice questions, exercises, named levels, summaries, researched videos) is being written domain by domain; until a lesson has it, the page uses what that lesson already has.*
-- **Problem pages that teach, without giving it away:** constraints, the helper functions and data the tests use, and **three hints**: what you need to know, how it fits together, and the plan. There is **no solution tab**: "Why it works" appears once your code passes. The concept video is folded away under the problem; a video walkthrough of the exact problem opens only after you've solved it. On a phone the problem and the editor are two tabs.
+  - *The new content for each part (opening problems, mixed Test-yourself questions, exercises, named levels, summaries, researched videos) is being written domain by domain; until a lesson has it, the page uses what that lesson already has.*
+- **Problem pages that teach, without giving it away:** constraints, the helper functions and data the tests use, and **three hints**: what you need to know, how it fits together, and the plan. The **Solution tab is locked** until your code passes every test; then it shows the walkthrough, the reference solution and why it works, so you can compare. The concept video is folded away under the problem; a video walkthrough of the exact problem opens only after you've solved it. On a phone the problem and the editor are two tabs.
 - **Remembering it:** solved problems come back in Today's plan as **Re-solve** after 3, 10 and 30 days, with a blank editor. Each chapter ends with a **checkpoint**: about six mixed problems from across the chapter; pass 5 of 6 to show you know the chapter's ideas.
 - **Today's plan:** four tasks a day (reviews due, the next lesson, one coding problem, explain a concept out loud).
 - **Tech map (Atlas): 23 domains, 398 concepts, each graded L0 Zero → L4 Expert.**
@@ -115,7 +115,7 @@ tests/e2e.js          Playwright checks, run by CI on every push (problems, edit
 tests/pwa.js          install + offline checks (Chrome's installability report)
 tests/settings.js     settings and lesson checks
 tests/content.js      course content checks (ids, questions, videos, links, problems per lesson, lesson structure, build-ups)
-tests/practice.py     runs every lesson problem's reference solution against its tests
+tests/practice.py     runs every lesson problem's reference solution against its tests, and every "what does this print?" question
 ```
 
 Every push to `main` runs the tests and deploys to GitHub Pages.

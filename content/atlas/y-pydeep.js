@@ -262,4 +262,336 @@ MORE({id:"pydeep.context",q:[{q:"What does <code>__exit__</code> receive, and wh
 MORE({id:"pydeep.async",q:[{q:"How do you limit an async scraper to 10 requests at a time?",a:`<p>Create <code>sem = asyncio.Semaphore(10)</code> and wrap each request in <code>async with sem:</code>. Start all tasks with <code>asyncio.gather</code> (or a <code>TaskGroup</code>); at most 10 are inside the block at once and the rest wait for a slot. Without a limit you can exhaust sockets, hit rate limits, or overload the server.</p>`}]});
 MORE({id:"pydeep.pytest",q:[{q:"What are pytest fixtures, and how do they differ from setUp methods?",a:`<p>A fixture is a function decorated with <code>@pytest.fixture</code> that builds something a test needs (an object, a temp directory, a database connection). A test asks for it by naming it as a parameter, and pytest creates it, optionally with a scope (function, module, session) and teardown code after a <code>yield</code>. Unlike one big <code>setUp</code>, each test gets only what it asks for, and fixtures can depend on other fixtures.</p>`}]});
 MORE({id:"pydeep.bytecode",q:[{q:"How would you see what bytecode a function compiles to, and why might you look?",a:`<p>Call <code>dis.dis(func)</code> (or iterate <code>dis.get_instructions(func)</code>). You'd look to understand why one version of some code is faster (for example, a global lookup inside a loop versus a local), to see what a construct really does (like how <code>a += 1</code> isn't atomic), or out of curiosity about how Python works. Bytecode changes between Python versions, so don't depend on exact instructions.</p>`}]});
+
+// Test yourself: output and code-reading questions mixed in with the multiple choice above.
+MORE({id:"pydeep.names",mcq:[
+{k:"out",code:R`x = 1
+def f():
+    x = 2
+    def g():
+        nonlocal x
+        x += 1
+    g()
+    return x
+print(f(), x)`,a:"3 1",why:"<code>nonlocal x</code> in <code>g</code> rebinds the <code>x</code> of <code>f</code> (2 → 3). The global <code>x</code> is never touched, so it stays 1."},
+{k:"out",code:R`a = [1, 2]
+b = a
+b += [3]
+c = a[:]
+c.append(4)
+print(a, b is a, c is a)`,a:"[1, 2, 3] True False",why:"<code>b += [3]</code> extends the same list in place, so <code>a</code> sees it and <code>b</code> is still <code>a</code>. <code>a[:]</code> makes a new list, so appending to <code>c</code> leaves <code>a</code> alone."},
+{k:"pick",q:"Calling <code>bump()</code> raises an error. Which one?",code:R`count = 0
+def bump():
+    count += 1
+    return count`,o:["NameError: name 'count' is not defined","UnboundLocalError: count is used before it gets a value","No error: it returns 1","TypeError"],a:1,why:"Because <code>bump</code> assigns to <code>count</code>, the compiler makes <code>count</code> local for the whole function. Reading it before the assignment raises <code>UnboundLocalError</code>. Fix it with <code>global count</code> or by passing the value in."},
+{k:"val",q:"How many entries does <code>funcs</code> end with, and what does <code>funcs[0]()</code> return?",code:R`funcs = []
+for i in range(3):
+    funcs.append(lambda: i)
+answer = (len(funcs), funcs[0]())`,a:["(3, 2)","3, 2","3 2"],ev:"answer",why:"Three lambdas are stored, but each looks up <code>i</code> when it is <i>called</i>, not when it is made. By then the loop has finished with <code>i == 2</code>. Use <code>lambda i=i: i</code> to capture the value."}]});
+MORE({id:"pydeep.oop",mcq:[
+{k:"out",code:R`class A:
+    def hi(self): return "A"
+class B(A):
+    def hi(self): return "B" + super().hi()
+class C(A):
+    def hi(self): return "C" + super().hi()
+class D(B, C):
+    pass
+print(D().hi())`,a:"BCA",why:"The MRO of <code>D</code> is D, B, C, A. <code>super()</code> in <code>B</code> means \"the next class after B in the instance's MRO\", which is C, not A. So the calls go B → C → A."},
+{k:"out",code:R`class Counter:
+    total = 0
+    def __init__(self):
+        self.total += 1
+a = Counter(); b = Counter()
+print(Counter.total, a.total, b.total)`,a:"0 1 1",why:"<code>self.total += 1</code> reads the class attribute (0) and then <i>assigns</i> to the instance, creating an instance attribute. The class attribute is never changed. Write <code>Counter.total += 1</code> to share the count."},
+{k:"val",q:"What is <code>D.__mro__</code>, written as class names separated by commas?",code:R`class A: pass
+class B(A): pass
+class C(A): pass
+class D(B, C): pass
+answer = ", ".join(k.__name__ for k in D.__mro__)`,a:["D, B, C, A, object","D,B,C,A,object"],ev:"answer",why:"C3 linearisation keeps each class before its parents and keeps the order of the bases (B before C). A comes after both of its children, and <code>object</code> is always last."},
+{k:"pick",q:"What does the last line print?",code:R`class Temp:
+    def __init__(self, c): self._c = c
+    @property
+    def f(self): return self._c * 9 / 5 + 32
+t = Temp(100)
+t._c = 0
+print(t.f)`,o:["212.0","32.0","AttributeError","0"],a:1,why:"A property is computed each time it is read, so it uses the current <code>_c</code> (0): 0 × 9 / 5 + 32 = 32.0. Nothing is cached."}]});
+MORE({id:"pydeep.dunder",mcq:[
+{k:"out",code:R`class V:
+    def __init__(self, x): self.x = x
+    def __add__(self, o): return V(self.x + o.x)
+    def __radd__(self, o): return V(self.x + o)
+    def __repr__(self): return f"V({self.x})"
+print(V(1) + V(2), sum([V(1), V(2)]))`,a:"V(3) V(3)",why:"<code>V(1) + V(2)</code> calls <code>__add__</code>. <code>sum</code> starts from 0, and <code>0 + V(1)</code> fails for int, so Python tries <code>V(1).__radd__(0)</code>, which gives V(1). Then V(1) + V(2) uses <code>__add__</code>."},
+{k:"out",code:R`class P:
+    def __init__(self, n): self.n = n
+    def __eq__(self, o): return self.n == o.n
+print(P(1) == P(1), P(1) in [P(1)])
+try:
+    {P(1)}
+except TypeError:
+    print("unhashable")`,a:"True True\nunhashable",why:"Defining <code>__eq__</code> without <code>__hash__</code> sets <code>__hash__</code> to None, so instances can't go in a set or be dict keys. <code>in</code> on a list only needs <code>==</code>, so it still works."},
+{k:"pick",q:"Which method should you add so that <code>len(b)</code> works?",code:R`class Bag:
+    def __init__(self): self.items = []
+    def add(self, x): self.items.append(x)
+b = Bag(); b.add(1)
+print(len(b))`,o:["def len(self): return len(self.items)","def __len__(self): return len(self.items)","def __size__(self): return len(self.items)","def count(self): return len(self.items)"],a:1,why:"<code>len(obj)</code> calls <code>type(obj).__len__(obj)</code>. A method named plain <code>len</code> is just an ordinary method; Python never looks for it."},
+{k:"val",q:"What does <code>bool(Box([]))</code> return?",code:R`class Box:
+    def __init__(self, items): self.items = items
+    def __len__(self): return len(self.items)`,a:"False",ev:"bool(Box([]))",why:"With no <code>__bool__</code>, Python falls back to <code>__len__</code>: a length of 0 is falsy. That's why empty containers are false."}]});
+MORE({id:"pydeep.decorators",mcq:[
+{k:"out",code:R`def shout(f):
+    def wrapper(*a):
+        return f(*a).upper() + "!"
+    return wrapper
+def twice(f):
+    def wrapper(*a):
+        return f(*a) * 2
+    return wrapper
+@shout
+@twice
+def hi(name): return "hi " + name
+print(hi("bo"))`,a:"HI BOHI BO!",why:"Decorators apply bottom-up: <code>hi = shout(twice(hi))</code>. <code>twice</code> runs first, giving \"hi bohi bo\", then <code>shout</code> uppercases it and adds one \"!\"."},
+{k:"out",code:R`calls = []
+def log(f):
+    calls.append("decorating " + f.__name__)
+    def w(): calls.append("calling"); return f()
+    return w
+@log
+def go(): return 1
+print(len(calls))
+go(); go()
+print(calls)`,a:"1\n['decorating go', 'calling', 'calling']",why:"The decorator body runs once, when the <code>def</code> is executed. Only the wrapper runs on each call."},
+{k:"val",q:"What is <code>add.__name__</code> after decorating?",code:R`def deco(f):
+    def wrapper(*a, **k): return f(*a, **k)
+    return wrapper
+@deco
+def add(a, b): return a + b`,a:"wrapper",ev:"add.__name__",why:"The name <code>add</code> now refers to <code>wrapper</code>, so its metadata is wrapper's. Put <code>@functools.wraps(f)</code> on <code>wrapper</code> to copy over the name, docstring and signature info."},
+{k:"pick",q:"<code>@retry(3)</code> should call the function up to 3 times. Which line is wrong?",code:R`def retry(n):                  # line 1
+    def deco(f):               # line 2
+        def w(*a):             # line 3
+            for _ in range(n):
+                try: return f(*a)
+                except ValueError: pass
+            raise ValueError("gave up")
+        return w               # line 8
+    return w                   # line 9`,o:["line 1","line 3","line 8","line 9"],a:3,why:"A decorator factory returns the decorator: line 9 must be <code>return deco</code>. As written it raises NameError because <code>w</code> only exists inside <code>deco</code>."}]});
+MORE({id:"pydeep.generators",mcq:[
+{k:"out",code:R`def gen():
+    print("start")
+    yield 1
+    print("middle")
+    yield 2
+g = gen()
+print("made")
+print(next(g))
+print(list(g))`,a:"made\nstart\n1\nmiddle\n[2]",why:"Calling <code>gen()</code> runs none of the body. The first <code>next</code> runs up to the first <code>yield</code>; <code>list</code> resumes from there and collects what's left."},
+{k:"out",code:R`squares = (x * x for x in range(4))
+print(sum(squares))
+print(sum(squares))`,a:"14\n0",why:"A generator can only be consumed once. The first <code>sum</code> uses up 0 + 1 + 4 + 9 = 14; the second sees an empty generator and returns 0."},
+{k:"val",q:"What is the value of <code>result</code>?",code:R`def inner():
+    yield 1
+    yield 2
+    return "done"
+def outer():
+    r = yield from inner()
+    yield r
+result = list(outer())`,a:["[1, 2, 'done']","[1, 2, done]"],ev:"result",why:"<code>yield from</code> passes inner's values through, and its value is inner's <code>return</code> value. <code>outer</code> then yields that too."},
+{k:"pick",q:"Which line makes this use O(n) memory instead of O(1)?",code:R`def total_size(path):
+    with open(path) as f:                  # line 2
+        sizes = [len(l) for l in f]        # line 3
+        return sum(sizes)                  # line 4`,o:["line 2","line 3","line 4","none: it is already O(1)"],a:1,why:"The list comprehension stores every length before summing. <code>sum(len(l) for l in f)</code> streams the lines one at a time instead."}]});
+MORE({id:"pydeep.context",mcq:[
+{k:"out",code:R`class Tag:
+    def __init__(self, n): self.n = n
+    def __enter__(self): print("<" + self.n + ">"); return self
+    def __exit__(self, *e): print("</" + self.n + ">")
+with Tag("a"), Tag("b"):
+    print("hi")`,a:"<a>\n<b>\nhi\n</b>\n</a>",why:"Several managers in one <code>with</code> nest left to right: entered a then b, exited in reverse (b then a), like a stack."},
+{k:"out",code:R`class Quiet:
+    def __enter__(self): return self
+    def __exit__(self, t, e, tb):
+        print("exit", t.__name__ if t else None)
+        return t is KeyError
+with Quiet():
+    {}["x"]
+print("after")`,a:"exit KeyError\nafter",why:"<code>__exit__</code> gets the exception and returns True for KeyError, so the exception is swallowed and the program carries on."},
+{k:"val",q:"What is <code>log</code> after this runs?",code:R`from contextlib import contextmanager
+log = []
+@contextmanager
+def step(name):
+    log.append("in " + name)
+    try:
+        yield
+    finally:
+        log.append("out " + name)
+try:
+    with step("x"):
+        raise ValueError
+except ValueError:
+    log.append("caught")`,a:["['in x', 'out x', 'caught']"],ev:"log",why:"The exception is raised inside the generator at the <code>yield</code>; the <code>finally</code> runs (\"out x\") and the exception keeps going, to be caught outside."},
+{k:"pick",q:"What's wrong with this context manager?",code:R`from contextlib import contextmanager
+@contextmanager
+def opened(path):
+    f = open(path)
+    yield f
+    f.close()`,o:["It must return f, not yield it","If the with-block raises, f.close() never runs","contextmanager needs a class","Nothing"],a:1,why:"An exception in the block is raised at the <code>yield</code>, skipping the line after it. Wrap the yield in <code>try:</code> / <code>finally: f.close()</code>."}]});
+MORE({id:"pydeep.gil",mcq:[
+{k:"val",q:"Ignoring overhead, about how many seconds does this take with 4 threads, given the GIL?",code:R`# each job is pure-Python number crunching that takes 1 s on one core
+jobs = 4
+threads = 4`,a:["4","4 s","4 seconds"],why:"Pure-Python bytecode only runs in one thread at a time under the GIL, so 4 one-second CPU jobs still take about 4 s with threads. Use processes for CPU-bound work."},
+{k:"val",q:"And roughly how long with 4 threads if each job is instead 1 s spent waiting on a network reply?",code:R`# each job: send a request, wait ~1 s for the reply, done
+jobs = 4
+threads = 4`,a:["1","1 s","1 second"],why:"A thread releases the GIL while it waits on I/O, so the four waits overlap: about 1 s in total. That's why threads still help for I/O-bound work."},
+{k:"out",code:R`import sys
+print(sys.getswitchinterval())`,a:"0.005",why:"CPython asks the thread holding the GIL to let go every 5 ms (the switch interval) so other threads get a turn. That's why threads interleave even in pure-Python code, and why unprotected read-then-write code can lose updates."},
+{k:"out",code:R`n = 0
+def work():
+    global n
+    for _ in range(3):
+        tmp = n
+        n = tmp + 1
+work(); work()
+print(n)`,a:"6",why:"Run one after the other, it's correct. With threads, the read <code>tmp = n</code> and the write could interleave and lose updates, because the GIL can switch threads between bytecodes. The GIL does not make your read-then-write atomic."}]});
+MORE({id:"pydeep.threads",mcq:[
+{k:"out",code:R`import queue
+q = queue.Queue()
+for x in [3, 1, 2]:
+    q.put(x)
+print(q.get(), q.qsize())
+pq = queue.PriorityQueue()
+for x in [3, 1, 2]:
+    pq.put(x)
+print(pq.get(), pq.qsize())`,a:"3 2\n1 2",why:"<code>Queue</code> is first-in first-out, so 3 comes out first. <code>PriorityQueue</code> always hands back the smallest item."},
+{k:"out",code:R`import threading
+lock = threading.RLock()
+def outer():
+    with lock:
+        return inner()
+def inner():
+    with lock:
+        return "ok"
+print(outer())`,a:"ok",why:"An <code>RLock</code> can be acquired again by the thread that already holds it. With a plain <code>Lock</code> this would deadlock, because <code>inner</code> waits for a lock its own thread holds."},
+{k:"pick",q:"Two threads run <code>transfer(a, b)</code> and <code>transfer(b, a)</code> at the same time. Which change prevents a deadlock?",code:R`def transfer(src, dst, amt):
+    with src.lock:
+        with dst.lock:
+            src.bal -= amt
+            dst.bal += amt`,o:["Use RLock instead of Lock","Always take the two locks in a fixed order (for example by account id)","Add time.sleep(0) between the two with lines","Make bal a global"],a:1,why:"Deadlock needs a cycle: thread 1 holds a and waits for b, thread 2 holds b and waits for a. Taking locks in one global order (lower id first) makes a cycle impossible."},
+{k:"val",q:"How many results does <code>pool.map</code> return, and in what order? (Write the list.)",code:R`from concurrent.futures import ThreadPoolExecutor
+def sq(x): return x * x
+# with ThreadPoolExecutor(4) as pool:
+#     out = list(pool.map(sq, [3, 1, 2]))
+out = list(map(sq, [3, 1, 2]))  # same result, without starting threads`,a:"[9, 1, 4]",ev:"out",why:"<code>Executor.map</code> returns results in the order of the inputs, whatever order they finish in. Use <code>as_completed</code> if you want them as they finish."}]});
+MORE({id:"pydeep.async",mcq:[
+{k:"out",code:R`import asyncio
+async def job(name, delay, log):
+    await asyncio.sleep(delay)
+    log.append(name)
+async def main():
+    log = []
+    await asyncio.gather(job("a", 0.02, log), job("b", 0.01, log))
+    print(log)
+asyncio.run(main())`,a:"['b', 'a']",why:"Both jobs start together; b's sleep ends first, so it appends first. <code>gather</code> runs them concurrently (its <i>return values</i> would still be in argument order)."},
+{k:"out",code:R`import asyncio
+async def f():
+    return 5
+c = f()
+print(type(c).__name__)
+print(asyncio.run(c))`,a:"coroutine\n5",why:"Calling an <code>async def</code> function runs nothing: it returns a coroutine object. Something must await it (here <code>asyncio.run</code>) to get the 5."},
+{k:"pick",q:"This handler makes the whole server freeze for 2 seconds. Which line is the cause?",code:R`import time, asyncio
+async def handle(req):            # line 2
+    data = await fetch(req)       # line 3
+    time.sleep(2)                 # line 4
+    return data                   # line 5`,o:["line 2","line 3","line 4","line 5"],a:2,why:"<code>time.sleep</code> blocks the only thread, so the event loop can't run anything else. Use <code>await asyncio.sleep(2)</code>, or move blocking work to <code>asyncio.to_thread</code>."},
+{k:"val",q:"About how long (in seconds) does <code>main()</code> take?",code:R`import asyncio
+async def wait(s): await asyncio.sleep(s)
+async def main():
+    await wait(1)
+    await wait(1)
+    await asyncio.gather(wait(1), wait(1))`,a:["3","3 s","3 seconds"],why:"Awaiting one after another runs them in sequence (1 + 1); <code>gather</code> runs its two together (1). Total about 3 s."}]});
+MORE({id:"pydeep.typing",mcq:[
+{k:"out",code:R`def double(x: int) -> int:
+    return x * 2
+print(double("ab"))
+print(double.__annotations__["x"].__name__)`,a:"abab\nint",why:"Annotations are not checked at run time: Python happily runs <code>\"ab\" * 2</code>. They're stored in <code>__annotations__</code>, and tools like mypy check them before you run."},
+{k:"out",code:R`from dataclasses import dataclass, field
+@dataclass
+class Cart:
+    owner: str
+    items: list = field(default_factory=list)
+a = Cart("x"); b = Cart("y")
+a.items.append(1)
+print(b.items, a == Cart("x", [1]))`,a:"[] True",why:"<code>default_factory</code> builds a new list per instance, so b's list is empty. The dataclass <code>__eq__</code> compares fields, so equal values mean equal objects."},
+{k:"pick",q:"mypy rejects this. Why?",code:R`from typing import Optional
+def find(names: list[str], n: str) -> Optional[int]:
+    return names.index(n) if n in names else None
+pos = find(["a"], "a")
+print(pos + 1)`,o:["list[str] is invalid","pos might be None, and None + 1 is an error","Optional needs two arguments","index returns a str"],a:1,why:"<code>Optional[int]</code> means int or None. You must check <code>if pos is not None:</code> before doing arithmetic; mypy narrows the type after the check."},
+{k:"val",q:"Which field name raises the error when this class is defined?",code:R`from dataclasses import dataclass
+@dataclass
+class User:
+    name: str = "anon"
+    age: int`,a:["age"],why:"A field without a default can't follow one with a default, just like function parameters. The dataclass raises TypeError about <code>age</code>. Reorder the fields, or give age a default."}]});
+MORE({id:"pydeep.pytest",mcq:[
+{k:"out",code:R`import pytest
+cases = [(2, 4), (3, 9), (4, 15)]
+def square(x): return x * x
+failed = [x for x, want in cases if square(x) != want]
+print(len(cases), failed)`,a:"3 [4]",why:"This mimics <code>@pytest.mark.parametrize</code>: three separate test cases, and only the one with a wrong expected value (4 → 15) fails. Each case is reported on its own."},
+{k:"out",code:R`import pytest
+def parse(s):
+    if not s: raise ValueError("empty")
+    return int(s)
+with pytest.raises(ValueError) as e:
+    parse("")
+print(str(e.value))`,a:"empty",why:"<code>pytest.raises</code> passes the test only if the block raises that exception; <code>e.value</code> is the exception object, so you can check its message too."},
+{k:"pick",q:"Why does this test always pass, even when <code>total</code> is broken?",code:R`def test_total():
+    result = total([1, 2, 3])
+    result == 6`,o:["Tests need a return value","The comparison isn't asserted, so its result is thrown away","pytest only runs classes","6 should be a string"],a:1,why:"Without <code>assert</code>, the expression is computed and discarded, and a test that doesn't raise counts as passed. Write <code>assert result == 6</code>."},
+{k:"val",q:"How many times does the fixture body run for these three tests?",code:R`import pytest
+@pytest.fixture(scope="module")
+def db():
+    print("connect")
+    return {}
+def test_a(db): pass
+def test_b(db): pass
+def test_c(): pass`,a:["1","once"],why:"A module-scoped fixture is built once per module and shared by every test that asks for it. <code>test_c</code> doesn't ask, so it doesn't matter. The default scope (function) would build it twice."}]});
+MORE({id:"pydeep.memory",mcq:[
+{k:"out",code:R`a = 256; b = 256
+c = [1]; d = [1]
+print(a is b, c is d, c == d)`,a:"True False True",why:"CPython caches small ints (−5 to 256), so both names point at one object. Two list displays always build two separate lists: equal, but not the same object. Use <code>==</code> for values."},
+{k:"out",code:R`import weakref
+class Node: pass
+n = Node()
+r = weakref.ref(n)
+print(r() is n)
+del n
+print(r())`,a:"True\nNone",why:"A weak reference doesn't keep the object alive. Once the last strong reference goes, CPython frees it at once (refcount 0) and the weakref returns None."},
+{k:"val",q:"After the last line, how many of these objects are still reachable from the program? (Before the garbage collector runs, they are still in memory.)",code:R`class N: pass
+a = N(); b = N()
+a.other = b
+b.other = a
+del a, b`,a:["0","zero","none"],why:"Nothing in the program can reach them, but each still has a reference from the other, so reference counting alone can't free them. The cycle collector (<code>gc</code>) finds and frees such cycles."},
+{k:"pick",q:"Which version uses the least memory for a million points?",code:R`class A:
+    def __init__(self, x, y): self.x, self.y = x, y
+class B:
+    __slots__ = ("x", "y")
+    def __init__(self, x, y): self.x, self.y = x, y`,o:["A, because it has no __slots__","B, because __slots__ removes the per-instance __dict__","They use the same","Neither can hold a million"],a:1,why:"Without <code>__slots__</code> every instance carries its own dict. Slots store the attributes in fixed places, which saves a lot per object (and you can't add other attributes)."}]});
+MORE({id:"pydeep.bytecode",mcq:[
+{k:"out",code:R`def f(a, b):
+    c = a + b
+    return c
+print(f.__code__.co_varnames, f.__code__.co_argcount)`,a:"('a', 'b', 'c') 2",why:"The code object lists local variable names (arguments first) and how many are arguments. Locals live in a fixed array, which is why local lookups are fast."},
+{k:"out",code:R`import dis
+def g():
+    return len([])
+names = [i.opname for i in dis.get_instructions(g)]
+print("LOAD_GLOBAL" in names, "RETURN_VALUE" in names)`,a:"True True",why:"<code>len</code> isn't a local, so it's looked up with <code>LOAD_GLOBAL</code> (globals, then builtins). Every function ends in <code>RETURN_VALUE</code>. Exact instruction names vary between versions, but these two are stable."},
+{k:"val",q:"True or False: the number 42 is stored in the function's <code>co_consts</code>?",code:R`def f():
+    return 42`,a:["True"],ev:"42 in f.__code__.co_consts",why:"Constants a function uses live in its code object's <code>co_consts</code> tuple, and <code>LOAD_CONST</code> pushes them by index. They're built once, at compile time, not on every call."},
+{k:"pick",q:"Why is <code>fast</code> usually quicker than <code>slow</code>?",code:R`import math
+def slow(xs):
+    return [math.sqrt(x) for x in xs]
+def fast(xs, sqrt=math.sqrt):
+    return [sqrt(x) for x in xs]`,o:["sqrt is compiled differently","sqrt is a local: one LOAD_FAST instead of a global lookup plus an attribute lookup per item","fast uses less memory","They compile to the same bytecode"],a:1,why:"In <code>slow</code>, every item does a global lookup for <code>math</code> and an attribute lookup for <code>sqrt</code>. Binding it to a local turns that into one fast array read."}]});
 }
