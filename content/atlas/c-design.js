@@ -183,19 +183,37 @@ body:`<p>Any shared mutable state (available spots, seat inventory, account bala
 <li><b>Temporary holds</b> with expiry for bookings (hold a seat for 10 minutes).</li></ul>
 <p>Watch for deadlocks (acquire locks in a consistent order) and say how the design changes across multiple servers (database row locks, distributed locks, idempotency keys).</p>`,
 keys:["Check-then-act on shared state needs a lock.","Lock the smallest scope; consistent order prevents deadlock.","Bookings: hold with expiry, then confirm.","Across servers: database constraints, row locks or optimistic versions."],
-code:R`import threading
+code:R`# Replays two booking requests step by step (the browser's Python has no real threads).
 seats = {"A1": None}
-lock = threading.Lock()
-def book(seat, user):
-    with lock:                         # check-then-act is atomic
-        if seats[seat] is None:
-            seats[seat] = user
-            return True
-        return False
-results = []
-ts = [threading.Thread(target=lambda u=u: results.append((u, book("A1", u)))) for u in "XYZ"]
-[t.start() for t in ts]; [t.join() for t in ts]
-print(results, seats)`,
+
+def book_unsafe(seat, user):
+    free = seats[seat] is None          # check
+    yield                               # another request can run here
+    if free:
+        seats[seat] = user              # act on a stale check
+        return True
+    return False
+
+def book_atomic(seat, user):
+    yield                               # waits its turn, then check-and-act in one step
+    if seats[seat] is None:             # (in threaded code: inside "with lock:")
+        seats[seat] = user
+        return True
+    return False
+
+def race(book):
+    seats["A1"] = None
+    x, y = book("A1", "X"), book("A1", "Y")
+    results = {}
+    for name, g in (("X", x), ("Y", y), ("X", x), ("Y", y)):
+        try:
+            next(g)
+        except StopIteration as done:
+            results[name] = done.value
+    return results, seats["A1"]
+
+print("unsafe:", race(book_unsafe))     # both think they booked; Y overwrote X
+print("atomic:", race(book_atomic))     # only X gets the seat`,
 q:[{q:"Two users try to book the same movie seat simultaneously. How do you prevent double-booking?",a:`<p>In one process: a lock per show (or per seat) around check-and-reserve. Across servers: let the database enforce it with a unique constraint on (show, seat), a conditional update (<code>UPDATE seats SET held_by = ? WHERE id = ? AND held_by IS NULL</code>, checking rows affected), or optimistic version numbers. Use a temporary hold with expiry while payment completes.</p>`,
  f:[["Pessimistic vs optimistic locking?","Pessimistic locks before reading (safe under high contention but blocks); optimistic reads freely and checks a version at write time, retrying on conflict (better when conflicts are rare)."],["What if payment fails after the hold?","Release the hold (explicitly, or let it expire) so the seat becomes available again."]]}],
 rel:{lld:["movie","parking"],c:["pydeep.threads","os.race","db.isolation"]}});
