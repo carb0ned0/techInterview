@@ -618,7 +618,7 @@ def run(code):
             b, a = stack.pop(), stack.pop()
             stack.append(a - b)
     return stack.___()`,
-T:[["'BINARY_OP' in opnames(lambda a, b: a + b)","True"],["'LOAD_FAST' in opnames(lambda x: x)","True"],["count_nodes('print(len(x))', ast.Call)","2"],["count_nodes('a = 1\\nb = a + 2', ast.Name)","3"],["run([('PUSH', 2), ('PUSH', 3), ('ADD',)])","5"],["run([('PUSH', 10), ('PUSH', 4), ('SUB',), ('PUSH', 1), ('ADD',)])","7"]],
+T:[["'BINARY_OP' in opnames(lambda a, b: a + b)","True"],["any(n.startswith('LOAD_FAST') for n in opnames(lambda x: x))","True"],["count_nodes('print(len(x))', ast.Call)","2"],["count_nodes('a = 1\\nb = a + 2', ast.Name)","3"],["run([('PUSH', 2), ('PUSH', 3), ('ADD',)])","5"],["run([('PUSH', 10), ('PUSH', 4), ('SUB',), ('PUSH', 1), ('ADD',)])","7"]],
 h:["<code>dis.get_instructions(fn)</code> gives instruction objects with <code>.opname</code>.","<code>ast.parse</code> builds the tree and <code>ast.walk</code> visits every node.","The machine pops the right operand first."],
 hz:["CPython compiles source to an AST, then to bytecode that a stack machine runs. The <code>dis</code> module can list instructions as objects; the <code>ast</code> module can parse source and walk every node in a tree. A stack machine pops operands and pushes results.","<code>opnames</code> needs the function that yields instruction objects. <code>count_nodes</code> needs one call to build the tree and one to visit all nodes. <code>ADD</code> pushes the sum of the two popped values; the result is whatever is left on top at the end.","Blanks: <code>get_instructions</code>, <code>parse</code>, <code>walk</code>, <code>a + b</code>, <code>pop</code>."],
 sol:R`import ast, dis
