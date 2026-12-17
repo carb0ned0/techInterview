@@ -107,7 +107,7 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
   const exported = await pg.evaluate(() => store.exportAll());
   check(exported.data.solved && JSON.parse(exported.data.solved).h2 === true, "Export contains progress");
 
-  console.log("6. Learning features: helpers, hints, build-ups, check yourself, checkpoints");
+  console.log("6. Learning features: helpers, hints, build-ups, lesson layout, test yourself, auto-done, checkpoints");
   await open(pg, "lm4");
   check(/def measure/.test(await pg.evaluate(() => ($("#solve details.helpers") || {}).textContent || "")), "Problem page shows the helpers the tests use");
   await pg.click('#ws-ltabs button[data-t="hints"]');
@@ -123,13 +123,41 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
   const carried = await pg.evaluate(() => WS.ed.get());
   check(carried.startsWith("# my part 1") && /def receipt_lines/.test(carried), "Part 2 starts from your part-1 code plus the new stub");
   check(/Part 2 of 3/.test(await pg.evaluate(() => ($("#solve .partbar") || {}).textContent || "")), "Part bar shows Part 2 of 3");
+  check(!await pg.$('#ws-ltabs button[data-t="sol"]') && !/reference solution/i.test(await pg.textContent("#solve")), "Problem page has no Solution tab and never shows a reference solution");
+  check(await pg.evaluate(() => hintsOf(PBI.lm4).every(h => /What you need|fits together|plan/.test(h[0]))), "Hints are labelled by level: what you need, how it fits, the plan");
+  check(await pg.evaluate(() => { const v = $("#solve .pvid"); return !v || !v.open; }), "The concept video on a problem page starts folded");
+  await open(pg, "h2");
+  await pg.evaluate(() => { store.remove("code:bpy-start-1"); store.remove("code:bpy-start-2"); });
+  await open(pg, "bpy-start-2");
+  check(await pg.evaluate(() => !WS.ed.get().includes(PBI["bpy-start-1"].sol.trim()) && WS.ed.get().includes(starter(PBI["bpy-start-1"]).trim().split("\n")[0])), "With no part-1 code, part 2 starts from the starter, not the reference solution");
+  // a fresh learner: the drill only holds lessons they've started
+  const before = await pg.evaluate(() => { const c = CI["py.vars"]; return { st: conStatus(c), pool: (DR.f = {}, DR.mode = "all", drillPool()).every(q => conStatus(CI[q.c]) >= 1) }; });
+  check(before.pool, "The question drill only asks about lessons you've started");
   await pg.evaluate(() => { location.hash = "c-py.vars"; }); await pg.waitForTimeout(300);
-  const box = '#concept .chk[data-i="0"]';
+  check(await pg.evaluate(() => conStatus(CI["py.vars"]) >= 1), "Opening a lesson marks it as started");
+  const tabs = await pg.evaluate(() => [...document.querySelectorAll("#c-steps a")].map(a => a.textContent.replace(/^\d\s*/, "")).join("|"));
+  check(tabs === "Learn|Practice|Test yourself|Summary", `Lesson tabs are Learn, Practice, Test yourself, Summary (${tabs})`);
+  check(await pg.evaluate(() => !!$("#concept .hook") && !/Like you're 5|Prefer to watch|Going deeper|Worked example|Interview questions/.test($("#concept").textContent) && !$("#c-done") && !$("#concept .stsel")), "Lesson opens with the problem; old labels and the manual Done button are gone");
+  check(await pg.evaluate(() => document.querySelectorAll("#concept .plist > li").length === lessonList(CI["py.vars"]).length && !$("#concept .lmore")), "Practice is one ordered list with lesson-named levels");
+  const box = '#concept .mcq[data-i="0"]';
   await pg.fill(box + " .chki", "4"); await pg.click(box + " .chkb");
-  check(/Not quite/.test(await pg.textContent(box + " .chkr")), "Check yourself marks a wrong answer");
+  check(/Not this time/.test(await pg.textContent(box + " .chkr")) && await pg.evaluate(b => document.querySelector(b + " .chki").disabled, box), "A wrong answer is marked and locks the question");
+  await pg.click(box + " .mreset");
   await pg.fill(box + " .chki", "3"); await pg.click(box + " .chkb");
-  check(/Right/.test(await pg.textContent(box + " .chkr")) && await pg.evaluate(b => document.querySelector(b).classList.contains("done"), box), "…and a right one");
-  check(await pg.evaluate(() => !!document.querySelector("#concept .ladder") && !!document.querySelector("#concept .bseries")), "Lesson shows the practice ladder and the build-up");
+  check(/Right/.test(await pg.textContent(box + " .chkr")) && await pg.evaluate(b => document.querySelector(b).classList.contains("ok"), box), "…reset one question, and a right answer");
+  await pg.click("#m-resetall");
+  check(await pg.evaluate(() => !document.querySelector("#concept .mcq.ok, #concept .mcq.bad")), "Reset all clears every answer");
+  await pg.click('#c-aitabs button[data-m="explain"]');
+  check(await pg.evaluate(() => !!$("#c-ai .ai-copy") && !$("#c-ai .ai-open") && !/Open in Claude/.test($("#concept").textContent)), "AI on the website: Copy prompt only, no Open in Claude");
+  check(await pg.evaluate(() => { const c = CI["py.vars"]; return lessonContext(c).length > 1500 && lessonContext(c).includes(c.keys[0].replace(/<[^>]+>/g, "").slice(0, 20)); }), "Grade my explanation gets the whole lesson as context");
+  const auto = await pg.evaluate(() => {
+    const c = CI["py.vars"], was = conStatus(c);
+    for (const it of lessonList(c)) { if (it.p) solved[it.p.id] = true; else xatt[xrKey(c, it.i)] = "a written attempt that is long enough to count"; }
+    if (c.exr) solved[c.exr] = true;
+    for (const q of mcqOf(c)) mcqSt[q.k] = { v: q.o ? q.a : [].concat(q.ans)[0], ok: true };
+    return [was, conStatus(c)];
+  });
+  check(auto[0] < 2 && auto[1] >= 2, `A lesson marks itself done once everything in it is done (${auto})`);
   await pg.evaluate(() => { location.hash = "cp-1"; }); await pg.waitForTimeout(300);
   check(/Checkpoint/.test(await pg.textContent("#chapter h1")) && !!await pg.$("#cp-start"), "Chapter checkpoint page opens");
   await pg.click("#cp-start"); await pg.waitForTimeout(200);

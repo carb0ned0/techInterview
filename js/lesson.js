@@ -1,4 +1,4 @@
-// Guided lessons: "like you're 5" → expert, one staircase per topic.
+// Guided lessons: from the plain idea to expert, one staircase per topic.
 // A lesson file (content/learn/<topic>.js) calls LESSON({id, steps:[...]}).
 // Step types: level, story, problem, try, ask, idea, viz, code, check, practice, expert, recap, next, html.
 // Rendering needs helpers from js/app.js ($, esc, hl, C, scratch, mountQuiz, PBI, solved...), so it runs from buildTopics().
@@ -25,9 +25,10 @@ const Lx = {
 
 function lessonHTML(t, L) {
   let n = 0, html = "";
-  const listed = new Set(Lx.practiceIds(L));
-  const extra = PB.filter(p => p.tp === t.id && !listed.has(p.id)).map(p => p.id);
-  const steps = extra.length ? [...L.steps.filter(s => s.type !== "next"), { type: "practice", lv: 2, t: "📦 More practice on this topic", ids: extra, extra: true }, ...L.steps.filter(s => s.type === "next")] : L.steps;
+  // the rest of this topic's problems live in one ordered list on the host lesson's page
+  const steps = L.steps;
+  const host = typeof CI !== "undefined" && CI[(TPV[t.id] || []).find(k => CI[k])], T = host && host.lvn && host.lvn.length === 3 ? host.lvn : null;
+  const lvName = lv => T ? T[lv - 1] : LVNAME[lv];
   for (const s of steps) {
     n++;
     const key = `${t.id}-${n}`;
@@ -37,7 +38,7 @@ function lessonHTML(t, L) {
         html += `<div class="lstep llevel" id="lv-${t.id}-${s.n}" data-level="${s.n}"><span class="lvn">Level ${s.n}</span><h2>${s.t}</h2>${s.sub ? `<p class="lede">${s.sub}</p>` : ""}</div>`;
         break;
       case "story":
-        html += `<div class="lstep eli5 lstory">${head("👶", "Like you're 5")}${s.html}</div>`;
+        html += `<div class="lstep eli5 lstory">${head("💡", "The idea")}${s.html}</div>`;
         break;
       case "problem":
         html += `<div class="lstep lcard lproblem">${head("🧩", "The problem")}${s.html}</div>`;
@@ -66,7 +67,7 @@ function lessonHTML(t, L) {
       case "code": {
         C["code-" + key] = s.code;
         const notes = s.notes ? `<ol class="cnotes">${s.notes.map(x => `<li>${x}</li>`).join("")}</ol>` : "";
-        html += `<div class="lstep lcard lcode">${head("🛠️", "Build it")}${s.html || ""}<pre data-c="code-${key}" data-lang="${s.lang || "py"}"></pre>${notes}${s.after || ""}${s.tryit === false ? "" : `<details class="tryit"><summary>▶ Try it yourself (runnable copy)</summary><div class="scratch" data-lazy="1" data-scratch="code-${key}" data-seed="code-${key}" data-lang="${s.lang || "py"}"></div></details>`}</div>`;
+        html += `<div class="lstep lcard lcode">${head("🛠️", "Build it")}${s.html || ""}<pre data-c="code-${key}" data-lang="${s.lang || "py"}"></pre>${notes}${s.after || ""}${s.tryit === false ? "" : `<details class="tryit"><summary>▶ Try it</summary><div class="scratch" data-lazy="1" data-scratch="code-${key}" data-seed="code-${key}" data-lang="${s.lang || "py"}"></div></details>`}</div>`;
         break;
       }
       case "check":
@@ -74,7 +75,7 @@ function lessonHTML(t, L) {
         html += `<div class="lstep lcard lcheck">${head("✅", "Check yourself")}${s.html || ""}<div class="quiz" data-quiz="${s.quiz || "L-" + key}"></div></div>`;
         break;
       case "practice":
-        html += `<div class="lstep lpractice ${s.extra ? "extra" : ""}" data-pset="${key}" data-ids="${(s.ids || []).join(",")}"><div class="lhead"><span class="lic">${s.extra ? "📦" : ({ 1: "🟢", 2: "🟡", 3: "🔴" }[s.lv] || "🏋️")}</span><span>${s.t || LVNAME[s.lv] + " practice"}</span><span class="sp"></span><span class="pscount"></span></div>${s.html ? `<p>${s.html}</p>` : ""}<div class="pslist"></div></div>`;
+        html += `<div class="lstep lpractice ${s.extra ? "extra" : ""}" data-pset="${key}" data-ids="${(s.ids || []).join(",")}"><div class="lhead"><span class="lic">${s.extra ? "📦" : ({ 1: "🟢", 2: "🟡", 3: "🔴" }[s.lv] || "🏋️")}</span><span>${s.t || lvName(s.lv)}</span><span class="sp"></span><span class="pscount"></span></div>${s.html ? `<p>${s.html}</p>` : ""}<div class="pslist"></div></div>`;
         break;
       case "recap":
         html += `<div class="lstep lcard lrecap"><div class="lhead"><span class="lic">📌</span><span>Recap card</span></div>
@@ -102,7 +103,7 @@ function mountLesson(sec, t, L) {
     if (g) { e.preventDefault(); const el = document.getElementById(g.dataset.goto); if (el) el.scrollIntoView({ behavior: document.documentElement.dataset.anim === "off" ? "auto" : "smooth", block: "start" }); }
   });
   $$(".viz", sec).forEach(v => mountViz(v, VIZDATA[v.dataset.viz]));
-  // runnable copies inside "Try it yourself" only start when opened
+  // runnable copies inside "Try it" only start when opened
   sec.addEventListener("toggle", e => { const d = e.target; if (d.open && d.matches("details.tryit")) { const sc = $("[data-lazy]", d); if (sc && !sc._m) { sc._m = true; scratch(sc); } } }, true);
   drawPractice(sec, t, L);
   sec._onLessonShow = () => drawPractice(sec, t, L);

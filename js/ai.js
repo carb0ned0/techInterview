@@ -1,7 +1,7 @@
 "use strict";
 // AI helper. Inside the Claude artifact the page can ask Claude directly (claude.use("sample")).
 // Everywhere else (the website, the installed app) every AI button still works: it builds the
-// same prompt and offers to copy it or open it in Claude, so nothing depends on a key.
+// same prompt for you to copy and paste into any AI chat you like, so nothing depends on a key.
 const AI = (() => {
   let sample = null, limits = null, tried = false, waiters = [];
   const api = {
@@ -19,8 +19,6 @@ const AI = (() => {
       const r = await sample(input, o);
       return { text: r.text || "", sources: r.sources || [] };
     },
-    // a link that opens the prompt in Claude (the website fallback)
-    openLink(prompt) { return "https://claude.ai/new?q=" + encodeURIComponent(prompt.slice(0, 6000)); },
   };
   async function connect(tries = 0) {
     if (!(window.claude && typeof window.claude.use === "function")) {
@@ -70,26 +68,24 @@ function mountAI(el, cfg) {
   el.innerHTML = `<div class="aihead"><b>🤖 ${cfg.title || "Ask AI"}</b><span class="small ai-state"></span></div>
     ${cfg.input ? `<textarea class="ai-in" id="${id}-in" rows="${cfg.rows || 4}" placeholder="${cfg.placeholder || ""}"></textarea>` : ""}
     <div class="acts ai-acts"><button type="button" class="go ai-go">${cfg.button || "Ask"}</button>
-    <button type="button" class="ai-copy">📋 Copy prompt</button><a class="btn ai-open" target="_blank" rel="noopener">Open in Claude ↗</a>
+    <button type="button" class="ai-copy">📋 Copy prompt</button>
     <button type="button" class="ai-stop" hidden>■ Stop</button></div>
     <div class="ai-out" aria-live="polite"></div>`;
-  const go = el.querySelector(".ai-go"), copy = el.querySelector(".ai-copy"), open = el.querySelector(".ai-open"),
+  const go = el.querySelector(".ai-go"), copy = el.querySelector(".ai-copy"),
     stop = el.querySelector(".ai-stop"), out = el.querySelector(".ai-out"), state = el.querySelector(".ai-state"),
     inp = el.querySelector(".ai-in");
   let history = [], ctrl = null;
   const build = () => cfg.prompt(inp ? inp.value.trim() : "", history.length === 0);
   const draw = () => {
-    go.hidden = !AI.ready; open.hidden = AI.ready;
-    state.textContent = AI.ready ? (cfg.webSearch && AI.search ? "Claude · live web search" : "Claude") : "Copy the prompt into any AI chat";
+    go.hidden = !AI.ready; copy.classList.toggle("go", !AI.ready);
+    state.textContent = AI.ready ? (cfg.webSearch && AI.search ? "Claude · live web search" : "Claude") : "Copy the prompt, then paste it into any AI chat";
   };
   draw(); AI.onReady(draw);
   copy.addEventListener("click", () => {
-    const p = build(); if (!p) return;
+    const p = build(); if (!p) { if (inp) inp.focus(); return; }
     navigator.clipboard.writeText(p).then(() => { copy.textContent = "✓ Copied"; setTimeout(() => copy.textContent = "📋 Copy prompt", 1500); },
       () => { out.innerHTML = `<pre class="plain">${esc(p)}</pre>`; });
   });
-  open.addEventListener("mousedown", () => { open.href = AI.openLink(build()); });
-  open.addEventListener("focus", () => { open.href = AI.openLink(build()); });
   stop.addEventListener("click", () => { if (ctrl) ctrl.abort(); });
   go.addEventListener("click", async () => {
     const p = build(); if (!p) { if (inp) inp.focus(); return; }

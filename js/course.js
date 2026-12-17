@@ -69,18 +69,6 @@ function seriesOf(probs) {
   return Object.values(by).map(ps => ps.sort((a, b) => a.pt - b.pt));
 }
 const seriesName = ps => ps.find(p => p.sn) ? ps.find(p => p.sn).sn : ps[0].t;
-function probList(probs) {
-  const li = p => `<li>${solved[p.id] ? "✅" : "▫️"} <a href="#solve-${p.id}">${esc(p.t)}</a> <span class="df ${p.d}">${DFN[p.d]}</span></li>`;
-  const { steps, more } = ladderOf(probs);
-  const series = seriesOf(probs);
-  return `${steps.length ? `<ol class="ladder">${steps.map(([lab, p], i) => `<li class="${solved[p.id] ? "ok" : ""}"><span class="lstep">Step ${i + 1} · ${lab}</span><a href="#solve-${p.id}">${solved[p.id] ? "✅ " : ""}${esc(p.t)}</a><span class="df ${p.d}">${DFN[p.d]}</span></li>`).join("")}</ol>
-   <p class="small">Do the steps in order. Steps 1 and 2 are what this lesson expects; Step 3 stretches you.</p>` : ""}
-   ${series.map(ps => { const n = ps.filter(p => solved[p.id]).length; return `<div class="bseries"><h4>🧩 Build it step by step: ${esc(seriesName(ps))} <span class="small">(${n} / ${ps.length} parts)</span></h4><p class="small">One bigger program built in parts. Each part starts from your code for the part before and adds one thing; earlier tests keep running so nothing breaks.</p><ol class="parts">${ps.map(p => `<li class="${solved[p.id] ? "ok" : ""}">${solved[p.id] ? "✅" : "▫️"} <a href="#solve-${p.id}">Part ${p.pt}: ${esc(p.t)}</a> <span class="df ${p.d}">${DFN[p.d]}</span></li>`).join("")}</ol></div>`; }).join("")}
-   ${more.length ? `<details class="lmore"><summary>More practice (${more.length}, optional)</summary><ul class="lprobs">${more.map(li).join("")}</ul></details>` : ""}`;
-}
-// the problems a lesson expects before Done: ladder steps 1 and 2
-const coreProbs = cid => ladderOf(coursePractice()[cid] || []).steps.slice(0, 2).map(x => x[1]);
-
 const lessonDone = c => conStatus(c) >= 2;
 const chDone = ch => ch.ls.filter(lessonDone).length;
 const nextLesson = () => courseLessons().find(l => !lessonDone(l.c));
@@ -90,7 +78,7 @@ function drawCourse() {
   const el = $("#course"), all = courseLessons(), done = all.filter(l => lessonDone(l.c)).length, nx = nextLesson();
   el.innerHTML = `<header class="chero">
     <h1>Tech Interview Course</h1>
-    <p class="lede">One course, in order: ${COURSE.length} parts, ${courseChapters().length} chapters, ${all.length} lessons. Work through the chapters from the top. Each lesson has a video, an explanation, worked examples, code you can run, interview questions with answers, and practice problems. Press <b>Done</b> at the end of a lesson and you go straight to the next one.</p>
+    <p class="lede">One course, in order: ${COURSE.length} parts, ${courseChapters().length} chapters, ${all.length} lessons. Work through the chapters from the top. Each lesson opens with a real problem, then teaches it: an explanation, the best video on it, an example, code to try, an exercise, practice problems from easy to hard, questions to test yourself, and a summary. A lesson marks itself done when you've done everything in it. Nothing is locked: start anywhere.</p>
     <div class="cprog"><span>${done} of ${all.length} lessons done</span>${pbar(done, all.length)}</div>
     <p class="acts">${nx ? `<a class="btn go" href="#c-${nx.c.id}">${done ? `▶ Continue: ${nx.num} ${esc(nx.c.n)}` : "▶ Start the course"}</a>` : `<span class="btn">🎉 Course complete</span>`}</p>
   </header>
@@ -112,9 +100,9 @@ function openChapter(no) {
   ${ch.ch.why ? `<p class="lede">${esc(ch.ch.why)}</p>` : ""}
   <div class="cprog"><span>${d} of ${ch.ls.length} lessons done${np ? ` · ${np} practice problems` : ""}</span>${pbar(d, ch.ls.length)}</div>
   <p class="acts">${nx ? `<a class="btn go" href="#c-${nx.id}">${d ? "▶ Continue: " + esc(nx.n) : "▶ Start this chapter"}</a>` : `<span class="btn">✓ Chapter complete</span>`}</p>
-  <ol class="llist">${ch.ls.map((c, i) => { const s = conStatus(c), q = conQs(c).length, pn = (prac[c.id] || []).length; return `<li><a class="lrow ${s >= 2 ? "done" : ""}" href="#c-${c.id}">
+  <ol class="llist">${ch.ls.map((c, i) => { const s = conStatus(c), q = mcqOf(c).length, pn = (prac[c.id] || []).length; return `<li><a class="lrow ${s >= 2 ? "done" : ""}" href="#c-${c.id}">
     <span class="lnum">${ch.no}.${i + 1}</span><span class="lt"><b>${esc(c.n)}</b><span class="small">${LV[c.lv][0]} ${LV[c.lv][1]} · ${videosOf(c).length ? "🎬 video · " : ""}${typeof NOVID !== "undefined" && NOVID[c.id] ? "🎓 lecture · " : ""}${q} question${q === 1 ? "" : "s"}${c.code ? " · runnable code" : ""}${pn ? ` · ${pn} problem${pn === 1 ? "" : "s"}` : ""}</span></span>${stDot(s)}</a></li>`; }).join("")}</ol>
-  ${cpProbs(ch).length >= 3 ? `<div class="cpcard"><b>🏁 Chapter checkpoint</b><p class="small">${cpProbs(ch).length} problems mixed from across this chapter, in no particular order, so you have to recognise which idea each one needs. Take it when you finish the chapter, or right now if you think you already know this material: pass it and you can mark the whole chapter as known.</p><a class="btn go" href="#cp-${ch.no}">${cpState(ch.no).start ? "Continue the checkpoint" : "Take the checkpoint"}</a></div>` : ""}
+  ${cpProbs(ch).length >= 3 ? `<div class="cpcard"><b>🏁 Chapter checkpoint</b><p class="small">${cpProbs(ch).length} problems mixed from across this chapter, in no particular order, so you have to recognise which idea each one needs. Take it when you finish the chapter, or right now to see how much you already know.</p><a class="btn go" href="#cp-${ch.no}">${cpState(ch.no).start ? "Continue the checkpoint" : "Take the checkpoint"}</a></div>` : ""}
   <div class="cnav">${prev ? `<a class="btn" href="#ch-${prev.no}">← Chapter ${prev.no}: ${esc(prev.ch.n)}</a>` : "<span></span>"}${next ? `<a class="btn" href="#ch-${next.no}">Chapter ${next.no}: ${esc(next.ch.n)} →</a>` : `<a class="btn" href="#course">Back to the course</a>`}</div>`;
 }
 
@@ -142,13 +130,12 @@ function openCheckpoint(no) {
   ${st.start ? `<div class="cprog"><span>${nd} of ${ps.length} solved since you started${mins ? ` · ${mins < 120 ? mins + " min" : Math.round(mins / 60) + " h"} ago` : ""}</span>${pbar(nd, ps.length)}</div>` : ""}
   ${!st.start ? `<p class="acts"><button type="button" class="go" id="cp-start">▶ Start the checkpoint</button></p>` : ""}
   <ol class="ladder">${ps.map((p, i) => `<li class="${done(p) ? "ok" : ""}"><span class="lstep">Problem ${i + 1}</span>${st.start ? `<a href="#solve-${p.id}">${done(p) ? "✅ " : ""}${esc(p.t)}</a>` : `<span class="small">Hidden until you start</span>`}<span class="df ${p.d}">${DFN[p.d]}</span></li>`).join("")}</ol>
-  ${passed ? `<div class="call tip"><b>Passed.</b> ${ch.ls.every(lessonDone) ? "Every lesson in this chapter is already done." : `<button type="button" class="go" id="cp-known">Mark all ${ch.ls.length} lessons as known</button>`}</div>` : ""}
+  ${passed ? `<div class="call tip"><b>Passed.</b> ${ch.ls.every(lessonDone) ? "Every lesson in this chapter is done too." : `You know this chapter's ideas. Lessons still count as done only once you've done everything in them: ${ch.ls.filter(c => !lessonDone(c)).length} to go.`}</div>` : ""}
   ${st.start ? `<p class="small">Problems you solved before you started don't count: solve them again here. <button type="button" id="cp-reset">Start over</button></p>` : ""}
   <div class="cnav"><a class="btn" href="#ch-${ch.no}">← Back to the chapter</a><span></span></div>`;
   const save = v => { all[no] = v; store.set("cp", all); openCheckpoint(no); };
   const b = $("#cp-start"); if (b) b.addEventListener("click", () => save({ start: Date.now() }));
   const r = $("#cp-reset"); if (r) r.addEventListener("click", () => save({ start: Date.now() }));
-  const k = $("#cp-known"); if (k) k.addEventListener("click", () => { ch.ls.forEach(c => { if (!lessonDone(c)) setStatus(c.id, 2); }); drawNav(curView); location.hash = "ch-" + ch.no; });
 }
 
 function courseBoot() {

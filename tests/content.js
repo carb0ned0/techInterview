@@ -124,6 +124,33 @@ for (const [k, w] of Object.entries(WALK)) {
     if (miss.length) bad(`${c.id}: practice ladder is missing ${miss.join(", ")}`);
     if (!(lad[c.id] || []).some(p => p.ser)) bad(`${c.id}: needs a build-up series`);
   }
+  // The lesson layout's own content (opening problem, named levels, multiple choice, exercise, summary,
+  // glossary, researched video) and problem hints/constraints: checked wherever present, and required
+  // for every lesson of a domain listed in NEWLAYOUT once its batch is written.
+  const NEWLAYOUT = [];
+  const field = (c, k) => { const ms = MOREQ.filter(m => m.id === c.id); const v = ms.map(m => m[k]).filter(x => x != null); return Array.isArray(v[0]) ? v.flat() : v[v.length - 1]; };
+  for (const c of CONS) {
+    const hook = field(c, "hook"), lvn = field(c, "lvn"), mcq = field(c, "mcq") || [], gl = field(c, "gl") || [], exr = field(c, "exr"), vb = field(c, "vbest"), sum = field(c, "sum");
+    if (hook && !(hook.s && hook.q && hook.a)) bad(`${c.id}: hook needs s (scenario), q (question) and a (what the lesson answers)`);
+    if (lvn && !(Array.isArray(lvn) && lvn.length === 3 && lvn.every(x => typeof x === "string" && x.trim() && x.length <= 24))) bad(`${c.id}: lvn needs 3 short level names`);
+    mcq.forEach((q, i) => { if (!Array.isArray(q) || !q[0] || !Array.isArray(q[1]) || q[1].length < 2 || !(q[2] >= 0 && q[2] < q[1].length) || !q[3]) bad(`${c.id}: mcq ${i + 1} must be [question, [2+ options], answer index, why]`); });
+    gl.forEach((g, i) => { if (!Array.isArray(g) || !g[0] || !g[1]) bad(`${c.id}: glossary entry ${i + 1} must be [term, definition]`); });
+    if (exr && !(PBI[exr] && ["fill", "bug"].includes(PBI[exr].kind))) bad(`${c.id}: exr must name a fill or bug problem (got ${exr})`);
+    if (vb && typeof vb === "object" && !(vb.y && vb.t && vb.c)) bad(`${c.id}: vbest needs y, t and c`);
+    if (NEWLAYOUT.includes(c.d)) {
+      const ps = (lad[c.id] || []).filter(p => p.id !== exr);
+      if (!hook) bad(`${c.id}: needs an opening problem (hook)`);
+      if (!lvn) bad(`${c.id}: needs its own level names (lvn)`);
+      if (!sum) bad(`${c.id}: needs a summary (sum)`);
+      if (gl.length < 3) bad(`${c.id}: needs 3+ glossary terms (gl)`);
+      if (mcq.length < 4) bad(`${c.id}: needs 4+ multiple-choice questions (mcq)`);
+      if (!exr) bad(`${c.id}: needs an exercise (exr)`);
+      if (!vb) bad(`${c.id}: needs a researched best video (vbest)`);
+      if (ps.length + ((PRACS[c.id] || {}).x || []).length < 3) bad(`${c.id}: needs 3+ practice problems`);
+      for (const p of ps) if ((p.hz || []).length !== 3) bad(`${c.id}: problem ${p.id} needs 3 hint levels (hz)`);
+    }
+  }
+  for (const p of PB) { if (p.hz && !(Array.isArray(p.hz) && p.hz.length === 3 && p.hz.every(x => typeof x === "string" && x.trim()))) bad(`problem ${p.id}: hz must be 3 non-empty hints`); if (p.cons && !(Array.isArray(p.cons) && p.cons.every(x => typeof x === "string" && x.trim()))) bad(`problem ${p.id}: cons must be a list of strings`); }
   const nchk = MOREQ.reduce((a, m) => a + (m.chk || []).length, 0), nobj = new Set(MOREQ.filter(m => (m.obj || []).length).map(m => m.id)).size;
   console.log(`structure: ${Object.keys(ser).length} build-up series · ${nchk} check-yourself questions · ${nobj} lessons with objectives`);
 }
