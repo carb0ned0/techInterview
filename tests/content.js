@@ -133,7 +133,15 @@ for (const [k, w] of Object.entries(WALK)) {
     const hook = field(c, "hook"), lvn = field(c, "lvn"), mcq = field(c, "mcq") || [], gl = field(c, "gl") || [], exr = field(c, "exr"), vb = field(c, "vbest"), sum = field(c, "sum");
     if (hook && !(hook.s && hook.q && hook.a)) bad(`${c.id}: hook needs s (scenario), q (question) and a (what the lesson answers)`);
     if (lvn && !(Array.isArray(lvn) && lvn.length === 3 && lvn.every(x => typeof x === "string" && x.trim() && x.length <= 24))) bad(`${c.id}: lvn needs 3 short level names`);
-    mcq.forEach((q, i) => { if (!Array.isArray(q) || !q[0] || !Array.isArray(q[1]) || q[1].length < 2 || !(q[2] >= 0 && q[2] < q[1].length) || !q[3]) bad(`${c.id}: mcq ${i + 1} must be [question, [2+ options], answer index, why]`); });
+    mcq.forEach((q, i) => {
+      const where = `${c.id}: question ${i + 1}`;
+      if (Array.isArray(q)) { if (!q[0] || !Array.isArray(q[1]) || q[1].length < 2 || !(q[2] >= 0 && q[2] < q[1].length) || !q[3]) bad(`${where} must be [question, [2+ options], answer index, why]`); return; }
+      if (!q || !["out", "val", "pick"].includes(q.k) || !q.why) { bad(`${where}: an object question needs k (out, val or pick) and why`); return; }
+      if (q.k === "out" && (!q.code || q.a == null || String(q.a) === "")) bad(`${where}: an output question needs code and the printed output a`);
+      if (q.k === "val" && (!q.q || q.a == null || String(q.a) === "")) bad(`${where}: a short-answer question needs q and a`);
+      if (q.k === "pick" && (!q.q || !Array.isArray(q.o) || q.o.length < 2 || !(q.a >= 0 && q.a < q.o.length))) bad(`${where}: a pick question needs q, options o and a valid answer index a`);
+      if (/\$\{|`/.test(q.code || "")) bad(`${where}: code must not contain backticks or \${`);
+    });
     gl.forEach((g, i) => { if (!Array.isArray(g) || !g[0] || !g[1]) bad(`${c.id}: glossary entry ${i + 1} must be [term, definition]`); });
     if (exr && !(PBI[exr] && ["fill", "bug"].includes(PBI[exr].kind))) bad(`${c.id}: exr must name a fill or bug problem (got ${exr})`);
     if (vb && typeof vb === "object" && !(vb.y && vb.t && vb.c)) bad(`${c.id}: vbest needs y, t and c`);
@@ -143,7 +151,16 @@ for (const [k, w] of Object.entries(WALK)) {
       if (!lvn) bad(`${c.id}: needs its own level names (lvn)`);
       if (!sum) bad(`${c.id}: needs a summary (sum)`);
       if (gl.length < 3) bad(`${c.id}: needs 3+ glossary terms (gl)`);
-      if (mcq.length < 4) bad(`${c.id}: needs 4+ multiple-choice questions (mcq)`);
+      // Test yourself mixes kinds: multiple choice, "what does this print?" and questions about code.
+      const nOut = mcq.filter(q => !Array.isArray(q) && q.k === "out").length, nCode = mcq.filter(q => !Array.isArray(q) && q.k !== "out" && (q.code || q.k === "val")).length, nPick = mcq.filter(q => Array.isArray(q) || q.k === "pick").length;
+      const people = /^(behav|career)$/.test(c.d);
+      if (mcq.length < 6) bad(`${c.id}: Test yourself needs 6+ questions (has ${mcq.length})`);
+      if (nPick < 2) bad(`${c.id}: Test yourself needs 2+ multiple-choice questions`);
+      if (!people && nOut < 2) bad(`${c.id}: Test yourself needs 2+ "what does this print?" questions (k:"out")`);
+      if (!people && nCode < 2) bad(`${c.id}: Test yourself needs 2+ questions about code (k:"val" or "pick" with code)`);
+      if (people && nOut + nCode < 2) bad(`${c.id}: Test yourself needs 2+ short-answer or code questions besides multiple choice`);
+      const lv = new Set(ps.filter(p => !p.ser).map(p => p.d));
+      if (!["E", "M", "H"].every(d => lv.has(d))) bad(`${c.id}: practice needs at least one problem at each level (E, M, H)`);
       if (!exr) bad(`${c.id}: needs an exercise (exr)`);
       if (!vb) bad(`${c.id}: needs a researched best video (vbest)`);
       if (ps.length + ((PRACS[c.id] || {}).x || []).length < 3) bad(`${c.id}: needs 3+ practice problems`);

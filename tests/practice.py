@@ -4,7 +4,7 @@ Every problem's reference solution must pass all of its tests, and the empty sta
 must fail at least one (so a test can't pass by accident). Problems come from
 content/**/*.js, extracted with node. Usage: python3 tests/practice.py [id ...]
 """
-import json, math, subprocess, sys, traceback, signal
+import json, math, subprocess, sys, traceback, signal, io, contextlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -15,7 +15,8 @@ const files=[...html.matchAll(/<script src="(content\/[^"]+)"><\/script>/g)].map
 const ctx={};vm.createContext(ctx);
 vm.runInContext(`var R=String.raw,PB=[],P=o=>{if(o.lang!=="js")PB.push(o)},DES=[],D=o=>DES.push(o);var DOMS=[],DOM=o=>DOMS.push(o),CONS=[],CON=o=>CONS.push(o),VID={},NOVID={},WALK={},PRACS={},PRAC=()=>{},LC={},PATH=[],TRENDS=[],MOREQ=[],MORE=o=>MOREQ.push(o);var LESSON=()=>{},LESSONS={};`,ctx);
 for(const f of files){try{vm.runInContext(fs.readFileSync(path.join(root,f),"utf8"),ctx,{filename:f})}catch(e){if(!/is not defined/.test(e.message))console.error(f,e.message)}}
-process.stdout.write(JSON.stringify(ctx.PB.filter(p=>p.c)));
+const mq=[];for(const m of ctx.MOREQ)(m.mcq||[]).forEach((x,i)=>{if(!Array.isArray(x)&&x.code&&(x.k==="out"||x.ev))mq.push(Object.assign({id:m.id+" question "+(i+1)},x))});
+process.stdout.write(JSON.stringify({pb:ctx.PB.filter(p=>p.c),mq}));
 """
 PRE_SRC = (ROOT / "js" / "app.js").read_text()
 
@@ -30,6 +31,14 @@ def eq(a, b):
         try: return abs(a - b) < 1e-6
         except Exception: return False
     return a == b
+
+def norm_ans(x):
+    # the same normalisation the app uses to mark typed answers (normAns in js/atlas.js)
+    import re
+    x = str(x).strip().lower()
+    x = re.sub(r'^["\'](.*)["\']$', r"\1", x)
+    x = re.sub(r"\s+", " ", x)
+    return re.sub(r"\s*([,()\[\]{}:])\s*", r"\1", x)
 
 class TLE(Exception): pass
 def _alarm(*_): raise TLE()
@@ -55,7 +64,8 @@ def run(p, src):
     return res
 
 def main():
-    data = json.loads(subprocess.check_output(["node", "-e", JS, str(ROOT)]))
+    allj = json.loads(subprocess.check_output(["node", "-e", JS, str(ROOT)]))
+    data = allj["pb"]
     only = set(sys.argv[1:])
     fails = 0
     ids = set()
@@ -83,7 +93,24 @@ def main():
             pass
         if len(p["T"]) < 3: fails += 1; print(f"✗ {p['id']} needs at least 3 tests")
         if not p.get("w") or len(p["w"]) != 4: fails += 1; print(f"✗ {p['id']} needs a walkthrough w: [start, idea, [steps], trap]")
-    print(f"{len(ids)} practice problems checked, {fails} problem(s)")
+    # "What does this print?" questions (and code questions with ev) must match what the code really does.
+    nq = 0
+    if not only:
+        for q in allj["mq"]:
+            nq += 1
+            g, buf = {"__name__": "__main__"}, io.StringIO()
+            try:
+                signal.alarm(5)
+                with contextlib.redirect_stdout(buf):
+                    exec(compile(q["code"], "question.py", "exec"), g)
+                    got = buf.getvalue() if q.get("k") == "out" and not q.get("ev") else str(eval(q["ev"], g))
+                signal.alarm(0)
+            except Exception as e:
+                signal.alarm(0); fails += 1; print(f"✗ {q['id']}: the code raised {type(e).__name__}: {e}"); continue
+            want = [str(a) for a in (q["a"] if isinstance(q["a"], list) else [q["a"]])]
+            if not any(norm_ans(got) == norm_ans(a) for a in want):
+                fails += 1; print(f"✗ {q['id']}: the answer says {want[0]!r} but the code gives {got!r}")
+    print(f"{len(ids)} practice problems checked, {nq} output questions run, {fails} problem(s)")
     sys.exit(1 if fails else 0)
 
 main()

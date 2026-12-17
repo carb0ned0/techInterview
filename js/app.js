@@ -789,7 +789,8 @@ function mountExercise(box,p,onDone){
     try{const r=lang==="js"?await runJS({src:ed.get(),tests:p.T,setup:p.setup||"",norm:p.norm||""}):await runPy({src:ed.get(),tests:p.T,norm:p.norm||"",setup:p.setup||"",pre:p.pre?PRE[p.pre]:""},t=>{out.innerHTML=spinner(t)});
       out.innerHTML=resultHTML(r,true,Math.round(performance.now()-t0),p.T.length);wireCases(out);
       if(!r.err&&r.tests.length===p.T.length&&r.tests.every(t=>t.ok)){if(!solved[p.id]){solved[p.id]=true;store.set("solved",solved);logActivity("s");drawHeader()}
-        $(".exst",box).firstChild.textContent="✅ Done";if(p.why)out.insertAdjacentHTML("beforeend",`<div class="call tip"><b>Why it works:</b> ${p.why}</div>`);if(onDone)onDone()}}
+        $(".exst",box).firstChild.textContent="✅ Done";if(p.why)out.insertAdjacentHTML("beforeend",`<div class="call tip"><b>Why it works:</b> ${p.why}</div>`);
+        out.insertAdjacentHTML("beforeend",`<details class="exsol"><summary>✅ Show the reference solution</summary><pre class="solcode"></pre></details>`);codeBlock($(".exsol .solcode",out),p.sol||"",lang);if(onDone)onDone()}}
     catch(e){out.innerHTML=runFail(e)}finally{b.disabled=false;bStop.hidden=true}};
   const ed=mkEditor($(".edh",box),{code:store.get("code:"+p.id,starter(p)),lang,key:p.id,onRun:go,onSubmit:go});
   b.addEventListener("click",go);bStop.addEventListener("click",stopActive);
@@ -994,7 +995,7 @@ function openSolve(id){
   s.innerHTML=`<div class="wsbar">${L0?`<a class="btn" href="#c-${L0.c.id}" title="Back to the lesson: ${esc(L0.c.n)}">📘 Lesson ${L0.num}</a>`:`<a class="btn" href="#course" title="Back to where you were in the course">📘 Course</a>`}<a class="btn" href="#arena">☰ Problems</a><a class="btn" ${prev?`href="#solve-${prev.id}"`:"aria-disabled=true"} title="Previous">‹</a><a class="btn" ${next?`href="#solve-${next.id}"`:"aria-disabled=true"} title="Next">›</a><button id="ws-rand" title="Random unsolved">🎲</button><span class="sp"></span><span class="timer" id="ws-timer" title="Time on this problem">⏱ 00:00</span><button id="ws-tpause" title="Pause timer">⏸ Pause</button><button id="ws-treset" title="Reset timer">↺</button><select id="ws-tmode" class="tsel" aria-label="Timer mode"><option value="0">Stopwatch</option><option value="15">15 min</option><option value="25">25 min</option><option value="45">45 min</option></select></div>
   <div class="seg wsmob" id="ws-mob"><button class="on" data-v="desc">📄 Problem</button><button data-v="code">💻 Code &amp; tests</button></div>
   <div class="ws">
-   <div class="panel"><div class="ptabs" id="ws-ltabs"><button class="on" data-t="desc">📄 Description</button><button data-t="hints">💡 Hints (${HS.length})</button></div>
+   <div class="panel"><div class="ptabs" id="ws-ltabs"><button class="on" data-t="desc">📄 Description</button><button data-t="hints">💡 Hints (${HS.length})</button><button data-t="sol">${solved[id]?"✅":"🔒"} Solution</button></div>
     <div class="pbody" id="ws-left"></div></div>
    <div class="rcol">
     <div class="panel edpanel"><div class="ptabs"><span>${lang==="js"?"JavaScript":"Python 3"}</span><span class="sp"></span><button data-keys title="Keyboard shortcuts">⌨ Shortcuts</button><button id="ws-reset" title="Reset to starter code">↺ Reset code</button></div><div class="edw-host" style="flex:1;display:flex;min-height:0"></div></div>
@@ -1021,9 +1022,11 @@ function openSolve(id){
   const drawLeft=t=>{
     $$("#ws-ltabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
     if(t==="desc")left.innerHTML=`${partBar(p)}${resolve[id]&&resolve[id].due<=Date.now()?`<div class="call say">🔁 <b>Review:</b> you solved this before. Solve it again from a blank editor, without the solution, to make it stick. <button type="button" id="ws-blank">Start from blank</button></div>`:""}<div class="ptitle">${esc(p.t)}</div><div class="pmeta"><span class="df ${p.d}">${DFN[p.d]}</span>${pill(p.pr)}${L0?`<a href="#c-${L0.c.id}">📘 Lesson ${L0.num}: ${esc(L0.c.n)}</a>`:`<a href="#t-${p.tp}">${esc(TP[p.tp].n)}</a>`}${p.lc?`<a href="https://leetcode.com/problems/${p.lc}/" target="_blank" rel="noopener">LeetCode ↗</a>`:""}${solved[id]?'<span class="solvedmark">✓ Solved</span>':""}</div>${p.kind?`<div class="kindtip k-${p.kind}">${KTIP[p.kind]||""}</div>`:""}<div>${p.p}</div>${exampleHTML(p)}${consHTML(p)}${helpersHTML(p)}${probVid(p)}<p class="small">${p.T.length} tests in total. <b>Run</b> checks the first 2, and <b>Submit</b> checks all of them. <code>${lang==="js"?"console.log":"print"}()</code> output appears under Stdout.${p.pre==="ll"?" Helpers <code>ListNode</code>, <code>build</code> and <code>to_list</code> are already defined.":p.pre==="tree"?" Helpers <code>TreeNode</code>, <code>build_tree</code> and <code>tree_to_list</code> are already defined.":""}</p><div class="call say"><b>Say it out loud:</b> repeat the problem, ask about edge cases, give the brute force and its Big-O, then the better idea.</div>`;
-    else{const hs=HS;left.innerHTML=hs.length?hs.slice(0,hintN).map(([ht,h],i)=>`<div class="hintc"><b>Hint ${i+1} · ${ht}</b><div>${h}</div></div>`).join("")+(hintN<hs.length?`<button id="ws-hint">Show hint ${hintN+1} of ${hs.length}: ${hs[hintN][0]}</button><p class="small">Each hint gives you an idea, not the answer. Take one, then try again before the next.</p>`:`<p class="small">That's every hint. There is no solution to copy: follow the plan, run your code, and read the first failing case. It tells you exactly where your thinking and the code differ.</p>`):`<p>No hints for this one.</p>`;const b=$("#ws-hint");if(b)b.addEventListener("click",()=>{hintN++;drawLeft("hints")})}
+    else if(t==="sol")drawSol(left,p);
+    else{const hs=HS;left.innerHTML=hs.length?hs.slice(0,hintN).map(([ht,h],i)=>`<div class="hintc"><b>Hint ${i+1} · ${ht}</b><div>${h}</div></div>`).join("")+(hintN<hs.length?`<button id="ws-hint">Show hint ${hintN+1} of ${hs.length}: ${hs[hintN][0]}</button><p class="small">Each hint gives you an idea, not the answer. Take one, then try again before the next.</p>`:`<p class="small">That's every hint. Follow the plan, run your code, and read the first failing case: it tells you exactly where your thinking and the code differ. The solution unlocks once your code passes all the tests.</p>`):`<p>No hints for this one.</p>`;const b=$("#ws-hint");if(b)b.addEventListener("click",()=>{hintN++;drawLeft("hints")})}
   };
   $("#ws-ltabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)drawLeft(b.dataset.t)});
+  $("#ws-con").addEventListener("click",e=>{if(e.target.closest(".ws-showsol")){drawLeft("sol");const m=$('#ws-mob button[data-v="desc"]');if(m&&wsEl.classList.contains("show-code"))m.click()}});
   left.addEventListener("click",e=>{if(e.target.id==="ws-blank"){ed.set(starter(p));e.target.disabled=true;e.target.textContent="Editor cleared"}});
   drawLeft("desc");
   // console
@@ -1047,12 +1050,13 @@ function openSolve(id){
       if(all)WS.subs++;
       if(all&&!r.err&&r.tests.length===p.T.length&&r.tests.every(t=>t.ok)){if(!solved[id]){solved[id]=true;store.set("solved",solved);logActivity("s");drawHeader()}
         const rs=resolveAfterAC(p);if(rs)html+=`<div class="call tip">${rs}</div>`;
-        accepted=true;if(p.why)html+=`<div class="call tip"><b>Why it works:</b> ${p.why}</div>`;const tr=trapOf(p);if(tr)html+=`<div class="call tip"><b>Watch out next time:</b> ${tr}</div>`;
+        accepted=true;if(p.why)html+=`<div class="call tip"><b>Why it works:</b> ${p.why}</div>`;html+=`<p><button type="button" class="ws-showsol">✅ Compare with the reference solution</button></p>`;const tr=trapOf(p);if(tr)html+=`<div class="call tip"><b>Watch out next time:</b> ${tr}</div>`;
         if(L0)html+=`<p class="small"><a href="#c-${L0.c.id}">↩ Back to lesson ${L0.num}: ${esc(L0.c.n)}</a></p>`;if(SET.afterAC==="next"){const nx=nextUnsolved(id);if(nx)html+=`<div class="nextup"><span>Nice! Ready for the next one?</span><a class="btn go" href="#solve-${nx.id}">Next: ${esc(nx.t)} →</a></div>`}}
     }catch(e){html=runFail(e)}
     finally{bRun.disabled=bSub.disabled=false;bStop.hidden=true}
     if(!WS||WS.id!==id)return;
     WS.last=html;con.innerHTML=html;wireCases(con);
+    if(accepted){const sb=$('#ws-ltabs button[data-t="sol"]');if(sb)sb.textContent="✅ Solution"}
     if(accepted){const v=$(".verdict",con);if(v)v.classList.add("pop");if(SET.celebrate)burst(v||bSub)}
   }
   bRun.addEventListener("click",()=>doRun(false));bSub.addEventListener("click",()=>doRun(true));bStop.addEventListener("click",stopActive);
@@ -1129,6 +1133,13 @@ function vidBlock(keys,title,note,alt,lk){
   return`<div class="vblock"><h2>${title}</h2>${note?`<p class="small">${note}</p>`:""}${vnote()}<div class="vids">${v.map(k=>vidCard(VID[k])).join("")}</div>${novidHTML(lk||keys,false,3)}${alt||""}${cons.length?`<p class="small">Concept pages with questions and follow-ups: ${cons.map(k=>`<a href="#c-${k}">${esc(CI[k].n)}</a>`).join(" · ")}</p>`:""}</div>`;
 }
 function addVids(sec,keys,title,note,alt){const h=vidBlock(keys,title,note,alt);if(!h)return;const m=$(".pmeta",sec);(m||$("h1",sec)).insertAdjacentHTML("afterend",h)}
+// Reference solution: locked until the learner's own code has passed every test.
+function solHTML(p){
+  if(!solved[p.id])return`<div class="sollock"><div class="lk">🔒</div><b>The solution unlocks when your code passes every test.</b><p class="small">Stuck? Take the next hint first: each one moves you closer without giving the answer away. Submit a passing solution and this tab opens with a reference answer and a walkthrough to compare with yours.</p></div>`;
+  const w=p.w||(typeof WALK!=="undefined"&&WALK[p.id]);
+  return`<p class="small">✅ You solved it, so here is a reference solution to compare with yours. Yours doesn't have to match: different and correct is fine.</p>${w?`<div class="walk"><p><b>Start simple:</b> ${w[0]}</p><p><b>The key idea:</b> ${w[1]}</p><ol>${w[2].map(x=>`<li>${x}</li>`).join("")}</ol>${w[3]?`<p><b>Watch out:</b> ${w[3]}</p>`:""}</div>`:""}<pre class="solcode"></pre>${p.why?`<div class="call tip"><b>Why it works:</b> ${p.why}</div>`:""}`;
+}
+function drawSol(el,p){el.innerHTML=solHTML(p);const pre=$(".solcode",el);if(pre)codeBlock(pre,p.sol||"",isJS(p)?"js":"py")}
 function probVid(p){
   const lk=(p.c?[p.c]:[]).concat(TPV[p.tp]||[]),keys=(p.c&&VID[p.c]?[p.c]:(TPV[p.tp]||[]).filter(k=>VID[k])).slice(0,2),nv=novidHTML(lk,false,3);
   const nm=p.c&&typeof CI!=="undefined"&&CI[p.c]?CI[p.c].n:TP[p.tp]?TP[p.tp].n:"this idea";

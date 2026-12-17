@@ -52,7 +52,12 @@ const TIERS0 = ["Get the idea", "Use it", "Think it through"];
 const tierNames = c => (c.lvn && c.lvn.length === 3) ? c.lvn : TIERS0;
 // Test yourself: the lesson's multiple-choice questions, or (until written) its check questions.
 function mcqOf(c) {
-  if ((c.mcq || []).length) return c.mcq.map(([q, o, a, why], i) => ({ k: c.id + "#m" + i, q, o, a: +a, why: why || "" }));
+  // c.mcq mixes three kinds: [question, [options], answer, why] (multiple choice), {k:"out", q, code, a, why}
+  // (type what the code prints) and {k:"val", q, code, a, why} (a short typed answer about the code);
+  // {k:"pick", q, code, o, a, why} is multiple choice about a code snippet.
+  if ((c.mcq || []).length) return c.mcq.map((x, i) => Array.isArray(x) ? { k: c.id + "#m" + i, q: x[0], o: x[1], a: +x[2], why: x[3] || "" }
+    : x.k === "pick" ? { k: c.id + "#m" + i, q: x.q, code: x.code, o: x.o, a: +x.a, why: x.why || "" }
+    : { k: c.id + "#m" + i, q: x.q || (x.k === "out" ? "What does this print?" : ""), code: x.code, typed: x.k, ans: x.a, why: x.why || "" });
   return (c.chk || []).map((x, i) => x.k === "pick" ? { k: c.id + "#c" + i, q: x.q, o: x.o, a: +[].concat(x.a)[0], why: x.why || "" }
     : { k: c.id + "#c" + i, q: x.q, typed: x.k, ans: x.a, why: x.why || "" });
 }
@@ -305,15 +310,18 @@ function chkOK(q, v) {
 function mcqHTML(q, i) {
   const st = mcqSt[q.k], lock = !!st;
   const body = q.o ? `<div class="mopts" role="group">${q.o.map((o, j) => `<button type="button" class="mopt${lock && j === q.a ? " right" : ""}${lock && j === st.v && !st.ok ? " wrong" : ""}${lock && j === st.v ? " mine" : ""}" data-j="${j}"${lock ? " disabled" : ""}><span class="ml">${"ABCDEFGH"[j]}</span><span>${o}</span></button>`).join("")}</div>`
+    : q.typed === "out" && q.code ? `<div class="mtyped mout"><textarea class="chki" rows="${Math.min(6, String([].concat(q.ans)[0]).split("\n").length + 1)}" autocomplete="off" spellcheck="false" placeholder="Type exactly what is printed, one line per print" aria-label="What the code prints"${lock ? " disabled" : ""}>${lock ? esc(st.v) : ""}</textarea><button type="button" class="chkb"${lock ? " disabled" : ""}>Lock in answer</button></div>`
     : `<div class="mtyped"><input type="text" class="chki" autocomplete="off" spellcheck="false" placeholder="${q.typed === "out" ? "Exactly what is printed" : "Your answer"}" aria-label="Your answer"${lock ? ` value="${esc(st.v)}" disabled` : ""}><button type="button" class="chkb"${lock ? " disabled" : ""}>Lock in answer</button></div>`;
+  const kind = q.typed === "out" ? "🖨️ What's the output?" : q.code ? "🔍 Read the code" : q.o ? "" : "✍️ Short answer";
+  const code = q.code ? `<pre class="mcode"><code>${typeof hl === "function" ? hl(q.code, "py") : esc(q.code)}</code></pre>` : "";
   const fb = lock ? `<div class="call ${st.ok ? "tip" : "trap"}">${st.ok ? "<b>Right.</b> " : `<b>Not this time.</b> ${q.o ? "" : `The answer is <code>${esc([].concat(q.ans)[0])}</code>. `}`}${q.why}</div>` : "";
-  return `<div class="mcq${lock ? (st.ok ? " ok" : " bad") : ""}" data-i="${i}"><div class="chkq"><b>${i + 1}.</b> ${q.q}</div>${body}<div class="chkr" aria-live="polite">${fb}</div>${lock ? `<button type="button" class="mreset small">↺ Reset this question</button>` : ""}</div>`;
+  return `<div class="mcq${lock ? (st.ok ? " ok" : " bad") : ""}" data-i="${i}">${kind ? `<div class="mkind">${kind}</div>` : ""}<div class="chkq"><b>${i + 1}.</b> ${q.q}</div>${code}${body}<div class="chkr" aria-live="polite">${fb}</div>${lock ? `<button type="button" class="mreset small">↺ Reset this question</button>` : ""}</div>`;
 }
 function testHTML(c) {
   const qs = mcqOf(c); if (!qs.length) return "";
   const g = lessonProg(c);
   return `<section id="test" class="lsec"><h2>Test yourself</h2>
-  <p class="meta">${qs[0].o && qs.every(q => q.o) ? "Pick one answer for each question." : "Answer each question."} Your first answer locks in and is marked straight away, with the reason. To try again, reset one question or all of them.</p>
+  <p class="meta">${qs.every(q => q.o) ? "Pick one answer for each question." : "A mix of multiple choice, \"what does this print?\" and questions about code: pick an answer or type it."} Your first answer locks in and is marked straight away, with the reason. To try again, reset one question or all of them.</p>
   <div class="mhead"><span id="m-score">${g.q[0]} / ${g.q[1]} answered · ${g.q[2]} right</span><button type="button" id="m-resetall" class="small"${g.q[0] ? "" : " hidden"}>↺ Reset all</button></div>
   <div class="mcqs">${qs.map(mcqHTML).join("")}</div></section>`;
 }
@@ -329,7 +337,7 @@ function wireTest(root, c, onChange) {
     if (e.target.closest(".chkb") && !mcqSt[q.k]) { const v = $(".chki", el).value; if (v.trim() === "") return; return answer(q, v, chkOK(q, v)); }
     if (e.target.closest(".mreset")) { delete mcqSt[q.k]; store.set("mcq", mcqSt); redraw(); }
   });
-  box.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.classList.contains("chki")) { const b = $(".chkb", e.target.closest(".mcq")); if (b) b.click(); } });
+  box.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.classList.contains("chki") && (e.target.tagName !== "TEXTAREA" || e.ctrlKey || e.metaKey)) { const b = $(".chkb", e.target.closest(".mcq")); if (b) b.click(); } });
   $("#m-resetall", root).addEventListener("click", () => { qs.forEach(q => delete mcqSt[q.k]); store.set("mcq", mcqSt); redraw(); });
 }
 // the lesson's section bar: jump to a section, and highlight the one you're reading

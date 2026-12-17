@@ -1,7 +1,8 @@
 // Teachers behind the lessons' chosen videos: why each one is worth your time, and more of their
 // free material. Keyed by the channel name shown on the video card. Links checked when added.
-// TEACH[name] = {w: why credible, l: [[title, url, note]]}
-var TEACH = {
+// TEACH[name] = {w: why credible, l: [[title, url, note]]}. Domain files add their own teachers the same way:
+// var TEACH = Object.assign(typeof TEACH !== "undefined" ? TEACH : {}, {...}); so load order never matters.
+var TEACH = Object.assign(typeof TEACH !== "undefined" ? TEACH : {}, {
   "Ned Batchelder": { w: "maintainer of coverage.py and long-time organiser of Boston Python; his talks are standard references in the Python community.",
     l: [["Python Names and Values (the talk as an article)", "https://nedbatchelder.com/text/names1.html", "the same ideas with diagrams, to read at your own pace"],
         ["Loop Like a Native", "https://nedbatchelder.com/text/iter.html", "iteration the Pythonic way"]] },
@@ -25,4 +26,4 @@ var TEACH = {
   "James Bennett": { w: "a long-time Django core contributor and release manager; his bytecode talk is a standard introduction to CPython internals.",
     l: [["His blog, b-list.org", "https://www.b-list.org/", "writing on Python and Django internals"]] },
   "anthonywritescode": { w: "Anthony Sottile: a pytest core developer and the author of pre-commit.", l: [] },
-};
+});

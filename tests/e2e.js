@@ -123,7 +123,16 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
   const carried = await pg.evaluate(() => WS.ed.get());
   check(carried.startsWith("# my part 1") && /def receipt_lines/.test(carried), "Part 2 starts from your part-1 code plus the new stub");
   check(/Part 2 of 3/.test(await pg.evaluate(() => ($("#solve .partbar") || {}).textContent || "")), "Part bar shows Part 2 of 3");
-  check(!await pg.$('#ws-ltabs button[data-t="sol"]') && !/reference solution/i.test(await pg.textContent("#solve")), "Problem page has no Solution tab and never shows a reference solution");
+  // the reference solution is locked until the problem is solved, then shown with its walkthrough
+  await pg.evaluate(() => { delete solved["lm4"]; });
+  await open(pg, "lm4");
+  await pg.click('#ws-ltabs button[data-t="sol"]');
+  check(await pg.evaluate(() => !!$("#ws-left .sollock") && !$("#ws-left .solcode") && /🔒/.test($('#ws-ltabs button[data-t="sol"]').textContent)), "Before solving, the Solution tab is locked and shows no code");
+  await setCode(pg, await pg.evaluate(() => PBI.lm4.sol));
+  await pg.click("#ws-sub"); await verdict(pg);
+  check(await pg.evaluate(() => /✅/.test($('#ws-ltabs button[data-t="sol"]').textContent) && !!$("#ws-con .ws-showsol")), "Passing every test unlocks the Solution tab straight away");
+  await pg.click("#ws-con .ws-showsol");
+  check(await pg.evaluate(() => { const c = $("#ws-left .solcode"); return !!c && c.textContent.includes(PBI.lm4.sol.split("\n")[0].trim()); }), "Once solved, the Solution tab shows the reference solution");
   check(await pg.evaluate(() => hintsOf(PBI.lm4).every(h => /What you need|fits together|plan/.test(h[0]))), "Hints are labelled by level: what you need, how it fits, the plan");
   check(await pg.evaluate(() => { const v = $("#solve .pvid"); return !v || !v.open; }), "The concept video on a problem page starts folded");
   await open(pg, "h2");
