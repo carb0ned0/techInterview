@@ -943,7 +943,8 @@ const seriesParts=p=>p.ser?PB.filter(x=>x.ser===p.ser).sort((a,b)=>a.pt-b.pt):[]
 function seriesPrev(p){if(!p.ser||p.pt<=1)return null;return seriesParts(p).find(x=>x.pt===p.pt-1)||null}
 function carryStart(p,prev){const mine=store.get("code:"+prev.id,null);const base=(solved[prev.id]&&mine)?mine:prev.sol;
   const names=[...(p.st||`def ${p.sig}:`).matchAll(/^(?:def|class)\s+(\w+)/gm)].map(m=>m[1]);const missing=names.filter(n=>!new RegExp("^(?:def|class)\\s+"+n+"\\b","m").test(base));
-  const add=missing.length?"\n\n# Part "+p.pt+": add this\n"+starter(p).split(/\n(?=def |class )/).filter(ch=>missing.some(n=>new RegExp("^(?:def|class)\\s+"+n+"\\b").test(ch))).join("\n"):"";
+  const chunks=starter(p).split(/\n(?=def |class )/),bl=base.split("\n"),pre=/^(?:def|class)\s/.test(chunks[0])||chunks[0].split("\n").every(l=>!l.trim()||bl.includes(l))?[]:[chunks[0].replace(/\s+$/,"")];
+  const add=missing.length?"\n\n# Part "+p.pt+": add this\n"+pre.map(c=>c+"\n\n").join("")+chunks.filter(ch=>missing.some(n=>new RegExp("^(?:def|class)\\s+"+n+"\\b").test(ch))).join("\n"):"";
   return base.replace(/\s+$/,"")+"\n"+add}
 function partBar(p){if(!p.ser)return"";const ps=seriesParts(p),sp=seriesPrev(p),nx=ps.find(x=>x.pt===p.pt+1),nm=(ps.find(x=>x.sn)||ps[0]).sn||ps[0].t;
   return`<div class="partbar">🧩 <b>Part ${p.pt} of ${ps.length}</b> · ${esc(nm)}<span class="sp" style="flex:1"></span>${sp?`<a class="btn" href="#solve-${sp.id}">‹ Part ${sp.pt}</a>`:""}${nx?`<a class="btn" href="#solve-${nx.id}">Part ${nx.pt} ›</a>`:""}</div>${sp?`<p class="small">${solved[sp.id]&&store.get("code:"+sp.id,null)?`Your code from part ${sp.pt} is already in the editor.`:`The editor starts from the reference solution to part ${sp.pt}${solved[sp.id]?"":` (you haven't solved it yet: <a href="#solve-${sp.id}">do part ${sp.pt} first</a>)`}.`} Add what this part asks for; the earlier tests still run.</p>`:""}`}
