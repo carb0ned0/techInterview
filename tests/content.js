@@ -108,7 +108,8 @@ for (const [k, w] of Object.entries(WALK)) {
   // Domains that have been through the learning rework: every lesson has objectives, common
   // mistakes, 2+ check-yourself questions, 4+ interview questions, an Easy, a Medium and a Hard
   // problem in its ladder, and a build-up. Add a domain here once its batch is written.
-  const REWORKED = ["method", "py", "dsa", "dist", "db", "lld", "hld"];
+  const NEWLAYOUT = ["pydeep"];
+  const REWORKED = ["method", "py", "dsa", "dist", "db", "lld", "hld", "pydeep"];
   const TPV = JSON.parse(fs.readFileSync(path.join(root, "js/app.js"), "utf8").match(/const TPV=(\{.*?\});/)[1].replace(/(\w+):\[/g, '"$1":['));
   const PBI = Object.fromEntries(PB.map(p => [p.id, p])), lad = {}, taken = new Set(), put = (cid, p) => { taken.add(p.id); (lad[cid] = lad[cid] || []).push(p); };
   for (const p of PB) if (p.c && by[p.c]) put(p.c, p);
@@ -119,7 +120,7 @@ for (const [k, w] of Object.entries(WALK)) {
     const ds = new Set((lad[c.id] || []).filter(p => !p.ser).map(p => p.d)), miss = ["E", "M", "H"].filter(d => !ds.has(d));
     if (all("obj").length < 3) bad(`${c.id}: needs 3 objectives (obj)`);
     if (all("pit").length < 2) bad(`${c.id}: needs common mistakes (pit)`);
-    if (all("chk").length < 2) bad(`${c.id}: needs 2+ check-yourself questions (chk)`);
+    if (all("chk").length < 2 && !NEWLAYOUT.includes(c.d)) bad(`${c.id}: needs 2+ check-yourself questions (chk)`);
     if (all("q").length < 4) bad(`${c.id}: needs 4+ interview questions (has ${all("q").length})`);
     if (miss.length) bad(`${c.id}: practice ladder is missing ${miss.join(", ")}`);
     if (!(lad[c.id] || []).some(p => p.ser)) bad(`${c.id}: needs a build-up series`);
@@ -127,7 +128,6 @@ for (const [k, w] of Object.entries(WALK)) {
   // The lesson layout's own content (opening problem, named levels, multiple choice, exercise, summary,
   // glossary, researched video) and problem hints/constraints: checked wherever present, and required
   // for every lesson of a domain listed in NEWLAYOUT once its batch is written.
-  const NEWLAYOUT = [];
   const field = (c, k) => { const ms = MOREQ.filter(m => m.id === c.id); const v = ms.map(m => m[k]).filter(x => x != null); return Array.isArray(v[0]) ? v.flat() : v[v.length - 1]; };
   for (const c of CONS) {
     const hook = field(c, "hook"), lvn = field(c, "lvn"), mcq = field(c, "mcq") || [], gl = field(c, "gl") || [], exr = field(c, "exr"), vb = field(c, "vbest"), sum = field(c, "sum");

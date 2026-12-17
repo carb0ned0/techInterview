@@ -716,7 +716,7 @@ details.watch[open]>summary{margin-bottom:10px}
 .aisec .aitabs button{font-size:14px}
 dl.gloss{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:6px 14px;margin:8px 0}dl.gloss dt{font-weight:700}dl.gloss dd{margin:0}
 @media(max-width:600px){dl.gloss{grid-template-columns:1fr}dl.gloss dd{margin:0 0 6px}}
-.lexr{border:1.5px solid var(--pbd);border-radius:10px;padding:8px 14px 12px;background:var(--card);margin:10px 0}.lexr .exq b{display:block;margin:4px 0}
+.lexr{border:1.5px solid var(--pbd);border-radius:10px;padding:8px 14px 12px;background:var(--card);margin:10px 0}.lexr .exq>b:first-child{display:block;margin:4px 0}
 .cons{margin:10px 0;padding:8px 12px;border:1px solid var(--plane);border-radius:8px;background:var(--soft)}.cons ul{margin:4px 0 0 18px;padding:0}
 details.pvid{border:1px solid var(--plane);border-radius:10px;padding:8px 12px;margin:12px 0}details.pvid>summary{cursor:pointer;font-weight:600}details.pvid[open]>summary{margin-bottom:8px}
 .hintc>b{display:block;margin-bottom:4px}

@@ -12,3 +12,5 @@ var SER = (ser, base, parts) => {
     delete o.full; P(o);
   });
 };
+// PX(id, {...}): add fields (3-level hints hz, constraints cons) to a problem defined in an earlier file.
+var PX = (id, o) => { const p = PB.find(x => x.id === id); if (p) Object.assign(p, o); };

@@ -145,7 +145,7 @@ function vidCard(v, cid) {
   if (!v) return "";
   const url = vidUrl(v.y), inv = vSrc() === "inv";
   const img = inArtifact() ? "" : `<img loading="lazy" alt="" src="${inv ? "https://" + invHost() + "/vi/" : "https://i.ytimg.com/vi/"}${esc(v.y)}/mqdefault.jpg" onerror="this.remove()">`;
-  return `<div class="vcard" data-y="${esc(v.y)}"><a class="vthumb" href="${url}" target="_blank" rel="noopener" aria-label="Play: ${esc(v.t)}"><span class="vcover"><b>${esc(v.c)}</b><span>${esc(v.t)}</span></span>${img}<span class="vplay">▶</span>${v.m ? `<span class="vlen">${esc(v.m)}</span>` : ""}</a>
+  return `<div class="vcard" data-y="${esc(v.y)}"${v.ne ? ' data-ne="1"' : ""}><a class="vthumb" href="${url}" target="_blank" rel="noopener" aria-label="Play: ${esc(v.t)}"><span class="vcover"><b>${esc(v.c)}</b><span>${esc(v.t)}</span></span>${img}<span class="vplay">▶</span>${v.m ? `<span class="vlen">${esc(v.m)}</span>` : ""}</a>
   <div class="vmeta"><b>${esc(v.t)}</b><span class="small">${esc(v.c)}${v.m ? " · " + esc(v.m) : ""}</span><span class="acts vlinks" style="margin:6px 0 0"><a class="btn vyt" href="${ytUrl(v.y)}" target="_blank" rel="noopener">YouTube ↗</a><a class="btn vinv" href="${invUrl(v.y)}" target="_blank" rel="noopener" title="Watch the same video through an Invidious mirror. Volunteer mirrors are often down or ask for a bot check: the university lectures on this page are the reliable option.">Mirror ↗</a>${cid ? `<label class="small vw"><input type="checkbox" data-watched="${esc(cid)}" ${(cst[cid] || {}).v ? "checked" : ""}> Watched</label>` : ""}</span></div></div>`;
 }
 // ---------- Lectures that play without YouTube ----------
@@ -208,7 +208,7 @@ function checkYouTube() {
   img.src = "https://www.youtube.com/favicon.ico?check=" + Date.now();
 }
 document.addEventListener("click", e => {
-  const b = e.target.closest(".vthumb"); if (!b || inArtifact() || vSrc() !== "yt") return;   // otherwise follow the link
+  const b = e.target.closest(".vthumb"); if (!b || inArtifact() || vSrc() !== "yt" || b.closest(".vcard").dataset.ne) return;   // otherwise follow the link (ne: the owner turned off embedding)
   e.preventDefault();
   const card = b.closest(".vcard"), y = card.dataset.y;
   const f = document.createElement("iframe");
