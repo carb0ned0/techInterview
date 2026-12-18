@@ -108,7 +108,7 @@ for (const [k, w] of Object.entries(WALK)) {
   // Domains that have been through the learning rework: every lesson has objectives, common
   // mistakes, 2+ check-yourself questions, 4+ interview questions, an Easy, a Medium and a Hard
   // problem in its ladder, and a build-up. Add a domain here once its batch is written.
-  const NEWLAYOUT = ["pydeep", "method", "lang", "py", "lld", "dsa", "dist"];
+  const NEWLAYOUT = ["pydeep", "method", "lang", "py", "lld", "dsa", "dist", "db"];
   const REWORKED = ["method", "py", "dsa", "dist", "db", "lld", "hld", "pydeep"];
   const TPV = JSON.parse(fs.readFileSync(path.join(root, "js/app.js"), "utf8").match(/const TPV=(\{.*?\});/)[1].replace(/(\w+):\[/g, '"$1":['));
   const PBI = Object.fromEntries(PB.map(p => [p.id, p])), lad = {}, taken = new Set(), put = (cid, p) => { taken.add(p.id); (lad[cid] = lad[cid] || []).push(p); };
