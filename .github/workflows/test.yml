@@ -27,6 +27,8 @@ jobs:
         run: npm test
       - name: Settings apply and persist; guided lessons render
         run: node tests/settings.js
+      - name: Progress sync (encryption, merging, sync server)
+        run: node tests/sync.js
       - name: Installable app (manifest, service worker, offline Python, updates)
         run: node tests/pwa.js
       - name: Single-file build works too

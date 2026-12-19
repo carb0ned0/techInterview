@@ -1287,6 +1287,7 @@ const SETTABS=[
   ["date","My interview date","Optional. Shows a countdown in the top bar.","date"]]],
  ["data","💾","Data & app",[
   ["install","📲 Install as an app",`<span id="set-install-hint">Adds the course to your home screen. It opens full screen and works offline.</span>`,"html",`<button type="button" id="set-install" hidden>Install app</button> <button type="button" id="set-update" hidden>Check for updates</button><span id="set-version" class="small"></span>`],
+  ["sync","🔄 Sync across devices","Keep the same progress on your phone and computer with one secret code. No account or sign-in. Your progress and code are encrypted on this device before upload, so the server can't read them.","html",`<div id="set-sync"></div>`],
   ["backup","Backup & move progress","Progress is saved on this device. Export a file to back it up or move it to another device.","html",`<div class="acts" style="margin:0"><button type="button" id="set-export">⬇ Export</button><button type="button" id="set-import">⬆ Import</button><input type="file" id="set-file" accept="application/json,.json" hidden></div>`],
   ["resetset","Reset settings","Puts every setting back to its default. Your progress stays.","html",`<button type="button" id="set-defaults">Reset settings</button>`],
   ["resetall","Reset progress","Clears solved marks, saved code, quiz answers, stories and the mock timer on this device.","html",`<button type="button" class="danger" id="set-reset">Reset everything…</button>`,"danger"]]]];
@@ -1324,8 +1325,9 @@ function setupSettings(){
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{if(SET.theme==="system")applySettings()});
   matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change",()=>{if(SET.anim==="auto")applySettings()});
   $("#set-defaults").addEventListener("click",()=>{if(!confirm("Put every setting back to its default? Your progress stays."))return;const keep={date:SET.date};for(const k of Object.keys(SET))delete SET[k];Object.assign(SET,DEFSET,keep);saveSettings();mark();toast("Settings reset to default.")});
-  $("#set-reset").addEventListener("click",()=>{if(!confirm("Reset ALL progress? Solved marks, saved code, quiz answers and stories will be deleted. This can't be undone. (Tip: export a backup first.)"))return;
+  $("#set-reset").addEventListener("click",()=>{if(!confirm("Reset ALL progress? Solved marks, saved code, quiz answers and stories will be deleted. This can't be undone. (Tip: export a backup first.)"+(typeof SYNC!=="undefined"&&SYNC.state()?" Sync will be turned off on this device; your synced copy stays on the server until you delete it.":"")))return;
     for(const k of store.keys())if(k!=="settings")store.set(k,null);store.clearAll(["settings","_ts"]);location.hash="home";setTimeout(()=>location.reload(),1200)});
+  if(typeof SYNC!=="undefined")SYNC.mount($("#set-sync"));
   $("#set-export").addEventListener("click",()=>{const blob=new Blob([JSON.stringify(store.exportAll(),null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="techinterview-progress-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)});
   $("#set-import").addEventListener("click",()=>$("#set-file").click());
   $("#set-file").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{store.importAll(JSON.parse(await f.text()));alert("Progress imported.");location.reload()}catch(err){alert("Import failed: "+err.message)}e.target.value=""});

@@ -90,7 +90,7 @@ const SHELL_FILES = [
   "content/practice/hints-hld3.js",
   "content/practice/hints-os.js",
   "content/practice/hints-os2.js",
-  "js/store.js", "js/ai.js", "js/atlas.js", "js/course.js",
+  "js/store.js", "js/sync.js", "js/ai.js", "js/atlas.js", "js/course.js",
   "js/app.js",
   "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png",
   "icons/apple-touch-icon.png", "icons/favicon-32.png",

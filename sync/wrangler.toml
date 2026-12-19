@@ -1,0 +1,13 @@
+name = "tic-sync"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Sites allowed to use this server (comma-separated). localhost is always allowed for testing.
+ALLOWED_ORIGINS = "https://carb0ned0.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "tic-sync"
+# Paste the database_id printed by: npx wrangler d1 create tic-sync
+database_id = "REPLACE_WITH_YOUR_DATABASE_ID"

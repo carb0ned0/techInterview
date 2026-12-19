@@ -740,3 +740,12 @@ pre.solcode{margin:10px 0}details.exsol{margin-top:8px}details.exsol summary{cur
 #upd-go:focus-visible{outline:3px solid var(--link);outline-offset:2px}
 .updspin{width:44px;height:44px;margin:4px auto 10px;border-radius:50%;border:4px solid var(--plane);border-top-color:var(--y);animation:updspin .8s linear infinite}
 @keyframes updspin{to{transform:rotate(360deg)}}
+/* sync across devices */
+#set-sync{display:grid;gap:8px}
+.sync-code{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sync-code code{font:700 17px/1.2 var(--mono,ui-monospace,monospace);letter-spacing:.06em;background:var(--soft);border:1.5px solid var(--plane);border-radius:8px;padding:8px 12px;user-select:all}
+.sync-warn{border:1.5px solid var(--y);background:color-mix(in srgb,var(--y) 14%,transparent);border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.45}
+.sync-join{display:grid;gap:4px}
+.sync-join input{font:600 16px var(--mono,ui-monospace,monospace);letter-spacing:.05em;max-width:360px}
+.sync-bad{color:#e03131;font-weight:600}
+.sync-msg{margin:0}

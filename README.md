@@ -13,7 +13,26 @@ The course installs like an app. It gets an icon on your home screen, opens full
 - **iPhone / iPad (Safari):** tap **Share → Add to Home Screen**.
 - **Computer (Chrome / Edge):** click the install icon at the right of the address bar.
 
-On phones, a row of extra keys above the editor gives you Tab, outdent, brackets, `:` `=` quotes, arrows and undo. The app and the website share the same progress. Updates arrive automatically: when a new version is ready, a **Reload** button appears.
+On phones, a row of extra keys above the editor gives you Tab, outdent, brackets, `:` `=` quotes, arrows and undo. The app and the website share the same progress.
+
+## Updates
+
+New versions download in the background. When one is ready, a pop-up appears over whatever you're doing: **A new version is ready**. It has one button, **Update now**. Your progress, the code you wrote and your answers are kept: they live in the browser's storage, which updates don't touch. After a few seconds of "Updating…" the page reloads on the same lesson or problem, scrolled to the same spot, with a short "Updated" note. If you open the app and haven't touched it yet, it updates silently instead.
+
+## Sync across devices
+
+**⚙️ Settings → Data & app → Sync across devices** keeps the same progress on your phone and computer. There is no account and no sign-in:
+
+1. On your first device, tap **Turn on sync**. You get a sync code like `K7QM-2XPA-9RTD-4HCW-MZ3N`. Save it in a password manager or write it down: it is the only key to your progress.
+2. On every other device, tap **I have a code** and enter it.
+
+After that, devices sync by themselves: when the app opens, when you come back to it, about 20 seconds after you change something, and when you leave.
+
+**What is synced:** solved problems and when you solved them, the code you wrote for each problem, lessons started and finished, Test-yourself answers, exercises, checkpoints, the review schedule, mock-interview results, your activity streak, STAR stories, saved AI questions and your settings. There are no passwords or tokens in it.
+
+**Privacy:** everything is encrypted on your device (AES-256-GCM, with a key derived from your code) before it is uploaded. The server stores only unreadable bytes under a hash of the code, so neither it nor its owner can read your progress, and nobody can recover it if you lose the code. **Turn off on this device** stops syncing there; **Delete from server** removes your copy. Reset progress also turns sync off on that device.
+
+**Hosting it (once, free):** the sync server is a small Cloudflare Worker in [`sync/`](sync/README.md) with a D1 database. Cloudflare's free plan covers 100,000 requests and 100,000 database writes a day and 5 GB of storage, which is thousands of daily learners. Until it is deployed and its address is put in `SYNC_URL` in `js/sync.js`, the setting says sync isn't set up, and **Export / Import** still moves progress by file. Inside Claude, progress is saved to your Claude account instead.
 
 ## What's inside
 

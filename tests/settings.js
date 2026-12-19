@@ -162,6 +162,82 @@ const LESSON_TOPICS = ["warm", "arrays", "strings", "two", "window", "stack"];
   const hard = await count();
   check(all > 0 && fills > 0 && fills < all && hard > 0 && hard < all, `arena: ${all} problems, ${fills} fill-ins, ${hard} challenge level`);
 
+  console.log("6. Sync across devices with a sync code (two browsers, a mocked server)");
+  {
+    const server = new Map(); // id -> {data, ver}
+    const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Expose-Headers": "X-Version", "Access-Control-Allow-Headers": "Content-Type, If-Match", "Access-Control-Allow-Methods": "GET, PUT, DELETE, OPTIONS" };
+    const handle = async route => {
+      const req = route.request(), id = req.url().split("?")[0].split("/").pop(), row = server.get(id);
+      if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+      if (req.method() === "GET") return row ? route.fulfill({ status: 200, headers: Object.assign({ "X-Version": String(row.ver), "Content-Type": "application/octet-stream" }, cors), body: row.data }) : route.fulfill({ status: 404, headers: cors, body: "{}" });
+      if (req.method() === "PUT") {
+        const have = row ? row.ver : 0;
+        if (String(have) !== req.headers()["if-match"]) return route.fulfill({ status: 409, headers: cors, body: "{}" });
+        server.set(id, { data: req.postDataBuffer(), ver: have + 1 });
+        return route.fulfill({ status: 200, headers: Object.assign({ "Content-Type": "application/json" }, cors), body: JSON.stringify({ version: String(have + 1) }) });
+      }
+      if (req.method() === "DELETE") { server.delete(id); return route.fulfill({ status: 200, headers: cors, body: "{}" }); }
+      return route.fulfill({ status: 405, headers: cors });
+    };
+    const devicePage = async () => {
+      const c = await browser.newContext({ viewport: { width: 1200, height: 900 } });
+      await c.addInitScript(() => { window.TIC_SYNC_URL = "https://sync.test"; });
+      await c.route("https://sync.test/**", handle);
+      const p = await c.newPage();
+      p.on("pageerror", e => errors.push(e.message));
+      p.on("dialog", d => d.accept());
+      await p.goto(URL + "#home");
+      await p.waitForTimeout(300);
+      return { c, p };
+    };
+    const openSync = async p => { await p.click("#set-btn"); await p.click('#set-tabs [data-tab="data"]'); await p.waitForSelector("#set-sync button"); };
+
+    const A = await devicePage();
+    await A.p.evaluate(() => { store.set("solved", { h1: 1 }); store.set("code:h1", "def solve():\n    return 42\n"); });
+    await openSync(A.p);
+    check(await A.p.locator("#set-sync").innerText().then(t => /Turn on sync/.test(t) && /I have a code/.test(t)), "Settings offers Turn on sync and I have a code");
+    await A.p.click("#sync-on");
+    await A.p.waitForSelector("#sync-code", { timeout: 15000 });
+    const shown = (await A.p.textContent("#sync-code")).trim();
+    check(/^[2-9A-HJ-NP-Z]{4}(-[2-9A-HJ-NP-Z]{4}){4}$/.test(shown), "a new code is shown in full, in groups of four", shown);
+    check(await A.p.locator(".sync-warn").isVisible(), "with a warning to keep it safe");
+    check(server.size === 1 && !server.values().next().value.data.toString("latin1").includes("solve"), "the upload is encrypted");
+    await A.p.click("#sync-show");
+    check(/••••/.test(await A.p.textContent("#sync-code")), "Hide masks the code");
+
+    const B = await devicePage();
+    await B.p.evaluate(() => store.set("solved", { b2: 1 }));
+    await openSync(B.p);
+    await B.p.click("#sync-have");
+    await B.p.fill("#sync-in", "AAAA-BBBB-CCCC-DDDD-EEEE");
+    await B.p.click("#sync-join-go");
+    await B.p.waitForSelector(".sync-msg");
+    check(/No progress/.test(await B.p.textContent(".sync-msg")), "a code with nothing saved is refused", await B.p.textContent(".sync-msg"));
+    await B.p.fill("#sync-in", shown.toLowerCase());
+    await B.p.press("#sync-in", "Enter");
+    await B.p.waitForSelector("#sync-code", { timeout: 15000 });
+    const bState = await B.p.evaluate(() => ({ code: store.get("code:h1"), solved: store.get("solved") }));
+    check(bState.code === "def solve():\n    return 42\n" && bState.solved.h1 && bState.solved.b2, "device B now has A's code and both solved marks", bState);
+    check(/Last synced just now/.test(await B.p.textContent("#sync-status")), "B shows when it last synced");
+
+    await B.p.evaluate(() => store.set("solved", Object.assign(store.get("solved"), { b3: 1 })));
+    await B.p.click("#sync-now");
+    await B.p.waitForSelector("#sync-now:not([disabled])");
+    // A comes back to the app: it pulls on becoming visible
+    await A.p.evaluate(() => SYNC.now());
+    const aSolved = await A.p.evaluate(() => store.get("solved"));
+    check(aSolved.b2 && aSolved.b3 && aSolved.h1, "A pulls B's new work", aSolved);
+    check(await A.p.evaluate(() => !JSON.stringify(store.exportAll()).includes(SYNC.state().code)), "the code is not in exported progress");
+
+    await B.p.click("#sync-off");
+    await B.p.waitForSelector("#sync-on", { timeout: 10000 }).catch(() => {});
+    check(await B.p.locator("#sync-on").isVisible() && server.size === 1, "Turn off on this device keeps the server copy");
+    await A.p.click("#sync-del");
+    await A.p.waitForSelector("#sync-on", { timeout: 10000 }).catch(() => {});
+    check(await A.p.locator("#sync-on").isVisible() && server.size === 0, "Delete from server removes it");
+    await A.c.close(); await B.c.close();
+  }
+
   check(errors.length === 0, "no page errors", errors);
   await browser.close();
   console.log(failures ? `\n${failures} check(s) failed` : "\nAll checks passed");

@@ -1,0 +1,171 @@
+// Checks progress sync: the crypto, the merge rules, and the Worker in sync/worker.js.
+// Two "devices" (separate storage) talk to the real Worker code over an in-memory database.
+// Usage: node tests/sync.js   (Node 20+; no browser needed)
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+
+let failures = 0;
+const check = (ok, msg, extra) => { console.log((ok ? "  ✓ " : "  ✗ ") + msg + (ok || extra === undefined ? "" : "  →  " + JSON.stringify(extra))); if (!ok) failures++; };
+const read = f => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+
+// ---------- an in-memory stand-in for Cloudflare D1, enough for worker.js ----------
+function fakeD1() {
+  const rows = new Map();
+  return {
+    rows,
+    prepare(sql) {
+      return {
+        bind(...a) {
+          return {
+            async first() {
+              const r = rows.get(a[0]); if (!r) return null;
+              return /SELECT data/.test(sql) ? { data: r.data, updated: r.updated } : { updated: r.updated };
+            },
+            async run() {
+              let changes = 0;
+              if (/^INSERT/.test(sql)) { if (!rows.has(a[0])) { rows.set(a[0], { data: a[1], updated: a[2] }); changes = 1; } }
+              else if (/^UPDATE/.test(sql)) { const r = rows.get(a[2]); if (r && r.updated === a[3]) { rows.set(a[2], { data: a[0], updated: a[1] }); changes = 1; } }
+              else if (/^DELETE/.test(sql)) { changes = rows.delete(a[0]) ? 1 : 0; }
+              return { meta: { changes } };
+            },
+          };
+        },
+      };
+    },
+  };
+}
+
+// ---------- a device: store.js + sync.js in their own context ----------
+function device(name, fetchImpl) {
+  // like the browser's: items are own properties, so Object.keys(localStorage) lists them
+  const proto = { getItem(k) { return Object.prototype.hasOwnProperty.call(this, k) ? this[k] : null; }, setItem(k, v) { this[k] = String(v); }, removeItem(k) { delete this[k]; } };
+  const ls = Object.create(proto);
+  const ctx = {
+    console, setTimeout, clearTimeout, TextEncoder, TextDecoder, Blob, Response, Headers, Uint8Array, CompressionStream, DecompressionStream,
+    crypto: globalThis.crypto, navigator: { onLine: true }, localStorage: ls, fetch: fetchImpl,
+    TIC_SYNC_URL: "https://sync.test",
+  };
+  ctx.globalThis = ctx;
+  vm.createContext(ctx);
+  // store.js reads window.claude; sync.js's auto-start needs window+document, which a device here doesn't have.
+  vm.runInContext("var window = { TIC_SYNC_URL: 'https://sync.test' };", ctx);
+  vm.runInContext(read("js/store.js") + "\n;globalThis.store = store;", ctx);
+  vm.runInContext(read("js/sync.js") + "\n;globalThis.SYNC = SYNC;", ctx);
+  ctx.name = name;
+  ctx.ls = ls;
+  return ctx;
+}
+
+(async () => {
+  const worker = (await import(path.join(__dirname, "..", "sync", "worker.js"))).default;
+  const env = { DB: fakeD1(), ALLOWED_ORIGINS: "https://carb0ned0.github.io" };
+  let requests = 0;
+  const fetchImpl = async (u, init = {}) => {
+    requests++;
+    const req = new Request(u, { method: init.method || "GET", body: init.body, headers: Object.assign({ Origin: "https://carb0ned0.github.io" }, init.headers || {}) });
+    return worker.fetch(req, env);
+  };
+
+  console.log("1. Codes and crypto");
+  const A = device("A", fetchImpl), B = device("B", fetchImpl);
+  const core = A.SYNC._core;
+  const code = core.genCode();
+  check(code.length === 20 && [...code].every(c => core.ALPHA.includes(c)), "a code is 20 symbols from the safe alphabet", code);
+  check(core.ALPHA.length === 32 && !/[01IO]/.test(core.ALPHA), "the alphabet has 32 symbols and no 0/O/1/I");
+  check(core.normalize(core.pretty(code).toLowerCase()) === code, "codes are read with dashes and in lower case");
+  check(core.normalize("ABCD-EFGH") === null && core.normalize(code.slice(0, 19) + "0") === null, "short codes and look-alike characters are rejected");
+  const id = await core.idOf(code);
+  check(/^[0-9a-f]{64}$/.test(id) && !id.includes(code.toLowerCase()), "the server id is a 64-hex hash");
+  const key = await core.keyOf(code);
+  const obj = { app: "techinterview", data: { solved: JSON.stringify({ h1: 1 }), "code:h1": JSON.stringify("print('hi')\n".repeat(50)) } };
+  const blob = await core.seal(key, obj);
+  check(!Buffer.from(blob).toString("latin1").includes("print"), "the sealed blob doesn't contain the plain text");
+  check(blob[0] === 1 && blob.length < JSON.stringify(obj).length, "it is compressed", blob.length);
+  check(JSON.stringify(await core.unseal(key, blob)) === JSON.stringify(obj), "unsealing with the right code gives the data back");
+  let wrong = false; try { await core.unseal(await core.keyOf(core.genCode()), blob); } catch (e) { wrong = true; }
+  check(wrong, "a different code can't unseal it");
+  const tampered = blob.slice(); tampered[0] = 0; let tamp = false; try { await core.unseal(key, tampered); } catch (e) { tamp = true; }
+  check(tamp, "changing the flags byte is detected");
+
+  console.log("2. Merge rules (store.mergeRemote)");
+  {
+    const D = device("D", fetchImpl);
+    D.store.set("solved", { a: 1 }); D.store.set("note", "local");
+    const t = Date.now();
+    D.store.mergeRemote({ solved: JSON.stringify({ b: 1 }), note: JSON.stringify("old"), fresh: JSON.stringify(5) }, { solved: t + 5000, note: 1, fresh: 1 });
+    check(JSON.stringify(D.store.get("solved")) === JSON.stringify({ b: 1, a: 1 }), "solved marks from both devices are kept", D.store.get("solved"));
+    check(D.store.get("note") === "local", "the newer value wins (local was newer)");
+    check(D.store.get("fresh") === 5, "keys only on the other device are copied");
+    D.store.mergeRemote({ note: JSON.stringify("newer") }, { note: Date.now() + 10000 });
+    check(D.store.get("note") === "newer", "the newer value wins (remote was newer)");
+    D.store.mergeRemote({ _sync: JSON.stringify({ code: "X" }), bad: "{not json" }, { _sync: 9e15, bad: 9e15 });
+    check(D.store.local("_sync") === null && D.store.get("bad", "none") === "none", "internal keys and broken values are ignored");
+  }
+
+  console.log("3. Two devices through the Worker");
+  A.store.set("solved", { h1: 1 });
+  A.store.set("code:h1", "def solve():\n    return 42\n");
+  A.store.set("settings", { theme: "dark" });
+  const aCode = await A.SYNC.turnOn();
+  check(env.DB.rows.size === 1, "turning on sync stores one blob");
+  const stored = [...env.DB.rows.values()][0];
+  check(!Buffer.from(stored.data).toString("latin1").includes("solve"), "the server only has ciphertext");
+  check(!A.store.exportAll().data._sync && !JSON.stringify(A.store.exportAll()).includes(aCode), "the code is never exported or uploaded");
+
+  let joinErr = ""; try { await B.SYNC.join(core.genCode()); } catch (e) { joinErr = e.message; }
+  check(/No progress/.test(joinErr) && !B.SYNC.state(), "an unknown code is refused and not saved", joinErr);
+  let badErr = ""; try { await B.SYNC.join("hello"); } catch (e) { badErr = e.message; }
+  check(/isn't a sync code/.test(badErr), "a malformed code gets a clear message");
+
+  B.store.set("solved", { b7: 1 });
+  await B.SYNC.join(core.pretty(aCode).toLowerCase());
+  check(B.store.get("code:h1") === "def solve():\n    return 42\n", "device B gets device A's code");
+  check(B.store.get("solved").h1 === 1 && B.store.get("solved").b7 === 1, "device B keeps its own solved marks too", B.store.get("solved"));
+  check(B.SYNC.state() && B.SYNC.state().last > 0, "B records the last sync time");
+
+  B.store.set("code:h2", "x = 1\n");
+  await B.SYNC.now();
+  await A.SYNC.now();
+  check(A.store.get("code:h2") === "x = 1\n" && A.store.get("solved").b7 === 1, "A pulls what B did");
+
+  const before = requests; const r = await A.SYNC.now();
+  check(r.ok && r.pushed === false && requests - before === 1, "with nothing new, a sync is one read and no write", { r, n: requests - before });
+
+  console.log("4. Write races and limits");
+  // A and B both change something, then both write from the same base version
+  A.store.set("solved", Object.assign(A.store.get("solved"), { a9: 1 }));
+  B.store.set("solved", Object.assign(B.store.get("solved"), { b9: 1 }));
+  await Promise.all([A.SYNC.now(), B.SYNC.now()]);
+  await A.SYNC.now(); await B.SYNC.now();
+  const sa = A.store.get("solved"), sb = B.store.get("solved");
+  check(sa.a9 && sa.b9 && sb.a9 && sb.b9, "simultaneous changes on two devices both survive", { sa, sb });
+
+  const sid = [...env.DB.rows.keys()][0], ver = String(env.DB.rows.get(sid).updated);
+  const call = (method, p, init = {}) => worker.fetch(new Request("https://sync.test" + p, Object.assign({ method }, init)), env);
+  check((await call("PUT", "/v1/" + sid, { body: new Uint8Array(40), headers: { "If-Match": "1" } })).status === 409, "a stale If-Match gets 409");
+  check((await call("PUT", "/v1/" + sid, { body: new Uint8Array(40) })).status === 428, "a write without If-Match is refused");
+  check((await call("PUT", "/v1/" + "a".repeat(64), { body: new Uint8Array(1024 * 1024 + 1), headers: { "If-Match": "0" } })).status === 413, "more than 1 MB is refused");
+  check((await call("PUT", "/v1/" + "b".repeat(64), { body: new Uint8Array(5), headers: { "If-Match": "0" } })).status === 400, "an empty body is refused");
+  check((await call("GET", "/v1/NOT-AN-ID")).status === 404 && (await call("GET", "/v1/" + "A".repeat(64))).status === 404, "bad ids are refused");
+  check((await call("POST", "/v1/" + sid)).status === 405, "other methods are refused");
+  check(String(env.DB.rows.get(sid).updated) === ver, "refused writes changed nothing");
+
+  console.log("5. CORS");
+  const pre = await worker.fetch(new Request("https://sync.test/v1/" + sid, { method: "OPTIONS", headers: { Origin: "https://carb0ned0.github.io" } }), env);
+  check(pre.status === 204 && pre.headers.get("Access-Control-Allow-Origin") === "https://carb0ned0.github.io" && /If-Match/.test(pre.headers.get("Access-Control-Allow-Headers")), "the course's site may call it");
+  const evil = await worker.fetch(new Request("https://sync.test/v1/" + sid, { headers: { Origin: "https://evil.example" } }), env);
+  check(evil.status === 403 && !evil.headers.get("Access-Control-Allow-Origin"), "other sites are refused");
+  const local = await worker.fetch(new Request("https://sync.test/v1/" + sid, { headers: { Origin: "http://localhost:8080" } }), env);
+  check(local.status === 200 && local.headers.get("Access-Control-Expose-Headers") === "X-Version", "localhost works for testing, and X-Version is readable");
+
+  console.log("6. Turning off and deleting");
+  await B.SYNC.forget(false);
+  check(!B.SYNC.state() && B.store.get("code:h1") && env.DB.rows.size === 1, "turning off on one device keeps its progress and the server copy");
+  await A.SYNC.forget(true);
+  check(!A.SYNC.state() && env.DB.rows.size === 0, "delete from server removes the blob");
+  check(A.store.get("solved").h1 === 1, "deleting from the server keeps progress on the device");
+
+  console.log(failures ? `\n${failures} check(s) failed` : "\nAll sync checks passed");
+  process.exit(failures ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });
