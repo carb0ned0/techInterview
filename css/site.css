@@ -749,3 +749,31 @@ pre.solcode{margin:10px 0}details.exsol{margin-top:8px}details.exsol summary{cur
 .sync-join input{font:600 16px var(--mono,ui-monospace,monospace);letter-spacing:.05em;max-width:360px}
 .sync-bad{color:#e03131;font-weight:600}
 .sync-msg{margin:0}
+/* problem page: the chapter's problems beside the workspace */
+.wsgrid.has-side{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.wsmain{min-width:0}
+.pside{background:var(--card);border:1px solid var(--plane);border-radius:10px;overflow-y:auto;font-size:14px;padding:6px;scrollbar-width:thin}
+.pscrim{display:none}
+@media(min-width:1300px){.wsgrid.has-side{grid-template-columns:260px minmax(0,1fr)}.wsgrid.has-side.side-off{grid-template-columns:minmax(0,1fr)}.wsgrid.side-off .pside{display:none}.pside{height:calc(100vh - 140px);min-height:600px}}
+@media(max-width:1299px){.pside{position:fixed;left:0;top:var(--hh,56px);bottom:0;width:min(340px,88vw);z-index:70;border-radius:0 12px 12px 0;transform:translateX(-105%);transition:transform .2s ease;box-shadow:0 10px 30px rgba(0,0,0,.25)}.pside.open{transform:none}.pscrim.open{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:69}.pshx{display:none}}
+.psh{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding:6px 8px 8px;border-bottom:1px solid var(--plane);margin-bottom:4px}
+.psh>div:first-child{flex:1 1 100%;line-height:1.3}
+.pshx{margin-left:auto;min-height:30px;padding:3px 9px;font-size:13px;border-color:var(--plane)}
+.plesson{border-radius:8px}
+.plesson>summary{display:flex;gap:8px;align-items:baseline;padding:7px 8px;border-radius:8px;cursor:pointer;list-style:none;line-height:1.3}
+.plesson>summary::-webkit-details-marker{display:none}
+.plesson>summary:hover{background:var(--soft)}
+.plesson.cur>summary{font-weight:700}
+.pnum{font:600 12.5px var(--mono);color:var(--mute);flex:none}
+.pln{flex:1}
+.prow2{display:grid;grid-template-columns:18px minmax(0,1fr);gap:0 6px;padding:6px 8px 6px 14px;border-radius:7px;text-decoration:none;color:var(--ink);line-height:1.3}
+.prow2:hover{background:var(--soft)}
+.prow2 .pm{grid-row:span 2;color:var(--mute);font-weight:700}
+.prow2.ok .pm{color:var(--ok)}
+.prow2.cur{background:var(--soft);box-shadow:inset 3px 0 0 var(--y)}
+.prow2.cur .pm{color:var(--ink)}
+.prow2 .plab{font-size:12px;color:var(--mute)}
+.pgrp{margin:4px 0 4px 14px;border-left:2px dashed var(--plane);padding-left:2px}
+.pgrp .prow2{padding-left:10px}
+.pgh{font-size:13px;font-weight:700;padding:4px 8px}
+.pback{display:block;font-size:13px;padding:5px 8px 9px 14px}

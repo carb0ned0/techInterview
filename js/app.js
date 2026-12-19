@@ -863,6 +863,7 @@ let curView=null;
 const XROUTES=[];
 function route(){
   let id=decodeURIComponent(location.hash.slice(1));if(ALIAS[id])id=ALIAS[id];
+  if(id==="arena")PCTX="arena";else if(/^(c-|ch-|course$|home$|dom-)/.test(id))PCTX="lesson";
   const xr=XROUTES.find(r=>id.startsWith(r.pre)&&r.ok(id.slice(r.pre.length)));
   if(xr){xr.open(id.slice(xr.pre.length))}
   else if(id.startsWith("solve-")&&PBI[id.slice(6)]){openSolve(id.slice(6))}
@@ -989,10 +990,14 @@ const consHTML=p=>(p.cons||[]).length?`<div class="cons"><b>Constraints</b><ul>$
 function openSolve(id){
   const p=PBI[id];if(WS&&WS.id===id)return;
   if(WS&&WS.tick)clearInterval(WS.tick);
-  const list=arenaList().length?arenaList():sortedPB;let idx=list.findIndex(x=>x.id===id);const nav=idx>=0?list:sortedPB;idx=nav.findIndex(x=>x.id===id);
-  const prev=nav[idx-1],next=nav[idx+1],lang=isJS(p)?"js":"py",L0=lessonOfProb(id),HS=hintsOf(p);
+  // ‹ › follow the lesson and its chapter when you came from the course; the arena's order when you came from the arena.
+  const L0=lessonOfProb(id),CH=PCTX==="lesson"&&L0?chapterProblems(L0.ch):null,inCH=!!(CH&&CH.some(x=>x.p.id===id));
+  let nav;if(inCH)nav=CH.map(x=>x.p);else{const list=arenaList().length?arenaList():sortedPB;nav=list.some(x=>x.id===id)?list:sortedPB}
+  const idx=nav.findIndex(x=>x.id===id),prev=nav[idx-1],next=nav[idx+1],lang=isJS(p)?"js":"py",HS=hintsOf(p);
+  const chDone=inCH?CH.filter(x=>solved[x.p.id]).length:0;
   const s=$("#solve");
-  s.innerHTML=`<div class="wsbar">${L0?`<a class="btn" href="#c-${L0.c.id}" title="Back to the lesson: ${esc(L0.c.n)}">📘 Lesson ${L0.num}</a>`:`<a class="btn" href="#course" title="Back to where you were in the course">📘 Course</a>`}<a class="btn" href="#arena">☰ Problems</a><a class="btn" ${prev?`href="#solve-${prev.id}"`:"aria-disabled=true"} title="Previous">‹</a><a class="btn" ${next?`href="#solve-${next.id}"`:"aria-disabled=true"} title="Next">›</a><button id="ws-rand" title="Random unsolved">🎲</button><span class="sp"></span><span class="timer" id="ws-timer" title="Time on this problem">⏱ 00:00</span><button id="ws-tpause" title="Pause timer">⏸ Pause</button><button id="ws-treset" title="Reset timer">↺</button><select id="ws-tmode" class="tsel" aria-label="Timer mode"><option value="0">Stopwatch</option><option value="15">15 min</option><option value="25">25 min</option><option value="45">45 min</option></select></div>
+  s.innerHTML=`<div class="wsbar">${L0?`<a class="btn" href="#c-${L0.c.id}" title="Back to the lesson: ${esc(L0.c.n)}">📘 Lesson ${L0.num}</a>`:`<a class="btn" href="#course" title="Back to where you were in the course">📘 Course</a>`}${inCH?`<button type="button" id="ws-sidebtn" aria-controls="ws-side" title="Problems in this chapter">📋 Chapter ${L0.ch.no} · ${chDone}/${CH.length}</button>`:`<a class="btn" href="#arena">☰ Problems</a>`}<a class="btn" id="ws-prev" ${prev?`href="#solve-${prev.id}"`:"aria-disabled=true"} title="${prev?esc("Previous: "+prev.t):"Previous"}">‹</a><a class="btn" id="ws-next" ${next?`href="#solve-${next.id}"`:"aria-disabled=true"} title="${next?esc("Next: "+next.t):"Next"}">›</a><button id="ws-rand" title="Random unsolved">🎲</button><span class="sp"></span><span class="timer" id="ws-timer" title="Time on this problem">⏱ 00:00</span><button id="ws-tpause" title="Pause timer">⏸ Pause</button><button id="ws-treset" title="Reset timer">↺</button><select id="ws-tmode" class="tsel" aria-label="Timer mode"><option value="0">Stopwatch</option><option value="15">15 min</option><option value="25">25 min</option><option value="45">45 min</option></select></div>
+  <div class="wsgrid${inCH?" has-side":""}${inCH&&SET.sideList===false?" side-off":""}">${inCH?`<aside class="pside" id="ws-side" aria-label="Problems in chapter ${L0.ch.no}">${sideListHTML(L0,id)}</aside><div class="pscrim" id="ws-scrim"></div>`:""}<div class="wsmain">
   <div class="seg wsmob" id="ws-mob"><button class="on" data-v="desc">📄 Problem</button><button data-v="code">💻 Code &amp; tests</button></div>
   <div class="ws">
    <div class="panel"><div class="ptabs" id="ws-ltabs"><button class="on" data-t="desc">📄 Description</button><button data-t="hints">💡 Hints (${HS.length})</button><button data-t="sol">${solved[id]?"✅":"🔒"} Solution</button></div>
@@ -1002,11 +1007,12 @@ function openSolve(id){
     <div class="panel"><div class="ptabs" id="ws-ctabs"><button class="on" data-t="cases">Testcases</button><button data-t="result">Result</button></div>
      <div class="pbody" id="ws-con"></div>
      <div class="wsact"><span class="small">Ctrl+' Run · Ctrl+Shift+' Submit · <a href="#" data-keys>all shortcuts</a></span><span class="sp"></span><button class="stop" id="ws-stop" hidden>■ Stop</button><button class="run" id="ws-run">▶ Run</button><button class="go" id="ws-sub">Submit</button></div></div>
-   </div></div>`;
+   </div></div></div></div>`;
   const host=$(".edw-host",s);
+  if(inCH)wireSideList(s);
   const sp=seriesPrev(p),start0=sp?carryStart(p,sp):starter(p);
   const ed=mkEditor(host,{code:store.get("code:"+id,start0),lang,key:id,fixedHeight:true,onRun:()=>doRun(false),onSubmit:()=>doRun(true)});
-    WS={id,ed,t0:Date.now(),acc:0,paused:false,last:null,limit:(+SET.tmode||0)*60,subs:0};
+    WS={id,ed,t0:Date.now(),acc:0,paused:false,last:null,limit:(+SET.tmode||0)*60,subs:0,nav};
   const tm=$("#ws-timer"),tp=$("#ws-tpause"),tsel=$("#ws-tmode");tsel.value=String(WS.limit/60);
   const el=()=>WS.acc+(WS.paused?0:Date.now()-WS.t0);
   const drawT=()=>{const e=el()/1000;if(WS.limit){const left=WS.limit-e;tm.textContent=(left<0?"⏰ -":"⏳ ")+fmtT(Math.abs(left));tm.classList.toggle("over",left<0)}else{tm.textContent="⏱ "+fmtT(e);tm.classList.remove("over")}tm.classList.toggle("paused",WS.paused);tp.textContent=WS.paused?"▶ Resume":"⏸ Pause";tp.title=WS.paused?"Resume timer":"Pause timer"};
@@ -1056,14 +1062,34 @@ function openSolve(id){
     finally{bRun.disabled=bSub.disabled=false;bStop.hidden=true}
     if(!WS||WS.id!==id)return;
     WS.last=html;con.innerHTML=html;wireCases(con);
-    if(accepted){const sb=$('#ws-ltabs button[data-t="sol"]');if(sb)sb.textContent="✅ Solution"}
+    if(accepted){const sb=$('#ws-ltabs button[data-t="sol"]');if(sb)sb.textContent="✅ Solution";const sd=$("#ws-side");if(sd&&L0){sd.innerHTML=sideListHTML(L0,id);const n=chapterProblems(L0.ch),b=$("#ws-sidebtn");if(b)b.textContent=`📋 Chapter ${L0.ch.no} · ${n.filter(x=>solved[x.p.id]).length}/${n.length}`}}
     if(accepted){const v=$(".verdict",con);if(v)v.classList.add("pop");if(SET.celebrate)burst(v||bSub)}
   }
   bRun.addEventListener("click",()=>doRun(false));bSub.addEventListener("click",()=>doRun(true));bStop.addEventListener("click",stopActive);
   $("#ws-reset").addEventListener("click",()=>{if(ed.get()===start0||!SET.confirmReset||confirm("Reset to the starter code? Your code here will be replaced."))ed.set(start0)});
   s._cleanup=()=>{};
 }
-function nextUnsolved(id){const L=arenaList().length?arenaList():sortedPB;const i=L.findIndex(x=>x.id===id);return L.slice(i+1).find(x=>!solved[x.id])||sortedPB.find(x=>!solved[x.id]&&x.id!==id)}
+function nextUnsolved(id){const L=WS&&WS.id===id&&WS.nav?WS.nav:arenaList().length?arenaList():sortedPB;const i=L.findIndex(x=>x.id===id);return L.slice(i+1).find(x=>!solved[x.id])||L.find(x=>!solved[x.id]&&x.id!==id)||sortedPB.find(x=>!solved[x.id]&&x.id!==id)}
+// The problem page's side list: every lesson in the chapter, the current one open; build-up parts stay together.
+let PCTX="lesson";
+function sideListHTML(L0,id){
+  const ch=L0.ch,all=chapterProblems(ch),done=all.filter(x=>solved[x.p.id]).length,groups=[];
+  for(const x of all){let g=groups[groups.length-1];if(!g||g.L.c.id!==x.L.c.id)groups.push(g={L:x.L,xs:[]});g.xs.push(x)}
+  const row=x=>{const ok=solved[x.p.id],cur=x.p.id===id;return`<a class="prow2${cur?" cur":""}${ok?" ok":""}" href="#solve-${x.p.id}"${cur?' aria-current="page"':""}><span class="pm" aria-label="${ok?"solved":cur?"open now":"not solved yet"}">${ok?"✓":cur?"●":"○"}</span><span class="pt">${esc(x.g?x.p.t.replace(/^Part \d+:\s*(.)/,(m,c)=>c.toUpperCase()):x.p.t)}</span><span class="plab">${esc(x.lab)}</span></a>`};
+  const body=xs=>{let h="",i=0;while(i<xs.length){const x=xs[i];if(!x.g){h+=row(x);i++;continue}let j=i;while(j<xs.length&&xs[j].g===x.g)j++;const part=xs.slice(i,j);
+    h+=`<div class="pgrp"><div class="pgh">🧩 ${esc(x.gl)} <span class="small">· builds up over ${part.length} parts</span></div>${part.map(row).join("")}</div>`;i=j}return h};
+  return`<div class="psh"><div><b>Chapter ${ch.no}</b> · ${esc(ch.ch.n)}</div><div class="small">${done} of ${all.length} solved</div><button type="button" class="pshx" id="ws-side-x" title="Hide this list">⟨ Hide</button></div>`+
+    groups.map(g=>{const d=g.xs.filter(x=>solved[x.p.id]).length,cur=g.L.c.id===L0.c.id;return`<details class="plesson${cur?" cur":""}"${cur?" open":""}><summary><span class="pnum">${g.L.num}</span><span class="pln">${esc(g.L.c.n)}</span><span class="small">${d}/${g.xs.length}</span></summary>${body(g.xs)}<a class="pback" href="#c-${g.L.c.id}">📘 Open the lesson</a></details>`}).join("");
+}
+function wireSideList(s){
+  const side=$("#ws-side",s),grid=$(".wsgrid",s),scrim=$("#ws-scrim",s),wide=()=>matchMedia("(min-width:1300px)").matches;
+  const close=()=>{side.classList.remove("open");scrim.classList.remove("open")};
+  $("#ws-sidebtn",s).addEventListener("click",()=>{if(wide()){SET.sideList=grid.classList.contains("side-off");grid.classList.toggle("side-off",!SET.sideList);store.set("settings",SET)}else{const o=!side.classList.contains("open");side.classList.toggle("open",o);scrim.classList.toggle("open",o)}});
+  side.addEventListener("click",e=>{if(e.target.closest("#ws-side-x")){if(wide()){SET.sideList=false;grid.classList.add("side-off");store.set("settings",SET)}else close()}else if(e.target.closest("a"))close()});
+  scrim.addEventListener("click",close);
+  addEventListener("keydown",function k(e){if(!document.body.contains(side)){removeEventListener("keydown",k);return}if(e.key==="Escape"&&side.classList.contains("open"))close()});
+  const cur=$(".prow2.cur",side);if(cur)setTimeout(()=>cur.scrollIntoView({block:"nearest"}),0);
+}
 // A small burst of dots from an element (Settings → Practice → Celebrate).
 function burst(from){if(!from||document.documentElement.dataset.anim==="off")return;const r=from.getBoundingClientRect(),cs=["var(--y)","var(--p1)","var(--p3)","var(--ok)","var(--p2)"];
   for(let i=0;i<14;i++){const d=document.createElement("i");d.className="dot-burst";const a=Math.PI*2*i/14,dist=50+Math.random()*40;

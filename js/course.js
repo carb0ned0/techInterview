@@ -69,6 +69,25 @@ function seriesOf(probs) {
   return Object.values(by).map(ps => ps.sort((a, b) => a.pt - b.pt));
 }
 const seriesName = ps => ps.find(p => p.sn) ? ps.find(p => p.sn).sn : ps[0].t;
+// A lesson's problems in the order the lesson teaches them: the exercise, then understand (E) →
+// use (M, then build-up parts together) → hard (H). Used by the problem page's ‹ › and side list.
+function lessonProblems(c) {
+  const T = tierNames(c), out = [], seen = new Set();
+  const add = (p, lab, g, gl) => { if (p && !seen.has(p.id)) { seen.add(p.id); out.push({ p, lab, g: g || "", gl: gl || "" }); } };
+  if (c.exr && PBI[c.exr]) add(PBI[c.exr], "Exercise");
+  for (const x of lessonList(c)) {
+    if (!x.p) continue;
+    if (x.p.ser) { const ps = seriesParts(x.p); add(x.p, `Part ${x.p.pt} of ${ps.length}`, x.p.ser, seriesName(ps)); }
+    else add(x.p, T[{ E: 0, M: 1, H: 2 }[x.p.d] ?? 1]);
+  }
+  return out;
+}
+// Every lesson's problems in a chapter, lesson by lesson.
+const CHPROBS = {};
+function chapterProblems(ch) {
+  if (!CHPROBS[ch.no]) CHPROBS[ch.no] = ch.ls.flatMap(c => lessonProblems(c).map(x => Object.assign({ L: lessonInfo(c.id) }, x)));
+  return CHPROBS[ch.no];
+}
 const lessonDone = c => conStatus(c) >= 2;
 const chDone = ch => ch.ls.filter(lessonDone).length;
 const nextLesson = () => courseLessons().find(l => !lessonDone(l.c));

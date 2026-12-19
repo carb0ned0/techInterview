@@ -184,6 +184,46 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
   await pg.click("#cp-start"); await pg.waitForTimeout(200);
   check(await pg.evaluate(() => document.querySelectorAll('#chapter .ladder a[href^="#solve-"]').length) >= 3, "Starting the checkpoint reveals its problems");
 
+  console.log("7. Problem pages follow the lesson and its chapter");
+  {
+    const want = await pg.evaluate(() => lessonProblems(CI["lld.command"]).map(x => x.p.id));
+    const next96 = await pg.evaluate(() => lessonProblems(CI["lld.template"])[0].p.id);
+    await pg.evaluate(() => { location.hash = "c-lld.command"; }); await pg.waitForTimeout(250);
+    await pg.evaluate(id => { location.hash = "solve-" + id; }, want[0]); await pg.waitForTimeout(350);
+    const side = await pg.evaluate(() => {
+      const open = document.querySelector("#ws-side details[open]");
+      return { ch: (document.querySelector("#ws-side .psh") || {}).textContent || "", open: open ? open.querySelector(".pnum").textContent : "",
+        rows: open ? [...open.querySelectorAll(".prow2")].map(a => a.getAttribute("href").slice(7)) : [],
+        grp: open ? [...open.querySelectorAll(".pgrp .prow2")].map(a => a.getAttribute("href").slice(7)) : [] };
+    });
+    check(/Chapter 9/.test(side.ch) && side.open === "9.5", "the side list shows chapter 9 with lesson 9.5 open", side);
+    check(JSON.stringify(side.rows) === JSON.stringify(want), "lesson 9.5's rows are its own problems, in lesson order", side.rows);
+    check(JSON.stringify(side.grp) === JSON.stringify(["blld-command-1", "blld-command-2", "blld-command-3"]), "the smart-home remote's 3 parts sit together, in order", side.grp);
+    const seen = [await pg.evaluate(() => WS.id)];
+    for (let i = 0; i < want.length; i++) { await pg.click("#ws-next"); await pg.waitForTimeout(220); seen.push(await pg.evaluate(() => WS.id)); }
+    check(JSON.stringify(seen) === JSON.stringify(want.concat([next96])), "› walks the lesson in order, then into lesson 9.6", seen);
+    await pg.click("#ws-prev"); await pg.waitForTimeout(220);
+    check(await pg.evaluate(() => WS.id) === want[want.length - 1], "‹ from lesson 9.6 comes back to 9.5's last problem");
+    // the arena keeps its own order and shows no side list
+    await pg.evaluate(() => { location.hash = "arena"; }); await pg.waitForTimeout(300);
+    const rows = await pg.evaluate(() => [...document.querySelectorAll("#af-table tr.pr a[href^='#solve-']")].slice(0, 2).map(a => a.getAttribute("href").slice(7)));
+    await pg.click(`#af-table a[href="#solve-${rows[0]}"]`); await pg.waitForTimeout(300);
+    check(!(await pg.$("#ws-side")), "from the arena, the problem page has no chapter list");
+    await pg.click("#ws-next"); await pg.waitForTimeout(220);
+    check(await pg.evaluate(() => WS.id) === rows[1], "from the arena, › goes to the arena's next row", rows);
+    // narrow screen: the list is a drawer behind the Chapter button
+    await pg.setViewportSize({ width: 420, height: 860 });
+    await pg.evaluate(() => { location.hash = "c-lld.command"; }); await pg.waitForTimeout(250);
+    await pg.evaluate(id => { location.hash = "solve-" + id; }, want[1]); await pg.waitForTimeout(350);
+    const hidden = await pg.evaluate(() => { const r = document.querySelector("#ws-side").getBoundingClientRect(); return r.right <= 0; });
+    await pg.click("#ws-sidebtn"); await pg.waitForTimeout(350);
+    const shown = await pg.evaluate(() => document.querySelector("#ws-side").getBoundingClientRect().left >= -1);
+    check(hidden && shown, "on a phone the list opens as a drawer from the Chapter button", { hidden, shown });
+    await pg.click(`#ws-side a[href="#solve-${want[2]}"]`); await pg.waitForTimeout(350);
+    check(await pg.evaluate(() => WS.id) === want[2], "choosing a problem in the drawer opens it");
+    await pg.setViewportSize({ width: 1400, height: 900 });
+  }
+
   check(errors.length === 0, "No page errors" + (errors.length ? ": " + errors.slice(0, 5).join(" | ") : ""));
   await browser.close();
   console.log(failures ? `\n${failures} check(s) FAILED` : "\nAll checks passed");
