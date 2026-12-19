@@ -116,19 +116,32 @@ async function solveH1(pg) {
   check(solvedKept, "offline: saved progress is there");
   await ctx.setOffline(false);
 
-  // 5. A new release shows the "Reload" prompt and switches over
+  // 5. A new release: a pop-up over the page, one button, a loading view, then back to the same spot
   if (dir) {
     const sw = fs.readFileSync(path.join(dir, "sw.js"), "utf8");
+    await pg.evaluate(() => { location.hash = "c-py.vars"; }); await pg.waitForTimeout(800);
+    await pg.mouse.click(5, 300);   // the person is using the page, so the update waits for them
+    await pg.evaluate(() => window.scrollTo(0, 900)); await pg.waitForTimeout(300);
+    const yBefore = await pg.evaluate(() => scrollY);
     fs.writeFileSync(path.join(dir, "sw.js"), sw.replace(/const VERSION = "[^"]*"/, 'const VERSION = "test-update"'));
     await pg.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
-    await pg.waitForSelector("#toast:not([hidden]) #toast-a:not([hidden])", { timeout: 30000 }).catch(() => {});
-    const t = await pg.evaluate(() => document.querySelector("#toast").hidden ? "" : document.querySelector("#toast").innerText);
-    check(/new version/i.test(t), "update toast appears for a new release", t);
-    if (t) {
-      await Promise.all([pg.waitForEvent("load", { timeout: 30000 }).catch(() => {}), pg.click("#toast-a")]);
-      await pg.waitForTimeout(1000);
+    await pg.waitForSelector("#upd:not([hidden])", { timeout: 30000 }).catch(() => {});
+    const m = await pg.evaluate(() => { const u = document.querySelector("#upd"); return u.hidden ? null : { text: u.innerText, buttons: u.querySelectorAll("button").length }; });
+    check(!!m && /new version/i.test(m.text) && /won't be lost/i.test(m.text), "a new release shows the update pop-up saying progress won't be lost", m && m.text);
+    check(!!m && m.buttons === 1, "the pop-up has a single Update now button and no close button", m && String(m.buttons));
+    await pg.keyboard.press("Escape");
+    check(await pg.evaluate(() => !document.querySelector("#upd").hidden), "Escape doesn't dismiss the pop-up");
+    if (m) {
+      const loaded = pg.waitForEvent("load", { timeout: 30000 }).catch(() => {});
+      await pg.click("#upd-go");
+      check(await pg.evaluate(() => !document.querySelector("#upd-wait").hidden), "Update now shows the loading screen");
+      await loaded; await pg.waitForTimeout(1500);
       const keys = await pg.evaluate(() => caches.keys());
-      check(keys.includes("tic-shell-test-update") && !keys.includes("tic-shell-dev"), "Reload switches to the new version and clears the old cache", keys.join(", "));
+      check(keys.includes("tic-shell-test-update") && !keys.includes("tic-shell-dev"), "the update switches to the new version and clears the old cache", keys.join(", "));
+      const after = await pg.evaluate(() => ({ h: location.hash, y: scrollY, t: document.querySelector("#toast").hidden ? "" : document.querySelector("#toast").innerText, solved: !!solved.h1 }));
+      check(after.h === "#c-py.vars" && Math.abs(after.y - yBefore) < 60, "after the update the learner is back on the same page and spot", JSON.stringify(after) + " before y=" + yBefore);
+      check(/Updated/.test(after.t), "a toast confirms the update", after.t);
+      check(after.solved, "progress is still there after the update");
     }
     // 6. Just opened and not touched yet: a new release takes over by itself (no offer to miss)
     const release = v => fs.writeFileSync(path.join(dir, "sw.js"), sw.replace(/const VERSION = "[^"]*"/, `const VERSION = "${v}"`));
@@ -145,7 +158,9 @@ async function solveH1(pg) {
     release("test-check");
     const ver = await pg.evaluate(() => { const b = document.querySelector("#set-update"); return { shown: b && !b.hidden, v: document.querySelector("#set-version")?.textContent || "" }; });
     check(ver.shown && /test-auto/.test(ver.v), "Settings shows the app version and a Check for updates button", JSON.stringify(ver));
-    await Promise.all([pg.waitForEvent("load", { timeout: 30000 }).catch(() => {}), pg.evaluate(() => document.querySelector("#set-update").click())]);
+    await pg.evaluate(() => document.querySelector("#set-update").click());
+    await pg.waitForSelector("#upd:not([hidden])", { timeout: 30000 }).catch(() => {});
+    await Promise.all([pg.waitForEvent("load", { timeout: 30000 }).catch(() => {}), pg.click("#upd-go").catch(() => {})]);
     await pg.waitForTimeout(1500);
     keys = await shellKeys();
     check(keys.includes("tic-shell-test-check"), "Check for updates installs and switches to the new release", keys.join(", "));

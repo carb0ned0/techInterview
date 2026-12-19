@@ -1360,6 +1360,16 @@ applySettings();setupSettings();
 store.onChange(()=>{atlasLoad();done=store.get("done",{});solved=store.get("solved",{});Object.assign(qs,store.get("quiz",{}));Object.assign(SET,store.get("settings",{}));applySettings();WS=null;drawHeader();route()});
 atlasBoot();drawHeader();tickCd();setInterval(tickCd,30000);route();refreshVids();checkYouTube();
 
+// ============ coming back to the same spot after an update ============
+function savePlace(){try{sessionStorage.setItem("tic:updPlace",JSON.stringify({h:location.hash,y:scrollY,t:Date.now()}))}catch(e){}}
+(function restorePlace(){
+  let p=null;try{p=JSON.parse(sessionStorage.getItem("tic:updPlace")||"null");sessionStorage.removeItem("tic:updPlace")}catch(e){}
+  if(!p||Date.now()-p.t>120000)return;
+  if(p.h&&p.h!==location.hash){location.hash=p.h}
+  const go=()=>window.scrollTo(0,p.y||0);setTimeout(go,120);setTimeout(go,600);
+  setTimeout(async()=>{let v="";try{v=await appVersion()}catch(e){}toast("✓ Updated"+(v&&v!=="unknown"&&v!=="not cached"?" to version "+v:"")+". Carry on where you left off.")},700);
+})();
+
 // ============ installable app (PWA) ============
 // The service worker only runs on a real website (https or localhost), not from a file or inside an embedded frame.
 const PWA={prompt:null,standalone:matchMedia("(display-mode: standalone)").matches||navigator.standalone===true,
@@ -1402,9 +1412,19 @@ if(PWA.web&&"serviceWorker" in navigator){
   addEventListener("pointerdown",()=>{touched=true},{capture:true,once:true});
   addEventListener("keydown",()=>{touched=true},{capture:true,once:true});
   navigator.serviceWorker.addEventListener("controllerchange",()=>{if(switching)location.reload()});
-  const apply=w=>{switching=true;w.postMessage("skipWaiting")};
+  // remember where the learner is, so the reloaded page opens on the same spot
+  const apply=w=>{switching=true;savePlace();Promise.race([typeof SYNC!=="undefined"&&SYNC.flush?SYNC.flush():null,new Promise(r=>setTimeout(r,2500))]).catch(()=>{}).then(()=>w.postMessage("skipWaiting"))};
   const fresh=()=>!touched&&Date.now()-boot<20000;
-  const offer=w=>{if(fresh())return apply(w);toast._update=()=>toast("A new version of the course is ready.","Reload",()=>{toast._update=null;apply(w)});toast._update()};
+  // A new release: a pop-up over the page with one button. Progress is already saved as you go.
+  const offer=w=>{if(fresh())return apply(w);updModal(w)};
+  function updModal(w){
+    const m=$("#upd");if(!m.hidden&&m._w===w)return;m._w=w;
+    $("#upd-ask").hidden=false;$("#upd-wait").hidden=true;m.hidden=false;
+    $("#upd-go").onclick=()=>{$("#upd-ask").hidden=true;$("#upd-wait").hidden=false;apply(w)};
+    setTimeout(()=>$("#upd-go").focus(),50);
+  }
+  // keep keyboard focus inside the pop-up; Escape does nothing
+  document.addEventListener("keydown",e=>{const m=$("#upd");if(m.hidden)return;if(e.key==="Escape"){e.preventDefault();e.stopPropagation()}if(e.key==="Tab"){e.preventDefault();const b=$("#upd-go");if(!$("#upd-ask").hidden)b.focus()}},true);
   const startSW=()=>{
     navigator.serviceWorker.register("sw.js").then(reg=>{
       PWA.reg=reg;
@@ -1429,8 +1449,8 @@ if(PWA.web&&"serviceWorker" in navigator){
     try{await reg.update()}catch(e){toast("Couldn't check: you seem to be offline.");return}
     const w=reg.waiting||reg.installing;
     if(!w){toast("You have the latest version ("+(await appVersion())+").");return}
-    if(w.state==="installed")return apply(w);
-    w.addEventListener("statechange",()=>{if(w.state==="installed")apply(w)});
+    if(w.state==="installed")return updModal(w);
+    w.addEventListener("statechange",()=>{if(w.state==="installed")updModal(w)});
   };
   if(document.readyState==="complete")startSW();else addEventListener("load",startSW);
 }
