@@ -20,7 +20,9 @@ function fakeD1() {
           return {
             async first() {
               const r = rows.get(a[0]); if (!r) return null;
-              return /SELECT data/.test(sql) ? { data: r.data, updated: r.updated } : { updated: r.updated };
+              // like D1: a BLOB comes back as a plain array of numbers, TEXT as a string
+              const data = r.data instanceof Uint8Array ? Array.from(r.data) : r.data;
+              return /SELECT data/.test(sql) ? { data, updated: r.updated } : { updated: r.updated };
             },
             async run() {
               let changes = 0;

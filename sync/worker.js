@@ -27,6 +27,13 @@ function reply(body, status, origin, extra) {
   h.set("X-Content-Type-Options", "nosniff");
   return new Response(body, { status, headers: h });
 }
+// D1 doesn't round-trip raw byte arrays reliably, so blobs are stored as base64 text.
+function toB64(bytes) { let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); }
+function fromStored(v) {
+  if (typeof v === "string") { const s = atob(v), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; }
+  if (v instanceof ArrayBuffer) return new Uint8Array(v);
+  return Uint8Array.from(v || []);
+}
 const json = (obj, status, origin) => reply(JSON.stringify(obj), status, origin, { "Content-Type": "application/json" });
 
 export default {
@@ -51,7 +58,7 @@ export default {
     if (req.method === "GET") {
       const row = await env.DB.prepare("SELECT data, updated FROM blobs WHERE id = ?").bind(id).first();
       if (!row) return json({ error: "not found" }, 404, origin);
-      return reply(row.data, 200, origin, { "Content-Type": "application/octet-stream", "X-Version": String(row.updated) });
+      return reply(fromStored(row.data), 200, origin, { "Content-Type": "application/octet-stream", "X-Version": String(row.updated) });
     }
 
     if (req.method === "PUT") {
@@ -67,8 +74,8 @@ export default {
       if (String(have) !== expect) return json({ error: "conflict", version: String(have) }, 409, origin);
       const next = Math.max(Date.now(), have + 1);
       const res = have === 0
-        ? await env.DB.prepare("INSERT INTO blobs (id, data, updated) VALUES (?, ?, ?) ON CONFLICT(id) DO NOTHING").bind(id, body, next).run()
-        : await env.DB.prepare("UPDATE blobs SET data = ?, updated = ? WHERE id = ? AND updated = ?").bind(body, next, id, have).run();
+        ? await env.DB.prepare("INSERT INTO blobs (id, data, updated) VALUES (?, ?, ?) ON CONFLICT(id) DO NOTHING").bind(id, toB64(body), next).run()
+        : await env.DB.prepare("UPDATE blobs SET data = ?, updated = ? WHERE id = ? AND updated = ?").bind(toB64(body), next, id, have).run();
       if (!res.meta || res.meta.changes !== 1) return json({ error: "conflict" }, 409, origin);
       return json({ version: String(next) }, 200, origin);
     }
