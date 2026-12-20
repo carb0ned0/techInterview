@@ -59,7 +59,7 @@ Check it: `curl https://tic-sync.<your-name>.workers.dev/` answers `{"ok":true,.
 - Workers: 100,000 requests a day.
 - D1: 5 million rows read and 100,000 rows written a day, 5 GB stored.
 
-Each sync is one read, plus one write only when something changed, so a learner uses a few dozen requests a day. If you ever hit the limits, the app keeps working offline and syncs again the next day.
+Each sync is one read, plus one write only when something changed. In Automatic mode a learner uses about 4–10 requests a day; in Manual mode, only the syncs they tap. If you ever hit the limits, the app keeps working offline and syncs again the next day.
 
 **Optional hardening:** in the Cloudflare dashboard, add a rate-limiting rule for the Worker's route (the free plan includes one), for example 60 requests a minute per IP, so nobody can fill the database with junk.
 

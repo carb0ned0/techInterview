@@ -224,6 +224,39 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
     await pg.setViewportSize({ width: 1400, height: 900 });
   }
 
+
+  console.log("8. Phone layout: bottom tab bar");
+  {
+    await pg.setViewportSize({ width: 390, height: 844 });
+    await pg.evaluate(() => { location.hash = "home"; }); await pg.waitForTimeout(350);
+    check(await pg.isVisible("#tabbar"), "phones get a bottom tab bar");
+    const tabs = [["course", "course"], ["arena", "arena"], ["tracker", "tracker"], ["home", "home"]];
+    let ok = true;
+    for (const [tb, hash] of tabs) {
+      await pg.click(`#tabbar [data-tb="${tb}"]`); await pg.waitForTimeout(300);
+      const st = await pg.evaluate(t => [location.hash, document.querySelector(`#tabbar [data-tb="${t}"]`).getAttribute("aria-current"), document.querySelector("#" + t).classList.contains("on")], tb);
+      if (st[0] !== "#" + hash || st[1] !== "page" || !st[2]) { ok = false; console.log("   ", tb, st); }
+    }
+    check(ok, "each tab opens its page and is marked as the current one");
+    const big = await pg.evaluate(() => [...document.querySelectorAll("#tabbar a,#tabbar button")].every(a => { const r = a.getBoundingClientRect(); return r.height >= 48 && r.width >= 48; }));
+    check(big, "every tab is at least 48 px, an easy target for a thumb");
+    await pg.click("#tb-more"); await pg.waitForTimeout(300);
+    const side = await pg.evaluate(() => [document.body.classList.contains("sb-open"), document.querySelector("#tb-more").getAttribute("aria-expanded")]);
+    check(side[0] && side[1] === "true", "More opens the full list of sections", side);
+    await pg.click("#scrim").catch(() => {}); await pg.waitForTimeout(200);
+    await pg.evaluate(() => { document.body.classList.remove("sb-open"); location.hash = "chapter"; }); await pg.waitForTimeout(250);
+    const pid = await pg.evaluate(() => Object.keys(PBI)[0]);
+    await pg.evaluate(id => { location.hash = "solve-" + id; }, pid); await pg.waitForTimeout(400);
+    check(!(await pg.isVisible("#tabbar")), "the bar hides on a problem page, so the editor has room");
+    await pg.evaluate(() => { location.hash = "home"; }); await pg.waitForTimeout(300);
+    const pad = await pg.evaluate(() => { const last = [...document.querySelectorAll("#home > *")].pop(); window.scrollTo(0, 1e6); return [last.getBoundingClientRect().bottom, document.querySelector("#tabbar").getBoundingClientRect().top]; });
+    await pg.waitForTimeout(200);
+    const pad2 = await pg.evaluate(() => { const last = [...document.querySelectorAll("#home > *")].pop(); return [last.getBoundingClientRect().bottom, document.querySelector("#tabbar").getBoundingClientRect().top]; });
+    check(pad2[0] <= pad2[1] + 1, "the end of the page can scroll clear of the bar", pad2);
+    await pg.setViewportSize({ width: 1400, height: 900 });
+    check(!(await pg.isVisible("#tabbar")), "wider screens keep the sidebar and no bottom bar");
+  }
+
   check(errors.length === 0, "No page errors" + (errors.length ? ": " + errors.slice(0, 5).join(" | ") : ""));
   await browser.close();
   console.log(failures ? `\n${failures} check(s) FAILED` : "\nAll checks passed");

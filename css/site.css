@@ -359,7 +359,7 @@ html.no-diff .df{display:none!important}
 html.no-hero .hero{display:none!important}
 html.no-eli5 .eli5{display:none!important}
 html.no-timer #ws-timer,html.no-timer #ws-tpause,html.no-timer #ws-treset,html.no-timer #ws-tmode{display:none!important}
-html.no-hc-solved #hc-solved,html.no-hc-cd #hc-cd,html.no-hc-mock #hc-mock,html.no-hc-theme #theme-btn{display:none!important}
+html.no-hc-solved #hc-solved,html.no-hc-cd #hc-cd,html.no-hc-mock #hc-mock,html.no-hc-sync #sync-btn{display:none!important}
 html.xk-always .xkeys{display:flex}
 html.xk-off .xkeys{display:none!important}
 html.ed-light .cmw,html.ed-light .edpanel{background:#fff}
@@ -777,3 +777,64 @@ pre.solcode{margin:10px 0}details.exsol{margin-top:8px}details.exsol summary{cur
 .pgrp .prow2{padding-left:10px}
 .pgh{font-size:13px;font-weight:700;padding:4px 8px}
 .pback{display:block;font-size:13px;padding:5px 8px 9px 14px}
+
+/* ---------- extra themes (Settings → Appearance → Theme) ---------- */
+:root[data-skin=amoled]{--bg:#000;--card:#0b0b0d;--side:#000;--soft:#0e0e11;--plane:#24242a;--tabbg:#111114;--kvbg:#141418;--edbg:#0a0a0c;--hover:#1a1810;--pbd:#26262c;--inbd:#3a3a42}
+:root[data-skin=nord]{--bg:#2e3440;--ink:#eceff4;--mute:#c3cad6;--line:#eceff4;--card:#3b4252;--side:#2b303b;--soft:#353c4a;--plane:#4c566a;--link:#88c0d0;
+--kvbg:#3b4252;--tabbg:#343a47;--inbd:#66728a;--pbd:#4c566a;--edbg:#272c36;--hover:#3f4656;--okbg:#2f3d36;--badbg:#45333a;--warnbg:#44392f;--impbg:#433f30;--trapbg:#45333a;--saybg:#2f3f50;--tipbg:#2d4040;--eli5bg:#3d3850;--codebg:#463848}
+:root[data-skin=sepia]{--bg:#f6efe1;--ink:#33281c;--mute:#65543f;--line:#33281c;--card:#fbf6ea;--side:#f1e8d6;--soft:#efe6d2;--plane:#e0d4bb;--link:#7a3f0a;
+--tabbg:#ece2cc;--kvbg:#ede3cf;--pbd:#d6c8ab;--hover:#f3e6c4;--inbd:#a3927a;--okbg:#e9f0d8;--badbg:#f8e4da;--warnbg:#f6e6cc;--impbg:#f7ecc6;--trapbg:#f8e4da;--saybg:#e6ecec;--tipbg:#e3eedf;--eli5bg:#ece4f0;--codebg:#f3e2e0;--codeink:#9c2a4a;--herobd:#e3c77a}
+:root[data-skin=forest]{--bg:#f3f8f2;--ink:#13251a;--mute:#45594b;--line:#13251a;--card:#fbfdfa;--side:#eaf3e8;--soft:#e6f0e3;--plane:#cfe0ca;--link:#17603a;
+--tabbg:#e3eee0;--kvbg:#e5efe2;--pbd:#c1d5bb;--hover:#e6f4d6;--inbd:#8ea78a;--saybg:#e3f0ef;--tipbg:#dff1e6;--herobd:#b5d6a6}
+
+.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;width:100%;max-width:420px}
+.themes button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px;min-height:0;border-radius:12px;border:2px solid var(--plane);background:var(--card)}
+.themes button.on{border-color:var(--ink)}
+.themes .tsw{position:relative;display:grid;place-items:center;width:100%;height:44px;border-radius:8px;font:700 16px/1 inherit;box-shadow:inset 0 0 0 1px rgba(127,127,127,.35)}
+.themes .tsw i{position:absolute;right:6px;bottom:6px;width:10px;height:10px;border-radius:50%;background:var(--y)}
+.themes .tnm{font-size:13px}
+
+/* ---------- sync button in the top bar ---------- */
+#sync-btn{position:relative;display:inline-grid;place-items:center}
+#sync-btn svg{display:block;transition:transform .3s}
+#sync-btn[data-s=off]{opacity:.65}
+#sync-btn .sdot{position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;border:2px solid var(--bg);display:none}
+#sync-btn[data-s=ok] .sdot{display:block;background:var(--ok)}
+#sync-btn[data-s=pend] .sdot{display:block;background:var(--warn)}
+#sync-btn[data-s=err] .sdot{display:block;background:var(--bad)}
+#sync-btn[data-s=busy] svg{animation:sp 1s linear infinite}
+html[data-anim=off] #sync-btn[data-s=busy] svg{animation:none;opacity:.5}
+.sync-mode{display:inline-flex;border:1.5px solid var(--inbd);border-radius:999px;overflow:hidden;margin:8px 0 2px}
+.sync-mode button{border:0;border-radius:0;min-height:36px;padding:4px 16px;font-size:14px;background:var(--card)}
+.sync-mode button[aria-checked=true]{background:var(--ink);color:var(--bg)}
+.sync-pend{color:var(--warnink)}
+
+/* ---------- bottom tab bar on phones ---------- */
+.tabbar{display:none}
+@media(max-width:760px){
+ .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:45;justify-content:space-around;align-items:stretch;
+  padding:4px 4px calc(4px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--card) 92%,transparent);
+  backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-top:1px solid var(--plane)}
+ .tabbar a,.tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;min-width:48px;padding:4px 0;
+  border:0;border-radius:14px;background:none;color:var(--mute);text-decoration:none;font:600 12px/1.1 inherit;-webkit-tap-highlight-color:transparent}
+ .tabbar .tbi{display:grid;place-items:center;width:56px;height:30px;border-radius:999px;transition:background-color .25s,color .25s,transform .25s cubic-bezier(.3,1.4,.5,1)}
+ .tabbar .on{color:var(--ink)}
+ .tabbar .on .tbi{background:var(--y);color:#16161a}
+ .tabbar a:focus-visible,.tabbar button:focus-visible{outline:3px solid var(--link);outline-offset:-3px}
+ html[data-anim=full] .tabbar .on .tbi{animation:tbpop .35s cubic-bezier(.3,1.4,.5,1)}
+ body:not(.on-solve) main.wrap{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+ body:not(.on-solve) .toast{bottom:calc(80px + env(safe-area-inset-bottom))}
+ body.on-solve .tabbar{display:none}
+ body.sb-open .scrim{bottom:0}
+ aside.side{bottom:calc(64px + env(safe-area-inset-bottom))}
+ body.on-solve aside.side{bottom:0}
+ header.top{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+}
+@keyframes tbpop{0%{transform:scale(.8)}100%{transform:scale(1)}}
+
+/* ---------- motion polish ---------- */
+@keyframes viewin2{from{opacity:0;transform:translateY(12px) scale(.995)}to{opacity:1;transform:none}}
+html[data-anim=full] .view.on{animation:viewin2 .32s cubic-bezier(.2,.8,.2,1)}
+html[data-anim=full] .tabbar a:active .tbi,html[data-anim=full] .tabbar button:active .tbi{transform:scale(.9)}
+html[data-anim=full] button.pri:active,html[data-anim=full] .acts button:active,html[data-anim=full] header.top .icon:active,html[data-anim=full] .themes button:active{transform:scale(.96)}
+html[data-anim=full] button.pri,html[data-anim=full] .acts button,html[data-anim=full] header.top .icon,html[data-anim=full] .themes button{transition:transform .12s ease-out,background-color .2s,border-color .2s}

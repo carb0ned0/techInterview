@@ -59,6 +59,30 @@ function device(name, fetchImpl) {
   return ctx;
 }
 
+
+// A device that runs sync.js's automatic triggers, with fake timers and a fake page.
+function liveDevice(fetchImpl) {
+  const proto = { getItem(k) { return Object.prototype.hasOwnProperty.call(this, k) ? this[k] : null; }, setItem(k, v) { this[k] = String(v); }, removeItem(k) { delete this[k]; } };
+  const ls = Object.create(proto), timers = new Map(), on = {};
+  let tid = 0;
+  const ctx = {
+    console, TextEncoder, TextDecoder, Blob, Response, Headers, Uint8Array, CompressionStream, DecompressionStream,
+    crypto: globalThis.crypto, navigator: { onLine: true }, localStorage: ls, fetch: fetchImpl,
+    setTimeout: (fn, ms) => { timers.set(++tid, { fn, ms }); return tid; },
+    clearTimeout: id => { timers.delete(id); },
+    document: { visibilityState: "visible", addEventListener: (t, f) => { (on[t] = on[t] || []).push(f); } },
+  };
+  ctx.globalThis = ctx;
+  vm.createContext(ctx);
+  vm.runInContext("var window = globalThis; window.top = window; window.TIC_SYNC_URL = 'https://sync.test'; window.addEventListener = (t, f) => document.addEventListener(t, f);", ctx);
+  vm.runInContext(read("js/store.js") + "\n;globalThis.store = store;", ctx);
+  vm.runInContext(read("js/sync.js") + "\n;globalThis.SYNC = SYNC;", ctx);
+  ctx.timers = timers;
+  ctx.fire = (t, vis) => { if (vis) ctx.document.visibilityState = vis; (on[t] || []).forEach(f => f()); };
+  ctx.runTimers = async () => { const all = [...timers.values()]; timers.clear(); for (const t of all) await t.fn(); await ctx.SYNC.now(); };
+  return ctx;
+}
+
 (async () => {
   const worker = (await import(path.join(__dirname, "..", "sync", "worker.js"))).default;
   const env = { DB: fakeD1(), ALLOWED_ORIGINS: "https://carb0ned0.github.io" };
@@ -167,6 +191,49 @@ function device(name, fetchImpl) {
   await A.SYNC.forget(true);
   check(!A.SYNC.state() && env.DB.rows.size === 0, "delete from server removes the blob");
   check(A.store.get("solved").h1 === 1, "deleting from the server keeps progress on the device");
+
+
+  console.log("7. Automatic and manual syncing");
+  {
+    const C = liveDevice(fetchImpl);
+    const settle = () => new Promise(r => setImmediate(r));
+    C.store.set("solved", { m1: 1 });
+    await C.SYNC.turnOn();
+    check(C.SYNC.state().mode === "auto" && !C.SYNC.pending(), "sync starts in automatic mode, with nothing waiting");
+    C.SYNC.setMode("manual");
+    C.timers.clear();
+    let n = requests;
+    C.store.set("solved", { m1: 1, m2: 1 });
+    C.fire("visibilitychange", "hidden"); C.fire("visibilitychange", "visible"); C.fire("online");
+    await settle();
+    check(requests === n && C.timers.size === 0, "manual: changes, leaving, coming back and going online make no requests", { req: requests - n, timers: C.timers.size });
+    check(C.SYNC.pending(), "manual: the change is marked as waiting to sync");
+    const r = await C.SYNC.now();
+    check(r.ok && r.pushed && !C.SYNC.pending() && requests - n === 2, "manual: a tap syncs it in one read and one write", { r, req: requests - n });
+
+    C.SYNC.setMode("auto");
+    C.timers.clear();
+    C.store.set("solved", { m1: 1, m2: 1, m3: 1 });
+    const t = [...C.timers.values()];
+    check(t.length === 1 && t[0].ms === 120000, "auto: a change uploads two minutes later, not straight away", t.map(x => x.ms));
+    C.store.set("solved", { m1: 1, m2: 1, m3: 1, m4: 1 });
+    check(C.timers.size === 1, "auto: more changes reuse the same pending upload");
+    n = requests;
+    C.fire("visibilitychange", "hidden");
+    await settle(); await C.SYNC.now();
+    check(!C.SYNC.pending() && requests - n >= 2, "auto: leaving the app uploads waiting changes", requests - n);
+    C.timers.clear(); n = requests;
+    C.fire("visibilitychange", "visible");
+    check(C.timers.size === 0 && requests === n, "auto: coming back within 5 minutes of a sync makes no request");
+    const s0 = C.SYNC.state(); s0.last = Date.now() - 6 * 60000; C.store.local("_sync", s0);
+    C.fire("visibilitychange", "visible");
+    const t2 = [...C.timers.values()];
+    check(t2.length === 1 && t2[0].ms <= 1000, "auto: coming back after more than 5 minutes checks the server", t2.map(x => x.ms));
+    C.timers.clear();
+    C.fire("visibilitychange", "hidden");
+    check(requests === n, "auto: leaving with nothing new makes no request");
+    await C.SYNC.forget(true);
+  }
 
   console.log(failures ? `\n${failures} check(s) failed` : "\nAll sync checks passed");
   process.exit(failures ? 1 : 0);

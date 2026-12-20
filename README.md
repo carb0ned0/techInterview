@@ -13,7 +13,23 @@ The course installs like an app. It gets an icon on your home screen, opens full
 - **iPhone / iPad (Safari):** tap **Share → Add to Home Screen**.
 - **Computer (Chrome / Edge):** click the install icon at the right of the address bar.
 
-On phones, a row of extra keys above the editor gives you Tab, outdent, brackets, `:` `=` quotes, arrows and undo. The app and the website share the same progress.
+On phones, a bottom tab bar (Home, Course, Practice, Progress, More) keeps everything in thumb reach, and a row of extra keys above the editor gives you Tab, outdent, brackets, `:` `=` quotes, arrows and undo. The app and the website share the same progress.
+
+**Themes:** ⚙️ Settings → Appearance → Theme has Light, Dark, System, AMOLED black, Nord, Sepia and Forest. Every theme keeps text contrast at WCAG AA (4.5:1) or better.
+
+### Android app
+
+[`android/`](android/) is a small native Android app (about 170 KB). It shows the live course, so every lesson, problem and fix on the website reaches the app straight away, with no app update needed. On top of the website it adds:
+
+- an animated splash screen and an adaptive icon (with a themed icon on Android 13+);
+- status and navigation bars in the colours of the theme you picked;
+- the phone's Back button moves back through the course and leaves the app only from the start;
+- an offline screen with **Try again** if the first launch has no internet (after that it works offline);
+- Export saves through Android's file picker, and Import opens it;
+- links that leave the course open in a Custom Tab;
+- your phone's text size is respected, and TalkBack reads every control.
+
+Build it with `cd android && ./gradlew assembleRelease` (Android SDK 35, Java 17+). The **Android app** workflow builds and lints it on every change and keeps the debug APK as a download. Release signing reads `android/keystore.properties`, which is never committed. Keep the key safe: an update must be signed with the same key.
 
 ## Updates
 
@@ -26,13 +42,18 @@ New versions download in the background. When one is ready, a pop-up appears ove
 1. On your first device, tap **Turn on sync**. You get a sync code like `K7QM-2XPA-9RTD-4HCW-MZ3N`. Save it in a password manager or write it down: it is the only key to your progress.
 2. On every other device, tap **I have a code** and enter it.
 
-After that, devices sync by themselves: when the app opens, when you come back to it, about 20 seconds after you change something, and when you leave.
+The **🔄 sync button** in the top bar shows the state at a glance: a green dot when synced, an orange dot when you have changes that haven't been synced yet, a red dot if the last try failed, and it spins while syncing. Tap it to sync now. With sync off, it opens the sync settings.
+
+There are two modes:
+
+- **Automatic** (default): syncs about 2 minutes after you make progress, when you leave the app with unsynced changes, and when you come back if the last sync was more than 5 minutes ago. That is usually 4–10 requests a day per learner.
+- **Manual**: never contacts the server unless you tap the sync button or **Sync now**. One tap is one read, plus one write if something changed.
 
 **What is synced:** solved problems and when you solved them, the code you wrote for each problem, lessons started and finished, Test-yourself answers, exercises, checkpoints, the review schedule, mock-interview results, your activity streak, STAR stories, saved AI questions and your settings. There are no passwords or tokens in it.
 
 **Privacy:** everything is encrypted on your device (AES-256-GCM, with a key derived from your code) before it is uploaded. The server stores only unreadable bytes under a hash of the code, so neither it nor its owner can read your progress, and nobody can recover it if you lose the code. **Turn off on this device** stops syncing there; **Delete from server** removes your copy. Reset progress also turns sync off on that device.
 
-**Hosting it (once, free):** the sync server is a small Cloudflare Worker in [`sync/`](sync/README.md) with a D1 database. Cloudflare's free plan covers 100,000 requests and 100,000 database writes a day and 5 GB of storage, which is thousands of daily learners. Until it is deployed and its address is put in `SYNC_URL` in `js/sync.js`, the setting says sync isn't set up, and **Export / Import** still moves progress by file. Inside Claude, progress is saved to your Claude account instead.
+**Hosting it (once, free):** the sync server is a small Cloudflare Worker in [`sync/`](sync/README.md) with a D1 database. Cloudflare's free plan covers 100,000 requests and 100,000 database writes a day and 5 GB of storage, which is roughly 10,000 daily learners in Automatic mode, and more in Manual. Until it is deployed and its address is put in `SYNC_URL` in `js/sync.js`, the setting says sync isn't set up, and **Export / Import** still moves progress by file. Inside Claude, progress is saved to your Claude account instead.
 
 ## What's inside
 

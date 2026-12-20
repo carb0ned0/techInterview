@@ -90,13 +90,19 @@ const SYNC = (() => {
   }
 
   // One round: pull, merge, push if this device has anything the server doesn't. Retries on a write race.
-  let running = null, timer = null, dirty = false, listeners = [];
+  let running = null, timer = null, dirty = false, listeners = [], seq = 0;
+  // Automatic mode is thrifty: upload a while after the last change, and only check the server
+  // when the app comes back if the last sync is older than FRESH.
+  const AUTO_DELAY = 120000, FRESH = 5 * 60000;
+  const isAuto = () => { const s = st(); return !!s && s.mode !== "manual"; };
+  const stale = () => { const s = st(); return !s || !s.last || Date.now() - s.last > FRESH; };
   const emit = () => listeners.forEach(f => { try { f(); } catch (e) { /* ignore */ } });
   function now(opts) {
     if (running) { dirty = true; return running; }
     running = (async () => {
       const s = st(); if (!s || !s.code || !url() || !subtle()) return { ok: false, why: "off" };
-      const c = await creds(s.code);
+      const c = await creds(s.code), seq0 = seq;
+      const done = (extra) => { const cur = st() || {}; save(Object.assign(cur, extra, seq === seq0 ? { pend: 0 } : {})); };
       for (let attempt = 0; attempt < 4; attempt++) {
         const remote = await get(c.id);
         let rdata = null;
@@ -107,12 +113,12 @@ const SYNC = (() => {
           store.mergeRemote(doc.data, doc.ts);
         }
         const snap = snapshot();
-        if (rdata && same(rdata, snap.data)) { save(Object.assign(st() || {}, { last: Date.now(), version: remote.version, err: "" })); return { ok: true, pushed: false }; }
+        if (rdata && same(rdata, snap.data)) { done({ last: Date.now(), version: remote.version, err: "" }); return { ok: true, pushed: false }; }
         const res = await put(c.id, remote.version, await seal(c.key, snap), opts && opts.keepalive);
         if (res.status === 409) continue; // another device wrote in between: pull again
         if (!res.ok) throw new Error(res.status === 413 ? "your progress is too large to sync" : "server said " + res.status);
         const j = await res.json().catch(() => ({}));
-        save(Object.assign(st() || {}, { last: Date.now(), version: String(j.version || ""), err: "" }));
+        done({ last: Date.now(), version: String(j.version || ""), err: "" });
         return { ok: true, pushed: true };
       }
       throw new Error("too many devices writing at once; try again");
@@ -121,8 +127,9 @@ const SYNC = (() => {
       return { ok: false, why: String(e.message || e) };
     }).finally(() => {
       running = null; emit();
-      if (dirty) { dirty = false; later(2000); }
+      if (dirty) { dirty = false; if (isAuto()) later(2000); }
     });
+    emit();
     return running;
   }
   function later(ms) { clearTimeout(timer); timer = setTimeout(() => now(), ms); }
@@ -130,7 +137,7 @@ const SYNC = (() => {
   // ---------- turning it on and off ----------
   async function turnOn() {
     const code = genCode();
-    save({ code, on: Date.now() });
+    save({ code, on: Date.now(), mode: "auto" });
     const r = await now();
     if (!r.ok) { save(null); keyCache = null; throw new Error(r.why); }
     return code;
@@ -141,7 +148,7 @@ const SYNC = (() => {
     const c = await creds(code), remote = await get(c.id);
     if (!remote.blob) throw new Error("No progress is saved under this code. Check it for typos.");
     await unseal(c.key, remote.blob); // proves the code is right before saving it
-    save({ code, on: Date.now() });
+    save({ code, on: Date.now(), mode: "auto" });
     const r = await now();
     if (!r.ok) throw new Error(r.why);
   }
@@ -160,15 +167,30 @@ const SYNC = (() => {
   function start() {
     if (started || typeof window === "undefined" || window.top !== window) return;
     started = true;
-    store.onSet(() => { if (st()) later(20000); });
-    document.addEventListener("visibilitychange", () => {
-      if (!st()) return;
-      if (document.visibilityState === "visible") later(300);
-      else if (timer) { clearTimeout(timer); timer = null; now({ keepalive: true }); }
+    store.onSet(() => {
+      const s = st(); if (!s) return;
+      seq++;
+      if (!s.pend) { s.pend = Date.now(); save(s); emit(); }
+      if (isAuto()) later(AUTO_DELAY);
     });
-    window.addEventListener("online", () => { if (st()) later(500); });
-    if (st()) later(600);
+    document.addEventListener("visibilitychange", () => {
+      if (!isAuto()) return;
+      if (document.visibilityState === "visible") { if (stale()) later(300); }
+      else if (st().pend) { clearTimeout(timer); timer = null; now({ keepalive: true }); }
+    });
+    window.addEventListener("online", () => { if (isAuto() && st().pend) later(500); });
+    if (isAuto() && (stale() || st().pend)) later(600);
   }
+  // "auto" (default) or "manual": manual never talks to the server unless asked.
+  function setMode(m) {
+    const s = st(); if (!s) return;
+    s.mode = m === "manual" ? "manual" : "auto"; save(s);
+    clearTimeout(timer); timer = null;
+    if (s.mode === "auto" && s.pend) later(1500);
+    emit();
+  }
+  const onChange = fn => { listeners.push(fn); };
+  const pending = () => { const s = st(); return !!(s && s.pend); };
   // Before an update reload: finish any pending upload.
   function flush() { if (!st()) return Promise.resolve(); clearTimeout(timer); timer = null; return now({ keepalive: true }); }
 
@@ -177,7 +199,7 @@ const SYNC = (() => {
   const ago = t => { if (!t) return "never"; const s = Math.round((Date.now() - t) / 1000); if (s < 45) return "just now"; const m = Math.round(s / 60); if (m < 60) return m + " min ago"; const h = Math.round(m / 60); if (h < 36) return h + " h ago"; return new Date(t).toLocaleDateString(); };
   function mount(el) {
     if (!el) return;
-    let mode = "", msg = "", shown = false, fresh = "";
+    let mode = "", msg = "", shown = false, fresh = "", hold = false;
     const draw = () => {
       const s = st();
       if (typeof window !== "undefined" && window.top !== window) {
@@ -202,7 +224,11 @@ const SYNC = (() => {
       el.innerHTML = `${fresh ? `<div class="sync-warn" role="alert"><b>Write this code down or save it in your password manager.</b> It is the only key to your progress: anyone with it can see your progress, and nobody can recover it if you lose it.</div>` : ""}
         <div class="sync-code"><code id="sync-code">${shown || fresh ? code : code.slice(0, 4) + "-••••-••••-••••-••••"}</code>
         <button type="button" id="sync-show">${shown || fresh ? "Hide" : "Show"}</button><button type="button" id="sync-copy">Copy</button></div>
-        <p class="small" id="sync-status">${status}</p>
+        <p class="small" id="sync-status">${status}${s.pend && !s.err ? ` · <span class="sync-pend">changes not synced yet</span>` : ""}</p>
+        <div class="sync-mode" role="radiogroup" aria-label="When to sync">
+          <button type="button" role="radio" id="sync-auto" aria-checked="${s.mode !== "manual"}">Automatic</button><button type="button" role="radio" id="sync-manual" aria-checked="${s.mode === "manual"}">Manual</button>
+        </div>
+        <p class="small">${s.mode === "manual" ? "Syncs only when you tap the sync icon <b>⟳</b> at the top or <b>Sync now</b>. Uses the least data." : "Syncs a couple of minutes after you make progress, and when you come back to the app."}</p>
         <div class="acts" style="margin:0"><button type="button" id="sync-now">Sync now</button><button type="button" id="sync-off">Turn off on this device</button><button type="button" class="danger" id="sync-del">Delete from server…</button></div>${note}`;
     };
     const busy = (b, label) => { const x = el.querySelector(b); if (x) { x.disabled = true; x.textContent = label; } };
@@ -212,8 +238,9 @@ const SYNC = (() => {
       try {
         if (b.id === "sync-have") { mode = "join"; }
         else if (b.id === "sync-cancel") { mode = ""; }
-        else if (b.id === "sync-on") { busy("#sync-on", "Turning on…"); await turnOn(); fresh = "1"; }
-        else if (b.id === "sync-join-go") { busy("#sync-join-go", "Connecting…"); await join(el.querySelector("#sync-in").value); mode = ""; msg = "✓ Connected. Your progress from the other device is here."; }
+        else if (b.id === "sync-on") { busy("#sync-on", "Turning on…"); hold = true; try { await turnOn(); fresh = "1"; } finally { hold = false; } }
+        else if (b.id === "sync-join-go") { busy("#sync-join-go", "Connecting…"); hold = true; try { await join(el.querySelector("#sync-in").value); } finally { hold = false; } mode = ""; msg = "✓ Connected. Your progress from the other device is here."; }
+        else if (b.id === "sync-auto" || b.id === "sync-manual") { setMode(b.id === "sync-manual" ? "manual" : "auto"); }
         else if (b.id === "sync-show") { if (fresh) { fresh = ""; shown = false; } else shown = !shown; }
         else if (b.id === "sync-copy") { await navigator.clipboard.writeText(pretty(st().code)); msg = "✓ Code copied."; }
         else if (b.id === "sync-now") { busy("#sync-now", "Syncing…"); const r = await now(); msg = r.ok ? "✓ Up to date." : ""; }
@@ -230,10 +257,10 @@ const SYNC = (() => {
       draw();
     });
     el.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "sync-in") { e.preventDefault(); el.querySelector("#sync-join-go").click(); } });
-    listeners.push(() => { if (!el.querySelector("#sync-in")) draw(); });
+    listeners.push(() => { if (!hold && !el.querySelector("#sync-in")) draw(); });
     draw();
   }
 
-  return { start, now, flush, mount, turnOn, join, forget, state: st, _core: { genCode, normalize, pretty, idOf, keyOf, seal, unseal, ALPHA, LEN } };
+  return { start, now, flush, mount, turnOn, join, forget, setMode, onChange, pending, busy: () => !!running, state: st, _core: { genCode, normalize, pretty, idOf, keyOf, seal, unseal, ALPHA, LEN } };
 })();
 if (typeof window !== "undefined" && typeof store !== "undefined") SYNC.start();

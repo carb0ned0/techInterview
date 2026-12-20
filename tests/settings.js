@@ -49,6 +49,14 @@ const LESSON_TOPICS = ["warm", "arrays", "strings", "two", "window", "stack"];
   await setOpt("look", "anim", "off");
   let h = await html();
   check(h.theme === "dark", "theme → dark", h.theme);
+  check(!(await pg.$("#theme-btn")) && await pg.isVisible("#sync-btn"), "the top bar has a sync button and no dark-mode button");
+  for (const [t, fam, bg] of [["amoled", "dark", "#000"], ["nord", "dark", "#2e3440"], ["sepia", "light", "#f6efe1"], ["forest", "light", "#f3f8f2"]]) {
+    await setOpt("look", "theme", t);
+    const got = await pg.evaluate(() => { const r = document.documentElement; return [r.dataset.theme, r.dataset.skin, getComputedStyle(r).getPropertyValue("--bg").trim(), document.querySelector('meta[name="theme-color"]').content]; });
+    check(got[0] === fam && got[1] === t && got[2] === bg && got[3] === bg, `theme → ${t} (colours and phone bar colour)`, got);
+  }
+  check(await pg.getAttribute(`#set-body [data-set="theme"] button[data-v='"forest"']`, "aria-pressed") === "true", "the chosen theme is announced as selected");
+  await setOpt("look", "theme", "dark");
   check(h.y === "#74c0fc", "accent → blue", h.y);
   check(h.tfs === "19.5px", "text size → XL", h.tfs);
   check(h.font === "atkinson" && h.density === "compact" && h.width === "wide", "font, spacing and width", h);
@@ -194,6 +202,11 @@ const LESSON_TOPICS = ["warm", "arrays", "strings", "two", "window", "stack"];
 
     const A = await devicePage();
     await A.p.evaluate(() => { store.set("solved", { h1: 1 }); store.set("code:h1", "def solve():\n    return 42\n"); });
+    check(await A.p.getAttribute("#sync-btn", "data-s") === "off", "the sync button shows sync is off");
+    await A.p.click("#sync-btn");
+    await A.p.waitForSelector("#set-sync #sync-on");
+    check(await A.p.isVisible('#set-tabs [data-tab="data"].on'), "tapping it while off opens the sync settings");
+    await A.p.keyboard.press("Escape");
     await openSync(A.p);
     check(await A.p.locator("#set-sync").innerText().then(t => /Turn on sync/.test(t) && /I have a code/.test(t)), "Settings offers Turn on sync and I have a code");
     await A.p.click("#sync-on");
@@ -229,6 +242,19 @@ const LESSON_TOPICS = ["warm", "arrays", "strings", "two", "window", "stack"];
     check(aSolved.b2 && aSolved.b3 && aSolved.h1, "A pulls B's new work", aSolved);
     check(await A.p.evaluate(() => !JSON.stringify(store.exportAll()).includes(SYNC.state().code)), "the code is not in exported progress");
 
+    // Manual mode and the top-bar button
+    check(await B.p.getAttribute("#sync-auto", "aria-checked") === "true", "automatic is the default mode");
+    await B.p.click("#sync-manual");
+    check(await B.p.getAttribute("#sync-manual", "aria-checked") === "true" && /tap the sync icon/.test(await B.p.innerText("#set-sync")), "Manual can be chosen, with a line on what it means");
+    await B.p.keyboard.press("Escape");
+    const puts0 = server.values().next().value.ver;
+    await B.p.evaluate(() => store.set("solved", Object.assign(store.get("solved"), { b4: 1 })));
+    await B.p.waitForTimeout(400);
+    check(await B.p.getAttribute("#sync-btn", "data-s") === "pend" && server.values().next().value.ver === puts0, "manual: a change waits, and the button shows a dot");
+    await B.p.click("#sync-btn");
+    await B.p.waitForFunction(() => document.querySelector("#sync-btn").dataset.s === "ok");
+    check(server.values().next().value.ver === puts0 + 1 && /Synced/.test(await B.p.textContent("#toast-t")), "tapping the button syncs and says so");
+    await openSync(B.p);
     await B.p.click("#sync-off");
     await B.p.waitForSelector("#sync-on", { timeout: 10000 }).catch(() => {});
     check(await B.p.locator("#sync-on").isVisible() && server.size === 1, "Turn off on this device keeps the server copy");

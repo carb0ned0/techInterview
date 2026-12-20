@@ -364,7 +364,7 @@ let done=store.get("done",{}), solved=store.get("solved",{});
 const FS={s:[12.5,19],m:[13.5,21],l:[15,23],xl:[16.5,25]};
 // Every setting and its default. Settings → "Reset settings" goes back to these.
 const DEFSET={theme:"light",accent:"yellow",ts:"m",font:"hanken",density:"comfy",width:"normal",anim:"auto",
-  sb:true,sub:true,hdr_solved:true,hdr_cd:true,hdr_mock:true,hdr_theme:true,hero:true,prio:true,diff:true,
+  sb:true,sub:true,hdr_solved:true,hdr_cd:true,hdr_mock:true,hdr_sync:true,hero:true,prio:true,diff:true,
   fs:"m",edTheme:"dark",ln:true,wrap:false,close:true,indent:0,activeLine:true,xkeys:"auto",
   timer:true,tmode:null,hints:"closed",guard:false,confirmReset:true,celebrate:true,hideSolved:false,afterAC:"next",
   lesson:"full",ask:"tap",eli5:true,vfirst:false,date:"",vsrc:"auto",vinst:"yewtu.be"};
@@ -871,11 +871,17 @@ function route(){
   const secId=xr?xr.sec:id.startsWith("solve-")?"solve":id;
   $$(".view").forEach(v=>v.classList.toggle("on",v.id===secId));
   const sec=document.getElementById(secId);if(sec&&sec._onShow)sec._onShow();
-  curView=id;drawNav(id);document.body.classList.remove("sb-open");const a=$("#nav a.on");if(a)a.scrollIntoView({block:"nearest"});
+  curView=id;drawNav(id);document.body.classList.remove("sb-open");paintTabbar(id);const a=$("#nav a.on");if(a)a.scrollIntoView({block:"nearest"});
   if(!(xr&&id.includes("/")))window.scrollTo(0,0);
   histNote(id);
 }
 addEventListener("hashchange",route);
+function paintTabbar(id){
+  const t=/^solve-|^arena$/.test(id)?"arena":id==="home"?"home":id==="tracker"?"tracker":/^(course$|ch-|c-)/.test(id)?"course":"";
+  $$("#tabbar [data-tb]").forEach(a=>{const on=a.dataset.tb===t;a.classList.toggle("on",on);if(a.tagName==="A"){if(on)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")}});
+  document.body.classList.toggle("on-solve",id.startsWith("solve-"));
+  const m=$("#tb-more");if(m)m.setAttribute("aria-expanded","false");
+}
 
 // ============ back / forward with scroll positions ============
 // The Claude artifact has no browser buttons, so the header has its own ← →. Every page visited
@@ -1273,7 +1279,7 @@ const ONOFF=[[true,"On"],[false,"Off"]];
 const NAVOPT=[["python","🐍 Python basics"],["method","🧭 Solve method"],["oop","🧱 OOP"],["patterns","🧩 Design patterns"],["lld","📐 LLD recipe"],["designs","🏗️ LLD designs"],["mock","⏱️ Mock interview"],["behav","🗣️ Behavioural"],["cheat","📋 Cheat sheet"],["res","🔗 Resources"]];
 const SETTABS=[
  ["look","🎨","Appearance",[
-  ["theme","Theme","Dark mode is easier on the eyes at night. System follows your phone or computer.","seg",[["light","☀️ Light"],["dark","🌙 Dark"],["system","💻 System"]]],
+  ["theme","Theme","Pick the look you like. System follows your phone or computer. AMOLED black saves battery on phone screens.","themes",[["light","Light","#ffffff","#16161a"],["dark","Dark","#111114","#e8e8ec"],["system","System","linear-gradient(135deg,#fff 50%,#111114 50%)","#888"],["amoled","AMOLED","#000000","#e8e8ec"],["nord","Nord","#2e3440","#eceff4"],["sepia","Sepia","#f6efe1","#3b2f22"],["forest","Forest","#f3f8f2","#14261a"]]],
   ["accent","Accent colour","Used for highlights, the active item and buttons that need your attention.","swatch",[["yellow","#ffe600"],["blue","#74c0fc"],["green","#8ce99a"],["purple","#d0bfff"],["pink","#fcc2d7"],["orange","#ffc078"]]],
   ["ts","Text size","Size of the reading text.","seg",[["s","S"],["m","M"],["l","L"],["xl","XL"]]],
   ["font","Reading font","Atkinson Hyperlegible is designed to be easy to read.","seg",[["hanken","Hanken"],["system","System"],["atkinson","Atkinson"]]],
@@ -1284,7 +1290,7 @@ const SETTABS=[
   ["sb","Sidebar","Hide it for a wider workspace. The ☰ button toggles it too.","on",[[true,"Show"],[false,"Hide"]]],
   ["sub","Topic lists in sidebar","Show every topic and design under its section.","on",[[true,"Expanded"],[false,"Collapsed"]]],
   ["nav","Sidebar sections","Untick the reference pages you don't need. The course and the practice tools always stay.","checks",NAVOPT.map(([id,l])=>["nav_"+id,l])],
-  ["hdr","Top bar","Choose what sits in the top bar.","checks",[["hdr_solved","✅ Solved counter"],["hdr_cd","⏰ Interview countdown"],["hdr_mock","🔴 Running mock timer"],["hdr_theme","🌙 Dark mode button"]]],
+  ["hdr","Top bar","Choose what sits in the top bar.","checks",[["hdr_solved","✅ Solved counter"],["hdr_cd","⏰ Interview countdown"],["hdr_mock","🔴 Running mock timer"],["hdr_sync","🔄 Sync button"]]],
   ["hero","Roadmap welcome card","The big card at the top of the Roadmap with “Next problem”.","on",[[true,"Show"],[false,"Hide"]]],
   ["prio","Priority colours","Red / orange / blue / grey tags and dots.","on",[[true,"Show"],[false,"Hide"]]],
   ["diff","Difficulty labels","Easy / Medium / Hard.","on",[[true,"Show"],[false,"Hide"]]]]],
@@ -1322,6 +1328,7 @@ function setRow([k,t,help,type,opt,cls]){
   const head=`<div class="sinfo"><b>${t}</b>${help?`<p class="small">${help}</p>`:""}</div>`;
   let ctl="";
   if(type==="seg"||type==="on")ctl=`<div class="seg" role="group" aria-label="${esc(t)}" data-set="${k}">${opt.map(([v,l])=>`<button type="button" data-v='${JSON.stringify(v)}'>${l}</button>`).join("")}</div>`;
+  else if(type==="themes")ctl=`<div class="themes" role="group" aria-label="${esc(t)}" data-set="${k}">${opt.map(([v,l,bg,ink])=>`<button type="button" data-v='${JSON.stringify(v)}' aria-label="${l} theme"><span class="tsw" style="background:${bg};color:${ink}" aria-hidden="true">Aa<i></i></span><span class="tnm">${l}</span></button>`).join("")}</div>`;
   else if(type==="swatch")ctl=`<div class="swatches" role="group" aria-label="${esc(t)}" data-set="${k}">${opt.map(([v,c])=>`<button type="button" data-v='${JSON.stringify(v)}' style="--c:${c}" aria-label="${v}" title="${v}"></button>`).join("")}</div>`;
   else if(type==="checks")ctl=`<div class="checks">${opt.map(([kk,l])=>`<label><input type="checkbox" data-check="${kk}"> ${l}</label>`).join("")}</div>`;
   else if(type==="date")ctl=`<input type="date" id="set-date" class="dinp" aria-label="${esc(t)}">`;
@@ -1335,7 +1342,7 @@ function setupSettings(){
   const showTab=id=>{SETTAB=id;$$("button",tabs).forEach(b=>{b.classList.toggle("on",b.dataset.tab===id);b.setAttribute("aria-selected",b.dataset.tab===id)});$$(".stab",body).forEach(x=>x.hidden=x.dataset.tab!==id);body.scrollTop=0};
   tabs.addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(b)showTab(b.dataset.tab)});
   const mark=()=>{
-    $$("[data-set]",body).forEach(g=>$$("button",g).forEach(b=>b.classList.toggle("on",JSON.stringify(SET[g.dataset.set])===b.dataset.v)));
+    $$("[data-set]",body).forEach(g=>$$("button",g).forEach(b=>{const on=JSON.stringify(SET[g.dataset.set])===b.dataset.v;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)}));
     $$("[data-check]",body).forEach(c=>c.checked=SET[c.dataset.check]!==false);
     $("#set-date").value=SET.date||"";
   };
@@ -1343,9 +1350,11 @@ function setupSettings(){
   body.addEventListener("change",e=>{const c=e.target.closest("[data-check]");if(c){SET[c.dataset.check]=c.checked;saveSettings()}});
   const open=()=>{mark();showTab(SETTAB);dlg.showModal()};
   $("#set-btn").addEventListener("click",open);
+  OPEN_SETTINGS=tab=>{if(tab)SETTAB=tab;open()};
   document.addEventListener("click",e=>{if(e.target.closest("[data-open-settings]"))open()});
   dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close()});
-  $("#theme-btn").addEventListener("click",()=>{SET.theme=document.documentElement.dataset.theme==="dark"?"light":"dark";saveSettings()});
+  setupSyncBtn();
+  $("#tb-more").addEventListener("click",()=>{const o=!document.body.classList.contains("sb-open");document.body.classList.toggle("sb-open",o);$("#tb-more").setAttribute("aria-expanded",o)});
   $("#sb-toggle").addEventListener("click",()=>{if(matchMedia("(max-width:1000px)").matches)document.body.classList.toggle("sb-open");else{SET.sb=!SET.sb;saveSettings()}});
   $("#scrim").addEventListener("click",()=>document.body.classList.remove("sb-open"));
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{if(SET.theme==="system")applySettings()});
@@ -1354,33 +1363,62 @@ function setupSettings(){
   $("#set-reset").addEventListener("click",()=>{if(!confirm("Reset ALL progress? Solved marks, saved code, quiz answers and stories will be deleted. This can't be undone. (Tip: export a backup first.)"+(typeof SYNC!=="undefined"&&SYNC.state()?" Sync will be turned off on this device; your synced copy stays on the server until you delete it.":"")))return;
     for(const k of store.keys())if(k!=="settings")store.set(k,null);store.clearAll(["settings","_ts"]);location.hash="home";setTimeout(()=>location.reload(),1200)});
   if(typeof SYNC!=="undefined")SYNC.mount($("#set-sync"));
-  $("#set-export").addEventListener("click",()=>{const blob=new Blob([JSON.stringify(store.exportAll(),null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="techinterview-progress-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)});
+  $("#set-export").addEventListener("click",()=>{const name="techinterview-progress-"+new Date().toISOString().slice(0,10)+".json";
+    if(window.TICApp&&TICApp.saveFile){TICApp.saveFile(name,JSON.stringify(store.exportAll(),null,1));return}
+    const blob=new Blob([JSON.stringify(store.exportAll(),null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="techinterview-progress-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)});
   $("#set-import").addEventListener("click",()=>$("#set-file").click());
   $("#set-file").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{store.importAll(JSON.parse(await f.text()));alert("Progress imported.");location.reload()}catch(err){alert("Import failed: "+err.message)}e.target.value=""});
   $("#set-date").addEventListener("change",e=>{SET.date=e.target.value||"";saveSettings()});
   document.addEventListener("click",e=>{const k=e.target.closest("[data-keys]");if(k){e.preventDefault();$("#keys").showModal()}});
   $("#keys").addEventListener("click",e=>{if(e.target.id==="keys")e.target.close()});
 }
+const DARKTH=new Set(["dark","amoled","nord"]),SKINS=new Set(["amoled","nord","sepia","forest"]);
+let OPEN_SETTINGS=()=>{};
+// ============ sync button in the top bar ============
+function setupSyncBtn(){
+  const b=$("#sync-btn");if(!b)return;
+  if(window.top!==window||typeof SYNC==="undefined"){b.hidden=true;return}
+  const paint=()=>{
+    const s=SYNC.state(),busy=SYNC.busy();
+    const st=!s?"off":busy?"busy":s.err?"err":s.pend?"pend":"ok";
+    b.dataset.s=st;
+    const ago=s&&s.last?Math.max(0,Math.round((Date.now()-s.last)/60000)):null;
+    const when=ago==null?"":ago<1?"just now":ago<60?ago+" min ago":Math.round(ago/60)+" h ago";
+    const lab={off:"Sync is off. Open sync settings",busy:"Syncing…",err:"Not synced: "+(s&&s.err||"")+". Tap to try again",pend:"You have changes that aren't synced yet. Tap to sync",ok:"Synced "+when+". Tap to sync now"}[st];
+    b.setAttribute("aria-label",lab);b.title=lab;
+  };
+  SYNC.onChange(paint);paint();setInterval(paint,60000);
+  b.addEventListener("click",async()=>{
+    const s=SYNC.state();
+    if(!s){OPEN_SETTINGS("data");setTimeout(()=>{const x=$("#set-sync");if(x)x.scrollIntoView({block:"center"})},60);return}
+    if(SYNC.busy())return;
+    const r=await SYNC.now();paint();
+    if(r.ok)toast(r.pushed?"✓ Synced. Your other devices will get this.":"✓ Up to date.");
+    else toast("⚠ Couldn't sync: "+(r.why==="Failed to fetch"?"you seem to be offline":r.why),"Settings",()=>OPEN_SETTINGS("data"));
+  });
+}
 const ACCENT={yellow:["#ffe600","#5c4d0a"],blue:["#74c0fc","#0b3a5c"],green:["#8ce99a","#0f4020"],purple:["#d0bfff","#3b2a6b"],pink:["#fcc2d7","#5c1a33"],orange:["#ffc078","#5c3305"]};
 const TS={s:15,m:16.5,l:18,xl:19.5};
 function loadFont(f){if(f!=="atkinson"||$("#font-atk"))return;const l=document.createElement("link");l.id="font-atk";l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap";document.head.appendChild(l)}
 function applySettings(){
-  const dark=SET.theme==="dark"||(SET.theme==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);
+  const th=SET.theme,dark=DARKTH.has(th)||(th==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);
   const r=document.documentElement;r.dataset.theme=dark?"dark":"light";
+  if(SKINS.has(th))r.dataset.skin=th;else delete r.dataset.skin;
   const f=FS[SET.fs]||FS.m;r.style.setProperty("--edfs",f[0]+"px");r.style.setProperty("--edlh",f[1]+"px");
   const ac=ACCENT[SET.accent]||ACCENT.yellow;r.style.setProperty("--y",ac[0]);r.style.setProperty("--ydark",ac[1]);
   r.style.setProperty("--tfs",(TS[SET.ts]||TS.m)+"px");
   loadFont(SET.font);r.dataset.font=SET.font;r.dataset.width=SET.width;r.dataset.density=SET.density;
   const anim=SET.anim==="auto"?(matchMedia("(prefers-reduced-motion: reduce)").matches?"off":"full"):SET.anim;r.dataset.anim=anim;
   const cls={"no-prio":!SET.prio,"no-diff":!SET.diff,"no-hero":!SET.hero,"ask-open":SET.ask==="open","no-timer":!SET.timer,
-    "no-hc-solved":!SET.hdr_solved,"no-hc-cd":!SET.hdr_cd,"no-hc-mock":!SET.hdr_mock,"no-hc-theme":!SET.hdr_theme,
+    "no-hc-solved":!SET.hdr_solved,"no-hc-cd":!SET.hdr_cd,"no-hc-mock":!SET.hdr_mock,"no-hc-sync":!SET.hdr_sync,
     "xk-always":SET.xkeys==="always","xk-off":SET.xkeys==="off","ed-light":SET.edTheme==="light","lesson-quick":SET.lesson==="quick"};
   for(const [c,on] of Object.entries(cls))r.classList.toggle(c,!!on);
   document.body.classList.toggle("sb-hidden",!SET.sb);
-  $("#theme-btn").textContent=dark?"☀️":"🌙";$("#theme-btn").title=dark?"Switch to light mode":"Switch to dark mode";
   const pf=edPrefs();EDS.forEach(e=>e.ta.isConnected?e.relayout(pf):EDS.delete(e));
   drawCountdown();
-  $$('meta[name="theme-color"]').forEach(m=>{m.content=dark?"#111114":"#ffffff";m.removeAttribute("media")});
+  const bg=getComputedStyle(r).getPropertyValue("--bg").trim()||(dark?"#111114":"#ffffff");
+  $$('meta[name="theme-color"]').forEach(m=>{m.content=bg;m.removeAttribute("media")});
+  try{if(window.TICApp&&TICApp.setTheme)TICApp.setTheme(bg,dark)}catch(e){}
   if(typeof curView!=="undefined"&&curView)drawNav(curView);
 }
 function saveSettings(){store.set("settings",SET);applySettings();refreshVids();checkYouTube()}
@@ -1400,7 +1438,9 @@ function savePlace(){try{sessionStorage.setItem("tic:updPlace",JSON.stringify({h
 
 // ============ installable app (PWA) ============
 // The service worker only runs on a real website (https or localhost), not from a file or inside an embedded frame.
-const PWA={prompt:null,standalone:matchMedia("(display-mode: standalone)").matches||navigator.standalone===true,
+const INAPP=/\bTICApp\//.test(navigator.userAgent)&&!!window.TICApp;
+if(INAPP)document.documentElement.classList.add("in-app");
+const PWA={prompt:null,standalone:INAPP||matchMedia("(display-mode: standalone)").matches||navigator.standalone===true,
   ios:/iphone|ipad|ipod/i.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1),
   web:(location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1")&&window.top===window};
 function toast(msg,action,onAction){
@@ -1413,7 +1453,8 @@ $("#toast-x").addEventListener("click",()=>{$("#toast").hidden=true;toast._updat
 function drawInstall(){
   const can=!!PWA.prompt&&!PWA.standalone;
   $("#set-install").hidden=!can;
-  $("#set-install-hint").textContent=PWA.standalone?"✓ You're using the installed app. Your progress is shared with this site in the browser."
+  $("#set-install-hint").textContent=INAPP?"✓ You're using the Android app. It updates itself whenever the course does."
+    :PWA.standalone?"✓ You're using the installed app. Your progress is shared with this site in the browser."
     :can?"Adds the course to your home screen. It opens full screen and works offline."
     :PWA.ios?"On iPhone or iPad: open this site in Safari, tap Share, then “Add to Home Screen”."
     :!PWA.web?"Open the course website to install it as an app."
@@ -1426,7 +1467,7 @@ async function doInstall(){
 }
 $("#set-install").addEventListener("click",doInstall);
 if(PWA.web&&"serviceWorker" in navigator){$("#set-update").hidden=false;$("#set-update").addEventListener("click",()=>PWA.check&&PWA.check());appVersion().then(v=>{$("#set-version").textContent=" Version "+v})}
-addEventListener("beforeinstallprompt",e=>{e.preventDefault();PWA.prompt=e;drawInstall()});
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();if(INAPP)return;PWA.prompt=e;drawInstall()});
 addEventListener("appinstalled",()=>{PWA.prompt=null;drawInstall();toast("Installed! Open “Interview Prep” from your home screen.");keepData()});
 function keepData(){try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}}
 if(PWA.standalone)keepData();

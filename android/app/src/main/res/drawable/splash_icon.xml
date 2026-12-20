@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+            <group android:name="left" android:translateX="-8">
+                <path android:name="lp" android:pathData="M38,42 L27,52 L38,62" android:strokeColor="#FFE600" android:strokeWidth="5.5" android:strokeLineCap="square" android:strokeAlpha="0" />
+            </group>
+            <group android:name="right" android:translateX="8">
+                <path android:name="rp" android:pathData="M70,42 L81,52 L70,62" android:strokeColor="#FFE600" android:strokeWidth="5.5" android:strokeLineCap="square" android:strokeAlpha="0" />
+            </group>
+            <path android:name="slash" android:pathData="M59.5,36 L49.5,67" android:strokeColor="#FFE600" android:strokeWidth="6" android:trimPathEnd="0" />
+            <path android:name="cursor" android:pathData="M45,75 L63,75" android:strokeColor="#FFE600" android:strokeWidth="4.5" android:strokeLineCap="round" android:strokeAlpha="0" />
+        </vector>
+    </aapt:attr>
+    <target android:name="left">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="translateX" android:valueFrom="-8" android:valueTo="0" android:duration="380" android:interpolator="@android:interpolator/fast_out_slow_in" />
+        </aapt:attr>
+    </target>
+    <target android:name="right">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="translateX" android:valueFrom="8" android:valueTo="0" android:duration="380" android:interpolator="@android:interpolator/fast_out_slow_in" />
+        </aapt:attr>
+    </target>
+    <target android:name="lp">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="strokeAlpha" android:valueFrom="0" android:valueTo="1" android:duration="300" />
+        </aapt:attr>
+    </target>
+    <target android:name="rp">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="strokeAlpha" android:valueFrom="0" android:valueTo="1" android:duration="300" />
+        </aapt:attr>
+    </target>
+    <target android:name="slash">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="trimPathEnd" android:valueFrom="0" android:valueTo="1" android:startOffset="250" android:duration="350" android:interpolator="@android:interpolator/fast_out_slow_in" />
+        </aapt:attr>
+    </target>
+    <target android:name="cursor">
+        <aapt:attr name="android:animation">
+            <set android:ordering="sequentially">
+                <objectAnimator android:propertyName="strokeAlpha" android:valueFrom="0" android:valueTo="1" android:startOffset="600" android:duration="60" />
+                <objectAnimator android:propertyName="strokeAlpha" android:valueFrom="1" android:valueTo="0.15" android:startOffset="180" android:duration="60" />
+                <objectAnimator android:propertyName="strokeAlpha" android:valueFrom="0.15" android:valueTo="1" android:startOffset="120" android:duration="60" />
+            </set>
+        </aapt:attr>
+    </target>
+</animated-vector>
