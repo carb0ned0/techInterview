@@ -81,17 +81,48 @@ function lessonProg(c) {
   r.done = r.p[0] + r.x[0] + r.q[0] + r.e[0]; r.total = r.p[1] + r.x[1] + r.q[1] + r.e[1];
   return r;
 }
-const visited = c => { const s = cst[c.id] || {}; return !!(s.o || s.s || s.v); };
-function conScore(c) {
-  const g = lessonProg(c);
-  return g.total ? g.done / g.total : visited(c) ? 1 : 0;
+const visited = c => { const s = cst[c.id] || {}; return !!(s.o || s.s || s.v || s.r || s.sm); };
+// ---------- the 4 steps of a lesson: what "done" means ----------
+// Learn: tick "Watched" (or "I've read it" when the lesson has no video).
+// Practice: the exercise plus the Easy and Medium problems and written tasks (Hard ones are a bonus).
+// Test yourself: answer every question.  Summary: tick "I've read the summary".
+// Each step is an equal share of the lesson's bar; a step with nothing in it is left out.
+// Unticking a box or resetting answers takes the bar back down.
+// Lessons finished under the old rule (every item done) keep their Learn and Summary ticks until unticked.
+const learnKey = c => bestVideo(c)[0] ? "v" : "r";
+const itemDone = (c, x) => x.p ? !!solved[x.p.id] : xrDone(c, x.i);
+function lessonSteps(c) {
+  const g = lessonProg(c), s = cst[c.id] || {}, L = lessonList(c), old = g.total > 0 && g.done === g.total;
+  const tick = k => s[k] === undefined ? (old ? 1 : 0) : (s[k] ? 1 : 0);
+  const lk = learnKey(c), core = L.filter(x => x.t < 2), hard = L.filter(x => x.t === 2), ex = c.exr && PBI[c.exr];
+  const st = [
+    { k: "learn", n: "Learn", d: lk === "v" ? Math.max(tick("v"), s.r ? 1 : 0) : tick("r"), t: 1 },
+    { k: "practice", n: "Practice", d: core.filter(x => itemDone(c, x)).length + (ex && solved[ex.id] ? 1 : 0), t: core.length + (ex ? 1 : 0) },
+    { k: "test", n: "Test yourself", d: g.q[0], t: g.q[1] },
+    { k: "recap", n: "Summary", d: tick("sm"), t: 1 },
+  ].filter(x => x.t > 0);
+  st.forEach(x => { x.f = x.d / x.t; x.ok = x.d >= x.t; });
+  return { st, lk, f: st.reduce((a, x) => a + x.f, 0) / st.length, done: st.every(x => x.ok),
+    hard: [hard.filter(x => itemDone(c, x)).length, hard.length], q: g.q };
 }
-// 0 not started · 1 in progress · 2 done (everything) · 3 mastered (done, every question right)
-function conStatus(c) {
-  const g = lessonProg(c);
-  if (!g.total) return visited(c) ? 2 : 0;
-  if (g.done === g.total) return g.q[2] === g.q[1] ? 3 : 2;
-  return g.done || visited(c) ? 1 : 0;
+const conScore = c => lessonSteps(c).f;
+// 0 not started · 1 in progress · 2 done (all 4 steps) · 3 mastered (done, Hard problems too, every question right)
+function conStatus(c, S = lessonSteps(c)) {
+  if (S.done) return S.hard[0] === S.hard[1] && S.q[2] === S.q[1] ? 3 : 2;
+  return S.f > 0 || visited(c) ? 1 : 0;
+}
+// a progress ring: f from 0 to 1, with the percentage (or a ✓) in the middle
+function ringSVG(f, size = 56, label) {
+  const r = 15.5, C = 2 * Math.PI * r, done = f >= 1;
+  return `<span class="ring${done ? " done" : ""}" style="width:${size}px;height:${size}px;font-size:${Math.round(size * .25)}px" role="img" aria-label="${label || Math.round(f * 100) + "% done"}" data-f="${Math.round(f * 100)}"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="${r}" class="rbg"/><circle cx="18" cy="18" r="${r}" class="rfg" stroke-dasharray="${(C * Math.min(1, f)).toFixed(2)} ${C.toFixed(2)}"/></svg><b>${done ? "✓" : Math.round(f * 100) + "%"}</b></span>`;
+}
+// tick or untick one of a lesson's boxes (v watched, r read it, sm read the summary)
+function setMark(id, k, on) {
+  const was = conStatus(CI[id]) >= 2;
+  cst[id] = Object.assign({}, cst[id], { [k]: on ? 1 : 0 }); store.set("cst", cst);
+  if (on) logActivity(k === "v" ? "v" : "l");
+  $$(`input[data-mark="${k}"][data-cid="${id}"]`).forEach(x => { x.checked = !!on; });
+  document.dispatchEvent(new CustomEvent("tic:prog", { detail: { id, was } }));
 }
 function domScore(d) { const cs = CBYD[d.id] || []; return cs.length ? cs.reduce((a, c) => a + conScore(c), 0) / cs.length : 0; }
 function domLevel(d) {
@@ -151,7 +182,7 @@ function vidCard(v, cid) {
   const url = vidUrl(v.y), inv = vSrc() === "inv";
   const img = inArtifact() ? "" : `<img loading="lazy" alt="" src="${inv ? "https://" + invHost() + "/vi/" : "https://i.ytimg.com/vi/"}${esc(v.y)}/mqdefault.jpg" onerror="this.remove()">`;
   return `<div class="vcard" data-y="${esc(v.y)}"${v.ne ? ' data-ne="1"' : ""}><a class="vthumb" href="${url}" target="_blank" rel="noopener" aria-label="Play: ${esc(v.t)}"><span class="vcover"><b>${esc(v.c)}</b><span>${esc(v.t)}</span></span>${img}<span class="vplay">▶</span>${v.m ? `<span class="vlen">${esc(v.m)}</span>` : ""}</a>
-  <div class="vmeta"><b>${esc(v.t)}</b><span class="small">${esc(v.c)}${v.m ? " · " + esc(v.m) : ""}</span><span class="acts vlinks" style="margin:6px 0 0"><a class="btn vyt" href="${ytUrl(v.y)}" target="_blank" rel="noopener">YouTube ↗</a><a class="btn vinv" href="${invUrl(v.y)}" target="_blank" rel="noopener" title="Watch the same video through an Invidious mirror. Volunteer mirrors are often down or ask for a bot check: the university lectures on this page are the reliable option.">Mirror ↗</a>${cid ? `<label class="small vw"><input type="checkbox" data-watched="${esc(cid)}" ${(cst[cid] || {}).v ? "checked" : ""}> Watched</label>` : ""}</span></div></div>`;
+  <div class="vmeta"><b>${esc(v.t)}</b><span class="small">${esc(v.c)}${v.m ? " · " + esc(v.m) : ""}</span><span class="acts vlinks" style="margin:6px 0 0"><a class="btn vyt" href="${ytUrl(v.y)}" target="_blank" rel="noopener">YouTube ↗</a><a class="btn vinv" href="${invUrl(v.y)}" target="_blank" rel="noopener" title="Watch the same video through an Invidious mirror. Volunteer mirrors are often down or ask for a bot check: the university lectures on this page are the reliable option.">Mirror ↗</a>${cid ? `<label class="small vw"><input type="checkbox" data-mark="v" data-cid="${esc(cid)}" ${CI[cid] && lessonSteps(CI[cid]).st[0].ok ? "checked" : ""}> Watched</label>` : ""}</span></div></div>`;
 }
 // ---------- Lectures that play without YouTube ----------
 // NOVID (content/atlas/novid.js, built by tools/novideo.py) maps a lesson to full university lectures
@@ -223,10 +254,20 @@ document.addEventListener("click", e => {
 });
 const vnote = () => `<p class="call warn vnote"${YT_OK === false && (vSet("vsrc") || "auto") === "auto" ? "" : " hidden"}><b>YouTube doesn't seem reachable from here.</b> Where a university lecture covers the topic, it plays on the page below (Harvard CS50 or MIT, no YouTube needed), and the written summary is open. You can change this in <button type="button" class="lnk" data-open-settings>Settings → Learning → Videos</button>.</p>`;
 document.addEventListener("change", e => {
-  const w = e.target.closest("[data-watched]"); if (!w) return;
-  const id = w.dataset.watched; cst[id] = Object.assign({}, cst[id], { v: w.checked ? 1 : 0 }); store.set("cst", cst);
-  if (w.checked) logActivity("v");
+  const w = e.target.closest("input[data-mark]"); if (!w || !CI[w.dataset.cid]) return;
+  setMark(w.dataset.cid, w.dataset.mark, w.checked);
 });
+document.addEventListener("tic:prog", () => { const el = $("#concept"); if (!(el && el._upd && el._upd() !== false) && typeof drawNav === "function") drawNav(curView); });
+// the thin line under the lesson bar: how far down the page you are
+let scrollRaf = 0;
+addEventListener("scroll", () => {
+  if (scrollRaf) return;
+  scrollRaf = requestAnimationFrame(() => {
+    scrollRaf = 0; const ln = document.querySelector("#concept.on .lscroll span"); if (!ln) return;
+    const h = document.documentElement.scrollHeight - innerHeight;
+    ln.style.transform = `scaleX(${h > 0 ? Math.min(1, Math.max(0, scrollY / h)) : 0})`;
+  });
+}, { passive: true });
 const videosOf = c => [c.id].concat(c.vx || []).map(k => VID[k]).filter(Boolean);
 
 // ---------- Today ----------
@@ -343,7 +384,9 @@ function wireTest(root, c, onChange) {
 // the lesson's section bar: jump to a section, and highlight the one you're reading
 function wireSteps(root) {
   const bar = $("#c-steps", root); if (!bar) return;
-  bar.addEventListener("click", e => { const a = e.target.closest("a[data-to]"); if (!a) return; e.preventDefault(); const t = document.getElementById(a.dataset.to); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); });
+  bar.addEventListener("click", e => { const a = e.target.closest("a[data-to]"); if (!a) return; e.preventDefault(); const t = document.getElementById(a.dataset.to); if (!t) return;
+    const y = t.getBoundingClientRect().top + scrollY - $("header.top").offsetHeight - bar.offsetHeight - 10;
+    window.scrollTo({ top: Math.max(0, y), behavior: document.documentElement.dataset.anim === "off" ? "auto" : "smooth" }); });
   if (!("IntersectionObserver" in window)) return;
   const secs = $$("a[data-to]", bar).map(a => document.getElementById(a.dataset.to)).filter(Boolean);
   const io = new IntersectionObserver(ents => { for (const en of ents) if (en.isIntersecting) $$("a[data-to]", bar).forEach(a => a.classList.toggle("on", a.dataset.to === en.target.id)); }, { rootMargin: "-30% 0px -60% 0px" });
@@ -411,15 +454,38 @@ function wirePrac(root, c, onChange) {
     $(".reveal", d).addEventListener("click", e => { e.target.hidden = true; $(".ans", d).hidden = false; });
   });
 }
-// ---------- the lesson's progress line ----------
+// ---------- the lesson's progress: the 4-step bar, the to-do line and the finish card ----------
+function stepBarHTML(c) {
+  const S = lessonSteps(c);
+  return `<div class="lsegs">${S.st.map((x, i) => `<a href="#c-${c.id}" data-to="${x.k}" class="lseg${x.ok ? " ok" : ""}" style="--f:${x.f.toFixed(3)}" aria-label="Step ${i + 1}, ${x.n}: ${x.ok ? "done" : Math.round(x.f * 100) + "% done"}"><span class="lsf"></span><span class="lsl"><span class="lsi">${x.ok ? "✓" : i + 1}</span><span class="lsn">${x.k === "test" ? "Test" : x.n}</span></span></a>`).join("")}<span class="lpct" title="This lesson: ${pct(S.f)} done">${pct(S.f)}</span></div><div class="lscroll" aria-hidden="true"><span></span></div>`;
+}
 function progHTML(c) {
-  const g = lessonProg(c), s = conStatus(c), bits = [];
-  const chip = (ok, t) => bits.push(`<span class="pchip${ok ? " ok" : ""}">${ok ? "✓ " : ""}${t}</span>`);
-  if (g.e[1]) chip(g.e[0], "Exercise");
-  if (g.p[1]) chip(g.p[0] === g.p[1], `Problems ${g.p[0]}/${g.p[1]}`);
-  if (g.x[1]) chip(g.x[0] === g.x[1], `Written ${g.x[0]}/${g.x[1]}`);
-  if (g.q[1]) chip(g.q[0] === g.q[1], `Questions ${g.q[0]}/${g.q[1]}`);
-  return `<b>${s >= 2 ? (s === 3 ? "🏆 Mastered: done, and every question right" : "✅ Lesson done") : g.total ? "To finish this lesson:" : "Read it through"}</b> ${bits.join("")}<span class="pbar sm"><span style="width:${pct(conScore(c))}"></span></span>`;
+  const S = lessonSteps(c), s = conStatus(c), by = k => S.st.find(x => x.k === k), bits = [];
+  const chip = (x, t) => { if (x) bits.push(`<span class="pchip${x.ok ? " ok" : ""}">${x.ok ? "✓ " : ""}${t}</span>`); };
+  const pr = by("practice"), ts = by("test");
+  chip(by("learn"), S.lk === "v" ? "Watch the video" : "Read the lesson");
+  chip(pr, `Practice ${pr ? pr.d + "/" + pr.t : ""}`);
+  chip(ts, `Answer all questions ${ts ? ts.d + "/" + ts.t : ""}`);
+  chip(by("recap"), "Read the summary");
+  const hard = S.hard[1] ? `<span class="pchip bonus${S.hard[0] === S.hard[1] ? " ok" : ""}">⭐ Hard ${S.hard[0]}/${S.hard[1]} (bonus)</span>` : "";
+  return `<b>${s >= 2 ? (s === 3 ? "🏆 Mastered" : "✅ Lesson done") : "To finish this lesson:"}</b> ${bits.join("")}${hard}
+  <details class="lrule"><summary>What counts as done?</summary><p class="small">A lesson is done when its 4 steps are: <b>Learn</b> (tick “Watched”, or “I've read it” when there's no video), <b>Practice</b> (the exercise and the ${esc(tierNames(c)[0])} and ${esc(tierNames(c)[1])} problems: the ${esc(tierNames(c)[2])} ones are a bonus), <b>Test yourself</b> (answer every question) and <b>Summary</b> (tick “I've read the summary”). Each step fills its part of the bar at the top; untick a box and it goes back. A chapter is done when all its lessons are. <b>Mastered</b> means the bonus problems are solved too and every answer was right.</p></details>`;
+}
+function markHTML(c, k, label) {
+  const on = k === "sm" ? lessonSteps(c).st.find(x => x.k === "recap").ok : lessonSteps(c).st[0].ok;
+  return `<label class="lmark"><input type="checkbox" data-mark="${k}" data-cid="${esc(c.id)}"${on ? " checked" : ""}><span class="lmbox" aria-hidden="true"></span><span>${label}</span></label>`;
+}
+function doneHTML(c) {
+  if (conStatus(c) < 2) return "";
+  const L = lessonInfo(c.id), nx = L && L.next && L.next.c;
+  if (L && L.ch.ls.every(x => conStatus(x) >= 2)) {
+    const chs = courseChapters(), nch = chs[chs.indexOf(L.ch) + 1];
+    return `<div class="donecard chdone" role="status"><div class="dctop"><span class="dcbig" aria-hidden="true">🎉</span><div><p class="dctag">Chapter ${L.ch.no} complete</p><h2>${esc(L.ch.ch.n)}</h2><p class="small">All ${L.ch.ls.length} lessons done.${conStatus(c) < 3 ? " Hard problems are still there as a bonus." : ""}</p></div></div>
+    <div class="dcpips" aria-hidden="true">${L.ch.ls.map((x, i) => `<span class="dcpip${conStatus(x) === 3 ? " m" : ""}" style="--i:${i}">✓</span>`).join("")}</div>
+    <p class="acts">${nch ? `<a class="btn go" href="#ch-${nch.no}">Start Chapter ${nch.no}: ${esc(nch.ch.n)} →</a>` : `<a class="btn go" href="#course">🏁 Course complete: see it all</a>`}${cpProbs(L.ch).length >= 3 ? `<a class="btn" href="#cp-${L.ch.no}">🏁 Chapter checkpoint</a>` : ""}</p></div>`;
+  }
+  return `<div class="donecard" role="status"><div class="dctop"><span class="dcbig" aria-hidden="true">✅</span><div><p class="dctag">Lesson complete</p><h2>${esc(c.n)}</h2>${L ? `<p class="small">Chapter ${L.ch.no}: ${L.ch.ls.filter(x => conStatus(x) >= 2).length} of ${L.ch.ls.length} lessons done.</p>` : ""}</div></div>
+  ${nx ? `<p class="acts"><a class="btn go" href="#c-${nx.id}">Next lesson: ${esc(nx.n)} →</a></p>` : ""}</div>`;
 }
 // ---------- Concept / lesson page ----------
 function openConcept(id, sub) {
@@ -438,10 +504,10 @@ function openConcept(id, sub) {
   el.innerHTML = `<p class="crumb"><a href="#course">Course</a> › ${L ? `<a href="#ch-${L.ch.no}">Chapter ${L.ch.no}: ${esc(L.ch.ch.n)}</a> › Lesson ${L.num}` : `<a href="#dom-${d.id}">${d.ic} ${esc(d.n)}</a>`}</p>
   <h1>${L ? `<span class="lnum">${L.num}</span> ` : ""}${esc(c.n)}</h1>
   <div class="pmeta">${lvBadge(c.lv)}${c.pr ? pill(c.pr) : ""}<span class="small">⏱ about ${wmin} min</span></div>
+  <nav class="lbar" id="c-steps" aria-label="Lesson steps and progress">${stepBarHTML(c)}</nav>
   <div class="lprog" id="c-prog">${progHTML(c)}</div>
   ${hookHTML(hk)}
   <div class="lgoal"><b>What you'll learn</b><ul>${objs.map(o => `<li>${o}</li>`).join("")}</ul>${pre ? `<p class="small">Builds on: ${stDot(conStatus(pre))} <a href="#c-${pre.id}">${esc(pre.n)}</a></p>` : ""}</div>
-  <nav class="lsteps" id="c-steps" aria-label="Lesson sections"><a href="#c-${c.id}" data-to="learn" class="on">1 Learn</a><a href="#c-${c.id}" data-to="practice">2 Practice</a>${qs.length ? `<a href="#c-${c.id}" data-to="test">3 Test yourself</a>` : ""}<a href="#c-${c.id}" data-to="recap">${qs.length ? 4 : 3} Summary</a></nav>
   <section id="learn" class="lsec">
   ${c.eli5 && !(hk && hk.from === "eli5") ? `<div class="cbody basic">${c.eli5}</div>` : ""}
   ${lead ? `<div class="cbody">${lead}</div>` : ""}
@@ -453,6 +519,7 @@ function openConcept(id, sub) {
   ${exr ? `<h2>Exercise</h2><div class="lexr" data-exr="${esc(exr.id)}"></div>` : ""}
   ${(c.pit || []).length ? `<div class="call trap"><b>Common mistakes</b><ul>${c.pit.map(x => `<li>${x}</li>`).join("")}</ul></div>` : ""}
   ${guides.map(tp => `<p><a class="btn" href="#t-${tp}">📖 Step-by-step lesson: ${esc(TP[tp].n)}</a> <span class="small">the same pattern, taught one small step at a time</span></p>`).join("")}
+  ${markHTML(c, learnKey(c), learnKey(c) === "v" ? "I've watched the video (step 1 done)" : "I've read it (step 1 done)")}
   </section>
   ${pracHTML(c)}
   ${testHTML(c)}
@@ -469,13 +536,27 @@ function openConcept(id, sub) {
     ${(rel.c || []).length ? `<div><h3>Related lessons</h3><ul>${rel.c.filter(x => CI[x]).map(x => `<li>${stDot(conStatus(CI[x]))} <a href="#c-${x}">${esc(CI[x].n)}</a></li>`).join("")}</ul></div>` : ""}
   </div>` : ""}
   ${lc.length ? `<details class="watch"><summary>Want more practice? ${lc.length} free LeetCode problem${lc.length > 1 ? "s" : ""}</summary><ul class="lprobs lcl">${lc.map(s => `<li><a href="https://leetcode.com/problems/${s}/" target="_blank" rel="noopener">${esc(LC[s][0])} ↗</a></li>`).join("")}</ul></details>` : ""}
+  ${markHTML(c, "sm", "I've read the summary")}
   </section>
+  <div id="c-fin">${doneHTML(c)}</div>
   <div class="cnav">${prev ? `<a class="btn" href="#c-${prev.id}">← ${esc(prev.n)}</a>` : "<span></span>"}${next ? `<a class="btn go" href="#c-${next.id}">${esc(next.n)} →</a>` : `<a class="btn" href="#course">Back to the course</a>`}</div>`;
   if (tryCode) C["con:" + c.id] = tryCode;
   $$("[data-scratch]", el).forEach(scratch);
   $$("pre[data-c]", el).forEach(p => { const l = p.dataset.l || "py"; if (l === "py" || l === "js") codeBlock(p, C[p.dataset.c] || "", l); else { p.classList.add("plain"); p.textContent = C[p.dataset.c] || ""; addCopy(p); } });
   $$("pre:not([data-c]) > code.py", el).forEach(x => { x.innerHTML = hl(x.textContent, "py"); });
-  const upd = () => { const p = $("#c-prog", el); if (p) p.innerHTML = progHTML(c); drawNav(curView); };
+  let wasDone = conStatus(c) >= 2;
+  const upd = () => {
+    if (curView !== "c-" + c.id && !String(curView).startsWith("c-" + c.id + "/")) return false;
+    const p = $("#c-prog", el); if (p) p.innerHTML = progHTML(c);
+    const S = lessonSteps(c);
+    $$(".lseg", el).forEach(a => { const x = S.st.find(y => y.k === a.dataset.to); if (!x) return; a.style.setProperty("--f", x.f.toFixed(3)); a.classList.toggle("ok", x.ok); $(".lsi", a).textContent = x.ok ? "✓" : S.st.indexOf(x) + 1; a.setAttribute("aria-label", `Step ${S.st.indexOf(x) + 1}, ${x.n}: ${x.ok ? "done" : Math.round(x.f * 100) + "% done"}`); });
+    const pc = $(".lpct", el); if (pc) pc.textContent = pct(S.f);
+    $$("input[data-mark]", el).forEach(x => { x.checked = x.dataset.mark === "sm" ? S.st.find(y => y.k === "recap").ok : S.st[0].ok; });
+    const now = conStatus(c) >= 2, box = $("#c-fin", el); box.innerHTML = doneHTML(c);
+    if (now && !wasDone) { const card = $(".donecard", box); if (card) { card.classList.add("pop"); if (typeof burst === "function") burst($(".dcbig", card) || card); toast(card.classList.contains("chdone") ? "🎉 Chapter complete!" : "✅ Lesson complete!"); } }
+    wasDone = now; drawNav(curView); if (typeof drawToc === "function") drawToc();
+  };
+  el._upd = upd;
   if (exr && typeof mountExercise === "function") mountExercise($(".lexr", el), exr, upd);
   wireTest(el, c, upd); wirePrac(el, c, upd); wireSteps(el);
   $("#c-aitabs").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; $$("#c-aitabs button").forEach(x => x.classList.toggle("on", x === b)); mountConceptAI(c, b.dataset.m); });

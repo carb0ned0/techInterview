@@ -830,17 +830,26 @@ const SIDE=[["Learn",["course","@parts"]],["Practise",["arena","drill","mock","c
 const MOREPAGES=["atlas","trends","cheat","res","roadmap","python","method","topics","oop","patterns","lld","designs","behav"];
 const SICON={course:"📘",home:"🗓️",strategy:"🧭",atlas:"🌐",drill:"🃏",tracker:"📈",coach:"🤖",trends:"📡",roadmap:"🗺️",python:"🐍",method:"🪜",arena:"⚔️",topics:"📚",oop:"🧱",patterns:"🧩",lld:"📐",designs:"🏗️",mock:"⏱️",behav:"🗣️",cheat:"📝",js:"🟨",res:"🔗"};
 function drawNav(cur){
-  const act=cur&&cur.startsWith("solve-")?"arena":navOf(cur||"");
+  const act=cur&&cur.startsWith("solve-")?"arena":navOf(cur||""),curL=cur&&cur.startsWith("c-")?cur.slice(2).split("/")[0]:null;
   const tot=PB.length,sv=PB.filter(p=>solved[p.id]).length;
-  const si=(id,label,extra,cls="")=>`<a class="si ${cls} ${id===act?"on":""}" href="#${id}">${extra||""}${label}</a>`;
-  let h="";
+  const all=courseLessons(),M=progMap(all.map(l=>l.c)),ld=all.filter(l=>M.get(l.c.id).s>=2).length,cf=avgF(all.map(l=>l.c),M);
+  const nx=all.find(l=>M.get(l.c.id).s<2),due=dueQs().length,stk=streak();
+  const si=(id,label,extra,cls="")=>`<a class="si ${cls} ${id===act?"on":""}" href="#${id}"${id===act?' aria-current="page"':""}>${extra||""}${label}</a>`;
+  const bar=f=>`<span class="sbar"><span style="width:${Math.round(f*100)}%"></span></span>`;
+  // the progress card: where you are in the course and what's next
+  let h=`<div class="sbcard">${ringSVG(cf,54,"Course "+Math.round(cf*100)+"% done")}<div class="sbst"><b>Your progress</b><span>${ld} / ${all.length} lessons</span><span>${sv} / ${tot} problems solved</span>${stk||due?`<span>${stk?`🔥 ${stk}-day streak`:""}${stk&&due?" · ":""}${due?`<a href="#drill">${due} to review</a>`:""}</span>`:""}</div>
+  ${nx?`<a class="sbgo" href="#c-${nx.c.id}"><span class="small">${ld||cf>0?"Continue":"Start here"}</span><b>${nx.num} ${esc(nx.c.n)}</b><span class="sbgoi" aria-hidden="true">▶</span></a>`:`<span class="sbgo done">🎉 Course complete</span>`}</div>`;
   for(const [g,ids] of SIDE){
     const vis=ids.filter(id=>id[0]==="@"||SET["nav_"+id]!==false);if(!vis.length)continue;
     h+=`<div class="sgrp">${g}</div>`;
     for(const id of vis){
       if(id==="@parts"){
-        for(const x of courseTree()){const open=x.ch.some(ch=>act==="ch-"+ch.no);
-          h+=`<details class="spart" ${open?"open":""}><summary><span>${x.pi+1}</span> ${esc(x.p.n)}</summary>`+x.ch.map(ch=>{const d=chDone(ch);return si("ch-"+ch.no,`<span>${ch.no}</span><span>${esc(ch.ch.n)}</span><span class="ct">${d===ch.ls.length?"✓":d?d+"/"+ch.ls.length:""}</span>`,"","sub")}).join("")+`</details>`}
+        for(const x of courseTree()){const open=x.ch.some(ch=>act==="ch-"+ch.no),pcs=x.ch.flatMap(ch=>ch.ls),pf=avgF(pcs,M);
+          h+=`<details class="spart" ${open?"open":""}><summary><span class="pno">${x.pi+1}</span><span class="pnm">${esc(x.p.n)}</span><span class="ct">${pf>=1?"✓":pf>0?Math.round(pf*100)+"%":""}</span>${pf>0?bar(pf):""}</summary>`+x.ch.map(ch=>{
+            const d=ch.ls.filter(c=>M.get(c.id).s>=2).length,f=avgF(ch.ls,M),here=act==="ch-"+ch.no;
+            let o=si("ch-"+ch.no,`<span class="cno">${ch.no}</span><span class="cnm">${esc(ch.ch.n)}</span><span class="ct">${d===ch.ls.length?"✓":d?d+"/"+ch.ls.length:""}</span>${f>0&&f<1?bar(f):""}`,"","sub"+(d===ch.ls.length?" full":""));
+            if(here&&curL)o+=`<div class="slessons">`+ch.ls.map((c,i)=>{const z=M.get(c.id);return`<a class="sl ${c.id===curL?"on":""}" href="#c-${c.id}"${c.id===curL?' aria-current="page"':""}><i class="pip s${z.s>=2?z.s:z.S.f>0?1:0}" style="--f:${z.S.f.toFixed(2)}" aria-hidden="true"></i><span>${ch.no}.${i+1} ${esc(c.n)}</span></a>`}).join("")+`</div>`;
+            return o}).join("")+`</details>`}
         continue}
       if(id==="@more"){const open=MOREPAGES.includes(act)||(act||"").startsWith("dom-");
         h+=`<details ${open?"open":""}><summary>Reference pages</summary>`+MOREPAGES.filter(m=>SET["nav_"+m]!==false).map(m=>si(m,`<span>${SICON[m]||""}</span><span>${esc(viewName(m))}</span>`,"","sub")).join("")+`</details>`;continue}
@@ -848,6 +857,8 @@ function drawNav(cur){
         h+=`<details ${open?"open":""}><summary>${DOMS.length} domains</summary>`+DOMS.map(d=>si("dom-"+d.id,`<span>${d.ic}</span><span>${esc(d.n)}</span><span class="ct">${Math.round(domScore(d)*100)}%</span>`,"","sub")).join("")+`</details>`;continue}
       let ct="";
       if(id==="arena")ct=`<span class="ct">${sv}/${tot}</span>`;
+      else if(id==="drill"&&due)ct=`<span class="ct badge">${due}</span>`;
+      else if(id==="course")ct=`<span class="ct">${Math.round(cf*100)}%</span>`;
       else if(done[id])ct=`<span class="ct">✓</span>`;
       h+=si(id,`<span>${SICON[id]||""}</span><span>${esc(viewName(id))}</span>`+ct,NAVPR[id]?`<i style="background:var(--p${NAVPR[id]})"></i>`:"");
       if(id==="topics"){const open=SET.sub||TOPICS.some(t=>"t-"+t.id===act);
@@ -856,7 +867,7 @@ function drawNav(cur){
         h+=`<details ${open?"open":""}><summary>${DES.length} designs</summary>`+DES.map(d=>si("d-"+d.id,esc(d.t)+(done["d-"+d.id]?`<span class="ct">✓</span>`:""),`<i style="background:var(--p${d.pr})"></i>`,"sub")).join("")+`</details>`}
     }
   }
-  h+=`<div class="sprog"><span class="small">Your progress</span><b>${sv} / ${tot} solved</b>${pbar(sv,tot)}<button type="button" data-open-settings>⚙️ Settings</button></div>`;
+  h+=`<div class="sfoot"><button type="button" data-open-settings>⚙️ Settings</button></div>`;
   const side=$("#side"),top=side.scrollTop;$("#nav").innerHTML=h;side.scrollTop=top;
 }
 let curView=null;
@@ -871,17 +882,110 @@ function route(){
   const secId=xr?xr.sec:id.startsWith("solve-")?"solve":id;
   $$(".view").forEach(v=>v.classList.toggle("on",v.id===secId));
   const sec=document.getElementById(secId);if(sec&&sec._onShow)sec._onShow();
-  curView=id;drawNav(id);document.body.classList.remove("sb-open");paintTabbar(id);const a=$("#nav a.on");if(a)a.scrollIntoView({block:"nearest"});
+  curView=id;drawNav(id);DRAWER.close();document.body.classList.toggle("on-solve",id.startsWith("solve-"));const a=$("#nav a.sl.on")||$("#nav a.on");if(a)a.scrollIntoView({block:"nearest"});setTimeout(drawToc,0);
   if(!(xr&&id.includes("/")))window.scrollTo(0,0);
   histNote(id);
 }
 addEventListener("hashchange",route);
-function paintTabbar(id){
-  const t=/^solve-|^arena$/.test(id)?"arena":id==="home"?"home":id==="tracker"?"tracker":/^(course$|ch-|c-)/.test(id)?"course":"";
-  $$("#tabbar [data-tb]").forEach(a=>{const on=a.dataset.tb===t;a.classList.toggle("on",on);if(a.tagName==="A"){if(on)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")}});
-  document.body.classList.toggle("on-solve",id.startsWith("solve-"));
-  const m=$("#tb-more");if(m)m.setAttribute("aria-expanded","false");
+// ============ drawers: the menu on the left, the page's contents on the right ============
+// Phones and the Android app: swipe right (or ☰) for the menu, swipe left (or the contents button) for
+// the page's contents. Back closes them. Wide screens keep the menu as a column.
+const DRAWER={
+  narrow:()=>matchMedia("(max-width:1000px)").matches,
+  open(w){if(w==="side"&&!this.narrow())return;document.body.classList.toggle("sb-open",w==="side");document.body.classList.toggle("toc-open",w==="toc");this.sync();
+    const f=w==="toc"?$("#toc .tocl.on")||$("#toc-x"):null;if(f)setTimeout(()=>f.focus({preventScroll:true}),60)},
+  close(){const was=this.which();document.body.classList.remove("sb-open","toc-open");this.sync();return was},
+  which(){return document.body.classList.contains("sb-open")?"side":document.body.classList.contains("toc-open")?"toc":null},
+  sync(){const w=this.which();$("#sb-toggle").setAttribute("aria-expanded",w==="side");$("#toc-btn").setAttribute("aria-expanded",w==="toc")}
+};
+// Contents of the page: its headings (on a lesson, grouped under the 4 steps, with ✓ on finished ones)
+const smooth=()=>document.documentElement.dataset.anim!=="off"&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
+let TOC=[];
+function drawToc(){
+  const v=$(".view.on"),list=$("#toc-list"),btn=$("#toc-btn");TOC=[];
+  if(!v||v.id==="solve"){btn.hidden=true;list.innerHTML="";tocEdges();return}
+  const cid=v.id==="concept"&&curView&&curView.startsWith("c-")?curView.slice(2).split("/")[0]:null,S=cid&&CI[cid]?lessonSteps(CI[cid]):null;
+  let n=0,h="";
+  const hs=[...v.querySelectorAll("h1, h2, h3")].filter(x=>x.offsetParent!==null&&!x.closest("details:not([open]),.updcard,.donecard,dialog"));
+  for(const x of hs){
+    if(!x.id)x.id="toc-"+(++n)+"-"+(x.textContent||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,30);
+    const sec=x.closest(".lsec"),st=S&&sec?S.st.find(y=>y.k===sec.id):null;
+    const lv=x.tagName==="H1"?1:x.tagName==="H2"?2:3;
+    TOC.push({el:x,lv,st});
+  }
+  if(TOC.length<3){btn.hidden=true;list.innerHTML="";tocEdges();return}
+  let lastSec=null;
+  for(const t of TOC){
+    const sec=t.el.closest(".lsec");
+    if(S&&sec&&sec!==lastSec){lastSec=sec;const st=S.st.find(y=>y.k===sec.id),i=st?S.st.indexOf(st):-1;
+      h+=st?`<div class="tocstep${st.ok?" ok":""}"><span class="lsi">${st.ok?"✓":i+1}</span>${esc(st.n)}<span class="small">${st.ok?"done":Math.round(st.f*100)+"%"}</span></div>`:`<div class="tocstep"><span class="lsi">+</span>Extra</div>`}
+    h+=`<a class="tocl l${t.lv}" href="#${encodeURIComponent(curView||"")}" data-tgt="${t.el.id}">${esc(t.el.textContent.trim().replace(/\s+/g," ").slice(0,90))}</a>`;
+  }
+  list.innerHTML=h;btn.hidden=false;tocSpy();tocEdges();
 }
+function tocEdges(){try{if(INAPP&&window.TICApp&&TICApp.setEdges)TICApp.setEdges(DRAWER.narrow(),!$("#toc-btn").hidden)}catch(e){}}
+function tocSpy(){
+  if(!TOC.length||!$("#toc-list").firstChild)return;
+  let cur=TOC[0];for(const t of TOC){if(t.el.getBoundingClientRect().top<120)cur=t;else break}
+  $$("#toc-list .tocl").forEach(a=>{const on=a.dataset.tgt===cur.el.id;a.classList.toggle("on",on);if(on)a.setAttribute("aria-current","location");else a.removeAttribute("aria-current")});
+}
+let tocRaf=0;addEventListener("scroll",()=>{if(tocRaf)return;tocRaf=requestAnimationFrame(()=>{tocRaf=0;tocSpy()})},{passive:true});
+$("#toc-list").addEventListener("click",e=>{
+  const a=e.target.closest(".tocl");if(!a)return;e.preventDefault();
+  const t=document.getElementById(a.dataset.tgt);DRAWER.close();if(!t)return;
+  const go=()=>{const bar=document.querySelector(".view.on .lbar"),hh=$("header.top").offsetHeight+(bar?bar.offsetHeight:0)+14;const y=t.getBoundingClientRect().top+scrollY-hh;window.scrollTo({top:Math.max(0,y),behavior:smooth()?"smooth":"auto"});t.classList.add("tocflash");setTimeout(()=>t.classList.remove("tocflash"),1200)};
+  setTimeout(go,smooth()?120:0);
+});
+// Swipes. A mostly sideways swipe opens or closes a drawer; the drawer follows the finger.
+// Swipes that start on code, editors, tables, sliders or anything that scrolls sideways are left alone.
+(function swipes(){
+  const SKIP="pre,code,textarea,input,select,.cm-editor,table,.tblwrap,.seg,.lsegs,iframe,.vframe,canvas,[data-noswipe],dialog,.updmodal,.wsgrid";
+  const scrollsX=el=>{for(;el&&el!==document.body;el=el.parentElement){if(el.scrollWidth>el.clientWidth+2){const o=getComputedStyle(el).overflowX;if(o==="auto"||o==="scroll")return true}}return false};
+  let S0=null;
+  const el=w=>w==="side"?$("#side"):$("#toc"),scrim=$("#scrim");
+  addEventListener("touchstart",e=>{
+    if(e.touches.length!==1){S0=null;return}const t=e.touches[0];
+    if(e.target.closest(SKIP)||scrollsX(e.target)){S0=null;return}
+    S0={x:t.clientX,y:t.clientY,t:Date.now(),mode:null,open:DRAWER.which()};
+  },{passive:true});
+  addEventListener("touchmove",e=>{
+    if(!S0)return;const t=e.touches[0],dx=t.clientX-S0.x,dy=t.clientY-S0.y;
+    if(!S0.mode){
+      if(Math.abs(dx)<14&&Math.abs(dy)<14)return;
+      if(Math.abs(dx)<Math.abs(dy)*1.4){S0=null;return}
+      const o=S0.open;
+      S0.mode=o==="side"?(dx<0?"close-side":null):o==="toc"?(dx>0?"close-toc":null):dx>0?(DRAWER.narrow()?"open-side":null):(!$("#toc-btn").hidden?"open-toc":null);
+      if(!S0.mode){S0=null;return}
+      S0.w=S0.mode.endsWith("side")?"side":"toc";S0.d=el(S0.w);S0.W=S0.d.getBoundingClientRect().width||300;
+      document.body.classList.add("drawer-drag");if(S0.mode.startsWith("open"))document.body.classList.add(S0.w==="side"?"sb-peek":"toc-peek");
+    }
+    const W=S0.W,side=S0.w==="side";
+    let p=S0.mode.startsWith("open")?Math.min(1,Math.abs(dx)/W):1-Math.min(1,Math.abs(dx)/W);   // how open, 0..1
+    if((S0.mode==="open-side"&&dx<0)||(S0.mode==="open-toc"&&dx>0))p=0;
+    if((S0.mode==="close-side"&&dx>0)||(S0.mode==="close-toc"&&dx<0))p=1;
+    S0.p=p;S0.dx=dx;
+    S0.d.style.transform=`translateX(${side?-(1-p)*W:(1-p)*W}px)`;scrim.style.opacity=p;
+  },{passive:true});
+  const end=()=>{
+    if(!S0||!S0.mode){S0=null;return}
+    const v=Math.abs(S0.dx)/Math.max(1,Date.now()-S0.t),opening=S0.mode.startsWith("open");
+    const go=opening?(S0.p>.35||v>.5):(S0.p<.65||v>.5);
+    S0.d.style.transform="";scrim.style.opacity="";
+    document.body.classList.remove("drawer-drag","sb-peek","toc-peek");
+    if(opening&&go)DRAWER.open(S0.w);else if(!opening&&go)DRAWER.close();
+    S0=null;
+  };
+  addEventListener("touchend",end,{passive:true});addEventListener("touchcancel",end,{passive:true});
+})();
+// press feedback: a soft ripple where you touch list rows, cards and buttons
+document.addEventListener("pointerdown",e=>{
+  if(document.documentElement.dataset.anim==="off")return;
+  const t=e.target.closest(".si,.sl,.sbgo,.lrow,.chcard,.crow,.tocl,.btn,.pi a,.tdo .btn");if(!t||t.disabled)return;
+  const r=t.getBoundingClientRect(),d=Math.max(r.width,r.height)*2,s=document.createElement("span");
+  s.className="rip";s.style.width=s.style.height=d+"px";s.style.left=(e.clientX-r.left-d/2)+"px";s.style.top=(e.clientY-r.top-d/2)+"px";
+  if(getComputedStyle(t).position==="static")t.style.position="relative";
+  t.appendChild(s);setTimeout(()=>s.remove(),600);
+},{passive:true});
 
 // ============ back / forward with scroll positions ============
 // The Claude artifact has no browser buttons, so the header has its own ← →. Every page visited
@@ -915,7 +1019,7 @@ $("#nav-back").addEventListener("click",()=>histGo(-1));
 // Returns false at the start, so the app can close.
 window.TICBack=()=>{
   const dl=[...document.querySelectorAll("dialog[open]")].pop();if(dl){dl.close();return true}
-  if(document.body.classList.contains("sb-open")){document.body.classList.remove("sb-open");return true}
+  if(DRAWER.which()){DRAWER.close();return true}
   const sd=document.querySelector("#ws-side.open");if(sd){sd.classList.remove("open");const sc=document.querySelector("#ws-scrim");if(sc)sc.classList.remove("open");return true}
   if(HIST.i>0){histGo(-1);return true}
   return false;
@@ -1365,9 +1469,12 @@ function setupSettings(){
   document.addEventListener("click",e=>{if(e.target.closest("[data-open-settings]"))open()});
   dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close()});
   setupSyncBtn();
-  $("#tb-more").addEventListener("click",()=>{const o=!document.body.classList.contains("sb-open");document.body.classList.toggle("sb-open",o);$("#tb-more").setAttribute("aria-expanded",o)});
-  $("#sb-toggle").addEventListener("click",()=>{if(matchMedia("(max-width:1000px)").matches)document.body.classList.toggle("sb-open");else{SET.sb=!SET.sb;saveSettings()}});
-  $("#scrim").addEventListener("click",()=>document.body.classList.remove("sb-open"));
+  $("#sb-toggle").addEventListener("click",()=>{if(DRAWER.narrow()){if(DRAWER.which()==="side")DRAWER.close();else DRAWER.open("side")}else{SET.sb=!SET.sb;saveSettings()}});
+  $("#toc-btn").addEventListener("click",()=>{if(DRAWER.which()==="toc")DRAWER.close();else{drawToc();DRAWER.open("toc")}});
+  $("#toc-x").addEventListener("click",()=>{DRAWER.close();$("#toc-btn").focus()});
+  $("#scrim").addEventListener("click",()=>DRAWER.close());
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&DRAWER.which()&&!document.querySelector("dialog[open]")){const w=DRAWER.close();(w==="toc"?$("#toc-btn"):$("#sb-toggle")).focus()}});
+  matchMedia("(max-width:1000px)").addEventListener("change",()=>{DRAWER.close();tocEdges()});
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{if(SET.theme==="system")applySettings()});
   matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change",()=>{if(SET.anim==="auto")applySettings()});
   $("#set-defaults").addEventListener("click",()=>{if(!confirm("Put every setting back to its default? Your progress stays."))return;const keep={date:SET.date};for(const k of Object.keys(SET))delete SET[k];Object.assign(SET,DEFSET,keep);saveSettings();mark();toast("Settings reset to default.")});
@@ -1437,6 +1544,20 @@ applySettings();setupSettings();
 store.onChange(()=>{atlasLoad();done=store.get("done",{});solved=store.get("solved",{});Object.assign(qs,store.get("quiz",{}));Object.assign(SET,store.get("settings",{}));applySettings();WS=null;drawHeader();route()});
 atlasBoot();drawHeader();tickCd();setInterval(tickCd,30000);route();refreshVids();checkYouTube();
 
+// ============ update progress: a thin bar at the top while a new version downloads ============
+// f from 0 to 1; at 1 the bar finishes and fades out. "wait" = no numbers yet (a moving sheen).
+function updBar(f,wait){
+  const b=$("#updbar");if(!b)return;clearTimeout(updBar._t);
+  b.hidden=false;b.classList.toggle("wait",!!wait);b.classList.remove("out");
+  const v=Math.round(Math.max(0,Math.min(1,f))*100);b.firstChild.style.transform=`scaleX(${v/100})`;b.setAttribute("aria-valuenow",v);
+  if(v>=100&&!wait)updBar._t=setTimeout(()=>{b.classList.add("out");updBar._t=setTimeout(()=>{b.hidden=true;b.classList.remove("out")},450)},500);
+}
+// the pop-up's staged bar: 1 saving your progress, 2 installing, 3 restarting
+function updStage(n){
+  const pb=$("#upd-pb");if(!pb)return;const v=[8,40,78,100][n]||0;
+  pb.firstChild.style.transform=`scaleX(${v/100})`;pb.setAttribute("aria-valuenow",v);
+  $$("#upd .updsteps li").forEach(li=>{const k=+li.dataset.st;li.classList.toggle("on",k===n);li.classList.toggle("ok",k<n)});
+}
 // ============ coming back to the same spot after an update ============
 function savePlace(){try{sessionStorage.setItem("tic:updPlace",JSON.stringify({h:location.hash,y:scrollY,t:Date.now()}))}catch(e){}}
 (function restorePlace(){
@@ -1444,6 +1565,7 @@ function savePlace(){try{sessionStorage.setItem("tic:updPlace",JSON.stringify({h
   if(!p||Date.now()-p.t>120000)return;
   if(p.h&&p.h!==location.hash){location.hash=p.h}
   const go=()=>window.scrollTo(0,p.y||0);setTimeout(go,120);setTimeout(go,600);
+  updBar(.75);setTimeout(()=>updBar(1),60);
   setTimeout(async()=>{let v="";try{v=await appVersion()}catch(e){}toast("✓ Updated"+(v&&v!=="unknown"&&v!=="not cached"?" to version "+v:"")+". Carry on where you left off.")},700);
 })();
 
@@ -1491,15 +1613,20 @@ if(PWA.web&&"serviceWorker" in navigator){
   let switching=false,touched=false,hiddenAt=0;const boot=Date.now();
   addEventListener("pointerdown",()=>{touched=true},{capture:true,once:true});
   addEventListener("keydown",()=>{touched=true},{capture:true,once:true});
-  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(switching)location.reload()});
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!switching)return;updStage(3);updBar(1,true);setTimeout(()=>location.reload(),$("#upd").hidden?60:380)});
+  // a release downloading in the background: the thin bar at the top fills as its files arrive
+  // (only for people who already have the app; a first visit installs quietly)
+  navigator.serviceWorker.addEventListener("message",e=>{const d=e.data||{};if(d.type!=="tic-upd"||!navigator.serviceWorker.controller||!d.total)return;updBar(d.done/d.total)});
   // remember where the learner is, so the reloaded page opens on the same spot
-  const apply=w=>{switching=true;savePlace();Promise.race([typeof SYNC!=="undefined"&&SYNC.flush?SYNC.flush():null,new Promise(r=>setTimeout(r,2500))]).catch(()=>{}).then(()=>w.postMessage("skipWaiting"))};
+  const apply=w=>{switching=true;savePlace();updStage(1);if($("#upd").hidden)updBar(.9,true);
+    Promise.race([typeof SYNC!=="undefined"&&SYNC.flush?SYNC.flush():null,new Promise(r=>setTimeout(r,2500))]).catch(()=>{}).then(()=>{updStage(2);w.postMessage("skipWaiting")})};
   const fresh=()=>!touched&&Date.now()-boot<20000;
   // A new release: a pop-up over the page with one button. Progress is already saved as you go.
   const offer=w=>{if(fresh())return apply(w);updModal(w)};
   function updModal(w){
     const m=$("#upd");if(!m.hidden&&m._w===w)return;m._w=w;
-    $("#upd-ask").hidden=false;$("#upd-wait").hidden=true;m.hidden=false;
+    $("#upd-ask").hidden=false;$("#upd-wait").hidden=true;m.hidden=false;updStage(0);
+    const b=$("#updbar");if(b&&!b.hidden)updBar(1);
     $("#upd-go").onclick=()=>{$("#upd-ask").hidden=true;$("#upd-wait").hidden=false;apply(w)};
     setTimeout(()=>$("#upd-go").focus(),50);
   }

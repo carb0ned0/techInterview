@@ -145,7 +145,7 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
   await pg.evaluate(() => { location.hash = "c-py.vars"; }); await pg.waitForTimeout(300);
   check(await pg.evaluate(() => conStatus(CI["py.vars"]) >= 1), "Opening a lesson marks it as started");
   const tabs = await pg.evaluate(() => [...document.querySelectorAll("#c-steps a")].map(a => a.textContent.replace(/^\d\s*/, "")).join("|"));
-  check(tabs === "Learn|Practice|Test yourself|Summary", `Lesson tabs are Learn, Practice, Test yourself, Summary (${tabs})`);
+  check(tabs === "Learn|Practice|Test|Summary", `The lesson bar has the 4 steps: Learn, Practice, Test, Summary (${tabs})`);
   check(await pg.evaluate(() => !!$("#concept .hook") && !/Like you're 5|Prefer to watch|Going deeper|Worked example|Interview questions/.test($("#concept").textContent) && !$("#c-done") && !$("#concept .stsel")), "Lesson opens with the problem; old labels and the manual Done button are gone");
   check(await pg.evaluate(() => document.querySelectorAll("#concept .plist > li").length === lessonList(CI["py.vars"]).length && !$("#concept .lmore")), "Practice is one ordered list with lesson-named levels");
   // the lesson's first typed question (its position depends on the lesson's mix of kinds)
@@ -168,7 +168,39 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
     for (const q of mcqOf(c)) mcqSt[q.k] = { v: q.o ? q.a : [].concat(q.ans)[0], ok: true };
     return [was, conStatus(c)];
   });
-  check(auto[0] < 2 && auto[1] >= 2, `A lesson marks itself done once everything in it is done (${auto})`);
+  check(auto[0] < 2 && auto[1] >= 2, `A lesson finished under the old rule (everything in it) still counts as done (${auto})`);
+  // the 4-step rule: Learn tick, core practice (Hard is a bonus), every question answered, Summary tick
+  await pg.evaluate(() => { location.hash = "c-py.strings"; }); await pg.waitForTimeout(400);
+  const four = await pg.evaluate(() => {
+    const c = CI["py.strings"], out = [], snap = () => [conStatus(c), Math.round(lessonSteps(c).f * 100)];
+    out.push(snap());
+    for (const it of lessonList(c)) if (it.t < 2) { if (it.p) solved[it.p.id] = true; else xatt[xrKey(c, it.i)] = "a written attempt that is long enough to count"; }
+    if (c.exr) solved[c.exr] = true;
+    for (const q of mcqOf(c)) mcqSt[q.k] = { v: q.o ? q.a : [].concat(q.ans)[0], ok: true };
+    document.dispatchEvent(new CustomEvent("tic:prog")); out.push(snap());
+    return { out, hard: lessonList(c).some(x => x.t === 2), steps: lessonSteps(c).st.length };
+  });
+  check(four.out[0][0] < 2 && four.out[1][0] < 2 && four.out[1][1] > four.out[0][1], `Practice and questions fill the bar but don't finish the lesson alone (${JSON.stringify(four)})`);
+  await pg.check("#learn input[data-mark]"); await pg.waitForTimeout(150);
+  await pg.check("#recap input[data-mark]"); await pg.waitForTimeout(400);
+  const fin = await pg.evaluate(() => [conStatus(CI["py.strings"]), document.querySelector(".lpct").textContent, document.querySelectorAll("#c-steps .lseg.ok").length, !!document.querySelector("#c-fin .donecard"), document.querySelector("#c-fin").innerText]);
+  check(fin[0] >= 2 && fin[1] === "100%" && fin[2] === four.steps && fin[3], `Ticking Watched and the summary finishes the lesson, with Hard as a bonus (${fin.slice(0, 4)})`);
+  check(/Next lesson|Start Chapter/.test(fin[4]), "The finished lesson offers the next lesson (or next chapter)", fin[4].slice(0, 80));
+  await pg.uncheck("#recap input[data-mark]"); await pg.waitForTimeout(300);
+  const back = await pg.evaluate(() => [conStatus(CI["py.strings"]), document.querySelector(".lpct").textContent, !!document.querySelector("#c-fin .donecard")]);
+  check(back[0] < 2 && back[1] !== "100%" && !back[2], `Unticking a step takes the lesson back down (${back})`);
+  // a whole chapter done: the chapter page says so and points to the next chapter
+  const chd = await pg.evaluate(() => {
+    const ch = courseChapters()[0];
+    for (const c of ch.ls) { cst[c.id] = Object.assign({}, cst[c.id], { v: 1, r: 1, sm: 1 }); for (const it of lessonList(c)) if (it.t < 2) { if (it.p) solved[it.p.id] = true; else xatt[xrKey(c, it.i)] = "a written attempt that is long enough to count"; } if (c.exr) solved[c.exr] = true; for (const q of mcqOf(c)) mcqSt[q.k] = { v: q.o ? q.a : [].concat(q.ans)[0], ok: true }; }
+    location.hash = "ch-" + ch.no; return ch.no;
+  });
+  await pg.waitForTimeout(400);
+  const cht = await pg.evaluate(() => document.querySelector("#chapter .donecard") ? document.querySelector("#chapter .donecard").innerText : "");
+  check(/complete/i.test(cht) && /Start Chapter 2/.test(cht), "A finished chapter shows a Chapter complete card with a button to the next chapter", cht.slice(0, 100));
+  await pg.evaluate(() => { location.hash = "course"; }); await pg.waitForTimeout(400);
+  const cp = await pg.evaluate(() => [!!document.querySelector("#course .cphero .ring"), document.querySelectorAll("#course .chcard .lpips").length, document.querySelectorAll("#course .partprog").length, !!document.querySelector("#course .chcard.done .chbadge")]);
+  check(cp[0] && cp[1] === await pg.evaluate(() => courseChapters().length) && cp[2] === await pg.evaluate(() => COURSE.length) && cp[3], `The course page shows overall, part and chapter progress (${cp})`);
   // Test yourself mixes kinds: a "what does this print?" question takes a typed answer, shows the code, and locks
   await pg.evaluate(() => { location.hash = "c-pydeep.names"; }); await pg.waitForTimeout(300);
   const mix = await pg.evaluate(() => { const qs = mcqOf(CI["pydeep.names"]); return { i: qs.findIndex(q => q.typed === "out" && q.code), kinds: new Set(qs.map(q => q.typed || "mc")).size }; });
@@ -225,50 +257,68 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
   }
 
 
-  console.log("8. Phone layout: bottom tab bar");
+  console.log("8. Phone layout: drawers, no tab bar, contents of a lesson");
   {
     await pg.setViewportSize({ width: 390, height: 844 });
     await pg.evaluate(() => { location.hash = "home"; }); await pg.waitForTimeout(350);
-    check(await pg.isVisible("#tabbar"), "phones get a bottom tab bar");
-    const tabs = [["course", "course"], ["arena", "arena"], ["tracker", "tracker"], ["home", "home"]];
-    let ok = true;
-    for (const [tb, hash] of tabs) {
-      await pg.click(`#tabbar [data-tb="${tb}"]`); await pg.waitForTimeout(300);
-      const st = await pg.evaluate(t => [location.hash, document.querySelector(`#tabbar [data-tb="${t}"]`).getAttribute("aria-current"), document.querySelector("#" + t).classList.contains("on")], tb);
-      if (st[0] !== "#" + hash || st[1] !== "page" || !st[2]) { ok = false; console.log("   ", tb, st); }
-    }
-    check(ok, "each tab opens its page and is marked as the current one");
-    const big = await pg.evaluate(() => [...document.querySelectorAll("#tabbar a,#tabbar button")].every(a => { const r = a.getBoundingClientRect(); return r.height >= 48 && r.width >= 48; }));
-    check(big, "every tab is at least 48 px, an easy target for a thumb");
-    await pg.click("#tb-more"); await pg.waitForTimeout(300);
-    const side = await pg.evaluate(() => [document.body.classList.contains("sb-open"), document.querySelector("#tb-more").getAttribute("aria-expanded")]);
-    check(side[0] && side[1] === "true", "More opens the full list of sections", side);
-    await pg.click("#scrim").catch(() => {}); await pg.waitForTimeout(200);
-    await pg.evaluate(() => { document.body.classList.remove("sb-open"); location.hash = "chapter"; }); await pg.waitForTimeout(250);
-    const pid = await pg.evaluate(() => Object.keys(PBI)[0]);
-    await pg.evaluate(id => { location.hash = "solve-" + id; }, pid); await pg.waitForTimeout(400);
-    check(!(await pg.isVisible("#tabbar")), "the bar hides on a problem page, so the editor has room");
-    await pg.evaluate(() => { location.hash = "home"; }); await pg.waitForTimeout(300);
-    const pad = await pg.evaluate(() => { const last = [...document.querySelectorAll("#home > *")].pop(); window.scrollTo(0, 1e6); return [last.getBoundingClientRect().bottom, document.querySelector("#tabbar").getBoundingClientRect().top]; });
-    await pg.waitForTimeout(200);
-    const pad2 = await pg.evaluate(() => { const last = [...document.querySelectorAll("#home > *")].pop(); return [last.getBoundingClientRect().bottom, document.querySelector("#tabbar").getBoundingClientRect().top]; });
-    check(pad2[0] <= pad2[1] + 1, "the end of the page can scroll clear of the bar", pad2);
+    check(!(await pg.$("#tabbar")), "phones have no bottom tab bar");
+    check(!(await pg.isVisible("#nav-back")) && !(await pg.isVisible("#nav-fwd")), "phones have no ← → arrows: Back does that");
+    const tgt = await pg.evaluate(() => ["#sb-toggle", "#sync-btn", "#set-btn"].every(s => { const r = document.querySelector(s).getBoundingClientRect(); return r.width >= 44 && r.height >= 44; }));
+    check(tgt, "the top bar's buttons are easy targets (at least 44 px)");
+    await pg.click("#sb-toggle"); await pg.waitForTimeout(400);
+    const side = await pg.evaluate(() => { const s = document.querySelector("#side"), r = s.getBoundingClientRect(), card = document.querySelector("#side .sbcard"); return [document.body.classList.contains("sb-open"), document.querySelector("#sb-toggle").getAttribute("aria-expanded"), r.left, r.bottom <= innerHeight + 1, !!card && /lessons/.test(card.textContent) && !!card.querySelector(".ring, .sbgo")]; });
+    check(side[0] && side[1] === "true" && Math.abs(side[2]) < 2 && side[3], "☰ opens the menu from the left, full height, nothing covering it", side);
+    check(side[4], "the menu starts with your progress and what to do next", side);
+    await pg.click("#scrim", { position: { x: 380, y: 400 } }); await pg.waitForTimeout(400);
+    check(await pg.evaluate(() => !document.body.classList.contains("sb-open")), "tapping outside closes the menu");
+    // the lesson's contents on the right
+    await pg.evaluate(() => { location.hash = "c-py.vars"; }); await pg.waitForTimeout(500);
+    check(await pg.isVisible("#toc-btn"), "a lesson has a Contents button");
+    const swipe = (x0, x1, sel) => pg.evaluate(([x0, x1, sel]) => {
+      const el = document.querySelector(sel) || document.body, y = Math.min(innerHeight - 50, Math.max(150, el.getBoundingClientRect().top + 10));
+      const mk = (type, x) => { const t = new Touch({ identifier: 1, target: el, clientX: x, clientY: y }); el.dispatchEvent(new TouchEvent(type, { touches: type === "touchend" ? [] : [t], changedTouches: [t], bubbles: true })); };
+      mk("touchstart", x0); for (let i = 1; i <= 8; i++) mk("touchmove", x0 + (x1 - x0) * i / 8); mk("touchend", x1);
+    }, [x0, x1, sel]);
+    await pg.evaluate(() => window.scrollTo(0, 0));
+    await swipe(340, 60, "#concept .hook"); await pg.waitForTimeout(450);
+    check(await pg.evaluate(() => DRAWER.which()) === "toc", "swiping right to left opens the lesson's contents");
+    const toc = await pg.evaluate(() => [...document.querySelectorAll("#toc .tocstep")].map(x => x.textContent).join("|"));
+    check(/Learn/.test(toc) && /Practice/.test(toc) && /Summary/.test(toc), "the contents are grouped by the lesson's steps", toc);
+    await swipe(60, 340, "#toc"); await pg.waitForTimeout(450);
+    check(await pg.evaluate(() => DRAWER.which()) === null, "swiping it back closes it");
+    await swipe(40, 330, "#concept .hook"); await pg.waitForTimeout(450);
+    check(await pg.evaluate(() => DRAWER.which()) === "side", "swiping left to right opens the menu");
+    check(await pg.evaluate(() => { const a = document.querySelector("#side a.sl.on"); return !!a && a.getAttribute("href") === "#c-py.vars"; }), "the menu shows the chapter's lessons, with this one highlighted");
+    await pg.evaluate(() => DRAWER.close()); await pg.waitForTimeout(350);
+    await pg.evaluate(() => document.querySelector("#concept pre").scrollIntoView({ block: "center" }));
+    await swipe(340, 60, "#concept pre"); await pg.waitForTimeout(400);
+    check(await pg.evaluate(() => DRAWER.which()) === null, "a swipe on code is left alone (code scrolls sideways)");
+    await pg.click("#toc-btn"); await pg.waitForTimeout(400);
+    await pg.click("#toc-list .tocl >> text=Summary"); await pg.waitForTimeout(1600);
+    const jump = await pg.evaluate(() => { const r = document.querySelector("#recap h2").getBoundingClientRect(), bar = document.querySelector("#c-steps").getBoundingClientRect(); return [DRAWER.which(), Math.round(r.top), Math.round(bar.bottom)]; });
+    check(jump[0] === null && jump[1] >= jump[2] - 2 && jump[1] < jump[2] + 80, "a contents link closes the drawer and scrolls to that heading, just under the lesson bar", jump);
+    check(await pg.evaluate(() => { const s = document.querySelector(".lscroll span").style.transform; return /scaleX\(0\.[1-9]|scaleX\(1/.test(s); }), "the thin line under the lesson bar shows how far down you've read");
     // The Android app's Back button calls window.TICBack()
     await pg.evaluate(() => { location.hash = "home"; }); await pg.waitForTimeout(200);
-    await pg.click('#tabbar [data-tb="course"]'); await pg.waitForTimeout(200);
-    await pg.click('#tabbar [data-tb="arena"]'); await pg.waitForTimeout(200);
-    await pg.click("#tb-more"); await pg.waitForTimeout(150);
-    const b1 = await pg.evaluate(() => [TICBack(), document.body.classList.contains("sb-open"), location.hash]);
+    await pg.evaluate(() => { location.hash = "course"; }); await pg.waitForTimeout(200);
+    await pg.evaluate(() => { location.hash = "c-py.vars"; }); await pg.waitForTimeout(300);
+    await pg.click("#toc-btn"); await pg.waitForTimeout(150);
+    const b0 = await pg.evaluate(() => [TICBack(), DRAWER.which(), location.hash]);
+    await pg.click("#sb-toggle"); await pg.waitForTimeout(150);
+    const b1 = await pg.evaluate(() => [TICBack(), DRAWER.which(), location.hash]);
     await pg.click("#set-btn"); await pg.waitForTimeout(150);
     const b2 = await pg.evaluate(() => [TICBack(), document.querySelector("#settings").open, location.hash]);
     const b3 = await pg.evaluate(() => TICBack()); await pg.waitForTimeout(300);
     const h3 = await pg.evaluate(() => location.hash);
-    check(b1[0] && !b1[1] && b1[2] === "#arena" && b2[0] && !b2[1] && b2[2] === "#arena" && b3 && h3 === "#course",
-      "app Back closes the menu, then Settings, then goes to the previous page", { b1, b2, b3, h3 });
+    check(b0[0] && b0[1] === null && b1[0] && b1[1] === null && b1[2] === "#c-py.vars" && b2[0] && !b2[1] && b3 && h3 === "#course",
+      "app Back closes the contents, the menu, then Settings, then goes to the previous page", { b0, b1, b2, b3, h3 });
     let n = 0; while (await pg.evaluate(() => TICBack()) && n < 400) { n++; await pg.waitForTimeout(30); }
     check(n < 400 && (await pg.evaluate(() => TICBack())) === false, "at the first page Back reports there's nowhere left, so the app closes");
     await pg.setViewportSize({ width: 1400, height: 900 });
-    check(!(await pg.isVisible("#tabbar")), "wider screens keep the sidebar and no bottom bar");
+    await pg.evaluate(() => { location.hash = "c-py.vars"; }); await pg.waitForTimeout(400);
+    check(await pg.isVisible("#nav-back") && await pg.isVisible("#side .sbcard"), "wider screens keep the ← → arrows and the menu as a column");
+    const vw = await pg.evaluate(() => { const v = document.querySelector("#concept .vbest .vcard"); return v ? [v.offsetWidth, document.querySelector("#concept").offsetWidth] : null; });
+    check(!vw || vw[0] >= Math.min(900, vw[1] * 0.9), "the lesson's video fills the column", vw);
   }
 
   check(errors.length === 0, "No page errors" + (errors.length ? ": " + errors.slice(0, 5).join(" | ") : ""));

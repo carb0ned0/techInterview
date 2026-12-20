@@ -123,18 +123,25 @@ async function solveH1(pg) {
     await pg.mouse.click(5, 300);   // the person is using the page, so the update waits for them
     await pg.evaluate(() => window.scrollTo(0, 900)); await pg.waitForTimeout(300);
     const yBefore = await pg.evaluate(() => scrollY);
+    await pg.evaluate(() => { window._upd = { msgs: [], bar: 0 }; navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.type === "tic-upd") window._upd.msgs.push(e.data); });
+      new MutationObserver(() => { const b = document.querySelector("#updbar"); if (!b.hidden) window._upd.bar = Math.max(window._upd.bar, +b.getAttribute("aria-valuenow")); }).observe(document.querySelector("#updbar"), { attributes: true }); });
     fs.writeFileSync(path.join(dir, "sw.js"), sw.replace(/const VERSION = "[^"]*"/, 'const VERSION = "test-update"'));
     await pg.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
     await pg.waitForSelector("#upd:not([hidden])", { timeout: 30000 }).catch(() => {});
     const m = await pg.evaluate(() => { const u = document.querySelector("#upd"); return u.hidden ? null : { text: u.innerText, buttons: u.querySelectorAll("button").length }; });
     check(!!m && /new version/i.test(m.text) && /won't be lost/i.test(m.text), "a new release shows the update pop-up saying progress won't be lost", m && m.text);
     check(!!m && m.buttons === 1, "the pop-up has a single Update now button and no close button", m && String(m.buttons));
+    const up = await pg.evaluate(() => { const ms = window._upd.msgs; return { n: ms.length, last: ms[ms.length - 1], rising: ms.every((x, i) => !i || x.done > ms[i - 1].done), bar: window._upd.bar }; });
+    check(up.n > 3 && up.rising && up.last && up.last.done === up.last.total, "the download reports its progress file by file until it's complete", JSON.stringify(up));
+    check(up.bar === 100, "a bar at the top fills while the new version downloads", String(up.bar));
     await pg.keyboard.press("Escape");
     check(await pg.evaluate(() => !document.querySelector("#upd").hidden), "Escape doesn't dismiss the pop-up");
     if (m) {
       const loaded = pg.waitForEvent("load", { timeout: 30000 }).catch(() => {});
       await pg.click("#upd-go");
       check(await pg.evaluate(() => !document.querySelector("#upd-wait").hidden), "Update now shows the loading screen");
+      const stg = await pg.evaluate(() => [...document.querySelectorAll("#upd .updsteps li")].map(li => li.className).join(","));
+      check(/on|ok/.test(stg), "the loading screen shows the update's steps as it goes", stg);
       await loaded; await pg.waitForTimeout(1500);
       const keys = await pg.evaluate(() => caches.keys());
       check(keys.includes("tic-shell-test-update") && !keys.includes("tic-shell-dev"), "the update switches to the new version and clears the old cache", keys.join(", "));

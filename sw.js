@@ -123,7 +123,26 @@ const SHELL_FILES = [
 
 self.addEventListener("install", event => {
   // Load each file fresh from the network ("reload"), so a new release never mixes in stale browser-cached files.
-  event.waitUntil(caches.open(SHELL).then(c => c.addAll(SHELL_FILES.map(u => new Request(u, { cache: "reload" })))));
+  // Files are fetched a few at a time, and open pages are told how far the download is (for their progress bar).
+  // If any file fails, the whole install fails and its half-filled cache is removed.
+  event.waitUntil((async () => {
+    const c = await caches.open(SHELL), total = SHELL_FILES.length;
+    let done = 0;
+    const tell = async () => {
+      for (const cl of await self.clients.matchAll({ includeUncontrolled: true, type: "window" })) cl.postMessage({ type: "tic-upd", done, total });
+    };
+    try {
+      for (let i = 0; i < total; i += 6) {
+        const part = SHELL_FILES.slice(i, i + 6);
+        await c.addAll(part.map(u => new Request(u, { cache: "reload" })));
+        done += part.length;
+        await tell();
+      }
+    } catch (e) {
+      await caches.delete(SHELL);
+      throw e;
+    }
+  })());
 });
 
 self.addEventListener("activate", event => {

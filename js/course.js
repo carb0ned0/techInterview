@@ -93,35 +93,49 @@ const chDone = ch => ch.ls.filter(lessonDone).length;
 const nextLesson = () => courseLessons().find(l => !lessonDone(l.c));
 
 // ---------- the outline ----------
+// Progress for many lessons at once: each lesson's 4 steps worked out once per drawing.
+function progMap(cs) { const m = new Map(); for (const c of cs) { const S = lessonSteps(c); m.set(c.id, { S, s: conStatus(c, S) }); } return m; }
+const pipsHTML = (cs, M) => `<span class="lpips" aria-hidden="true">${cs.map(c => { const x = M.get(c.id); return `<i class="pip s${x.s >= 2 ? x.s : x.S.f > 0 ? 1 : 0}" style="--f:${x.S.f.toFixed(2)}" title="${esc(c.n)}: ${x.s >= 2 ? STN[x.s] : Math.round(x.S.f * 100) + "%"}"></i>`; }).join("")}</span>`;
+const avgF = (cs, M) => cs.length ? cs.reduce((a, c) => a + M.get(c.id).S.f, 0) / cs.length : 0;
+const RULE = `A lesson is done when you've finished its 4 steps: <b>Learn</b> (tick “Watched”), <b>Practice</b> (the exercise, Easy and Medium problems; Hard is a bonus), <b>Test yourself</b> (answer every question) and <b>Summary</b> (tick “I've read it”). A chapter is done when all its lessons are.`;
 function drawCourse() {
-  const el = $("#course"), all = courseLessons(), done = all.filter(l => lessonDone(l.c)).length, nx = nextLesson();
+  const el = $("#course"), all = courseLessons(), M = progMap(all.map(l => l.c)), done = all.filter(l => M.get(l.c.id).s >= 2).length, nx = all.find(l => M.get(l.c.id).s < 2);
+  const f = avgF(all.map(l => l.c), M), chs = courseChapters(), chd = chs.filter(ch => ch.ls.every(c => M.get(c.id).s >= 2)).length;
+  const sv = typeof PB !== "undefined" ? PB.filter(p => solved[p.id]).length : 0;
   el.innerHTML = `<header class="chero">
     <h1>Tech Interview Course</h1>
-    <p class="lede">One course, in order: ${COURSE.length} parts, ${courseChapters().length} chapters, ${all.length} lessons. Work through the chapters from the top. Each lesson opens with a real problem, then teaches it: an explanation, the best video on it, an example, code to try, an exercise, practice problems from easy to hard, questions to test yourself, and a summary. A lesson marks itself done when you've done everything in it. Nothing is locked: start anywhere.</p>
-    <div class="cprog"><span>${done} of ${all.length} lessons done</span>${pbar(done, all.length)}</div>
-    <p class="acts">${nx ? `<a class="btn go" href="#c-${nx.c.id}">${done ? `▶ Continue: ${nx.num} ${esc(nx.c.n)}` : "▶ Start the course"}</a>` : `<span class="btn">🎉 Course complete</span>`}</p>
+    <p class="lede">One course, in order: ${COURSE.length} parts, ${chs.length} chapters, ${all.length} lessons. Each lesson opens with a real problem, then teaches it: an explanation, the best video on it, an example, code to try, practice problems from easy to hard, questions to test yourself, and a summary. Nothing is locked: start anywhere.</p>
+    <div class="cphero">${ringSVG(f, 92, "Course " + pct(f) + " done")}<div class="cpstats"><b>${pct(f)} of the course</b><span>${done} of ${all.length} lessons done · ${chd} of ${chs.length} chapters</span><span>${sv} problems solved</span>
+    ${nx ? `<a class="btn go" href="#c-${nx.c.id}">${done || f > 0 ? `▶ Continue: ${nx.num} ${esc(nx.c.n)}` : "▶ Start the course"}</a>` : `<span class="btn">🎉 Course complete</span>`}</div></div>
+    <details class="lrule"><summary>What counts as done?</summary><p class="small">${RULE}</p></details>
   </header>
-  ${COURSE.map(P => `<section class="cpart">
+  ${COURSE.map(P => { const pcs = P.ch.flatMap(ch => ch.ls), pf = avgF(pcs, M), pd = pcs.filter(c => M.get(c.id).s >= 2).length; return `<section class="cpart">
     <div class="parth"><span>Part ${P.pi + 1}</span><h2>${esc(P.p.n)}</h2><p>${esc(P.p.why)}</p></div>
-    <div class="chcards">${P.ch.map(ch => { const d = chDone(ch); return `<a class="chcard ${d === ch.ls.length ? "done" : ""}" href="#ch-${ch.no}">
-      <span class="chno">Chapter ${ch.no}</span><b>${esc(ch.ch.n)}</b>${ch.ch.why ? `<span class="small">${esc(ch.ch.why)}</span>` : ""}
-      <span class="chmeta"><span class="small">${d ? `${d} / ` : ""}${ch.ls.length} lessons</span>${pbar(d, ch.ls.length)}</span></a>`; }).join("")}</div>
-  </section>`).join("")}`;
+    <div class="partprog"><div class="small"><b>${pct(pf)}</b> · ${pd} of ${pcs.length} lessons done</div><div class="pbar sm"><span style="width:${pct(pf)}"></span></div></div>
+    <div class="chcards">${P.ch.map(ch => { const d = ch.ls.filter(c => M.get(c.id).s >= 2).length, cf = avgF(ch.ls, M), full = d === ch.ls.length; return `<a class="chcard ${full ? "done" : cf > 0 ? "going" : ""}" href="#ch-${ch.no}">
+      <span class="chtop"><span class="chno">Chapter ${ch.no}</span>${full ? `<span class="chbadge">✓ Complete</span>` : cf > 0 ? `<span class="chpct">${pct(cf)}</span>` : ""}</span><b>${esc(ch.ch.n)}</b>${ch.ch.why ? `<span class="small">${esc(ch.ch.why)}</span>` : ""}
+      <span class="chmeta"><span class="small">${d} of ${ch.ls.length} lessons done</span>${pipsHTML(ch.ls, M)}</span></a>`; }).join("")}</div>
+  </section>`; }).join("")}`;
 }
 
 // ---------- one chapter ----------
+const segsHTML = S => `<span class="msegs" aria-hidden="true">${S.st.map(x => `<i class="${x.ok ? "ok" : ""}" style="--f:${x.f.toFixed(2)}" title="${x.n}: ${x.ok ? "done" : Math.round(x.f * 100) + "%"}"></i>`).join("")}</span>`;
 function openChapter(no) {
   const chs = courseChapters(), ch = chs.find(x => x.no === +no), el = $("#chapter"); if (!ch) return;
-  const prac = coursePractice(), np = ch.ls.reduce((a, c) => a + (prac[c.id] || []).length, 0);
-  const nx = ch.ls.find(c => !lessonDone(c)), d = chDone(ch), prev = chs[chs.indexOf(ch) - 1], next = chs[chs.indexOf(ch) + 1];
+  const prac = coursePractice(), np = ch.ls.reduce((a, c) => a + (prac[c.id] || []).length, 0), M = progMap(ch.ls);
+  const nx = ch.ls.find(c => M.get(c.id).s < 2), d = ch.ls.filter(c => M.get(c.id).s >= 2).length, f = avgF(ch.ls, M), prev = chs[chs.indexOf(ch) - 1], next = chs[chs.indexOf(ch) + 1];
   el.innerHTML = `<p class="crumb"><a href="#course">Course</a> › Part ${ch.P.pi + 1}: ${esc(ch.P.p.n)}</p>
   <h1><span class="chno">Chapter ${ch.no}</span> ${esc(ch.ch.n)}</h1>
   ${ch.ch.why ? `<p class="lede">${esc(ch.ch.why)}</p>` : ""}
-  <div class="cprog"><span>${d} of ${ch.ls.length} lessons done${np ? ` · ${np} practice problems` : ""}</span>${pbar(d, ch.ls.length)}</div>
-  <p class="acts">${nx ? `<a class="btn go" href="#c-${nx.id}">${d ? "▶ Continue: " + esc(nx.n) : "▶ Start this chapter"}</a>` : `<span class="btn">✓ Chapter complete</span>`}</p>
-  <ol class="llist">${ch.ls.map((c, i) => { const s = conStatus(c), q = mcqOf(c).length, pn = (prac[c.id] || []).length; return `<li><a class="lrow ${s >= 2 ? "done" : ""}" href="#c-${c.id}">
-    <span class="lnum">${ch.no}.${i + 1}</span><span class="lt"><b>${esc(c.n)}</b><span class="small">${LV[c.lv][0]} ${LV[c.lv][1]} · ${videosOf(c).length ? "🎬 video · " : ""}${typeof NOVID !== "undefined" && NOVID[c.id] ? "🎓 lecture · " : ""}${q} question${q === 1 ? "" : "s"}${c.code ? " · runnable code" : ""}${pn ? ` · ${pn} problem${pn === 1 ? "" : "s"}` : ""}</span></span>${stDot(s)}</a></li>`; }).join("")}</ol>
-  ${cpProbs(ch).length >= 3 ? `<div class="cpcard"><b>🏁 Chapter checkpoint</b><p class="small">${cpProbs(ch).length} problems mixed from across this chapter, in no particular order, so you have to recognise which idea each one needs. Take it when you finish the chapter, or right now to see how much you already know.</p><a class="btn go" href="#cp-${ch.no}">${cpState(ch.no).start ? "Continue the checkpoint" : "Take the checkpoint"}</a></div>` : ""}
+  ${nx ? `<div class="cphero sm">${ringSVG(f, 72, "Chapter " + pct(f) + " done")}<div class="cpstats"><b>${pct(f)} of this chapter</b><span>${d} of ${ch.ls.length} lessons done${np ? ` · ${np} practice problems` : ""}</span>
+    <a class="btn go" href="#c-${nx.id}">${d || f > 0 ? "▶ Continue: " + esc(nx.n) : "▶ Start this chapter"}</a></div></div>`
+    : `<div class="donecard chdone"><div class="dctop"><span class="dcbig" aria-hidden="true">🎉</span><div><p class="dctag">Chapter ${ch.no} complete</p><h2>${esc(ch.ch.n)}</h2><p class="small">All ${ch.ls.length} lessons done.</p></div></div>
+    <div class="dcpips" aria-hidden="true">${ch.ls.map(c => `<span class="dcpip${M.get(c.id).s === 3 ? " m" : ""}">✓</span>`).join("")}</div>
+    <p class="acts">${next ? `<a class="btn go" href="#ch-${next.no}">Start Chapter ${next.no}: ${esc(next.ch.n)} →</a>` : `<a class="btn go" href="#course">🏁 Course complete</a>`}</p></div>`}
+  <details class="lrule"><summary>What counts as done?</summary><p class="small">${RULE}</p></details>
+  <ol class="llist">${ch.ls.map((c, i) => { const x = M.get(c.id), q = mcqOf(c).length, pn = (prac[c.id] || []).length; return `<li><a class="lrow ${x.s >= 2 ? "done" : x.S.f > 0 ? "going" : ""}" href="#c-${c.id}">
+    <span class="lnum">${ch.no}.${i + 1}</span><span class="lt"><b>${esc(c.n)}</b><span class="small">${LV[c.lv][0]} ${LV[c.lv][1]} · ${videosOf(c).length ? "🎬 video · " : ""}${typeof NOVID !== "undefined" && NOVID[c.id] ? "🎓 lecture · " : ""}${q} question${q === 1 ? "" : "s"}${pn ? ` · ${pn} problem${pn === 1 ? "" : "s"}` : ""}</span>${segsHTML(x.S)}</span><span class="lrst">${x.s >= 2 ? stDot(x.s) : `<span class="lrpct">${pct(x.S.f)}</span>`}</span></a></li>`; }).join("")}</ol>
+  ${cpProbs(ch).length >= 3 ? `<div class="cpcard"><b>🏁 Chapter checkpoint</b><p class="small">${cpProbs(ch).length} problems mixed from across this chapter, in no particular order, so you have to recognise which idea each one needs. Take it when you finish the chapter, or right now to see how much you already know. It's a bonus: it doesn't affect whether the chapter is done.</p><a class="btn go" href="#cp-${ch.no}">${cpState(ch.no).start ? "Continue the checkpoint" : "Take the checkpoint"}</a></div>` : ""}
   <div class="cnav">${prev ? `<a class="btn" href="#ch-${prev.no}">← Chapter ${prev.no}: ${esc(prev.ch.n)}</a>` : "<span></span>"}${next ? `<a class="btn" href="#ch-${next.no}">Chapter ${next.no}: ${esc(next.ch.n)} →</a>` : `<a class="btn" href="#course">Back to the course</a>`}</div>`;
 }
 

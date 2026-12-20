@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Rect
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
@@ -105,6 +106,7 @@ class MainActivity : ComponentActivity() {
         root.postDelayed({ firstPaint = true }, 2500) // never hold the splash for long
 
         setUpWebView(web)
+        web.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateEdges() }
         findViewById<Button>(R.id.retry).setOnClickListener { retry() }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -215,6 +217,7 @@ class MainActivity : ComponentActivity() {
             web = WebView(this@MainActivity)
             root.addView(web, 0, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
             setUpWebView(web)
+            web.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateEdges() }
             web.loadUrl(url)
             return true
         }
@@ -265,6 +268,33 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface
         fun version(): String = BuildConfig.VERSION_NAME
+
+        /** Which side drawers the page has: their edge swipes open them instead of going Back. */
+        @JavascriptInterface
+        fun setEdges(left: Boolean, right: Boolean) {
+            runOnUiThread { edgeLeft = left; edgeRight = right; updateEdges() }
+        }
+    }
+
+    // With gesture navigation, a swipe in from the side of the screen means Back. A band in the middle
+    // of each side that has a drawer (the menu on the left, a page's contents on the right) is kept for
+    // the page instead, so swiping there opens the drawer. The rest of each side still means Back, and
+    // Android limits these bands to 200 dp per side.
+    private var edgeLeft = true
+    private var edgeRight = false
+    private fun updateEdges() {
+        if (!::web.isInitialized) return
+        val w = web.width
+        val h = web.height
+        if (w == 0 || h == 0) return
+        val d = resources.displayMetrics.density
+        val band = minOf((200 * d).toInt(), (h * 0.4f).toInt())
+        val top = (h * 0.55f).toInt() - band / 2
+        val side = (32 * d).toInt()
+        val rects = mutableListOf<Rect>()
+        if (edgeLeft) rects.add(Rect(0, top, side, top + band))
+        if (edgeRight) rects.add(Rect(w - side, top, w, top + band))
+        ViewCompat.setSystemGestureExclusionRects(web, rects)
     }
 
     // ---------------------------------------------------------------- helpers
