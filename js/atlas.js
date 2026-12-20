@@ -624,7 +624,7 @@ function drawTracker() {
   const act = d => { const a = alog[key(d)] || {}; return Object.values(a).reduce((x, y) => x + y, 0); };
   const weak = CONS.filter(c => conQs(c).some(q => srs[q.k] && srs[q.k].b <= 1)).slice(0, 12);
   el.innerHTML = `<h1>Tracker</h1>
-  <p class="lede">Everything you've done, in one place. Progress syncs between your phone and computer in the Claude app version; on the website use Settings → Export / Import.</p>
+  <p class="lede">Everything you've done, in one place. To keep the same progress on your phone and computer, tap the sync button <b>⟳</b> at the top.</p>
   <div class="stats">
    <div class="stat"><b>${streak()}🔥</b><span>day streak</span></div>
    <div class="stat"><b>${cnt(3)}</b><span>mastered</span></div>
