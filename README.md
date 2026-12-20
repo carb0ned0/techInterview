@@ -13,13 +13,13 @@ The course installs like an app. It gets an icon on your home screen, opens full
 - **iPhone / iPad (Safari):** tap **Share → Add to Home Screen**.
 - **Computer (Chrome / Edge):** click the install icon at the right of the address bar.
 
-On phones and in the app, navigation works like a reading app: **swipe right (or tap ☰)** for the menu, which opens with your progress and a **Continue** button; on a lesson, **swipe left (or tap the contents button)** for the lesson's contents, grouped by its four steps, where a tap scrolls straight to that part. The ← → buttons are left to the phone's Back gesture there (computers keep them). Rows and buttons ripple when you press them. A row of extra keys above the editor gives you Tab, outdent, brackets, `:` `=` quotes, arrows and undo. The app and the website share the same progress.
+On phones and in the app, navigation works like a reading app: **swipe right (or tap ☰)** for the menu, which opens with your progress and a **Continue** button; on a lesson, **swipe left (or tap the contents button)** for the lesson's contents, grouped by its four steps with a progress bar for each, where a tap scrolls straight to that part. **Press and hold** an entry, then slide up or down, to scrub through the contents: a bubble shows where you'll land, and letting go jumps there. Both panels open below the top bar, so it stays visible. The ← → buttons are left to the phone's Back gesture there (computers keep them). Rows and buttons ripple when you press them. A row of extra keys above the editor gives you Tab, outdent, brackets, `:` `=` quotes, arrows and undo. The app and the website share the same progress.
 
 **Themes:** ⚙️ Settings → Appearance → Theme has Light, Dark, System, AMOLED black, Nord, Sepia and Forest. Every theme keeps text contrast at WCAG AA (4.5:1) or better.
 
 ### Android app
 
-[`android/`](android/) is a small native Android app (about 170 KB). It shows the live course, so every lesson, problem and fix on the website reaches the app straight away, with no app update needed. On top of the website it adds:
+[`android/`](android/) is a small native Android app (about 200 KB). It shows the live course, so every lesson, problem and fix on the website reaches the app straight away, with no app update needed. On top of the website it adds:
 
 - an animated splash screen and an adaptive icon (with a themed icon on Android 13+);
 - status and navigation bars in the colours of the theme you picked;
@@ -28,9 +28,17 @@ On phones and in the app, navigation works like a reading app: **swipe right (or
 - a clear **You're offline** / **Can't reach the course** screen with **Try again** instead of a browser error page (after the first visit it works offline);
 - Export saves through Android's file picker, and Import opens it;
 - links that leave the course open in a Custom Tab;
-- your phone's text size is respected, and TalkBack reads every control.
+- your phone's text size is respected, and TalkBack reads every control;
+- **touch feedback**: a light tick when you scrub through a lesson's contents or tap the lesson bar, a press when you tick a step or open a panel, and a confirm when you finish a lesson (it follows the phone's own touch-feedback setting, and **⚙️ Settings → Appearance → Vibration feedback** turns it off; on the website, Android Chrome uses a short vibration instead);
+- **daily reminder** (**⚙️ Settings → Data & app → Daily reminder**, off until you turn it on): one notification a day at the time you pick, such as "Continue 2.5 Functions · 3 reviews due · 🔥 4-day streak". It's skipped on days you've already studied, and tapping it opens that lesson. It survives a restart, and on Android 13+ it asks for notification permission when you turn it on;
+- a **home-screen widget** (2×2, resizes to 4×2): a ring with your course %, lessons done, streak and reviews due, and a button that opens your next lesson. It follows light and dark mode;
+- **app updates**: once a day the app looks for a newer version on this project's GitHub Releases (a release tagged `app-vN`, where N is the version code) and offers **Download**. Android installs it over the old app and keeps your progress. **⚙️ Settings → Data & app → App version → Check for a new app version** checks straight away. Nothing about you is sent.
 
-It only opens the course's own address over HTTPS, refuses bad certificates, and has no access to files beyond the ones you pick. Build it with `cd android && ./gradlew assembleRelease` (Android SDK 35, Java 17+); to try changes against a local copy, `./gradlew assembleDebug -PstartUrl=http://localhost:8765/` with `adb reverse tcp:8765 tcp:8765`. The **Android app** workflow builds and lints it on every change and keeps the debug APK as a download. Release signing reads `android/keystore.properties`, which is never committed. Keep the key safe: an update must be signed with the same key.
+The widget and reminder show a few numbers the course page hands to the app (course %, lessons done, next lesson, reviews due, streak, studied today). They stay on the phone.
+
+**What updates by itself, and what needs a new APK.** The app shows the live website, so new lessons, problems, design changes and fixes reach every installed app, any version, the next time it opens. Things the phone itself does (edge swipes, touch feedback, the reminder, the widget, the update check) live in the APK: an app older than 1.2 needs the new APK installed once over the old one. It's signed with the same key, so nothing is lost. From 1.2 on, the app tells you when there's a newer APK.
+
+It only opens the course's own address over HTTPS, refuses bad certificates, and has no access to files beyond the ones you pick. Build it with `cd android && ./gradlew assembleRelease` (Android SDK 35, Java 17+); to try changes against a local copy, `./gradlew assembleDebug -PstartUrl=http://localhost:8765/` with `adb reverse tcp:8765 tcp:8765` (add `-PupdateUrl=http://localhost:8765/release.json` to try the update offer against a made-up release). To ship an app update, raise `versionCode` and `versionName` in `android/app/build.gradle.kts`, build the signed release, and attach the APK to a GitHub release tagged `app-v<versionCode>`. The **Android app** workflow builds and lints it on every change and keeps the debug APK as a download. Release signing reads `android/keystore.properties`, which is never committed. Keep the key safe: an update must be signed with the same key.
 
 ## Updates
 

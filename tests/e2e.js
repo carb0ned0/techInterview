@@ -319,6 +319,36 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
       "app Back closes the contents, the menu, then Settings, then goes to the previous page", { b0, b1, b2, b3, h3 });
     let n = 0; while (await pg.evaluate(() => TICBack()) && n < 400) { n++; await pg.waitForTimeout(30); }
     check(n < 400 && (await pg.evaluate(() => TICBack())) === false, "at the first page Back reports there's nowhere left, so the app closes");
+    // drawers open below the top bar, which stays visible and usable
+    await pg.evaluate(() => { location.hash = "c-py.vars"; }); await pg.waitForTimeout(400);
+    await pg.evaluate(() => { window._hap = []; window.haptic = k => _hap.push(k); });
+    await pg.click("#toc-btn"); await pg.waitForTimeout(450);
+    const below = await pg.evaluate(() => { const h = document.querySelector("header.top").getBoundingClientRect(), t = document.querySelector("#toc").getBoundingClientRect(), e = document.elementFromPoint(20, h.top + h.height / 2); return [Math.round(t.top), Math.round(h.bottom), !!(e && e.closest("header")), document.querySelector("#toc-btn").getAttribute("aria-expanded")]; });
+    check(below[0] >= below[1] - 1 && below[2] && below[3] === "true", "the contents open below the top bar, which stays visible and clickable", below);
+    check(await pg.evaluate(() => !!document.querySelector("#toc .tochead .ring, #toc .tochead svg") && /of 4 steps/.test(document.querySelector("#toc .tochead").textContent)), "the contents start with the lesson's progress ring and steps done");
+    // press and hold, then slide: scrub to an entry and jump there on release
+    const sc = await pg.evaluate(() => { const a = [...document.querySelectorAll("#toc-list .tocl")]; const q = i => { const r = a[i].getBoundingClientRect(); return [r.left + 60, r.top + r.height / 2]; }; return [q(0), q(2), a[2].dataset.tgt]; });
+    await pg.evaluate(([p0, p1]) => {
+      const el = document.elementFromPoint(p0[0], p0[1]);
+      const mk = (type, x, y) => { const t = new Touch({ identifier: 3, target: el, clientX: x, clientY: y }); el.dispatchEvent(new TouchEvent(type, { touches: type === "touchend" ? [] : [t], changedTouches: [t], bubbles: true, cancelable: true })); };
+      mk("touchstart", p0[0], p0[1]);
+      window._scrub = () => { for (let i = 1; i <= 5; i++) mk("touchmove", p0[0], p0[1] + (p1[1] - p0[1]) * i / 5); };
+      window._lift = () => mk("touchend", p1[0], p1[1]);
+    }, sc);
+    await pg.waitForTimeout(400); await pg.evaluate(() => _scrub()); await pg.waitForTimeout(150);
+    const mid = await pg.evaluate(() => [document.querySelector("#toc").classList.contains("scrubbing"), (document.querySelector("#toc-list .tocl.scr") || {}).dataset?.tgt, !document.querySelector(".scrubtip").hidden]);
+    check(mid[0] && mid[1] === sc[2] && mid[2], "holding an entry and sliding picks the entry under the finger, with a bubble", { mid, want: sc[2] });
+    await pg.evaluate(() => _lift()); await pg.waitForTimeout(1800);
+    const land = await pg.evaluate(t => [DRAWER.which(), Math.round(document.getElementById(t).getBoundingClientRect().top), Math.round(stickyOffset()), _hap.slice()], sc[2]);
+    check(land[0] === null && Math.abs(land[1] - land[2]) < 40, "letting go closes the contents and jumps to that entry" + (land[0] === null && Math.abs(land[1] - land[2]) < 40 ? "" : " " + JSON.stringify(land)));
+    check(land[3].includes("tick") && land[3].includes("success"), "scrubbing gives a light tick per entry and a confirm on release", land[3]);
+    // no sideways scrolling on a small phone
+    await pg.setViewportSize({ width: 360, height: 760 });
+    const over = [];
+    for (const h of ["course", "ch-2", "c-py.vars", "arena", "tracker", "drill"]) { await pg.evaluate(h => { location.hash = h; }, h); await pg.waitForTimeout(450); if (await pg.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) over.push(h); }
+    check(!over.length, "no page scrolls sideways at 360 px", over);
+    // the reminder and app-version settings show only inside the Android app
+    check(await pg.evaluate(() => document.querySelector("#set-daily").closest(".srow").hidden && document.querySelector("#set-appver").closest(".srow").hidden), "the website hides the app-only settings (daily reminder, app version)");
     await pg.setViewportSize({ width: 1400, height: 900 });
     await pg.evaluate(() => { location.hash = "c-py.vars"; }); await pg.waitForTimeout(400);
     check(await pg.isVisible("#nav-back") && await pg.isVisible("#side .sbcard"), "wider screens keep the ← → arrows and the menu as a column");

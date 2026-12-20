@@ -90,9 +90,15 @@ const LESSON_TOPICS = ["warm", "arrays", "strings", "two", "window", "stack"];
   check(!ed.gutters && ed.wrap, "the editor drops line numbers and wraps lines", ed);
   check(ed.hints, "hints start open", ed);
 
+  await pg.click("#set-btn"); await pg.click('#set-tabs [data-tab="look"]');
+  await pg.click(`#set-body [data-set="haptic"] button[data-v='false']`);
+  await pg.keyboard.press("Escape");
+
   console.log("3. Settings survive a reload, and Reset settings restores defaults");
   await pg.reload();
   await pg.waitForTimeout(400);
+  const hz = await pg.evaluate(() => { let n = 0; navigator.vibrate = () => { n++; return true; }; haptic("tick"); haptic("success"); return [SET.haptic, n]; });
+  check(hz[0] === false && hz[1] === 0, "Vibration feedback off is kept after a reload, and nothing buzzes", hz);
   h = await html();
   check(h.theme === "dark" && h.y === "#74c0fc" && h.cls.includes("no-prio") && h.anim === "off", "still applied after reload", h);
   await pg.click("#set-btn");

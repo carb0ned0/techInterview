@@ -20,9 +20,11 @@ android {
         applicationId = "io.github.carb0ned0.techinterview"
         minSdk = 24
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
         buildConfigField("String", "START_URL", "\"https://carb0ned0.github.io/techInterview/\"")
+        // Where the app looks for a newer version of itself (public, no sign-in, nothing about the learner is sent)
+        buildConfigField("String", "UPDATE_URL", "\"https://api.github.com/repos/carb0ned0/techInterview/releases/latest\"")
     }
 
     signingConfigs {
@@ -40,6 +42,7 @@ android {
         debug {
             // For testing against a local copy: ./gradlew assembleDebug -PstartUrl=http://localhost:8765/
             (project.findProperty("startUrl") as String?)?.let { buildConfigField("String", "START_URL", "\"$it\"") }
+            (project.findProperty("updateUrl") as String?)?.let { buildConfigField("String", "UPDATE_URL", "\"$it\"") }
         }
         release {
             isMinifyEnabled = true

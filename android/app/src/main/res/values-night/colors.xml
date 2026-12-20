@@ -3,4 +3,6 @@
     <color name="page_bg">#111114</color>
     <color name="page_ink">#E8E8EC</color>
     <color name="page_mute">#A3A3AD</color>
+    <color name="widget_bg">#1C1C21</color>
+    <color name="widget_track">#34343C</color>
 </resources>

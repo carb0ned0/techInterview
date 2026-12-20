@@ -2,13 +2,17 @@ package io.github.carb0ned0.techinterview
 
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Rect
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
@@ -33,6 +37,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.browser.customtabs.CustomTabColorSchemeParams
 import androidx.browser.customtabs.CustomTabsIntent
+import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.core.graphics.toColorInt
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -76,6 +81,15 @@ class MainActivity : ComponentActivity() {
         if (uri == null || text == null) return@registerForActivityResult
         val ok = runCatching { contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray()) } != null }.getOrDefault(false)
         Toast.makeText(this, if (ok) R.string.saved else R.string.save_failed, Toast.LENGTH_SHORT).show()
+    }
+
+    // Android 13+ asks before an app may post notifications; the answer goes back to the page.
+    private var pendingDaily: Triple<Boolean, Int, Int>? = null
+    private val askNotify = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val d = pendingDaily
+        pendingDaily = null
+        if (d != null) Reminder.set(this, granted && d.first, d.second, d.third)
+        web.evaluateJavascript("window.TICDaily&&window.TICDaily(${if (granted) "true" else "false"})", null)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -125,11 +139,21 @@ class MainActivity : ComponentActivity() {
         } else {
             web.loadUrl(startUrl(intent))
         }
+        Reminder.schedule(this)
+        root.postDelayed({ Updates.daily(this) }, 4000) // after the page has settled
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        intent.data?.let { if (isCourse(it)) web.loadUrl(it.toString()) }
+        intent.data?.let { uri ->
+            if (!isCourse(uri)) return@let
+            // Same page, new place (from the widget or the reminder): move there without reloading.
+            val frag = uri.fragment
+            val here = web.url?.let { Uri.parse(it) }
+            if (frag != null && here != null && here.path == uri.path && here.host == uri.host && Regex("^[A-Za-z0-9_./-]{1,120}$").matches(frag)) {
+                web.evaluateJavascript("location.hash='#$frag'", null)
+            } else web.loadUrl(uri.toString())
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -269,6 +293,50 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun version(): String = BuildConfig.VERSION_NAME
 
+        /** Light touch feedback: tick, press, success, celebrate or warn. Follows the phone's own touch-feedback setting. */
+        @JavascriptInterface
+        fun haptic(kind: String) {
+            val c = when (kind) {
+                "tick" -> HapticFeedbackConstants.CLOCK_TICK
+                "press" -> HapticFeedbackConstants.VIRTUAL_KEY
+                "success", "celebrate" -> if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.LONG_PRESS
+                "warn" -> if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.LONG_PRESS
+                else -> return
+            }
+            runOnUiThread {
+                web.performHapticFeedback(c)
+                if (kind == "celebrate") web.postDelayed({ web.performHapticFeedback(c) }, 140)
+            }
+        }
+
+        /** Progress numbers for the widget and the reminder (kept on the phone). */
+        @JavascriptInterface
+        fun setSummary(json: String) {
+            if (Summary.save(this@MainActivity, json)) runOnUiThread { ProgressWidget.refresh(this@MainActivity) }
+        }
+
+        /** Turns the daily reminder on or off, at hour:minute. Asks for notification permission when needed. */
+        @JavascriptInterface
+        fun setDaily(on: Boolean, hour: Int, minute: Int) {
+            runOnUiThread {
+                val needAsk = on && Build.VERSION.SDK_INT >= 33 &&
+                    ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                if (needAsk) {
+                    pendingDaily = Triple(true, hour, minute)
+                    askNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    Reminder.set(this@MainActivity, on, hour, minute)
+                    val ok = !on || androidx.core.app.NotificationManagerCompat.from(this@MainActivity).areNotificationsEnabled()
+                    if (!ok) Reminder.set(this@MainActivity, false, hour, minute)
+                    web.evaluateJavascript("window.TICDaily&&window.TICDaily(${if (ok) "true" else "false"})", null)
+                }
+            }
+        }
+
+        /** "Check for updates" in Settings. */
+        @JavascriptInterface
+        fun checkUpdate() { runOnUiThread { Updates.check(this@MainActivity, manual = true) } }
+
         /** Which side drawers the page has: their edge swipes open them instead of going Back. */
         @JavascriptInterface
         fun setEdges(left: Boolean, right: Boolean) {
@@ -336,6 +404,13 @@ class MainActivity : ComponentActivity() {
         } catch (e: ActivityNotFoundException) {
             Toast.makeText(this, R.string.no_browser, Toast.LENGTH_SHORT).show()
         }
+    }
+
+    /** A new APK: open it in the browser, which downloads it and hands it to Android's installer. */
+    fun openDownload(uri: Uri) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE))
+        } catch (e: ActivityNotFoundException) { openOutside(uri) }
     }
 
     private fun startUrl(intent: Intent?): String = intent?.data?.takeIf { isCourse(it) }?.toString() ?: START

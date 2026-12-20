@@ -122,6 +122,7 @@ function setMark(id, k, on) {
   cst[id] = Object.assign({}, cst[id], { [k]: on ? 1 : 0 }); store.set("cst", cst);
   if (on) logActivity(k === "v" ? "v" : "l");
   $$(`input[data-mark="${k}"][data-cid="${id}"]`).forEach(x => { x.checked = !!on; });
+  if (typeof haptic === "function") haptic("press");
   document.dispatchEvent(new CustomEvent("tic:prog", { detail: { id, was } }));
 }
 function domScore(d) { const cs = CBYD[d.id] || []; return cs.length ? cs.reduce((a, c) => a + conScore(c), 0) / cs.length : 0; }
@@ -156,7 +157,7 @@ function nextConcept() { const p = pathList().find(([, c]) => conStatus(c) < 2);
 
 // ---------- small render helpers ----------
 const lvBadge = lv => `<span class="lvb l${lv}" title="${LV[lv][2]}">${LV[lv][0]} · ${LV[lv][1]}</span>`;
-const stDot = s => `<span class="std s${s}" title="${STN[s]}">${STI[s]}</span>`;
+const stDot = s => `<i class="pip std s${s}" style="--f:${s >= 2 ? 1 : s ? .5 : 0}" role="img" aria-label="${STN[s]}" title="${STN[s]}"></i>`;
 const pct = x => Math.round(x * 100) + "%";
 // Video cards. Not everyone can reach YouTube (blocked at work, school or in their country), so:
 //  - every card links to YouTube AND to an Invidious mirror (an open-source front-end that streams the
@@ -370,7 +371,7 @@ function wireTest(root, c, onChange) {
   const box = $(".mcqs", root); if (!box) return;
   const qs = mcqOf(c);
   const redraw = () => { box.innerHTML = qs.map(mcqHTML).join(""); const g = lessonProg(c); $("#m-score", root).textContent = `${g.q[0]} / ${g.q[1]} answered · ${g.q[2]} right`; $("#m-resetall", root).hidden = !g.q[0]; onChange(); };
-  const answer = (q, v, ok) => { mcqSt[q.k] = { v, ok, t: Date.now() }; store.set("mcq", mcqSt); logActivity("x"); redraw(); };
+  const answer = (q, v, ok) => { if (typeof haptic === "function") haptic(ok ? "tick" : "warn"); mcqSt[q.k] = { v, ok, t: Date.now() }; store.set("mcq", mcqSt); logActivity("x"); redraw(); };
   box.addEventListener("click", e => {
     const el = e.target.closest(".mcq"); if (!el) return; const q = qs[+el.dataset.i];
     const o = e.target.closest(".mopt");
@@ -385,8 +386,9 @@ function wireTest(root, c, onChange) {
 function wireSteps(root) {
   const bar = $("#c-steps", root); if (!bar) return;
   bar.addEventListener("click", e => { const a = e.target.closest("a[data-to]"); if (!a) return; e.preventDefault(); const t = document.getElementById(a.dataset.to); if (!t) return;
-    const y = t.getBoundingClientRect().top + scrollY - $("header.top").offsetHeight - bar.offsetHeight - 10;
-    window.scrollTo({ top: Math.max(0, y), behavior: document.documentElement.dataset.anim === "off" ? "auto" : "smooth" }); });
+    if (typeof haptic === "function") haptic("tick");
+    if (typeof jumpTo === "function") return jumpTo(t);
+    window.scrollTo({ top: Math.max(0, t.getBoundingClientRect().top + scrollY - 140), behavior: "smooth" }); });
   if (!("IntersectionObserver" in window)) return;
   const secs = $$("a[data-to]", bar).map(a => document.getElementById(a.dataset.to)).filter(Boolean);
   const io = new IntersectionObserver(ents => { for (const en of ents) if (en.isIntersecting) $$("a[data-to]", bar).forEach(a => a.classList.toggle("on", a.dataset.to === en.target.id)); }, { rootMargin: "-30% 0px -60% 0px" });
@@ -553,7 +555,7 @@ function openConcept(id, sub) {
     const pc = $(".lpct", el); if (pc) pc.textContent = pct(S.f);
     $$("input[data-mark]", el).forEach(x => { x.checked = x.dataset.mark === "sm" ? S.st.find(y => y.k === "recap").ok : S.st[0].ok; });
     const now = conStatus(c) >= 2, box = $("#c-fin", el); box.innerHTML = doneHTML(c);
-    if (now && !wasDone) { const card = $(".donecard", box); if (card) { card.classList.add("pop"); if (typeof burst === "function") burst($(".dcbig", card) || card); toast(card.classList.contains("chdone") ? "🎉 Chapter complete!" : "✅ Lesson complete!"); } }
+    if (now && !wasDone) { const card = $(".donecard", box); if (card) { card.classList.add("pop"); if (typeof burst === "function") burst($(".dcbig", card) || card); toast(card.classList.contains("chdone") ? "🎉 Chapter complete!" : "✅ Lesson complete!"); if (typeof haptic === "function") haptic(card.classList.contains("chdone") ? "celebrate" : "success"); } }
     wasDone = now; drawNav(curView); if (typeof drawToc === "function") drawToc();
   };
   el._upd = upd;

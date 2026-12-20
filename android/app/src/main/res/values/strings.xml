@@ -9,4 +9,19 @@
     <string name="saved">Saved</string>
     <string name="save_failed">Couldn\'t save the file</string>
     <string name="no_browser">No app can open this link</string>
+    <string name="w_desc">Your course progress, streak and reviews due, with a button to your next lesson.</string>
+    <string name="w_ring_desc">Course progress</string>
+    <string name="w_start">Open the app once to show your progress here</string>
+    <string name="w_open">▶ Open the course</string>
+    <string name="daily_channel">Daily reminder</string>
+    <string name="daily_channel_desc">One reminder a day to study, skipped on days you already have.</string>
+    <string name="daily_title">Time for today\'s lesson</string>
+    <string name="daily_fallback">A few minutes today keeps your streak going.</string>
+    <string name="upd_title">Tech Interview %1$s is ready</string>
+    <string name="upd_body">A new version of the app is available. Your progress stays: it installs over this one.</string>
+    <string name="upd_download">Download</string>
+    <string name="upd_later">Later</string>
+    <string name="upd_skip">Skip this version</string>
+    <string name="upd_latest">You have the latest app version</string>
+    <string name="upd_failed">Couldn\'t check for updates. Try again later.</string>
 </resources>

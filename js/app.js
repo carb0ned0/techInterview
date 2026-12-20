@@ -364,7 +364,7 @@ let done=store.get("done",{}), solved=store.get("solved",{});
 const FS={s:[12.5,19],m:[13.5,21],l:[15,23],xl:[16.5,25]};
 // Every setting and its default. Settings → "Reset settings" goes back to these.
 const DEFSET={theme:"light",accent:"yellow",ts:"m",font:"hanken",density:"comfy",width:"normal",anim:"auto",
-  sb:true,sub:true,hdr_solved:true,hdr_cd:true,hdr_mock:true,hdr_sync:true,hero:true,prio:true,diff:true,
+  haptic:true,sb:true,sub:true,hdr_solved:true,hdr_cd:true,hdr_mock:true,hdr_sync:true,hero:true,prio:true,diff:true,
   fs:"m",edTheme:"dark",ln:true,wrap:false,close:true,indent:0,activeLine:true,xkeys:"auto",
   timer:true,tmode:null,hints:"closed",guard:false,confirmReset:true,celebrate:true,hideSolved:false,afterAC:"next",
   lesson:"full",ask:"tap",eli5:true,vfirst:false,date:"",vsrc:"auto",vinst:"yewtu.be"};
@@ -889,67 +889,140 @@ function route(){
 addEventListener("hashchange",route);
 // ============ drawers: the menu on the left, the page's contents on the right ============
 // Phones and the Android app: swipe right (or ☰) for the menu, swipe left (or the contents button) for
-// the page's contents. Back closes them. Wide screens keep the menu as a column.
+// the page's contents. Both open below the top bar, which stays usable. Back closes them.
+// Wide screens keep the menu as a column.
 const DRAWER={
   narrow:()=>matchMedia("(max-width:1000px)").matches,
-  open(w){if(w==="side"&&!this.narrow())return;document.body.classList.toggle("sb-open",w==="side");document.body.classList.toggle("toc-open",w==="toc");this.sync();
+  open(w){if(w==="side"&&!this.narrow())return;const was=this.which();
+    document.body.classList.toggle("sb-open",w==="side");document.body.classList.toggle("toc-open",w==="toc");this.sync();
+    if(w==="toc"){const t=$("#toc");t.classList.remove("tocin");void t.offsetWidth;t.classList.add("tocin");setTimeout(tocSpy,30)}
+    if(was!==w)haptic("press");
     const f=w==="toc"?$("#toc .tocl.on")||$("#toc-x"):null;if(f)setTimeout(()=>f.focus({preventScroll:true}),60)},
   close(){const was=this.which();document.body.classList.remove("sb-open","toc-open");this.sync();return was},
   which(){return document.body.classList.contains("sb-open")?"side":document.body.classList.contains("toc-open")?"toc":null},
   sync(){const w=this.which();$("#sb-toggle").setAttribute("aria-expanded",w==="side");$("#toc-btn").setAttribute("aria-expanded",w==="toc")}
 };
+// ---------- haptics: a light buzz for ticks, finishing and scrubbing (phones only, Settings can turn it off) ----------
+// In the Android app the phone's own touch feedback is used (it follows the phone's settings);
+// on the website, Android browsers vibrate briefly; elsewhere nothing happens.
+const HAP={tick:[5],press:[10],success:[14,50,22],celebrate:[18,60,18,60,36],warn:[26,40,26]};
+function haptic(k){
+  if(typeof SET!=="undefined"&&SET.haptic===false)return;
+  try{
+    if(INAPP&&window.TICApp&&TICApp.haptic){TICApp.haptic(k);return}
+    if(navigator.vibrate&&matchMedia("(pointer: coarse)").matches)navigator.vibrate(HAP[k]||8);
+  }catch(e){}
+}
 // Contents of the page: its headings (on a lesson, grouped under the 4 steps, with ✓ on finished ones)
 const smooth=()=>document.documentElement.dataset.anim!=="off"&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
+// how much of the top of the window is covered by sticky bars (top bar, lesson bar)
+function stickyOffset(){const bar=document.querySelector(".view.on .lbar");return $("header.top").offsetHeight+(bar?bar.offsetHeight:0)+12}
+function jumpTo(t){
+  if(!t)return;const y=t.getBoundingClientRect().top+scrollY-stickyOffset();
+  // far away: snap to one screen short of it, then glide the rest (a long smooth scroll feels slow)
+  const far=innerHeight*1.5;if(smooth()&&Math.abs(y-scrollY)>far)window.scrollTo({top:Math.max(0,y+(y>scrollY?-1:1)*innerHeight*.8),behavior:"auto"});
+  window.scrollTo({top:Math.max(0,y),behavior:smooth()?"smooth":"auto"});
+  t.classList.remove("tocflash");void t.offsetWidth;t.classList.add("tocflash");setTimeout(()=>t.classList.remove("tocflash"),1300);
+}
 let TOC=[];
 function drawToc(){
   const v=$(".view.on"),list=$("#toc-list"),btn=$("#toc-btn");TOC=[];
-  if(!v||v.id==="solve"){btn.hidden=true;list.innerHTML="";tocEdges();return}
-  const cid=v.id==="concept"&&curView&&curView.startsWith("c-")?curView.slice(2).split("/")[0]:null,S=cid&&CI[cid]?lessonSteps(CI[cid]):null;
-  let n=0,h="";
+  const none=()=>{btn.hidden=true;list.innerHTML="";if(DRAWER.which()==="toc")DRAWER.close();tocEdges()};
+  if(!v||v.id==="solve")return none();
+  const cid=v.id==="concept"&&curView&&curView.startsWith("c-")?curView.slice(2).split("/")[0]:null,c=cid&&CI[cid],S=c?lessonSteps(c):null,L=c&&lessonInfo(cid);
+  let n=0;
   const hs=[...v.querySelectorAll("h1, h2, h3")].filter(x=>x.offsetParent!==null&&!x.closest("details:not([open]),.updcard,.donecard,dialog"));
   for(const x of hs){
     if(!x.id)x.id="toc-"+(++n)+"-"+(x.textContent||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,30);
-    const sec=x.closest(".lsec"),st=S&&sec?S.st.find(y=>y.k===sec.id):null;
-    const lv=x.tagName==="H1"?1:x.tagName==="H2"?2:3;
-    TOC.push({el:x,lv,st});
+    TOC.push({el:x,lv:x.tagName==="H1"?1:x.tagName==="H2"?2:3,sec:x.closest(".lsec")});
   }
-  if(TOC.length<3){btn.hidden=true;list.innerHTML="";tocEdges();return}
-  let lastSec=null;
+  if(TOC.length<3)return none();
+  const h1=TOC[0].lv===1?TOC.shift():null;
+  const title=c?esc(c.n):h1?esc(h1.el.textContent.trim()):esc(viewName(curView||""));
+  const done=S?S.st.filter(x=>x.ok).length:0;
+  let h=`<div class="tochead">${S?ringSVG(S.f,46,"This lesson: "+Math.round(S.f*100)+"% done"):`<span class="tocic" aria-hidden="true">📑</span>`}<div>${L?`<span class="tocsub">Lesson ${L.num}</span>`:""}<b>${title}</b>${S?`<span class="tocsub">${done} of ${S.st.length} steps done</span>`:""}</div></div><div class="tocbody"><span class="tocind" aria-hidden="true"></span>`;
+  let i=0,open=false,last;
+  const link=t=>`<a class="tocl l${t.lv}" href="#${encodeURIComponent(curView||"")}" data-tgt="${t.el.id}" style="--i:${i++}">${esc(t.el.textContent.trim().replace(/\s+/g," ").slice(0,90))}</a>`;
   for(const t of TOC){
-    const sec=t.el.closest(".lsec");
-    if(S&&sec&&sec!==lastSec){lastSec=sec;const st=S.st.find(y=>y.k===sec.id),i=st?S.st.indexOf(st):-1;
-      h+=st?`<div class="tocstep${st.ok?" ok":""}"><span class="lsi">${st.ok?"✓":i+1}</span>${esc(st.n)}<span class="small">${st.ok?"done":Math.round(st.f*100)+"%"}</span></div>`:`<div class="tocstep"><span class="lsi">+</span>Extra</div>`}
-    h+=`<a class="tocl l${t.lv}" href="#${encodeURIComponent(curView||"")}" data-tgt="${t.el.id}">${esc(t.el.textContent.trim().replace(/\s+/g," ").slice(0,90))}</a>`;
+    if(S&&t.sec!==last){
+      last=t.sec;if(open)h+=`</div>`;
+      const st=t.sec&&S.st.find(y=>y.k===t.sec.id),k=st?S.st.indexOf(st):-1;
+      h+=st?`<div class="tocgrp${st.ok?" ok":""}" style="--i:${i++}"><div class="tocstep"><span class="lsi">${st.ok?"✓":k+1}</span><span>${esc(st.n)}</span><span class="tocchip">${st.ok?"Done":Math.round(st.f*100)+"%"}</span></div><span class="tocgbar"><span style="transform:scaleX(${st.f.toFixed(3)})"></span></span>`
+        :`<div class="tocgrp extra" style="--i:${i++}"><div class="tocstep"><span class="lsi">+</span><span>${t.sec?"Extra":"Start"}</span></div>`;
+      open=true;
+    }
+    h+=link(t);
   }
-  list.innerHTML=h;btn.hidden=false;tocSpy();tocEdges();
+  if(open)h+=`</div>`;
+  list.innerHTML=h+`</div>`;btn.hidden=false;tocSpy();tocEdges();
 }
 function tocEdges(){try{if(INAPP&&window.TICApp&&TICApp.setEdges)TICApp.setEdges(DRAWER.narrow(),!$("#toc-btn").hidden)}catch(e){}}
+// the current heading: highlighted in the list, with one pill that slides to it
 function tocSpy(){
   if(!TOC.length||!$("#toc-list").firstChild)return;
-  let cur=TOC[0];for(const t of TOC){if(t.el.getBoundingClientRect().top<120)cur=t;else break}
-  $$("#toc-list .tocl").forEach(a=>{const on=a.dataset.tgt===cur.el.id;a.classList.toggle("on",on);if(on)a.setAttribute("aria-current","location");else a.removeAttribute("aria-current")});
+  const off=stickyOffset()+20;let cur=TOC[0];for(const t of TOC){if(t.el.getBoundingClientRect().top<off)cur=t;else break}
+  if(SCRUB.on)return;
+  let on=null;
+  $$("#toc-list .tocl").forEach(a=>{const y=a.dataset.tgt===cur.el.id;a.classList.toggle("on",y);if(y){a.setAttribute("aria-current","location");on=a}else a.removeAttribute("aria-current")});
+  movePill(on);
+}
+function movePill(a){
+  const p=$("#toc .tocind");if(!p)return;if(!a){p.style.opacity=0;return}
+  const body=$("#toc .tocbody"),r=a.getBoundingClientRect(),b=body.getBoundingClientRect();
+  p.style.opacity=1;p.style.transform=`translate3d(0,${r.top-b.top+body.scrollTop}px,0)`;p.style.height=r.height+"px";
 }
 let tocRaf=0;addEventListener("scroll",()=>{if(tocRaf)return;tocRaf=requestAnimationFrame(()=>{tocRaf=0;tocSpy()})},{passive:true});
 $("#toc-list").addEventListener("click",e=>{
   const a=e.target.closest(".tocl");if(!a)return;e.preventDefault();
-  const t=document.getElementById(a.dataset.tgt);DRAWER.close();if(!t)return;
-  const go=()=>{const bar=document.querySelector(".view.on .lbar"),hh=$("header.top").offsetHeight+(bar?bar.offsetHeight:0)+14;const y=t.getBoundingClientRect().top+scrollY-hh;window.scrollTo({top:Math.max(0,y),behavior:smooth()?"smooth":"auto"});t.classList.add("tocflash");setTimeout(()=>t.classList.remove("tocflash"),1200)};
-  setTimeout(go,smooth()?120:0);
+  if(SCRUB.done){SCRUB.done=false;return}
+  const t=document.getElementById(a.dataset.tgt);movePill(a);haptic("tick");
+  setTimeout(()=>{DRAWER.close();setTimeout(()=>jumpTo(t),smooth()?140:0)},smooth()?90:0);
 });
-// Swipes. A mostly sideways swipe opens or closes a drawer; the drawer follows the finger.
-// Swipes that start on code, editors, tables, sliders or anything that scrolls sideways are left alone.
+// ---------- scrub: press and hold in the contents, slide up or down, let go to jump ----------
+// Each entry you pass gives a light tick; a bubble shows where you'll land; near the ends the list scrolls.
+const SCRUB={on:false,done:false,t:0,a:null,x:0,y:0,raf:0};
+(function scrub(){
+  const toc=$("#toc"),bubble=document.createElement("div");bubble.className="scrubtip";bubble.setAttribute("aria-hidden","true");bubble.hidden=true;document.body.appendChild(bubble);
+  const at=(x,y)=>{const el=document.elementFromPoint(Math.min(x,toc.getBoundingClientRect().right-20),y);return el&&el.closest("#toc .tocl")};
+  const pick=a=>{if(!a||a===SCRUB.a)return;SCRUB.a=a;$$("#toc-list .tocl.scr").forEach(x=>x.classList.remove("scr"));a.classList.add("scr");movePill(a);haptic("tick");
+    bubble.textContent=a.textContent;const r=a.getBoundingClientRect(),t=toc.getBoundingClientRect();bubble.style.left=Math.round(t.left+12)+"px";bubble.style.maxWidth=Math.round(t.width-24)+"px";bubble.style.transform=`translate3d(0,${Math.round(Math.max(t.top+8,r.top-56))}px,0)`};
+  const autoScroll=()=>{if(!SCRUB.on)return;const r=toc.getBoundingClientRect(),edge=56;let d=0;
+    if(SCRUB.y<r.top+edge)d=-Math.ceil((r.top+edge-SCRUB.y)/4);else if(SCRUB.y>r.bottom-edge)d=Math.ceil((SCRUB.y-(r.bottom-edge))/4);
+    if(d){toc.scrollTop+=d;pick(at(SCRUB.x,SCRUB.y))}SCRUB.raf=requestAnimationFrame(autoScroll)};
+  const stop=()=>{clearTimeout(SCRUB.t);if(!SCRUB.on)return;SCRUB.on=false;cancelAnimationFrame(SCRUB.raf);toc.classList.remove("scrubbing");bubble.hidden=true;$$("#toc-list .tocl.scr").forEach(x=>x.classList.remove("scr"))};
+  toc.addEventListener("touchstart",e=>{
+    const a=e.target.closest(".tocl");if(!a||e.touches.length!==1)return;const t=e.touches[0];
+    SCRUB.x=t.clientX;SCRUB.y=t.clientY;SCRUB.a=null;SCRUB.done=false;
+    SCRUB.t=setTimeout(()=>{SCRUB.on=true;toc.classList.add("scrubbing");bubble.hidden=false;haptic("press");pick(a);SCRUB.raf=requestAnimationFrame(autoScroll)},280);
+  },{passive:true});
+  toc.addEventListener("touchmove",e=>{
+    const t=e.touches[0];
+    if(!SCRUB.on){if(Math.hypot(t.clientX-SCRUB.x,t.clientY-SCRUB.y)>8)clearTimeout(SCRUB.t);return}
+    e.preventDefault();SCRUB.x=t.clientX;SCRUB.y=t.clientY;
+    if(t.clientX<toc.getBoundingClientRect().left-24){stop();return}
+    pick(at(t.clientX,t.clientY));
+  },{passive:false});
+  const end=()=>{const was=SCRUB.on,a=SCRUB.a;stop();if(!was||!a)return;SCRUB.done=true;setTimeout(()=>{SCRUB.done=false},400);
+    const t=document.getElementById(a.dataset.tgt);haptic("success");setTimeout(()=>{DRAWER.close();setTimeout(()=>jumpTo(t),smooth()?140:0)},smooth()?60:0)};
+  toc.addEventListener("touchend",end,{passive:true});toc.addEventListener("touchcancel",stop,{passive:true});
+  toc.addEventListener("contextmenu",e=>{if(e.target.closest(".tocl"))e.preventDefault()});
+})();
+// Swipes. A mostly sideways swipe opens or closes a drawer; the drawer follows the finger and,
+// when you let go, finishes at the speed you were moving.
 (function swipes(){
   const SKIP="pre,code,textarea,input,select,.cm-editor,table,.tblwrap,.seg,.lsegs,iframe,.vframe,canvas,[data-noswipe],dialog,.updmodal,.wsgrid";
   const scrollsX=el=>{for(;el&&el!==document.body;el=el.parentElement){if(el.scrollWidth>el.clientWidth+2){const o=getComputedStyle(el).overflowX;if(o==="auto"||o==="scroll")return true}}return false};
-  let S0=null;
+  let S0=null,raf=0;
   const el=w=>w==="side"?$("#side"):$("#toc"),scrim=$("#scrim");
+  const paint=()=>{raf=0;if(!S0||S0.p==null)return;const side=S0.w==="side",W=S0.W;
+    S0.d.style.transform=`translate3d(${side?-(1-S0.p)*W:(1-S0.p)*W}px,0,0)`;scrim.style.opacity=S0.p};
   addEventListener("touchstart",e=>{
-    if(e.touches.length!==1){S0=null;return}const t=e.touches[0];
-    if(e.target.closest(SKIP)||scrollsX(e.target)){S0=null;return}
-    S0={x:t.clientX,y:t.clientY,t:Date.now(),mode:null,open:DRAWER.which()};
+    if(e.touches.length!==1||SCRUB.on){S0=null;return}const t=e.touches[0];
+    if(e.target.closest(SKIP)||scrollsX(e.target)||e.target.closest("header.top")){S0=null;return}
+    S0={x:t.clientX,y:t.clientY,t:Date.now(),mode:null,open:DRAWER.which(),hist:[]};
   },{passive:true});
   addEventListener("touchmove",e=>{
-    if(!S0)return;const t=e.touches[0],dx=t.clientX-S0.x,dy=t.clientY-S0.y;
+    if(!S0||SCRUB.on)return;const t=e.touches[0],dx=t.clientX-S0.x,dy=t.clientY-S0.y;
     if(!S0.mode){
       if(Math.abs(dx)<14&&Math.abs(dy)<14)return;
       if(Math.abs(dx)<Math.abs(dy)*1.4){S0=null;return}
@@ -959,24 +1032,36 @@ $("#toc-list").addEventListener("click",e=>{
       S0.w=S0.mode.endsWith("side")?"side":"toc";S0.d=el(S0.w);S0.W=S0.d.getBoundingClientRect().width||300;
       document.body.classList.add("drawer-drag");if(S0.mode.startsWith("open"))document.body.classList.add(S0.w==="side"?"sb-peek":"toc-peek");
     }
-    const W=S0.W,side=S0.w==="side";
-    let p=S0.mode.startsWith("open")?Math.min(1,Math.abs(dx)/W):1-Math.min(1,Math.abs(dx)/W);   // how open, 0..1
+    let p=S0.mode.startsWith("open")?Math.min(1,Math.abs(dx)/S0.W):1-Math.min(1,Math.abs(dx)/S0.W);   // how open, 0..1
     if((S0.mode==="open-side"&&dx<0)||(S0.mode==="open-toc"&&dx>0))p=0;
     if((S0.mode==="close-side"&&dx>0)||(S0.mode==="close-toc"&&dx<0))p=1;
-    S0.p=p;S0.dx=dx;
-    S0.d.style.transform=`translateX(${side?-(1-p)*W:(1-p)*W}px)`;scrim.style.opacity=p;
+    S0.p=p;S0.dx=dx;S0.hist.push([Date.now(),t.clientX]);if(S0.hist.length>6)S0.hist.shift();
+    if(!raf)raf=requestAnimationFrame(paint);
   },{passive:true});
   const end=()=>{
     if(!S0||!S0.mode){S0=null;return}
-    const v=Math.abs(S0.dx)/Math.max(1,Date.now()-S0.t),opening=S0.mode.startsWith("open");
-    const go=opening?(S0.p>.35||v>.5):(S0.p<.65||v>.5);
-    S0.d.style.transform="";scrim.style.opacity="";
+    cancelAnimationFrame(raf);raf=0;
+    const h=S0.hist,v=h.length>1?(h[h.length-1][1]-h[0][1])/Math.max(1,h[h.length-1][0]-h[0][0]):0;   // px per ms, + is rightwards
+    const opening=S0.mode.startsWith("open"),toward=(S0.w==="side")===(v>0);   // moving in the opening direction?
+    const go=Math.abs(v)>.35?(opening?toward:!toward):(opening?S0.p>.4:S0.p<.6);
+    const target=(opening&&go)||(!opening&&!go)?1:0,dist=Math.abs(target-S0.p)*S0.W;
+    const ms=Math.round(Math.max(140,Math.min(380,Math.abs(v)>.2?dist/Math.abs(v)*1.6:dist*1.4)));
+    const d=S0.d;d.style.transitionDuration=ms+"ms";scrim.style.transitionDuration=ms+"ms";
+    d.style.transform="";scrim.style.opacity="";
     document.body.classList.remove("drawer-drag","sb-peek","toc-peek");
     if(opening&&go)DRAWER.open(S0.w);else if(!opening&&go)DRAWER.close();
+    setTimeout(()=>{d.style.transitionDuration="";scrim.style.transitionDuration=""},ms+40);
     S0=null;
   };
   addEventListener("touchend",end,{passive:true});addEventListener("touchcancel",end,{passive:true});
 })();
+// keep keyboard focus inside an open drawer on phones
+document.addEventListener("keydown",e=>{
+  if(e.key!=="Tab")return;const w=DRAWER.which();if(!w||document.querySelector("dialog[open]"))return;
+  const box=w==="side"?$("#side"):$("#toc"),f=[...box.querySelectorAll("a[href],button:not([disabled]),summary,[tabindex]:not([tabindex='-1'])")].filter(x=>x.offsetParent!==null);if(!f.length)return;
+  const i=f.indexOf(document.activeElement);
+  if(e.shiftKey&&(i<=0)){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&(i===-1||i===f.length-1)){e.preventDefault();f[0].focus()}
+});
 // press feedback: a soft ripple where you touch list rows, cards and buttons
 document.addEventListener("pointerdown",e=>{
   if(document.documentElement.dataset.anim==="off")return;
@@ -1400,7 +1485,8 @@ const SETTABS=[
   ["font","Reading font","Atkinson Hyperlegible is designed to be easy to read.","seg",[["hanken","Hanken"],["system","System"],["atkinson","Atkinson"]]],
   ["density","Spacing","Compact fits more on the screen.","seg",[["comfy","Comfortable"],["compact","Compact"]]],
   ["width","Reading width","How wide paragraphs and pages can get.","seg",[["narrow","Narrow"],["normal","Normal"],["wide","Wide"]]],
-  ["anim","Animations","Small motion when pages change and when you solve something. Auto turns it off if your device asks for less motion.","seg",[["auto","Auto"],["full","Full"],["reduced","Gentle"],["off","Off"]]]]],
+  ["anim","Animations","Small motion when pages change and when you solve something. Auto turns it off if your device asks for less motion.","seg",[["auto","Auto"],["full","Full"],["reduced","Gentle"],["off","Off"]]],
+  ["haptic","Vibration feedback","A light buzz when you tick a step, finish a lesson, open a panel or scrub through a lesson's contents. Phones only.","on",ONOFF]]],
  ["layout","🧭","Layout",[
   ["sb","Sidebar","Hide it for a wider workspace. The ☰ button toggles it too.","on",[[true,"Show"],[false,"Hide"]]],
   ["sub","Topic lists in sidebar","Show every topic and design under its section.","on",[[true,"Expanded"],[false,"Collapsed"]]],
@@ -1434,6 +1520,8 @@ const SETTABS=[
   ["date","My interview date","Optional. Shows a countdown in the top bar.","date"]]],
  ["data","💾","Data & app",[
   ["install","📲 Install as an app",`<span id="set-install-hint">Adds the course to your home screen. It opens full screen and works offline.</span>`,"html",`<button type="button" id="set-install" hidden>Install app</button> <button type="button" id="set-update" hidden>Check for updates</button><span id="set-version" class="small"></span>`],
+  ["daily","⏰ Daily reminder","One notification a day with your next lesson, reviews due and your streak. It's skipped on days you've already studied. Only in the Android app.","html",`<div id="set-daily"><div class="seg" role="group" aria-label="Daily reminder"><button type="button" data-dv="1">On</button><button type="button" data-dv="0">Off</button></div> <label class="small">at <input type="time" id="set-dtime" value="19:00"></label><p class="small" id="set-dmsg"></p></div>`,"app-only"],
+  ["appver","📲 App version","The Android app checks for a newer version once a day and offers it. Lessons and fixes arrive by themselves; a new app version adds phone features.","html",`<div id="set-appver"><span class="small" id="set-appv"></span> <button type="button" id="set-appchk">Check for a new app version</button></div>`,"app-only"],
   ["sync","🔄 Sync across devices","Keep the same progress on your phone and computer with one secret code. No account or sign-in. Your progress and code are encrypted on this device before upload, so the server can't read them.","html",`<div id="set-sync"></div>`],
   ["backup","Backup & move progress","Progress is saved on this device. Export a file to back it up or move it to another device.","html",`<div class="acts" style="margin:0"><button type="button" id="set-export">⬇ Export</button><button type="button" id="set-import">⬆ Import</button><input type="file" id="set-file" accept="application/json,.json" hidden></div>`],
   ["resetset","Reset settings","Puts every setting back to its default. Your progress stays.","html",`<button type="button" id="set-defaults">Reset settings</button>`],
@@ -1605,6 +1693,41 @@ addEventListener("appinstalled",()=>{PWA.prompt=null;drawInstall();toast("Instal
 function keepData(){try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}}
 if(PWA.standalone)keepData();
 drawInstall();
+// ============ Android app: the widget, the daily reminder and haptics ============
+// The app keeps a small summary for its home-screen widget and daily notification: course %, the next lesson,
+// reviews due and the streak. It stays on the phone.
+function appSummary(){
+  const all=courseLessons(),cs=all.map(l=>l.c),M=progMap(cs),nx=all.find(l=>M.get(l.c.id).s<2);
+  return{pct:Math.round(avgF(cs,M)*100),done:cs.filter(c=>M.get(c.id).s>=2).length,total:cs.length,
+    next:nx?{id:nx.c.id,num:nx.num,t:nx.c.n}:null,due:dueQs().length,streak:streak(),today:!!alog[today()],day:today()};
+}
+const HASAPP=k=>INAPP&&window.TICApp&&typeof TICApp[k]==="function";
+let sumT=0;
+function pushSummary(now){
+  if(!HASAPP("setSummary"))return;clearTimeout(sumT);
+  sumT=setTimeout(()=>{try{TICApp.setSummary(JSON.stringify(appSummary()))}catch(e){}},now?0:2000);
+}
+store.onSet(k=>{if(/^(cst|solved|mcq|srs|alog|xatt|xdone)$/.test(k))pushSummary()});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)pushSummary(true)});
+// Settings → Data & app → Daily reminder (only in the app)
+function setupDaily(){
+  const row=$("#set-daily")&&$("#set-daily").closest(".srow");if(!row)return;
+  row.hidden=!HASAPP("setDaily");if(row.hidden)return;
+  const d=Object.assign({on:false,t:"19:00"},store.local("_daily")||{});
+  const draw=msg=>{$$("#set-daily [data-dv]").forEach(b=>{const on=(b.dataset.dv==="1")===d.on;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});$("#set-dtime").value=d.t;$("#set-dtime").disabled=!d.on;if(msg!=null)$("#set-dmsg").textContent=msg};
+  const apply=()=>{store.local("_daily",d);const[h,m]=d.t.split(":").map(Number);try{TICApp.setDaily(d.on,h||19,m||0)}catch(e){}pushSummary(true)};
+  window.TICDaily=ok=>{if(!ok){d.on=false;store.local("_daily",d);draw("Notifications are blocked for the app. Allow them in your phone's Settings → Apps → Tech Interview → Notifications, then turn this on again.")}else draw(d.on?`On: every day at ${d.t}, unless you've already studied.`:"Off.")};
+  $("#set-daily").addEventListener("click",e=>{const b=e.target.closest("[data-dv]");if(!b)return;d.on=b.dataset.dv==="1";haptic("press");draw(d.on?`On: every day at ${d.t}, unless you've already studied.`:"Off.");apply()});
+  $("#set-dtime").addEventListener("change",e=>{if(!/^\d\d:\d\d$/.test(e.target.value))return;d.t=e.target.value;draw(`On: every day at ${d.t}, unless you've already studied.`);apply()});
+  draw(d.on?`On: every day at ${d.t}, unless you've already studied.`:"");
+}
+setupDaily();pushSummary();
+(function setupAppVer(){
+  const row=$("#set-appver")&&$("#set-appver").closest(".srow");if(!row)return;
+  row.hidden=!HASAPP("checkUpdate");if(row.hidden)return;
+  try{$("#set-appv").textContent="Version "+TICApp.version()}catch(e){}
+  $("#set-appchk").addEventListener("click",()=>{haptic("press");try{TICApp.checkUpdate()}catch(e){}});
+})();
 if(PWA.web&&"serviceWorker" in navigator){
   // Updates: a new release installs in the background, then takes over:
   // - at once if the app was just opened and not touched yet, or comes back after 10+ minutes away

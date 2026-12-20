@@ -11,7 +11,7 @@ const store = (() => {
   const put = (k, v) => { if (ls) { try { ls.setItem(P + k, v); return; } catch (e) { /* quota */ } } mem[k] = v; };
   const del = k => { if (ls) ls.removeItem(P + k); delete mem[k]; };
   const keys = () => (ls ? Object.keys(ls).filter(k => k.startsWith(P)).map(k => k.slice(P.length)) : Object.keys(mem));
-  const INTERNAL = new Set(["_ts", "_migrated", "_sync"]);
+  const INTERNAL = new Set(["_ts", "_migrated", "_sync", "_daily"]);
   // keys whose values are merged (both sides kept) instead of newest-wins
   const UNION = new Set(["solved", "done", "quiz", "score", "solvedAt"]);
 
