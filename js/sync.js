@@ -7,7 +7,7 @@
 // The server (sync/worker.js, a free Cloudflare Worker) stores unreadable blobs keyed by id.
 //
 // After deploying sync/ (see sync/README.md), put the Worker's address here and push.
-const SYNC_URL = "";
+const SYNC_URL = "https://tic-sync.carbonedo.workers.dev";
 
 const SYNC = (() => {
   const ALPHA = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // 32 symbols, no 0/O or 1/I
