@@ -40,6 +40,7 @@
             android:src="@drawable/offline_icon" />
 
         <TextView
+            android:id="@+id/offline_title"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
@@ -50,6 +51,7 @@
             android:textStyle="bold" />
 
         <TextView
+            android:id="@+id/offline_body"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"

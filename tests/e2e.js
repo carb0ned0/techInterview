@@ -253,6 +253,20 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
     await pg.waitForTimeout(200);
     const pad2 = await pg.evaluate(() => { const last = [...document.querySelectorAll("#home > *")].pop(); return [last.getBoundingClientRect().bottom, document.querySelector("#tabbar").getBoundingClientRect().top]; });
     check(pad2[0] <= pad2[1] + 1, "the end of the page can scroll clear of the bar", pad2);
+    // The Android app's Back button calls window.TICBack()
+    await pg.evaluate(() => { location.hash = "home"; }); await pg.waitForTimeout(200);
+    await pg.click('#tabbar [data-tb="course"]'); await pg.waitForTimeout(200);
+    await pg.click('#tabbar [data-tb="arena"]'); await pg.waitForTimeout(200);
+    await pg.click("#tb-more"); await pg.waitForTimeout(150);
+    const b1 = await pg.evaluate(() => [TICBack(), document.body.classList.contains("sb-open"), location.hash]);
+    await pg.click("#set-btn"); await pg.waitForTimeout(150);
+    const b2 = await pg.evaluate(() => [TICBack(), document.querySelector("#settings").open, location.hash]);
+    const b3 = await pg.evaluate(() => TICBack()); await pg.waitForTimeout(300);
+    const h3 = await pg.evaluate(() => location.hash);
+    check(b1[0] && !b1[1] && b1[2] === "#arena" && b2[0] && !b2[1] && b2[2] === "#arena" && b3 && h3 === "#course",
+      "app Back closes the menu, then Settings, then goes to the previous page", { b1, b2, b3, h3 });
+    let n = 0; while (await pg.evaluate(() => TICBack()) && n < 400) { n++; await pg.waitForTimeout(30); }
+    check(n < 400 && (await pg.evaluate(() => TICBack())) === false, "at the first page Back reports there's nowhere left, so the app closes");
     await pg.setViewportSize({ width: 1400, height: 900 });
     check(!(await pg.isVisible("#tabbar")), "wider screens keep the sidebar and no bottom bar");
   }

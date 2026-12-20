@@ -23,6 +23,7 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ProgressBar
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
@@ -55,6 +56,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var offline: LinearLayout
 
     private var firstPaint = false
+    private var loadFailed = false
     private var pageBg = Color.WHITE
     private var pageDark = false
     private var pendingFile: ValueCallback<Array<Uri>>? = null
@@ -107,10 +109,11 @@ class MainActivity : ComponentActivity() {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                when {
-                    offline.visibility == View.VISIBLE -> finish()
-                    web.canGoBack() -> web.goBack()
-                    else -> { isEnabled = false; onBackPressedDispatcher.onBackPressed() }
+                if (offline.visibility == View.VISIBLE) { finish(); return }
+                // Ask the course first: it closes open panels and steps back through its own history.
+                web.evaluateJavascript("(window.TICBack&&window.TICBack())?1:0") { r ->
+                    if (r == "1") return@evaluateJavascript
+                    if (web.canGoBack()) web.goBack() else { isEnabled = false; onBackPressedDispatcher.onBackPressed(); isEnabled = true }
                 }
             }
         })
@@ -182,13 +185,26 @@ class MainActivity : ComponentActivity() {
             return true
         }
 
+        override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+            loadFailed = false
+        }
+
         override fun onPageCommitVisible(view: WebView, url: String?) {
             firstPaint = true
-            offline.visibility = View.GONE
+            if (!loadFailed) offline.visibility = View.GONE // the error page also "commits": keep our screen over it
         }
 
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-            if (request.isForMainFrame && !isOnline()) showOffline()
+            if (request.isForMainFrame) { loadFailed = true; showOffline(isOnline()) }
+        }
+
+        override fun onReceivedSslError(view: WebView, handler: android.webkit.SslErrorHandler, error: android.net.http.SslError) {
+            handler.cancel() // never load a page with a bad certificate
+            // A bad certificate on the course itself (e.g. a Wi-Fi login page in the way): say so instead of a blank screen.
+            if (isCourse(Uri.parse(error.url)) && (view.url == null || view.progress < 100 || !firstPaint || view.url == error.url)) {
+                loadFailed = true
+                showOffline(true)
+            }
         }
 
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
@@ -240,7 +256,10 @@ class MainActivity : ComponentActivity() {
             val safe = name.replace(Regex("[^A-Za-z0-9._-]"), "_").take(80).ifBlank { "techinterview.json" }
             runOnUiThread {
                 pendingSave = text
-                try { saveFile.launch(safe) } catch (e: ActivityNotFoundException) { pendingSave = null }
+                try { saveFile.launch(safe) } catch (e: ActivityNotFoundException) {
+                    pendingSave = null
+                    Toast.makeText(this@MainActivity, R.string.save_failed, Toast.LENGTH_LONG).show()
+                }
             }
         }
 
@@ -260,8 +279,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun showOffline() {
+    private fun showOffline(online: Boolean) {
         firstPaint = true
+        findViewById<TextView>(R.id.offline_title).setText(if (online) R.string.unreachable_title else R.string.offline_title)
+        findViewById<TextView>(R.id.offline_body).setText(if (online) R.string.unreachable_body else R.string.offline_body)
         offline.visibility = View.VISIBLE
         offline.alpha = 0f
         offline.animate().alpha(1f).setDuration(220).start()
@@ -299,12 +320,14 @@ class MainActivity : ComponentActivity() {
         (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
 
     companion object {
-        const val HOST = "carb0ned0.github.io"
-        const val PATH = "/techInterview"
-        const val START = "https://$HOST$PATH/"
+        /** The live course. Debug builds can point elsewhere with -PstartUrl=... (see build.gradle.kts). */
+        val START: String = BuildConfig.START_URL
+        private val startUri: Uri = Uri.parse(START)
+        private val PATH: String = (startUri.path ?: "/").trimEnd('/')
 
         fun isCourse(uri: Uri): Boolean =
-            uri.scheme == "https" && uri.host == HOST && (uri.path ?: "").let { it == PATH || it.startsWith("$PATH/") }
+            uri.scheme == startUri.scheme && uri.host == startUri.host && uri.port == startUri.port &&
+                (uri.path ?: "").let { PATH.isEmpty() || it == PATH || it.startsWith("$PATH/") }
 
         /** Accepts #rgb, #rrggbb and rgb(r, g, b); returns #rrggbb or null. */
         fun normalizeHex(s: String): String? {

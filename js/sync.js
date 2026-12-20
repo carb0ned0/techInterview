@@ -243,7 +243,7 @@ const SYNC = (() => {
         else if (b.id === "sync-auto" || b.id === "sync-manual") { setMode(b.id === "sync-manual" ? "manual" : "auto"); }
         else if (b.id === "sync-show") { if (fresh) { fresh = ""; shown = false; } else shown = !shown; }
         else if (b.id === "sync-copy") { await navigator.clipboard.writeText(pretty(st().code)); msg = "✓ Code copied."; }
-        else if (b.id === "sync-now") { busy("#sync-now", "Syncing…"); const r = await now(); msg = r.ok ? "✓ Up to date." : ""; }
+        else if (b.id === "sync-now") { busy("#sync-now", "Syncing…"); hold = true; let r; try { r = await now(); } finally { hold = false; } msg = r.ok ? "✓ Up to date." : ""; }
         else if (b.id === "sync-off") {
           if (!confirm("Stop syncing on this device? Your progress stays here, and stays on the server for your other devices. You'll need the code to turn it back on.")) return;
           await forget(false); fresh = ""; shown = false; msg = "Sync is off on this device.";

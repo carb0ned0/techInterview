@@ -22,6 +22,7 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
+        buildConfigField("String", "START_URL", "\"https://carb0ned0.github.io/techInterview/\"")
     }
 
     signingConfigs {
@@ -36,6 +37,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            // For testing against a local copy: ./gradlew assembleDebug -PstartUrl=http://localhost:8765/
+            (project.findProperty("startUrl") as String?)?.let { buildConfigField("String", "START_URL", "\"$it\"") }
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true

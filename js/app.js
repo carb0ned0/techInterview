@@ -887,20 +887,22 @@ function paintTabbar(id){
 // The Claude artifact has no browser buttons, so the header has its own ← →. Every page visited
 // remembers how far down it was scrolled; going back or forward returns to that exact spot.
 // The browser's own back / forward buttons get the same restore.
-const HIST={s:[],i:-1,move:0,lock:0};
+const HIST={s:[],i:-1,move:0,lock:0,n:0};
+// Each browser history entry remembers which HIST entry it is (history.state.tic), so the
+// browser's Back/Forward is told apart from a new visit to a page you were just on.
 function histNote(id){
-  const cur=HIST.s[HIST.i];
-  if(cur&&cur.h===id&&!HIST.move){drawArrows();return}
+  const cur=HIST.s[HIST.i],tag=history.state&&history.state.tic;
+  if(cur&&cur.h===id&&!HIST.move&&(tag==null||tag===cur.k)){histTag();drawArrows();return}
   let j=-1;
   if(HIST.move){j=HIST.i;HIST.move=0}
-  else if(HIST.s[HIST.i-1]&&HIST.s[HIST.i-1].h===id)j=HIST.i-1;      // browser back
-  else if(HIST.s[HIST.i+1]&&HIST.s[HIST.i+1].h===id)j=HIST.i+1;      // browser forward
+  else if(tag!=null)j=HIST.s.findIndex(e=>e.k===tag&&e.h===id);       // browser back / forward
   if(j>=0){
     HIST.i=j;const y=HIST.s[j].y||0;HIST.lock=1;
     const go=()=>window.scrollTo(0,y);setTimeout(go,30);setTimeout(()=>{go();HIST.lock=0},250);
-  }else{HIST.s.splice(HIST.i+1);HIST.s.push({h:id,y:0});if(HIST.s.length>300)HIST.s.shift();HIST.i=HIST.s.length-1}
-  drawArrows();
+  }else{HIST.s.splice(HIST.i+1);HIST.s.push({h:id,y:0,k:++HIST.n});if(HIST.s.length>300)HIST.s.shift();HIST.i=HIST.s.length-1}
+  histTag();drawArrows();
 }
+function histTag(){const e=HIST.s[HIST.i];if(!e)return;try{if(!history.state||history.state.tic!==e.k)history.replaceState({tic:e.k},"")}catch(err){}}
 function histGo(d){
   const j=HIST.i+d;if(j<0||j>=HIST.s.length)return;
   HIST.i=j;HIST.move=1;HIST.lock=1;const h=HIST.s[j].h;
@@ -909,6 +911,15 @@ function histGo(d){
 function drawArrows(){const b=$("#nav-back"),f=$("#nav-fwd");if(b)b.disabled=HIST.i<=0;if(f)f.disabled=HIST.i>=HIST.s.length-1}
 addEventListener("scroll",()=>{if(HIST.lock)return;const e=HIST.s[HIST.i];if(e)e.y=window.scrollY},{passive:true});
 $("#nav-back").addEventListener("click",()=>histGo(-1));
+// The Android app's Back button: close what's open first, then step back through the course.
+// Returns false at the start, so the app can close.
+window.TICBack=()=>{
+  const dl=[...document.querySelectorAll("dialog[open]")].pop();if(dl){dl.close();return true}
+  if(document.body.classList.contains("sb-open")){document.body.classList.remove("sb-open");return true}
+  const sd=document.querySelector("#ws-side.open");if(sd){sd.classList.remove("open");const sc=document.querySelector("#ws-scrim");if(sc)sc.classList.remove("open");return true}
+  if(HIST.i>0){histGo(-1);return true}
+  return false;
+};
 $("#nav-fwd").addEventListener("click",()=>histGo(1));
 addEventListener("keydown",e=>{if(e.altKey&&!e.ctrlKey&&!e.metaKey&&(e.key==="ArrowLeft"||e.key==="ArrowRight")&&!e.target.closest("input,textarea,.cm-editor")){e.preventDefault();histGo(e.key==="ArrowLeft"?-1:1)}});
 

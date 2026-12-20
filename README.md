@@ -23,13 +23,13 @@ On phones, a bottom tab bar (Home, Course, Practice, Progress, More) keeps every
 
 - an animated splash screen and an adaptive icon (with a themed icon on Android 13+);
 - status and navigation bars in the colours of the theme you picked;
-- the phone's Back button moves back through the course and leaves the app only from the start;
-- an offline screen with **Try again** if the first launch has no internet (after that it works offline);
+- the phone's Back button closes an open menu or panel first, then moves back through the pages you visited, and leaves the app only from the start;
+- a clear **You're offline** / **Can't reach the course** screen with **Try again** instead of a browser error page (after the first visit it works offline);
 - Export saves through Android's file picker, and Import opens it;
 - links that leave the course open in a Custom Tab;
 - your phone's text size is respected, and TalkBack reads every control.
 
-Build it with `cd android && ./gradlew assembleRelease` (Android SDK 35, Java 17+). The **Android app** workflow builds and lints it on every change and keeps the debug APK as a download. Release signing reads `android/keystore.properties`, which is never committed. Keep the key safe: an update must be signed with the same key.
+It only opens the course's own address over HTTPS, refuses bad certificates, and has no access to files beyond the ones you pick. Build it with `cd android && ./gradlew assembleRelease` (Android SDK 35, Java 17+); to try changes against a local copy, `./gradlew assembleDebug -PstartUrl=http://localhost:8765/` with `adb reverse tcp:8765 tcp:8765`. The **Android app** workflow builds and lints it on every change and keeps the debug APK as a download. Release signing reads `android/keystore.properties`, which is never committed. Keep the key safe: an update must be signed with the same key.
 
 ## Updates
 
