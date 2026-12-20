@@ -144,7 +144,7 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
   check(before.pool, "The question drill only asks about lessons you've started");
   await pg.evaluate(() => { location.hash = "c-py.vars"; }); await pg.waitForTimeout(300);
   check(await pg.evaluate(() => conStatus(CI["py.vars"]) >= 1), "Opening a lesson marks it as started");
-  const tabs = await pg.evaluate(() => [...document.querySelectorAll("#c-steps a")].map(a => a.textContent.replace(/^\d\s*/, "")).join("|"));
+  const tabs = await pg.evaluate(() => [...document.querySelectorAll("#c-steps a")].map(a => a.textContent.replace(/^[\d✓]\s*/, "")).join("|"));
   check(tabs === "Learn|Practice|Test|Summary", `The lesson bar has the 4 steps: Learn, Practice, Test, Summary (${tabs})`);
   check(await pg.evaluate(() => !!$("#concept .hook") && !/Like you're 5|Prefer to watch|Going deeper|Worked example|Interview questions/.test($("#concept").textContent) && !$("#c-done") && !$("#concept .stsel")), "Lesson opens with the problem; old labels and the manual Done button are gone");
   check(await pg.evaluate(() => document.querySelectorAll("#concept .plist > li").length === lessonList(CI["py.vars"]).length && !$("#concept .lmore")), "Practice is one ordered list with lesson-named levels");
@@ -173,6 +173,11 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
   await pg.evaluate(() => { location.hash = "c-py.strings"; }); await pg.waitForTimeout(400);
   const four = await pg.evaluate(() => {
     const c = CI["py.strings"], out = [], snap = () => [conStatus(c), Math.round(lessonSteps(c).f * 100)];
+    // start this lesson from nothing (the full run solves every problem earlier)
+    for (const it of lessonList(c)) { if (it.p) delete solved[it.p.id]; else { delete xatt[xrKey(c, it.i)]; delete xdone[xrKey(c, it.i)]; } }
+    if (c.exr) delete solved[c.exr];
+    for (const q of mcqOf(c)) delete mcqSt[q.k];
+    cst[c.id] = { o: 1 }; document.dispatchEvent(new CustomEvent("tic:prog"));
     out.push(snap());
     for (const it of lessonList(c)) if (it.t < 2) { if (it.p) solved[it.p.id] = true; else xatt[xrKey(c, it.i)] = "a written attempt that is long enough to count"; }
     if (c.exr) solved[c.exr] = true;
