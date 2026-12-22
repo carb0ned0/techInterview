@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/w_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -13,11 +14,28 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <ImageView
-            android:id="@+id/w_ring"
+        <FrameLayout
             android:layout_width="56dp"
-            android:layout_height="56dp"
-            android:contentDescription="@string/w_ring_desc" />
+            android:layout_height="56dp">
+
+            <ImageView
+                android:id="@+id/w_ring"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@string/w_ring_desc" />
+
+            <!-- dp, not sp: the number has to fit inside the ring -->
+            <TextView
+                android:id="@+id/w_pct"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:maxLines="1"
+                android:textColor="@color/page_ink"
+                android:textSize="15dp"
+                android:textStyle="bold"
+                tools:ignore="SpUsage" />
+        </FrameLayout>
 
         <LinearLayout
             android:layout_width="0dp"

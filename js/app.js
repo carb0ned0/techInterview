@@ -829,6 +829,15 @@ const SIDE=[["Learn",["course","@parts"]],["Practise",["arena","drill","mock","c
 // Extra pages, kept for reference: everything in them is also taught in the course.
 const MOREPAGES=["atlas","trends","cheat","res","roadmap","python","method","topics","oop","patterns","lld","designs","behav"];
 const SICON={course:"📘",home:"🗓️",strategy:"🧭",atlas:"🌐",drill:"🃏",tracker:"📈",coach:"🤖",trends:"📡",roadmap:"🗺️",python:"🐍",method:"🪜",arena:"⚔️",topics:"📚",oop:"🧱",patterns:"🧩",lld:"📐",designs:"🏗️",mock:"⏱️",behav:"🗣️",cheat:"📝",js:"🟨",res:"🔗"};
+// The menu is a big list. On phones it's usually closed, so it's redrawn when the phone has a free moment
+// (or just before it opens), never in the middle of a page change.
+let navWait=0;
+const idle=window.requestIdleCallback?f=>requestIdleCallback(f,{timeout:900}):f=>setTimeout(f,300);
+function navSoon(){
+  if(!DRAWER.narrow()||DRAWER.which()==="side"){drawNavNow();return}
+  if(navWait)return;const me=navWait=Math.random();idle(()=>{if(navWait===me)drawNavNow()});
+}
+function drawNavNow(){navWait=0;drawNav(curView);const a=$("#nav a.sl.on")||$("#nav a.on");if(a)a.scrollIntoView({block:"nearest"})}
 function drawNav(cur){
   const act=cur&&cur.startsWith("solve-")?"arena":navOf(cur||""),curL=cur&&cur.startsWith("c-")?cur.slice(2).split("/")[0]:null;
   const tot=PB.length,sv=PB.filter(p=>solved[p.id]).length;
@@ -870,6 +879,11 @@ function drawNav(cur){
   h+=`<div class="sfoot"><button type="button" data-open-settings>⚙️ Settings</button></div>`;
   const side=$("#side"),top=side.scrollTop;$("#nav").innerHTML=h;side.scrollTop=top;
 }
+// Code editors and problem tables are built when their page is first shown, not at launch.
+function mountShown(sec){
+  $$("[data-plist]",sec).forEach(d=>{if(d._draw&&!d.firstChild)d._draw()});
+  if(sec.id!=="concept")$$("[data-scratch]:not([data-lazy])",sec).forEach(d=>{if(!d.firstChild)scratch(d)});
+}
 let curView=null;
 const XROUTES=[];
 function route(){
@@ -882,20 +896,24 @@ function route(){
   const secId=xr?xr.sec:id.startsWith("solve-")?"solve":id;
   $$(".view").forEach(v=>v.classList.toggle("on",v.id===secId));
   const sec=document.getElementById(secId);if(sec&&sec._onShow)sec._onShow();
-  curView=id;drawNav(id);DRAWER.close();document.body.classList.toggle("on-solve",id.startsWith("solve-"));const a=$("#nav a.sl.on")||$("#nav a.on");if(a)a.scrollIntoView({block:"nearest"});setTimeout(drawToc,0);
+  curView=id;DRAWER.close();navSoon();document.body.classList.toggle("on-solve",id.startsWith("solve-"));if(sec)mountShown(sec);setTimeout(drawToc,60);
   if(!(xr&&id.includes("/")))window.scrollTo(0,0);
   histNote(id);
 }
-addEventListener("hashchange",route);
+// Tapping a link inside an open panel: let the panel finish closing, then build the page. Doing both at once
+// makes the panel stutter, as building a lesson keeps the phone busy.
+let routeT=0;
+addEventListener("hashchange",()=>{clearTimeout(routeT);
+  if(DRAWER.which()&&smooth()){DRAWER.close();routeT=setTimeout(route,210)}else route()});
 // ============ drawers: the menu on the left, the page's contents on the right ============
 // Phones and the Android app: swipe right (or ☰) for the menu, swipe left (or the contents button) for
 // the page's contents. Both open below the top bar, which stays usable. Back closes them.
 // Wide screens keep the menu as a column.
 const DRAWER={
   narrow:()=>matchMedia("(max-width:1000px)").matches,
-  open(w){if(w==="side"&&!this.narrow())return;const was=this.which();
+  open(w,swiped){if(w==="side"&&!this.narrow())return;const was=this.which();if(w==="side"&&navWait)drawNavNow();
     document.body.classList.toggle("sb-open",w==="side");document.body.classList.toggle("toc-open",w==="toc");this.sync();
-    if(w==="toc"){const t=$("#toc");t.classList.remove("tocin");void t.offsetWidth;t.classList.add("tocin");setTimeout(tocSpy,30)}
+    if(w==="toc"){const t=$("#toc");t.classList.remove("tocin");if(!swiped){void t.offsetWidth;t.classList.add("tocin")}setTimeout(tocSpy,30)}   // after a swipe the entries are already on screen: don't fade them in again
     if(was!==w)haptic("press");
     const f=w==="toc"?$("#toc .tocl.on")||$("#toc-x"):null;if(f)setTimeout(()=>f.focus({preventScroll:true}),60)},
   close(){const was=this.which();document.body.classList.remove("sb-open","toc-open");this.sync();return was},
@@ -918,7 +936,7 @@ const smooth=()=>document.documentElement.dataset.anim!=="off"&&!matchMedia("(pr
 // how much of the top of the window is covered by sticky bars (top bar, lesson bar)
 function stickyOffset(){const bar=document.querySelector(".view.on .lbar");return $("header.top").offsetHeight+(bar?bar.offsetHeight:0)+12}
 function jumpTo(t){
-  if(!t)return;const y=t.getBoundingClientRect().top+scrollY-stickyOffset();
+  if(!t)return;if(typeof mountLater==="function")mountLater();const y=t.getBoundingClientRect().top+scrollY-stickyOffset();
   // far away: snap to one screen short of it, then glide the rest (a long smooth scroll feels slow)
   const far=innerHeight*1.5;if(smooth()&&Math.abs(y-scrollY)>far)window.scrollTo({top:Math.max(0,y+(y>scrollY?-1:1)*innerHeight*.8),behavior:"auto"});
   window.scrollTo({top:Math.max(0,y),behavior:smooth()?"smooth":"auto"});
@@ -971,7 +989,7 @@ function movePill(a){
   const body=$("#toc .tocbody"),r=a.getBoundingClientRect(),b=body.getBoundingClientRect();
   p.style.opacity=1;p.style.transform=`translate3d(0,${r.top-b.top+body.scrollTop}px,0)`;p.style.height=r.height+"px";
 }
-let tocRaf=0;addEventListener("scroll",()=>{if(tocRaf)return;tocRaf=requestAnimationFrame(()=>{tocRaf=0;tocSpy()})},{passive:true});
+let tocRaf=0;addEventListener("scroll",()=>{if(tocRaf)return;tocRaf=requestAnimationFrame(()=>{tocRaf=0;if(DRAWER.which()==="toc")tocSpy()})},{passive:true});
 $("#toc-list").addEventListener("click",e=>{
   const a=e.target.closest(".tocl");if(!a)return;e.preventDefault();
   if(SCRUB.done){SCRUB.done=false;return}
@@ -1019,7 +1037,7 @@ const SCRUB={on:false,done:false,t:0,a:null,x:0,y:0,raf:0};
   addEventListener("touchstart",e=>{
     if(e.touches.length!==1||SCRUB.on){S0=null;return}const t=e.touches[0];
     if(e.target.closest(SKIP)||scrollsX(e.target)||e.target.closest("header.top")){S0=null;return}
-    S0={x:t.clientX,y:t.clientY,t:Date.now(),mode:null,open:DRAWER.which(),hist:[]};
+    S0={x:t.clientX,y:t.clientY,t:Date.now(),mode:null,open:DRAWER.which(),hist:[[Date.now(),t.clientX]]};
   },{passive:true});
   addEventListener("touchmove",e=>{
     if(!S0||SCRUB.on)return;const t=e.touches[0],dx=t.clientX-S0.x,dy=t.clientY-S0.y;
@@ -1029,19 +1047,23 @@ const SCRUB={on:false,done:false,t:0,a:null,x:0,y:0,raf:0};
       const o=S0.open;
       S0.mode=o==="side"?(dx<0?"close-side":null):o==="toc"?(dx>0?"close-toc":null):dx>0?(DRAWER.narrow()?"open-side":null):(!$("#toc-btn").hidden?"open-toc":null);
       if(!S0.mode){S0=null;return}
+      S0.x0=S0.x+Math.sign(dx)*Math.min(14,Math.abs(dx));   // leave out the few px it took to tell a swipe from a scroll, so the panel doesn't jump
+      if(S0.mode==="open-side"&&navWait)drawNavNow();
       S0.w=S0.mode.endsWith("side")?"side":"toc";S0.d=el(S0.w);S0.W=S0.d.getBoundingClientRect().width||300;
       document.body.classList.add("drawer-drag");if(S0.mode.startsWith("open"))document.body.classList.add(S0.w==="side"?"sb-peek":"toc-peek");
     }
-    let p=S0.mode.startsWith("open")?Math.min(1,Math.abs(dx)/S0.W):1-Math.min(1,Math.abs(dx)/S0.W);   // how open, 0..1
-    if((S0.mode==="open-side"&&dx<0)||(S0.mode==="open-toc"&&dx>0))p=0;
-    if((S0.mode==="close-side"&&dx>0)||(S0.mode==="close-toc"&&dx<0))p=1;
+    const mx=t.clientX-S0.x0;
+    let p=S0.mode.startsWith("open")?Math.min(1,Math.abs(mx)/S0.W):1-Math.min(1,Math.abs(mx)/S0.W);   // how open, 0..1
+    if((S0.mode==="open-side"&&mx<0)||(S0.mode==="open-toc"&&mx>0))p=0;
+    if((S0.mode==="close-side"&&mx>0)||(S0.mode==="close-toc"&&mx<0))p=1;
     S0.p=p;S0.dx=dx;S0.hist.push([Date.now(),t.clientX]);if(S0.hist.length>6)S0.hist.shift();
     if(!raf)raf=requestAnimationFrame(paint);
   },{passive:true});
   const end=()=>{
     if(!S0||!S0.mode){S0=null;return}
     cancelAnimationFrame(raf);raf=0;
-    const h=S0.hist,v=h.length>1?(h[h.length-1][1]-h[0][1])/Math.max(1,h[h.length-1][0]-h[0][0]):0;   // px per ms, + is rightwards
+    const h=S0.hist,held=Date.now()-h[h.length-1][0]>120;   // the finger stopped before letting go: where the panel is decides, not speed
+    const v=!held&&h.length>1?(h[h.length-1][1]-h[0][1])/Math.max(1,h[h.length-1][0]-h[0][0]):0;   // px per ms, + is rightwards
     const opening=S0.mode.startsWith("open"),toward=(S0.w==="side")===(v>0);   // moving in the opening direction?
     const go=Math.abs(v)>.35?(opening?toward:!toward):(opening?S0.p>.4:S0.p<.6);
     const target=(opening&&go)||(!opening&&!go)?1:0,dist=Math.abs(target-S0.p)*S0.W;
@@ -1049,7 +1071,7 @@ const SCRUB={on:false,done:false,t:0,a:null,x:0,y:0,raf:0};
     const d=S0.d;d.style.transitionDuration=ms+"ms";scrim.style.transitionDuration=ms+"ms";
     d.style.transform="";scrim.style.opacity="";
     document.body.classList.remove("drawer-drag","sb-peek","toc-peek");
-    if(opening&&go)DRAWER.open(S0.w);else if(!opening&&go)DRAWER.close();
+    if(opening&&go)DRAWER.open(S0.w,true);else if(!opening&&go)DRAWER.close();
     setTimeout(()=>{d.style.transitionDuration="";scrim.style.transitionDuration=""},ms+40);
     S0=null;
   };
@@ -1086,7 +1108,7 @@ function histNote(id){
   if(HIST.move){j=HIST.i;HIST.move=0}
   else if(tag!=null)j=HIST.s.findIndex(e=>e.k===tag&&e.h===id);       // browser back / forward
   if(j>=0){
-    HIST.i=j;const y=HIST.s[j].y||0;HIST.lock=1;
+    HIST.i=j;const y=HIST.s[j].y||0;HIST.lock=1;if(typeof mountLater==="function")mountLater();   // full height first, so the spot is the same
     const go=()=>window.scrollTo(0,y);setTimeout(go,30);setTimeout(()=>{go();HIST.lock=0},250);
   }else{HIST.s.splice(HIST.i+1);HIST.s.push({h:id,y:0,k:++HIST.n});if(HIST.s.length>300)HIST.s.shift();HIST.i=HIST.s.length-1}
   histTag();drawArrows();
@@ -1121,14 +1143,14 @@ function mountDone(d){const id=d.dataset.done,i=ORDER.indexOf(id),nx=i>=0?ORDER[
 function prow(p){return`<tr class="pr" data-open="${p.id}"><td class="st">${solved[p.id]?'<span class="solvedmark" title="Solved">✓</span>':""}</td><td><a class="pt" href="#solve-${p.id}">${esc(p.t)}</a> ${kindBadge(p)}</td><td class="hide-s"><a href="#t-${p.tp}" class="small">${esc(TP[p.tp].n)}</a></td><td><span class="df ${p.d}">${DFN[p.d]}</span></td><td>${pill(p.pr)}</td></tr>`}
 const PHEAD=`<tr><th></th><th>Problem</th><th class="hide-s">Topic</th><th>Difficulty</th><th>Priority</th></tr>`;
 document.addEventListener("click",e=>{const tr=e.target.closest("tr[data-open]");if(tr&&!e.target.closest("a"))location.hash="solve-"+tr.dataset.open});
-function mountPlist(d){const tp=d.dataset.plist;const draw=()=>{const ps=sortedPB.filter(p=>p.tp===tp&&(!SET.hideSolved||!solved[p.id]));d.innerHTML=`<div class="scroll"><table class="plist">${PHEAD}${ps.map(prow).join("")}</table></div>`};draw();d._draw=draw}
+function mountPlist(d){const tp=d.dataset.plist;const draw=()=>{const ps=sortedPB.filter(p=>p.tp===tp&&(!SET.hideSolved||!solved[p.id]));d.innerHTML=`<div class="scroll"><table class="plist"></table></div>`;lazyRows($("table",d),d.firstChild,ps,prow,"plist-"+tp,"",PHEAD)};d._draw=draw}   // drawn when its page is first shown
 
 // ============ arena ============
 const AF={q:"",tp:"",pr:0,d:"",st:"",lv:0,k:""};
 function seg(el,opts,key){el.innerHTML=opts.map(([v,l])=>`<button data-v="${v}" class="${String(AF[key])===String(v)?"on":""}">${l}</button>`).join("");
   el.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;AF[key]=key==="pr"||key==="lv"?+b.dataset.v:b.dataset.v;$$("button",el).forEach(x=>x.classList.toggle("on",x===b));drawArena()})}
 function arenaList(){const q=AF.q.trim().toLowerCase();return sortedPB.filter(p=>(!SET.hideSolved||AF.st||!solved[p.id])&&(!AF.lv||p.lv===AF.lv)&&(!AF.k||(p.kind||"code")===AF.k)&&(!q||p.t.toLowerCase().includes(q)||(p.lc||"").includes(q))&&(!AF.tp||p.tp===AF.tp)&&(!AF.pr||p.pr===AF.pr)&&(!AF.d||p.d===AF.d)&&(!AF.st||(AF.st==="s"?solved[p.id]:!solved[p.id])))}
-function drawArena(){const ps=arenaList();$("#af-count").textContent=`${ps.length} problems · ${ps.filter(p=>solved[p.id]).length} solved`;$("#af-table").innerHTML=PHEAD+ps.map(prow).join("")}
+function drawArena(){const ps=arenaList();$("#af-count").textContent=`${ps.length} problems · ${ps.filter(p=>solved[p.id]).length} solved`;const t=$("#af-table");lazyRows(t,t.parentNode,ps,prow,"arena",JSON.stringify(AF),PHEAD)}
 function setupArena(){
   $("#af-tp").innerHTML=`<option value="">All topics</option>`+TOPICS.map(t=>`<option value="${t.id}">${esc(t.n)} (${topicStats(t.id).n})</option>`).join("");
   $("#af-tp").addEventListener("change",e=>{AF.tp=e.target.value;drawArena()});
@@ -1218,7 +1240,7 @@ function openSolve(id){
   if(inCH)wireSideList(s);
   const sp=seriesPrev(p),start0=sp?carryStart(p,sp):starter(p);
   const ed=mkEditor(host,{code:store.get("code:"+id,start0),lang,key:id,fixedHeight:true,onRun:()=>doRun(false),onSubmit:()=>doRun(true)});
-    WS={id,ed,t0:Date.now(),acc:0,paused:false,last:null,limit:(+SET.tmode||0)*60,subs:0,nav};
+    WS={id,ed,code0:ed.get(),t0:Date.now(),acc:0,paused:false,last:null,limit:(+SET.tmode||0)*60,subs:0,nav};
   const tm=$("#ws-timer"),tp=$("#ws-tpause"),tsel=$("#ws-tmode");tsel.value=String(WS.limit/60);
   const el=()=>WS.acc+(WS.paused?0:Date.now()-WS.t0);
   const drawT=()=>{const e=el()/1000;if(WS.limit){const left=WS.limit-e;tm.textContent=(left<0?"⏰ -":"⏳ ")+fmtT(Math.abs(left));tm.classList.toggle("over",left<0)}else{tm.textContent="⏱ "+fmtT(e);tm.classList.remove("over")}tm.classList.toggle("paused",WS.paused);tp.textContent=WS.paused?"▶ Resume":"⏸ Pause";tp.title=WS.paused?"Resume timer":"Pause timer"};
@@ -1461,7 +1483,6 @@ function bars(el,data,max,unit){if(!el)return;el.innerHTML=data.map(([n,v,l])=>{
 // ============ boot ============
 buildTopics();buildDesigns();setupArena();setupMock();
 $$("pre[data-c]").forEach(p=>codeBlock(p,C[p.dataset.c]||"",p.dataset.lang||"py"));
-$$("[data-scratch]:not([data-lazy])").forEach(scratch);
 $$("[data-quiz]").forEach(mountQuiz);
 $$("[data-plist]").forEach(mountPlist);
 $$("[data-done]").forEach(mountDone);
@@ -1549,7 +1570,7 @@ function setupSettings(){
     $$("[data-check]",body).forEach(c=>c.checked=SET[c.dataset.check]!==false);
     $("#set-date").value=SET.date||"";
   };
-  body.addEventListener("click",e=>{const b=e.target.closest("[data-set] button");if(!b)return;const k=b.closest("[data-set]").dataset.set;SET[k]=JSON.parse(b.dataset.v);saveSettings();mark();if(k==="tmode"&&WS)WS=null});
+  body.addEventListener("click",e=>{const b=e.target.closest("[data-set] button");if(!b)return;const k=b.closest("[data-set]").dataset.set;SET[k]=JSON.parse(b.dataset.v);saveSettings();mark();if(k==="tmode"&&WS){const s=$("#ws-tmode");if(s){s.value=String(SET.tmode);s.dispatchEvent(new Event("change"))}}});   // the open problem's timer follows
   body.addEventListener("change",e=>{const c=e.target.closest("[data-check]");if(c){SET[c.dataset.check]=c.checked;saveSettings()}});
   const open=()=>{mark();showTab(SETTAB);dlg.showModal()};
   $("#set-btn").addEventListener("click",open);
@@ -1629,7 +1650,29 @@ function applySettings(){
 }
 function saveSettings(){store.set("settings",SET);applySettings();refreshVids();checkYouTube()}
 applySettings();setupSettings();
-store.onChange(()=>{atlasLoad();done=store.get("done",{});solved=store.get("solved",{});Object.assign(qs,store.get("quiz",{}));Object.assign(SET,store.get("settings",{}));applySettings();WS=null;drawHeader();route()});
+// Progress arrived from another device (or an import): take it in without disturbing what's on screen.
+store.onChange(()=>{
+  atlasLoad();done=store.get("done",{});solved=store.get("solved",{});resolve=store.get("resolve",{});solvedAt=store.get("solvedAt",{});
+  Object.assign(qs,store.get("quiz",{}));Object.assign(SET,store.get("settings",{}));applySettings();drawHeader();refreshView();
+});
+function refreshView(){
+  const id=curView||"";if(!id)return route();
+  if(id.startsWith("solve-")){codeFromAfar();return}
+  const el=$("#concept");if(id.startsWith("c-")&&el._upd&&el._upd(true)!==false)return;
+  if(/^(drill|coach|mock|trends|cp-)/.test(id))return;   // in the middle of a question or a chat: the next visit shows the new progress
+  const sec=$(".view.on");if(!sec)return route();
+  const y=scrollY,open=$$("details",sec).map(d=>d.open),xr=XROUTES.find(r=>id.startsWith(r.pre)&&r.ok(id.slice(r.pre.length)));
+  if(xr)xr.open(id.slice(xr.pre.length));else if(sec._onShow)sec._onShow();else return;
+  const now=$$("details",sec);if(now.length===open.length)now.forEach((d,i)=>{d.open=open[i]});
+  window.scrollTo(0,y);setTimeout(drawToc,60);
+}
+// The open problem's code changed on another device. If nothing was typed here, show it; otherwise ask.
+function codeFromAfar(){
+  if(!WS||!WS.ed)return;const w=WS,far=store.get("code:"+w.id,null);
+  if(far==null||far===w.ed.get())return;
+  if(w.ed.get()===w.code0){w.ed.set(far);w.code0=far;return}
+  toast("There's different code for this problem from your other device.","Load it",()=>{$("#toast").hidden=true;if(WS===w){w.ed.set(far);w.code0=far}});
+}
 atlasBoot();drawHeader();tickCd();setInterval(tickCd,30000);route();refreshVids();checkYouTube();
 
 // ============ update progress: a thin bar at the top while a new version downloads ============

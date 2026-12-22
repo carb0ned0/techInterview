@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Rect
 import android.net.ConnectivityManager
@@ -100,6 +101,7 @@ class MainActivity : ComponentActivity() {
         pageBg = prefs.getInt("bg", if (isNightMode()) "#111114".toColorInt() else Color.WHITE)
         pageDark = prefs.getBoolean("dark", isNightMode())
         applyBars()
+        smoothScreen()
 
         setContentView(R.layout.activity_main)
         root = findViewById(R.id.root)
@@ -161,6 +163,23 @@ class MainActivity : ComponentActivity() {
         web.saveState(outState)
     }
 
+    // The activity handles these changes itself (no restart), so a new text size has to be passed on to the page.
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        web.settings.textZoom = (newConfig.fontScale * 100).toInt()
+    }
+
+    /** Asks for the screen's fastest refresh rate at the current resolution (some 90 and 120 Hz phones keep apps at 60). */
+    private fun smoothScreen() {
+        @Suppress("DEPRECATION")
+        val screen = (if (Build.VERSION.SDK_INT >= 30) display else windowManager.defaultDisplay) ?: return
+        val now = screen.mode
+        val best = screen.supportedModes
+            .filter { it.physicalWidth == now.physicalWidth && it.physicalHeight == now.physicalHeight }
+            .maxByOrNull { it.refreshRate } ?: return
+        if (best.refreshRate > now.refreshRate + 1) window.attributes = window.attributes.apply { preferredDisplayModeId = best.modeId }
+    }
+
     override fun onResume() { super.onResume(); web.onResume() }
     override fun onPause() { web.onPause(); super.onPause() }
 
@@ -199,7 +218,7 @@ class MainActivity : ComponentActivity() {
         w.addJavascriptInterface(Bridge(), "TICApp")
         w.webViewClient = Client()
         w.webChromeClient = Chrome()
-        w.overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+        w.overScrollMode = View.OVER_SCROLL_NEVER // Android 12+ would stretch the whole page, top bar included
     }
 
     private inner class Client : WebViewClient() {

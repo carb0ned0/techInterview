@@ -20,6 +20,7 @@ let CI = {}, DI = {}, CBYD = {};
 let cst = {}, srs = {}, alog = {}, aiq = {};
 
 function atlasLoad() {
+  PROGC = new Map();   // the remembered progress (course.js) belongs to the old data
   cst = store.get("cst", {}); srs = store.get("srs", {}); alog = store.get("alog", {}); aiq = store.get("aiq", {});
   if (typeof mcqSt !== "undefined") { mcqSt = store.get("mcq", {}); xatt = store.get("xatt", {}); xdone = store.get("xdone", {}); }
 }
@@ -125,7 +126,7 @@ function setMark(id, k, on) {
   if (typeof haptic === "function") haptic("press");
   document.dispatchEvent(new CustomEvent("tic:prog", { detail: { id, was } }));
 }
-function domScore(d) { const cs = CBYD[d.id] || []; return cs.length ? cs.reduce((a, c) => a + conScore(c), 0) / cs.length : 0; }
+function domScore(d) { const cs = CBYD[d.id] || []; return cs.length ? cs.reduce((a, c) => a + progOf(c).S.f, 0) / cs.length : 0; }
 function domLevel(d) {
   let lv = -1;
   for (let L = 0; L <= 4; L++) {
@@ -258,6 +259,24 @@ document.addEventListener("change", e => {
   const w = e.target.closest("input[data-mark]"); if (!w || !CI[w.dataset.cid]) return;
   setMark(w.dataset.cid, w.dataset.mark, w.checked);
 });
+// Long lists: draw the first rows, and add more as the reader gets near the end. `after` is the element the
+// invisible end marker goes behind. A list redrawn with the same key keeps the rows it had reached, so Back
+// can return to the same spot.
+const LAZYN = {};
+function lazyRows(box, after, items, row, id, key = "", head = "", step = 60) {
+  const st = LAZYN[id] && LAZYN[id].key === key ? LAZYN[id] : (LAZYN[id] = { key, n: step });
+  if (!("IntersectionObserver" in window)) st.n = Infinity;
+  if (st.io) st.io.disconnect(); if (st.end) st.end.remove();
+  box.innerHTML = head + items.slice(0, st.n).map(row).join("");
+  if (st.n >= items.length) return;
+  const end = st.end = document.createElement("div"); end.className = "lazyend"; end.setAttribute("aria-hidden", "true"); after.after(end);
+  const io = st.io = new IntersectionObserver(es => {
+    if (!es.some(e => e.isIntersecting)) return;
+    box.insertAdjacentHTML("beforeend", items.slice(st.n, st.n + step).map(row).join("")); st.n += step;
+    io.unobserve(end); if (st.n < items.length) io.observe(end); else end.remove();
+  }, { rootMargin: "1400px 0px" });
+  io.observe(end);
+}
 document.addEventListener("tic:prog", () => { const el = $("#concept"); if (!(el && el._upd && el._upd() !== false) && typeof drawNav === "function") drawNav(curView); });
 // the thin line under the lesson bar: how far down the page you are
 let scrollRaf = 0;
@@ -337,7 +356,7 @@ function openDomain(id) {
   $("#dom-drill").addEventListener("click", () => { DR.f = { d: id }; DR.mode = "all"; location.hash = "drill"; });
 }
 function crow(c) {
-  const s = conStatus(c), qn = mcqOf(c).length, v = videosOf(c).length;
+  const s = progOf(c).s, qn = mcqOf(c).length, v = videosOf(c).length;
   return `<a class="crow" href="#c-${c.id}">${stDot(s)}<span class="cn">${esc(c.n)}</span><span class="small cx">${v ? "🎬 " : ""}${qn} Q${c.steps ? " · step-by-step" : ""}</span>${c.pr ? pill(c.pr) : ""}<span class="pbar sm"><span style="width:${pct(conScore(c))}"></span></span></a>`;
 }
 
@@ -490,6 +509,10 @@ function doneHTML(c) {
   ${nx ? `<p class="acts"><a class="btn go" href="#c-${nx.id}">Next lesson: ${esc(nx.n)} →</a></p>` : ""}</div>`;
 }
 // ---------- Concept / lesson page ----------
+// A lesson's code editors are built just after it appears (LATER); mountLater builds the rest at once.
+let LATER = [], laterT = 0;
+function mountLater() { clearTimeout(laterT); const l = LATER; LATER = []; l.forEach(f => f()); }
+function laterNext() { clearTimeout(laterT); const f = LATER.shift(); if (f) { f(); laterT = setTimeout(laterNext, 30); } }
 function openConcept(id, sub) {
   const c = CI[id], d = DI[c.d], el = $("#concept");
   if (!(cst[c.id] || {}).o) { cst[c.id] = Object.assign({}, cst[c.id], { o: Date.now() }); store.set("cst", cst); }
@@ -543,11 +566,12 @@ function openConcept(id, sub) {
   <div id="c-fin">${doneHTML(c)}</div>
   <div class="cnav">${prev ? `<a class="btn" href="#c-${prev.id}">← ${esc(prev.n)}</a>` : "<span></span>"}${next ? `<a class="btn go" href="#c-${next.id}">${esc(next.n)} →</a>` : `<a class="btn" href="#course">Back to the course</a>`}</div>`;
   if (tryCode) C["con:" + c.id] = tryCode;
-  $$("[data-scratch]", el).forEach(scratch);
+  // the lesson appears first; its code editors, the slowest part, follow a moment later, one at a time
+  const later = [...$$("[data-scratch]", el).map(d => () => scratch(d))];
   $$("pre[data-c]", el).forEach(p => { const l = p.dataset.l || "py"; if (l === "py" || l === "js") codeBlock(p, C[p.dataset.c] || "", l); else { p.classList.add("plain"); p.textContent = C[p.dataset.c] || ""; addCopy(p); } });
   $$("pre:not([data-c]) > code.py", el).forEach(x => { x.innerHTML = hl(x.textContent, "py"); });
   let wasDone = conStatus(c) >= 2;
-  const upd = () => {
+  const upd = quiet => {   // quiet: the change came from another device, so nothing to celebrate
     if (curView !== "c-" + c.id && !String(curView).startsWith("c-" + c.id + "/")) return false;
     const p = $("#c-prog", el); if (p) p.innerHTML = progHTML(c);
     const S = lessonSteps(c);
@@ -555,11 +579,12 @@ function openConcept(id, sub) {
     const pc = $(".lpct", el); if (pc) pc.textContent = pct(S.f);
     $$("input[data-mark]", el).forEach(x => { x.checked = x.dataset.mark === "sm" ? S.st.find(y => y.k === "recap").ok : S.st[0].ok; });
     const now = conStatus(c) >= 2, box = $("#c-fin", el); box.innerHTML = doneHTML(c);
-    if (now && !wasDone) { const card = $(".donecard", box); if (card) { card.classList.add("pop"); if (typeof burst === "function") burst($(".dcbig", card) || card); toast(card.classList.contains("chdone") ? "🎉 Chapter complete!" : "✅ Lesson complete!"); if (typeof haptic === "function") haptic(card.classList.contains("chdone") ? "celebrate" : "success"); } }
-    wasDone = now; drawNav(curView); if (typeof drawToc === "function") drawToc();
+    if (now && !wasDone && quiet !== true) { const card = $(".donecard", box); if (card) { card.classList.add("pop"); if (typeof burst === "function") burst($(".dcbig", card) || card); toast(card.classList.contains("chdone") ? "🎉 Chapter complete!" : "✅ Lesson complete!"); if (typeof haptic === "function") haptic(card.classList.contains("chdone") ? "celebrate" : "success"); } }
+    wasDone = now; navSoon(); setTimeout(() => { if (typeof drawToc === "function") drawToc(); }, 40);   // after the tick has been drawn
   };
   el._upd = upd;
-  if (exr && typeof mountExercise === "function") mountExercise($(".lexr", el), exr, upd);
+  if (exr && typeof mountExercise === "function") { const box = $(".lexr", el); later.unshift(() => mountExercise(box, exr, upd)); }
+  LATER = later; clearTimeout(laterT); laterT = setTimeout(laterNext, 170); if (sub) mountLater();
   wireTest(el, c, upd); wirePrac(el, c, upd); wireSteps(el);
   $("#c-aitabs").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; $$("#c-aitabs button").forEach(x => x.classList.toggle("on", x === b)); mountConceptAI(c, b.dataset.m); });
   if (sub === "explain") setTimeout(() => { $("#c-aitabs button").click(); $("#explain").scrollIntoView(); }, 50);
@@ -700,7 +725,7 @@ function drawCard(swap) {
 // ---------- Tracker ----------
 function drawTracker() {
   const el = $("#tracker"), now = Date.now();
-  const cnt = s => CONS.filter(c => conStatus(c) === s).length;
+  const cnt = s => CONS.filter(c => progOf(c).s === s).length;
   const days = []; const d0 = new Date(); d0.setDate(d0.getDate() - 7 * 16 + 1 - d0.getDay());
   for (let i = 0; i < 7 * 16 + d0.getDay() + 1 && i < 7 * 17; i++) { const d = new Date(d0); d.setDate(d0.getDate() + i); if (d > new Date()) break; days.push(d); }
   const key = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -722,13 +747,13 @@ function drawTracker() {
   <div class="heat">${days.map(d => { const a = act(d); return `<i class="h${a ? Math.min(4, 1 + Math.floor(a / 6)) : 0}" title="${key(d)}: ${a} actions"></i>`; }).join("")}</div>
   <h2>By domain</h2>
   <div class="scroll"><table class="plist dtab"><tr><th>Domain</th><th>Level reached</th><th>Progress</th><th>Due</th><th>Next up</th></tr>
-  ${DOMS.map(d => { const nx = (CBYD[d.id] || []).slice().sort((a, b) => a.lv - b.lv || a.pr - b.pr).find(c => conStatus(c) < 2); const lv = domLevel(d);
+  ${DOMS.map(d => { const nx = (CBYD[d.id] || []).slice().sort((a, b) => a.lv - b.lv || a.pr - b.pr).find(c => progOf(c).s < 2); const lv = domLevel(d);
     return `<tr><td><a href="#dom-${d.id}">${d.ic} ${esc(d.n)}</a></td><td>${lv >= 0 ? lvBadge(lv) : '<span class="small">—</span>'}</td><td style="min-width:120px">${pbar(Math.round(domScore(d) * 100), 100)}<span class="small">${pct(domScore(d))}</span></td><td>${dueQs(c => c.d === d.id).length || ""}</td><td>${nx ? `<a href="#c-${nx.id}">${esc(nx.n)}</a>` : "✓ all learned"}</td></tr>`; }).join("")}</table></div>
   ${weak.length ? `<h2>Weak spots</h2><p class="meta">Concepts with questions you rated Again or Hard. Re-watch the video, then drill them.</p><div class="clist">${weak.map(crow).join("")}</div><p><button type="button" id="tr-weak" class="go">🃏 Drill weak spots</button></p>` : ""}
   <h2>All concepts</h2>
   <div class="seg" id="tr-st"><button data-v="" class="on">All</button>${STN.map((n, k) => `<button data-v="${k}">${STI[k]} ${n} (${cnt(k)})</button>`).join("")}</div>
   <div class="clist" id="tr-list"></div>`;
-  const list = $("#tr-list"), drawList = v => { list.innerHTML = CONS.filter(c => v === "" || conStatus(c) === +v).slice().sort((a, b) => a.d.localeCompare(b.d) || a.lv - b.lv).map(crow).join(""); };
+  const list = $("#tr-list"), drawList = v => lazyRows(list, list, CONS.filter(c => v === "" || progOf(c).s === +v).sort((a, b) => a.d.localeCompare(b.d) || a.lv - b.lv), crow, "tracker", v);
   drawList("");
   $("#tr-st").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; $$("#tr-st button").forEach(x => x.classList.toggle("on", x === b)); drawList(b.dataset.v); });
   const w = $("#tr-weak"); if (w) w.addEventListener("click", () => { DR.mode = "weak"; DR.f = {}; location.hash = "drill"; });

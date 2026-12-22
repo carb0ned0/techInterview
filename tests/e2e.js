@@ -198,7 +198,7 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
   const chd = await pg.evaluate(() => {
     const ch = courseChapters()[0];
     for (const c of ch.ls) { cst[c.id] = Object.assign({}, cst[c.id], { v: 1, r: 1, sm: 1 }); for (const it of lessonList(c)) if (it.t < 2) { if (it.p) solved[it.p.id] = true; else xatt[xrKey(c, it.i)] = "a written attempt that is long enough to count"; } if (c.exr) solved[c.exr] = true; for (const q of mcqOf(c)) mcqSt[q.k] = { v: q.o ? q.a : [].concat(q.ans)[0], ok: true }; }
-    location.hash = "ch-" + ch.no; return ch.no;
+    store.set("cst", cst); location.hash = "ch-" + ch.no; return ch.no;
   });
   await pg.waitForTimeout(400);
   const cht = await pg.evaluate(() => document.querySelector("#chapter .donecard") ? document.querySelector("#chapter .donecard").innerText : "");

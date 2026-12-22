@@ -24,6 +24,8 @@ const store = (() => {
   const touch = k => { const t = ts(); t[k] = Date.now(); put("_ts", JSON.stringify(t)); return t[k]; };
 
   const listeners = [], setters = [];
+  // A mistake while redrawing the page must not look like a failed sync: report it, and carry on.
+  const tell = () => listeners.forEach(f => { try { f(); } catch (e) { setTimeout(() => { throw e; }, 0); } });
   let remote = null; // {push(key, value, time)}
 
   // Merge one remote value into local storage. `stamps` is the local _ts map (mutated).
@@ -64,7 +66,7 @@ const store = (() => {
       const stamps = ts(); let changed = false; times = times || {};
       for (const [k, v] of Object.entries(data || {})) { const r = mergeKey(k, v, +times[k] || 0, stamps); if (r === "taken" || r === "merged") changed = true; }
       put("_ts", JSON.stringify(stamps));
-      if (changed) listeners.forEach(f => f());
+      if (changed) tell();
       return changed;
     },
     exportAll() {
@@ -80,7 +82,7 @@ const store = (() => {
         put(k, v); const t = touch(k); if (remote) remote.push(k, v, t);
       }
       setters.forEach(f => f("*"));
-      listeners.forEach(f => f());
+      tell();
     },
     clearAll(keep = []) { for (const k of keys()) if (!keep.includes(k) && k !== "_migrated") del(k); },
   };
@@ -123,7 +125,7 @@ const store = (() => {
     // A cached read may be older than another device's data: only upload local-only keys after a fresh read.
     const fresh = !(snap.metadata && snap.metadata.fromCache);
     if (fresh) { const t = ts(); for (const k of toPush) push(k, raw(k), t[k] || Date.now()); }
-    if (changed) listeners.forEach(f => f());
+    if (changed) tell();
   }
   setTimeout(() => connect().catch(e => console.warn("sync", e)), 0);
   return api;

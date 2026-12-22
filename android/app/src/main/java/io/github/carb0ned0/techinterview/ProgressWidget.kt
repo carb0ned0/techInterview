@@ -6,12 +6,10 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
-import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
-import android.graphics.Typeface
 import android.widget.RemoteViews
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.createBitmap
@@ -35,6 +33,7 @@ class ProgressWidget : AppWidgetProvider() {
             val s = Summary.load(ctx)
             val v = RemoteViews(ctx.packageName, R.layout.widget_progress)
             v.setImageViewBitmap(R.id.w_ring, ring(ctx, s?.pct ?: 0))
+            v.setTextViewText(R.id.w_pct, "${s?.pct ?: 0}%")
             if (s == null) {
                 v.setTextViewText(R.id.w_stats, ctx.getString(R.string.w_start))
                 v.setTextViewText(R.id.w_go, ctx.getString(R.string.w_open))
@@ -53,7 +52,11 @@ class ProgressWidget : AppWidgetProvider() {
             return v
         }
 
-        /** The progress ring, drawn as a bitmap because widgets can't draw arcs themselves. */
+        /**
+         * The progress ring, drawn as a bitmap because widgets can't draw arcs themselves. A bitmap keeps its colours
+         * when the phone switches between light and dark, so it only uses colours that suit both; the number is a
+         * normal text view, which follows the theme.
+         */
         private fun ring(ctx: Context, pct: Int): Bitmap {
             val d = ctx.resources.displayMetrics.density
             val size = (56 * d).toInt()
@@ -68,15 +71,6 @@ class ProgressWidget : AppWidgetProvider() {
                 p.color = ContextCompat.getColor(ctx, R.color.brand_yellow)
                 c.drawArc(r, -90f, 360f * pct / 100f, false, p)
             }
-            val night = (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-            val t = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = ContextCompat.getColor(ctx, R.color.page_ink)
-                textSize = 15 * d
-                textAlign = Paint.Align.CENTER
-                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            }
-            if (night) t.alpha = 235
-            c.drawText("$pct%", size / 2f, size / 2f - (t.descent() + t.ascent()) / 2, t)
             return bmp
         }
     }

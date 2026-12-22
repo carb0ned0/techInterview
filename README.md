@@ -125,6 +125,7 @@ npm run test:quick   # a sample of problems + safety, editor, timer and saved-pr
 npm test             # every reference solution must pass Submit
 npm run test:pwa     # installable, works offline, update prompt
 npm run test:settings  # every setting applies and persists; lessons render
+npm run test:smooth   # swipes, long lists, sync without jumps, random taps on a phone-size page
 npm run test:content # every concept, question, follow-up, video key, link and practice set is valid
 PRACTICE_STRICT=1 npm run test:content  # also fail if any lesson has too few runnable problems
 python3 tests/practice.py  # every lesson problem's reference solution passes its tests (CPython)
@@ -164,6 +165,7 @@ icons/                app icons (python3 tools/make_icons.py)
 tests/e2e.js          Playwright checks, run by CI on every push (problems, editor, progress, learning features)
 tests/pwa.js          install + offline checks (Chrome's installability report)
 tests/settings.js     settings and lesson checks
+tests/smooth.js       touch, scrolling and "nothing jumps" checks with real touch input
 tests/content.js      course content checks (ids, questions, videos, links, problems per lesson, lesson structure, build-ups)
 tests/practice.py     runs every lesson problem's reference solution against its tests, and every "what does this print?" question
 ```

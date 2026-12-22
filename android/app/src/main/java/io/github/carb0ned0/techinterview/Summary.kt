@@ -7,7 +7,7 @@ import android.net.Uri
 import androidx.core.content.edit
 import org.json.JSONObject
 import java.text.SimpleDateFormat
-import java.util.Date
+import java.util.Calendar
 import java.util.Locale
 
 /**
@@ -37,7 +37,17 @@ data class Summary(
         private const val PREFS = "summary"
         private val ID = Regex("^[A-Za-z0-9_.-]{1,80}$")
 
-        fun today(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        fun today(): String = day(0)
+
+        /** The date [back] days before today, as yyyy-MM-dd in the phone's time zone. */
+        private fun day(back: Int): String =
+            SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -back) }.time)
+
+        /**
+         * The streak as of now. The saved number was right on the day the page sent it; if the last day that
+         * counted is before yesterday, a day has been missed since and the streak is over.
+         */
+        private fun liveStreak(saved: Int, lastDay: String?): Int = if (lastDay != null && lastDay >= day(1)) saved else 0
 
         /** Checks and keeps only what is expected; returns false for anything else. */
         fun save(ctx: Context, json: String): Boolean {
@@ -55,6 +65,8 @@ data class Summary(
             putInt("due", o.optInt("due").coerceIn(0, 100_000))
             putInt("streak", o.optInt("streak").coerceIn(0, 100_000))
             putString("day", if (o.optBoolean("today")) o.optString("day").take(10) else null)
+            // The last day of the streak: today if studied today, else yesterday (the page counts back from there).
+            putString("lastDay", if (o.optBoolean("today")) today() else day(1))
             putBoolean("has", true)
             }
             return true
@@ -66,7 +78,7 @@ data class Summary(
             return Summary(
                 p.getInt("pct", 0), p.getInt("done", 0), p.getInt("total", 0),
                 p.getString("nextId", null), p.getString("nextNum", null), p.getString("nextTitle", null),
-                p.getInt("due", 0), p.getInt("streak", 0), p.getString("day", null),
+                p.getInt("due", 0), liveStreak(p.getInt("streak", 0), p.getString("lastDay", null)), p.getString("day", null),
             )
         }
 

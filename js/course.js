@@ -94,7 +94,11 @@ const nextLesson = () => courseLessons().find(l => !lessonDone(l.c));
 
 // ---------- the outline ----------
 // Progress for many lessons at once: each lesson's 4 steps worked out once per drawing.
-function progMap(cs) { const m = new Map(); for (const c of cs) { const S = lessonSteps(c); m.set(c.id, { S, s: conStatus(c, S) }); } return m; }
+// Worked out lessons are remembered until something is saved, as every page needs them (menu, course, tracker).
+let PROGC = new Map();
+store.onSet(() => { PROGC = new Map(); });
+const progOf = c => { let x = PROGC.get(c.id); if (!x) { const S = lessonSteps(c); x = { S, s: conStatus(c, S) }; PROGC.set(c.id, x); } return x; };
+function progMap(cs) { const m = new Map(); for (const c of cs) m.set(c.id, progOf(c)); return m; }
 const pipsHTML = (cs, M) => `<span class="lpips" aria-hidden="true">${cs.map(c => { const x = M.get(c.id); return `<i class="pip s${x.s >= 2 ? x.s : x.S.f > 0 ? 1 : 0}" style="--f:${x.S.f.toFixed(2)}" title="${esc(c.n)}: ${x.s >= 2 ? STN[x.s] : Math.round(x.S.f * 100) + "%"}"></i>`; }).join("")}</span>`;
 const avgF = (cs, M) => cs.length ? cs.reduce((a, c) => a + M.get(c.id).S.f, 0) / cs.length : 0;
 const RULE = `A lesson is done when you've finished its 4 steps: <b>Learn</b> (tick “Watched”), <b>Practice</b> (the exercise, Easy and Medium problems; Hard is a bonus), <b>Test yourself</b> (answer every question) and <b>Summary</b> (tick “I've read it”). A chapter is done when all its lessons are.`;

@@ -167,7 +167,8 @@ const LESSON_TOPICS = ["warm", "arrays", "strings", "two", "window", "stack"];
   console.log("5. Arena filters by kind and level");
   await pg.evaluate(() => { location.hash = "arena"; });
   await pg.waitForTimeout(300);
-  const count = () => pg.evaluate(() => document.querySelectorAll("#af-table tr.pr").length);
+  // the table shows the first rows and adds more on scroll, so the full number comes from the count above it
+  const count = () => pg.evaluate(() => parseInt(document.querySelector("#af-count").textContent));
   const all = await count();
   await pg.selectOption("#af-k", "fill");
   const fills = await count();

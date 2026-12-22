@@ -6,5 +6,5 @@
     <color name="page_ink">#16161A</color>
     <color name="page_mute">#5C5C66</color>
     <color name="widget_bg">#FFFFFF</color>
-    <color name="widget_track">#E9E9EE</color>
+    <color name="widget_track">#4D808088</color>
 </resources>
