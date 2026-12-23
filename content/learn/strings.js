@@ -153,7 +153,7 @@ print(s, t)`,o:["ABC ABC","abc ABC","abc abc","Error"],a:1,w:"upper() returns a 
 {q:"' a  b '.split() gives…",o:["['', 'a', '', 'b', '']","['a', 'b']","['a  b']","[' a  b ']"],a:1,w:"split() with no argument drops all the extra spaces."},
 {q:"ord('d') - ord('a') is…",o:["3","4","'d'","100"],a:0,w:"a=0, b=1, c=2, d=3."},
 {q:"Fastest way to build a long string from many pieces?",o:["s += piece in a loop","''.join(list_of_pieces)","str(list)","format()"],a:1,w:"join copies each piece once."}]},
-{type:"practice",lv:1,t:"🟢 Warm-up set",ids:["ls1","st12","ls2","st9","ls3","st6","ls4"]},
+{type:"practice",lv:1,t:"Warm-up set",ids:["ls1","st12","ls2","st9","ls3","st6","ls4"]},
 
 {type:"level",n:2,t:"Compare without copying",short:"Count & compare",sub:"Counting letters, and reading from both ends."},
 {type:"ask",q:"To check “A man, a plan, a canal: Panama”, we built a cleaned copy and reversed it: two extra copies of the text. Could you check it while reading the original, with no copies at all?",
@@ -189,7 +189,7 @@ notes:[`Only one pointer moves per skip. That keeps the logic simple.`,`A missin
 {q:"Extra space used by the two-pointer palindrome check?",o:["O(n)","O(1)","O(n²)","O(log n)"],a:1,w:"Just two indexes."},
 {q:"Counter('aab') - Counter('ab') gives…",o:["Counter({'a': 1})","Counter({'a': 2})","Counter()","Error"],a:0,w:"Subtracting counters removes counts and drops anything at or below 0."},
 {q:"Is 'ace' a subsequence of 'abcde' (same order, gaps allowed)?",o:["Yes","No"],a:0,w:"a, c, e appear in that order. Walk one pointer over each string."}]},
-{type:"practice",lv:2,t:"🟡 Core set",ids:["st1","st2","st3","st5","st7","st10","st4","st13","st11"]},
+{type:"practice",lv:2,t:"Core set",ids:["st1","st2","st3","st5","st7","st10","st4","st13","st11"]},
 
 {type:"level",n:3,t:"Expert",short:"Expert",sub:"Hidden costs and interview-grade answers."},
 {type:"expert",t:"What experts know about strings",html:`<ul>
@@ -198,7 +198,7 @@ notes:[`Only one pointer moves per skip. That keeps the logic simple.`,`A missin
 <li><b>Unicode.</b> <code>len("é")</code> may be 1 or 2 depending on how it's encoded. <code>isalpha()</code> is true for many alphabets. Ask: "Is the input ASCII only?" That also lets you use a fixed array of 26 or 128 counts instead of a dict.</li>
 <li><b>Parsing problems</b> (atoi, decode, roman numerals) are about <b>edge cases</b>: empty input, signs, spaces, overflow, separators inside the data. List them before you code.</li>
 <li><b>Say it:</b> "Strings are immutable, so I'll collect pieces in a list and join once: O(n). For the palindrome I'll use two pointers to avoid copies: O(1) extra space."</li></ul>`},
-{type:"practice",lv:3,t:"🔴 Challenge set",ids:["st8","st14","ls5","ls6"]},
+{type:"practice",lv:3,t:"Challenge set",ids:["st8","st14","ls5","ls6"]},
 {type:"recap"},
 {type:"next",html:`<p>You just used <b>two fingers</b> moving toward each other, and it saved all the copying. That trick goes much further. On a <b>sorted</b> list, two fingers can find pairs, remove duplicates and squeeze out answers in one walk, with no dictionary at all.</p>`,to:"t-two"}
 ]});

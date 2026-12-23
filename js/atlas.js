@@ -115,7 +115,7 @@ function conStatus(c, S = lessonSteps(c)) {
 // a progress ring: f from 0 to 1, with the percentage (or a ✓) in the middle
 function ringSVG(f, size = 56, label) {
   const r = 15.5, C = 2 * Math.PI * r, done = f >= 1;
-  return `<span class="ring${done ? " done" : ""}" style="width:${size}px;height:${size}px;font-size:${Math.round(size * .25)}px" role="img" aria-label="${label || Math.round(f * 100) + "% done"}" data-f="${Math.round(f * 100)}"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="${r}" class="rbg"/><circle cx="18" cy="18" r="${r}" class="rfg" stroke-dasharray="${(C * Math.min(1, f)).toFixed(2)} ${C.toFixed(2)}"/></svg><b>${done ? "✓" : Math.round(f * 100) + "%"}</b></span>`;
+  return `<span class="ring${done ? " done" : ""}" style="width:${size}px;height:${size}px;font-size:${Math.round(size * .25)}px" role="img" aria-label="${label || Math.round(f * 100) + "% done"}" data-f="${Math.round(f * 100)}"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="${r}" class="rbg"/><circle cx="18" cy="18" r="${r}" class="rfg" stroke-dasharray="${(C * Math.min(1, f)).toFixed(2)} ${C.toFixed(2)}"/></svg><b>${done ? Ic("check") : Math.round(f * 100) + "%"}</b></span>`;
 }
 // tick or untick one of a lesson's boxes (v watched, r read it, sm read the summary)
 function setMark(id, k, on) {
@@ -183,8 +183,8 @@ function vidCard(v, cid) {
   if (!v) return "";
   const url = vidUrl(v.y), inv = vSrc() === "inv";
   const img = inArtifact() ? "" : `<img loading="lazy" alt="" src="${inv ? "https://" + invHost() + "/vi/" : "https://i.ytimg.com/vi/"}${esc(v.y)}/mqdefault.jpg" onerror="this.remove()">`;
-  return `<div class="vcard" data-y="${esc(v.y)}"${v.ne ? ' data-ne="1"' : ""}><a class="vthumb" href="${url}" target="_blank" rel="noopener" aria-label="Play: ${esc(v.t)}"><span class="vcover"><b>${esc(v.c)}</b><span>${esc(v.t)}</span></span>${img}<span class="vplay">▶</span>${v.m ? `<span class="vlen">${esc(v.m)}</span>` : ""}</a>
-  <div class="vmeta"><b>${esc(v.t)}</b><span class="small">${esc(v.c)}${v.m ? " · " + esc(v.m) : ""}</span><span class="acts vlinks" style="margin:6px 0 0"><a class="btn vyt" href="${ytUrl(v.y)}" target="_blank" rel="noopener">YouTube ↗</a><a class="btn vinv" href="${invUrl(v.y)}" target="_blank" rel="noopener" title="Watch the same video through an Invidious mirror. Volunteer mirrors are often down or ask for a bot check: the university lectures on this page are the reliable option.">Mirror ↗</a>${cid ? `<label class="small vw"><input type="checkbox" data-mark="v" data-cid="${esc(cid)}" ${CI[cid] && lessonSteps(CI[cid]).st[0].ok ? "checked" : ""}> Watched</label>` : ""}</span></div></div>`;
+  return `<div class="vcard" data-y="${esc(v.y)}"${v.ne ? ' data-ne="1"' : ""}><a class="vthumb" href="${url}" target="_blank" rel="noopener" aria-label="Play: ${esc(v.t)}"><span class="vcover"><b>${esc(v.c)}</b><span>${esc(v.t)}</span></span>${img}<span class="vplay">${Ic("play")}</span>${v.m ? `<span class="vlen">${esc(v.m)}</span>` : ""}</a>
+  <div class="vmeta"><b>${esc(v.t)}</b><span class="small">${esc(v.c)}${v.m ? " · " + esc(v.m) : ""}</span><span class="acts vlinks" style="margin:6px 0 0"><a class="btn vyt" href="${ytUrl(v.y)}" target="_blank" rel="noopener">YouTube${Ic("ext")}</a><a class="btn vinv" href="${invUrl(v.y)}" target="_blank" rel="noopener" title="Watch the same video through an Invidious mirror. Volunteer mirrors are often down or ask for a bot check: the university lectures on this page are the reliable option.">Mirror${Ic("ext")}</a>${cid ? `<label class="small vw"><input type="checkbox" data-mark="v" data-cid="${esc(cid)}" ${CI[cid] && lessonSteps(CI[cid]).st[0].ok ? "checked" : ""}> Watched</label>` : ""}</span></div></div>`;
 }
 // ---------- Lectures that play without YouTube ----------
 // NOVID (content/atlas/novid.js, built by tools/novideo.py) maps a lesson to full university lectures
@@ -197,9 +197,9 @@ function novidItems(keys, max) {
 }
 function novidHTML(keys, open, max) {
   const vs = novidItems(keys, max); if (!vs.length) return "";
-  return `<details class="nvb" data-nv${open || lecFirst() ? " open" : ""}><summary>🎓 Watch without YouTube: ${vs.length === 1 ? "a university lecture" : vs.length + " university lectures"} on this</summary>
+  return `<details class="nvb" data-nv${open || lecFirst() ? " open" : ""}><summary>${Ic("lecture")} Watch without YouTube: ${vs.length === 1 ? "a university lecture" : vs.length + " university lectures"} on this</summary>
   <p class="small">Full lectures from Harvard CS50 and MIT OpenCourseWare, served by their own sites (cdn.cs50.net and archive.org), not YouTube. Press play to watch here. Lectures are long: use the timeline to skip to the part you need.</p>
-  <div class="nvl">${vs.map(v => `<div class="nv" data-u="${esc(v.u)}"${v.lo ? ` data-lo="${esc(v.lo)}"` : ""}><button type="button" class="nvp" aria-label="Play: ${esc(v.t)}">▶</button><div class="nvm"><b>${esc(v.t)}</b><span class="small">${esc(v.s)}</span><span class="small nvx"><a href="${esc(v.u)}" target="_blank" rel="noopener">Open video ↗</a>${v.lo ? ` · <a href="${esc(v.lo)}" target="_blank" rel="noopener" title="360p: a much smaller download for slow connections">Small file ↗</a>` : ""}${v.pg ? ` · <a href="${esc(v.pg)}" target="_blank" rel="noopener">Course page ↗</a>` : ""}</span></div></div>`).join("")}</div></details>`;
+  <div class="nvl">${vs.map(v => `<div class="nv" data-u="${esc(v.u)}"${v.lo ? ` data-lo="${esc(v.lo)}"` : ""}><button type="button" class="nvp" aria-label="Play: ${esc(v.t)}">${Ic("play")}</button><div class="nvm"><b>${esc(v.t)}</b><span class="small">${esc(v.s)}</span><span class="small nvx"><a href="${esc(v.u)}" target="_blank" rel="noopener">Open video${Ic("ext")}</a>${v.lo ? ` · <a href="${esc(v.lo)}" target="_blank" rel="noopener" title="360p: a much smaller download for slow connections">Small file${Ic("ext")}</a>` : ""}${v.pg ? ` · <a href="${esc(v.pg)}" target="_blank" rel="noopener">Course page${Ic("ext")}</a>` : ""}</span></div></div>`).join("")}</div></details>`;
 }
 document.addEventListener("click", e => {
   const b = e.target.closest(".nvp"); if (!b) return;
@@ -217,7 +217,7 @@ document.addEventListener("click", e => {
 
 // A written stand-in for a video, shown under it: summary = HTML, open = start expanded
 function vidSummary(title, html, auto) {
-  return `<details class="vsum"${auto ? " data-auto" : ""}${auto && vidOpen() ? " open" : ""}><summary>📝 ${title}</summary><div class="vsumb">${html}</div></details>`;
+  return `<details class="vsum"${auto ? " data-auto" : ""}${auto && vidOpen() ? " open" : ""}><summary>${Ic("note")} ${title}</summary><div class="vsumb">${html}</div></details>`;
 }
 // Called when the YouTube check finishes or the video setting changes: re-point every card on the page.
 function refreshVids() {
@@ -297,13 +297,13 @@ function drawHome() {
   const nextP = sortedPB.find(p => !solved[p.id] && p.pr === 1) || sortedPB.find(p => !solved[p.id]);
   const learned = CONS.filter(c => conStatus(c) >= 2).length, mast = CONS.filter(c => conStatus(c) === 3).length;
   const conf = CONS.filter(c => conStatus(c) >= 2); const expl = conf.length ? conf[(new Date().getDate()) % conf.length] : nc;
-  const item = (ok, ic, title, sub, href, btn) => `<li class="tdo ${ok ? "ok" : ""}"><span class="tck">${ok ? "✓" : ic}</span><div><b>${title}</b><span class="small">${sub}</span></div>${href ? `<a class="btn ${ok ? "" : "go"}" href="${href}">${btn}</a>` : ""}</li>`;
+  const item = (ok, ic, title, sub, href, btn) => `<li class="tdo ${ok ? "ok" : ""}"><span class="tck">${ok ? Ic("check") : ic}</span><div><b>${title}</b><span class="small">${sub}</span></div>${href ? `<a class="btn ${ok ? "" : "go"}" href="${href}">${btn}</a>` : ""}</li>`;
   const ph = nc ? pathList().find(([, c]) => c === nc)[0] : PATH[PATH.length - 1];
   el.innerHTML = `<div class="hero home-hero">
    <h1>Today</h1>
    <p class="lede">One small loop every day beats a big push once a week. Do these four things, in order. They take 60–90 minutes.</p>
    <div class="stats">
-    <div class="stat"><b>${streak()}🔥</b><span>day streak</span></div>
+    <div class="stat"><b>${streak()}${Ic("fire")}</b><span>day streak</span></div>
     <div class="stat"><b>${due}</b><span>cards due</span></div>
     <div class="stat"><b>${learned}/${CONS.length}</b><span>concepts learned</span></div>
     <div class="stat"><b>${PB.filter(p => solved[p.id]).length}</b><span>problems solved</span></div>
@@ -312,13 +312,13 @@ function drawHome() {
    ${item(due === 0 || (t.r || 0) >= Math.min(20, due), "1", due ? `Review ${due} card${due > 1 ? "s" : ""} that are due` : "Reviews: nothing due", due ? "Spaced repetition. Say each answer out loud before you reveal it." : "New cards appear here as you rate questions.", due ? "#drill" : "", "Start review")}
    ${nc ? item((t.l || 0) > 0, "2", "Learn: " + esc(nc.n), `${esc(DI[nc.d].n)} · ${LV[nc.lv][0]} ${LV[nc.lv][1]}. Watch the video, read, then answer its questions.`, "#c-" + nc.id, "Open") : item(true, "2", "You've learned every concept on the path", "Keep reviewing and use the AI coach for new questions.", "", "")}
    ${nextP ? item((t.s || 0) > 0, "3", "Code: " + esc(nextP.t), "Use the method: clarify, examples, brute force, improve, code, test. Talk out loud.", "#solve-" + nextP.id, "Solve") : ""}
-   ${rsd.length ? item(false, "🔁", `Re-solve ${rsd.length} problem${rsd.length > 1 ? "s" : ""} from scratch`, `Spaced review of problems you solved before: ${rsd.slice(0, 3).map(p => esc(p.t)).join(", ")}${rsd.length > 3 ? "…" : ""}. Blank editor, no peeking.`, "#solve-" + rsd[0].id, "Start") : ""}
+   ${rsd.length ? item(false, Ic("repeat"), `Re-solve ${rsd.length} problem${rsd.length > 1 ? "s" : ""} from scratch`, `Spaced review of problems you solved before: ${rsd.slice(0, 3).map(p => esc(p.t)).join(", ")}${rsd.length > 3 ? "…" : ""}. Blank editor, no peeking.`, "#solve-" + rsd[0].id, "Start") : ""}
    ${expl ? item((t.x || 0) > 0, "4", "Explain out loud: " + esc(expl.n), "Two minutes, as if to an interviewer. Then let the AI grade your explanation.", "#c-" + expl.id + "/explain", "Explain") : ""}
   </ol>
   <div class="grid2 home-g">
    <div><h2>Where you are on the path</h2><div id="home-path"></div></div>
-   <div><h2>Domains</h2><div class="dbars">${DOMS.map(d => `<a class="dbar" href="#dom-${d.id}"><span>${d.ic} ${esc(d.n)}</span><span class="pbar"><span style="width:${pct(domScore(d))}"></span></span><em>${pct(domScore(d))}</em></a>`).join("")}</div>
-   <p class="acts"><a class="btn" href="#atlas">🗺️ Whole tech map</a><a class="btn" href="#tracker">📈 Tracker</a><a class="btn" href="#dom-method">🧭 Interview method</a></p></div>
+   <div><h2>Domains</h2><div class="dbars">${DOMS.map(d => `<a class="dbar" href="#dom-${d.id}"><span>${Ic("d-" + d.id)} ${esc(d.n)}</span><span class="pbar"><span style="width:${pct(domScore(d))}"></span></span><em>${pct(domScore(d))}</em></a>`).join("")}</div>
+   <p class="acts"><a class="btn" href="#atlas">${Ic("atlas")} Whole tech map</a><a class="btn" href="#tracker">${Ic("tracker")} Tracker</a><a class="btn" href="#dom-method">${Ic("plan")} Interview method</a></p></div>
   </div>
   <p class="small">You're in phase: <b>${esc(ph.n)}</b>. ${learned ? "" : "New here? Start with <a href=\"#dom-method\">The interview method</a>: how to approach a problem and talk through it."}</p>`;
   const pl = pathList();
@@ -338,7 +338,7 @@ function drawAtlas() {
 }
 function dcard(d) {
   const cs = CBYD[d.id] || [], lv = domLevel(d), sc = domScore(d);
-  return `<a class="dcard" href="#dom-${d.id}"><div class="row"><b>${d.ic} ${esc(d.n)}</b><span class="small">${cs.length} concepts</span></div><p>${esc(d.blurb)}</p>
+  return `<a class="dcard" href="#dom-${d.id}"><div class="row"><b>${Ic("d-" + d.id)} ${esc(d.n)}</b><span class="small">${cs.length} concepts</span></div><p>${esc(d.blurb)}</p>
    <div class="lvdots">${[0, 1, 2, 3, 4].map(L => { const n = cs.filter(c => c.lv === L); const k = n.filter(c => conStatus(c) >= 2).length; return `<span class="lvd ${n.length ? (k === n.length ? "full" : k ? "part" : "") : "none"}" title="${LV[L][0]} ${LV[L][1]}: ${k}/${n.length}">${LV[L][0]}</span>`; }).join("")}</div>
    <div class="row small"><span>${lv >= 0 ? "Reached " + LV[lv][0] + " · " + LV[lv][1] : "Not started"}</span><span>${pct(sc)}</span></div>${pbar(Math.round(sc * 100), 100)}</a>`;
 }
@@ -348,16 +348,16 @@ function openDomain(id) {
   const d = DI[id], cs = CBYD[id] || [], el = $("#domain");
   const nx = cs.slice().sort((a, b) => a.lv - b.lv || a.pr - b.pr).find(c => conStatus(c) < 2);
   el.innerHTML = `<p class="crumb"><a href="#atlas">Tech map</a> › ${esc(d.grp)}</p>
-  <h1>${d.ic} ${esc(d.n)}</h1><p class="lede">${esc(d.blurb)}</p>
+  <h1>${Ic("d-" + d.id)} ${esc(d.n)}</h1><p class="lede">${esc(d.blurb)}</p>
   <div class="call imp"><b>Why it matters in interviews:</b> ${d.why}</div>
-  <div class="acts">${nx ? `<a class="btn go" href="#c-${nx.id}">Continue: ${esc(nx.n)} →</a>` : ""}<button type="button" id="dom-drill">🃏 Drill this domain</button>${d.links ? d.links.map(([t, h]) => `<a class="btn" href="${h}">${t}</a>`).join("") : ""}</div>
+  <div class="acts">${nx ? `<a class="btn go" href="#c-${nx.id}">Continue: ${esc(nx.n)} →</a>` : ""}<button type="button" id="dom-drill">${Ic("drill")} Drill this domain</button>${d.links ? d.links.map(([t, h]) => `<a class="btn" href="${h}">${t}</a>`).join("") : ""}</div>
   ${LV.map((l, L) => { const xs = cs.filter(c => c.lv === L).sort((a, b) => a.pr - b.pr); if (!xs.length) return ""; return `<h2>${lvBadge(L)} ${esc(l[2])}</h2><div class="clist">${xs.map(crow).join("")}</div>`; }).join("")}
-  ${d.tutors ? `<h2>The best teachers for this domain</h2><ul class="tutors">${d.tutors.map(([n, w, h]) => `<li><b>${h ? `<a href="${h}" target="_blank" rel="noopener">${esc(n)} ↗</a>` : esc(n)}</b><span>${w}</span></li>`).join("")}</ul>` : ""}`;
+  ${d.tutors ? `<h2>The best teachers for this domain</h2><ul class="tutors">${d.tutors.map(([n, w, h]) => `<li><b>${h ? `<a href="${h}" target="_blank" rel="noopener">${esc(n)}${Ic("ext")}</a>` : esc(n)}</b><span>${w}</span></li>`).join("")}</ul>` : ""}`;
   $("#dom-drill").addEventListener("click", () => { DR.f = { d: id }; DR.mode = "all"; location.hash = "drill"; });
 }
 function crow(c) {
   const s = progOf(c).s, qn = mcqOf(c).length, v = videosOf(c).length;
-  return `<a class="crow" href="#c-${c.id}">${stDot(s)}<span class="cn">${esc(c.n)}</span><span class="small cx">${v ? "🎬 " : ""}${qn} Q${c.steps ? " · step-by-step" : ""}</span>${c.pr ? pill(c.pr) : ""}<span class="pbar sm"><span style="width:${pct(conScore(c))}"></span></span></a>`;
+  return `<a class="crow" href="#c-${c.id}">${stDot(s)}<span class="cn">${esc(c.n)}</span><span class="small cx">${v ? Ic("film")+" " : ""}${qn} Q${c.steps ? " · step-by-step" : ""}</span>${c.pr ? pill(c.pr) : ""}<span class="pbar sm"><span style="width:${pct(conScore(c))}"></span></span></a>`;
 }
 
 // ---------- Test yourself: questions that lock once answered (reset one, or all) ----------
@@ -373,17 +373,17 @@ function mcqHTML(q, i) {
   const body = q.o ? `<div class="mopts" role="group">${q.o.map((o, j) => `<button type="button" class="mopt${lock && j === q.a ? " right" : ""}${lock && j === st.v && !st.ok ? " wrong" : ""}${lock && j === st.v ? " mine" : ""}" data-j="${j}"${lock ? " disabled" : ""}><span class="ml">${"ABCDEFGH"[j]}</span><span>${o}</span></button>`).join("")}</div>`
     : q.typed === "out" && q.code ? `<div class="mtyped mout"><textarea class="chki" rows="${Math.min(6, String([].concat(q.ans)[0]).split("\n").length + 1)}" autocomplete="off" spellcheck="false" placeholder="Type exactly what is printed, one line per print" aria-label="What the code prints"${lock ? " disabled" : ""}>${lock ? esc(st.v) : ""}</textarea><button type="button" class="chkb"${lock ? " disabled" : ""}>Lock in answer</button></div>`
     : `<div class="mtyped"><input type="text" class="chki" autocomplete="off" spellcheck="false" placeholder="${q.typed === "out" ? "Exactly what is printed" : "Your answer"}" aria-label="Your answer"${lock ? ` value="${esc(st.v)}" disabled` : ""}><button type="button" class="chkb"${lock ? " disabled" : ""}>Lock in answer</button></div>`;
-  const kind = q.typed === "out" ? "🖨️ What's the output?" : q.code ? "🔍 Read the code" : q.o ? "" : "✍️ Short answer";
+  const kind = q.typed === "out" ? Ic("output")+" What's the output?" : q.code ? Ic("read")+" Read the code" : q.o ? "" : Ic("write")+" Short answer";
   const code = q.code ? `<pre class="mcode"><code>${typeof hl === "function" ? hl(q.code, "py") : esc(q.code)}</code></pre>` : "";
   const fb = lock ? `<div class="call ${st.ok ? "tip" : "trap"}">${st.ok ? "<b>Right.</b> " : `<b>Not this time.</b> ${q.o ? "" : `The answer is <code>${esc([].concat(q.ans)[0])}</code>. `}`}${q.why}</div>` : "";
-  return `<div class="mcq${lock ? (st.ok ? " ok" : " bad") : ""}" data-i="${i}">${kind ? `<div class="mkind">${kind}</div>` : ""}<div class="chkq"><b>${i + 1}.</b> ${q.q}</div>${code}${body}<div class="chkr" aria-live="polite">${fb}</div>${lock ? `<button type="button" class="mreset small">↺ Reset this question</button>` : ""}</div>`;
+  return `<div class="mcq${lock ? (st.ok ? " ok" : " bad") : ""}" data-i="${i}">${kind ? `<div class="mkind">${kind}</div>` : ""}<div class="chkq"><b>${i + 1}.</b> ${q.q}</div>${code}${body}<div class="chkr" aria-live="polite">${fb}</div>${lock ? `<button type="button" class="mreset small">${Ic("reset")} Reset this question</button>` : ""}</div>`;
 }
 function testHTML(c) {
   const qs = mcqOf(c); if (!qs.length) return "";
   const g = lessonProg(c);
   return `<section id="test" class="lsec"><h2>Test yourself</h2>
   <p class="meta">${qs.every(q => q.o) ? "Pick one answer for each question." : "A mix of multiple choice, \"what does this print?\" and questions about code: pick an answer or type it."} Your first answer locks in and is marked straight away, with the reason. To try again, reset one question or all of them.</p>
-  <div class="mhead"><span id="m-score">${g.q[0]} / ${g.q[1]} answered · ${g.q[2]} right</span><button type="button" id="m-resetall" class="small"${g.q[0] ? "" : " hidden"}>↺ Reset all</button></div>
+  <div class="mhead"><span id="m-score">${g.q[0]} / ${g.q[1]} answered · ${g.q[2]} right</span><button type="button" id="m-resetall" class="small"${g.q[0] ? "" : " hidden"}>${Ic("reset")} Reset all</button></div>
   <div class="mcqs">${qs.map(mcqHTML).join("")}</div></section>`;
 }
 function wireTest(root, c, onChange) {
@@ -423,7 +423,7 @@ function hookOf(c) {
   if (m) return { s: m[0], from: "lead" };
   return null;
 }
-const hookHTML = h => h ? `<div class="hook"><p class="hk-tag">🧩 The problem</p><div class="hk-s">${h.s}</div>${h.q ? `<p class="hk-q">${h.q}</p>` : ""}${h.a ? `<p class="hk-a"><b>This lesson:</b> ${h.a}</p>` : ""}</div>` : "";
+const hookHTML = h => h ? `<div class="hook"><p class="hk-tag">${Ic("blocks")} The problem</p><div class="hk-s">${h.s}</div>${h.q ? `<p class="hk-q">${h.q}</p>` : ""}${h.a ? `<p class="hk-a"><b>This lesson:</b> ${h.a}</p>` : ""}</div>` : "";
 // ---------- Here's the video: the best one, the teacher's other free material, the rest folded ----------
 // c.vbest = {y, t, c, m} (a researched pick) or a YouTube id already in VID; c.vmore = [[title, url, note]].
 function bestVideo(c) {
@@ -439,7 +439,7 @@ function videoHTML(c) {
   const more = (c.vmore || []).concat(T && !(c.vmore || []).length ? T.l || [] : []);
   return `<h2>Here's the video</h2>${vnote()}<div class="vids vbest">${vidCard(b, c.id)}</div>
   ${T ? `<p class="small vwho"><b>${esc(b.c)}</b>: ${T.w}</p>` : ""}
-  ${more.length ? `<div class="vmore"><b>More from this teacher</b><ul>${more.map(([t, u, n]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a>${n ? ` <span class="small">${n}</span>` : ""}</li>`).join("")}</ul></div>` : ""}
+  ${more.length ? `<div class="vmore"><b>More from this teacher</b><ul>${more.map(([t, u, n]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}${Ic("ext")}</a>${n ? ` <span class="small">${n}</span>` : ""}</li>`).join("")}</ul></div>` : ""}
   ${rest.length ? `<details class="watch"><summary>Other videos on this (${rest.length})</summary><div class="vids">${rest.map(v => vidCard(v, null)).join("")}</div></details>` : ""}${nv}`;
 }
 // ---------- Practice: one ordered list, levels named for this lesson ----------
@@ -450,12 +450,12 @@ function pracHTML(c) {
   const row = it => {
     n++;
     if (it.x) { const [t, task, sol] = it.x, k = xrKey(c, it.i), mine = xatt[k] || "", ok = xrDone(c, it.i);
-      return `<li class="pi pxr${ok ? " ok" : ""}"><span class="pn">${n}</span><span class="plv t${it.t}">${esc(T[it.t])}</span><details class="xr" data-k="${esc(k)}" data-i="${it.i}"><summary>${ok ? "✅" : "✍️"} <b>${t}</b> <span class="small">(written)</span></summary><div class="xrb"><div class="xrt">${task}</div>
+      return `<li class="pi pxr${ok ? " ok" : ""}"><span class="pn">${n}</span><span class="plv t${it.t}">${esc(T[it.t])}</span><details class="xr" data-k="${esc(k)}" data-i="${it.i}"><summary>${ok ? Ic("done") : Ic("write")} <b>${t}</b> <span class="small">(written)</span></summary><div class="xrb"><div class="xrt">${task}</div>
       <textarea class="xra" rows="5" placeholder="Write your answer here first: a plan, a calculation, a sketch in words.">${esc(mine)}</textarea>
       <div class="acts"><button type="button" class="xrsave">Save my attempt</button><span class="small xrmsg">${mine ? "Saved." : "Write at least a few sentences; then the model answer opens."}</span></div>
       <div class="xrans"${mine ? "" : " hidden"}><button type="button" class="reveal">Compare with a model answer</button><div class="ans" hidden>${sol}</div></div></div></details></li>`; }
     const p = it.p, sn = p.ser ? (PB.find(x => x.ser === p.ser && x.sn) || p).sn : "";
-    return `<li class="pi${solved[p.id] ? " ok" : ""}"><span class="pn">${n}</span><span class="plv t${it.t}">${esc(T[it.t])}</span><a href="#solve-${p.id}">${solved[p.id] ? "✅ " : ""}${esc(p.t)}</a><span class="pk">${p.ser ? `<span class="kind k-build">🧩 ${esc(sn || "Build-up")} · part ${p.pt}</span>` : ""}${p.kind && KIND[p.kind] ? `<span class="kind k-${p.kind}">${KIND[p.kind][0]} ${KIND[p.kind][1]}</span>` : ""}</span></li>`;
+    return `<li class="pi${solved[p.id] ? " ok" : ""}"><span class="pn">${n}</span><span class="plv t${it.t}">${esc(T[it.t])}</span><a href="#solve-${p.id}">${solved[p.id] ? Ic("done")+" " : ""}${esc(p.t)}</a><span class="pk">${p.ser ? `<span class="kind k-build">${Ic("blocks")} ${esc(sn || "Build-up")} · part ${p.pt}</span>` : ""}${p.kind && KIND[p.kind] ? `<span class="kind k-${p.kind}">${KIND[p.kind][0]} ${KIND[p.kind][1]}</span>` : ""}</span></li>`;
   };
   const tiers = [0, 1, 2].filter(t => L.some(it => it.t === t));
   return `<section id="practice" class="lsec"><h2>Practice</h2>
@@ -470,7 +470,7 @@ function wirePrac(root, c, onChange) {
       if (v.length < 40) { msg.textContent = "Write a little more first (a few sentences), then save."; return; }
       const first = !xatt[k]; xatt[k] = v; store.set("xatt", xatt); if (first) logActivity("x");
       msg.textContent = "Saved. Now compare with the model answer."; $(".xrans", d).hidden = false;
-      $("summary", d).firstChild.textContent = "✅"; d.closest(".pi").classList.add("ok"); onChange();
+      $("summary .ic", d).outerHTML = Ic("done"); d.closest(".pi").classList.add("ok"); onChange();
     });
     $(".reveal", d).addEventListener("click", e => { e.target.hidden = true; $(".ans", d).hidden = false; });
   });
@@ -478,18 +478,18 @@ function wirePrac(root, c, onChange) {
 // ---------- the lesson's progress: the 4-step bar, the to-do line and the finish card ----------
 function stepBarHTML(c) {
   const S = lessonSteps(c);
-  return `<div class="lsegs">${S.st.map((x, i) => `<a href="#c-${c.id}" data-to="${x.k}" class="lseg${x.ok ? " ok" : ""}" style="--f:${x.f.toFixed(3)}" aria-label="Step ${i + 1}, ${x.n}: ${x.ok ? "done" : Math.round(x.f * 100) + "% done"}"><span class="lsf"></span><span class="lsl"><span class="lsi">${x.ok ? "✓" : i + 1}</span><span class="lsn">${x.k === "test" ? "Test" : x.n}</span></span></a>`).join("")}<span class="lpct" title="This lesson: ${pct(S.f)} done">${pct(S.f)}</span></div><div class="lscroll" aria-hidden="true"><span></span></div>`;
+  return `<div class="lsegs">${S.st.map((x, i) => `<a href="#c-${c.id}" data-to="${x.k}" class="lseg${x.ok ? " ok" : ""}" style="--f:${x.f.toFixed(3)}" aria-label="Step ${i + 1}, ${x.n}: ${x.ok ? "done" : Math.round(x.f * 100) + "% done"}"><span class="lsf"></span><span class="lsl"><span class="lsi">${x.ok ? Ic("check") : i + 1}</span><span class="lsn">${x.k === "test" ? "Test" : x.n}</span></span></a>`).join("")}<span class="lpct" title="This lesson: ${pct(S.f)} done">${pct(S.f)}</span></div><div class="lscroll" aria-hidden="true"><span></span></div>`;
 }
 function progHTML(c) {
   const S = lessonSteps(c), s = conStatus(c), by = k => S.st.find(x => x.k === k), bits = [];
-  const chip = (x, t) => { if (x) bits.push(`<span class="pchip${x.ok ? " ok" : ""}">${x.ok ? "✓ " : ""}${t}</span>`); };
+  const chip = (x, t) => { if (x) bits.push(`<span class="pchip${x.ok ? " ok" : ""}">${x.ok ? Ic("check")+" " : ""}${t}</span>`); };
   const pr = by("practice"), ts = by("test");
   chip(by("learn"), S.lk === "v" ? "Watch the video" : "Read the lesson");
   chip(pr, `Practice ${pr ? pr.d + "/" + pr.t : ""}`);
   chip(ts, `Answer all questions ${ts ? ts.d + "/" + ts.t : ""}`);
   chip(by("recap"), "Read the summary");
-  const hard = S.hard[1] ? `<span class="pchip bonus${S.hard[0] === S.hard[1] ? " ok" : ""}">⭐ Hard ${S.hard[0]}/${S.hard[1]} (bonus)</span>` : "";
-  return `<b>${s >= 2 ? (s === 3 ? "🏆 Mastered" : "✅ Lesson done") : "To finish this lesson:"}</b> ${bits.join("")}${hard}`;
+  const hard = S.hard[1] ? `<span class="pchip bonus${S.hard[0] === S.hard[1] ? " ok" : ""}">${Ic("star")} Hard ${S.hard[0]}/${S.hard[1]} (bonus)</span>` : "";
+  return `<b>${s >= 2 ? (s === 3 ? Ic("trophy")+" Mastered" : Ic("done")+" Lesson done") : "To finish this lesson:"}</b> ${bits.join("")}${hard}`;
 }
 function markHTML(c, k, label) {
   const on = k === "sm" ? lessonSteps(c).st.find(x => x.k === "recap").ok : lessonSteps(c).st[0].ok;
@@ -500,11 +500,11 @@ function doneHTML(c) {
   const L = lessonInfo(c.id), nx = L && L.next && L.next.c;
   if (L && L.ch.ls.every(x => conStatus(x) >= 2)) {
     const chs = courseChapters(), nch = chs[chs.indexOf(L.ch) + 1];
-    return `<div class="donecard chdone" role="status"><div class="dctop"><span class="dcbig" aria-hidden="true">🎉</span><div><p class="dctag">Chapter ${L.ch.no} complete</p><h2>${esc(L.ch.ch.n)}</h2><p class="small">All ${L.ch.ls.length} lessons done.${conStatus(c) < 3 ? " Hard problems are still there as a bonus." : ""}</p></div></div>
-    <div class="dcpips" aria-hidden="true">${L.ch.ls.map((x, i) => `<span class="dcpip${conStatus(x) === 3 ? " m" : ""}" style="--i:${i}">✓</span>`).join("")}</div>
-    <p class="acts">${nch ? `<a class="btn go" href="#ch-${nch.no}">Start Chapter ${nch.no}: ${esc(nch.ch.n)} →</a>` : `<a class="btn go" href="#course">🏁 Course complete: see it all</a>`}${cpProbs(L.ch).length >= 3 ? `<a class="btn" href="#cp-${L.ch.no}">🏁 Chapter checkpoint</a>` : ""}</p></div>`;
+    return `<div class="donecard chdone" role="status"><div class="dctop"><span class="dcbig" aria-hidden="true">${Ic("party")}</span><div><p class="dctag">Chapter ${L.ch.no} complete</p><h2>${esc(L.ch.ch.n)}</h2><p class="small">All ${L.ch.ls.length} lessons done.${conStatus(c) < 3 ? " Hard problems are still there as a bonus." : ""}</p></div></div>
+    <div class="dcpips" aria-hidden="true">${L.ch.ls.map((x, i) => `<span class="dcpip${conStatus(x) === 3 ? " m" : ""}" style="--i:${i}">${Ic("check")}</span>`).join("")}</div>
+    <p class="acts">${nch ? `<a class="btn go" href="#ch-${nch.no}">Start Chapter ${nch.no}: ${esc(nch.ch.n)} →</a>` : `<a class="btn go" href="#course">${Ic("flag")} Course complete: see it all</a>`}${cpProbs(L.ch).length >= 3 ? `<a class="btn" href="#cp-${L.ch.no}">${Ic("flag")} Chapter checkpoint</a>` : ""}</p></div>`;
   }
-  return `<div class="donecard" role="status"><div class="dctop"><span class="dcbig" aria-hidden="true">✅</span><div><p class="dctag">Lesson complete</p><h2>${esc(c.n)}</h2>${L ? `<p class="small">Chapter ${L.ch.no}: ${L.ch.ls.filter(x => conStatus(x) >= 2).length} of ${L.ch.ls.length} lessons done.</p>` : ""}</div></div>
+  return `<div class="donecard" role="status"><div class="dctop"><span class="dcbig" aria-hidden="true">${Ic("done")}</span><div><p class="dctag">Lesson complete</p><h2>${esc(c.n)}</h2>${L ? `<p class="small">Chapter ${L.ch.no}: ${L.ch.ls.filter(x => conStatus(x) >= 2).length} of ${L.ch.ls.length} lessons done.</p>` : ""}</div></div>
   ${nx ? `<p class="acts"><a class="btn go" href="#c-${nx.id}">Next lesson: ${esc(nx.n)} →</a></p>` : ""}</div>`;
 }
 // ---------- Concept / lesson page ----------
@@ -525,9 +525,9 @@ function openConcept(id, sub) {
   const tryCode = c.code || (main && main.code && (main.lang || "py") === "py" ? main.code : "");
   const wmin = Math.max(5, Math.round((((c.body || "") + (c.deep || "") + (c.lead || "")).replace(/<[^>]+>/g, " ").split(/\s+/).length) / 180 + ex.length * 4 + lessonList(c).filter(x => x.p).length * 10 + qs.length));
   const exHTML = (x, k) => { const key = "ex:" + c.id + ":" + k; C[key] = x.code || ""; return `<div class="wex">${x.t ? `<h3>${esc(x.t)}</h3>` : ""}${x.h || ""}${x.code ? `<pre data-c="${key}" data-l="${x.lang || "py"}"></pre>` : ""}${x.after || ""}</div>`; };
-  el.innerHTML = `<p class="crumb"><a href="#course">Course</a> › ${L ? `<a href="#ch-${L.ch.no}">Chapter ${L.ch.no}: ${esc(L.ch.ch.n)}</a> › Lesson ${L.num}` : `<a href="#dom-${d.id}">${d.ic} ${esc(d.n)}</a>`}</p>
+  el.innerHTML = `<p class="crumb"><a href="#course">Course</a> › ${L ? `<a href="#ch-${L.ch.no}">Chapter ${L.ch.no}: ${esc(L.ch.ch.n)}</a> › Lesson ${L.num}` : `<a href="#dom-${d.id}">${Ic("d-" + d.id)} ${esc(d.n)}</a>`}</p>
   <h1>${L ? `<span class="lnum">${L.num}</span> ` : ""}${esc(c.n)}</h1>
-  <div class="pmeta">${lvBadge(c.lv)}${c.pr ? pill(c.pr) : ""}<span class="small">⏱ about ${wmin} min</span></div>
+  <div class="pmeta">${lvBadge(c.lv)}${c.pr ? pill(c.pr) : ""}<span class="small">${Ic("clock")} about ${wmin} min</span></div>
   <nav class="lbar" id="c-steps" aria-label="Lesson steps and progress">${stepBarHTML(c)}</nav>
   <div class="lprog" id="c-prog">${progHTML(c)}</div>
   ${hookHTML(hk)}
@@ -542,14 +542,14 @@ function openConcept(id, sub) {
   ${tryCode ? `<h2>Try it</h2><p class="meta">Change the code and run it. Break it on purpose, predict what happens, then check.</p><div class="scratch" data-scratch="con-${c.id}" data-seed="con:${c.id}"></div>` : ""}
   ${exr ? `<h2>Exercise</h2><div class="lexr" data-exr="${esc(exr.id)}"></div>` : ""}
   ${(c.pit || []).length ? `<div class="call trap"><b>Common mistakes</b><ul>${c.pit.map(x => `<li>${x}</li>`).join("")}</ul></div>` : ""}
-  ${guides.map(tp => `<p><a class="btn" href="#t-${tp}">📖 Step-by-step lesson: ${esc(TP[tp].n)}</a> <span class="small">the same pattern, taught one small step at a time</span></p>`).join("")}
+  ${guides.map(tp => `<p><a class="btn" href="#t-${tp}">${Ic("course")} Step-by-step lesson: ${esc(TP[tp].n)}</a> <span class="small">the same pattern, taught one small step at a time</span></p>`).join("")}
   ${markHTML(c, learnKey(c), learnKey(c) === "v" ? "I've watched the video (step 1 done)" : "I've read it (step 1 done)")}
   </section>
   ${pracHTML(c)}
   ${testHTML(c)}
   <section id="explain" class="lsec aisec"><h2>Practise with AI</h2>
   <p class="small">${inArtifact() ? "Claude answers right here, using this whole lesson as context." : "Each button builds a prompt from this whole lesson. Press <b>Copy prompt</b> and paste it into any AI chat you like."}</p>
-  <div class="aitabs seg" id="c-aitabs"><button data-m="explain">🗣️ Grade my explanation</button><button data-m="simpler">🔄 Explain it differently</button><button data-m="new">➕ New question</button><button data-m="fups">↪️ Follow-ups</button><button data-m="real">🏭 Real-world example</button></div>
+  <div class="aitabs seg" id="c-aitabs"><button data-m="explain">${Ic("behav")} Grade my explanation</button><button data-m="simpler">${Ic("sync")} Explain it differently</button><button data-m="new">${Ic("plus")} New question</button><button data-m="fups">${Ic("reply")} Follow-ups</button><button data-m="real">${Ic("world")} Real-world example</button></div>
   <div class="fold" id="c-aiw" inert><div><div id="c-ai"></div></div></div></section>
   <section id="recap" class="lsec"><h2>Summary</h2>
   ${c.sum ? `<div class="cbody">${c.sum}</div>` : ""}
@@ -559,7 +559,7 @@ function openConcept(id, sub) {
     ${(rel.lld || []).length ? `<div><h3>Designs to build</h3><ul>${rel.lld.map(x => DES.find(z => z.id === x)).filter(Boolean).map(z => `<li><a href="#d-${z.id}">${esc(z.t)}</a></li>`).join("")}</ul></div>` : ""}
     ${(rel.c || []).length ? `<div><h3>Related lessons</h3><ul>${rel.c.filter(x => CI[x]).map(x => `<li>${stDot(conStatus(CI[x]))} <a href="#c-${x}">${esc(CI[x].n)}</a></li>`).join("")}</ul></div>` : ""}
   </div>` : ""}
-  ${lc.length ? `<details class="watch"><summary>Want more practice? ${lc.length} free LeetCode problem${lc.length > 1 ? "s" : ""}</summary><ul class="lprobs lcl">${lc.map(s => `<li><a href="https://leetcode.com/problems/${s}/" target="_blank" rel="noopener">${esc(LC[s][0])} ↗</a></li>`).join("")}</ul></details>` : ""}
+  ${lc.length ? `<details class="watch"><summary>Want more practice? ${lc.length} free LeetCode problem${lc.length > 1 ? "s" : ""}</summary><ul class="lprobs lcl">${lc.map(s => `<li><a href="https://leetcode.com/problems/${s}/" target="_blank" rel="noopener">${esc(LC[s][0])}${Ic("ext")}</a></li>`).join("")}</ul></details>` : ""}
   ${markHTML(c, "sm", "I've read the summary")}
   </section>
   <div id="c-fin">${doneHTML(c)}</div>
@@ -574,11 +574,11 @@ function openConcept(id, sub) {
     if (curView !== "c-" + c.id && !String(curView).startsWith("c-" + c.id + "/")) return false;
     const p = $("#c-prog", el); if (p) p.innerHTML = progHTML(c);
     const S = lessonSteps(c);
-    $$(".lseg", el).forEach(a => { const x = S.st.find(y => y.k === a.dataset.to); if (!x) return; a.style.setProperty("--f", x.f.toFixed(3)); a.classList.toggle("ok", x.ok); $(".lsi", a).textContent = x.ok ? "✓" : S.st.indexOf(x) + 1; a.setAttribute("aria-label", `Step ${S.st.indexOf(x) + 1}, ${x.n}: ${x.ok ? "done" : Math.round(x.f * 100) + "% done"}`); });
+    $$(".lseg", el).forEach(a => { const x = S.st.find(y => y.k === a.dataset.to); if (!x) return; a.style.setProperty("--f", x.f.toFixed(3)); a.classList.toggle("ok", x.ok); $(".lsi", a).innerHTML = x.ok ? Ic("check") : S.st.indexOf(x) + 1; a.setAttribute("aria-label", `Step ${S.st.indexOf(x) + 1}, ${x.n}: ${x.ok ? "done" : Math.round(x.f * 100) + "% done"}`); });
     const pc = $(".lpct", el); if (pc) pc.textContent = pct(S.f);
     $$("input[data-mark]", el).forEach(x => { x.checked = x.dataset.mark === "sm" ? S.st.find(y => y.k === "recap").ok : S.st[0].ok; });
     const now = conStatus(c) >= 2, box = $("#c-fin", el); box.innerHTML = doneHTML(c);
-    if (now && !wasDone && quiet !== true) { const card = $(".donecard", box); if (card) { card.classList.add("pop"); if (typeof burst === "function") burst($(".dcbig", card) || card); toast(card.classList.contains("chdone") ? "🎉 Chapter complete!" : "✅ Lesson complete!"); if (typeof haptic === "function") haptic(card.classList.contains("chdone") ? "celebrate" : "success"); } }
+    if (now && !wasDone && quiet !== true) { const card = $(".donecard", box); if (card) { card.classList.add("pop"); if (typeof burst === "function") burst($(".dcbig", card) || card); toast(card.classList.contains("chdone") ? "Chapter complete!" : "Lesson complete!"); if (typeof haptic === "function") haptic(card.classList.contains("chdone") ? "celebrate" : "success"); } }
     wasDone = now; navSoon(); setTimeout(() => { if (typeof drawToc === "function") drawToc(); }, 40);   // after the tick has been drawn
   };
   el._upd = upd;
@@ -665,7 +665,7 @@ function drawDrill() {
   <p class="lede">Interview questions from the lessons you've started, as flashcards. Say the answer out loud, reveal, try the follow-ups, rate yourself. The app brings each card back just before you'd forget it.</p>
   <div class="filters">
    <div class="seg" id="dr-mode">${[["due", `Due (${counts.due})`], ["new", "New"], ["weak", "Weak spots"], ["all", "Shuffle all"]].map(([v, l]) => `<button data-v="${v}" class="${DR.mode === v ? "on" : ""}">${l}</button>`).join("")}</div>
-   <select id="dr-d" aria-label="Domain"><option value="">All domains</option>${DOMS.map(d => `<option value="${d.id}" ${f.d === d.id ? "selected" : ""}>${d.ic} ${esc(d.n)}</option>`).join("")}</select>
+   <select id="dr-d" aria-label="Domain"><option value="">All domains</option>${DOMS.map(d => `<option value="${d.id}" ${f.d === d.id ? "selected" : ""}>${esc(d.n)}</option>`).join("")}</select>
    <select id="dr-c" aria-label="Concept"><option value="">All concepts</option>${CONS.filter(c => !f.d || c.d === f.d).map(c => `<option value="${c.id}" ${f.c === c.id ? "selected" : ""}>${esc(c.n)}</option>`).join("")}</select>
    <select id="dr-lv" aria-label="Level"><option value="">Any level</option>${LV.map((l, i) => `<option value="${i}" ${String(f.lv) === String(i) ? "selected" : ""}>Up to ${l[0]} ${l[1]}</option>`).join("")}</select>
   </div><div id="dr-card"></div>`;
@@ -687,11 +687,11 @@ function drawCard(swap) {
   }
   const c = CI[q.c], d = DI[c.d];
   box.innerHTML = `<div class="fcard">
-   <div class="row small"><span><a href="#dom-${d.id}">${d.ic} ${esc(d.n)}</a> › <a href="#c-${c.id}">${esc(c.n)}</a> ${lvBadge(c.lv)}</span><span>${swap ? "another question" : `card ${DR.i + 1} of ${DR.q.length}`}</span></div>
+   <div class="row small"><span><a href="#dom-${d.id}">${Ic("d-" + d.id)} ${esc(d.n)}</a> › <a href="#c-${c.id}">${esc(c.n)}</a> ${lvBadge(c.lv)}</span><span>${swap ? "another question" : `card ${DR.i + 1} of ${DR.q.length}`}</span></div>
    <div class="fq">${q.ai ? '<span class="aitag">AI</span>' : ""}${q.q}</div>
-   <div class="acts"><button type="button" id="fc-timer">🎤 60-second answer timer</button><span class="fct" id="fc-t"></span></div>
+   <div class="acts"><button type="button" id="fc-timer">${Ic("speak")} 60-second answer timer</button><span class="fct" id="fc-t"></span></div>
    <textarea id="fc-in" rows="3" placeholder="Optional: type your answer, then let the AI grade it."></textarea>
-   <div class="acts"><button type="button" class="go" id="fc-show">Show the answer</button><button type="button" id="fc-other">🔀 Another question on this concept</button><button type="button" id="fc-skip">Skip ⏭</button></div>
+   <div class="acts"><button type="button" class="go" id="fc-show">Show the answer</button><button type="button" id="fc-other">${Ic("shuffle")} Another question on this concept</button><button type="button" id="fc-skip">Skip ${Ic("skip")}</button></div>
    <div id="fc-ans" hidden><div class="ans">${q.a}</div>
     ${(q.f || []).length ? `<div class="fups"><b>Now the follow-ups. Answer each before opening it.</b>${q.f.map(([fq, fa]) => `<details class="fu"><summary>${fq}</summary><div>${fa}</div></details>`).join("")}</div>` : ""}
     <div class="rate"><span class="small">How did you do?</span>${["Again", "Hard", "Good", "Easy"].map((n, r) => `<button type="button" data-r="${r}" class="r${r}">${n}<em>${nextIn(q.k, r)}</em></button>`).join("")}</div>
@@ -700,7 +700,7 @@ function drawCard(swap) {
   let tmr = null;
   $("#fc-timer").addEventListener("click", () => {
     clearInterval(tmr); let left = 60; const t = $("#fc-t"); t.textContent = "1:00";
-    tmr = setInterval(() => { left--; t.textContent = left > 0 ? "0:" + String(left).padStart(2, "0") : "⏰ time"; if (left <= 0) clearInterval(tmr); if (!document.body.contains(t)) clearInterval(tmr); }, 1000);
+    tmr = setInterval(() => { left--; t.innerHTML = left > 0 ? "0:" + String(left).padStart(2, "0") : Ic("alarm")+" time"; if (left <= 0) clearInterval(tmr); if (!document.body.contains(t)) clearInterval(tmr); }, 1000);
   });
   $("#fc-show").addEventListener("click", () => {
     $("#fc-ans").hidden = false; $("#fc-show").hidden = true;
@@ -713,7 +713,7 @@ function drawCard(swap) {
   $("#fc-skip").addEventListener("click", () => { DR.i++; drawCard(); });
   $("#fc-other").addEventListener("click", () => {
     const others = conQs(c).filter(x => x.k !== q.k);
-    if (!others.length) { toast("This concept has only one question so far. Generate more on its page with 🤖."); return; }
+    if (!others.length) { toast("This concept has only one question so far. Generate more on its page with AI."); return; }
     drawCard(others[Math.floor(Math.random() * others.length)]);
   });
   $$(".rate button", box).forEach(b => b.addEventListener("click", () => {
@@ -734,9 +734,9 @@ function drawTracker() {
   const act = d => { const a = alog[key(d)] || {}; return Object.values(a).reduce((x, y) => x + y, 0); };
   const weak = CONS.filter(c => conQs(c).some(q => srs[q.k] && srs[q.k].b <= 1)).slice(0, 12);
   el.innerHTML = `<h1>Tracker</h1>
-  <p class="lede">Everything you've done, in one place. To keep the same progress on your phone and computer, tap the sync button <b>⟳</b> at the top.</p>
+  <p class="lede">Everything you've done, in one place. To keep the same progress on your phone and computer, tap the sync button ${Ic("sync")} at the top.</p>
   <div class="stats">
-   <div class="stat"><b>${streak()}🔥</b><span>day streak</span></div>
+   <div class="stat"><b>${streak()}${Ic("fire")}</b><span>day streak</span></div>
    <div class="stat"><b>${cnt(3)}</b><span>mastered</span></div>
    <div class="stat"><b>${cnt(2)}</b><span>confident</span></div>
    <div class="stat"><b>${cnt(1)}</b><span>learning</span></div>
@@ -750,8 +750,8 @@ function drawTracker() {
   <h2>By domain</h2>
   <div class="scroll"><table class="plist dtab"><tr><th>Domain</th><th>Level reached</th><th>Progress</th><th>Due</th><th>Next up</th></tr>
   ${DOMS.map(d => { const nx = (CBYD[d.id] || []).slice().sort((a, b) => a.lv - b.lv || a.pr - b.pr).find(c => progOf(c).s < 2); const lv = domLevel(d);
-    return `<tr><td><a href="#dom-${d.id}">${d.ic} ${esc(d.n)}</a></td><td>${lv >= 0 ? lvBadge(lv) : '<span class="small">—</span>'}</td><td style="min-width:120px">${pbar(Math.round(domScore(d) * 100), 100)}<span class="small">${pct(domScore(d))}</span></td><td>${dueQs(c => c.d === d.id).length || ""}</td><td>${nx ? `<a href="#c-${nx.id}">${esc(nx.n)}</a>` : "✓ all learned"}</td></tr>`; }).join("")}</table></div>
-  ${weak.length ? `<h2>Weak spots</h2><p class="meta">Concepts with questions you rated Again or Hard. Re-watch the video, then drill them.</p><div class="clist">${weak.map(crow).join("")}</div><p><button type="button" id="tr-weak" class="go">🃏 Drill weak spots</button></p>` : ""}
+    return `<tr><td><a href="#dom-${d.id}">${Ic("d-" + d.id)} ${esc(d.n)}</a></td><td>${lv >= 0 ? lvBadge(lv) : '<span class="small">—</span>'}</td><td style="min-width:120px">${pbar(Math.round(domScore(d) * 100), 100)}<span class="small">${pct(domScore(d))}</span></td><td>${dueQs(c => c.d === d.id).length || ""}</td><td>${nx ? `<a href="#c-${nx.id}">${esc(nx.n)}</a>` : Ic("check")+" all learned"}</td></tr>`; }).join("")}</table></div>
+  ${weak.length ? `<h2>Weak spots</h2><p class="meta">Concepts with questions you rated Again or Hard. Re-watch the video, then drill them.</p><div class="clist">${weak.map(crow).join("")}</div><p><button type="button" id="tr-weak" class="go">${Ic("drill")} Drill weak spots</button></p>` : ""}
   <h2>All concepts</h2>
   <div class="seg" id="tr-st"><button data-v="" class="on">All</button>${STN.map((n, k) => `<button data-v="${k}">${STI[k]} ${n} (${cnt(k)})</button>`).join("")}</div>
   <div class="clist" id="tr-list"></div>`;
@@ -763,19 +763,19 @@ function drawTracker() {
 
 // ---------- AI coach ----------
 const COACH = {
-  concept: { n: "🎯 Concept interview", d: "The AI interviews you on a concept, asks follow-ups based on your answers, then scores you.",
+  concept: { n: Ic("target")+" Concept interview", d: "The AI interviews you on a concept, asks follow-ups based on your answers, then scores you.",
     p: (c) => `${LEARNER}\n\nYou are a senior engineer running a ${c ? "focused" : "mixed"} technical interview${c ? ` on "${c.n}" (${DI[c.d].n})` : " across core CS topics"}. Ask ONE question at a time and wait for my answer. After each answer, give one line of feedback, then ask a deeper follow-up that builds on what I said (like a real interviewer drilling down). After 5 questions, stop and give a scorecard: technical depth, correctness, clarity/structure, communication (each /5), my top 3 gaps, and what to study next. Start now with the first question.` },
-  coding: { n: "💻 Coding round (DSA)", d: "A 45-minute style coding interview. The AI plays the interviewer and pushes you to use the method out loud.",
+  coding: { n: Ic("code")+" Coding round (DSA)", d: "A 45-minute style coding interview. The AI plays the interviewer and pushes you to use the method out loud.",
     p: (c, p) => `${LEARNER}\n\nYou are a friendly but realistic interviewer at a product company running a 45-minute coding interview in Python. ${p ? `Use this problem: "${p.t}": ${p.p.replace(/<[^>]+>/g, "")}` : "Pick a medium problem from a common pattern (hash map, two pointers, sliding window, BFS/DFS, heap, binary search or DP)."}\nRun it like a real round: state the problem briefly; wait for me to ask clarifying questions; make me propose a brute force and its Big-O before coding; nudge (don't solve) if I'm stuck for long; ask me to dry-run my code on an example and name edge cases; then ask one follow-up variant. Only one step per message. At the end score me on: problem solving, communication, code quality, testing, Big-O (each /4) with concrete advice. Start by presenting the problem.` },
-  hld: { n: "🏗️ System design (HLD)", d: "A system design round: requirements, estimates, API, data model, architecture, deep dives.",
+  hld: { n: Ic("designs")+" System design (HLD)", d: "A system design round: requirements, estimates, API, data model, architecture, deep dives.",
     p: (c) => `${LEARNER}\n\nYou are a system design interviewer. ${c ? `Design topic: ${c.n}.` : "Pick a classic design question suitable for SDE-1/SDE-2 (URL shortener, chat, news feed, rate limiter, notification system...)."} Make me drive: I should clarify functional and non-functional requirements, estimate scale, define the API and data model, draw the high-level design in words, then deep dive. Ask probing questions about bottlenecks, failure modes, consistency, caching and scaling, one at a time. At the end score: requirements, high-level design, deep dives, trade-offs, communication (each /4) and list what a strong candidate would have added. Begin with the problem statement only.` },
-  lld: { n: "🧱 Low-level design (LLD)", d: "Machine-coding / OOP round: entities, classes, patterns, and extensibility.",
+  lld: { n: Ic("blocks")+" Low-level design (LLD)", d: "Machine-coding / OOP round: entities, classes, patterns, and extensibility.",
     p: (c) => `${LEARNER}\n\nYou are running a low-level design (object-oriented design) interview in Python. ${c ? `Problem: ${c.n}.` : "Pick a classic LLD problem (parking lot, elevator, vending machine, library, splitwise, movie booking...)."} Make me: gather requirements, list entities, propose classes with responsibilities and relationships, choose design patterns with reasons, and write the core classes. Ask about extensibility (a new requirement), concurrency, and SOLID. One step per message. Score at the end: requirements, class design, patterns, code quality, extensibility (each /4). Start with the problem statement only.` },
-  behav: { n: "🗣️ Behavioural", d: "STAR-based behavioural questions with probing follow-ups.",
+  behav: { n: Ic("behav")+" Behavioural", d: "STAR-based behavioural questions with probing follow-ups.",
     p: () => `${LEARNER}\n\nYou are a hiring manager running a behavioural interview (mix of Amazon Leadership Principles and general questions: conflict, failure, ownership, tight deadline, disagreement, learning something fast). Ask one question at a time. After my answer, probe like a real interviewer ("what exactly did YOU do?", "what was the measurable result?", "what would you do differently?"). After 4 questions give a scorecard using STAR: situation clarity, my actions, results with numbers, reflection (each /5), and rewrite my weakest answer into a strong STAR answer. Start with the first question.` },
-  teach: { n: "🎓 Teach me anything", d: "A patient tutor for any tech topic, from zero.",
+  teach: { n: Ic("lecture")+" Teach me anything", d: "A patient tutor for any tech topic, from zero.",
     p: (c) => `${LEARNER}\n\nBe my patient tutor. ${c ? `Topic: ${c.n} (${DI[c.d].n}).` : "Ask me what I want to learn."} Teach from zero with analogies, then precise details, checking my understanding with a short question every few paragraphs. Keep each message under 250 words and end each with a question for me.` },
-  code: { n: "🔍 Review my code", d: "Paste Python code: get a review like a senior engineer would give.",
+  code: { n: Ic("read")+" Review my code", d: "Paste Python code: get a review like a senior engineer would give.",
     p: () => `${LEARNER}\n\nReview the Python code I'll paste next like a senior engineer in an interview: correctness (with a failing input if any), time and space complexity, edge cases, readability and naming, and a cleaner version. Wait for my code.` },
 };
 function drawCoach() {
@@ -790,7 +790,7 @@ function drawCoach() {
     const m = $("#coach-modes .on").dataset.m, v = $("#coach-c").value;
     const c = v.startsWith("c:") ? CI[v.slice(2)] : null, p = v.startsWith("p:") ? PBI[v.slice(2)] : null;
     mountAI($("#coach-ai"), {
-      title: COACH[m].n, chat: true, input: true, rows: 4, button: "Start",
+      title: COACH[m].n.replace(/<svg.*?<\/svg>\s*/, ""), chat: true, input: true, rows: 4, button: "Start",
       placeholder: "Press Start, then answer here. Tip: say your answer out loud first, then type the gist. Ctrl+Enter sends.",
       prompt: (t, first) => first ? COACH[m].p(c, p) + (t ? "\n\nMy first message: " + t : "") : t,
       after: ctl => { const go = $("#coach-ai .ai-go"); go.addEventListener("click", () => setTimeout(() => ctl.setButton("Send"), 0)); },
@@ -811,8 +811,8 @@ function drawTrends() {
   <div id="tr-ai"></div>
   <h2>Your weekly “stay ahead” routine (30 minutes)</h2>
   <ol class="rules">${TREND_ROUTINE.map(x => `<li>${x}</li>`).join("")}</ol>
-  ${cats.map(cat => `<h2>${esc(cat)}</h2><div class="tgrid">${TRENDS.filter(t => t.cat === cat).map(t => `<div class="tcardx"><div class="row"><b>${esc(t.n)}</b>${t.hot ? '<span class="pp p1">Hot</span>' : ""}</div><p>${t.what}</p><p class="small"><b>Why it matters:</b> ${t.why}</p>${t.tryit ? `<p class="small"><b>Try it:</b> ${t.tryit}</p>` : ""}${t.link ? `<a class="small" href="${t.link}" target="_blank" rel="noopener">Learn more ↗</a>` : ""}</div>`).join("")}</div>`).join("")}
-  <h2>Where to follow, without drowning</h2><ul class="tutors">${TREND_SOURCES.map(([n, w, h]) => `<li><b><a href="${h}" target="_blank" rel="noopener">${esc(n)} ↗</a></b><span>${w}</span></li>`).join("")}</ul>`;
+  ${cats.map(cat => `<h2>${esc(cat)}</h2><div class="tgrid">${TRENDS.filter(t => t.cat === cat).map(t => `<div class="tcardx"><div class="row"><b>${esc(t.n)}</b>${t.hot ? '<span class="pp p1">Hot</span>' : ""}</div><p>${t.what}</p><p class="small"><b>Why it matters:</b> ${t.why}</p>${t.tryit ? `<p class="small"><b>Try it:</b> ${t.tryit}</p>` : ""}${t.link ? `<a class="small" href="${t.link}" target="_blank" rel="noopener">Learn more${Ic("ext")}</a>` : ""}</div>`).join("")}</div>`).join("")}
+  <h2>Where to follow, without drowning</h2><ul class="tutors">${TREND_SOURCES.map(([n, w, h]) => `<li><b><a href="${h}" target="_blank" rel="noopener">${esc(n)}${Ic("ext")}</a></b><span>${w}</span></li>`).join("")}</ul>`;
   mountAI($("#tr-ai"), {
     title: "Live briefing: what changed recently?", input: true, rows: 2, button: "Get the briefing", webSearch: true,
     placeholder: "Optional focus, e.g. “AI coding tools”, “Python ecosystem”, “databases”, “GPUs”. Leave empty for everything.",

@@ -28,7 +28,7 @@ const LESSON_TOPICS = ["warm", "arrays", "strings", "two", "window", "stack"];
   const html = () => pg.evaluate(() => {
     const r = document.documentElement, cs = getComputedStyle(r);
     return { cls: [...r.classList], theme: r.dataset.theme, anim: r.dataset.anim, font: r.dataset.font, width: r.dataset.width, density: r.dataset.density,
-      y: cs.getPropertyValue("--y").trim(), tfs: cs.getPropertyValue("--tfs").trim() };
+      y: cs.getPropertyValue("--ac").trim(), tfs: cs.getPropertyValue("--tfs").trim() };
   });
 
   console.log("1. The top bar has no install button; Settings has tabs");
@@ -57,7 +57,7 @@ const LESSON_TOPICS = ["warm", "arrays", "strings", "two", "window", "stack"];
   }
   check(await pg.getAttribute(`#set-body [data-set="theme"] button[data-v='"forest"']`, "aria-pressed") === "true", "the chosen theme is announced as selected");
   await setOpt("look", "theme", "dark");
-  check(h.y === "#74c0fc", "accent → blue", h.y);
+  check(h.y === "#74b4fc", "accent → blue", h.y);
   check(h.tfs === "19.5px", "text size → XL", h.tfs);
   check(h.font === "atkinson" && h.density === "compact" && h.width === "wide", "font, spacing and width", h);
   check(h.anim === "off", "animations → off", h.anim);
@@ -100,12 +100,12 @@ const LESSON_TOPICS = ["warm", "arrays", "strings", "two", "window", "stack"];
   const hz = await pg.evaluate(() => { let n = 0; navigator.vibrate = () => { n++; return true; }; haptic("tick"); haptic("success"); return [SET.haptic, n]; });
   check(hz[0] === false && hz[1] === 0, "Vibration feedback off is kept after a reload, and nothing buzzes", hz);
   h = await html();
-  check(h.theme === "dark" && h.y === "#74c0fc" && h.cls.includes("no-prio") && h.anim === "off", "still applied after reload", h);
+  check(h.theme === "dark" && h.y === "#74b4fc" && h.cls.includes("no-prio") && h.anim === "off", "still applied after reload", h);
   await pg.click("#set-btn");
   await pg.click('#set-tabs [data-tab="data"]');
   await pg.click("#set-defaults");
   h = await html();
-  check(h.theme === "light" && h.y === "#ffe600" && !h.cls.includes("no-prio") && !h.cls.includes("ed-light") && h.font === "hanken", "back to the defaults", h);
+  check(h.theme === "light" && h.y === "#4f46e5" && !h.cls.includes("no-prio") && !h.cls.includes("ed-light") && h.font === "hanken", "back to the defaults", h);
   check(await pg.locator('.side a[href="#behav"]').count() === 1, "hidden sidebar section is back");
   await pg.keyboard.press("Escape");
 

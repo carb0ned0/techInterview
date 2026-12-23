@@ -17,28 +17,30 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<script>try{var _s=JSON.parse((localStorage.getItem("tic:settings")||localStorage.getItem("isprint:settings"))||"{}"),_t=_s.theme||"light",_d={dark:1,amoled:1,nord:1}[_t]||(_t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches),_r=document.documentElement;_r.dataset.theme=_d?"dark":"light";if({amoled:1,nord:1,sepia:1,forest:1}[_t])_r.dataset.skin=_t}catch(e){}</script>
+<script>try{var _s=JSON.parse((localStorage.getItem("tic:settings")||localStorage.getItem("isprint:settings"))||"{}"),_t=_s.theme||"light",_d={dark:1,amoled:1,nord:1}[_t]||(_t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches),_r=document.documentElement;_r.dataset.theme=_d?"dark":"light";if({amoled:1,nord:1,sepia:1,forest:1}[_t])_r.dataset.skin=_t;if({blue:1,teal:1,violet:1,pink:1,orange:1}[_s.accent])_r.dataset.accent=_s.accent}catch(e){}</script>
 <link rel="stylesheet" href="css/site.css">
+<script src="js/icons.js"></script>
 </head>
 <body>
 <header class="top"><div class="hbar">
-<button class="icon" id="sb-toggle" aria-label="Menu" aria-controls="side" aria-expanded="false" title="Menu">☰</button>
-<button class="icon navarrow" id="nav-back" aria-label="Back" title="Back (returns to where you were on the page)" disabled>←</button><button class="icon navarrow" id="nav-fwd" aria-label="Forward" title="Forward" disabled>→</button>
+<button class="icon" id="sb-toggle" aria-label="Menu" aria-controls="side" aria-expanded="false" title="Menu"><i data-ic="menu"></i></button>
+<button class="icon navarrow" id="nav-back" aria-label="Back" title="Back (returns to where you were on the page)" disabled><i data-ic="back"></i></button><button class="icon navarrow" id="nav-fwd" aria-label="Forward" title="Forward" disabled><i data-ic="fwd"></i></button>
 <b class="brand-t"><span class="long">Tech </span>Interview<span class="long"> Course</span><span class="short-only"> Prep</span></b>
 <span class="sp"></span>
 <div class="chips-h"><a class="hchip mk" id="hc-mock" href="#mock" hidden></a><a class="hchip hide-s" id="hc-solved" href="#arena">0 solved</a><span class="hchip cd" id="hc-cd" hidden></span></div>
-<button class="icon" id="toc-btn" aria-label="Contents of this page" aria-controls="toc" aria-expanded="false" title="Contents" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><path d="M4 6h.01"/><path d="M4 12h.01"/><path d="M4 18h.01"/></svg></button>
-<button class="icon" id="sync-btn" aria-label="Sync: off. Open sync settings" title="Sync"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 21v-5h-5"/></svg><span class="sdot" aria-hidden="true"></span></button>
-<button class="icon" id="set-btn" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M12 5.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M12 5.5V2.5M12 21.5v-3M18.5 12h3M2.5 12h3M16.6 7.4l2.1-2.1M5.3 18.7l2.1-2.1M16.6 16.6l2.1 2.1M5.3 5.3l2.1 2.1"/></svg></button>
+<button class="icon" id="toc-btn" aria-label="Contents of this page" aria-controls="toc" aria-expanded="false" title="Contents" hidden><i data-ic="contents"></i></button>
+<button class="icon" id="sync-btn" aria-label="Sync: off. Open sync settings" title="Sync"><i data-ic="sync"></i><span class="sdot" aria-hidden="true"></span></button>
+<button class="icon" id="set-btn" aria-label="Settings" title="Settings"><i data-ic="sliders"></i></button>
 </div></header>
 <div class="updbar" id="updbar" role="progressbar" aria-label="Downloading the new version" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><span></span></div>
-<div class="updmodal" id="upd" role="alertdialog" aria-modal="true" aria-labelledby="upd-h" aria-describedby="upd-p" hidden><div class="updcard"><div id="upd-ask"><div class="updicon" aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><g class="uarr"><path d="M24 7v21"/><path d="M15.5 20 24 28.5 32.5 20"/></g><path class="utray" d="M9 29v7a4 4 0 0 0 4 4h22a4 4 0 0 0 4-4v-7"/></svg></div><h2 id="upd-h">A new version is ready</h2><p id="upd-p">Update to get the latest lessons and fixes. Your progress, the code you wrote and your answers are saved and <b>won't be lost</b>. You'll come back to exactly this page.</p><div class="updprog full" aria-hidden="true"><span></span></div><p class="updst">✓ Downloaded and ready</p><button type="button" id="upd-go">Update now</button></div><div id="upd-wait" hidden><div class="updicon busy" aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><g class="uarr"><path d="M24 7v21"/><path d="M15.5 20 24 28.5 32.5 20"/></g><path class="utray" d="M9 29v7a4 4 0 0 0 4 4h22a4 4 0 0 0 4-4v-7"/></svg></div><h2>Updating…</h2><div class="updprog" id="upd-pb" role="progressbar" aria-label="Update progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div><ol class="updsteps"><li data-st="1">Saving your progress</li><li data-st="2">Installing the new version</li><li data-st="3">Restarting</li></ol><p class="small">Your progress is safe.</p></div></div></div>
-<div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toast-t"></span><button type="button" id="toast-a" hidden></button><button type="button" class="icon" id="toast-x" aria-label="Dismiss">✕</button></div>
+<div class="updmodal" id="upd" role="alertdialog" aria-modal="true" aria-labelledby="upd-h" aria-describedby="upd-p" hidden><div class="updcard"><div id="upd-ask"><div class="updicon" aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><g class="uarr"><path d="M24 7v21"/><path d="M15.5 20 24 28.5 32.5 20"/></g><path class="utray" d="M9 29v7a4 4 0 0 0 4 4h22a4 4 0 0 0 4-4v-7"/></svg></div><h2 id="upd-h">A new version is ready</h2><p id="upd-p">Update to get the latest lessons and fixes. Your progress, the code you wrote and your answers are saved and <b>won't be lost</b>. You'll come back to exactly this page.</p><div class="updprog full" aria-hidden="true"><span></span></div><p class="updst"><i data-ic="check"></i> Downloaded and ready</p><button type="button" id="upd-go">Update now</button></div><div id="upd-wait" hidden><div class="updicon busy" aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><g class="uarr"><path d="M24 7v21"/><path d="M15.5 20 24 28.5 32.5 20"/></g><path class="utray" d="M9 29v7a4 4 0 0 0 4 4h22a4 4 0 0 0 4-4v-7"/></svg></div><h2>Updating…</h2><div class="updprog" id="upd-pb" role="progressbar" aria-label="Update progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div><ol class="updsteps"><li data-st="1">Saving your progress</li><li data-st="2">Installing the new version</li><li data-st="3">Restarting</li></ol><p class="small">Your progress is safe.</p></div></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toast-t"></span><button type="button" id="toast-a" hidden></button><button type="button" class="icon" id="toast-x" aria-label="Dismiss"><i data-ic="close"></i></button></div>
 <div class="layout">
 <aside class="side" id="side" aria-label="Course sections"><nav id="nav"></nav></aside>
 <div class="scrim" id="scrim"></div>
-<aside class="toc" id="toc" aria-label="Contents of this page" tabindex="-1"><div class="tochd"><b>Contents</b><button type="button" class="icon" id="toc-x" aria-label="Close contents">✕</button></div><nav id="toc-list"></nav></aside>
+<aside class="toc" id="toc" aria-label="Contents of this page" tabindex="-1"><div class="tochd"><b>Contents</b><button type="button" class="icon" id="toc-x" aria-label="Close contents"><i data-ic="close"></i></button></div><nav id="toc-list"></nav></aside>
 <div class="tocrail" id="toc-rail" aria-hidden="true" hidden></div>
+<script>fillIcons()</script>
 <main class="wrap">
 
 <!-- ================= TECH ATLAS (drawn by js/atlas.js) ================= -->
@@ -311,8 +313,8 @@
 <div class="seg" id="af-d" role="group" aria-label="Difficulty"></div>
 <div class="seg" id="af-st" role="group" aria-label="Status"></div>
 <div class="seg" id="af-lv" role="group" aria-label="Practice level"></div>
-<select id="af-k" aria-label="Exercise type"><option value="">All exercise types</option><option value="code">💻 Write the code</option><option value="fill">✏️ Fill the blanks</option><option value="bug">🐞 Fix the bug</option><option value="trace">🔍 Predict</option></select>
-<button id="af-rand" class="pri">🎲 Random unsolved</button>
+<select id="af-k" aria-label="Exercise type"><option value="">All exercise types</option><option value="code">Write the code</option><option value="fill">Fill the blanks</option><option value="bug">Fix the bug</option><option value="trace">Predict</option></select>
+<button id="af-rand" class="pri"><i data-ic="dice"></i> Random unsolved</button>
 </div>
 <p class="meta" id="af-count"></p>
 <div class="scroll"><table class="plist" id="af-table"></table></div>
@@ -520,9 +522,9 @@
 <div>
 <h3 style="margin-top:0">1. Coding (25 min)</h3>
 <p>You get a random P1/P2 problem you haven't solved yet. It opens in the workspace, and the timer keeps going.</p>
-<div class="acts"><button class="go" id="mk-code">🎲 Give me a coding problem</button></div>
+<div class="acts"><button class="go" id="mk-code"><i data-ic="dice"></i> Give me a coding problem</button></div>
 <h3>2. LLD (25 min)</h3>
-<div class="acts"><button class="go" id="mk-lld">🎲 Give me an LLD prompt</button></div>
+<div class="acts"><button class="go" id="mk-lld"><i data-ic="dice"></i> Give me an LLD prompt</button></div>
 <div id="mk-lldp" class="card"><p class="meta">You'll get a design prompt. Type requirements → outline → core code in the editor below.</p></div>
 </div>
 </div>
@@ -590,12 +592,12 @@
 </div>
 
 <dialog id="settings" class="setdlg" aria-labelledby="set-h"><form method="dialog">
-<div class="dh"><h3 id="set-h">⚙️ Settings</h3><button class="icon" value="close" aria-label="Close settings">✕</button></div>
+<div class="dh"><h3 id="set-h">Settings</h3><button class="icon" value="close" aria-label="Close settings"><i data-ic="close"></i></button></div>
 <div class="setw"><nav class="settabs" id="set-tabs" role="tablist" aria-label="Settings sections"></nav><div class="setbody" id="set-body"></div></div>
 <div class="setfoot">Changes apply straight away and are saved on this device.</div>
 </form></dialog>
 <dialog id="keys" class="kdlg" aria-labelledby="keys-h"><form method="dialog">
-<div class="dh"><h3 id="keys-h">⌨ Editor shortcuts (VS Code style)</h3><button class="icon" value="close" aria-label="Close">✕</button></div>
+<div class="dh"><h3 id="keys-h">Editor shortcuts (VS Code style)</h3><button class="icon" value="close" aria-label="Close"><i data-ic="close"></i></button></div>
 <div class="kgrid">
 <div><kbd>Ctrl</kbd>+<kbd>'</kbd></div><div>Run sample tests</div>
 <div><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>'</kbd></div><div>Submit (all tests)</div>
@@ -629,6 +631,7 @@ const R=String.raw, PB=[], P=o=>{if(o.lang!=="js")PB.push(o)}, DES=[], D=o=>DES.
 const DOMS=[], DOM=o=>DOMS.push(o), CONS=[], CON=o=>CONS.push(o), VID={}, NOVID={}, WALK={}, PRACS={}, PRAC=(id,o)=>{PRACS[id]=Object.assign(PRACS[id]||{},o)}, LC={}, PATH=[], TRENDS=[], MOREQ=[], MORE=o=>MOREQ.push(o);
 </script>
 <script src="vendor/codemirror.js"></script>
+<script>fillIcons()</script>
 <script src="content/dsa-a.js"></script>
 <script src="content/dsa-b.js"></script>
 <script src="content/dsa-c.js"></script>

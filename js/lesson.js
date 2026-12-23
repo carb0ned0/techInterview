@@ -6,10 +6,10 @@ const LESSONS = {};
 function LESSON(l) { LESSONS[l.id] = l; }
 
 const KIND = {
-  fill: ["✏️", "Fill the blanks"], bug: ["🐞", "Fix the bug"], trace: ["🔍", "Predict"], build: ["🧱", "Build it"],
+  fill: [Ic("fill"), "Fill the blanks"], bug: [Ic("bug"), "Fix the bug"], trace: [Ic("read"), "Predict"], build: [Ic("blocks"), "Build it"],
 };
-const kindBadge = p => { const k = KIND[p.kind]; return (p.ser ? `<span class="kind k-build">🧩 Part ${p.pt}</span>` : "") + (k ? `<span class="kind k-${p.kind}">${k[0]} ${k[1]}</span>` : ""); };
-const LVNAME = { 1: "🟢 Warm-up", 2: "🟡 Core", 3: "🔴 Challenge" };
+const kindBadge = p => { const k = KIND[p.kind]; return (p.ser ? `<span class="kind k-build">${Ic("blocks")} Part ${p.pt}</span>` : "") + (k ? `<span class="kind k-${p.kind}">${k[0]} ${k[1]}</span>` : ""); };
+const LVNAME = { 1: "Warm-up", 2: "Core", 3: "Challenge" };
 
 const Lx = {
   levels(L) { return L.steps.filter(s => s.type === "level"); },
@@ -38,53 +38,53 @@ function lessonHTML(t, L) {
         html += `<div class="lstep llevel" id="lv-${t.id}-${s.n}" data-level="${s.n}"><span class="lvn">Level ${s.n}</span><h2>${s.t}</h2>${s.sub ? `<p class="lede">${s.sub}</p>` : ""}</div>`;
         break;
       case "story":
-        html += `<div class="lstep eli5 lstory">${head("💡", "The idea")}${s.html}</div>`;
+        html += `<div class="lstep eli5 lstory">${head(Ic("idea"), "The idea")}${s.html}</div>`;
         break;
       case "problem":
-        html += `<div class="lstep lcard lproblem">${head("🧩", "The problem")}${s.html}</div>`;
+        html += `<div class="lstep lcard lproblem">${head(Ic("blocks"), "The problem")}${s.html}</div>`;
         break;
       case "idea":
-        html += `<div class="lstep lcard lidea">${head("💡", "The new idea")}${s.html}</div>`;
+        html += `<div class="lstep lcard lidea">${head(Ic("idea"), "The new idea")}${s.html}</div>`;
         break;
       case "expert":
-        html += `<div class="lstep lcard lexpert">${head("🧠", "Expert level")}${s.html}</div>`;
+        html += `<div class="lstep lcard lexpert">${head(Ic("brain"), "Expert level")}${s.html}</div>`;
         break;
       case "html":
         html += `<div class="lstep">${s.html}</div>`;
         break;
       case "try": {
         C["try-" + key] = s.code;
-        html += `<div class="lstep lcard ltry">${head("🐢", "Try the obvious way first")}${s.html || ""}<div class="scratch" data-scratch="try-${key}" data-seed="try-${key}" data-lang="${s.lang || "py"}"></div>${s.after || ""}</div>`;
+        html += `<div class="lstep lcard ltry">${head(Ic("slow"), "Try the obvious way first")}${s.html || ""}<div class="scratch" data-scratch="try-${key}" data-seed="try-${key}" data-lang="${s.lang || "py"}"></div>${s.after || ""}</div>`;
         break;
       }
       case "ask":
-        html += `<div class="lstep lask"><div class="lhead"><span class="lic">🤔</span><span>Ask yourself</span></div><p class="askq">${s.q}</p>${s.hint ? `<p class="small">Hint: ${s.hint}</p>` : ""}<button type="button" class="askbtn" data-ask>I've thought about it. Show me 👀</button><div class="askans reveal-body" hidden>${s.a}</div></div>`;
+        html += `<div class="lstep lask"><div class="lhead"><span class="lic">${Ic("think")}</span><span>Ask yourself</span></div><p class="askq">${s.q}</p>${s.hint ? `<p class="small">Hint: ${s.hint}</p>` : ""}<button type="button" class="askbtn" data-ask>I've thought about it. Show me ${Ic("eye")}</button><div class="askans reveal-body" hidden>${s.a}</div></div>`;
         break;
       case "viz":
-        html += `<div class="lstep lcard lviz">${head("🎬", "Watch it step by step")}${s.html || ""}<div class="viz" data-viz="${key}"></div></div>`;
+        html += `<div class="lstep lcard lviz">${head(Ic("film"), "Watch it step by step")}${s.html || ""}<div class="viz" data-viz="${key}"></div></div>`;
         VIZDATA[key] = s;
         break;
       case "code": {
         C["code-" + key] = s.code;
         const notes = s.notes ? `<ol class="cnotes">${s.notes.map(x => `<li>${x}</li>`).join("")}</ol>` : "";
-        html += `<div class="lstep lcard lcode">${head("🛠️", "Build it")}${s.html || ""}<pre data-c="code-${key}" data-lang="${s.lang || "py"}"></pre>${notes}${s.after || ""}${s.tryit === false ? "" : `<details class="tryit"><summary>▶ Try it</summary><div class="scratch" data-lazy="1" data-scratch="code-${key}" data-seed="code-${key}" data-lang="${s.lang || "py"}"></div></details>`}</div>`;
+        html += `<div class="lstep lcard lcode">${head(Ic("tool"), "Build it")}${s.html || ""}<pre data-c="code-${key}" data-lang="${s.lang || "py"}"></pre>${notes}${s.after || ""}${s.tryit === false ? "" : `<details class="tryit"><summary>${Ic("play")} Try it</summary><div class="scratch" data-lazy="1" data-scratch="code-${key}" data-seed="code-${key}" data-lang="${s.lang || "py"}"></div></details>`}</div>`;
         break;
       }
       case "check":
         if (s.qs) QZ["L-" + key] = s.qs;
-        html += `<div class="lstep lcard lcheck">${head("✅", "Check yourself")}${s.html || ""}<div class="quiz" data-quiz="${s.quiz || "L-" + key}"></div></div>`;
+        html += `<div class="lstep lcard lcheck">${head(Ic("done"), "Check yourself")}${s.html || ""}<div class="quiz" data-quiz="${s.quiz || "L-" + key}"></div></div>`;
         break;
       case "practice":
-        html += `<div class="lstep lpractice ${s.extra ? "extra" : ""}" data-pset="${key}" data-ids="${(s.ids || []).join(",")}"><div class="lhead"><span class="lic">${s.extra ? "📦" : ({ 1: "🟢", 2: "🟡", 3: "🔴" }[s.lv] || "🏋️")}</span><span>${s.t || lvName(s.lv)}</span><span class="sp"></span><span class="pscount"></span></div>${s.html ? `<p>${s.html}</p>` : ""}<div class="pslist"></div></div>`;
+        html += `<div class="lstep lpractice ${s.extra ? "extra" : ""}" data-pset="${key}" data-ids="${(s.ids || []).join(",")}"><div class="lhead"><span class="lic">${s.extra ? Ic("box") : Ic("practice")}</span><span>${s.t || lvName(s.lv)}</span><span class="sp"></span><span class="pscount"></span></div>${s.html ? `<p>${s.html}</p>` : ""}<div class="pslist"></div></div>`;
         break;
       case "recap":
-        html += `<div class="lstep lcard lrecap"><div class="lhead"><span class="lic">📌</span><span>Recap card</span></div>
-          <div class="trig"><b>🎯 When you see:</b> ${t.trig}</div>
+        html += `<div class="lstep lcard lrecap"><div class="lhead"><span class="lic">${Ic("bookmark")}</span><span>Recap card</span></div>
+          <div class="trig"><b>${Ic("target")} When you see:</b> ${t.trig}</div>
           <h3>Key ideas</h3><ul>${t.ideas.map(i => `<li>${i}</li>`).join("")}</ul>
           <h3>Template to remember</h3><pre data-c="tpl-${t.id}" data-lang="${t.id === "js" ? "js" : "py"}"></pre>${s.html || ""}</div>`;
         break;
       case "next":
-        html += `<div class="lstep lnext"><div class="lhead"><span class="lic">➡️</span><span>${s.t || "What can't this do?"}</span></div>${s.html}${s.to ? `<a class="btn pri" href="#${s.to}">Next: ${esc(viewName(s.to))} →</a>` : ""}</div>`;
+        html += `<div class="lstep lnext"><div class="lhead"><span class="lic">${Ic("fwd")}</span><span>${s.t || "What can't this do?"}</span></div>${s.html}${s.to ? `<a class="btn pri" href="#${s.to}">Next: ${esc(viewName(s.to))} →</a>` : ""}</div>`;
         break;
     }
   }
@@ -117,7 +117,7 @@ function drawPractice(sec, t, L) {
     ps.classList.toggle("complete", ids.length > 0 && n === ids.length);
     $(".pslist", ps).innerHTML = ids.map(id => {
       const p = PBI[id];
-      return `<a class="pitem ${solved[id] ? "done" : ""}" href="#solve-${id}"><span class="pst">${solved[id] ? "✓" : ""}</span><span class="ptl">${esc(p.t)}</span>${kindBadge(p)}<span class="df ${p.d}">${DFN[p.d]}</span></a>`;
+      return `<a class="pitem ${solved[id] ? "done" : ""}" href="#solve-${id}"><span class="pst">${solved[id] ? Ic("check") : ""}</span><span class="ptl">${esc(p.t)}</span>${kindBadge(p)}<span class="df ${p.d}">${DFN[p.d]}</span></a>`;
     }).join("");
   });
   // level rail: a level is done when every practice set inside it is solved
@@ -141,8 +141,8 @@ function mountViz(el, s) {
   const F = s.frames;
   let i = 0, timer = null;
   el.innerHTML = `<div class="vstage"></div><div class="vnote" aria-live="polite"></div>
-    <div class="vctl"><button type="button" data-v="first" title="Start" aria-label="Start">⏮</button><button type="button" data-v="prev" aria-label="Previous step">◀ Back</button>
-    <button type="button" class="pri" data-v="play">▶ Play</button><button type="button" data-v="next" aria-label="Next step">Next ▶</button><span class="vstep"></span></div>`;
+    <div class="vctl"><button type="button" data-v="first" title="Start" aria-label="Start">${Ic("first")}</button><button type="button" data-v="prev" aria-label="Previous step">${Ic("chevl")} Back</button>
+    <button type="button" class="pri" data-v="play">${Ic("play")} Play</button><button type="button" data-v="next" aria-label="Next step">Next ${Ic("play")}</button><span class="vstep"></span></div>`;
   const stage = $(".vstage", el), note = $(".vnote", el), cnt = $(".vstep", el), play = $('[data-v="play"]', el);
   const len = Math.max(...F.map(f => (f.arr || []).length), 1);
   const cell = s.cell || (len > 10 ? 38 : 48);
@@ -177,14 +177,14 @@ function mountViz(el, s) {
     $('[data-v="prev"]', el).disabled = $('[data-v="first"]', el).disabled = i === 0;
     $('[data-v="next"]', el).disabled = i === F.length - 1;
   }
-  const stop = () => { clearInterval(timer); timer = null; play.textContent = "▶ Play"; };
+  const stop = () => { clearInterval(timer); timer = null; play.innerHTML = Ic("play")+" Play"; };
   el.addEventListener("click", e => {
     const b = e.target.closest("[data-v]"); if (!b) return;
     const a = b.dataset.v;
     if (a === "play") {
       if (timer) return stop();
       if (i === F.length - 1) i = 0;
-      play.textContent = "⏸ Pause";
+      play.innerHTML = Ic("pause")+" Pause";
       timer = setInterval(() => { if (i < F.length - 1) { i++; draw(); } else stop(); }, s.speed || 1400);
       draw(); return;
     }

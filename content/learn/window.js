@@ -174,7 +174,7 @@ notes:[`The leaving index is always <code>R - k</code>.`,`"Best time to buy and 
 {q:"Window sum is 10. 4 leaves, 7 enters. New sum?",o:["10","13","7","21"],a:1,w:"10 − 4 + 7 = 13."},
 {q:"How many windows of size k are in a list of n?",o:["n","n − k","n − k + 1","k"],a:2,w:"The window can start at 0 … n − k."},
 {q:"Sliding a fixed window over n numbers costs…",o:["O(n·k)","O(n)","O(k)","O(n²)"],a:1,w:"O(1) per slide."}]},
-{type:"practice",lv:1,t:"🟢 Warm-up set",ids:["lsw1","sw1","lsw2","r3","r1","lsw3"]},
+{type:"practice",lv:1,t:"Warm-up set",ids:["lsw1","sw1","lsw2","r3","r1","lsw3"]},
 
 {type:"level",n:2,t:"A window that grows and shrinks",short:"Grow & shrink",sub:"When the size isn't fixed."},
 {type:"ask",q:"Longest stretch of “pwwkew” with no repeated letter. The window size isn't given. When should the window grow, and when should it shrink?",
@@ -203,7 +203,7 @@ notes:[`The template: <b>for R</b> (grow) → <b>while invalid</b> (shrink L) �
 {q:"Window from L = 2 to R = 6 (both included) has length…",o:["4","5","6","7"],a:1,w:"R − L + 1."},
 {q:"Why is grow/shrink O(n) even with a while inside the for?",o:["Python is fast","L never moves backwards, so each item is removed at most once","The while runs once","It isn't"],a:1,w:"The total work across all iterations is at most 2n moves."},
 {q:"Sliding windows on sums need the numbers to be…",o:["sorted","non-negative (so growing never lowers the sum)","unique","small"],a:1,w:"With negatives, shrinking might increase the sum. Use prefix sums + a dict instead."}]},
-{type:"practice",lv:2,t:"🟡 Core set",ids:["r4","lsw5","sw2","sw6","lsw4"]},
+{type:"practice",lv:2,t:"Core set",ids:["r4","lsw5","sw2","sw6","lsw4"]},
 
 {type:"level",n:3,t:"Windows that count",short:"Counting window",sub:"Anagrams and character counts inside the window."},
 {type:"ask",q:"Find every place where an anagram of “abc” starts inside “cbaebabacd”. Every window has size 3, but comparing letter counts from scratch each time repeats work. What can you update instead?",
@@ -225,7 +225,7 @@ def find_anagrams(s, p):
 
 print(find_anagrams("cbaebabacd", "abc"))   # [0, 6]`,
 notes:[`Delete zero counts so that two Counters compare equal.`,`"Longest repeating character replacement": a window is valid if <code>length − most_common_count ≤ k</code>.`]},
-{type:"practice",lv:2,t:"🟡 Counting-window set",ids:["sw4","sw5","sw3"]},
+{type:"practice",lv:2,t:"Counting-window set",ids:["sw4","sw5","sw3"]},
 
 {type:"level",n:4,t:"Expert",short:"Expert",sub:"When windows work, when they don't, and the harder tricks."},
 {type:"expert",t:"Expert notes",html:`<ul>
@@ -234,7 +234,7 @@ notes:[`Delete zero counts so that two Counters compare equal.`,`"Longest repeat
 <li><b>Window max/min</b> needs a <b>monotonic deque</b>: indexes in decreasing value order, O(n) total. This idea comes back in Stacks (next topic).</li>
 <li><b>"Exactly k"</b> is often <code>atMost(k) − atMost(k − 1)</code>, because "at most" windows are easy.</li>
 <li><b>Say it:</b> "Brute force checks every slice, O(n²). The rule is monotonic, so I'll slide a window: grow the right edge, shrink the left while it's invalid. Each element enters and leaves once: O(n) time, O(k) space for the counts."</li></ul>`},
-{type:"practice",lv:3,t:"🔴 Challenge set",ids:["r2","lsw6","lsw7"]},
+{type:"practice",lv:3,t:"Challenge set",ids:["r2","lsw6","lsw7"]},
 {type:"recap"},
 {type:"next",html:`<p>The window-maximum trick kept a pile of candidates and threw away the ones that could never win. That "pile where you only touch the top" is a <b>stack</b>, and it solves a whole family of "most recent unmatched thing" problems: brackets, undo, the next warmer day…</p>`,to:"t-stack"}
 ]});

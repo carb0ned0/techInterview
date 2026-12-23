@@ -220,7 +220,7 @@ const SYNC = (() => {
         return;
       }
       const code = pretty(s.code);
-      const status = s.err ? `<span class="sync-bad">⚠ Not synced: ${esc(s.err)}</span>` : `Last synced ${ago(s.last)}`;
+      const status = s.err ? `<span class="sync-bad">${Ic("warn")} Not synced: ${esc(s.err)}</span>` : `Last synced ${ago(s.last)}`;
       el.innerHTML = `${fresh ? `<div class="sync-warn" role="alert"><b>Write this code down or save it in your password manager.</b> It is the only key to your progress: anyone with it can see your progress, and nobody can recover it if you lose it.</div>` : ""}
         <div class="sync-code"><code id="sync-code">${shown || fresh ? code : code.slice(0, 4) + "-••••-••••-••••-••••"}</code>
         <button type="button" id="sync-show">${shown || fresh ? "Hide" : "Show"}</button><button type="button" id="sync-copy">Copy</button></div>
@@ -228,7 +228,7 @@ const SYNC = (() => {
         <div class="sync-mode" role="radiogroup" aria-label="When to sync">
           <button type="button" role="radio" id="sync-auto" aria-checked="${s.mode !== "manual"}">Automatic</button><button type="button" role="radio" id="sync-manual" aria-checked="${s.mode === "manual"}">Manual</button>
         </div>
-        <p class="small">${s.mode === "manual" ? "Syncs only when you tap the sync icon <b>⟳</b> at the top or <b>Sync now</b>. Uses the least data." : "Syncs a couple of minutes after you make progress, and when you come back to the app."}</p>
+        <p class="small">${s.mode === "manual" ? "Syncs only when you tap the sync icon " + Ic("sync") + " at the top or <b>Sync now</b>. Uses the least data." : "Syncs a couple of minutes after you make progress, and when you come back to the app."}</p>
         <div class="acts" style="margin:0"><button type="button" id="sync-now">Sync now</button><button type="button" id="sync-off">Turn off on this device</button><button type="button" class="danger" id="sync-del">Delete from server…</button></div>${note}`;
     };
     const busy = (b, label) => { const x = el.querySelector(b); if (x) { x.disabled = true; x.textContent = label; } };
@@ -239,11 +239,11 @@ const SYNC = (() => {
         if (b.id === "sync-have") { mode = "join"; }
         else if (b.id === "sync-cancel") { mode = ""; }
         else if (b.id === "sync-on") { busy("#sync-on", "Turning on…"); hold = true; try { await turnOn(); fresh = "1"; } finally { hold = false; } }
-        else if (b.id === "sync-join-go") { busy("#sync-join-go", "Connecting…"); hold = true; try { await join(el.querySelector("#sync-in").value); } finally { hold = false; } mode = ""; msg = "✓ Connected. Your progress from the other device is here."; }
+        else if (b.id === "sync-join-go") { busy("#sync-join-go", "Connecting…"); hold = true; try { await join(el.querySelector("#sync-in").value); } finally { hold = false; } mode = ""; msg = Ic("check")+" Connected. Your progress from the other device is here."; }
         else if (b.id === "sync-auto" || b.id === "sync-manual") { setMode(b.id === "sync-manual" ? "manual" : "auto"); }
         else if (b.id === "sync-show") { if (fresh) { fresh = ""; shown = false; } else shown = !shown; }
-        else if (b.id === "sync-copy") { await navigator.clipboard.writeText(pretty(st().code)); msg = "✓ Code copied."; }
-        else if (b.id === "sync-now") { busy("#sync-now", "Syncing…"); hold = true; let r; try { r = await now(); } finally { hold = false; } msg = r.ok ? "✓ Up to date." : ""; }
+        else if (b.id === "sync-copy") { await navigator.clipboard.writeText(pretty(st().code)); msg = Ic("check")+" Code copied."; }
+        else if (b.id === "sync-now") { busy("#sync-now", "Syncing…"); hold = true; let r; try { r = await now(); } finally { hold = false; } msg = r.ok ? Ic("check")+" Up to date." : ""; }
         else if (b.id === "sync-off") {
           if (!confirm("Stop syncing on this device? Your progress stays here, and stays on the server for your other devices. You'll need the code to turn it back on.")) return;
           await forget(false); fresh = ""; shown = false; msg = "Sync is off on this device.";
@@ -253,7 +253,7 @@ const SYNC = (() => {
           await forget(true); fresh = ""; shown = false; msg = "Deleted from the server. Sync is off.";
         }
         else return;
-      } catch (err) { msg = "⚠ " + esc(err.message || err); }
+      } catch (err) { msg = Ic("warn")+" " + esc(err.message || err); }
       draw();
     });
     el.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "sync-in") { e.preventDefault(); el.querySelector("#sync-join-go").click(); } });

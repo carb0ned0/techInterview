@@ -65,11 +65,11 @@ function mdLite(src) {
 function mountAI(el, cfg) {
   const id = "ai" + Math.random().toString(36).slice(2, 8);
   el.classList.add("aibox");
-  el.innerHTML = `<div class="aihead"><b>🤖 ${cfg.title || "Ask AI"}</b><span class="small ai-state"></span></div>
+  el.innerHTML = `<div class="aihead"><b>${Ic("ai")} ${cfg.title || "Ask AI"}</b><span class="small ai-state"></span></div>
     ${cfg.input ? `<textarea class="ai-in" id="${id}-in" rows="${cfg.rows || 4}" placeholder="${cfg.placeholder || ""}"></textarea>` : ""}
     <div class="acts ai-acts"><button type="button" class="go ai-go">${cfg.button || "Ask"}</button>
-    <button type="button" class="ai-copy">📋 Copy prompt</button>
-    <button type="button" class="ai-stop" hidden>■ Stop</button></div>
+    <button type="button" class="ai-copy">${Ic("copy")} Copy prompt</button>
+    <button type="button" class="ai-stop" hidden>${Ic("stop")} Stop</button></div>
     <div class="ai-out" aria-live="polite"></div>`;
   const go = el.querySelector(".ai-go"), copy = el.querySelector(".ai-copy"),
     stop = el.querySelector(".ai-stop"), out = el.querySelector(".ai-out"), state = el.querySelector(".ai-state"),
@@ -83,7 +83,7 @@ function mountAI(el, cfg) {
   draw(); AI.onReady(draw);
   copy.addEventListener("click", () => {
     const p = build(); if (!p) { if (inp) inp.focus(); return; }
-    navigator.clipboard.writeText(p).then(() => { copy.textContent = "✓ Copied"; setTimeout(() => copy.textContent = "📋 Copy prompt", 1500); },
+    navigator.clipboard.writeText(p).then(() => { copy.innerHTML = Ic("check")+" Copied"; setTimeout(() => copy.innerHTML = Ic("copy")+" Copy prompt", 1500); },
       () => { out.innerHTML = `<pre class="plain">${esc(p)}</pre>`; });
   });
   stop.addEventListener("click", () => { if (ctrl) ctrl.abort(); });

@@ -161,7 +161,7 @@ for i, x in enumerate([5, 1, 5]):
 print(seen)`,o:["{5: 0, 1: 1}","{5: 2, 1: 1}","{5: 0, 1: 1, 5: 2}","[5, 1, 5]"],a:1,w:"Keys are unique. The second 5 overwrites the first: 5 → 2."},
 {q:"Why check for the partner before storing the current number?",o:["It's faster","So a number can't pair with itself","Dicts need it","No reason"],a:1,w:"With [3] and target 6, storing first would find 3 = 6 − 3 at the same index."},
 {q:"Two Sum with a dict costs…",o:["O(n²) time, O(1) space","O(n) time, O(n) space","O(log n)","O(1)"],a:1,w:"One walk, and the notebook can grow to n entries."}]},
-{type:"practice",lv:1,t:"🟢 Warm-up set",html:"Every one of these is “walk once, ask the notebook”.",ids:["la1","h1","la2","h3","h2","h7","a4"]},
+{type:"practice",lv:1,t:"Warm-up set",html:"Every one of these is “walk once, ask the notebook”.",ids:["la1","h1","la2","h3","h2","h7","a4"]},
 
 {type:"level",n:2,t:"Count and group",short:"Count & group",sub:"The notebook can hold counts, or whole lists."},
 {type:"ask",q:"Are “listen” and “silent” anagrams (same letters, different order)? Sorting both words works, but costs O(n log n). What could the notebook store instead?",
@@ -195,7 +195,7 @@ notes:[`Two Counters are equal when every key has the same count.`,`Lists can't 
 {q:"Counter('hello')['l'] is…",o:["1","2","3","KeyError"],a:1,w:"There are two l's."},
 {q:"Which can be a dict key?",o:["[1, 2]","(1, 2)","{1: 2}","set([1])"],a:1,w:"Keys must be hashable (unchangeable). Tuples yes, lists no."},
 {q:"Best signature to group anagrams?",o:["len(word)","word[0]","''.join(sorted(word))","word.upper()"],a:2,w:"All anagrams sort to the same letters."}]},
-{type:"practice",lv:2,t:"🟡 Core set",ids:["h4","la3","h5","h6","a6","a10","a5","a7","a8"]},
+{type:"practice",lv:2,t:"Core set",ids:["h4","la3","h5","h6","a6","a10","a5","a7","a8"]},
 
 {type:"level",n:3,t:"Prefix sums",short:"Prefix sums",sub:"Remember running totals, not just items."},
 {type:"ask",q:"You'll be asked “what's the sum from position i to j?” a thousand times for the same list. Adding up the slice each time is slow. What could you prepare once, so each question is instant?",
@@ -219,7 +219,7 @@ a:`<p>A list of <b>running totals</b> (prefix sums): <code>prefix[k]</code> = su
 
 print(subarray_sum([1, 2, 3], 3))   # 2: [1, 2] and [3]`,
 notes:[`<code>{0: 1}</code> lets a slice that starts at index 0 be counted.`,`This works with negative numbers. A sliding window (next topics) doesn't.`]},
-{type:"practice",lv:2,t:"🟡 Prefix-sum set",ids:["lw9","la4","a2","la5"]},
+{type:"practice",lv:2,t:"Prefix-sum set",ids:["lw9","la4","a2","la5"]},
 
 {type:"level",n:4,t:"Expert",short:"Expert",sub:"How hashing really works, and how to talk about it."},
 {type:"expert",t:"Under the hood",html:`<ul>
@@ -229,7 +229,7 @@ notes:[`<code>{0: 1}</code> lets a slice that starts at index 0 be counted.`,`Th
 <li><b>Order.</b> Since Python 3.7, dicts remember insertion order. Sets don't promise any order.</li>
 <li><b>Time vs memory.</b> Hashing buys speed with O(n) memory. If memory is tight, <b>sort + two pointers</b> (next topics) is O(1) extra space but O(n log n) time.</li>
 <li><b>Say it like this:</b> "Brute force checks every pair, O(n²). I'll trade memory for time: one pass with a hash map from value to index, O(n) time and O(n) space. I check before inserting so an element can't pair with itself."</li></ul>`},
-{type:"practice",lv:3,t:"🔴 Challenge set",ids:["a3","a1","la7","a9","la6"]},
+{type:"practice",lv:3,t:"Challenge set",ids:["a3","a1","la7","a9","la6"]},
 {type:"recap"},
 {type:"next",html:`<p>Hash maps answer "have I seen it?". But text problems bring their own traps: strings can't be changed in place, and building them the wrong way is secretly slow. Next, we take everything above and apply it to <b>strings</b>.</p>`,to:"t-strings"}
 ]});

@@ -363,7 +363,7 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelect
 let done=store.get("done",{}), solved=store.get("solved",{});
 const FS={s:[12.5,19],m:[13.5,21],l:[15,23],xl:[16.5,25]};
 // Every setting and its default. Settings → "Reset settings" goes back to these.
-const DEFSET={theme:"light",accent:"yellow",ts:"m",font:"hanken",density:"comfy",width:"normal",anim:"auto",
+const DEFSET={theme:"light",accent:"indigo",ts:"m",font:"hanken",density:"comfy",width:"normal",anim:"auto",
   haptic:true,sb:true,edge:false,sub:true,hdr_solved:true,hdr_cd:true,hdr_mock:true,hdr_sync:true,hero:true,prio:true,diff:true,
   fs:"m",edTheme:"dark",ln:true,wrap:false,close:true,indent:0,activeLine:true,xkeys:"auto",
   timer:true,tmode:null,hints:"closed",guard:false,confirmReset:true,celebrate:true,hideSolved:false,afterAC:"next",
@@ -753,14 +753,14 @@ function friendly(msg){
   if(/UnboundLocalError/.test(msg))return"You assign to this variable inside the function, so Python treats it as local. Set it before you use it.";
   return"Read the last line of the error first. It says what went wrong and where.";
 }
-function errHTML(err){const tle=err.type==="TLE"||/Output limit/.test(err.msg);return`<div class="errbox ${tle?"tle":""}">${esc(err.msg)}</div><div class="fhint">💡 ${friendly(err.type==="TLE"?"TLE":err.msg)}</div>`}
+function errHTML(err){const tle=err.type==="TLE"||/Output limit/.test(err.msg);return`<div class="errbox ${tle?"tle":""}">${esc(err.msg)}</div><div class="fhint">${Ic("idea")} ${friendly(err.type==="TLE"?"TLE":err.msg)}</div>`}
 function spinner(t){return`<div class="stline"><span class="spin"></span>${esc(t)}</div>`}
 
 // ============ scratch editors (run without tests) ============
 function scratch(d){
   const k=d.dataset.scratch,seed=d.dataset.seed,lang=d.dataset.lang||"py";
   const init=seed?C[seed]:(lang==="js"?"// write JavaScript here, then press Run\nconsole.log(\"hello\");\n":"# write Python here, then press Run\nprint(\"hello\")\n");
-  d.innerHTML=`<div class="edh"></div><div class="acts"><button class="go" data-a="run">▶ Run</button><button class="stop" data-a="stop" hidden>■ Stop</button><button data-a="reset">${seed?"Restore original":"Clear"}</button><span class="small">Ctrl+' runs · <a href="#" data-keys>shortcuts</a></span></div><div class="out"></div>`;
+  d.innerHTML=`<div class="edh"></div><div class="acts"><button class="go" data-a="run">${Ic("play")} Run</button><button class="stop" data-a="stop" hidden>${Ic("stop")} Stop</button><button data-a="reset">${seed?"Restore original":"Clear"}</button><span class="small">Ctrl+' runs · <a href="#" data-keys>shortcuts</a></span></div><div class="out"></div>`;
   const out=$(".out",d),bRun=$('[data-a="run"]',d),bStop=$('[data-a="stop"]',d);
   const go=async()=>{
     if(ACTIVE)return;
@@ -782,22 +782,22 @@ function scratch(d){
 // A lesson's exercise (fill the blanks / fix the bug), checked by its tests right inside the lesson.
 function mountExercise(box,p,onDone){
   if(!box)return;const lang=isJS(p)?"js":"py";
-  box.innerHTML=`${p.kind?`<div class="kindtip k-${p.kind}">${KTIP[p.kind]||""}</div>`:""}<div class="exq"><b>${esc(p.t)}</b>${p.p}</div>${exampleHTML(p)}${helpersHTML(p)}<div class="edh"></div><div class="acts"><button class="go" data-a="chk">✓ Check</button><button class="stop" data-a="stop" hidden>■ Stop</button><button data-a="reset">↺ Start over</button><span class="small exst">${solved[p.id]?"✅ Done":`${p.T.length} tests`} · <a href="#solve-${p.id}">open full screen</a></span></div><div class="out"></div>`;
+  box.innerHTML=`${p.kind?`<div class="kindtip k-${p.kind}">${KTIP[p.kind]||""}</div>`:""}<div class="exq"><b>${esc(p.t)}</b>${p.p}</div>${exampleHTML(p)}${helpersHTML(p)}<div class="edh"></div><div class="acts"><button class="go" data-a="chk">${Ic("check")} Check</button><button class="stop" data-a="stop" hidden>${Ic("stop")} Stop</button><button data-a="reset">${Ic("reset")} Start over</button><span class="small exst">${solved[p.id]?Ic("done")+" Done":`${p.T.length} tests`} · <a href="#solve-${p.id}">open full screen</a></span></div><div class="out"></div>`;
   const out=$(".out",box),b=$('[data-a="chk"]',box),bStop=$('[data-a="stop"]',box);
   const go=async()=>{
     if(ACTIVE)return;b.disabled=true;bStop.hidden=false;out.innerHTML=spinner("Checking…");const t0=performance.now();
     try{const r=lang==="js"?await runJS({src:ed.get(),tests:p.T,setup:p.setup||"",norm:p.norm||""}):await runPy({src:ed.get(),tests:p.T,norm:p.norm||"",setup:p.setup||"",pre:p.pre?PRE[p.pre]:""},t=>{out.innerHTML=spinner(t)});
       out.innerHTML=resultHTML(r,true,Math.round(performance.now()-t0),p.T.length);wireCases(out);
       if(!r.err&&r.tests.length===p.T.length&&r.tests.every(t=>t.ok)){if(!solved[p.id]){solved[p.id]=true;store.set("solved",solved);logActivity("s");drawHeader()}
-        $(".exst",box).firstChild.textContent="✅ Done";if(p.why)out.insertAdjacentHTML("beforeend",`<div class="call tip"><b>Why it works:</b> ${p.why}</div>`);
-        out.insertAdjacentHTML("beforeend",`<details class="exsol"><summary>✅ Show the reference solution</summary><pre class="solcode"></pre></details>`);codeBlock($(".exsol .solcode",out),p.sol||"",lang);if(onDone)onDone()}}
+        $(".exst",box).innerHTML=Ic("done")+" Done";if(p.why)out.insertAdjacentHTML("beforeend",`<div class="call tip"><b>Why it works:</b> ${p.why}</div>`);
+        out.insertAdjacentHTML("beforeend",`<details class="exsol"><summary>${Ic("done")} Show the reference solution</summary><pre class="solcode"></pre></details>`);codeBlock($(".exsol .solcode",out),p.sol||"",lang);if(onDone)onDone()}}
     catch(e){out.innerHTML=runFail(e)}finally{b.disabled=false;bStop.hidden=true}};
   const ed=mkEditor($(".edh",box),{code:store.get("code:"+p.id,starter(p)),lang,key:p.id,onRun:go,onSubmit:go});
   b.addEventListener("click",go);bStop.addEventListener("click",stopActive);
   $('[data-a="reset"]',box).addEventListener("click",()=>{if(!SET.confirmReset||ed.get()===starter(p)||confirm("Start over? Your code here will be replaced."))ed.set(starter(p))});
 }
 function runFail(e){
-  if(e instanceof Stopped)return`<div class="verdict mute">■ Stopped</div><p class="small">You stopped the run. The next run starts fresh.</p>`;
+  if(e instanceof Stopped)return`<div class="verdict mute">${Ic("stop")} Stopped</div><p class="small">You stopped the run. The next run starts fresh.</p>`;
   if(e instanceof HardTimeout)return`<div class="verdict warn">Time Limit Exceeded</div>${errHTML({type:"TLE",msg:"Your code ran for more than "+(e.message==="js"?JS_MS:PY_HARD_MS)/1000+" seconds and was stopped. This is usually an endless loop, or one huge calculation."})}`;
   return`<div class="verdict bad">Could not run</div><div class="errbox">${esc(e.message||e)}</div><p class="small">If Python didn't load, check your internet connection and press Run again. As a backup, use the online Python linked on the Resources page.</p>`;
 }
@@ -809,14 +809,14 @@ function mountQuiz(d){const id=d.dataset.quiz,Q=QZ[id];if(!Q)return;
   Q.forEach((q,i)=>{const prev=qs[id+"-"+i];if(prev!=null)qmark(d,id,i,prev)});qscore(id);
   d.addEventListener("click",e=>{if(e.target.closest("[data-qreset]")){Q.forEach((q,i)=>delete qs[id+"-"+i]);store.set("quiz",qs);mountQuiz(d);return}const b=e.target.closest("button[data-opt]");if(!b)return;const qd=b.closest(".q"),i=+qd.dataset.q.split("-").pop();if(qs[id+"-"+i]!=null)return;qs[id+"-"+i]=+b.dataset.opt;store.set("quiz",qs);qmark(d,id,i,+b.dataset.opt);qscore(id)});
 }
-function qmark(d,id,i,j){const q=QZ[id][i],qd=$(`[data-q="${id}-${i}"]`,d);$$("button",qd).forEach((b,k)=>{b.classList.toggle("right",k===q.a);b.classList.toggle("wrong",k===j&&j!==q.a);b.disabled=true});const w=$(".why",qd);w.hidden=false;w.textContent=(j===q.a?"✅ Correct. ":"❌ Not quite. ")+q.w}
-function qscore(id){const Q=QZ[id],a=Q.filter((q,i)=>qs[id+"-"+i]!=null),c=Q.filter((q,i)=>qs[id+"-"+i]===q.a).length;$("#sc-"+id).innerHTML=a.length?`Score: ${c} / ${Q.length}${a.length===Q.length&&c<Q.length-1?". Re-read the explanations for the ones you missed.":""} <button type="button" class="small" data-qreset>↺ Reset answers</button>`:""}
+function qmark(d,id,i,j){const q=QZ[id][i],qd=$(`[data-q="${id}-${i}"]`,d);$$("button",qd).forEach((b,k)=>{b.classList.toggle("right",k===q.a);b.classList.toggle("wrong",k===j&&j!==q.a);b.disabled=true});const w=$(".why",qd);w.hidden=false;w.innerHTML=(j===q.a?Ic("done")+" Correct. ":Ic("wrong")+" Not quite. ")+esc(q.w)}
+function qscore(id){const Q=QZ[id],a=Q.filter((q,i)=>qs[id+"-"+i]!=null),c=Q.filter((q,i)=>qs[id+"-"+i]===q.a).length;$("#sc-"+id).innerHTML=a.length?`Score: ${c} / ${Q.length}${a.length===Q.length&&c<Q.length-1?". Re-read the explanations for the ones you missed.":""} <button type="button" class="small" data-qreset>${Ic("reset")} Reset answers</button>`:""}
 
 // ============ progress ============
 function topicStats(tp){const ps=PB.filter(p=>p.tp===tp);return{n:ps.length,s:ps.filter(p=>solved[p.id]).length}}
 function prStats(pr){const ps=PB.filter(p=>p.pr===pr);return{n:ps.length,s:ps.filter(p=>solved[p.id]).length}}
 function pbar(s,n){return`<div class="pbar" title="${s}/${n}"><span style="width:${n?Math.round(s/n*100):0}%"></span></div>`}
-function drawHeader(){const n=PB.filter(p=>solved[p.id]).length;$("#hc-solved").textContent=`✅ ${n} / ${PB.length} solved`;if(curView)drawNav(curView)}
+function drawHeader(){const n=PB.filter(p=>solved[p.id]).length;$("#hc-solved").innerHTML=`${Ic("done")} ${n} / ${PB.length} solved`;if(curView)drawNav(curView)}
 
 // ============ navigation & routing ============
 const VIEWS=[["course","The course"],["home","Today's plan"],["atlas","Tech map"],["drill","Question drill"],["tracker","Tracker"],["coach","AI coach"],["trends","Tech & AI trends"],["roadmap","DSA roadmap"],["python","Python basics"],["method","Solve method"],["topics","DSA topics"],["arena","Practice arena"],["oop","OOP"],["patterns","Design patterns"],["lld","LLD recipe"],["designs","LLD designs"],["behav","Behavioural"],["mock","Mock interview"],["cheat","Cheat sheet"],["res","Resources"]];
@@ -829,14 +829,7 @@ const SIDE=[["Learn",["course","@parts"]],["Practise",["arena","drill","mock","c
 // Extra pages, kept for reference: everything in them is also taught in the course.
 const MOREPAGES=["atlas","trends","cheat","res","roadmap","python","method","topics","oop","patterns","lld","designs","behav"];
 // one set of line icons for the menu (24 × 24, drawn with the text colour)
-const NIC={course:"M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5zM4 18.5A2.5 2.5 0 0 1 6.5 16H20",arena:"M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4.5l-3 15",drill:"M8 4h10a2 2 0 0 1 2 2v10M4 8h12v12H4z",
-  mock:"M12 5a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 9v4l2.5 2M9.5 2h5",coach:"M4 5h16v11H11l-5 4v-4H4zM8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01",tracker:"M4 4v16h16M8 15l3.5-4.5 3 2.5L20 7",home:"M4 6h16v14H4zM4 10.5h16M8 3v5M16 3v5",
-  atlas:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c3.5 3.5 3.5 14.5 0 18M12 3c-3.5 3.5-3.5 14.5 0 18",trends:"M4 17l6-6 4 4 6-8M15 7h5v5",cheat:"M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6",
-  res:"M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2",roadmap:"M9 4L3 6.5v13L9 17l6 3 6-2.5v-13L15 7zM9 4v13M15 7v13",python:"M4 5h16v14H4zM8 10l3 2.5L8 15M13 15h3",
-  method:"M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01",topics:"M12 3l9 5-9 5-9-5zM3 13l9 5 9-5",oop:"M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9",patterns:"M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
-  lld:"M4 20l1-4L16 5l3 3L8 19zM14 7l3 3",designs:"M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4",behav:"M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4 21c0-4 4-6 8-6s8 2 8 6",
-  set:"M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M12 5.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M12 5.5V2.5M12 21.5v-3M18.5 12h3M2.5 12h3M16.6 7.4l2.1-2.1M5.3 18.7l2.1-2.1M16.6 16.6l2.1 2.1M5.3 5.3l2.1 2.1",play:"M8 5.5v13l10-6.5z",chev:"M9.5 6.5L15 12l-5.5 5.5"};
-const nic=k=>`<svg class="nic" viewBox="0 0 24 24" aria-hidden="true"><path d="${NIC[k]||NIC.cheat}"/></svg>`;
+const nic=k=>Ic(ICONS[k]?k:"cheat","nic");
 // The menu is a big list. On phones it's usually closed, so it's redrawn when the phone has a free moment
 // (or just before it opens), never in the middle of a page change.
 let navWait=0;
@@ -855,15 +848,15 @@ function drawNav(cur){
   const pip=(z,f)=>`<span class="pip s${z}" style="--f:${f.toFixed(2)}" aria-hidden="true"></span>`,row=(ic,t,ct)=>`${ic}<span class="nm">${t}</span>${ct?`<span class="ct">${ct}</span>`:""}`;
   // where you are in the course and what's next
   let h=`<div class="sbcard"><a class="sbtop" href="#course">${ringSVG(cf,20,"Course "+Math.round(cf*100)+"% done")}<b>Your progress</b><span class="ct">${Math.round(cf*100)}%</span></a>
-  <div class="sbst">${ld} of ${all.length} lessons · ${sv} solved${stk?` · 🔥 ${stk}-day streak`:""}${due?` · <a href="#drill">${due} to review</a>`:""}</div>
-  ${nx?`<a class="sbgo" href="#c-${nx.c.id}" title="${nx.num} ${esc(nx.c.n)}">${nic("play")}<span><span class="small">${ld||cf>0?"Continue":"Start here"}</span><b>${nx.num} ${esc(nx.c.n)}</b></span></a>`:`<span class="sbgo done">🎉 Course complete</span>`}</div>`;
+  <div class="sbst">${ld} of ${all.length} lessons · ${sv} solved${stk?` · ${Ic("fire")} ${stk}-day streak`:""}${due?` · <a href="#drill">${due} to review</a>`:""}</div>
+  ${nx?`<a class="sbgo" href="#c-${nx.c.id}" title="${nx.num} ${esc(nx.c.n)}">${nic("play")}<span><span class="small">${ld||cf>0?"Continue":"Start here"}</span><b>${nx.num} ${esc(nx.c.n)}</b></span></a>`:`<span class="sbgo done">${Ic("party")} Course complete</span>`}</div>`;
   for(const [g,ids] of SIDE){
     const vis=ids.filter(id=>id[0]==="@"||SET["nav_"+id]!==false);if(!vis.length)continue;
     h+=`<div class="sgrp">${g}</div>`;
     for(const id of vis){
       if(id==="@parts"){
         for(const x of courseTree()){const open=x.ch.some(ch=>act==="ch-"+ch.no),pcs=x.ch.flatMap(ch=>ch.ls),pf=avgF(pcs,M);
-          h+=`<details class="spart" ${open?"open":""}><summary title="${esc(x.p.n)}">${row(nic("chev"),esc(x.p.n),pf>=1?"✓":pf>0?Math.round(pf*100)+"%":"")}</summary>`+x.ch.map(ch=>{
+          h+=`<details class="spart" ${open?"open":""}><summary title="${esc(x.p.n)}">${row(nic("chev"),esc(x.p.n),pf>=1?Ic("check"):pf>0?Math.round(pf*100)+"%":"")}</summary>`+x.ch.map(ch=>{
             const d=ch.ls.filter(c=>M.get(c.id).s>=2).length,f=avgF(ch.ls,M),here=act==="ch-"+ch.no,on=here&&!curL;
             let o=`<a class="si sub ${on?"on":here?"in":""}" href="#ch-${ch.no}" title="${esc(ch.ch.n)}"${on?' aria-current="page"':""}>${row(pip(d===ch.ls.length?2:f>0?1:0,f),`<span class="nno">${ch.no}</span>${esc(ch.ch.n)}`,d?d+"/"+ch.ls.length:"")}</a>`;
             if(here&&curL)o+=`<div class="slessons">`+ch.ls.map((c,i)=>{const z=M.get(c.id);return`<a class="sl ${c.id===curL?"on":""}" href="#c-${c.id}" title="${esc(c.n)}"${c.id===curL?' aria-current="page"':""}>${row(pip(z.s>=2?z.s:z.S.f>0?1:0,z.S.f),`<span class="nno">${ch.no}.${i+1}</span>${esc(c.n)}`)}</a>`}).join("")+`</div>`;
@@ -872,17 +865,17 @@ function drawNav(cur){
       if(id==="@more"){const open=MOREPAGES.includes(act)||(act||"").startsWith("dom-");
         h+=`<details ${open?"open":""}><summary>${row(nic("chev"),"Reference pages")}</summary>`+MOREPAGES.filter(m=>SET["nav_"+m]!==false).map(m=>si(m,row(nic(m),esc(viewName(m))),"","sub")).join("")+`</details>`;continue}
       if(id==="@domains"){const open=SET.sub||(act||"").startsWith("dom-");
-        h+=`<details ${open?"open":""}><summary>${DOMS.length} domains</summary>`+DOMS.map(d=>si("dom-"+d.id,`<span>${d.ic}</span><span>${esc(d.n)}</span><span class="ct">${Math.round(domScore(d)*100)}%</span>`,"","sub")).join("")+`</details>`;continue}
+        h+=`<details ${open?"open":""}><summary>${DOMS.length} domains</summary>`+DOMS.map(d=>si("dom-"+d.id,`${Ic("d-"+d.id,"nic")}<span>${esc(d.n)}</span><span class="ct">${Math.round(domScore(d)*100)}%</span>`,"","sub")).join("")+`</details>`;continue}
       let ct="";
       if(id==="arena")ct=`<span class="ct">${sv}/${tot}</span>`;
       else if(id==="drill"&&due)ct=`<span class="ct badge">${due}</span>`;
       else if(id==="course")ct=`<span class="ct">${Math.round(cf*100)}%</span>`;
-      else if(done[id])ct=`<span class="ct">✓</span>`;
+      else if(done[id])ct=`<span class="ct">${Ic("check")}</span>`;
       h+=si(id,row(nic(id),esc(viewName(id)))+ct,NAVPR[id]?`<i style="background:var(--p${NAVPR[id]})"></i>`:"");
       if(id==="topics"){const open=SET.sub||TOPICS.some(t=>"t-"+t.id===act);
         h+=`<details ${open?"open":""}><summary>${TOPICS.length} topics</summary>`+TOPICS.map(t=>{const s=topicStats(t.id);return si("t-"+t.id,esc(t.n)+`<span class="ct">${s.s}/${s.n}</span>`,`<i style="background:var(--p${t.pr})"></i>`,"sub")}).join("")+`</details>`}
       if(id==="designs"){const open=SET.sub||DES.some(d=>"d-"+d.id===act);
-        h+=`<details ${open?"open":""}><summary>${DES.length} designs</summary>`+DES.map(d=>si("d-"+d.id,esc(d.t)+(done["d-"+d.id]?`<span class="ct">✓</span>`:""),`<i style="background:var(--p${d.pr})"></i>`,"sub")).join("")+`</details>`}
+        h+=`<details ${open?"open":""}><summary>${DES.length} designs</summary>`+DES.map(d=>si("d-"+d.id,esc(d.t)+(done["d-"+d.id]?`<span class="ct">${Ic("check")}</span>`:""),`<i style="background:var(--p${d.pr})"></i>`,"sub")).join("")+`</details>`}
     }
   }
   h+=`<div class="sfoot"><button type="button" class="si" data-open-settings>${row(nic("set"),"Settings")}</button></div>`;
@@ -979,7 +972,7 @@ function drawToc(){
       last=t.sec;up=0;if(open)h+=`</div>`;open=true;
       st=t.sec&&S.st.find(y=>y.k===t.sec.id);h+=`<div class="tocgrp${st&&st.ok?" ok":""}" style="--i:${i}">`;
       if(st){   // the step's own line; a heading with the same name ("Practice") isn't listed twice
-        const same=txt(t).toLowerCase()===st.n.toLowerCase(),chip=st.ok?`<span class="tocchip" aria-label="Done">✓</span>`:st.f>0?`<span class="tocchip">${Math.round(st.f*100)}%</span>`:"";
+        const same=txt(t).toLowerCase()===st.n.toLowerCase(),chip=st.ok?`<span class="tocchip" aria-label="Done">${Ic("check")}</span>`:st.f>0?`<span class="tocchip">${Math.round(st.f*100)}%</span>`:"";
         h+=A(same?t.el.id:t.sec.id,0,esc(st.n),chip,"tocstep");if(same){t.k=0;up=1;continue}
       }
     }
@@ -1206,7 +1199,7 @@ function mountDone(d){const id=d.dataset.done,i=ORDER.indexOf(id),nx=i>=0?ORDER[
   $("input",d).addEventListener("change",e=>{done[id]=e.target.checked;store.set("done",done);drawNav(curView)})}
 
 // ============ problem lists ============
-function prow(p){return`<tr class="pr" data-open="${p.id}"><td class="st">${solved[p.id]?'<span class="solvedmark" title="Solved">✓</span>':""}</td><td><a class="pt" href="#solve-${p.id}">${esc(p.t)}</a> ${kindBadge(p)}</td><td class="hide-s"><a href="#t-${p.tp}" class="small">${esc(TP[p.tp].n)}</a></td><td><span class="df ${p.d}">${DFN[p.d]}</span></td><td>${pill(p.pr)}</td></tr>`}
+function prow(p){return`<tr class="pr" data-open="${p.id}"><td class="st">${solved[p.id]?'<span class="solvedmark" title="Solved">'+Ic("check")+'</span>':""}</td><td><a class="pt" href="#solve-${p.id}">${esc(p.t)}</a> ${kindBadge(p)}</td><td class="hide-s"><a href="#t-${p.tp}" class="small">${esc(TP[p.tp].n)}</a></td><td><span class="df ${p.d}">${DFN[p.d]}</span></td><td>${pill(p.pr)}</td></tr>`}
 const PHEAD=`<tr><th></th><th>Problem</th><th class="hide-s">Topic</th><th>Difficulty</th><th>Priority</th></tr>`;
 document.addEventListener("click",e=>{const tr=e.target.closest("tr[data-open]");if(tr&&!e.target.closest("a"))location.hash="solve-"+tr.dataset.open});
 function mountPlist(d){const tp=d.dataset.plist;const draw=()=>{const ps=sortedPB.filter(p=>p.tp===tp&&(!SET.hideSolved||!solved[p.id]));d.innerHTML=`<div class="scroll"><table class="plist"></table></div>`;lazyRows($("table",d),d.firstChild,ps,prow,"plist-"+tp,"",PHEAD)};d._draw=draw}   // drawn when its page is first shown
@@ -1224,7 +1217,7 @@ function setupArena(){
   seg($("#af-pr"),[[0,"All"],[1,"P1"],[2,"P2"],[3,"P3"],[4,"P4"]],"pr");
   seg($("#af-d"),[["","All"],["E","Easy"],["M","Medium"],["H","Hard"]],"d");
   seg($("#af-st"),[["","All"],["u","Unsolved"],["s","Solved"]],"st");
-  seg($("#af-lv"),[[0,"All levels"],[1,"🟢 Warm-up"],[2,"🟡 Core"],[3,"🔴 Challenge"]],"lv");
+  seg($("#af-lv"),[[0,"All levels"],[1,"Warm-up"],[2,"Core"],[3,"Challenge"]],"lv");
   $("#af-k").addEventListener("change",e=>{AF.k=e.target.value;drawArena()});
   $("#af-rand").addEventListener("click",()=>{let ps=arenaList().filter(p=>!solved[p.id]);if(!ps.length)ps=arenaList();if(ps.length)location.hash="solve-"+ps[Math.floor(Math.random()*ps.length)].id});
   $("#arena")._onShow=drawArena;
@@ -1246,7 +1239,7 @@ let P2L=null;
 function lessonOfProb(pid){if(!P2L){P2L={};const cp=typeof coursePractice==="function"?coursePractice():{};for(const cid in cp)for(const q of cp[cid])P2L[q.id]=cid}const cid=P2L[pid];return cid&&typeof lessonInfo==="function"?lessonInfo(cid):null}
 // Hints in three levels, never the solution: 1 what you need to know, 2 how it fits together, 3 the plan.
 // p.hz = [concepts, connect, plan]; until a problem has those, they come from its lesson, hints and walkthrough.
-const HINTT=["🧠 What you need to know","🔗 How it fits together","🧭 The plan"];
+const HINTT=[Ic("brain")+" What you need to know",Ic("link")+" How it fits together",Ic("plan")+" The plan"];
 function hintsOf(p){
   if((p.hz||[]).length===3)return p.hz.map((h,i)=>[HINTT[i],h]);
   const w=p.w||(typeof WALK!=="undefined"&&WALK[p.id])||null,h=p.h||[],L0=lessonOfProb(p.id),c=L0&&L0.c,tp=TP[p.tp];
@@ -1257,7 +1250,7 @@ function hintsOf(p){
 }
 function trapOf(p){const w=p.w||(typeof WALK!=="undefined"&&WALK[p.id]);return w&&w[3]?w[3]:""}
 function helpersHTML(p){if(!p.setup||!p.setup.trim())return"";const n=p.setup.trim().split("\n").length;
-  return`<details class="helpers"${n<=14?" open":""}><summary>🔧 Helpers and data the tests use <span class="small">(${n} line${n>1?"s":""}, already defined for you)</span></summary><pre><code>${hl(p.setup.trim(),"py")}</code></pre><p class="small">You don't write these. The tests call them, so read them to see exactly what is being checked.</p></details>`}
+  return`<details class="helpers"${n<=14?" open":""}><summary>${Ic("tool")} Helpers and data the tests use <span class="small">(${n} line${n>1?"s":""}, already defined for you)</span></summary><pre><code>${hl(p.setup.trim(),"py")}</code></pre><p class="small">You don't write these. The tests call them, so read them to see exactly what is being checked.</p></details>`}
 // build-up series: part k starts from your code for part k-1 (never from a reference solution)
 const seriesParts=p=>p.ser?PB.filter(x=>x.ser===p.ser).sort((a,b)=>a.pt-b.pt):[];
 function seriesPrev(p){if(!p.ser||p.pt<=1)return null;return seriesParts(p).find(x=>x.pt===p.pt-1)||null}
@@ -1268,7 +1261,7 @@ function carryStart(p,prev){const base=carryBase(prev);
   const add=missing.length?"\n\n# Part "+p.pt+": add this\n"+pre.map(c=>c+"\n\n").join("")+chunks.filter(ch=>missing.some(n=>new RegExp("^(?:def|class)\\s+"+n+"\\b").test(ch))).join("\n"):"";
   return base.replace(/\s+$/,"")+"\n"+add}
 function partBar(p){if(!p.ser)return"";const ps=seriesParts(p),sp=seriesPrev(p),nx=ps.find(x=>x.pt===p.pt+1),nm=(ps.find(x=>x.sn)||ps[0]).sn||ps[0].t;
-  return`<div class="partbar">🧩 <b>Part ${p.pt} of ${ps.length}</b> · ${esc(nm)}<span class="sp" style="flex:1"></span>${sp?`<a class="btn" href="#solve-${sp.id}">‹ Part ${sp.pt}</a>`:""}${nx?`<a class="btn" href="#solve-${nx.id}">Part ${nx.pt} ›</a>`:""}</div>${sp?`<p class="small">${store.get("code:"+sp.id,null)?`Your code from part ${sp.pt} is already in the editor${solved[sp.id]?"":` (part ${sp.pt} doesn't pass yet: <a href="#solve-${sp.id}">finish it first</a>)`}.`:`This part builds on your code from <a href="#solve-${sp.id}">part ${sp.pt}</a>: do that first.`} Add what this part asks for; the earlier tests still run.</p>`:""}`}
+  return`<div class="partbar">${Ic("blocks")} <b>Part ${p.pt} of ${ps.length}</b> · ${esc(nm)}<span class="sp" style="flex:1"></span>${sp?`<a class="btn" href="#solve-${sp.id}">‹ Part ${sp.pt}</a>`:""}${nx?`<a class="btn" href="#solve-${nx.id}">Part ${nx.pt} ›</a>`:""}</div>${sp?`<p class="small">${store.get("code:"+sp.id,null)?`Your code from part ${sp.pt} is already in the editor${solved[sp.id]?"":` (part ${sp.pt} doesn't pass yet: <a href="#solve-${sp.id}">finish it first</a>)`}.`:`This part builds on your code from <a href="#solve-${sp.id}">part ${sp.pt}</a>: do that first.`} Add what this part asks for; the earlier tests still run.</p>`:""}`}
 // Re-solve review: a solved problem comes back after 3, 10 and 30 days, to be solved again from a blank editor.
 const RS_GAPS=[3,10,30];
 let resolve=store.get("resolve",{}),solvedAt=store.get("solvedAt",{});
@@ -1277,9 +1270,9 @@ function resolveAfterAC(p){const now=Date.now(),r=resolve[p.id];solvedAt[p.id]=n
   if(p.ser)return"";
   if(!r){resolve[p.id]={n:0,due:now+RS_GAPS[0]*DAY};store.set("resolve",resolve);return""}
   if(r.due>now)return"";
-  r.n++;if(r.n>=RS_GAPS.length){delete resolve[p.id];store.set("resolve",resolve);return"🔁 <b>Review complete.</b> You've now solved this from scratch on three separate days: it's yours."}
-  r.due=now+RS_GAPS[r.n]*DAY;store.set("resolve",resolve);return`🔁 <b>Review done.</b> This one comes back in ${RS_GAPS[r.n]} days.`}
-const KTIP={fill:"✏️ <b>Fill the blanks.</b> The code is almost done. Replace every <code>___</code> so all tests pass.",bug:"🐞 <b>Fix the bug.</b> This code runs but gives wrong answers for some tests. Find the mistake and fix it. Run first to see which case fails.",trace:"🔍 <b>Predict.</b> Read the code in the description, work it out by hand, then return the answer.",build:"🧱 <b>Build it.</b> Follow the steps in order."};
+  r.n++;if(r.n>=RS_GAPS.length){delete resolve[p.id];store.set("resolve",resolve);returnIc("repeat")+" <b>Review complete.</b> You've now solved this from scratch on three separate days: it's yours."}
+  r.due=now+RS_GAPS[r.n]*DAY;store.set("resolve",resolve);return`${Ic("repeat")} <b>Review done.</b> This one comes back in ${RS_GAPS[r.n]} days.`}
+const KTIP={fill:Ic("fill")+" <b>Fill the blanks.</b> The code is almost done. Replace every <code>___</code> so all tests pass.",bug:Ic("bug")+" <b>Fix the bug.</b> This code runs but gives wrong answers for some tests. Find the mistake and fix it. Run first to see which case fails.",trace:Ic("read")+" <b>Predict.</b> Read the code in the description, work it out by hand, then return the answer.",build:Ic("blocks")+" <b>Build it.</b> Follow the steps in order."};
 const consHTML=p=>(p.cons||[]).length?`<div class="cons"><b>Constraints</b><ul>${p.cons.map(x=>`<li>${x}</li>`).join("")}</ul></div>`:"";
 function openSolve(id){
   const p=PBI[id];if(WS&&WS.id===id)return;
@@ -1290,17 +1283,17 @@ function openSolve(id){
   const idx=nav.findIndex(x=>x.id===id),prev=nav[idx-1],next=nav[idx+1],lang=isJS(p)?"js":"py",HS=hintsOf(p);
   const chDone=inCH?CH.filter(x=>solved[x.p.id]).length:0;
   const s=$("#solve");
-  s.innerHTML=`<div class="wsbar">${L0?`<a class="btn" href="#c-${L0.c.id}" title="Back to the lesson: ${esc(L0.c.n)}">📘 Lesson ${L0.num}</a>`:`<a class="btn" href="#course" title="Back to where you were in the course">📘 Course</a>`}${inCH?`<button type="button" id="ws-sidebtn" aria-controls="ws-side" title="Problems in this chapter">📋 Chapter ${L0.ch.no} · ${chDone}/${CH.length}</button>`:`<a class="btn" href="#arena">☰ Problems</a>`}<a class="btn" id="ws-prev" ${prev?`href="#solve-${prev.id}"`:"aria-disabled=true"} title="${prev?esc("Previous: "+prev.t):"Previous"}">‹</a><a class="btn" id="ws-next" ${next?`href="#solve-${next.id}"`:"aria-disabled=true"} title="${next?esc("Next: "+next.t):"Next"}">›</a><button id="ws-rand" title="Random unsolved">🎲</button><span class="sp"></span><span class="timer" id="ws-timer" title="Time on this problem">⏱ 00:00</span><button id="ws-tpause" title="Pause timer">⏸ Pause</button><button id="ws-treset" title="Reset timer">↺</button><select id="ws-tmode" class="tsel" aria-label="Timer mode"><option value="0">Stopwatch</option><option value="15">15 min</option><option value="25">25 min</option><option value="45">45 min</option></select></div>
+  s.innerHTML=`<div class="wsbar">${L0?`<a class="btn" href="#c-${L0.c.id}" title="Back to the lesson: ${esc(L0.c.n)}">${Ic("lesson")} Lesson ${L0.num}</a>`:`<a class="btn" href="#course" title="Back to where you were in the course">${Ic("lesson")} Course</a>`}${inCH?`<button type="button" id="ws-sidebtn" aria-controls="ws-side" title="Problems in this chapter">${Ic("list")} Chapter ${L0.ch.no} · ${chDone}/${CH.length}</button>`:`<a class="btn" href="#arena">${Ic("menu")} Problems</a>`}<a class="btn" id="ws-prev" ${prev?`href="#solve-${prev.id}"`:"aria-disabled=true"} title="${prev?esc("Previous: "+prev.t):"Previous"}">‹</a><a class="btn" id="ws-next" ${next?`href="#solve-${next.id}"`:"aria-disabled=true"} title="${next?esc("Next: "+next.t):"Next"}">›</a><button id="ws-rand" title="Random unsolved">${Ic("dice")}</button><span class="sp"></span><span class="timer" id="ws-timer" title="Time on this problem">${Ic("clock")} 00:00</span><button id="ws-tpause" title="Pause timer">${Ic("pause")} Pause</button><button id="ws-treset" title="Reset timer">${Ic("reset")}</button><select id="ws-tmode" class="tsel" aria-label="Timer mode"><option value="0">Stopwatch</option><option value="15">15 min</option><option value="25">25 min</option><option value="45">45 min</option></select></div>
   <div class="wsgrid${inCH?" has-side":""}${inCH&&SET.sideList===false?" side-off":""}">${inCH?`<aside class="pside" id="ws-side" aria-label="Problems in chapter ${L0.ch.no}">${sideListHTML(L0,id)}</aside><div class="pscrim" id="ws-scrim"></div>`:""}<div class="wsmain">
-  <div class="seg wsmob" id="ws-mob"><button class="on" data-v="desc">📄 Problem</button><button data-v="code">💻 Code &amp; tests</button></div>
+  <div class="seg wsmob" id="ws-mob"><button class="on" data-v="desc">${Ic("cheat")} Problem</button><button data-v="code">${Ic("code")} Code &amp; tests</button></div>
   <div class="ws">
-   <div class="panel"><div class="ptabs" id="ws-ltabs"><button class="on" data-t="desc">📄 Description</button><button data-t="hints">💡 Hints (${HS.length})</button><button data-t="sol">${solved[id]?"✅":"🔒"} Solution</button></div>
+   <div class="panel"><div class="ptabs" id="ws-ltabs"><button class="on" data-t="desc">${Ic("cheat")} Description</button><button data-t="hints">${Ic("idea")} Hints (${HS.length})</button><button data-t="sol" data-ic="${solved[id]?"done":"lock"}">${solved[id]?Ic("done"):Ic("lock")} Solution</button></div>
     <div class="pbody" id="ws-left"></div></div>
    <div class="rcol">
-    <div class="panel edpanel"><div class="ptabs"><span>${lang==="js"?"JavaScript":"Python 3"}</span><span class="sp"></span><button data-keys title="Keyboard shortcuts">⌨ Shortcuts</button><button id="ws-reset" title="Reset to starter code">↺ Reset code</button></div><div class="edw-host" style="flex:1;display:flex;min-height:0"></div></div>
+    <div class="panel edpanel"><div class="ptabs"><span>${lang==="js"?"JavaScript":"Python 3"}</span><span class="sp"></span><button data-keys title="Keyboard shortcuts">${Ic("keys")} Shortcuts</button><button id="ws-reset" title="Reset to starter code">${Ic("reset")} Reset code</button></div><div class="edw-host" style="flex:1;display:flex;min-height:0"></div></div>
     <div class="panel"><div class="ptabs" id="ws-ctabs"><button class="on" data-t="cases">Testcases</button><button data-t="result">Result</button></div>
      <div class="pbody" id="ws-con"></div>
-     <div class="wsact"><span class="small">Ctrl+' Run · Ctrl+Shift+' Submit · <a href="#" data-keys>all shortcuts</a></span><span class="sp"></span><button class="stop" id="ws-stop" hidden>■ Stop</button><button class="run" id="ws-run">▶ Run</button><button class="go" id="ws-sub">Submit</button></div></div>
+     <div class="wsact"><span class="small">Ctrl+' Run · Ctrl+Shift+' Submit · <a href="#" data-keys>all shortcuts</a></span><span class="sp"></span><button class="stop" id="ws-stop" hidden>${Ic("stop")} Stop</button><button class="run" id="ws-run">${Ic("play")} Run</button><button class="go" id="ws-sub">Submit</button></div></div>
    </div></div></div></div>`;
   const host=$(".edw-host",s);
   if(inCH)wireSideList(s);
@@ -1309,7 +1302,7 @@ function openSolve(id){
     WS={id,ed,code0:ed.get(),t0:Date.now(),acc:0,paused:false,last:null,limit:(+SET.tmode||0)*60,subs:0,nav};
   const tm=$("#ws-timer"),tp=$("#ws-tpause"),tsel=$("#ws-tmode");tsel.value=String(WS.limit/60);
   const el=()=>WS.acc+(WS.paused?0:Date.now()-WS.t0);
-  const drawT=()=>{const e=el()/1000;if(WS.limit){const left=WS.limit-e;tm.textContent=(left<0?"⏰ -":"⏳ ")+fmtT(Math.abs(left));tm.classList.toggle("over",left<0)}else{tm.textContent="⏱ "+fmtT(e);tm.classList.remove("over")}tm.classList.toggle("paused",WS.paused);tp.textContent=WS.paused?"▶ Resume":"⏸ Pause";tp.title=WS.paused?"Resume timer":"Pause timer"};
+  const drawT=()=>{const e=el()/1000;if(WS.limit){const left=WS.limit-e;tm.innerHTML=(left<0?Ic("alarm")+" -":Ic("clock")+" ")+fmtT(Math.abs(left));tm.classList.toggle("over",left<0)}else{tm.innerHTML=Ic("clock")+" "+fmtT(e);tm.classList.remove("over")}tm.classList.toggle("paused",WS.paused);tp.innerHTML=WS.paused?Ic("play")+" Resume":Ic("pause")+" Pause";tp.title=WS.paused?"Resume timer":"Pause timer"};
   WS.tick=setInterval(drawT,500);drawT();
   tp.addEventListener("click",()=>{if(WS.paused){WS.t0=Date.now();WS.paused=false}else{WS.acc+=Date.now()-WS.t0;WS.paused=true}drawT()});
   $("#ws-treset").addEventListener("click",()=>{WS.acc=0;WS.t0=Date.now();drawT()});
@@ -1321,7 +1314,7 @@ function openSolve(id){
   const left=$("#ws-left");
   const drawLeft=t=>{
     $$("#ws-ltabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
-    if(t==="desc")left.innerHTML=`${partBar(p)}${resolve[id]&&resolve[id].due<=Date.now()?`<div class="call say">🔁 <b>Review:</b> you solved this before. Solve it again from a blank editor, without the solution, to make it stick. <button type="button" id="ws-blank">Start from blank</button></div>`:""}<div class="ptitle">${esc(p.t)}</div><div class="pmeta"><span class="df ${p.d}">${DFN[p.d]}</span>${pill(p.pr)}${L0?`<a href="#c-${L0.c.id}">📘 Lesson ${L0.num}: ${esc(L0.c.n)}</a>`:`<a href="#t-${p.tp}">${esc(TP[p.tp].n)}</a>`}${p.lc?`<a href="https://leetcode.com/problems/${p.lc}/" target="_blank" rel="noopener">LeetCode ↗</a>`:""}${solved[id]?'<span class="solvedmark">✓ Solved</span>':""}</div>${p.kind?`<div class="kindtip k-${p.kind}">${KTIP[p.kind]||""}</div>`:""}<div>${p.p}</div>${exampleHTML(p)}${consHTML(p)}${helpersHTML(p)}${probVid(p)}<p class="small">${p.T.length} tests in total. <b>Run</b> checks the first 2, and <b>Submit</b> checks all of them. <code>${lang==="js"?"console.log":"print"}()</code> output appears under Stdout.${p.pre==="ll"?" Helpers <code>ListNode</code>, <code>build</code> and <code>to_list</code> are already defined.":p.pre==="tree"?" Helpers <code>TreeNode</code>, <code>build_tree</code> and <code>tree_to_list</code> are already defined.":""}</p><div class="call say"><b>Say it out loud:</b> repeat the problem, ask about edge cases, give the brute force and its Big-O, then the better idea.</div>`;
+    if(t==="desc")left.innerHTML=`${partBar(p)}${resolve[id]&&resolve[id].due<=Date.now()?`<div class="call say">${Ic("repeat")} <b>Review:</b> you solved this before. Solve it again from a blank editor, without the solution, to make it stick. <button type="button" id="ws-blank">Start from blank</button></div>`:""}<div class="ptitle">${esc(p.t)}</div><div class="pmeta"><span class="df ${p.d}">${DFN[p.d]}</span>${pill(p.pr)}${L0?`<a href="#c-${L0.c.id}">${Ic("lesson")} Lesson ${L0.num}: ${esc(L0.c.n)}</a>`:`<a href="#t-${p.tp}">${esc(TP[p.tp].n)}</a>`}${p.lc?`<a href="https://leetcode.com/problems/${p.lc}/" target="_blank" rel="noopener">LeetCode${Ic("ext")}</a>`:""}${solved[id]?'<span class="solvedmark">'+Ic("check")+' Solved</span>':""}</div>${p.kind?`<div class="kindtip k-${p.kind}">${KTIP[p.kind]||""}</div>`:""}<div>${p.p}</div>${exampleHTML(p)}${consHTML(p)}${helpersHTML(p)}${probVid(p)}<p class="small">${p.T.length} tests in total. <b>Run</b> checks the first 2, and <b>Submit</b> checks all of them. <code>${lang==="js"?"console.log":"print"}()</code> output appears under Stdout.${p.pre==="ll"?" Helpers <code>ListNode</code>, <code>build</code> and <code>to_list</code> are already defined.":p.pre==="tree"?" Helpers <code>TreeNode</code>, <code>build_tree</code> and <code>tree_to_list</code> are already defined.":""}</p><div class="call say"><b>Say it out loud:</b> repeat the problem, ask about edge cases, give the brute force and its Big-O, then the better idea.</div>`;
     else if(t==="sol")drawSol(left,p);
     else{const hs=HS;left.innerHTML=hs.length?hs.slice(0,hintN).map(([ht,h],i)=>`<div class="hintc"><b>Hint ${i+1} · ${ht}</b><div>${h}</div></div>`).join("")+(hintN<hs.length?`<button id="ws-hint">Show hint ${hintN+1} of ${hs.length}: ${hs[hintN][0]}</button><p class="small">Each hint gives you an idea, not the answer. Take one, then try again before the next.</p>`:`<p class="small">That's every hint. Follow the plan, run your code, and read the first failing case: it tells you exactly where your thinking and the code differ. The solution unlocks once your code passes all the tests.</p>`):`<p>No hints for this one.</p>`;const b=$("#ws-hint");if(b)b.addEventListener("click",()=>{hintN++;drawLeft("hints")})}
   };
@@ -1350,13 +1343,13 @@ function openSolve(id){
       if(all)WS.subs++;
       if(all&&!r.err&&r.tests.length===p.T.length&&r.tests.every(t=>t.ok)){if(!solved[id]){solved[id]=true;store.set("solved",solved);logActivity("s");drawHeader()}
         const rs=resolveAfterAC(p);if(rs)html+=`<div class="call tip">${rs}</div>`;
-        accepted=true;if(p.why)html+=`<div class="call tip"><b>Why it works:</b> ${p.why}</div>`;html+=`<p><button type="button" class="ws-showsol">✅ Compare with the reference solution</button></p>`;const tr=trapOf(p);if(tr)html+=`<div class="call tip"><b>Watch out next time:</b> ${tr}</div>`;
+        accepted=true;if(p.why)html+=`<div class="call tip"><b>Why it works:</b> ${p.why}</div>`;html+=`<p><button type="button" class="ws-showsol">${Ic("done")} Compare with the reference solution</button></p>`;const tr=trapOf(p);if(tr)html+=`<div class="call tip"><b>Watch out next time:</b> ${tr}</div>`;
         if(L0)html+=`<p class="small"><a href="#c-${L0.c.id}">↩ Back to lesson ${L0.num}: ${esc(L0.c.n)}</a></p>`;if(SET.afterAC==="next"){const nx=nextUnsolved(id);if(nx)html+=`<div class="nextup"><span>Nice! Ready for the next one?</span><a class="btn go" href="#solve-${nx.id}">Next: ${esc(nx.t)} →</a></div>`}}
     }catch(e){html=runFail(e)}
     finally{bRun.disabled=bSub.disabled=false;bStop.hidden=true}
     if(!WS||WS.id!==id)return;
     WS.last=html;con.innerHTML=html;wireCases(con);
-    if(accepted){const sb=$('#ws-ltabs button[data-t="sol"]');if(sb)sb.textContent="✅ Solution";const sd=$("#ws-side");if(sd&&L0){sd.innerHTML=sideListHTML(L0,id);const n=chapterProblems(L0.ch),b=$("#ws-sidebtn");if(b)b.textContent=`📋 Chapter ${L0.ch.no} · ${n.filter(x=>solved[x.p.id]).length}/${n.length}`}}
+    if(accepted){const sb=$('#ws-ltabs button[data-t="sol"]');if(sb){sb.dataset.ic="done";sb.innerHTML=Ic("done")+" Solution"};const sd=$("#ws-side");if(sd&&L0){sd.innerHTML=sideListHTML(L0,id);const n=chapterProblems(L0.ch),b=$("#ws-sidebtn");if(b)b.innerHTML=`${Ic("list")} Chapter ${L0.ch.no} · ${n.filter(x=>solved[x.p.id]).length}/${n.length}`}}
     if(accepted){const v=$(".verdict",con);if(v)v.classList.add("pop");if(SET.celebrate)burst(v||bSub)}
   }
   bRun.addEventListener("click",()=>doRun(false));bSub.addEventListener("click",()=>doRun(true));bStop.addEventListener("click",stopActive);
@@ -1369,11 +1362,11 @@ let PCTX="lesson";
 function sideListHTML(L0,id){
   const ch=L0.ch,all=chapterProblems(ch),done=all.filter(x=>solved[x.p.id]).length,groups=[];
   for(const x of all){let g=groups[groups.length-1];if(!g||g.L.c.id!==x.L.c.id)groups.push(g={L:x.L,xs:[]});g.xs.push(x)}
-  const row=x=>{const ok=solved[x.p.id],cur=x.p.id===id;return`<a class="prow2${cur?" cur":""}${ok?" ok":""}" href="#solve-${x.p.id}"${cur?' aria-current="page"':""}><span class="pm" aria-label="${ok?"solved":cur?"open now":"not solved yet"}">${ok?"✓":cur?"●":"○"}</span><span class="pt">${esc(x.g?x.p.t.replace(/^Part \d+:\s*(.)/,(m,c)=>c.toUpperCase()):x.p.t)}</span><span class="plab">${esc(x.lab)}</span></a>`};
+  const row=x=>{const ok=solved[x.p.id],cur=x.p.id===id;return`<a class="prow2${cur?" cur":""}${ok?" ok":""}" href="#solve-${x.p.id}"${cur?' aria-current="page"':""}><span class="pm" aria-label="${ok?"solved":cur?"open now":"not solved yet"}">${ok?Ic("check"):cur?"●":"○"}</span><span class="pt">${esc(x.g?x.p.t.replace(/^Part \d+:\s*(.)/,(m,c)=>c.toUpperCase()):x.p.t)}</span><span class="plab">${esc(x.lab)}</span></a>`};
   const body=xs=>{let h="",i=0;while(i<xs.length){const x=xs[i];if(!x.g){h+=row(x);i++;continue}let j=i;while(j<xs.length&&xs[j].g===x.g)j++;const part=xs.slice(i,j);
-    h+=`<div class="pgrp"><div class="pgh">🧩 ${esc(x.gl)} <span class="small">· builds up over ${part.length} parts</span></div>${part.map(row).join("")}</div>`;i=j}return h};
+    h+=`<div class="pgrp"><div class="pgh">${Ic("blocks")} ${esc(x.gl)} <span class="small">· builds up over ${part.length} parts</span></div>${part.map(row).join("")}</div>`;i=j}return h};
   return`<div class="psh"><div><b>Chapter ${ch.no}</b> · ${esc(ch.ch.n)}</div><div class="small">${done} of ${all.length} solved</div><button type="button" class="pshx" id="ws-side-x" title="Hide this list">⟨ Hide</button></div>`+
-    groups.map(g=>{const d=g.xs.filter(x=>solved[x.p.id]).length,cur=g.L.c.id===L0.c.id;return`<details class="plesson${cur?" cur":""}"${cur?" open":""}><summary><span class="pnum">${g.L.num}</span><span class="pln">${esc(g.L.c.n)}</span><span class="small">${d}/${g.xs.length}</span></summary>${body(g.xs)}<a class="pback" href="#c-${g.L.c.id}">📘 Open the lesson</a></details>`}).join("");
+    groups.map(g=>{const d=g.xs.filter(x=>solved[x.p.id]).length,cur=g.L.c.id===L0.c.id;return`<details class="plesson${cur?" cur":""}"${cur?" open":""}><summary><span class="pnum">${g.L.num}</span><span class="pln">${esc(g.L.c.n)}</span><span class="small">${d}/${g.xs.length}</span></summary>${body(g.xs)}<a class="pback" href="#c-${g.L.c.id}">${Ic("lesson")} Open the lesson</a></details>`}).join("");
 }
 function wireSideList(s){
   const side=$("#ws-side",s),grid=$(".wsgrid",s),scrim=$("#ws-scrim",s),wide=()=>matchMedia("(min-width:1300px)").matches;
@@ -1385,14 +1378,14 @@ function wireSideList(s){
   const cur=$(".prow2.cur",side);if(cur)setTimeout(()=>cur.scrollIntoView({block:"nearest"}),0);
 }
 // A small burst of dots from an element (Settings → Practice → Celebrate).
-function burst(from){if(!from||document.documentElement.dataset.anim==="off")return;const r=from.getBoundingClientRect(),cs=["var(--y)","var(--p1)","var(--p3)","var(--ok)","var(--p2)"];
+function burst(from){if(!from||document.documentElement.dataset.anim==="off")return;const r=from.getBoundingClientRect(),cs=["var(--ac)","var(--p1)","var(--p3)","var(--ok)","var(--p2)"];
   for(let i=0;i<14;i++){const d=document.createElement("i");d.className="dot-burst";const a=Math.PI*2*i/14,dist=50+Math.random()*40;
     d.style.cssText=`left:${r.left+r.width/2}px;top:${r.top+r.height/2}px;background:${cs[i%cs.length]};--dx:${Math.cos(a)*dist}px;--dy:${Math.sin(a)*dist}px`;document.body.appendChild(d);setTimeout(()=>d.remove(),900)}}
 function resultHTML(r,all,ms,n){
   if(r.err)return`<div class="verdict ${r.err.type==="TLE"?"warn":"bad"}">${r.err.type==="TLE"?"Time Limit Exceeded":/SyntaxError|IndentationError|TabError/.test(r.err.type)?"Compile Error":"Runtime Error"}</div>${errHTML(r.err)}${r.out?`<div class="kv"><div>Stdout</div><pre>${esc(r.out)}</pre></div>`:""}`;
   const ts=r.tests,pass=ts.filter(t=>t.ok).length,tle=ts.find(t=>t.err&&t.err.type==="TLE"),rerr=ts.find(t=>t.err&&t.err.type!=="TLE");
   let v,cls;
-  if(tle){v="Time Limit Exceeded";cls="warn"}else if(rerr){v="Runtime Error";cls="bad"}else if(pass===n){v=all?"Accepted 🎉":"Sample cases passed ✓";cls="ok"}else{v="Wrong Answer";cls="bad"}
+  if(tle){v="Time Limit Exceeded";cls="warn"}else if(rerr){v="Runtime Error";cls="bad"}else if(pass===n){v=all?"Accepted "+Ic("party"):"Sample cases passed "+Ic("check");cls="ok"}else{v="Wrong Answer";cls="bad"}
   const first=Math.max(0,ts.findIndex(t=>!t.ok));
   let h=`<div class="verdict ${cls}">${v}</div><div class="small">${pass} / ${n} test cases passed · ${ms} ms${all&&pass===n?" · marked as solved":!all&&pass===n?" · now press Submit to run all tests":""}${ts.length<n?` · stopped after case ${ts.length}`:""}</div>`;
   h+=`<div class="cases">${ts.map((t,i)=>`<button data-case="${i}" class="${t.ok?"ok":"bad"} ${i===first?"on":""}">Case ${i+1}</button>`).join("")}</div>`;
@@ -1404,7 +1397,7 @@ function caseHTML(t){
   let h=`<div class="kv"><div>Input${t.label?" · "+esc(t.label):""}</div><pre>${esc(t.call)}</pre>`;
   if(t.err)h+=`</div>${errHTML(t.err)}`;
   else{h+=`<div>Output</div><pre class="${t.ok?"okv":"badv"}">${esc(t.got)}</pre><div>Expected</div><pre>${esc(t.exp)}</pre></div>`;
-    if(!t.ok&&(t.got==="None"||t.got==="undefined"))h+=`<div class="fhint">💡 Your function returned <code>${t.got}</code>. Did you forget <code>return</code>, or <code>print</code> instead of returning?</div>`}
+    if(!t.ok&&(t.got==="None"||t.got==="undefined"))h+=`<div class="fhint">${Ic("idea")} Your function returned <code>${t.got}</code>. Did you forget <code>return</code>, or <code>print</code> instead of returning?</div>`}
   if(t.out)h+=`<div class="kv"><div>Stdout</div><pre>${esc(t.out)}</pre></div>`;
   return h;
 }
@@ -1421,13 +1414,13 @@ function buildTopics(){
     const sec=document.createElement("section");sec.className="view";sec.id="t-"+t.id;
     const L=LESSONS[t.id];
     if(L){
-      sec.innerHTML=`<p class="small"><a href="#topics">← All topics</a></p><h1>${esc(t.n)}</h1><div class="pmeta">${pill(t.pr)}<span class="small">about ${L.hrs||t.hrs} h · ${topicStats(t.id).n} problems · guided lesson</span><span class="lmode small">${SET.lesson==="quick"?"⚡ Quick review":"📖 Full guided"} · <a href="#" data-open-settings>change</a></span></div>${L.intro?`<p class="lede">${L.intro}</p>`:""}${lessonHTML(t,L)}<div class="done" data-done="t-${t.id}"></div>`;
-      C["tpl-"+t.id]=t.tpl;addVids(sec,TPV[t.id]||[],"🎬 Watch first","The best explanations of this pattern. Watch one, then do the lesson.",TALT);holder.appendChild(sec);mountLesson(sec,t,L);
-      sec._onShow=()=>{sec._onLessonShow();const m=$(".lmode",sec);if(m)m.firstChild.textContent=(SET.lesson==="quick"?"⚡ Quick review":"📖 Full guided")+" · "};
+      sec.innerHTML=`<p class="small"><a href="#topics">← All topics</a></p><h1>${esc(t.n)}</h1><div class="pmeta">${pill(t.pr)}<span class="small">about ${L.hrs||t.hrs} h · ${topicStats(t.id).n} problems · guided lesson</span><span class="lmode small">${SET.lesson==="quick"?Ic("quick")+" Quick review":Ic("course")+" Full guided"} · <a href="#" data-open-settings>change</a></span></div>${L.intro?`<p class="lede">${L.intro}</p>`:""}${lessonHTML(t,L)}<div class="done" data-done="t-${t.id}"></div>`;
+      C["tpl-"+t.id]=t.tpl;addVids(sec,TPV[t.id]||[],Ic("film")+" Watch first","The best explanations of this pattern. Watch one, then do the lesson.",TALT);holder.appendChild(sec);mountLesson(sec,t,L);
+      sec._onShow=()=>{sec._onLessonShow();const m=$(".lmode",sec);if(m)m.innerHTML=(SET.lesson==="quick"?Ic("quick")+" Quick review":Ic("course")+" Full guided")+` · <a href="#" data-open-settings>change</a>`};
       continue;
     }
     sec.innerHTML=`<p class="small"><a href="#topics">← All topics</a></p><h1>${esc(t.n)}</h1><div class="pmeta">${pill(t.pr)}<span class="small">about ${t.hrs} h · ${topicStats(t.id).n} problems</span></div>
-    <div class="trig"><b>🎯 When you see:</b> ${t.trig}</div>
+    <div class="trig"><b>${Ic("target")} When you see:</b> ${t.trig}</div>
     <div class="cbody basic">${t.eli5}</div>
     <h2>Key ideas</h2><ul>${t.ideas.map(i=>`<li>${i}</li>`).join("")}</ul>
     <h2>Template to memorise</h2><pre data-c="tpl-${t.id}" data-lang="${t.id==="js"?"js":"py"}"></pre>
@@ -1435,7 +1428,7 @@ function buildTopics(){
     <h2>Practice problems</h2><p class="meta">Sorted by priority. Click one to open the workspace.</p><div data-plist="${t.id}"></div>
     <div class="done" data-done="t-${t.id}"></div>`;
     C["tpl-"+t.id]=t.tpl;
-    addVids(sec,TPV[t.id]||[],"🎬 Watch first","The best explanations of this pattern. Watch one, then do the lesson.",TALT);
+    addVids(sec,TPV[t.id]||[],Ic("film")+" Watch first","The best explanations of this pattern. Watch one, then do the lesson.",TALT);
     holder.appendChild(sec);
     if(t.old){$(".oldlesson",sec).appendChild($("#L-"+t.old))}
     sec._onShow=()=>{const pl=$("[data-plist]",sec);if(pl._draw)pl._draw()};
@@ -1455,22 +1448,22 @@ function vidBlock(keys,title,note,alt,lk){
 function addVids(sec,keys,title,note,alt){const h=vidBlock(keys,title,note,alt);if(!h)return;const m=$(".pmeta",sec);(m||$("h1",sec)).insertAdjacentHTML("afterend",h)}
 // Reference solution: locked until the learner's own code has passed every test.
 function solHTML(p){
-  if(!solved[p.id])return`<div class="sollock"><div class="lk">🔒</div><b>The solution unlocks when your code passes every test.</b><p class="small">Stuck? Take the next hint first: each one moves you closer without giving the answer away. Submit a passing solution and this tab opens with a reference answer and a walkthrough to compare with yours.</p></div>`;
+  if(!solved[p.id])return`<div class="sollock"><div class="lk">${Ic("lock")}</div><b>The solution unlocks when your code passes every test.</b><p class="small">Stuck? Take the next hint first: each one moves you closer without giving the answer away. Submit a passing solution and this tab opens with a reference answer and a walkthrough to compare with yours.</p></div>`;
   const w=p.w||(typeof WALK!=="undefined"&&WALK[p.id]);
-  return`<p class="small">✅ You solved it, so here is a reference solution to compare with yours. Yours doesn't have to match: different and correct is fine.</p>${w?`<div class="walk"><p><b>Start simple:</b> ${w[0]}</p><p><b>The key idea:</b> ${w[1]}</p><ol>${w[2].map(x=>`<li>${x}</li>`).join("")}</ol>${w[3]?`<p><b>Watch out:</b> ${w[3]}</p>`:""}</div>`:""}<pre class="solcode"></pre>${p.why?`<div class="call tip"><b>Why it works:</b> ${p.why}</div>`:""}`;
+  return`<p class="small">${Ic("done")} You solved it, so here is a reference solution to compare with yours. Yours doesn't have to match: different and correct is fine.</p>${w?`<div class="walk"><p><b>Start simple:</b> ${w[0]}</p><p><b>The key idea:</b> ${w[1]}</p><ol>${w[2].map(x=>`<li>${x}</li>`).join("")}</ol>${w[3]?`<p><b>Watch out:</b> ${w[3]}</p>`:""}</div>`:""}<pre class="solcode"></pre>${p.why?`<div class="call tip"><b>Why it works:</b> ${p.why}</div>`:""}`;
 }
 function drawSol(el,p){el.innerHTML=solHTML(p);const pre=$(".solcode",el);if(pre)codeBlock(pre,p.sol||"",isJS(p)?"js":"py")}
 function probVid(p){
   const lk=(p.c?[p.c]:[]).concat(TPV[p.tp]||[]),keys=(p.c&&VID[p.c]?[p.c]:(TPV[p.tp]||[]).filter(k=>VID[k])).slice(0,2),nv=novidHTML(lk,false,3);
   const nm=p.c&&typeof CI!=="undefined"&&CI[p.c]?CI[p.c].n:TP[p.tp]?TP[p.tp].n:"this idea";
-  let h=keys.length||nv?`<details class="pvid"><summary>🎬 Concept video: ${esc(nm)}</summary>${vnote()}${keys.length?`<div class="vids">${keys.map(k=>vidCard(VID[k])).join("")}</div>`:""}${nv}</details>`:"";
-  if(VID["p:"+p.id]&&solved[p.id])h+=`<details class="pvid"><summary>🎬 Video walkthrough of this exact problem <span class="small">(opens because you've solved it: compare approaches)</span></summary><div class="vids">${vidCard(VID["p:"+p.id])}</div></details>`;
+  let h=keys.length||nv?`<details class="pvid"><summary>${Ic("film")} Concept video: ${esc(nm)}</summary>${vnote()}${keys.length?`<div class="vids">${keys.map(k=>vidCard(VID[k])).join("")}</div>`:""}${nv}</details>`:"";
+  if(VID["p:"+p.id]&&solved[p.id])h+=`<details class="pvid"><summary>${Ic("film")} Video walkthrough of this exact problem <span class="small">(opens because you've solved it: compare approaches)</span></summary><div class="vids">${vidCard(VID["p:"+p.id])}</div></details>`;
   return h;
 }
 // ============ design pages ============
 function buildDesigns(){
   const tiers=[1,2];
-  const idx=()=>tiers.map(pr=>`<div class="tier">${pill(pr)}<h2>${pr===1?"Learn these deeply":"Likely follow-ups and alternates"}</h2></div><div class="cards c3">${DES.filter(d=>d.pr===pr).map(d=>`<a class="tcard p${d.pr}" href="#d-${d.id}"><div class="row"><b>${esc(d.t)}</b>${pill(d.pr)}</div><p>${esc(d.blurb)}</p><div class="small">${done["d-"+d.id]?"✅ done":"Runnable code · follow-ups"}</div></a>`).join("")}</div>`).join("")+
+  const idx=()=>tiers.map(pr=>`<div class="tier">${pill(pr)}<h2>${pr===1?"Learn these deeply":"Likely follow-ups and alternates"}</h2></div><div class="cards c3">${DES.filter(d=>d.pr===pr).map(d=>`<a class="tcard p${d.pr}" href="#d-${d.id}"><div class="row"><b>${esc(d.t)}</b>${pill(d.pr)}</div><p>${esc(d.blurb)}</p><div class="small">${done["d-"+d.id]?Ic("done")+" done":"Runnable code · follow-ups"}</div></a>`).join("")}</div>`).join("")+
    `<div class="tier">${pill(1)}<h2>Coding-style design questions</h2></div><p>LRU cache, tic-tac-toe, bank account, parking system, browser history, shopping cart and more are in the arena with automatic tests: <a href="#t-oopcode">OOP coding problems →</a></p>`;
   $("#ds-index").innerHTML=idx();$("#designs")._onShow=()=>{$("#ds-index").innerHTML=idx()};
   $("#talks").innerHTML=TALK.map(t=>`<div class="card"><h4>${esc(t.t)}</h4><details><summary>Questions to ask</summary><p>${esc(t.q)}</p></details><details><summary>Reference entities and methods</summary><p>${esc(t.e)}</p></details><details><summary>What to mention for extra credit</summary><p>${esc(t.x)}</p></details></div>`).join("");
@@ -1487,7 +1480,7 @@ function buildDesigns(){
     <div class="call say"><b>Wrap-up line:</b> "To summarise: [manager class] coordinates, [resource] classes hold state, [record] tracks each transaction, and the strategy makes [rule] swappable. For concurrency I'd lock around the critical section."</div>
     <h2>Now retype it from memory</h2><p class="meta">Close the code above and type the core classes and the main flow here.</p><div class="dslot" data-k="d-${d.id}-mine"></div>
     <div class="done" data-done="d-${d.id}"></div>`;
-    addVids(sec,["lld."+d.id].concat(d.id==="parking"?["lld.parking2"]:[],["lld.approach"]),"🎬 Watch a walkthrough","Watch how an experienced engineer runs this interview, then follow the five steps below yourself.",vidSummary("No video? The same interview in writing",`<p>Steps 1–5 below are exactly what the video walks through: the requirements to ask for, the entities and classes, runnable code, the follow-up questions with answers, and a wrap-up line to say at the end. Read them in order.</p>`,true));
+    addVids(sec,["lld."+d.id].concat(d.id==="parking"?["lld.parking2"]:[],["lld.approach"]),Ic("film")+" Watch a walkthrough","Watch how an experienced engineer runs this interview, then follow the five steps below yourself.",vidSummary("No video? The same interview in writing",`<p>Steps 1–5 below are exactly what the video walks through: the requirements to ask for, the entities and classes, runnable code, the follow-up questions with answers, and a wrap-up line to say at the end. Read them in order.</p>`,true));
     holder.appendChild(sec);
     sec._onShow=()=>{$$(".dslot",sec).forEach(s=>{if(!s.dataset.mounted){s.dataset.mounted=1;s.dataset.scratch=s.dataset.k;scratch(s)}})};
   }
@@ -1503,27 +1496,27 @@ const ROAD=[
 ];
 function roadCard(pr,it){
   if(it[0]==="topic"){return tcard(TP[it[1]]).replace(/class="tcard p\d"/,`class="tcard p${pr}"`)}
-  if(it[0]==="design"){const d=DES.find(x=>x.id===it[1]);return`<a class="tcard p${pr}" href="#d-${d.id}"><div class="row"><b>LLD: ${esc(d.t)}</b>${pill(pr)}</div><p>${esc(d.blurb)}</p><div class="small">${done["d-"+d.id]?"✅ done":"Design · runnable"}</div></a>`}
-  return`<a class="tcard p${pr}" href="#${it[1]}"><div class="row"><b>${esc(it[2])}</b>${pill(pr)}</div><p>${esc(it[3])}</p><div class="small">${done[it[1]]?"✅ done":"Lesson"}</div></a>`;
+  if(it[0]==="design"){const d=DES.find(x=>x.id===it[1]);return`<a class="tcard p${pr}" href="#d-${d.id}"><div class="row"><b>LLD: ${esc(d.t)}</b>${pill(pr)}</div><p>${esc(d.blurb)}</p><div class="small">${done["d-"+d.id]?Ic("done")+" done":"Design · runnable"}</div></a>`}
+  return`<a class="tcard p${pr}" href="#${it[1]}"><div class="row"><b>${esc(it[2])}</b>${pill(pr)}</div><p>${esc(it[3])}</p><div class="small">${done[it[1]]?Ic("done")+" done":"Lesson"}</div></a>`;
 }
 function drawRoadmap(){
   const tot=PB.length,sv=PB.filter(p=>solved[p.id]).length;
   $("#rm-stats").innerHTML=`<div class="stat"><b>${sv} / ${tot}</b>problems solved${pbar(sv,tot)}</div>`+[1,2,3,4].map(pr=>{const s=prStats(pr);return`<div class="stat p${pr}"><b>${s.s} / ${s.n}</b>${PRN[pr]}${pbar(s.s,s.n)}</div>`}).join("");
   const nxt=TOP.map(i=>PBI[i]).find(p=>!solved[p.id])||sortedPB.find(p=>!solved[p.id]);
-  $("#rm-next").innerHTML=(nxt?`<a class="btn pri" href="#solve-${nxt.id}">▶ Next problem: ${esc(nxt.t)}</a>`:"")+`<a class="btn" href="#python">Start from zero: Python basics</a><a class="btn" href="#arena">Open the practice arena</a>`;
-  $("#rm-top").innerHTML=TOP.map((id,i)=>{const p=PBI[id];return`<a class="${solved[id]?"sv":""}" href="#solve-${id}"><span>${solved[id]?"✅":i+1+"."}</span><span class="tt">${esc(p.t)}</span><span class="df ${p.d}">${p.d}</span></a>`}).join("");
+  $("#rm-next").innerHTML=(nxt?`<a class="btn pri" href="#solve-${nxt.id}">${Ic("play")} Next problem: ${esc(nxt.t)}</a>`:"")+`<a class="btn" href="#python">Start from zero: Python basics</a><a class="btn" href="#arena">Open the practice arena</a>`;
+  $("#rm-top").innerHTML=TOP.map((id,i)=>{const p=PBI[id];return`<a class="${solved[id]?"sv":""}" href="#solve-${id}"><span>${solved[id]?Ic("done"):i+1+"."}</span><span class="tt">${esc(p.t)}</span><span class="df ${p.d}">${p.d}</span></a>`}).join("");
   $("#rm-tiers").innerHTML=ROAD.map(([pr,items])=>`<div class="tier">${pill(pr)}<h2>${["","Must do: most likely asked","Likely: do after P1","Good to know: if time allows","Rare: stretch"][pr]}</h2></div><div class="cards c3">${items.map(it=>roadCard(pr,it)).join("")}</div>`).join("");
 }
 
 // ============ countdown & mock ============
-function drawCountdown(){const el=$("#hc-cd");if(!SET.date){el.hidden=true;return}el.hidden=false;const T0=new Date(SET.date+"T09:00:00"),ms=T0-new Date();if(ms<=0&&ms>-864e5){el.textContent="⏰ Interview day: good luck!";return}if(ms<=0){el.hidden=true;return}const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5);el.textContent=`⏰ Interview in ${d?d+"d ":""}${h}h`}
+function drawCountdown(){const el=$("#hc-cd");if(!SET.date){el.hidden=true;return}el.hidden=false;const T0=new Date(SET.date+"T09:00:00"),ms=T0-new Date();if(ms<=0&&ms>-864e5){el.innerHTML=Ic("alarm")+" Interview day: good luck!";return}if(ms<=0){el.hidden=true;return}const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5);el.innerHTML=`${Ic("alarm")} Interview in ${d?d+"d ":""}${h}h`}
 function tickCd(){drawCountdown()}
 let mk=store.get("mock",{start:null,acc:0});
 function mkElapsed(){return mk.start==null?mk.acc:mk.acc+(Date.now()-mk.start)}
 function drawMock(){const el=Math.min(mkElapsed()/1000,3600),left=3600-el;
   const clock=`${String(Math.floor(left/60)).padStart(2,"0")}:${String(Math.floor(left%60)).padStart(2,"0")}`;
   $("#mk-clock").textContent=clock;
-  const hc=$("#hc-mock");hc.hidden=mk.start==null;hc.textContent="🔴 Mock "+clock;
+  const hc=$("#hc-mock");hc.hidden=mk.start==null;hc.innerHTML=Ic("mock")+" Mock "+clock;
   let acc=0,cur=-1;$("#mk-phases").innerHTML=PH.map(([n,m],i)=>{const s=acc*60,e=(acc+m)*60;acc+=m;const p=Math.max(0,Math.min(1,(el-s)/(e-s)));if(el>=s&&el<e)cur=i;return`<div class="ph ${el>=s&&el<e?"cur":""}"><span>${esc(n)}</span><span>${m} min</span><div class="t"><span style="width:${p*100}%"></span></div></div>`}).join("");
   $("#mk-phase").textContent=el>=3600?"Time's up. Score yourself below.":(mk.start==null&&el===0?"Ready when you are":(cur>=0?"Now: "+PH[cur][0]:""));
   $("#mk-go").textContent=mk.start==null?(el>0?"Resume":"Start"):"Pause";
@@ -1563,36 +1556,36 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&ACTIVE)stopActive()
 // ============ settings ============
 // One list drives the whole Settings panel: [key, title, help, type, options]. Types: seg (pick one), on (on/off), date, html.
 const ONOFF=[[true,"On"],[false,"Off"]];
-const NAVOPT=[["python","🐍 Python basics"],["method","🧭 Solve method"],["oop","🧱 OOP"],["patterns","🧩 Design patterns"],["lld","📐 LLD recipe"],["designs","🏗️ LLD designs"],["mock","⏱️ Mock interview"],["behav","🗣️ Behavioural"],["cheat","📋 Cheat sheet"],["res","🔗 Resources"]];
+const NAVOPT=[["python",Ic("python")+" Python basics"],["method",Ic("plan")+" Solve method"],["oop",Ic("blocks")+" OOP"],["patterns",Ic("blocks")+" Design patterns"],["lld",Ic("lld")+" LLD recipe"],["designs",Ic("designs")+" LLD designs"],["mock",Ic("clock")+" Mock interview"],["behav",Ic("behav")+" Behavioural"],["cheat",Ic("copy")+" Cheat sheet"],["res",Ic("link")+" Resources"]];
 const SETTABS=[
- ["look","🎨","Appearance",[
+ ["look",Ic("look"),"Appearance",[
   ["theme","Theme","Pick the look you like. System follows your phone or computer. AMOLED black saves battery on phone screens.","themes",[["light","Light","#ffffff","#16161a"],["dark","Dark","#111114","#e8e8ec"],["system","System","linear-gradient(135deg,#fff 50%,#111114 50%)","#888"],["amoled","AMOLED","#000000","#e8e8ec"],["nord","Nord","#2e3440","#eceff4"],["sepia","Sepia","#f6efe1","#3b2f22"],["forest","Forest","#f3f8f2","#14261a"]]],
-  ["accent","Accent colour","Used for highlights, the active item and buttons that need your attention.","swatch",[["yellow","#ffe600"],["blue","#74c0fc"],["green","#8ce99a"],["purple","#d0bfff"],["pink","#fcc2d7"],["orange","#ffc078"]]],
+  ["accent","Accent colour","Used for main buttons, highlights and the active item.","swatch",[["indigo","#4f46e5"],["blue","#1a66cc"],["teal","#0f766e"],["violet","#7c3aed"],["pink","#be185d"],["orange","#c2410c"]]],
   ["ts","Text size","Size of the reading text.","seg",[["s","S"],["m","M"],["l","L"],["xl","XL"]]],
   ["font","Reading font","Atkinson Hyperlegible is designed to be easy to read.","seg",[["hanken","Hanken"],["system","System"],["atkinson","Atkinson"]]],
   ["density","Spacing","Compact fits more on the screen.","seg",[["comfy","Comfortable"],["compact","Compact"]]],
   ["width","Reading width","How wide paragraphs and pages can get.","seg",[["narrow","Narrow"],["normal","Normal"],["wide","Wide"]]],
   ["anim","Animations","Small motion when pages change and when you solve something. Auto turns it off if your device asks for less motion.","seg",[["auto","Auto"],["full","Full"],["reduced","Gentle"],["off","Off"]]],
   ["haptic","Vibration feedback","A light buzz when you tick a step, finish a lesson, open a panel or scrub through a lesson's contents. Phones only.","on",ONOFF]]],
- ["layout","🧭","Layout",[
-  ["sb","Sidebar","Hide it for a wider workspace. The ☰ button toggles it too.","on",[[true,"Show"],[false,"Hide"]]],
-  ["edge","Open panels at the screen edge","Move the mouse to the left edge and the menu slides out; move it anywhere along the right edge for this page's contents (the small dashes there always open it). They slide away when the mouse leaves. The menu stops being always visible: press ☰ to keep it open. Needs a mouse or trackpad.","on",ONOFF],
+ ["layout",Ic("layout"),"Layout",[
+  ["sb","Sidebar","Hide it for a wider workspace. The "+Ic("menu")+" button toggles it too.","on",[[true,"Show"],[false,"Hide"]]],
+  ["edge","Open panels at the screen edge","Move the mouse to the left edge and the menu slides out; move it anywhere along the right edge for this page's contents (the small dashes there always open it). They slide away when the mouse leaves. The menu stops being always visible: press "+Ic("menu")+" to keep it open. Needs a mouse or trackpad.","on",ONOFF],
   ["sub","Topic lists in sidebar","Show every topic and design under its section.","on",[[true,"Expanded"],[false,"Collapsed"]]],
   ["nav","Sidebar sections","Untick the reference pages you don't need. The course and the practice tools always stay.","checks",NAVOPT.map(([id,l])=>["nav_"+id,l])],
-  ["hdr","Top bar","Choose what sits in the top bar.","checks",[["hdr_solved","✅ Solved counter"],["hdr_cd","⏰ Interview countdown"],["hdr_mock","🔴 Running mock timer"],["hdr_sync","🔄 Sync button"]]],
+  ["hdr","Top bar","Choose what sits in the top bar.","checks",[["hdr_solved",Ic("done")+" Solved counter"],["hdr_cd",Ic("alarm")+" Interview countdown"],["hdr_mock",Ic("dot")+" Running mock timer"],["hdr_sync",Ic("sync")+" Sync button"]]],
   ["hero","Roadmap welcome card","The big card at the top of the Roadmap with “Next problem”.","on",[[true,"Show"],[false,"Hide"]]],
   ["prio","Priority colours","Red / orange / blue / grey tags and dots.","on",[[true,"Show"],[false,"Hide"]]],
   ["diff","Difficulty labels","Easy / Medium / Hard.","on",[[true,"Show"],[false,"Hide"]]]]],
- ["editor","⌨️","Editor",[
+ ["editor",Ic("keys"),"Editor",[
   ["fs","Code font size","Editor and code blocks.","seg",[["s","S"],["m","M"],["l","L"],["xl","XL"]]],
-  ["edTheme","Editor colours","","seg",[["dark","🌙 Dark"],["light","☀️ Light"]]],
+  ["edTheme","Editor colours","","seg",[["dark",Ic("moon")+" Dark"],["light",Ic("sun")+" Light"]]],
   ["ln","Line numbers","","on",ONOFF],
   ["wrap","Wrap long lines","Long lines continue on the next row instead of scrolling sideways.","on",ONOFF],
   ["close","Auto-close brackets","Typing ( adds ) for you.","on",ONOFF],
   ["indent","Indent size","Auto uses 4 spaces for Python and 2 for JavaScript.","seg",[[0,"Auto"],[2,"2"],[4,"4"]]],
   ["activeLine","Highlight the current line","","on",ONOFF],
   ["xkeys","Extra keys bar","Tab, brackets and arrows above the editor. Auto shows it on touch screens.","seg",[["auto","Auto"],["always","Always"],["off","Off"]]]]],
- ["practice","🏋️","Practice",[
+ ["practice",Ic("practice"),"Practice",[
   ["timer","Problem timer","The clock in the workspace bar.","on",[[true,"Show"],[false,"Hide"]]],
   ["tmode","Timer starts as","","seg",[[0,"Stopwatch"],[15,"15 min"],[25,"25 min"],[45,"45 min"]]],
   ["hints","Hints","","seg",[["closed","Hidden until I ask"],["open","Always open"]]],
@@ -1600,18 +1593,18 @@ const SETTABS=[
   ["celebrate","Celebrate when accepted","A small burst of colour on Accepted.","on",ONOFF],
   ["afterAC","After Accepted","","seg",[["next","Offer the next problem"],["stay","Just show the result"]]],
   ["hideSolved","Hide solved problems in lists","Topic lists and the arena show only what's left.","on",[[false,"Show them"],[true,"Hide them"]]]]],
- ["learn","🎓","Learning",[
-  ["lesson","Lesson style","Full guided walks you from “like you're 5” to expert with practice at each step. Quick review shows only the summary card.","seg",[["full","📖 Full guided"],["quick","⚡ Quick review"]]],
+ ["learn",Ic("lecture"),"Learning",[
+  ["lesson","Lesson style","Full guided walks you from “like you're 5” to expert with practice at each step. Quick review shows only the summary card.","seg",[["full",Ic("course")+" Full guided"],["quick",Ic("quick")+" Quick review"]]],
   ["ask","“Ask yourself” pauses","Lessons stop and ask you a question before showing the answer.","seg",[["tap","Tap to reveal"],["open","Always open"]]],
   ["vsrc","Videos","Can't open YouTube? Pick <b>University lectures</b>: lessons then lead with full lectures from Harvard CS50 and MIT OpenCourseWare that play on the page from cdn.cs50.net and archive.org, with the written summaries open. <b>Mirror</b> sends YouTube links through a volunteer Invidious server (these are often down). <b>Text only</b> hides all videos. <b>Automatic</b> checks whether YouTube works here and switches to university lectures if it doesn't.","seg",[["auto","Automatic"],["yt","YouTube"],["lec","University lectures"],["inv","Mirror"],["text","Text only"]]],
   ["vinst","Mirror server","Mirrors are run by volunteers. If one is slow or down, pick another, or find more at <a href=\"https://docs.invidious.io/instances/\" target=\"_blank\" rel=\"noopener\">docs.invidious.io/instances</a>. (Some show a short \u201cyou're not a bot\u201d check first.)","seg",INV_HOSTS.map(h=>[h,h])],
   ["date","My interview date","Optional. Shows a countdown in the top bar.","date"]]],
- ["data","💾","Data & app",[
-  ["install","📲 Install as an app",`<span id="set-install-hint">Adds the course to your home screen. It opens full screen and works offline.</span>`,"html",`<button type="button" id="set-install" hidden>Install app</button> <button type="button" id="set-update" hidden>Check for updates</button><span id="set-version" class="small"></span>`],
-  ["daily","⏰ Daily reminder","One notification a day with your next lesson, reviews due and your streak. It's skipped on days you've already studied. Only in the Android app.","html",`<div id="set-daily"><div class="seg" role="group" aria-label="Daily reminder"><button type="button" data-dv="1">On</button><button type="button" data-dv="0">Off</button></div> <label class="small">at <input type="time" id="set-dtime" value="19:00"></label><p class="small" id="set-dmsg"></p></div>`,"app-only"],
-  ["appver","📲 App version","The Android app checks for a newer version once a day and offers it. Lessons and fixes arrive by themselves; a new app version adds phone features.","html",`<div id="set-appver"><span class="small" id="set-appv"></span> <button type="button" id="set-appchk">Check for a new app version</button></div>`,"app-only"],
-  ["sync","🔄 Sync across devices","Keep the same progress on your phone and computer with one secret code. No account or sign-in. Your progress and code are encrypted on this device before upload, so the server can't read them.","html",`<div id="set-sync"></div>`],
-  ["backup","Backup & move progress","Progress is saved on this device. Export a file to back it up or move it to another device.","html",`<div class="acts" style="margin:0"><button type="button" id="set-export">⬇ Export</button><button type="button" id="set-import">⬆ Import</button><input type="file" id="set-file" accept="application/json,.json" hidden></div>`],
+ ["data",Ic("data"),"Data & app",[
+  ["install",Ic("phone")+" Install as an app",`<span id="set-install-hint">Adds the course to your home screen. It opens full screen and works offline.</span>`,"html",`<button type="button" id="set-install" hidden>Install app</button> <button type="button" id="set-update" hidden>Check for updates</button><span id="set-version" class="small"></span>`],
+  ["daily",Ic("alarm")+" Daily reminder","One notification a day with your next lesson, reviews due and your streak. It's skipped on days you've already studied. Only in the Android app.","html",`<div id="set-daily"><div class="seg" role="group" aria-label="Daily reminder"><button type="button" data-dv="1">On</button><button type="button" data-dv="0">Off</button></div> <label class="small">at <input type="time" id="set-dtime" value="19:00"></label><p class="small" id="set-dmsg"></p></div>`,"app-only"],
+  ["appver",Ic("phone")+" App version","The Android app checks for a newer version once a day and offers it. Lessons and fixes arrive by themselves; a new app version adds phone features.","html",`<div id="set-appver"><span class="small" id="set-appv"></span> <button type="button" id="set-appchk">Check for a new app version</button></div>`,"app-only"],
+  ["sync",Ic("sync")+" Sync across devices","Keep the same progress on your phone and computer with one secret code. No account or sign-in. Your progress and code are encrypted on this device before upload, so the server can't read them.","html",`<div id="set-sync"></div>`],
+  ["backup","Backup & move progress","Progress is saved on this device. Export a file to back it up or move it to another device.","html",`<div class="acts" style="margin:0"><button type="button" id="set-export">${Ic("download")} Export</button><button type="button" id="set-import">${Ic("upload")} Import</button><input type="file" id="set-file" accept="application/json,.json" hidden></div>`],
   ["resetset","Reset settings","Puts every setting back to its default. Your progress stays.","html",`<button type="button" id="set-defaults">Reset settings</button>`],
   ["resetall","Reset progress","Clears solved marks, saved code, quiz answers, stories and the mock timer on this device.","html",`<button type="button" class="danger" id="set-reset">Reset everything…</button>`,"danger"]]]];
 let SETTAB="look";
@@ -1690,11 +1683,11 @@ function setupSyncBtn(){
     if(!s){OPEN_SETTINGS("data");setTimeout(()=>{const x=$("#set-sync");if(x)x.scrollIntoView({block:"center"})},60);return}
     if(SYNC.busy())return;
     const r=await SYNC.now();paint();
-    if(r.ok)toast(r.pushed?"✓ Synced. Your other devices will get this.":"✓ Up to date.");
-    else toast("⚠ Couldn't sync: "+(r.why==="Failed to fetch"?"you seem to be offline":r.why),"Settings",()=>OPEN_SETTINGS("data"));
+    if(r.ok)toast(r.pushed?"Synced. Your other devices will get this.":"Up to date.");
+    else toast("Couldn't sync: "+(r.why==="Failed to fetch"?"you seem to be offline":r.why),"Settings",()=>OPEN_SETTINGS("data"));
   });
 }
-const ACCENT={yellow:["#ffe600","#5c4d0a"],blue:["#74c0fc","#0b3a5c"],green:["#8ce99a","#0f4020"],purple:["#d0bfff","#3b2a6b"],pink:["#fcc2d7","#5c1a33"],orange:["#ffc078","#5c3305"]};
+const ACCENTS=new Set(["blue","teal","violet","pink","orange"]),OLDAC={green:"teal",purple:"violet"};   // indigo is the default and has no attribute
 const TS={s:15,m:16.5,l:18,xl:19.5};
 function loadFont(f){if(f!=="atkinson"||$("#font-atk"))return;const l=document.createElement("link");l.id="font-atk";l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap";document.head.appendChild(l)}
 function applySettings(){
@@ -1702,7 +1695,7 @@ function applySettings(){
   const r=document.documentElement;r.dataset.theme=dark?"dark":"light";
   if(SKINS.has(th))r.dataset.skin=th;else delete r.dataset.skin;
   const f=FS[SET.fs]||FS.m;r.style.setProperty("--edfs",f[0]+"px");r.style.setProperty("--edlh",f[1]+"px");
-  const ac=ACCENT[SET.accent]||ACCENT.yellow;r.style.setProperty("--y",ac[0]);r.style.setProperty("--ydark",ac[1]);
+  SET.accent=OLDAC[SET.accent]||(ACCENTS.has(SET.accent)?SET.accent:"indigo");if(SET.accent==="indigo")delete r.dataset.accent;else r.dataset.accent=SET.accent;
   r.style.setProperty("--tfs",(TS[SET.ts]||TS.m)+"px");
   loadFont(SET.font);r.dataset.font=SET.font;r.dataset.width=SET.width;r.dataset.density=SET.density;
   const anim=SET.anim==="auto"?(matchMedia("(prefers-reduced-motion: reduce)").matches?"off":"full"):SET.anim;r.dataset.anim=anim;
@@ -1767,7 +1760,7 @@ function savePlace(){try{sessionStorage.setItem("tic:updPlace",JSON.stringify({h
   if(p.h&&p.h!==location.hash){location.hash=p.h}
   const go=()=>window.scrollTo(0,p.y||0);setTimeout(go,120);setTimeout(go,600);
   updBar(.75);setTimeout(()=>updBar(1),60);
-  setTimeout(async()=>{let v="";try{v=await appVersion()}catch(e){}toast("✓ Updated"+(v&&v!=="unknown"&&v!=="not cached"?" to version "+v:"")+". Carry on where you left off.")},700);
+  setTimeout(async()=>{let v="";try{v=await appVersion()}catch(e){}toast("Updated"+(v&&v!=="unknown"&&v!=="not cached"?" to version "+v:"")+". Carry on where you left off.")},700);
 })();
 
 // ============ installable app (PWA) ============
@@ -1787,8 +1780,8 @@ $("#toast-x").addEventListener("click",()=>{$("#toast").hidden=true;toast._updat
 function drawInstall(){
   const can=!!PWA.prompt&&!PWA.standalone;
   $("#set-install").hidden=!can;
-  $("#set-install-hint").textContent=INAPP?"✓ You're using the Android app. It updates itself whenever the course does."
-    :PWA.standalone?"✓ You're using the installed app. Your progress is shared with this site in the browser."
+  $("#set-install-hint").innerHTML=INAPP?Ic("check")+" You're using the Android app. It updates itself whenever the course does."
+    :PWA.standalone?Ic("check")+" You're using the installed app. Your progress is shared with this site in the browser."
     :can?"Adds the course to your home screen. It opens full screen and works offline."
     :PWA.ios?"On iPhone or iPad: open this site in Safari, tap Share, then “Add to Home Screen”."
     :!PWA.web?"Open the course website to install it as an app."

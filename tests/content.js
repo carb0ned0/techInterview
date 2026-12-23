@@ -215,4 +215,12 @@ const novids = CONS.filter(c => ![c.id].concat(c.vx || []).some(k => VID[k])).ma
 console.log(`${DOMS.length} domains · ${CONS.length} concepts · ${qn} questions · ${fn} follow-ups · ${Object.keys(VID).length} videos · ${PB.length} problems · ${TRENDS.length} trends`);
 if (novids.length) console.log(`concepts without a video (${novids.length}): ${novids.join(", ")}`);
 if (novids.length > Math.max(3, CONS.length * 0.03)) bad("too many concepts without a video");
+// The interface uses icons (js/icons.js), never emojis. Ticks in comments and lesson text are fine.
+{
+  const ui = ["index.html", "css/site.css", "content/atlas/domains.js"].concat(fs.readdirSync(path.join(root, "js")).map(f => "js/" + f), fs.readdirSync(path.join(root, "content/learn")).map(f => "content/learn/" + f));
+  for (const f of ui) fs.readFileSync(path.join(root, f), "utf8").split("\n").forEach((l, i) => {
+    const m = l.replace(/(^|\s)\/\/.*$/, "").match(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{26FF}\u{2705}\u{270D}\u{270F}\u{274C}\u{23E9}-\u{23FF}\u{2B50}]/u);
+    if (m) bad(`${f}:${i + 1} has an emoji (${m[0]}): use Ic("...") from js/icons.js`);
+  });
+}
 if (fails) { console.log(`${fails} problem(s)`); process.exit(1); } else console.log("content OK");

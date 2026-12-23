@@ -109,13 +109,13 @@ function drawCourse() {
     <h1>Tech Interview Course</h1>
     <p class="lede">One course, in order: ${COURSE.length} parts, ${chs.length} chapters, ${all.length} lessons. Each lesson opens with a real problem, then teaches it: an explanation, the best video on it, an example, code to try, practice problems from easy to hard, questions to test yourself, and a summary. Nothing is locked: start anywhere.</p>
     <div class="cphero">${ringSVG(f, 92, "Course " + pct(f) + " done")}<div class="cpstats"><b>${pct(f)} of the course</b><span>${done} of ${all.length} lessons done · ${chd} of ${chs.length} chapters</span><span>${sv} problems solved</span>
-    ${nx ? `<a class="btn go" href="#c-${nx.c.id}">${done || f > 0 ? `▶ Continue: ${nx.num} ${esc(nx.c.n)}` : "▶ Start the course"}</a>` : `<span class="btn">🎉 Course complete</span>`}</div></div>
+    ${nx ? `<a class="btn go" href="#c-${nx.c.id}">${done || f > 0 ? `${Ic("play")} Continue: ${nx.num} ${esc(nx.c.n)}` : Ic("play")+" Start the course"}</a>` : `<span class="btn">${Ic("party")} Course complete</span>`}</div></div>
   </header>
   ${COURSE.map(P => { const pcs = P.ch.flatMap(ch => ch.ls), pf = avgF(pcs, M), pd = pcs.filter(c => M.get(c.id).s >= 2).length; return `<section class="cpart">
     <div class="parth"><span>Part ${P.pi + 1}</span><h2>${esc(P.p.n)}</h2><p>${esc(P.p.why)}</p></div>
     <div class="partprog"><div class="small"><b>${pct(pf)}</b> · ${pd} of ${pcs.length} lessons done</div><div class="pbar sm"><span style="width:${pct(pf)}"></span></div></div>
     <div class="chcards">${P.ch.map(ch => { const d = ch.ls.filter(c => M.get(c.id).s >= 2).length, cf = avgF(ch.ls, M), full = d === ch.ls.length; return `<a class="chcard ${full ? "done" : cf > 0 ? "going" : ""}" href="#ch-${ch.no}">
-      <span class="chtop"><span class="chno">Chapter ${ch.no}</span>${full ? `<span class="chbadge">✓ Complete</span>` : cf > 0 ? `<span class="chpct">${pct(cf)}</span>` : ""}</span><b>${esc(ch.ch.n)}</b>${ch.ch.why ? `<span class="small">${esc(ch.ch.why)}</span>` : ""}
+      <span class="chtop"><span class="chno">Chapter ${ch.no}</span>${full ? `<span class="chbadge">${Ic("check")} Complete</span>` : cf > 0 ? `<span class="chpct">${pct(cf)}</span>` : ""}</span><b>${esc(ch.ch.n)}</b>${ch.ch.why ? `<span class="small">${esc(ch.ch.why)}</span>` : ""}
       <span class="chmeta"><span class="small">${d} of ${ch.ls.length} lessons done</span>${pipsHTML(ch.ls, M)}</span></a>`; }).join("")}</div>
   </section>`; }).join("")}`;
 }
@@ -130,13 +130,13 @@ function openChapter(no) {
   <h1><span class="chno">Chapter ${ch.no}</span> ${esc(ch.ch.n)}</h1>
   ${ch.ch.why ? `<p class="lede">${esc(ch.ch.why)}</p>` : ""}
   ${nx ? `<div class="cphero sm">${ringSVG(f, 72, "Chapter " + pct(f) + " done")}<div class="cpstats"><b>${pct(f)} of this chapter</b><span>${d} of ${ch.ls.length} lessons done${np ? ` · ${np} practice problems` : ""}</span>
-    <a class="btn go" href="#c-${nx.id}">${d || f > 0 ? "▶ Continue: " + esc(nx.n) : "▶ Start this chapter"}</a></div></div>`
-    : `<div class="donecard chdone"><div class="dctop"><span class="dcbig" aria-hidden="true">🎉</span><div><p class="dctag">Chapter ${ch.no} complete</p><h2>${esc(ch.ch.n)}</h2><p class="small">All ${ch.ls.length} lessons done.</p></div></div>
-    <div class="dcpips" aria-hidden="true">${ch.ls.map(c => `<span class="dcpip${M.get(c.id).s === 3 ? " m" : ""}">✓</span>`).join("")}</div>
-    <p class="acts">${next ? `<a class="btn go" href="#ch-${next.no}">Start Chapter ${next.no}: ${esc(next.ch.n)} →</a>` : `<a class="btn go" href="#course">🏁 Course complete</a>`}</p></div>`}
+    <a class="btn go" href="#c-${nx.id}">${d || f > 0 ? Ic("play")+" Continue: " + esc(nx.n) : Ic("play")+" Start this chapter"}</a></div></div>`
+    : `<div class="donecard chdone"><div class="dctop"><span class="dcbig" aria-hidden="true">${Ic("party")}</span><div><p class="dctag">Chapter ${ch.no} complete</p><h2>${esc(ch.ch.n)}</h2><p class="small">All ${ch.ls.length} lessons done.</p></div></div>
+    <div class="dcpips" aria-hidden="true">${ch.ls.map(c => `<span class="dcpip${M.get(c.id).s === 3 ? " m" : ""}">${Ic("check")}</span>`).join("")}</div>
+    <p class="acts">${next ? `<a class="btn go" href="#ch-${next.no}">Start Chapter ${next.no}: ${esc(next.ch.n)} →</a>` : `<a class="btn go" href="#course">${Ic("flag")} Course complete</a>`}</p></div>`}
   <ol class="llist">${ch.ls.map((c, i) => { const x = M.get(c.id), q = mcqOf(c).length, pn = (prac[c.id] || []).length; return `<li><a class="lrow ${x.s >= 2 ? "done" : x.S.f > 0 ? "going" : ""}" href="#c-${c.id}">
-    <span class="lnum">${ch.no}.${i + 1}</span><span class="lt"><b>${esc(c.n)}</b><span class="small">${LV[c.lv][0]} ${LV[c.lv][1]} · ${videosOf(c).length ? "🎬 video · " : ""}${typeof NOVID !== "undefined" && NOVID[c.id] ? "🎓 lecture · " : ""}${q} question${q === 1 ? "" : "s"}${pn ? ` · ${pn} problem${pn === 1 ? "" : "s"}` : ""}</span>${segsHTML(x.S)}</span><span class="lrst">${x.s >= 2 ? stDot(x.s) : `<span class="lrpct">${pct(x.S.f)}</span>`}</span></a></li>`; }).join("")}</ol>
-  ${cpProbs(ch).length >= 3 ? `<div class="cpcard"><b>🏁 Chapter checkpoint</b><p class="small">${cpProbs(ch).length} problems mixed from across this chapter, in no particular order, so you have to recognise which idea each one needs. Take it when you finish the chapter, or right now to see how much you already know. It's a bonus: it doesn't affect whether the chapter is done.</p><a class="btn go" href="#cp-${ch.no}">${cpState(ch.no).start ? "Continue the checkpoint" : "Take the checkpoint"}</a></div>` : ""}
+    <span class="lnum">${ch.no}.${i + 1}</span><span class="lt"><b>${esc(c.n)}</b><span class="small">${LV[c.lv][0]} ${LV[c.lv][1]} · ${videosOf(c).length ? Ic("film")+" video · " : ""}${typeof NOVID !== "undefined" && NOVID[c.id] ? Ic("lecture")+" lecture · " : ""}${q} question${q === 1 ? "" : "s"}${pn ? ` · ${pn} problem${pn === 1 ? "" : "s"}` : ""}</span>${segsHTML(x.S)}</span><span class="lrst">${x.s >= 2 ? stDot(x.s) : `<span class="lrpct">${pct(x.S.f)}</span>`}</span></a></li>`; }).join("")}</ol>
+  ${cpProbs(ch).length >= 3 ? `<div class="cpcard"><b>${Ic("flag")} Chapter checkpoint</b><p class="small">${cpProbs(ch).length} problems mixed from across this chapter, in no particular order, so you have to recognise which idea each one needs. Take it when you finish the chapter, or right now to see how much you already know. It's a bonus: it doesn't affect whether the chapter is done.</p><a class="btn go" href="#cp-${ch.no}">${cpState(ch.no).start ? "Continue the checkpoint" : "Take the checkpoint"}</a></div>` : ""}
   <div class="cnav">${prev ? `<a class="btn" href="#ch-${prev.no}">← Chapter ${prev.no}: ${esc(prev.ch.n)}</a>` : "<span></span>"}${next ? `<a class="btn" href="#ch-${next.no}">Chapter ${next.no}: ${esc(next.ch.n)} →</a>` : `<a class="btn" href="#course">Back to the course</a>`}</div>`;
 }
 
@@ -159,11 +159,11 @@ function openCheckpoint(no) {
   const nd = ps.filter(done).length, need = Math.ceil(ps.length * 5 / 6), passed = st.start && nd >= need;
   const mins = st.start ? Math.round((Date.now() - st.start) / 60000) : 0;
   el.innerHTML = `<p class="crumb"><a href="#course">Course</a> › <a href="#ch-${ch.no}">Chapter ${ch.no}: ${esc(ch.ch.n)}</a> › Checkpoint</p>
-  <h1>🏁 Checkpoint: ${esc(ch.ch.n)}</h1>
+  <h1>${Ic("flag")} Checkpoint: ${esc(ch.ch.n)}</h1>
   <p class="lede">${ps.length} problems from across the chapter, mixed up. Solve them without the lesson open: deciding which idea a problem needs is the skill an interview tests. Aim for about ${ps.length * 15} minutes. Pass with ${need} of ${ps.length}.</p>
   ${st.start ? `<div class="cprog"><span>${nd} of ${ps.length} solved since you started${mins ? ` · ${mins < 120 ? mins + " min" : Math.round(mins / 60) + " h"} ago` : ""}</span>${pbar(nd, ps.length)}</div>` : ""}
-  ${!st.start ? `<p class="acts"><button type="button" class="go" id="cp-start">▶ Start the checkpoint</button></p>` : ""}
-  <ol class="ladder">${ps.map((p, i) => `<li class="${done(p) ? "ok" : ""}"><span class="lstep">Problem ${i + 1}</span>${st.start ? `<a href="#solve-${p.id}">${done(p) ? "✅ " : ""}${esc(p.t)}</a>` : `<span class="small">Hidden until you start</span>`}<span class="df ${p.d}">${DFN[p.d]}</span></li>`).join("")}</ol>
+  ${!st.start ? `<p class="acts"><button type="button" class="go" id="cp-start">${Ic("play")} Start the checkpoint</button></p>` : ""}
+  <ol class="ladder">${ps.map((p, i) => `<li class="${done(p) ? "ok" : ""}"><span class="lstep">Problem ${i + 1}</span>${st.start ? `<a href="#solve-${p.id}">${done(p) ? Ic("done")+" " : ""}${esc(p.t)}</a>` : `<span class="small">Hidden until you start</span>`}<span class="df ${p.d}">${DFN[p.d]}</span></li>`).join("")}</ol>
   ${passed ? `<div class="call tip"><b>Passed.</b> ${ch.ls.every(lessonDone) ? "Every lesson in this chapter is done too." : `You know this chapter's ideas. Lessons still count as done only once you've done everything in them: ${ch.ls.filter(c => !lessonDone(c)).length} to go.`}</div>` : ""}
   ${st.start ? `<p class="small">Problems you solved before you started don't count: solve them again here. <button type="button" id="cp-reset">Start over</button></p>` : ""}
   <div class="cnav"><a class="btn" href="#ch-${ch.no}">← Back to the chapter</a><span></span></div>`;

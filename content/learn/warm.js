@@ -165,7 +165,7 @@ print(total)`,o:["0","3","8","[4, 1, 3]"],a:2,w:"total goes 4, 5, 8."},
 {q:"Where must count = 0 go?",o:["Inside the loop","Before the loop","After the loop","Anywhere"],a:1,w:"Inside the loop it would reset to 0 for every item."},
 {q:"You want the product of a list (multiply everything). What should the note start as?",o:["0","1","nums[0]","None"],a:1,w:"Anything × 0 is 0. Start a product at 1."},
 {q:"How many times does the loop body run for a list of 1,000 numbers?",o:["1","500","1,000","1,000,000"],a:2,w:"Once per item. That's called O(n): the work grows with the size of the list."}]},
-{type:"practice",lv:1,t:"🟢 Warm-up set",html:"Start with the fill-in and the bug hunt. They use exactly the pattern above.",ids:["lw1","w5","lw2","w1","w6","lw6"]},
+{type:"practice",lv:1,t:"Warm-up set",html:"Start with the fill-in and the bug hunt. They use exactly the pattern above.",ids:["lw1","w5","lw2","w1","w6","lw6"]},
 
 {type:"level",n:2,t:"Getting good: the best so far",short:"Best so far",sub:"Counting is one kind of note. Another is “the best one I've seen”."},
 {type:"ask",q:"Now find the biggest number in [−5, −2, −9]. Following the pattern, you might start the note at best = 0. What goes wrong?",hint:"Walk through it by hand.",
@@ -202,7 +202,7 @@ a:`<p>Use the number itself: <code>n % 10</code> gives the <b>last digit</b> (10
 {q:"What is 1234 % 10 and 1234 // 10?",o:["4 and 123","123 and 4","1 and 234","4 and 123.4"],a:0,w:"% gives the remainder (last digit), // drops the last digit."},
 {q:"Which start is right for “smallest number”?",o:["best = 0","best = nums[0]","best = -1","best = None, never set"],a:1,w:"A real value from the list is always safe."},
 {q:"You don't know how many steps you'll need. Which loop?",o:["for x in range(10)","while condition:","for x in nums","no loop"],a:1,w:"while keeps going until the condition is false."}]},
-{type:"practice",lv:2,t:"🟡 Core set",ids:["w2","lw3","lw4","w10","lw9","lw5","w11","w3","w4"]},
+{type:"practice",lv:2,t:"Core set",ids:["w2","lw3","lw4","w10","lw9","lw5","w11","w3","w4"]},
 
 {type:"level",n:3,t:"Expert: thinking like an interviewer",short:"Expert",sub:"Same tiny loops, but now you can explain them, test them and spot traps before they happen."},
 {type:"expert",t:"What experts check every time",html:`<ul>
@@ -212,7 +212,7 @@ a:`<p>Use the number itself: <code>n % 10</code> gives the <b>last digit</b> (10
 <li><b>Return early.</b> "Is it prime?" can stop at the first divisor, and only needs to test up to √n, so it's O(√n), not O(n).</li>
 <li><b>Recursion vs loop.</b> Factorial and Fibonacci are often written recursively. Plain recursive Fibonacci repeats work exponentially. A loop with two notes (<code>a, b = b, a + b</code>) is O(n). You'll meet the fix (memoisation) in Dynamic programming.</li>
 <li><b>Say it.</b> "I'll keep a running best, start it at the first element so negatives work, and walk once: O(n) time, O(1) space."</li></ul>`},
-{type:"practice",lv:3,t:"🔴 Challenge set",ids:["w7","w8","w9","lw7","lw8"]},
+{type:"practice",lv:3,t:"Challenge set",ids:["w7","w8","w9","lw7","lw8"]},
 {type:"recap"},
 {type:"next",html:`<p>A running note can count <b>one</b> thing. But what if you need to count <b>every different</b> word in a book, or ask "have I seen this before?" a million times? One note isn't enough. You need a whole notebook that finds any page instantly…</p>`,to:"t-arrays"}
 ]});

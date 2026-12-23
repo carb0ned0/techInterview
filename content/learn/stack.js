@@ -212,7 +212,7 @@ notes:[`Always check <code>if st</code> before <code>pop()</code>: popping an em
 {q:"Push 1, push 2, pop, push 3, pop. What's left?",o:["[1]","[2]","[3]","[1, 3]"],a:0,w:"Pop removes 2, then 3."},
 {q:"How do you peek at the top of a list-stack st?",o:["st[0]","st[-1]","st.top()","st.peek()"],a:1,w:"The end of the list is the top."},
 {q:"Which bracket string is balanced?",o:["([)]","(()","{[]}()",")("],a:2,w:"Each closer matches the most recent open one."}]},
-{type:"practice",lv:1,t:"🟢 Warm-up set",ids:["lk1","s1","lk2","s2","s3","sk7","lk3"]},
+{type:"practice",lv:1,t:"Warm-up set",ids:["lk1","s1","lk2","s2","s3","sk7","lk3"]},
 
 {type:"level",n:2,t:"The monotonic stack",short:"Monotonic",sub:"Who is waiting for something bigger?"},
 {type:"problem",html:`<p>Temperatures <code>[73, 74, 75, 71, 69, 72, 76, 73]</code>. For each day, how many days until a <b>warmer</b> one? Checking every later day for every day is O(n²).</p>`},
@@ -241,7 +241,7 @@ notes:[`Store <b>indexes</b> so you can compute distances; read values with <cod
 {type:"check",qs:[
 {q:"Why is the monotonic stack O(n) despite the inner while?",o:["The while runs once","Each index is pushed once and popped at most once","Python optimises it","It's O(n log n)"],a:1,w:"At most 2n stack operations in total."},
 {q:"For next greater element, the waiting stack's values are…",o:["increasing from bottom to top","decreasing from bottom to top","random","sorted ascending"],a:1,w:"A bigger value would already have popped the smaller ones."}]},
-{type:"practice",lv:2,t:"🟡 Core set",ids:["sk3","lk4","sk1","s4","lk5","sk2","sk4","sk5"]},
+{type:"practice",lv:2,t:"Core set",ids:["sk3","lk4","sk1","s4","lk5","sk2","sk4","sk5"]},
 
 {type:"level",n:3,t:"Queues",short:"Queues",sub:"First in, first out — and the doorway to BFS."},
 {type:"ask",q:"Why not use a plain list as a queue with list.pop(0)?",
@@ -275,7 +275,7 @@ def min_ops(start, target):
 
 print(min_ops(2, 9))   # 3`,
 notes:[`A queue explores in "rings": all 1-step positions, then all 2-step ones. The first time you reach the goal is the shortest path.`,`A queue with two stacks: push onto <code>inbox</code>; when <code>outbox</code> is empty, pour inbox into it. Each item moves at most twice.`]},
-{type:"practice",lv:2,t:"🟡 Queue set",ids:["sk6","lk6","lk7"]},
+{type:"practice",lv:2,t:"Queue set",ids:["sk6","lk6","lk7"]},
 
 {type:"level",n:4,t:"Expert",short:"Expert",sub:"Patterns, proofs and harder tricks."},
 {type:"expert",t:"Expert notes",html:`<ul>
@@ -285,7 +285,7 @@ notes:[`A queue explores in "rings": all 1-step positions, then all 2-step ones.
 <li><b>Min stack:</b> store <code>(value, min_so_far)</code> pairs so the minimum is always at the top: O(1) getMin.</li>
 <li><b>Monotonic deque</b> = stack at the back + queue at the front. It gives the sliding-window maximum (previous topic).</li>
 <li><b>Say it:</b> "I need the most recent unmatched item, so I'll use a stack. Each element is pushed and popped once: O(n) time, O(n) space in the worst case."</li></ul>`},
-{type:"practice",lv:3,t:"🔴 Challenge set",ids:["lk8","lk9"]},
+{type:"practice",lv:3,t:"Challenge set",ids:["lk8","lk9"]},
 {type:"recap"},
 {type:"next",html:`<p>Stacks and queues look at items in the order they arrive. But some questions want items in <b>sorted</b> order, or want to merge overlapping time slots. Next: <b>sorting & intervals</b>, where sorting first makes hard problems easy.</p>`,to:"t-sort"}
 ]});

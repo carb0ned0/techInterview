@@ -128,10 +128,10 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
   await pg.evaluate(() => { delete solved["lm4"]; });
   await open(pg, "lm4");
   await pg.click('#ws-ltabs button[data-t="sol"]');
-  check(await pg.evaluate(() => !!$("#ws-left .sollock") && !$("#ws-left .solcode") && /🔒/.test($('#ws-ltabs button[data-t="sol"]').textContent)), "Before solving, the Solution tab is locked and shows no code");
+  check(await pg.evaluate(() => !!$("#ws-left .sollock") && !$("#ws-left .solcode") && $('#ws-ltabs button[data-t="sol"]').dataset.ic === "lock"), "Before solving, the Solution tab is locked and shows no code");
   await setCode(pg, await pg.evaluate(() => PBI.lm4.sol));
   await pg.click("#ws-sub"); await verdict(pg);
-  check(await pg.evaluate(() => /✅/.test($('#ws-ltabs button[data-t="sol"]').textContent) && !!$("#ws-con .ws-showsol")), "Passing every test unlocks the Solution tab straight away");
+  check(await pg.evaluate(() => $('#ws-ltabs button[data-t="sol"]').dataset.ic === "done" && !!$("#ws-con .ws-showsol")), "Passing every test unlocks the Solution tab straight away");
   await pg.click("#ws-con .ws-showsol");
   check(await pg.evaluate(() => { const c = $("#ws-left .solcode"); return !!c && c.textContent.includes(PBI.lm4.sol.split("\n")[0].trim()); }), "Once solved, the Solution tab shows the reference solution");
   check(await pg.evaluate(() => hintsOf(PBI.lm4).every(h => /What you need|fits together|plan/.test(h[0]))), "Hints are labelled by level: what you need, how it fits, the plan");

@@ -202,7 +202,7 @@ notes:[`<code>while L &lt; R</code>, not <code>&lt;=</code>: the two numbers mus
 {q:"Sorted list, sum too big. Which move?",o:["L += 1","R -= 1","both","restart"],a:1,w:"The right number is the biggest, so it's ruled out."},
 {q:"Two pointers on a sorted list use extra space…",o:["O(n)","O(1)","O(n²)","O(log n)"],a:1,w:"Only two indexes."},
 {q:"Why does the squeeze need a sorted list?",o:["It doesn't","So that moving right always means a bigger value","To use less code","Python requires it"],a:1,w:"The order makes each move predictable."}]},
-{type:"practice",lv:1,t:"🟢 Warm-up set",ids:["lt1","t5","t2","t1","t9","lt2"]},
+{type:"practice",lv:1,t:"Warm-up set",ids:["lt1","t5","t2","t1","t9","lt2"]},
 
 {type:"level",n:2,t:"Same direction: reader and writer",short:"Reader & writer",sub:"Two pointers that both walk forward."},
 {type:"ask",q:"Remove duplicates from the sorted list [1, 1, 2, 3, 3] in place, without building a new list. You need to read every number and also put the keepers at the front. What would each of your two fingers do?",
@@ -230,7 +230,7 @@ notes:[`The same skeleton solves "move zeroes", "remove element" and "merge two 
 {type:"check",qs:[
 {q:"In reader/writer, which is true?",o:["w is never ahead of r","r is never ahead of w","they always move together","w moves on every step"],a:0,w:"The writer only moves when the reader finds a keeper, so it can't get ahead."},
 {q:"Merging two sorted lists of sizes n and m costs…",o:["O(n·m)","O(n + m)","O(log n)","O(n²)"],a:1,w:"Each step moves one pointer forward."}]},
-{type:"practice",lv:2,t:"🟡 Core set",ids:["t4","t3","t10","lt3","t6","lt4"]},
+{type:"practice",lv:2,t:"Core set",ids:["t4","t3","t10","lt3","t6","lt4"]},
 
 {type:"level",n:3,t:"Fix one, squeeze the rest",short:"3Sum",sub:"Bigger problems built from the same squeeze."},
 {type:"ask",q:"3Sum: find all triples that add to 0. Three loops is O(n³). You already have an O(n) trick for pairs on a sorted list… how could you reuse it?",
@@ -257,7 +257,7 @@ a:`<p><b>Sort</b> the list. Then for each position i, fix <code>nums[i]</code> a
 
 print(three_sum([-1, 0, 1, 2, -1, -4]))   # [[-1, -1, 2], [-1, 0, 1]]`,
 notes:[`Sorting first makes both the squeeze and the duplicate-skipping possible.`,`"Container with most water" uses the squeeze differently: always move the <b>shorter</b> wall, because the shorter wall limits the area.`]},
-{type:"practice",lv:2,t:"🟡 Squeeze set",ids:["t7","t8","lt5"]},
+{type:"practice",lv:2,t:"Squeeze set",ids:["t7","t8","lt5"]},
 
 {type:"level",n:4,t:"Expert",short:"Expert",sub:"Why it's correct, and where else it shows up."},
 {type:"expert",t:"Thinking like an expert",html:`<ul>
@@ -266,7 +266,7 @@ notes:[`Sorting first makes both the squeeze and the duplicate-skipping possible
 <li><b>Fast and slow pointers.</b> In a linked list, one pointer moves 2 steps while the other moves 1. If there's a cycle they meet (Floyd's algorithm). When the fast one reaches the end, the slow one is at the middle.</li>
 <li><b>Partitioning.</b> Three pointers (low / mid / high) sort 0-1-2 in one pass. That's the heart of quicksort's partition step.</li>
 <li><b>Bugs to avoid:</b> <code>L &lt;= R</code> when the positions must differ, forgetting to skip duplicates, and moving both pointers when only one should move.</li></ul>`},
-{type:"practice",lv:3,t:"🔴 Challenge set",ids:["lt7","lt6"]},
+{type:"practice",lv:3,t:"Challenge set",ids:["lt7","lt6"]},
 {type:"recap"},
 {type:"next",html:`<p>Two pointers can also stay close together and walk the same way, with the space between them forming a <b>window</b>. What if you need the best <i>slice</i> of a list: the longest stretch without repeats, or the best run of k days? Recomputing every slice is slow. A window that <b>slides</b> fixes that.</p>`,to:"t-window"}
 ]});
