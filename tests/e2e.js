@@ -136,7 +136,7 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
   { const ex = await pg.evaluate(() => { const by = {}; for (const p of PB) if (p.set) (by[p.set] = by[p.set] || []).push(exampleHTML(p)); return Object.entries(by).filter(([, v]) => new Set(v).size !== v.length).map(x => x[0]); }); check(!ex.length, "every problem in a set shows its own examples" + (ex.length ? ": " + ex.join(" ") : "")); }
   // examples read like steps, and SQL examples show tables; the result panel compares them the same way
   await open(pg, "bhld-caching-2");
-  check(await pg.evaluate(() => $$("#ws-left .exm")[0].querySelectorAll(".exs .pre").length >= 3 && !/lambda/.test($("#ws-left").textContent)), "An example with several calls is shown step by step");
+  check(await pg.evaluate(() => /c = StatsLRU\(2\)\nc\.put/.test($("#ws-left .exs .pre code").textContent) && $("#ws-left .exs .exo").textContent.includes("(2, 1, 0.67)") && !/lambda/.test($("#ws-left").textContent)), "An example with several calls is shown step by step");
   await open(pg, "sq2");
   check(await pg.evaluate(() => { const e = $("#ws-left .exm"); return $("figcaption", e).textContent === "customers" && $(".sqout", e).textContent.includes("Cara") && !$("#ws-left .sqdoc"); }), "An SQL example shows its tables and the result");
   await setCode(pg, "def query():\n    return 'SELECT name FROM customers ORDER BY name'"); await pg.click("#ws-run"); await pg.waitForSelector("#ws-con .sqcmp", { timeout: 30000 }).catch(() => {});
