@@ -1120,3 +1120,32 @@ html[data-anim=off] :is(.tocrail,.tocrail i,.tocind,.side summary .nic){transiti
 .fold.open{grid-template-rows:1fr}
 .fold>*{overflow:hidden;min-height:0}
 html[data-anim=off] .fold{transition:none}
+
+/* --- pinned: the contents are a column and the page makes room --- */
+:root{--tw:clamp(236px,17vw,290px);--lw:780px}
+html[data-width=narrow]{--lw:680px}html[data-width=wide]{--lw:980px}
+.tochead>div{flex:1;min-width:0}
+.tocpin{display:none;flex:none;border:0;background:none;padding:5px;min-height:0;border-radius:6px;color:var(--mute);font-size:14px;line-height:1;cursor:pointer}
+.tocpin:hover{background:var(--rowhov);color:var(--ink)}
+.tocl .tno{font-style:normal;font-weight:500;color:var(--mute);margin-right:7px;font-variant-numeric:tabular-nums}
+.tocchip.ok{color:var(--ok)}
+.tocnext{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 8px;margin:14px 0 0;padding:9px 10px;border:1px solid var(--plane);border-radius:8px;color:var(--ink);text-decoration:none!important}
+.tocnext b{font-weight:600;line-height:1.35}.tocnext .small{font-size:12px;grid-column:1}.tocnext .ic{grid-column:2;grid-row:1/3;color:var(--mute);transition:transform .18s var(--ease-emph)}
+.tocnext:hover{background:var(--rowhov)}.tocnext:hover .ic{transform:translateX(3px)}
+@media(min-width:1100px){
+ .tocpin{display:block}
+ body.toc-pinned .toc{position:sticky;order:3;flex:none;right:auto;top:var(--hh);bottom:auto;height:calc(100vh - var(--hh));max-height:none;margin:0;width:var(--tw);padding:12px 8px 24px;border-radius:0;border-left:1px solid var(--plane);
+  background:var(--side);box-shadow:none;transform:none;opacity:1;visibility:visible;transition:none;z-index:1}
+ body.toc-pinned .tocrail{display:none}
+}
+html.gliding{overflow-anchor:none;scroll-behavior:auto}
+html.gliding :is(aside.side,.toc){will-change:margin}
+/* every page uses the room it has: a lesson is one centred column, lists and cards fill the page */
+#concept{max-width:var(--lw);margin-inline:auto}
+#concept :is(p,li,.lede,.eli5,.call,.cbody,.hook,.ans,.fups,.lstep,.ai-turn,.csteps details>div){max-width:none}
+.vbest .vcard,video.nvv{max-width:none}
+#chapter{max-width:1040px;margin-inline:auto}
+:is(.llist,.ladder) li,.cphero{max-width:none}
+.partprog{max-width:none}
+#arena table,#tracker table{width:100%;max-width:none}
+@media print{.toc{display:none!important}}

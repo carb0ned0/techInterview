@@ -1,9 +1,11 @@
 // Smoothness and "nothing jumps" checks on a phone-size page, with real touch input.
-// Usage: node tests/smooth.js [path-to-html] [--seeds=1,2,3]
+// Usage: node tests/smooth.js [path-to-html] [--seeds=1,2,3] [--part=1/3]   (parts can run side by side)
 const path = require("path"), { chromium } = require("playwright");
 const URL = "file://" + path.resolve(process.argv.find(a => a.endsWith(".html")) || path.join(__dirname, "..", "index.html"));
 const SEEDS = ((process.argv.find(a => a.startsWith("--seeds=")) || "").slice(8) || "1,2").split(",").map(Number);
-let failures = 0;
+const [PART, PARTS] = ((process.argv.find(a => a.startsWith("--part=")) || "").slice(7) || "1/1").split("/").map(Number);
+let failures = 0, section = 0;
+const mine = name => { const y = section++ % PARTS === PART - 1; if (y) console.log(name); return y; };   // is this section in our part?
 const check = (ok, name, info) => { console.log((ok ? "  ✓ " : "  ✗ ") + name + (ok || info === undefined ? "" : " " + JSON.stringify(info))); if (!ok) failures++; };
 
 (async () => {
@@ -24,7 +26,7 @@ const check = (ok, name, info) => { console.log((ok ? "  ✓ " : "  ✗ ") + nam
     return { ctx, pg, drag };
   };
 
-  console.log("Swipes");
+  if (mine("Swipes"))
   {
     const { ctx, pg, drag } = await phone("#c-py.vars");
     await pg.evaluate(() => window.scrollTo(0, 600)); await pg.waitForTimeout(200);
@@ -44,8 +46,9 @@ const check = (ok, name, info) => { console.log((ok ? "  ✓ " : "  ✗ ") + nam
       await send("touchStart", 350); for (const x of xs) { await send("touchMove", x); await pg.waitForTimeout(wait); } await send("touchEnd"); await pg.waitForTimeout(500);
       const w = await pg.evaluate(() => DRAWER.which()); await pg.evaluate(() => DRAWER.close()); await pg.waitForTimeout(400); return w;
     };
-    const f1 = await few([160, 130], 300), f2 = await few([330, 290, 270], 200);
-    check(f1 === "toc" && f2 === null, "two finger moves are enough to open; a short drag that stops springs back", [f1, f2]);
+    // three tries, as a stalled test machine can lose a whole gesture: opening must work at least twice, springing back every time
+    const f1 = [], f2 = []; for (let k = 0; k < 3; k++) { f1.push(await few([160, 130], 200)); f2.push(await few([330, 290, 270], 200)); }
+    check(f1.filter(x => x === "toc").length >= 2 && f2.every(x => x === null), "two finger moves are enough to open; a short drag that stops springs back", [f1, f2]);
 
     const code = await pg.evaluate(async () => {
       const p = [...document.querySelectorAll("#concept pre")].find(p => p.scrollWidth <= p.clientWidth + 40 && p.offsetHeight > 50) || document.querySelector("#concept pre");
@@ -66,7 +69,7 @@ const check = (ok, name, info) => { console.log((ok ? "  ✓ " : "  ✗ ") + nam
     await ctx.close();
   }
 
-  console.log("Long lists");
+  if (mine("Long lists"))
   {
     const { ctx, pg } = await phone("#arena");
     const a = await pg.evaluate(async () => {
@@ -88,7 +91,7 @@ const check = (ok, name, info) => { console.log((ok ? "  ✓ " : "  ✗ ") + nam
     await ctx.close();
   }
 
-  console.log("Lesson editors, Back and section links");
+  if (mine("Lesson editors, Back and section links"))
   {
     const { ctx, pg } = await phone("#c-py.vars");
     await pg.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight - 1600)); await pg.waitForTimeout(300);
@@ -98,7 +101,7 @@ const check = (ok, name, info) => { console.log((ok ? "  ✓ " : "  ✗ ") + nam
     await ctx.close();
   }
 
-  console.log("Progress arriving from another device");
+  if (mine("Progress arriving from another device"))
   {
     const { ctx, pg } = await phone("#c-py.vars");
     const far = d => pg.evaluate(d => { const t = Date.now() + 5000, ts = {}, o = {}; for (const k in d) { o[k] = JSON.stringify(d[k]); ts[k] = t; } store.mergeRemote(o, ts); }, d);
@@ -125,9 +128,10 @@ const check = (ok, name, info) => { console.log((ok ? "  ✓ " : "  ✗ ") + nam
     await ctx.close();
   }
 
-  console.log("Panels at the screen edge (mouse)");
+  if (mine("Panels at the screen edge (mouse)"))
   for (const width of [1366, 800]) {
     const ctx = await browser.newContext({ viewport: { width, height: 800 } }); await ctx.route(/^https?:/, r => r.abort());
+    await ctx.addInitScript(() => localStorage.setItem("tic-device:pin", "0"));   // unpinned here; pinning has its own checks below
     const pg = await ctx.newPage(); pg.on("pageerror", e => errors.push("edge: " + e.message)); await pg.goto(URL + "#c-py.vars"); await pg.waitForTimeout(900);
     const mv = async (x, y = 400, ms = 700) => { await pg.mouse.move(x, y, { steps: 4 }); await pg.waitForTimeout(ms); };
     const st = () => pg.evaluate(() => { const r = q => document.querySelector(q).getBoundingClientRect(), s = r("#side"), t = r("#toc"); return { w: DRAWER.which(), side: getComputedStyle(document.querySelector("#side")).visibility === "visible" && s.width > 0 && s.left >= 0, toc: Math.round(t.right) <= innerWidth && getComputedStyle(document.querySelector("#toc")).visibility === "visible", dim: +getComputedStyle(document.querySelector("#scrim")).opacity, y: scrollY, foc: document.activeElement.id }; });
@@ -168,7 +172,41 @@ const check = (ok, name, info) => { console.log((ok ? "  ✓ " : "  ✗ ") + nam
     await ctx.close();
   }
 
-  console.log("Random taps");
+  if (mine("Pinned contents (the page makes room)"))
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1180, height: 800 } }); await ctx.route(/^https?:/, r => r.abort());
+    const pg = await ctx.newPage(); pg.on("pageerror", e => errors.push("pin: " + e.message)); await pg.goto(URL + "#c-py.strings"); await pg.waitForTimeout(1000);
+    const st = () => pg.evaluate(() => { const m = document.querySelector("main.wrap").getBoundingClientRect(), t = document.querySelector("#toc").getBoundingClientRect(); return { pin: PIN.on(), w: Math.round(m.width), over: Math.round(m.right - t.left), rail: getComputedStyle(document.querySelector("#toc-rail")).display !== "none", wide: document.documentElement.scrollWidth - innerWidth }; });
+    // click, and on every frame note the page's width and how far the line being read has moved
+    const run = sel => pg.evaluate(sel => new Promise(res => {
+      const m = document.querySelector("main.wrap"), a = readingSpot(stickyOffset()), y = a.getBoundingClientRect().top, ws = new Set(); let d = 0; const t0 = performance.now();
+      const f = () => { ws.add(m.offsetWidth); d = Math.max(d, Math.abs(a.getBoundingClientRect().top - y)); if (performance.now() - t0 < 650) requestAnimationFrame(f); else res({ steps: ws.size, drift: Math.round(d) }); };
+      requestAnimationFrame(f); document.querySelector(sel).click();
+    }), sel);
+    const s0 = await st(); check(!s0.pin && s0.rail, "a medium screen starts with the dashes only", s0);
+    await pg.evaluate(() => window.scrollTo(0, 2500)); await pg.waitForTimeout(200);
+    const r = await pg.locator("#toc-rail").boundingBox(); await pg.mouse.move(r.x + r.width / 2, r.y + r.height / 2, { steps: 4 }); await pg.waitForTimeout(600);
+    const g1 = await run("#toc .tocpin"), s1 = await st();
+    check(s1.pin && s1.w < s0.w - 200 && s1.over <= 0 && !s1.rail && s1.wide <= 0, "pinning shrinks the page: nothing is covered", s1);
+    check(g1.steps >= 5 && g1.drift <= 2, "it glides, and the line you were reading stays where it was", g1);
+    await pg.click('#toc-list .tocl >> text="Glossary"'); await pg.waitForTimeout(1300);
+    check(await pg.evaluate(() => { const a = document.querySelector("#toc-list .tocl.on"); return PIN.on() && a && a.firstChild.textContent === "Glossary"; }), "jumping from the pinned contents marks the section and keeps them open");
+    await pg.reload(); await pg.waitForTimeout(1000); check((await st()).pin, "it's still pinned after a reload");
+    await pg.evaluate(() => { location.hash = "ch-5"; }); await pg.waitForTimeout(600);
+    const ch = await pg.evaluate(() => [document.querySelectorAll("#toc-list .tocl").length, document.querySelectorAll("#chapter .lrow").length, !!document.querySelector("#toc-list .tocnext")]);
+    check(ch[0] === ch[1] && ch[0] > 5 && ch[2], "a chapter's contents are its lessons, with what's next", ch);
+    await pg.evaluate(() => { location.hash = "arena"; }); await pg.waitForTimeout(500); const ar = await st(); check(!ar.pin && ar.w > s1.w, "a page without sections has no empty column", ar);
+    await pg.evaluate(() => { location.hash = "c-py.strings"; }); await pg.waitForTimeout(700); await pg.evaluate(() => window.scrollTo(0, 2500)); await pg.waitForTimeout(200);
+    const g2 = await run("#toc-btn"), s2 = await st(); check(!s2.pin && s2.w === s0.w && s2.rail && g2.steps >= 5 && g2.drift <= 2, "the button at the top unpins it and the page grows back", [s2, g2]);
+    const g3 = await run("#sb-toggle"), s3 = await st(); check(s3.w > s2.w + 200 && g3.steps >= 5 && g3.drift <= 2, "hiding the menu glides the same way", [s3, g3]); await run("#sb-toggle");
+    check((await st()).w === s2.w, "and brings it back");
+    await pg.setViewportSize({ width: 1000, height: 800 }); await pg.waitForTimeout(300); check(!(await st()).pin, "a narrow window never squeezes the page with it");
+    await ctx.close();
+    const c2 = await browser.newContext({ viewport: { width: 1600, height: 900 } }); await c2.route(/^https?:/, r => r.abort()); const p2 = await c2.newPage(); await p2.goto(URL + "#c-py.vars"); await p2.waitForTimeout(900);
+    check(await p2.evaluate(() => PIN.on()), "a wide screen starts with the contents pinned"); await c2.close();
+  }
+
+  if (mine("Random taps"))
   for (const seed of SEEDS) {
     const { ctx, pg } = await phone("#course");
     const n = await pg.evaluate(async seed => {

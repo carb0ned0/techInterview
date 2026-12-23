@@ -947,10 +947,53 @@ function jumpTo(t){
   window.scrollTo({top:Math.max(0,y),behavior:smooth()?"smooth":"auto"});
   t.classList.remove("tocflash");void t.offsetWidth;t.classList.add("tocflash");setTimeout(()=>t.classList.remove("tocflash"),1300);
 }
+// ---------- the contents as a column ----------
+// From 1100 px the contents can be pinned: they become a column at the right and the page makes room for it.
+// Wide screens start pinned, as there is empty space beside the text anyway. Remembered on this device only
+// (never synced: a laptop and a big monitor want different things).
+const PIN={
+  can:()=>innerWidth>=1100,
+  pref(){try{const v=localStorage.getItem("tic-device:pin");return v==null?null:v==="1"}catch(e){return null}},
+  want(){if(!this.can())return false;const p=this.pref();return p==null?innerWidth>=1360:p},
+  on:()=>document.body.classList.contains("toc-pinned"),
+  draw(){const on=this.want()&&!$("#toc-btn").hidden,was=this.on();document.body.classList.toggle("toc-pinned",on);if(on&&DRAWER.which()==="toc")DRAWER.close();
+    const b=$("#toc .tocpin");if(b){b.innerHTML=Ic(on?"unpin":"pin");b.title=on?"Unpin: hide the contents":"Pin: keep the contents open beside the page";b.setAttribute("aria-label",b.title);b.setAttribute("aria-pressed",on)}
+    $("#toc-btn").setAttribute("aria-expanded",on||DRAWER.which()==="toc");if(on!==was)RAILON=null},
+  set(on){
+    try{localStorage.setItem("tic-device:pin",on?"1":"0")}catch(e){}
+    const t=$("#toc");
+    if(on)glide(t,"marginRight",true,()=>{this.draw();tocSpy()});
+    else glide(t,"marginRight",false,()=>this.draw());
+  }
+};
+// A side column opens or closes and the page follows, re-wrapping as it goes (a long lesson takes about 2 ms a frame),
+// while the line you were reading stays where it is.
+let GLIDE=null;
+function glide(el,side,open,apply){   // apply: shows the column (run first) or hides it (run at the end)
+  if(GLIDE)GLIDE.end();
+  const html=document.documentElement,a=readingSpot(stickyOffset()),y=a?a.getBoundingClientRect().top:0;
+  html.classList.add("gliding");
+  if(open)apply();
+  const W=el.offsetWidth,done=open?null:apply,MS=smooth()&&W?340:0;let raf=0;
+  const put=k=>{el.style[side]=(-W*(1-k)).toFixed(1)+"px";if(a){const d=a.getBoundingClientRect().top-y;if(Math.abs(d)>.5)window.scrollBy({top:d,behavior:"instant"})}};
+  const ease=t=>1-Math.pow(1-t,3.2);
+  const G=GLIDE={end(){cancelAnimationFrame(raf);GLIDE=null;if(done)done();el.style[side]="";if(a){const d=a.getBoundingClientRect().top-y;if(Math.abs(d)>.5)window.scrollBy({top:d,behavior:"instant"})}html.classList.remove("gliding");movePill($("#toc .tocl.on"))}};
+  if(!MS){G.end();return}
+  put(open?0:1);const T0=performance.now();
+  const step=now=>{if(GLIDE!==G)return;const t=Math.min(1,Math.max(0,(now-T0)/MS)),k=ease(t);put(open?k:1-k);if(t<1)raf=requestAnimationFrame(step);else G.end()};
+  raf=requestAnimationFrame(step);
+}
+// what you're reading: the first block that starts below the bars, or the one that fills the screen
+function readingSpot(off){
+  if(scrollY<60)return null;const v=$(".view.on");if(!v)return null;let best=null;
+  for(const x of v.querySelectorAll("p,li,h1,h2,h3,pre,tr,.mcq,.lrow,.pi,.call,.cm-line")){const t=x.getBoundingClientRect();if(!t.height)continue;if(t.top>=off&&t.top<innerHeight)return x;if(t.top<off&&t.bottom>off)best=x}
+  return best;
+}
+let pinW=innerWidth;addEventListener("resize",()=>{if(innerWidth===pinW)return;pinW=innerWidth;if(!GLIDE)PIN.draw()});
 let TOC=[];
 function drawToc(){
   const v=$(".view.on"),list=$("#toc-list"),btn=$("#toc-btn");TOC=[];
-  const none=()=>{btn.hidden=true;$("#toc-rail").hidden=true;list.innerHTML="";if(DRAWER.which()==="toc")DRAWER.close();tocEdges()};
+  const none=()=>{btn.hidden=true;$("#toc-rail").hidden=true;list.innerHTML="";if(DRAWER.which()==="toc")DRAWER.close();PIN.draw();tocEdges()};
   if(!v||v.id==="solve")return none();
   const cid=v.id==="concept"&&curView&&curView.startsWith("c-")?curView.slice(2).split("/")[0]:null,c=cid&&CI[cid],S=c?lessonSteps(c):null,L=c&&lessonInfo(cid);
   let n=0;
@@ -959,13 +1002,17 @@ function drawToc(){
     if(!x.id)x.id="toc-"+(++n)+"-"+(x.textContent||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,30);
     TOC.push({el:x,lv:x.tagName==="H1"?1:x.tagName==="H2"?2:3,sec:x.closest(".lsec")});
   }
-  if(TOC.length<3)return none();
+  // a chapter's outline is its lessons
+  const chap=v.id==="chapter"&&/^ch-/.test(curView||"")?courseChapters().find(x=>x.no===+curView.slice(3)):null,rows=chap?[...v.querySelectorAll(".lrow")]:[];
+  if(chap){const h=TOC.filter(t=>t.lv===1);TOC=h.concat(rows.map((el,k)=>{el.id=el.id||"les-"+(k+1);return{el,lv:2,sec:null,c:chap.ls[k]}}))}
+  if(TOC.length<(c||chap||v.id==="course"?3:6))return none();   // a short page has nothing to navigate: no panel, the page keeps the room
   const h1=TOC[0].lv===1?TOC.shift():null;
-  const title=c?esc(c.n):h1?esc(h1.el.textContent.trim()):esc(viewName(curView||""));
+  const M=chap?progMap(chap.ls):v.id==="course"?progMap(courseLessons().map(l=>l.c)):null,all=M?[...M.values()]:[],F=all.length?all.reduce((a,x)=>a+x.S.f,0)/all.length:0,D=all.filter(x=>x.s>=2).length;
+  const title=c?esc(c.n):chap?esc(chap.ch.n):h1?esc(h1.el.textContent.trim()):esc(viewName(curView||""));
   const done=S?S.st.filter(x=>x.ok).length:0;
-  let h=`<div class="tochead">${S?ringSVG(S.f,20,"This lesson: "+Math.round(S.f*100)+"% done"):""}<div><b>${title}</b>${S?`<span class="tocsub">${L?`Lesson ${L.num} · `:""}${done} of ${S.st.length} steps done</span>`:""}</div></div><div class="tocbody"><span class="tocind" aria-hidden="true"></span>`;
+  let h=`<div class="tochead">${S?ringSVG(S.f,20,"This lesson: "+Math.round(S.f*100)+"% done"):M?ringSVG(F,20,Math.round(F*100)+"% done"):""}<div><b>${title}</b>${S?`<span class="tocsub">${L?`Lesson ${L.num} · `:""}${done} of ${S.st.length} steps done</span>`:M?`<span class="tocsub">${chap?`Chapter ${chap.no} · `:""}${D} of ${all.length} lessons done</span>`:""}</div><button type="button" class="tocpin"></button></div><div class="tocbody"><span class="tocind" aria-hidden="true"></span>`;
   let i=0,open=false,last,st=null,up=0;   // up: the step took its first heading's place, so what follows moves out one level
-  const txt=t=>t.el.textContent.trim().replace(/\s+/g," ").slice(0,90),A=(tgt,k,label,extra="",cls="")=>`<a class="tocl k${k} ${cls}" href="#${encodeURIComponent(curView||"")}" data-tgt="${tgt}" style="--i:${i++}"><span>${label}</span>${extra}</a>`;
+  const txt=t=>t.c?t.c.n:t.el.textContent.trim().replace(/\s+/g," ").slice(0,90),A=(tgt,k,label,extra="",cls="")=>`<a class="tocl k${k} ${cls}" href="#${encodeURIComponent(curView||"")}" data-tgt="${tgt}" style="--i:${i++}"><span>${label}</span>${extra}</a>`;
   for(const t of TOC){
     t.k=S?t.lv-1:t.lv-2;   // depth: 0 is the outermost
     if(S&&t.sec!==last){
@@ -978,14 +1025,18 @@ function drawToc(){
     }
     if(up)t.k=Math.max(1,t.k-1);
     if(S&&!st)t.k=Math.max(0,t.lv-2);   // outside the four steps: no step to sit under
-    h+=A(t.el.id,Math.max(0,t.k),esc(txt(t)));
+    const pm=t.c?M.get(t.c.id):null,pt=!pm&&M&&t.el.closest(".cpart"),pf=pt?(x=>x?x.textContent:"")(pt.querySelector(".partprog b")):"";
+    h+=A(t.el.id,Math.max(0,t.k),(t.c?`<i class="tno">${chap.no}.${chap.ls.indexOf(t.c)+1}</i>`:"")+esc(txt(t)),pm?pm.s>=2?`<span class="tocchip ok" aria-label="Done">${Ic("check")}</span>`:pm.S.f>0?`<span class="tocchip">${Math.round(pm.S.f*100)}%</span>`:"":pf&&pf!=="0%"?`<span class="tocchip">${pf}</span>`:"");
   }
   if(open)h+=`</div>`;
-  list.innerHTML=h+`</div>`;btn.hidden=false;
+  // what comes after this page
+  const ls=courseLessons(),me=c?ls.findIndex(l=>l.c.id===c.id):-1,nx=me>=0?ls[me+1]:chap?ls.find(l=>l.ch.no===chap.no&&M.get(l.c.id).s<2):v.id==="course"?ls.find(l=>M.get(l.c.id).s<2):null;
+  h+=`</div>`+(nx?`<a class="tocnext" href="#c-${nx.c.id}"><span class="small">${c?"Next lesson":"Up next"}</span><b>${nx.num} ${esc(nx.c.n)}</b>${Ic("fwd")}</a>`:"");
+  list.innerHTML=h;btn.hidden=false;
   // the rail: one dash per section at the page's right edge
   let rl=TOC;for(const k of[1,0])if(rl.length>34)rl=rl.filter(t=>t.k<=k);
   const rail=$("#toc-rail");rail.innerHTML=rl.map(t=>`<i class="k${Math.max(0,t.k)}" data-tgt="${t.el.id}"></i>`).join("");rail.hidden=false;RAILON=null;
-  tocSpy();tocEdges();
+  PIN.draw();tocSpy();tocEdges();
 }
 function tocEdges(){try{if(INAPP&&window.TICApp&&TICApp.setEdges)TICApp.setEdges(DRAWER.narrow(),!$("#toc-btn").hidden)}catch(e){}}
 // the current heading: highlighted in the list, with one pill that slides to it
@@ -996,12 +1047,13 @@ function tocSpy(){
   if(scrollY>40&&innerHeight+scrollY>=document.documentElement.scrollHeight-4)cur=TOC[TOC.length-1];
   if(tocPin)cur=TOC.find(t=>t.el.id===tocPin)||cur;
   if(RAILON!==cur){RAILON=cur;let on=null;for(const x of $("#toc-rail").children){x.classList.remove("on");const t=TOC.find(t=>t.el.id===x.dataset.tgt);if(t&&TOC.indexOf(t)<=TOC.indexOf(cur))on=x}if(on)on.classList.add("on")}
-  if(SCRUB.on||DRAWER.which()!=="toc")return;
+  if(SCRUB.on||(DRAWER.which()!=="toc"&&!PIN.on()))return;
   // above the first heading of a lesson you're in its first step
   const s0=$("#toc-list .tocstep"),top=s0&&cur===TOC[0]&&cur.el.getBoundingClientRect().top>=off&&tocPin!==cur.el.id,id=top?s0.dataset.tgt:cur.el.id;
   let on=null;
   $$("#toc-list .tocl").forEach(a=>{const y=a.dataset.tgt===id;a.classList.toggle("on",y);if(y){a.setAttribute("aria-current","location");on=a}else a.removeAttribute("aria-current")});
   movePill(on);
+  if(on&&PIN.on()){const t=$("#toc"),a=on.getBoundingClientRect(),b=t.getBoundingClientRect();if(a.top<b.top+60||a.bottom>b.bottom-40)t.scrollTop+=a.top-b.top-b.height/2}
 }
 for(const ev of["wheel","touchmove","keydown"])addEventListener(ev,()=>{tocPin=null},{passive:true});
 function movePill(a){
@@ -1014,10 +1066,11 @@ let tocRaf=0,railT=0;addEventListener("scroll",()=>{if(tocRaf||!TOC.length)retur
   const r=$("#toc-rail");r.classList.add("live");clearTimeout(railT);railT=setTimeout(()=>r.classList.remove("live"),900)})},{passive:true});
 $("#toc-rail").addEventListener("click",()=>{drawToc();DRAWER.open("toc")});
 $("#toc-list").addEventListener("click",e=>{
+  if(e.target.closest(".tocpin")){PIN.set(!PIN.on());return}
   const a=e.target.closest(".tocl");if(!a)return;e.preventDefault();
   if(SCRUB.done){SCRUB.done=false;return}
   const t=document.getElementById(a.dataset.tgt);movePill(a);haptic("tick");tocPin=a.dataset.tgt;
-  if(DRAWER.peek){jumpTo(t);tocSpy();return}   // opened by the mouse: it stays, to jump again
+  if(DRAWER.peek||PIN.on()){jumpTo(t);tocSpy();return}   // opened by the mouse: it stays, to jump again
   setTimeout(()=>{DRAWER.close();setTimeout(()=>jumpTo(t),smooth()?140:0)},smooth()?90:0);
 });
 // ---------- scrub: press and hold in the contents, slide up or down, let go to jump ----------
@@ -1069,7 +1122,7 @@ const SCRUB={on:false,done:false,t:0,a:null,x:0,y:0,raf:0};
       if(Math.abs(dx)<14&&Math.abs(dy)<14)return;
       if(Math.abs(dx)<Math.abs(dy)*1.4){S0=null;return}
       const o=S0.open;
-      S0.mode=o==="side"?(dx<0?"close-side":null):o==="toc"?(dx>0?"close-toc":null):dx>0?(DRAWER.narrow()?"open-side":null):(!$("#toc-btn").hidden?"open-toc":null);
+      S0.mode=o==="side"?(dx<0?"close-side":null):o==="toc"?(dx>0?"close-toc":null):dx>0?(DRAWER.narrow()?"open-side":null):(!$("#toc-btn").hidden&&!PIN.on()?"open-toc":null);
       if(!S0.mode){S0=null;return}
       S0.x0=S0.x+Math.sign(dx)*Math.min(14,Math.abs(dx));   // leave out the few px it took to tell a swipe from a scroll, so the panel doesn't jump
       if(S0.mode==="open-side"&&navWait)drawNavNow();
@@ -1113,7 +1166,7 @@ const SCRUB={on:false,done:false,t:0,a:null,x:0,y:0,raf:0};
   const leave=()=>{if(!closeT&&DRAWER.peek)closeT=setTimeout(()=>{closeT=0;if(DRAWER.peek)DRAWER.close()},CLOSE_MS)};
   // the strip along the edge itself: outside a floating panel, but on the way to it
   const strip=(w,x)=>w==="toc"?x>=document.documentElement.clientWidth-ZONE-8:x<=ZONE;
-  const can=w=>!document.querySelector("dialog[open],.updmodal:not([hidden])")&&(w==="toc"?!$("#toc-btn").hidden:DRAWER.narrow()||!SET.sb);
+  const can=w=>!document.querySelector("dialog[open],.updmodal:not([hidden])")&&(w==="toc"?!$("#toc-btn").hidden&&!PIN.on():DRAWER.narrow()||!SET.sb);
   addEventListener("pointermove",e=>{
     if(e.pointerType!=="mouse")return;
     const x=e.clientX,W=document.documentElement.clientWidth,below=e.clientY>$("header.top").offsetHeight;   // W leaves out the scrollbar
@@ -1641,8 +1694,8 @@ function setupSettings(){
   document.addEventListener("click",e=>{if(e.target.closest("[data-open-settings]"))open()});
   dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close()});
   setupSyncBtn();
-  $("#sb-toggle").addEventListener("click",()=>{if(DRAWER.narrow()){if(DRAWER.which()==="side")DRAWER.close();else DRAWER.open("side")}else{DRAWER.close();SET.sb=!SET.sb;saveSettings()}});
-  $("#toc-btn").addEventListener("click",()=>{if(DRAWER.which()==="toc"&&!DRAWER.peek)DRAWER.close();else{drawToc();DRAWER.open("toc")}});
+  $("#sb-toggle").addEventListener("click",()=>{if(DRAWER.narrow()){if(DRAWER.which()==="side")DRAWER.close();else DRAWER.open("side")}else{DRAWER.close();SET.sb=!SET.sb;const sd=$("#side");if(SET.sb)glide(sd,"marginLeft",true,()=>saveSettings());else{store.set("settings",SET);glide(sd,"marginLeft",false,()=>applySettings())}}});
+  $("#toc-btn").addEventListener("click",()=>{if(PIN.can()){PIN.set(!PIN.on());return}if(DRAWER.which()==="toc"&&!DRAWER.peek)DRAWER.close();else{drawToc();DRAWER.open("toc")}});
   $("#toc-x").addEventListener("click",()=>{DRAWER.close();$("#toc-btn").focus()});
   $("#scrim").addEventListener("click",()=>DRAWER.close());
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&DRAWER.which()&&!document.querySelector("dialog[open]")){const p=DRAWER.peek,w=DRAWER.close();if(!p)(w==="toc"?$("#toc-btn"):$("#sb-toggle")).focus()}});
