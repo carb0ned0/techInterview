@@ -489,8 +489,7 @@ function progHTML(c) {
   chip(ts, `Answer all questions ${ts ? ts.d + "/" + ts.t : ""}`);
   chip(by("recap"), "Read the summary");
   const hard = S.hard[1] ? `<span class="pchip bonus${S.hard[0] === S.hard[1] ? " ok" : ""}">⭐ Hard ${S.hard[0]}/${S.hard[1]} (bonus)</span>` : "";
-  return `<b>${s >= 2 ? (s === 3 ? "🏆 Mastered" : "✅ Lesson done") : "To finish this lesson:"}</b> ${bits.join("")}${hard}
-  <details class="lrule"><summary>What counts as done?</summary><p class="small">A lesson is done when its 4 steps are: <b>Learn</b> (tick “Watched”, or “I've read it” when there's no video), <b>Practice</b> (the exercise and the ${esc(tierNames(c)[0])} and ${esc(tierNames(c)[1])} problems: the ${esc(tierNames(c)[2])} ones are a bonus), <b>Test yourself</b> (answer every question) and <b>Summary</b> (tick “I've read the summary”). Each step fills its part of the bar at the top; untick a box and it goes back. A chapter is done when all its lessons are. <b>Mastered</b> means the bonus problems are solved too and every answer was right.</p></details>`;
+  return `<b>${s >= 2 ? (s === 3 ? "🏆 Mastered" : "✅ Lesson done") : "To finish this lesson:"}</b> ${bits.join("")}${hard}`;
 }
 function markHTML(c, k, label) {
   const on = k === "sm" ? lessonSteps(c).st.find(x => x.k === "recap").ok : lessonSteps(c).st[0].ok;
@@ -551,7 +550,7 @@ function openConcept(id, sub) {
   <section id="explain" class="lsec aisec"><h2>Practise with AI</h2>
   <p class="small">${inArtifact() ? "Claude answers right here, using this whole lesson as context." : "Each button builds a prompt from this whole lesson. Press <b>Copy prompt</b> and paste it into any AI chat you like."}</p>
   <div class="aitabs seg" id="c-aitabs"><button data-m="explain">🗣️ Grade my explanation</button><button data-m="simpler">🔄 Explain it differently</button><button data-m="new">➕ New question</button><button data-m="fups">↪️ Follow-ups</button><button data-m="real">🏭 Real-world example</button></div>
-  <div id="c-ai"></div></section>
+  <div class="fold" id="c-aiw" inert><div><div id="c-ai"></div></div></div></section>
   <section id="recap" class="lsec"><h2>Summary</h2>
   ${c.sum ? `<div class="cbody">${c.sum}</div>` : ""}
   ${c.keys ? `<div class="call tip"><b>Remember these</b><ul>${c.keys.map(k => `<li>${k}</li>`).join("")}</ul></div>` : ""}
@@ -586,7 +585,10 @@ function openConcept(id, sub) {
   if (exr && typeof mountExercise === "function") { const box = $(".lexr", el); later.unshift(() => mountExercise(box, exr, upd)); }
   LATER = later; clearTimeout(laterT); laterT = setTimeout(laterNext, 170); if (sub) mountLater();
   wireTest(el, c, upd); wirePrac(el, c, upd); wireSteps(el);
-  $("#c-aitabs").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; $$("#c-aitabs button").forEach(x => x.classList.toggle("on", x === b)); mountConceptAI(c, b.dataset.m); });
+  $("#c-aitabs").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const shut = b.classList.contains("on"), box = $("#c-aiw");
+    $$("#c-aitabs button").forEach(x => { x.classList.toggle("on", x === b && !shut); x.setAttribute("aria-expanded", x === b && !shut); });
+    if (!shut) mountConceptAI(c, b.dataset.m);   // clicking the open one again folds it away
+    box.classList.toggle("open", !shut); box.inert = shut; });
   if (sub === "explain") setTimeout(() => { $("#c-aitabs button").click(); $("#explain").scrollIntoView(); }, 50);
 }
 // The whole lesson as plain text, for the AI prompts (Grade my explanation reads all of it).

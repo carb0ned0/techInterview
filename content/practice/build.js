@@ -5,8 +5,9 @@
 var SER = (ser, base, parts) => {
   let T = [], sol = "", setup;
   parts.forEach((q, i) => {
-    const o = Object.assign({ pr: 2 }, base, q, { ser, pt: i + 1, nown: q.T.length });
-    T = T.concat(q.T); o.T = T.slice();
+    const own = q.T.filter(t => !T.some(x => x[0] === t[0]));   // some files repeat the earlier parts' tests
+    const o = Object.assign({ pr: 2 }, base, q, { ser, pt: i + 1, nown: own.length });
+    o.T = own.concat(T); T = o.T.slice();   // its own tests first, so its examples are its own
     sol = q.full || !sol ? q.sol : sol.replace(/\s+$/, "") + "\n\n" + q.sol; o.sol = sol;
     if (q.setup != null) setup = q.setup; if (setup != null) o.setup = setup;
     delete o.full; P(o);

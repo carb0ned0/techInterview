@@ -847,9 +847,6 @@ html[data-anim=full] .lseg.ok .lsi{animation:tick .4s cubic-bezier(.3,1.5,.5,1)}
 @media(max-width:430px){.lpct{display:none}}
 @media(max-width:340px){.lseg:not(.on) .lsn{display:none}}
 .pchip.bonus{border-style:dashed}
-.lrule{margin:8px 0 0;font-size:14px;flex-basis:100%}
-.lrule summary{cursor:pointer;color:var(--link);font-weight:600;width:max-content;max-width:100%}
-.lrule p{max-width:720px;margin:6px 0 0}
 .lmark{display:flex;align-items:center;gap:12px;margin:26px 0 6px;padding:14px 16px;border:1.5px dashed var(--pbd);border-radius:14px;cursor:pointer;font-weight:650;font-size:16px;position:relative;
  transition:background-color .25s,border-color .25s;-webkit-tap-highlight-color:transparent}
 .lmark input{position:absolute;opacity:0;width:1px;height:1px}
@@ -1100,3 +1097,8 @@ body.toc-open .tocrail,body.toc-peek .tocrail{opacity:0}
 }
 html[data-anim=off] :is(.tocrail,.tocrail i,.tocind,.side summary .nic){transition:none}
 @media print{.tocrail{display:none}}
+/* a part that opens and closes smoothly to its own height */
+.fold{display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--dur-m) var(--ease-emph)}
+.fold.open{grid-template-rows:1fr}
+.fold>*{overflow:hidden;min-height:0}
+html[data-anim=off] .fold{transition:none}

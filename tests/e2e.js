@@ -122,6 +122,7 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
   await open(pg, "bpy-start-2");
   const carried = await pg.evaluate(() => WS.ed.get());
   check(carried.startsWith("# my part 1") && /def receipt_lines/.test(carried), "Part 2 starts from your part-1 code plus the new stub");
+  { const ex = await pg.evaluate(() => { const by = {}; for (const p of PB) if (p.ser) (by[p.ser] = by[p.ser] || []).push(exampleHTML(p)); return Object.entries(by).filter(([, v]) => new Set(v).size !== v.length).map(x => x[0]); }); check(!ex.length, "every problem in a set shows its own examples" + (ex.length ? ": " + ex.join(" ") : "")); }
   check(/Part 2 of 3/.test(await pg.evaluate(() => ($("#solve .partbar") || {}).textContent || "")), "Part bar shows Part 2 of 3");
   // the reference solution is locked until the problem is solved, then shown with its walkthrough
   await pg.evaluate(() => { delete solved["lm4"]; });
@@ -160,6 +161,8 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
   check(await pg.evaluate(() => !document.querySelector("#concept .mcq.ok, #concept .mcq.bad")), "Reset all clears every answer");
   await pg.click('#c-aitabs button[data-m="explain"]');
   check(await pg.evaluate(() => !!$("#c-ai .ai-copy") && !$("#c-ai .ai-open") && !/Open in Claude/.test($("#concept").textContent)), "AI on the website: Copy prompt only, no Open in Claude");
+  await pg.click('#c-aitabs button[data-m="explain"]'); await pg.waitForTimeout(500);
+  check(await pg.evaluate(() => $("#c-aiw").offsetHeight === 0 && !$("#c-aitabs .on")), "clicking the open AI option again closes it");
   check(await pg.evaluate(() => { const c = CI["py.vars"]; return lessonContext(c).length > 1500 && lessonContext(c).includes(c.keys[0].replace(/<[^>]+>/g, "").slice(0, 20)); }), "Grade my explanation gets the whole lesson as context");
   const auto = await pg.evaluate(() => {
     const c = CI["py.vars"], was = conStatus(c);
