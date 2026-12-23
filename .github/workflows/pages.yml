@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  actions: read      # to see the uploaded site before deploying it
   pages: write
   id-token: write
 
@@ -19,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.again.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
       - name: Build the site folder
@@ -36,5 +37,23 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+      - name: Wait until GitHub lists the upload
+        # the list can lag a few seconds behind the upload, and deploy-pages asks only once
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 24); do
+            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=github-pages" --jq .total_count || echo 0)
+            if [ "$n" -gt 0 ]; then echo "listed after $i tries"; sleep 5; exit 0; fi
+            sleep 5
+          done
+          echo "not listed after two minutes; trying to deploy anyway"
       - id: deployment
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.deployment.outcome == 'failure'
+        run: sleep 45
+      - id: again
+        name: Deploy once more if the first try failed
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
