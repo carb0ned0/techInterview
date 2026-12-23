@@ -1,3 +1,5 @@
+<img src="icons/logo.svg" width="72" alt="">
+
 # Tech Interview Course
 
 A free, open course that prepares you for tech interviews from zero: coding (Python), DSA, low-level and system design, core computer science, AI and the modern stack, and behavioural rounds. It runs entirely in your browser: no sign-up, no server.
@@ -9,13 +11,13 @@ A free, open course that prepares you for tech interviews from zero: coding (Pyt
 
 The course installs like an app. It gets an icon on your home screen, opens full screen, and works offline after the first visit (Python included).
 
-- **Android (Chrome):** open the live site, tap **⋮ → Install app** (or **Add to Home screen**). You can also use **⚙️ Settings → Data & app → Install app**.
+- **Android (Chrome):** open the live site, open the browser menu and tap **Install app** (or **Add to Home screen**). You can also use **Settings → Data & app → Install app**.
 - **iPhone / iPad (Safari):** tap **Share → Add to Home Screen**.
 - **Computer (Chrome / Edge):** click the install icon at the right of the address bar.
 
-On phones and in the app, navigation works like a reading app: **swipe right (or tap ☰)** for the menu, which opens with your progress and a **Continue** button; on a lesson, **swipe left (or tap the contents button)** for the lesson's contents, grouped by its four steps, where a tap scrolls straight to that part. On a computer, a column of small dashes at the right edge marks every section and shows which one you're in: point at it to see the list, and click to jump. **Press and hold** an entry, then slide up or down, to scrub through the contents: a bubble shows where you'll land, and letting go jumps there. Both panels open below the top bar, so it stays visible. The ← → buttons are left to the phone's Back gesture there (computers keep them). Rows and buttons ripple when you press them. A row of extra keys above the editor gives you Tab, outdent, brackets, `:` `=` quotes, arrows and undo. The app and the website share the same progress.
+On phones and in the app, navigation works like a reading app: **swipe right (or tap the menu button)** for the menu, which opens with your progress and a **Continue** button; on a lesson, **swipe left (or tap the contents button)** for the lesson's contents, grouped by its four steps, where a tap scrolls straight to that part. On a computer, a column of small dashes at the right edge marks every section and shows which one you're in: point at it to see the list, and click to jump. **Pin** the panel and it stays: the page narrows smoothly to make room instead of being covered. What the panel shows depends on the page: a lesson's contents and steps, a chapter's lessons, or your progress and what's next. **Press and hold** an entry, then slide up or down, to scrub through the contents: a bubble shows where you'll land, and letting go jumps there. Both panels open below the top bar, so it stays visible. The back and forward buttons are left to the phone's Back gesture there (computers keep them). Rows and buttons ripple when you press them. A row of extra keys above the editor gives you Tab, outdent, brackets, `:` `=` quotes, arrows and undo. The app and the website share the same progress.
 
-**Themes:** ⚙️ Settings → Appearance → Theme has Light, Dark, System, AMOLED black, Nord, Sepia and Forest. Every theme keeps text contrast at WCAG AA (4.5:1) or better.
+**Themes:** Settings → Appearance has seven themes (Light, Dark, System, AMOLED black, Nord, Sepia and Forest) and six accent colours, with indigo as the default. Every theme keeps text contrast at WCAG AA (4.5:1) or better.
 
 ### Android app
 
@@ -29,14 +31,14 @@ On phones and in the app, navigation works like a reading app: **swipe right (or
 - Export saves through Android's file picker, and Import opens it;
 - links that leave the course open in a Custom Tab;
 - your phone's text size is respected, and TalkBack reads every control;
-- **touch feedback**: a light tick when you scrub through a lesson's contents or tap the lesson bar, a press when you tick a step or open a panel, and a confirm when you finish a lesson (it follows the phone's own touch-feedback setting, and **⚙️ Settings → Appearance → Vibration feedback** turns it off; on the website, Android Chrome uses a short vibration instead);
-- **daily reminder** (**⚙️ Settings → Data & app → Daily reminder**, off until you turn it on): one notification a day at the time you pick, such as "Continue 2.5 Functions · 3 reviews due · 🔥 4-day streak". It's skipped on days you've already studied, and tapping it opens that lesson. It survives a restart, and on Android 13+ it asks for notification permission when you turn it on;
+- **touch feedback**: a light tick when you scrub through a lesson's contents or tap the lesson bar, a press when you tick a step or open a panel, and a confirm when you finish a lesson (it follows the phone's own touch-feedback setting, and **Settings → Appearance → Vibration feedback** turns it off; on the website, Android Chrome uses a short vibration instead);
+- **daily reminder** (**Settings → Data & app → Daily reminder**, off until you turn it on): one notification a day at the time you pick, such as "Continue 2.5 Functions · 3 reviews due · 4-day streak". It's skipped on days you've already studied, and tapping it opens that lesson. It survives a restart, and on Android 13+ it asks for notification permission when you turn it on;
 - a **home-screen widget** (2×2, resizes to 4×2): a ring with your course %, lessons done, streak and reviews due, and a button that opens your next lesson. It follows light and dark mode;
-- **app updates**: once a day the app looks for a newer version on this project's GitHub Releases (a release tagged `app-vN`, where N is the version code) and offers **Download**. Android installs it over the old app and keeps your progress. **⚙️ Settings → Data & app → App version → Check for a new app version** checks straight away. Nothing about you is sent.
+- **app updates**: once a day the app looks for a newer version on this project's GitHub Releases (a release tagged `app-vN`, where N is the version code) and offers **Download**. Android installs it over the old app and keeps your progress. **Settings → Data & app → App version → Check for a new app version** checks straight away. Nothing about you is sent.
 
 The widget and reminder show a few numbers the course page hands to the app (course %, lessons done, next lesson, reviews due, streak, studied today). They stay on the phone.
 
-**What updates by itself, and what needs a new APK.** The app shows the live website, so new lessons, problems, design changes and fixes reach every installed app, any version, the next time it opens. Things the phone itself does (edge swipes, touch feedback, the reminder, the widget, the update check) live in the APK: an app older than 1.2 needs the new APK installed once over the old one. It's signed with the same key, so nothing is lost. From 1.2 on, the app tells you when there's a newer APK.
+**What updates by itself, and what needs a new APK.** The app shows the live website, so new lessons, problems, design changes and fixes reach every installed app, any version, the next time it opens. Things the phone itself does (edge swipes, touch feedback, the reminder, the widget, the update check) live in the APK: an app older than 1.2 needs the new APK installed once over the old one. The app icon, splash screen and widget colours are part of the APK too (the current ones came with 1.4). It's signed with the same key, so nothing is lost. From 1.2 on, the app tells you when there's a newer APK.
 
 It only opens the course's own address over HTTPS, refuses bad certificates, and has no access to files beyond the ones you pick. Build it with `cd android && ./gradlew assembleRelease` (Android SDK 35, Java 17+); to try changes against a local copy, `./gradlew assembleDebug -PstartUrl=http://localhost:8765/` with `adb reverse tcp:8765 tcp:8765` (add `-PupdateUrl=http://localhost:8765/release.json` to try the update offer against a made-up release). To ship an app update, raise `versionCode` and `versionName` in `android/app/build.gradle.kts`, build the signed release, and attach the APK to a GitHub release tagged `app-v<versionCode>`. The **Android app** workflow builds and lints it on every change and keeps the debug APK as a download. Release signing reads `android/keystore.properties`, which is never committed. Keep the key safe: an update must be signed with the same key.
 
@@ -46,12 +48,12 @@ New versions download in the background. When one is ready, a pop-up appears ove
 
 ## Sync across devices
 
-**⚙️ Settings → Data & app → Sync across devices** keeps the same progress on your phone and computer. There is no account and no sign-in:
+**Settings → Data & app → Sync across devices** keeps the same progress on your phone and computer. There is no account and no sign-in:
 
 1. On your first device, tap **Turn on sync**. You get a sync code like `K7QM-2XPA-9RTD-4HCW-MZ3N`. Save it in a password manager or write it down: it is the only key to your progress.
 2. On every other device, tap **I have a code** and enter it.
 
-The **🔄 sync button** in the top bar shows the state at a glance: a green dot when synced, an orange dot when you have changes that haven't been synced yet, a red dot if the last try failed, and it spins while syncing. Tap it to sync now. With sync off, it opens the sync settings.
+The **sync button** in the top bar shows the state at a glance: a green dot when synced, an orange dot when you have changes that haven't been synced yet, a red dot if the last try failed, and it spins while syncing. Tap it to sync now. With sync off, it opens the sync settings.
 
 There are two modes:
 
@@ -68,9 +70,9 @@ There are two modes:
 
 A complete, Python-only preparation system that starts from zero and goes all the way to expert, across every area of tech.
 
-- **The course:** 9 parts, 29 chapters and 398 lessons in order: a course outline, a page per chapter and a page per lesson. It runs from "how to solve a problem" and Python from zero through DSA, design, CS fundamentals, system design, the modern stack, AI and interview day. Every lesson has the same shape (below), and nothing is locked, so you can start anywhere. The course page shows your progress overall, per part and per chapter (a dot per lesson), the chapter page shows each lesson's four steps, and the menu shows the same at a glance. The **← →** buttons in the header (on computers) go back and forward and return you to the same spot on each page.
+- **The course:** 9 parts, 29 chapters and 398 lessons in order: a course outline, a page per chapter and a page per lesson. It runs from "how to solve a problem" and Python from zero through DSA, design, CS fundamentals, system design, the modern stack, AI and interview day. Every lesson has the same shape (below), and nothing is locked, so you can start anywhere. The course page shows your progress overall, per part and per chapter (a dot per lesson), the chapter page shows each lesson's four steps, and the menu shows the same at a glance. The back and forward buttons in the header (on computers) go back and forward and return you to the same spot on each page.
 - **What counts as done:** a lesson has four steps, each a quarter of its progress bar: **Learn** (tick "Watched", or "I've read it" when there's no video), **Practice** (the exercise plus levels 1 to 3; level 4 is a bonus), **Test yourself** (answer every question) and **Summary** (tick "I've read the summary"). Untick something and the bar goes back. A chapter is done when all its lessons are: the lesson that finishes it shows a **Chapter complete** card with a button to the next chapter. **Mastered** means the level 4 problems are solved too and every answer was right.
-- **Practice you can check:** every one of the 398 lessons has **runnable Python problems with expected output**: at least three per lesson, from first use to unusual use, plus a fill-in or find-the-bug exercise; **2,293 written for the lessons themselves** plus the 283-problem DSA bank, **2,576 in all**. Every problem has three hint levels (the concepts → how they connect → the idea of the approach), and its solution unlocks only once your code passes. Test yourself mixes multiple choice, "what does this print?" (1,168 of them, each run by the tests) and questions about code. There are also 1,588 interview questions. When you open a problem from a lesson, a side list shows every problem in that chapter, lesson by lesson and level by level (on phones it's behind the **📋 Chapter** button), and **‹ ›** step through the lesson in order and then into the next lesson. Problems opened from the Practice arena keep the arena's order. Each problem shows its tests and the expected results, runs in the browser and tells you which tests pass, so you learn by writing code until it is right rather than by reading answers. They cover everything from SQL injection and JWT signing to Kubernetes reconcile loops, A/B test analysis, attention and KV-cache sizing, Raft, consistent hashing, triangle rasterisation, offline sync, and even behavioural tools (a STAR checker, RICE prioritisation, spaced repetition). Lessons also have **118 written exercises** (design a system, write a STAR story) with worked answers, and coding lessons link **319 free LeetCode problems** (each checked to be free, not Premium).
+- **Practice you can check:** every one of the 398 lessons has **runnable Python problems with expected output**: at least three per lesson, from first use to unusual use, plus a fill-in or find-the-bug exercise; **2,293 written for the lessons themselves** plus the 283-problem DSA bank, **2,576 in all**. Every problem has three hint levels (the concepts → how they connect → the idea of the approach), and its solution unlocks only once your code passes. Test yourself mixes multiple choice, "what does this print?" (1,168 of them, each run by the tests) and questions about code. There are also 1,588 interview questions. When you open a problem from a lesson, a side list shows every problem in that chapter, lesson by lesson and level by level (on phones it's behind the **Chapter** button), and the arrows beside it step through the lesson in order and then into the next lesson. Problems opened from the Practice arena keep the arena's order. Each problem shows its tests and the expected results, runs in the browser and tells you which tests pass, so you learn by writing code until it is right rather than by reading answers. They cover everything from SQL injection and JWT signing to Kubernetes reconcile loops, A/B test analysis, attention and KV-cache sizing, Raft, consistent hashing, triangle rasterisation, offline sync, and even behavioural tools (a STAR checker, RICE prioritisation, spaced repetition). Lessons also have **118 written exercises** (design a system, write a STAR story) with worked answers, and coding lessons link **319 free LeetCode problems** (each checked to be free, not Premium).
 - **How a lesson teaches:**
   - **The problem first.** A scenario and the problem it raises, then what this lesson teaches about it, then "What you'll learn".
   - **Four steps**, in a bar that stays on screen: **Learn · Practice · Test · Summary**. Each segment fills as you finish that step, and a hair-thin line under it shows how far down the page you've read.
@@ -80,19 +82,26 @@ A complete, Python-only preparation system that starts from zero and goes all th
   - **Practise with AI.** Grade my explanation (judged against the whole lesson), explain it differently, a new question, follow-ups, a real-world example.
   - **Summary.** What you learned, the points to remember, and a glossary.
   - *The new content for each part (opening problems, mixed Test-yourself questions, exercises, summaries, researched videos) is being written domain by domain; until a lesson has it, the page uses what that lesson already has.*
-- **Problem pages that teach, without giving it away:** constraints, the helper functions and data the tests use, and **three hints**: what you need to know, how it fits together, and the plan. The **Solution tab is locked** until your code passes every test; then it shows the walkthrough, the reference solution and why it works, so you can compare. The concept video is folded away under the problem; a video walkthrough of the exact problem opens only after you've solved it. On a phone the problem and the editor are two tabs.
+- **A coding page that stays out of the way:** the problem on the left, the editor at the top right, the test cases and results under it. You can drag the dividers.
+  - **Description** has the title, chips (difficulty, the lesson it comes from, other lessons it uses), the problem, its own **examples** (named inputs and the output, tables for SQL, step by step for classes) and its **constraints**. The lesson chip shows only when the problem really comes from a lesson.
+  - **Hints** opens three hints one at a time: what you need to know, how it fits together, and the plan.
+  - **Learn** holds the lesson's idea and video, so it's one click away and not in the way.
+  - **Solution** is locked until your code passes every test. Then it shows the walkthrough, the reference solution and why it works, so you can compare.
+  - **Submissions** keeps your earlier attempts, and **Notes** keeps what you write down about a problem.
+  - **Test cases** shows each case by input name, and lets you add your own. A failed case shows your output beside the expected one, with the difference marked.
+  - On a phone the problem and the editor are two tabs.
 - **Remembering it:** solved problems come back in Today's plan as **Re-solve** after 3, 10 and 30 days, with a blank editor. Each chapter ends with a **checkpoint**: about six mixed problems from across the chapter; pass 5 of 6 to show you know the chapter's ideas.
 - **Today's plan:** four tasks a day (reviews due, the next lesson, one coding problem, explain a concept out loud).
 - **Tech map (Atlas): 23 domains, 398 concepts, each graded L0 Zero → L4 Expert.**
   - Domains: interview method, Python from zero, Python in depth, languages and compilers, engineering practice, DSA, OOP and low-level design, system design, distributed systems, databases and SQL, operating systems, networking, hardware, machine learning, LLMs and AI engineering, web, mobile, cloud and DevOps, security, data engineering, graphics and games, behavioural, career.
   - Every concept has a **reference video from a top English-language tutor** (each one checked to exist on YouTube), a plain-words explanation, the full explanation, key points, runnable code (SQL runs too, with SQLite in the browser), and **interview questions with follow-ups**.
   - System design and LLD case studies go **step by step** (requirements → estimates → API → data → design → deep dives → trade-offs).
-- **Question drill:** interview questions from the lessons you've started (1,000+ in all) and 1,250+ follow-ups with spaced repetition (Again / Hard / Good / Easy). Filter by domain, concept or level. **🔀 Another question** asks the AI for a fresh question on the same concept and saves it.
+- **Question drill:** interview questions from the lessons you've started (1,000+ in all) and 1,250+ follow-ups with spaced repetition (Again / Hard / Good / Easy). Filter by domain, concept or level. **Another question** asks the AI for a fresh question on the same concept and saves it.
 - **AI coach:** an interviewer for coding, concepts, LLD, HLD and behavioural rounds, plus teach-me and code-review modes. It asks, follows up and gives feedback. Every lesson also ends with a small AI section: grade my explanation, explain it differently, new question, follow-ups, real-world example.
 - **Tracker:** streak, 16-week activity heatmap, level per domain, items due, weak spots, every concept by status.
 - **Trends:** curated tools and shifts in AI, platforms, languages, security and hardware, a weekly routine, the best sources, and a **live AI briefing with web search**.
 - **283 runnable Python DSA problems** across 20 topics, with priorities, levels, three-level hints and a **walkthrough video** after you solve it (or the pattern's concept video). Guided lessons for the six must-do topics, and fill-in, fix-the-bug and predict exercises.
-- **LeetCode-style workspace:** Python (Pyodide) in the browser, Run and Submit, a Stop button with endless-loop protection, a VS Code-style editor (CodeMirror 6), and a timer.
+- **The editor:** Python (Pyodide) in the browser, Run and Submit, a Stop button with endless-loop protection, a VS Code-style editor (CodeMirror 6), and a timer.
 
   | Action | Keys |
   |---|---|
@@ -110,7 +119,7 @@ A complete, Python-only preparation system that starts from zero and goes all th
 
 ## AI features
 
-AI features work when the course runs as a Claude artifact (they use Claude through the artifact runtime: no API key needed). On the plain website, every AI box offers **📋 Copy prompt** instead: paste the prompt into any AI chat you like.
+AI features work when the course runs as a Claude artifact (they use Claude through the artifact runtime: no API key needed). On the plain website, every AI box offers **Copy prompt** instead: paste the prompt into any AI chat you like.
 
 ## Run it locally
 
@@ -145,6 +154,9 @@ js/store.js           saved progress (localStorage, export/import, Claude artifa
 js/ai.js              AI helpers (Claude in the artifact; copy prompt / open in Claude elsewhere)
 js/atlas.js           Today, Atlas, concepts, drill, tracker, coach, trends
 js/course.js          the course: outline and chapter pages, lesson order, practice per lesson
+js/solve.js           the coding page: description, hints, editor, test cases, results, submissions
+js/examples.js        turns tests into examples a person can read
+js/icons.js           the icon set (Lucide), made by tools/make_ui_icons.py
 js/app.js             router, workspace, runners, views, settings
 js/lesson.js          guided lessons: steps, ask-yourself, visualizer, practice sets
 content/learn/*.js    one guided lesson (plus its new exercises) per topic
@@ -152,8 +164,9 @@ content/dsa-*.js      problems      content/lld.js  designs
 content/walk-*.js     written walkthrough for every problem (no video needed)
 content/topics.js     topic notes   content/lessons.js  lessons, quizzes, stories
 content/practice/     practice per lesson: P(...) runnable problems with tests, PRAC(...) exercises and LeetCode links, lc.js;
-                      ladder-*.js (Easy/Medium/Hard per lesson), build.js + build-*.js (SER(...) sets around one small program),
-                      levels.js (which lesson and level every problem belongs to; tools/draft_levels.py drafts it)
+                      ladder-*.js (more problems per lesson), build.js + build-*.js (problems that share one small program, each on its own),
+                      levels.js (which lesson and level every problem belongs to; tools/draft_levels.py drafts it),
+                      cons-*.js (constraints; tools/draft_constraints.py drafts them, tests/practice.py checks them against the tests)
 content/atlas/        domains.js, path.js (the course syllabus), c-*.js (concepts by domain), videos.js,
                       pvideos.js (problem walkthroughs), novid.js (lectures without YouTube), trends.js,
                       x-*.js / y-*.js (MORE(...): extra examples, questions, objectives, traced examples, checks)
@@ -162,7 +175,7 @@ tools/check_videos.py verifies every video id with YouTube oEmbed
 vendor/codemirror.js  editor bundle (npm run build:editor from tools/codemirror-entry.js)
 manifest.webmanifest  app name, icons and colours for installing
 sw.js                 service worker: offline cache, Python cached after first use
-icons/                app icons (python3 tools/make_icons.py)
+icons/                the logo and app icons (python3 tools/make_icons.py)
 tests/e2e.js          Playwright checks, run by CI on every push (problems, editor, progress, learning features)
 tests/pwa.js          install + offline checks (Chrome's installability report)
 tests/settings.js     settings and lesson checks

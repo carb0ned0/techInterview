@@ -40,6 +40,12 @@ const check = (ok, name, info) => { console.log((ok ? "  ✓ " : "  ✗ ") + nam
     check(r.op > .95, "the entries don't fade out and in again on release", r.op);
     await pg.evaluate(() => DRAWER.close()); await pg.waitForTimeout(400);
 
+    // a swipe may start on a code word inside a sentence (a code block is different: it scrolls sideways)
+    const at = await pg.evaluate(() => { const c = [...document.querySelectorAll(".view.on p code, .view.on li code")].find(e => !e.closest("pre") && e.getBoundingClientRect().width > 20 && e.getBoundingClientRect().left > 160); c.scrollIntoView({ block: "center" }); const r = c.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, on: document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === c }; });
+    await pg.waitForTimeout(200); await drag(at.x, at.y, Math.max(10, at.x - 200), .1); await pg.waitForTimeout(600);
+    check(at.on && await pg.evaluate(() => DRAWER.which()) === "toc", "a swipe that starts on a code word opens the contents", at);
+    await pg.evaluate(() => DRAWER.close()); await pg.waitForTimeout(400);
+
     // a busy phone passes on only a few finger moves: the panel must still open, and a held finger isn't a fling
     const few = async (xs, wait) => {
       const c = await ctx.newCDPSession(pg), send = (type, x) => c.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y: 500 }] });

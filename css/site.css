@@ -233,6 +233,7 @@ hr{border:0;border-top:1px solid var(--plane);margin:36px 0}
 @media(max-width:600px){table{font-size:13.5px}th,td{padding:6px}.bars .b{grid-template-columns:minmax(0,1fr)}.pick div{grid-template-columns:minmax(0,1fr);gap:2px}.hide-s{display:none}}
 /* top bar + sidebar */
 header.top .hbar{display:flex;align-items:center;gap:10px;height:var(--hh);padding:0 14px}
+svg.logo{width:30px;height:30px;flex:none;margin-left:2px}
 .brand-t{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hbar .sp{flex:1}
 button.icon{min-height:38px;min-width:40px;padding:0 10px;font-size:17px;border:1.5px solid var(--plane);justify-content:center}
@@ -242,7 +243,8 @@ button.icon{min-height:38px;min-width:40px;padding:0 10px;font-size:17px;border:
 @media(max-width:1000px){
  .brand-t{font-size:15px}
 }
-@media(max-width:600px){.brand-t{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}.brand-t .long{display:none}.hbar .sp{flex:1}header.top .hbar{gap:6px;padding:0 8px}
+@media(max-width:380px){.top .brand-t{font-size:13.5px}}
+@media(max-width:600px){svg.logo{width:27px;height:27px;margin-left:0}.brand-t{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}.brand-t .long{display:none}.hbar .sp{flex:1}header.top .hbar{gap:6px;padding:0 8px}
 }
 /* settings dialog */
 dialog#settings{border:1px solid var(--plane);border-radius:14px;padding:0;width:min(860px,96vw);background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}

@@ -1105,7 +1105,7 @@ const SCRUB={on:false,done:false,t:0,a:null,x:0,y:0,raf:0};
 // Swipes. A mostly sideways swipe opens or closes a drawer; the drawer follows the finger and,
 // when you let go, finishes at the speed you were moving.
 (function swipes(){
-  const SKIP="pre,code,textarea,input,select,.cm-editor,table,.tblwrap,.seg,.lsegs,iframe,.vframe,canvas,[data-noswipe],dialog,.updmodal,.ws";
+  const SKIP="pre,textarea,input,select,.cm-editor,table,.tblwrap,.seg,.lsegs,iframe,.vframe,canvas,[data-noswipe],dialog,.updmodal,.ws";
   const scrollsX=el=>{for(;el&&el!==document.body;el=el.parentElement){if(el.scrollWidth>el.clientWidth+2){const o=getComputedStyle(el).overflowX;if(o==="auto"||o==="scroll")return true}}return false};
   let S0=null,raf=0;
   const el=w=>w==="side"?$("#side"):$("#toc"),scrim=$("#scrim");
