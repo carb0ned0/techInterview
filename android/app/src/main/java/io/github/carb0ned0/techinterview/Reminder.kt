@@ -11,6 +11,7 @@ import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import java.util.Calendar
 
@@ -58,13 +59,13 @@ object Reminder {
         nm.createNotificationChannel(ch)
     }
 
-    /** The reminder's text, e.g. "Continue 2.5 Functions · 3 reviews due · 🔥 4-day streak". */
+    /** The reminder's text, e.g. "Continue 2.5 Functions · 3 reviews due · 4-day streak". */
     fun text(ctx: Context, s: Summary?): String {
         if (s == null) return ctx.getString(R.string.daily_fallback)
         val bits = mutableListOf<String>()
         s.nextLabel()?.let { bits.add("Continue $it") }
         if (s.due > 0) bits.add("${s.due} review${if (s.due == 1) "" else "s"} due")
-        if (s.streak > 0) bits.add("🔥 ${s.streak}-day streak")
+        if (s.streak > 0) bits.add("${s.streak}-day streak")
         return if (bits.isEmpty()) ctx.getString(R.string.daily_fallback) else bits.joinToString(" · ")
     }
 
@@ -78,7 +79,7 @@ object Reminder {
         val body = text(ctx, s)
         val n = NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_tic)
-            .setColor(0xFFFFE600.toInt())
+            .setColor(ContextCompat.getColor(ctx, R.color.brand_accent))
             .setContentTitle(ctx.getString(R.string.daily_title))
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))

@@ -12,7 +12,12 @@
     <string name="w_desc">Your course progress, streak and reviews due, with a button to your next lesson.</string>
     <string name="w_ring_desc">Course progress</string>
     <string name="w_start">Open the app once to show your progress here</string>
-    <string name="w_open">▶ Open the course</string>
+    <string name="w_open_short">Open</string>
+    <string name="w_ready">Ready?</string>
+    <string name="w_start_short">Open the app once</string>
+    <string name="w_lessons">lessons done</string>
+    <string name="w_lesson">Lesson %1$s</string>
+    <string name="w_open">Open the course</string>
     <string name="daily_channel">Daily reminder</string>
     <string name="daily_channel_desc">One reminder a day to study, skipped on days you already have.</string>
     <string name="daily_title">Time for today\'s lesson</string>

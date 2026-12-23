@@ -10,6 +10,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import android.os.Bundle
 import android.widget.RemoteViews
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.createBitmap
@@ -18,7 +19,12 @@ import androidx.core.graphics.createBitmap
 class ProgressWidget : AppWidgetProvider() {
 
     override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
-        ids.forEach { mgr.updateAppWidget(it, views(ctx)) }
+        ids.forEach { mgr.updateAppWidget(it, views(ctx, narrow(mgr, it))) }
+    }
+
+    /** The widget was resized: the narrow and the wide one say things differently. */
+    override fun onAppWidgetOptionsChanged(ctx: Context, mgr: AppWidgetManager, id: Int, options: Bundle?) {
+        mgr.updateAppWidget(id, views(ctx, narrow(mgr, id)))
     }
 
     companion object {
@@ -26,24 +32,37 @@ class ProgressWidget : AppWidgetProvider() {
         fun refresh(ctx: Context) {
             val mgr = AppWidgetManager.getInstance(ctx)
             val ids = mgr.getAppWidgetIds(ComponentName(ctx, ProgressWidget::class.java))
-            if (ids.isNotEmpty()) ids.forEach { mgr.updateAppWidget(it, views(ctx)) }
+            ids.forEach { mgr.updateAppWidget(it, views(ctx, narrow(mgr, it))) }
         }
 
-        private fun views(ctx: Context): RemoteViews {
+        /** About two cells wide (also when the home screen doesn't say): only short texts fit. */
+        private fun narrow(mgr: AppWidgetManager, id: Int): Boolean =
+            mgr.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) < 230
+
+        private fun views(ctx: Context, narrow: Boolean): RemoteViews {
             val s = Summary.load(ctx)
             val v = RemoteViews(ctx.packageName, R.layout.widget_progress)
             v.setImageViewBitmap(R.id.w_ring, ring(ctx, s?.pct ?: 0))
             v.setTextViewText(R.id.w_pct, "${s?.pct ?: 0}%")
-            if (s == null) {
+            if (narrow) {
+                v.setTextViewText(R.id.w_title, if (s == null) ctx.getString(R.string.w_ready) else "${s.done}/${s.total}")
+                v.setTextViewText(R.id.w_stats, when {
+                    s == null -> ctx.getString(R.string.w_start_short)
+                    s.streak > 0 -> "${s.streak}-day streak"
+                    s.due > 0 -> "${s.due} due"
+                    else -> ctx.getString(R.string.w_lessons)
+                })
+                v.setTextViewText(R.id.w_go, s?.nextNum?.let { ctx.getString(R.string.w_lesson, it) } ?: ctx.getString(R.string.w_open_short))
+            } else if (s == null) {
                 v.setTextViewText(R.id.w_stats, ctx.getString(R.string.w_start))
                 v.setTextViewText(R.id.w_go, ctx.getString(R.string.w_open))
             } else {
                 val bits = mutableListOf("${s.done}/${s.total} lessons")
-                if (s.streak > 0) bits.add("🔥 ${s.streak}")
+                if (s.streak > 0) bits.add("${s.streak}-day streak")
                 if (s.due > 0) bits.add("${s.due} due")
-                if (s.studiedToday()) bits.add("✓ today")
+                if (s.studiedToday()) bits.add("studied today")
                 v.setTextViewText(R.id.w_stats, bits.joinToString(" · "))
-                v.setTextViewText(R.id.w_go, s.nextLabel()?.let { "▶ $it" } ?: ctx.getString(R.string.w_open))
+                v.setTextViewText(R.id.w_go, s.nextLabel() ?: ctx.getString(R.string.w_open))
             }
             val uri = s?.openUri() ?: MainActivity.START.toUri()
             val pi = PendingIntent.getActivity(ctx, 1, Summary.openIntent(ctx, uri), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -68,7 +87,7 @@ class ProgressWidget : AppWidgetProvider() {
             p.color = ContextCompat.getColor(ctx, R.color.widget_track)
             c.drawArc(r, 0f, 360f, false, p)
             if (pct > 0) {
-                p.color = ContextCompat.getColor(ctx, R.color.brand_yellow)
+                p.color = ContextCompat.getColor(ctx, R.color.brand_ring)
                 c.drawArc(r, -90f, 360f * pct / 100f, false, p)
             }
             return bmp

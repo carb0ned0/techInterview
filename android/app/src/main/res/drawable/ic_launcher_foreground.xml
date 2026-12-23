@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The interview bubble. The shape comes from tools/make_icons.py. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:pathData="M38,42 L27,52 L38,62" android:strokeColor="#FFE600" android:strokeWidth="5.5" android:strokeLineCap="square" android:strokeLineJoin="miter" />
-    <path android:pathData="M59.5,36 L49.5,67" android:strokeColor="#FFE600" android:strokeWidth="6" />
-    <path android:pathData="M70,42 L81,52 L70,62" android:strokeColor="#FFE600" android:strokeWidth="5.5" android:strokeLineCap="square" android:strokeLineJoin="miter" />
-    <path android:pathData="M45,75 L63,75" android:strokeColor="#FFE600" android:strokeWidth="4.5" android:strokeLineCap="round" />
+    <group android:scaleX="0.72" android:scaleY="0.72" android:translateX="19.44" android:translateY="18.36">
+        <path android:pathData="M26,20 L70,20 A10,10 0 0,1 80,30 L80,56 A10,10 0 0,1 70,66 L48,66 L33,79 L33,66 L26,66 A10,10 0 0,1 16,56 L16,30 A10,10 0 0,1 26,20 Z" android:fillColor="#FFFFFF" />
+        <path android:pathData="M38,34 L29,43 L38,52" android:strokeColor="@color/brand_deep" android:strokeWidth="7" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="M58,34 L67,43 L58,52" android:strokeColor="@color/brand_deep" android:strokeWidth="7" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    </group>
 </vector>

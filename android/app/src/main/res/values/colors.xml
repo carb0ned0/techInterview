@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="brand_ink">#16161A</color>
-    <color name="brand_yellow">#FFE600</color>
+    <!-- the same indigo as the website: brand_accent for buttons, brand_onaccent for text on them -->
+    <color name="brand_deep">#4338CA</color>
+    <color name="brand_accent">#4F46E5</color>
+    <color name="brand_onaccent">#FFFFFF</color>
+    <color name="brand_ring">#6D6AF8</color>
     <color name="page_bg">#FFFFFF</color>
     <color name="page_ink">#16161A</color>
     <color name="page_mute">#5C5C66</color>

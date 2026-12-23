@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="brand_accent">#8F96FF</color>
+    <color name="brand_onaccent">#10111C</color>
     <color name="page_bg">#111114</color>
     <color name="page_ink">#E8E8EC</color>
     <color name="page_mute">#A3A3AD</color>
