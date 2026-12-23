@@ -17,8 +17,8 @@ function hintsOf(p){
   return[need,link,plan].map((x,i)=>[HINTT[i],x]).filter(x=>x[1]);
 }
 function trapOf(p){const w=p.w||(typeof WALK!=="undefined"&&WALK[p.id]);return w&&w[3]?w[3]:""}
-function helpersHTML(p){if(!p.setup||!p.setup.trim())return"";const n=p.setup.trim().split("\n").length;
-  return`<details class="helpers"${n<=14?" open":""}><summary>${Ic("tool")} Helpers and data the tests use <span class="small">(${n} line${n>1?"s":""}, already defined for you)</span></summary><pre><code>${hl(p.setup.trim(),"py")}</code></pre><p class="small">You don't write these. The tests call them, so read them to see exactly what is being checked.</p></details>`}
+function helpersHTML(p){if(!p.setup||!p.setup.trim())return"";const n=p.setup.trim().split("\n").length;const only=[...dataOf(p)].reduce((k,[,v])=>k+v.split("\n").length,0)>=p.setup.split("\n").filter(l=>l.trim()).length;   // only data, and the examples show it
+  return`<details class="helpers"${n<=14&&!only?" open":""}><summary>${Ic("tool")} ${only?"Data":"Helpers and data"} the tests use <span class="small">(${n} line${n>1?"s":""}, already defined for you)</span></summary><pre><code>${hl(p.setup.trim(),"py")}</code></pre><p class="small">You don't write these. The tests call them, so read them to see exactly what is being checked.</p></details>`}
 // What runs before the learner's code: list/tree helpers, and the functions of a set that are given.
 const preOf=p=>[p.pre?PRE[p.pre]:"",p.given||""].filter(Boolean).join("\n\n");
 // The given functions: how to call them and what they do (their own problem's words), never their code.
@@ -193,7 +193,7 @@ function openSolve(id){
     (own?`<div class="wins">${own.call!=null?`<label><span>Call</span><textarea rows="2" data-k="call" spellcheck="false" autocapitalize="off">${esc(own.call)}</textarea></label>`:P.names.map((x,i)=>`<label><span>${esc(x.n)} =${x.opt?` <small>optional</small>`:""}</span><textarea rows="1" data-k="${i}" spellcheck="false" autocapitalize="off">${esc(own.a[i]||"")}</textarea></label>`).join("")}</div><div class="row"><p class="small">Write values as Python would: <code>[1, 2]</code>, <code>"abc"</code>. Run works out the right answer for you.</p><button type="button" class="wdel" id="ws-delcase">${Ic("trash")} Remove</button></div>`
       :q?sqlHTML(q)
       :rows?stepsHTML(rows)
-      :`<div class="wins">${(namedArgs(p,t[0])||[["Call",t[0]]]).map(([k,v])=>`<div><span>${esc(k)}${k==="Call"?"":" ="}</span><pre>${esc(v)}</pre></div>`).join("")}<div><span>Expected</span><pre>${esc(t[1])}</pre></div></div>`);
+      :`<div class="wins">${(x=>(x.args||[["Call",x.call]]).concat(x.where))(inputsOf(p,t[0])).map(([k,v])=>`<div><span>${esc(k)}${k==="Call"?"":" ="}</span><pre>${esc(v)}</pre></div>`).join("")}<div><span>Expected</span><pre>${esc(t[1])}</pre></div></div>`);
     $$("textarea",con).forEach(x=>{const fit=()=>{x.style.height="auto";x.style.height=Math.min(160,x.scrollHeight+2)+"px"};fit();x.addEventListener("input",()=>{fit();const c=mine[cur-NS];if(x.dataset.k==="call")c.call=x.value;else c.a[+x.dataset.k]=x.value;KEEP.setCases(id,mine)});x.addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();doRun(false)}})});
   };
   const ctab=t=>$$("#ws-ctabs button").forEach(b=>{const y=b.dataset.t===t;b.classList.toggle("on",y);b.setAttribute("aria-selected",y)});
@@ -278,7 +278,7 @@ function diffHTML(got,exp){
   return[cut(got),cut(exp)];
 }
 function caseHTML(t,p){
-  const a=p&&namedArgs(p,t.call),row=(n,v,c="")=>`<div><span>${n}</span><pre class="${c}">${v}</pre></div>`;
+  const x=p&&inputsOf(p,t.call),a=x&&x.args&&x.args.concat(x.where),row=(n,v,c="")=>`<div><span>${n}</span><pre class="${c}">${v}</pre></div>`;
   // an SQL query: your rows beside the right ones
   const q=p&&!t.err&&sqlCase(p,[t.call,t.exp]),mineRows=q&&pyLit(t.got);
   if(Array.isArray(mineRows)&&mineRows.every(Array.isArray))return`<div class="sqx sqcmp"><figure class="${t.ok?"ok":"no"}"><figcaption>Your rows</figcaption>${gridHTML(mineRows.length&&q.head&&q.head.length!==mineRows[0].length?null:q.head,mineRows)}</figure><figure><figcaption>Expected</figcaption>${gridHTML(q.head,q.out)}</figure></div>`+sqlHTML(q,true)+(t.out?`<div class="wins"><div><span>Printed</span><pre>${esc(t.out)}</pre></div></div>`:"");
@@ -286,7 +286,7 @@ function caseHTML(t,p){
   const st=!t.err&&stepsGot(p,t.call,t.exp,t.got);
   if(st)return`<div class="exs">${st.map(([c,e,g])=>e==null?`<div class="pre"><code>${esc(c)}</code></div>`:`<div class="${e===g?"":"no"}"><code>${esc(c)}</code><span class="exo"><span class="arrow" aria-hidden="true">${Ic(e===g?"check":"close")}</span><code>${esc(g)}</code></span>${e===g?"":`<span class="exo want"><span>expected</span><code>${esc(e)}</code></span>`}</div>`).join("")}</div>`+(t.out?`<div class="wins"><div><span>Printed</span><pre>${esc(t.out)}</pre></div></div>`:"");
   const pre=stepsOf(p||{},[t.call,t.exp||"None"]);
-  let h=`<div class="wins">${pre?`<div><span>Input</span>${stepsHTML(pre.map(x=>[x[0],null]))}</div>`:a&&a.length?a.map(([k,v])=>row(esc(k)+" =",esc(v))).join(""):row("Input",esc(t.call))}`;
+  let h=`<div class="wins">${pre?`<div><span>Input</span>${stepsHTML(pre.map(x=>[x[0],null]))}</div>`:a&&a.length?a.map(([k,v])=>row(esc(k)+" =",esc(v))).join(""):row("Input",esc(x?x.call:t.call))+(x?x.where.map(([k,v])=>row(esc(k)+" =",esc(v))).join(""):"")}`;
   if(t.err)h+=`</div>${errHTML(t.err)}`;
   else{const[g,e]=t.ok?[esc(t.got),esc(t.exp)]:diffHTML(t.got,t.exp);h+=row("Your output",g,t.ok?"okv":"badv")+row("Expected",e)+`</div>`;
     if(!t.ok&&(t.got==="None"||t.got==="undefined"))h+=`<div class="fhint">${Ic("idea")} Your function returned <code>${t.got}</code>. Did you forget <code>return</code>, or <code>print</code> instead of returning?</div>`}

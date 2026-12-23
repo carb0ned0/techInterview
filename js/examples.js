@@ -100,7 +100,32 @@ function namedArgs(p,call){
     out.push([n.n,a]);k++}
   return out;
 }
-const inputText=(p,call)=>{const a=namedArgs(p,call);return a?a.length?a.map(([n,v])=>`<i>${esc(n)}</i> = ${esc(v)}`).join(a.map(x=>x[1]).join("").length>70?"\n":", "):`<span class="mut">no inputs</span>`:esc(call)};
+// ---------- data the tests define before they run: "RULES = [...]" ----------
+// A name such as RULES says nothing in an example, so its value is put there instead: in place when it's short, else in a "where" line.
+const DATA_OF=new WeakMap();
+function dataOf(p){if(DATA_OF.has(p))return DATA_OF.get(p);const out=new Map(),ls=(p.setup||"").split("\n"),touched=new Set();
+  for(let i=0;i<ls.length;i++){const m=/^([A-Za-z_]\w*)\s*=\s*(?!=)(\S.*)$/.exec(ls[i]);
+    if(!m){const t=/^(?:([A-Za-z_]\w*)\s*[.[+\-*|&,(]|for |while |if |with |try)/.exec(ls[i]);if(t){if(t[1])touched.add(t[1]);else for(let k=i;k<ls.length&&(k===i||/^\s|^$/.test(ls[k]));k++)for(const w of ls[k].match(/[A-Za-z_]\w*/g)||[])touched.add(w)}continue}
+    let v=m[2],k=i;const open=x=>{const b=x.search(/[[({]/);return(x.match(/"""/g)||[]).length%2===1||(b>=0&&!/"""/.test(x)&&/[[({]\s*$|,\s*$/.test(x)&&closeAt(x,b)<0)||(b>=0&&closeAt(x,b)<0)};
+    while(open(v)&&k+1<ls.length)v+="\n"+ls[++k];i=k;if(out.has(m[1]))touched.add(m[1]);out.set(m[1],v.replace(/\s+#[^"'\n]*$/,""))}
+  // a list the helpers fill in while the tests run isn't a value to show
+  for(const[n,v]of out)if(/^(\[\s*\]|\{\s*\}|set\(\)|dict\(\)|list\(\)|None)$/.test(v.trim())||new RegExp("\\bglobal [\\w, ]*\\b"+n+"\\b|\\b"+n+"(?:\\[[^\\]\\n]*\\]\\s*[-+*]?=(?!=)|\\.(?:append|add|update|clear|pop|setdefault|extend|insert|remove)\\()").test(p.setup))touched.add(n);
+  touched.forEach(n=>out.delete(n));DATA_OF.set(p,out);return out}
+const flat=v=>v.replace(/\n\s*/g," ");
+// {code: the text with short values in place, where: [[name, value], …] for the long ones}
+function withData(p,code,exact){const D=dataOf(p),where=[];let c=String(code);if(!D.size||isJS(p))return{code:c,where};
+  const bare=c.replace(/"""[\s\S]*?"""|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g,"''");
+  const own=n=>new RegExp("\\b"+n+"\\s*=(?!=)|\\b(?:lambda|for)\\b[^:\\]]*\\b"+n+"\\b|\\bdef "+n+"\\b").test(bare);
+  for(const n of new Set(bare.match(/(?<![\w.])[A-Za-z_]\w*/g)||[])){if(!D.has(n)||own(n))continue;const v=D.get(n),f=flat(v);
+    if(!/"""/.test(v)&&((exact&&c.trim()===n&&f.length<=200)||f.length<=40&&/^[[({'"\d-]/.test(f)&&new RegExp("^"+n+"$").test(c.trim())||f.length<=40&&pyLit(f)!==undefined&&!/[\])]$/.test(n))){c=putName(c,n,f)}else if(v.split("\n").length<=14&&v.length<=900)where.push([n,v])}
+  return{code:c,where}}
+// the "where" lines of an example; a name explained in an earlier example isn't repeated
+const whereNew=(w,seen)=>w.filter(([n])=>!seen.has(n)&&seen.add(n));
+// a call as named inputs, with the tests' data filled in
+function inputsOf(p,call){const a=namedArgs(p,call),where=[];const put=(v,ex)=>{const x=withData(p,v,ex);for(const w of x.where)if(!where.some(y=>y[0]===w[0]))where.push(w);return x.code};
+  return a?{args:a.map(([n,v])=>[n,put(v,true)]),where}:{call:put(call),where}}
+function inputWith(p,call){const x=inputsOf(p,call),a=x.args;
+  return{where:x.where,html:a?a.length?a.map(([n,v])=>`<i>${esc(n)}</i> = ${esc(v)}`).join(a.map(y=>y[1]).join("").length>70?"\n":", "):`<span class="mut">no inputs</span>`:esc(x.call)}}
 // ---------- SQL problems: the tables a query reads and the rows it returns, as tables ----------
 // a Python literal (tuples, None, True) as a JavaScript value; undefined when it isn't one
 function pyLit(src){let o="",i=0;while(i<src.length){const c=src[i];if(c==='"'||c==="'"){let v="";for(i++;i<src.length&&src[i]!==c;i++)v+=src[i]==="\\"?src[++i]:src[i];o+=JSON.stringify(v);i++;continue}o+=c==="("?"[":c===")"?"]":c;i++}
@@ -127,7 +152,11 @@ const sqlHTML=(q,noOut)=>`<div class="sqx"><div class="sqin">${q.tables.map(([n,
 // the description, without the list of every table when the examples already show the ones it needs
 const descHTML=p=>p.T&&sqlDB(p)&&sqlCase(p,p.T[0])?p.p.replace(/<details class="sqdoc">[\s\S]*?<\/details>/,""):p.p;
 // what the learner sees: input, output and, where the result isn't obvious, why (p.xp[i])
-function exampleHTML(p){return p.T.slice(0,Math.min(3,p.T.length)).map((t,i)=>{
-  const q=sqlCase(p,t),rows=!q&&stepsOf(p,t),why=(p.xp||[])[i]||"";
-  return`<div class="exm"><b class="exh">Example ${i+1}</b>`+(q?sqlHTML(q):rows?stepsHTML(rows)
-    :`<div class="exl"><span>Input</span><div class="io">${inputText(p,t[0])}</div><span>Output</span><div class="io">${esc(t[1])}</div></div>`)+(why?`<p class="exw">${why}</p>`:t[2]&&!/^(sample|basic|example)$/i.test(t[2])?`<p class="exw">${esc(t[2][0].toUpperCase()+t[2].slice(1))}</p>`:"")+`</div>`}).join("")}
+function exampleHTML(p){const seen=new Set();return p.T.slice(0,Math.min(3,p.T.length)).map((t,i)=>{
+  const q=sqlCase(p,t),rows=!q&&stepsOf(p,t),why=(p.xp||[])[i]||"";let body;
+  if(q)body=sqlHTML(q);
+  else if(rows){const all=rows.map(r=>r[0]).join("\n"),w=[],out=rows.map(([c,o])=>{const x=withData(p,c);w.push(...x.where.filter(([n])=>!new RegExp("^"+n+"\\s*=","m").test(all)));return[x.code,o]});
+    body=stepsHTML(whereNew(w,seen).map(([n,v])=>[n+" = "+v,null]).concat(out))}
+  else{const{html,where}=inputWith(p,t[0]);const w=whereNew(where,seen);
+    body=`<div class="exl"><span>Input</span><div class="io">${html}</div>${w.length?`<span>where</span><div class="io">${w.map(([n,v])=>`<i>${esc(n)}</i> = ${esc(v)}`).join("\n")}</div>`:""}<span>Output</span><div class="io">${esc(t[1])}</div></div>`}
+  return`<div class="exm"><b class="exh">Example ${i+1}</b>`+body+(why?`<p class="exw">${why}</p>`:t[2]&&!/^(sample|basic|example)$/i.test(t[2])?`<p class="exw">${esc(t[2][0].toUpperCase()+t[2].slice(1))}</p>`:"")+`</div>`}).join("")}
