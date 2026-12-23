@@ -236,6 +236,8 @@ cons:["1 ≤ n ≤ 64, A and B are n×n lists of numbers","1 ≤ T ≤ n"],
 T:[["naive_loads(4)","128"],["tiled_matmul([[1, 2], [3, 4]], [[5, 6], [7, 8]], 1)","([[19, 22], [43, 50]], 16)"],["tiled_matmul([[1, 2], [3, 4]], [[5, 6], [7, 8]], 2)","([[19, 22], [43, 50]], 8)"],["tiled_matmul(I3, M3, 2)","([[1, 2, 3], [4, 5, 6], [7, 8, 9]], 36)"],["[reduction_factor(16, 1), reduction_factor(16, 4), reduction_factor(16, 16)]","[1.0, 4.0, 16.0]"],["reduction_factor(10, 4)","3.33"],["tiled_matmul(M3, M3, 2)[0] == tiled_matmul(M3, M3, 3)[0]","True"]],
 h:["Tile indexes go from 0 to ceil(n / T) − 1.","A tile covers rows ti·T … min(n, (ti + 1)·T) − 1.","Count loads when copying A and B elements into the tile buffers."],
 hz:["In the naive kernel every thread reads its own row and column, so each element of A and B is fetched from slow global memory n times. Tiling has a block load a tile of A and a tile of B once into fast shared memory, and every thread in the block reuses them T times, cutting global loads by a factor of about T.","Loop over output tiles (ti, tj) and, inside, over k-tiles tk. Copy the relevant A and B elements into small tile buffers (counting loads, padding missing ones with 0), then for each (i, j) in the output tile add Σ_k a_tile[i][k]·b_tile[k][j]. Use ceiling division for the number of tiles.","nt = ceil(n / T). For ti, tj, tk in range(nt): build a_t[i][k] = A[ti·T + i][tk·T + k] if both indexes &lt; n (loads += 1) else 0, and b_t similarly with B[tk·T + k][tj·T + j]. Then for each i, j with r = ti·T + i &lt; n and c = tj·T + j &lt; n: C[r][c] += Σ a_t[i][k]·b_t[k][j]. reduction_factor: build zero matrices of size n, run tiled_matmul, divide 2n³ by its loads."],
+setup:R`I3 = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+M3 = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]`,
 sol:R`import math
 
 def naive_loads(n):
@@ -270,10 +272,7 @@ def tiled_matmul(A, B, T):
 
 def reduction_factor(n, T):
     Z = [[0] * n for _ in range(n)]
-    return round(naive_loads(n) / tiled_matmul(Z, Z, T)[1], 2)
-
-I3 = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
-M3 = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]`,
+    return round(naive_loads(n) / tiled_matmul(Z, Z, T)[1], 2)`,
 why:`For 16×16 matrices, tiles of 4 cut global loads 4× and a single 16×16 tile cuts them 16×. Real kernels are limited by shared-memory size (typically 32×32 tiles of floats) and add register tiling, double buffering and tensor cores on top: that's the gap between a textbook kernel and cuBLAS.`,
 w:["Compute each output element independently with its own row and column reads.","Load tiles of A and B once per block and reuse them for a whole tile of outputs.",["number of tiles = ceil(n/T)","for each output tile and k-tile, copy A and B tiles, counting real loads","pad missing edge elements with 0","accumulate partial products into C"],"Counting padded zeros as loads: partial edge tiles don't read memory outside the matrix."]});
 

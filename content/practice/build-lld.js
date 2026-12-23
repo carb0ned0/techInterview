@@ -730,8 +730,15 @@ class LegacyUsers:
 class Printer:
     def __init__(self): self.out = []
     def write_line(self, s): self.out.append(s)
-    def flush_all(self): return len(self.out)`,
-T:[["(lambda p: (lambda a: (a.print('hi'), a.print('yo'), a.done(), p.out))(Rename(p, print='write_line', done='flush_all')))(Printer())[2:]","(2, ['hi', 'yo'])"],["Rename(OldSensor(50), read='read_f').read()","50"],["Rename(OldSensor(50)).f","50"]],
+    def flush_all(self): return len(self.out)
+
+def printing():
+    printer = Printer()
+    a = Rename(printer, print="write_line", done="flush_all")
+    a.print("hi")
+    a.print("yo")
+    return a.done(), printer.out`,
+T:[["printing()","(2, ['hi', 'yo'])"],["Rename(OldSensor(50), read='read_f').read()","50"],["Rename(OldSensor(50)).f","50"]],
 h:["__getattr__ only runs for attributes not found normally: return getattr(self._obj, self._names.get(name, name))."],
 sol:R`class Rename:
     def __init__(self, obj, **names):
@@ -808,7 +815,23 @@ sig:"Dim(light, level) / Scene(commands)",st:R`class Dim:
 
 class Scene:
     pass`,
-T:[["(lambda a, b: (Scene([Dim(a, 30), On(b)]).execute(), a.level, b.level)[1:])(Light('a'), Light('b'))","(30, 100)"],["(lambda a: (lambda s: (s.execute(), s.undo(), a.level))(Scene([Dim(a, 30), Dim(a, 70), Off(a)])))(Light('a'))[2]","0"],["(lambda a: (setattr(a, 'level', 55), (lambda r: (r.set(1, Scene([Off(a), Dim(a, 20)])), r.press(1), a.level, r.undo(), a.level))(Remote()))[1][2::2])(Light('a'))","(20, 55)"]],
+setup:R`def undo_scene():
+    a = Light("a")
+    s = Scene([Dim(a, 30), Dim(a, 70), Off(a)])
+    s.execute()
+    s.undo()
+    return a.level
+
+def from_remote():
+    a = Light("a")
+    a.level = 55
+    r = Remote()
+    r.set(1, Scene([Off(a), Dim(a, 20)]))
+    r.press(1)
+    before = a.level
+    r.undo()
+    return before, a.level`,
+T:[["(lambda a, b: (Scene([Dim(a, 30), On(b)]).execute(), a.level, b.level)[1:])(Light('a'), Light('b'))","(30, 100)"],["undo_scene()","0"],["from_remote()","(20, 55)"]],
 h:["Scene.undo: for c in reversed(self.commands): c.undo()."],
 sol:R`class Dim:
     def __init__(self, light, level):

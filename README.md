@@ -168,7 +168,7 @@ tests/pwa.js          install + offline checks (Chrome's installability report)
 tests/settings.js     settings and lesson checks
 tests/smooth.js       touch, scrolling and "nothing jumps" checks with real touch input
 tests/content.js      course content checks (ids, questions, videos, links, problems per lesson, lesson structure, practice levels)
-tests/practice.py     runs every lesson problem's reference solution against its tests, and every "what does this print?" question
+tests/practice.py     runs every problem's reference solution against its tests, and every "what does this print?" question
 ```
 
 Every push to `main` runs the tests and deploys to GitHub Pages.

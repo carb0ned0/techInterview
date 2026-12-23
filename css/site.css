@@ -640,6 +640,21 @@ details.watch[open]>summary{margin-bottom:10px}
 .cbody.basic{font-size:17px}
 .vbest{grid-template-columns:1fr}.vbest .vcard{max-width:960px}.vwho{margin:6px 0}
 .vmore{border-left:4px solid var(--p3);padding:6px 12px;margin:10px 0;background:var(--soft);border-radius:6px}.vmore ul{margin:4px 0 2px 18px;padding:0}
+/* examples as steps: what is set up, what is called, what comes back */
+.exs{display:grid;gap:4px;font:13.5px/1.55 var(--mono);background:var(--soft);border-radius:10px;padding:10px 14px}
+.exs>div{display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline;justify-content:space-between}
+.exs code{background:none;padding:0;border:0;color:var(--ink);font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
+.exs .pre code{color:var(--mute)}.exo{display:inline-flex;gap:8px;min-width:0;margin-left:auto}.exo code{font-weight:600}.exo .arrow{color:var(--mute)}
+.exo .arrow .ic{width:14px;height:14px;color:var(--ok);vertical-align:-2px}.exs .no .arrow .ic{color:var(--bad)}.exs .no .exo code{color:var(--badink)}
+.exo.want{flex-basis:100%;justify-content:flex-end}.exo.want span{color:var(--mute);font-family:var(--font,sans-serif);font-size:12.5px}.exs .no .exo.want code{color:var(--okink)}
+.sqx{display:grid;gap:12px;background:var(--soft);border-radius:10px;padding:12px 14px;overflow-x:auto}
+.sqin,.sqcmp{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-start}.sqx figure{margin:0;min-width:0}.sqx+.sqx{margin-top:10px}
+.sqx figcaption{color:var(--mute);font-weight:600;font-size:12.5px;margin-bottom:5px}
+.sqx table{border-collapse:separate;border-spacing:0;width:auto;margin:0;font:13px/1.4 var(--mono);background:var(--card);border:1px solid var(--inbd);border-radius:8px;overflow:hidden}
+.sqx th,.sqx td{padding:4px 10px;border:0;border-bottom:1px solid var(--inbd);text-align:left;white-space:nowrap}.sqx tr:last-child td{border-bottom:0}
+.sqx th{font-weight:600;color:var(--mute);background:var(--hover)}.sqx td.sn{text-align:right}.sqx td i{color:var(--mute);font-style:normal}.sqx td.none{color:var(--mute);font-family:var(--font,sans-serif)}
+.sqx figure.ok table{border-color:var(--ok)}.sqx figure.no table{border-color:var(--bad)}
+.exs+.wins,.wins .exs{margin-top:10px}.wins .exs{margin-top:0}
 /* practice: four levels, one list */
 .plvls{display:grid;gap:26px;margin:18px 0 6px}
 .plh{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:0 12px;align-items:center;margin:0 0 10px}

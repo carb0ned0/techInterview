@@ -101,6 +101,13 @@ cons:["Field names contain no dots","Nesting depth ≤ 10","request fields are f
 T:[["breaking_changes(V1, V1)","[]"],["breaking_changes(V1, V2_ADDITIVE)","[]"],["breaking_changes(V1, V3)","['request: region now required', 'request: type of page changed', 'response: removed next', 'response: type of user.id changed']"],["breaking_changes({'request': {'fields': {}, 'required': []}, 'response': {'user': {'id': 'int'}}}, {'request': {'fields': {}, 'required': []}, 'response': {'user': 'str'}})","['response: type of user changed']"],["[is_safe(V1, V2_ADDITIVE), is_safe(V1, V3)]","[True, False]"]],
 h:["Write a recursive helper for the response that takes a path prefix.","An object vs scalar mismatch is a type change; don't recurse into it.","For required fields: set(new required) − set(old required)."],
 hz:["Compatibility is asymmetric. Old clients read responses, so the server may add response fields but not remove or retype them. Old clients send requests, so the server may add optional request fields but not require new ones or drop ones it used to accept.","Recursively walk the old response: for each field, if it's missing in the new one it's removed; if one side is an object and the other isn't, or the scalar types differ, it's a type change; if both are objects, recurse with the dotted path. For the request, compare old fields against new fields, then look for newly required names.","resp(o, n, prefix): for k in o: path = prefix + k; if k not in n: removed; elif isinstance(o[k], dict) and isinstance(n[k], dict): resp(o[k], n[k], path + '.'); elif isinstance(o[k], dict) or isinstance(n[k], dict) or o[k] != n[k]: type changed. Request: for k in old fields: removed if missing, type changed if different. For k in set(new required) − set(old required): 'now required'. Return sorted."],
+setup:R`V1 = {"request": {"fields": {"query": "str", "page": "int"}, "required": ["query"]},
+      "response": {"items": "list", "next": "str", "user": {"id": "int", "name": "str"}}}
+V2_ADDITIVE = {"request": {"fields": {"query": "str", "page": "int", "lang": "str"}, "required": ["query"]},
+               "response": {"items": "list", "next": "str", "total": "int",
+                            "user": {"id": "int", "name": "str", "avatar": "str"}}}
+V3 = {"request": {"fields": {"query": "str", "page": "str", "region": "str"}, "required": ["query", "region"]},
+      "response": {"items": "list", "user": {"id": "str", "name": "str"}}}`,
 sol:R`def _resp(o, n, prefix, out):
     for k in o:
         path = prefix + k
@@ -125,15 +132,7 @@ def breaking_changes(old, new):
     return sorted(out)
 
 def is_safe(old, new):
-    return not breaking_changes(old, new)
-
-V1 = {"request": {"fields": {"query": "str", "page": "int"}, "required": ["query"]},
-      "response": {"items": "list", "next": "str", "user": {"id": "int", "name": "str"}}}
-V2_ADDITIVE = {"request": {"fields": {"query": "str", "page": "int", "lang": "str"}, "required": ["query"]},
-               "response": {"items": "list", "next": "str", "total": "int",
-                            "user": {"id": "int", "name": "str", "avatar": "str"}}}
-V3 = {"request": {"fields": {"query": "str", "page": "str", "region": "str"}, "required": ["query", "region"]},
-      "response": {"items": "list", "user": {"id": "str", "name": "str"}}}`,
+    return not breaking_changes(old, new)`,
 why:`Running a check like this in CI against the previous released contract (as tools for OpenAPI and protobuf do) catches breaking changes before they reach the millions of devices you can't update. Additive changes like V2 are the normal way to evolve a mobile API; anything breaking goes into a new versioned endpoint.`,
 w:["Eyeball diffs of the API spec before release.","Recursively diff the response for removals and type changes, and the request for removals, type changes and new requirements.",["recursive response walk with dotted paths","object vs scalar counts as a type change","request: removed and retyped fields","request: newly required fields"],"Treating new response fields as breaking (they're safe: clients ignore unknown fields) or new required request fields as safe (old clients don't send them)."]});
 
@@ -321,6 +320,11 @@ def visible(state):
 T:[["run([('load',), ('loaded', ['Apple', 'Banana', 'Grape'])])['status']","'ready'"],["visible(run([('load',), ('loaded', ['Apple', 'Banana', 'Grape']), ('search', 'AP')]))","['Apple', 'Grape']"],["run([('load',), ('loaded', ['A']), ('load',), ('failed', 'offline')])","{'status': 'error', 'items': ['A'], 'query': '', 'error': 'offline'}"],["(lambda s: (reduce(s, ('search', 'x')), s['query'])[1])(dict(INITIAL))","''"],["visible(INITIAL)","[]"]],
 h:["Copy the state first: dict(state).","The error status is the string 'error'.","Compare lowercase item text with the lowercase query."],
 hz:["In unidirectional data flow the ViewModel owns one immutable state object; every event produces a new state, and the UI renders whatever the latest state is. Keeping the old items during an error lets the screen show stale data with an error banner instead of a blank page.","Copy the incoming state, change only the fields the event affects, and return the copy. visible derives the filtered list from state instead of storing it, so it can never be out of sync.","Blanks, in order: <code>dict</code>, <code>\"error\"</code>, <code>event[1]</code>, <code>i.lower()</code>."],
+setup:R`def run(events):
+    s = dict(INITIAL)
+    for e in events:
+        s = reduce(s, e)
+    return s`,
 sol:R`INITIAL = {"status": "idle", "items": [], "query": "", "error": None}
 
 def reduce(state, event):
@@ -338,13 +342,7 @@ def reduce(state, event):
 
 def visible(state):
     q = state["query"].lower()
-    return [i for i in state["items"] if q in i.lower()]
-
-def run(events):
-    s = dict(INITIAL)
-    for e in events:
-        s = reduce(s, e)
-    return s`,
+    return [i for i in state["items"] if q in i.lower()]`,
 why:`This is the shape of a Compose screen backed by a ViewModel exposing a StateFlow&lt;UiState&gt;. Because reduce is a pure function, every state transition can be unit-tested without Android, and deriving the filtered list rather than storing it removes a whole class of 'list didn't update' bugs.`,
 w:["Let each UI callback modify widgets and fields directly.","Funnel every event through one pure reducer that returns a new state; derive what the UI shows.",["copy the state","update only the fields for this event","keep items on failure","filter case-insensitively in a derived function"],"Mutating the incoming state: the previous state object changes too, and Compose may not notice the update."]});
 
@@ -363,6 +361,9 @@ cons:["1 ≤ len(reads) ≤ 1000","0 ≤ len(changes) ≤ 10⁴"],
 T:[["recompositions(READS, CHANGES)","{'Screen': 5, 'TopBar': 1, 'List': 5, 'Fab': 4, 'Footer': 0}"],["busiest(READS, CHANGES)","'List'"],["hoist_gain(READS, CHANGES, 'Screen', {'title'})","4"],["recompositions({'A': set()}, [{'x'}, {'y'}])","{'A': 0}"]],
 h:["A composable recomposes in a frame if reads & changed is non-empty.","max with a key of (-count, name), or sort.","Compare the count with the old reads and with new_reads."],
 hz:["Compose's snapshot system records which state objects each composable reads during composition. When some change, only those composables are invalidated. Reading fast-changing state (scroll offset, animation values) high in the tree causes large parts of the UI to recompose every frame.","For each composable count frames whose changed set intersects its read set. busiest picks the maximum. hoist_gain computes the count with the old and the new read set and subtracts.","recompositions: {c: sum(1 for ch in changes if r &amp; ch) for c, r in reads.items()}. busiest: min(counts, key=lambda c: (−counts[c], c)). hoist_gain: count with reads[name] − count with new_reads."],
+setup:R`READS = {"Screen": {"title", "scroll"}, "TopBar": {"title"}, "List": {"items", "scroll"},
+         "Fab": {"scroll"}, "Footer": set()}
+CHANGES = [{"scroll"}, {"scroll"}, {"items"}, {"scroll"}, {"title"}, {"scroll", "items"}]`,
 sol:R`def recompositions(reads, changes):
     return {c: sum(1 for ch in changes if r & ch) for c, r in reads.items()}
 
@@ -373,11 +374,7 @@ def busiest(reads, changes):
 def hoist_gain(reads, changes, name, new_reads):
     before = sum(1 for ch in changes if reads[name] & ch)
     after = sum(1 for ch in changes if new_reads & ch)
-    return before - after
-
-READS = {"Screen": {"title", "scroll"}, "TopBar": {"title"}, "List": {"items", "scroll"},
-         "Fab": {"scroll"}, "Footer": set()}
-CHANGES = [{"scroll"}, {"scroll"}, {"items"}, {"scroll"}, {"title"}, {"scroll", "items"}]`,
+    return before - after`,
 why:`A screen that reads the scroll position recomposes on every scroll frame; moving that read into the one child that needs it (or reading it in a lambda modifier) cuts the parent's recompositions from 5 to 1 here. The Layout Inspector's recomposition counts show these numbers on a real app.`,
 w:["Assume everything recomposes whenever anything changes.","Intersect each composable's reads with each frame's changes.",["count frames where reads ∩ changed ≠ ∅","pick the max count, ties alphabetically","gain = old count − new count"],"Forgetting composables that never recompose: they should still appear with 0."]});
 
@@ -409,6 +406,35 @@ cons:["names are unique strings","≤ 10⁴ jobs","operations on finished jobs l
 T:[["demo_cancel()","(['cancelled', 'cancelled', 'cancelled'], ['other'])"],["demo_fail()","['cancelled', 'failed', 'cancelled', 'cancelled']"],["demo_supervisor()","(['active', 'cancelled', 'active', 'failed'], ['sync', 'vm'])"],["demo_complete()","('active', 'completed', 'completed')"],["demo_late()","('cancelled', 'cancelled')"]],
 h:["Store parent, children, state and the supervisor flag per job.","A helper that cancels a subtree of active jobs is reused by cancel and fail.","After fail, walk up: while the parent is active and not a supervisor, cancel the parent's subtree and move up."],
 hz:["Structured concurrency means a coroutine can't outlive the scope that launched it: cancelling a scope cancels everything inside, and an unhandled failure cancels the siblings and the parent so no half-finished work is left. SupervisorJob (used by viewModelScope) contains failures so one failed request doesn't kill the whole screen.","Represent the tree with parent and children maps. Cancelling is a recursive (or stack-based) walk that marks active jobs cancelled. Failing marks the job failed, cancels its subtree, then climbs: each non-supervisor active parent is cancelled (with its subtree) and the climb continues; a supervisor stops it.","launch: state = 'active' if parent is None or state[parent] == 'active' else 'cancelled'; record children. complete: if active and no child is active → 'completed'. _cancel_tree(n): stack walk; active → 'cancelled'. fail: if active: state 'failed'; cancel children's trees; p = parent; while p and state[p] == 'active' and not supervisor[p]: _cancel_tree(p); p = parent[p]."],
+setup:R`def demo_cancel():
+    j = Jobs()
+    j.launch("screen"); j.launch("feed", "screen"); j.launch("images", "feed"); j.launch("other")
+    j.cancel("screen")
+    return [j.state(n) for n in ("screen", "feed", "images")], j.active()
+
+def demo_fail():
+    j = Jobs()
+    j.launch("scope"); j.launch("a", "scope"); j.launch("b", "scope"); j.launch("b1", "b")
+    j.fail("a")
+    return [j.state(n) for n in ("scope", "a", "b", "b1")]
+
+def demo_supervisor():
+    j = Jobs()
+    j.launch("vm", supervisor=True); j.launch("load", "vm"); j.launch("sync", "vm"); j.launch("part", "load")
+    j.fail("part")
+    return [j.state(n) for n in ("vm", "load", "sync", "part")], j.active()
+
+def demo_complete():
+    j = Jobs()
+    j.launch("p"); j.launch("c", "p")
+    j.complete("p"); first = j.state("p")
+    j.complete("c"); j.complete("p")
+    return first, j.state("c"), j.state("p")
+
+def demo_late():
+    j = Jobs()
+    j.launch("p"); j.cancel("p"); j.launch("c", "p"); j.fail("c")
+    return j.state("p"), j.state("c")`,
 sol:R`class Jobs:
     def __init__(self):
         self.st, self.parent, self.kids, self.sup = {}, {}, {}, {}
@@ -450,37 +476,7 @@ sol:R`class Jobs:
         return self.st[name]
 
     def active(self):
-        return sorted(n for n, s in self.st.items() if s == "active")
-
-def demo_cancel():
-    j = Jobs()
-    j.launch("screen"); j.launch("feed", "screen"); j.launch("images", "feed"); j.launch("other")
-    j.cancel("screen")
-    return [j.state(n) for n in ("screen", "feed", "images")], j.active()
-
-def demo_fail():
-    j = Jobs()
-    j.launch("scope"); j.launch("a", "scope"); j.launch("b", "scope"); j.launch("b1", "b")
-    j.fail("a")
-    return [j.state(n) for n in ("scope", "a", "b", "b1")]
-
-def demo_supervisor():
-    j = Jobs()
-    j.launch("vm", supervisor=True); j.launch("load", "vm"); j.launch("sync", "vm"); j.launch("part", "load")
-    j.fail("part")
-    return [j.state(n) for n in ("vm", "load", "sync", "part")], j.active()
-
-def demo_complete():
-    j = Jobs()
-    j.launch("p"); j.launch("c", "p")
-    j.complete("p"); first = j.state("p")
-    j.complete("c"); j.complete("p")
-    return first, j.state("c"), j.state("p")
-
-def demo_late():
-    j = Jobs()
-    j.launch("p"); j.cancel("p"); j.launch("c", "p"); j.fail("c")
-    return j.state("p"), j.state("c")`,
+        return sorted(n for n, s in self.st.items() if s == "active")`,
 why:`In demo_fail, one failing child cancels its sibling and the scope: that's coroutineScope's all-or-nothing behaviour. In demo_supervisor, the failure stops at the supervisor, so 'sync' keeps running, which is why viewModelScope uses a SupervisorJob. And nothing can be launched into a cancelled scope, so a closed screen can't start new work.`,
 w:["Track coroutines as independent tasks with no relationships.","Keep a job tree; cancellation flows down, failure flows down and then up until a supervisor.",["launch: active only under an active parent","complete only when no child is active","cancel: mark the active subtree cancelled","fail: mark failed, cancel children, then cancel non-supervisor ancestors upward"],"Letting a failure pass through a supervisor: it should stop there and leave the other children running."]});
 
@@ -524,6 +520,8 @@ def saved_draft(events, drafts):
 T:[["gps_seconds(EVENTS, 600)","147"],["leaky_seconds(EVENTS, 600)","600"],["gps_seconds([(0, 'create'), (1, 'start'), (2, 'resume')], 50)","48"],["gps_seconds([], 10)","0"],["saved_draft(EVENTS, {5: 'Hel', 70: 'Hello', 300: 'Hello wor', 420: 'Hello world'})","'Hello world'"],["saved_draft([(0, 'create')], {1: 'x'})","None"]],
 h:["Remember when the listener started.","Reset 'since' after each pause.","The leaky version starts at 'create'."],
 hz:["Expensive resources (GPS, camera, sensors) should follow the lifecycle: acquire when the screen becomes active, release when it stops being active. Forgetting to release keeps the hardware running in the background. State that must survive is saved when the screen stops, because after that the process can be killed without warning.","Track the time of the last resume; on each pause add the elapsed time and clear it; at the end, add any open interval. The leaky version is simply 'from creation to end'. saved_draft takes, at each stop, the latest draft at or before that time.","Blanks, in order: <code>t</code>, <code>None</code>, <code>end</code>, <code>\"create\"</code>."],
+setup:R`EVENTS = [(0, "create"), (1, "start"), (2, "resume"), (120, "pause"), (121, "stop"),
+          (400, "start"), (401, "resume"), (430, "pause"), (431, "stop")]`,
 sol:R`def gps_seconds(events, end):
     total, since = 0, None
     for t, name in events:
@@ -547,10 +545,7 @@ def saved_draft(events, drafts):
             times = [d for d in drafts if d <= t]
             if times:
                 saved = drafts[max(times)]
-    return saved
-
-EVENTS = [(0, "create"), (1, "start"), (2, "resume"), (120, "pause"), (121, "stop"),
-          (400, "start"), (401, "resume"), (430, "pause"), (431, "stop")]`,
+    return saved`,
 why:`The lifecycle-aware listener runs for 147 of 600 seconds; registering once in onCreate keeps the GPS on for all 600, including the time the user was in another app. Android's lifecycle-aware components (LifecycleObserver, collectAsStateWithLifecycle) exist to make the right version the default.`,
 w:["Start the GPS when the screen is created and stop it when it's destroyed.","Pair acquire/release with resume/pause; save state on stop.",["resume: remember t","pause: add t − since, clear since","count an open interval up to end","save the latest draft at each stop"],"Releasing in onDestroy: it may never be called, and the GPS runs the whole time the app is in the background."]});
 
@@ -846,6 +841,9 @@ def bytes_saved(new, plan_download, sizes):
 T:[["stale_caches(['shell-v6', 'shell-v7', 'shell-v5', 'other-app-v2', 'images'], 'shell-', 'shell-v7')","['shell-v5', 'shell-v6']"],["stale_caches(['shell-v7'], 'shell-', 'shell-v7')","[]"],["precache_plan(OLD, NEW)","(['/chart.js', '/index.html', '/style.css'], ['/legacy.js'])"],["bytes_saved(NEW, precache_plan(OLD, NEW)[0], SIZES)","258000"],["precache_plan({}, {'/a.js': '1'})","(['/a.js'], [])"]],
 h:["Keep only this app's caches, then drop the current one.","A file needs downloading if its old hash differs (None counts as different).","Saved bytes come from files you didn't need to download."],
 hz:["Each deploy gets a new cache name so old and new files never mix; the activate step deletes the old caches. Content hashes let an update download only what changed, which matters on mobile data.","stale_caches filters by prefix and excludes the current name. precache_plan compares hashes: new or changed files are downloaded; files missing from the new build are removed. bytes_saved sums the sizes of new-build files that weren't in the download list.","Blanks, in order: <code>prefix</code>, <code>!=</code>, <code>!=</code>, <code>new</code>, <code>plan_download</code>."],
+setup:R`OLD = {"/index.html": "a1", "/app.js": "b7", "/style.css": "c3", "/logo.svg": "d0", "/legacy.js": "e9"}
+NEW = {"/index.html": "a2", "/app.js": "b7", "/style.css": "c4", "/logo.svg": "d0", "/chart.js": "f1"}
+SIZES = {"/index.html": 4000, "/app.js": 250000, "/style.css": 30000, "/logo.svg": 8000, "/chart.js": 90000}`,
 sol:R`def stale_caches(names, prefix, current):
     return sorted(n for n in names if n.startswith(prefix) and n != current)
 
@@ -855,11 +853,7 @@ def precache_plan(old, new):
     return download, remove
 
 def bytes_saved(new, plan_download, sizes):
-    return sum(sizes[p] for p in new if p not in plan_download)
-
-OLD = {"/index.html": "a1", "/app.js": "b7", "/style.css": "c3", "/logo.svg": "d0", "/legacy.js": "e9"}
-NEW = {"/index.html": "a2", "/app.js": "b7", "/style.css": "c4", "/logo.svg": "d0", "/chart.js": "f1"}
-SIZES = {"/index.html": 4000, "/app.js": 250000, "/style.css": 30000, "/logo.svg": 8000, "/chart.js": 90000}`,
+    return sum(sizes[p] for p in new if p not in plan_download)`,
 why:`Only the HTML, the CSS and the new chart module are downloaded; the unchanged 250 KB app.js and the logo are reused, saving 258 KB per user per deploy. Workbox's precaching does exactly this with a revision hash per URL, and deleting only caches with your prefix avoids wiping another app's data on a shared origin.`,
 w:["Clear every cache and re-download everything on each deploy.","Version the cache, delete only your old versions, and download only files whose hash changed.",["stale: this app's prefix and not current","download: new or changed hash","remove: paths gone from the new build","saved: sizes of reused files"],"Deleting every cache on the origin, including ones that belong to other apps or to runtime caching."]});
 
@@ -1027,6 +1021,22 @@ st:R`class Tokens:
 T:[["demo_rotate()","(['tok-2', 'tok-3'], 2)"],["demo_account_switch()","([], ['tok-9'])"],["demo_invalidate()","(['b'], 1)"],["Tokens().targets('nobody')","[]"]],
 h:["The key is the (user, device) pair.","Store the new token for this device.","Compare tokens with ==."],
 hz:["A device token identifies one app install, not a person. Users have several devices, tokens change, and a phone can switch accounts, so the backend keys tokens by (user, device), replaces a device's old token on refresh, and makes sure a token belongs to only one account at a time.","register first removes the same token from any other (user, device) entry, then stores it under this device, which also replaces the device's previous token. invalidate removes entries holding that token. targets filters by user.","Blanks, in order: <code>(user, device)</code>, <code>token</code>, <code>==</code>, <code>user</code>."],
+setup:R`def demo_rotate():
+    r = Tokens()
+    r.register("sam", "phone", "tok-1"); r.register("sam", "tablet", "tok-2")
+    r.register("sam", "phone", "tok-3")
+    return r.targets("sam"), r.count()
+
+def demo_account_switch():
+    r = Tokens()
+    r.register("sam", "phone", "tok-9"); r.register("lee", "phone", "tok-9")
+    return r.targets("sam"), r.targets("lee")
+
+def demo_invalidate():
+    r = Tokens()
+    r.register("sam", "phone", "a"); r.register("sam", "tablet", "b")
+    r.invalidate("a"); r.invalidate("zzz")
+    return r.targets("sam"), r.count()`,
 sol:R`class Tokens:
     def __init__(self):
         self.by_device = {}          # (user, device) -> token
@@ -1046,24 +1056,7 @@ sol:R`class Tokens:
         return sorted(t for (u, d), t in self.by_device.items() if u == user)
 
     def count(self):
-        return len(self.by_device)
-
-def demo_rotate():
-    r = Tokens()
-    r.register("sam", "phone", "tok-1"); r.register("sam", "tablet", "tok-2")
-    r.register("sam", "phone", "tok-3")
-    return r.targets("sam"), r.count()
-
-def demo_account_switch():
-    r = Tokens()
-    r.register("sam", "phone", "tok-9"); r.register("lee", "phone", "tok-9")
-    return r.targets("sam"), r.targets("lee")
-
-def demo_invalidate():
-    r = Tokens()
-    r.register("sam", "phone", "a"); r.register("sam", "tablet", "b")
-    r.invalidate("a"); r.invalidate("zzz")
-    return r.targets("sam"), r.count()`,
+        return len(self.by_device)`,
 why:`Without the replace-on-rotate rule a user's old tokens pile up and every send fans out to dead installs; without the account-switch rule, signing out of one account and into another on a shared phone keeps delivering the first account's private notifications. Both are common real bugs.`,
 w:["Store a list of tokens per user and append on every launch.","Key tokens by (user, device), replace on rotation, move on account switch, delete on invalid.",["remove the token from other (user, device) entries","store under (user, device), replacing the old token","invalidate: delete entries with that token","targets: tokens of the user"],"Keying by user only: a user's second device overwrites the first, or tokens accumulate forever."]});
 
@@ -1110,6 +1103,7 @@ cons:["−12 ≤ tz ≤ 14, whole or half hours","0 ≤ start, end ≤ 23","0 �
 T:[["schedule([(12.0, 'ana', 'normal', 'Sale starts')], USERS)","[(12.0, 'ana', 'Sale starts')]"],["schedule([(22.5, 'ana', 'normal', 'Liked your photo')], USERS)","[(30.0, 'ana', 'Liked your photo')]"],["schedule([(22.5, 'ana', 'normal', 'A'), (23.0, 'ana', 'normal', 'B'), (1.0 + 24, 'ana', 'normal', 'C')], USERS)","[(30.0, 'ana', '3 updates')]"],["schedule([(22.5, 'ana', 'high', 'Login from new device')], USERS)","[(22.5, 'ana', 'Login from new device')]"],["schedule([(2.0, 'kai', 'normal', 'Order shipped')], USERS)","[(13.0, 'kai', 'Order shipped')]"],["schedule([(15.0, 'kai', 'normal', 'Reminder')], USERS)","[(15.0, 'kai', 'Reminder')]"],["schedule([(3.0, 'max', 'normal', 'Hi')], USERS)","[(3.0, 'max', 'Hi')]"]],
 h:["quiet(hour): start <= hour < end if start < end, else hour >= start or hour < end.","Release time in local hours: the next multiple-of-24 day boundary plus end that's after local t.","Group held events by (user, release time) to build digests."],
 hz:["A notification's 'night' depends on the recipient's time zone, so quiet hours must be checked in local time, then converted back to UTC for sending. Holding non-urgent notifications and releasing them together as a digest is gentler than a burst of pings at 7:00.","For each event compute local time and hour. High priority or not quiet → send now. Otherwise compute the release: the earliest local time ≥ local whose clock reads end:00 (end + 24·d for the right day d), convert back to UTC (minus tz), and add the event to a group keyed by (user, release). After processing, turn each group into one entry with the right text.","local = t + tz; hour = floor(local) % 24; quiet as in the hint. Release: day = floor(local // 24); r = day·24 + end; if r ≤ local: r += 24; release_utc = r − tz. groups[(user, release_utc)].append(text). Output: immediate sends plus, per group, (round(release, 2), user, text if one else str(n) + ' updates'); sort."],
+setup:R`USERS = {"ana": {"tz": 1, "quiet": (22, 7)}, "kai": {"tz": -5, "quiet": (21, 8)}, "max": {"tz": 0, "quiet": (0, 0)}}`,
 sol:R`import math
 
 def _quiet(start, end, hour):
@@ -1134,9 +1128,7 @@ def schedule(events, users):
         groups.setdefault(key, []).append(text)
     for (user, when), texts in groups.items():
         out.append((when, user, texts[0] if len(texts) == 1 else str(len(texts)) + " updates"))
-    return sorted(out)
-
-USERS = {"ana": {"tz": 1, "quiet": (22, 7)}, "kai": {"tz": -5, "quiet": (21, 8)}, "max": {"tz": 0, "quiet": (0, 0)}}`,
+    return sorted(out)`,
 why:`Ana's two late-evening notifications and the 2 a.m. one all wait for 07:00 her time and arrive as one "3 updates" digest at 06:00 UTC the next morning (t = 30), while a security alert goes through at once. Kai, five hours behind UTC, is in quiet hours at 02:00 UTC (21:00 local). Production systems store the user's IANA time zone rather than a fixed offset, so daylight-saving changes are handled.`,
 w:["Check quiet hours against the server's clock.","Convert to local time, hold quiet-hour notifications until the local end hour, and group them into digests.",["local = t + tz; hour = floor(local) % 24","high or not quiet: send at t","else release at the next local end:00, converted back to UTC","group by (user, release) and summarise"],"Checking quiet hours in UTC: users in other time zones get woken at night."]});
 

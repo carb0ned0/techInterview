@@ -204,6 +204,18 @@ def residual(prev, cur, x, y, dx, dy, n):
 T:[["sad(PREV, CUR, 2, 2, 0, 0, 2)","23"],["best_vector(PREV, CUR, 2, 2, 2, 2)","(1, -1, -1)"],["residual(PREV, CUR, 2, 2, -1, -1, 2)","[[0, 0], [0, -1]]"],["best_vector(PREV, PREV, 1, 1, 2, 1)","(0, 0, 0)"],["best_vector(PREV, CUR, 0, 0, 2, 1)","(9, 0, 0)"]],
 h:["The previous-frame column is x + dx + i.","range(-r, r + 1) includes r.","The block must fit vertically too: y + dy + n ≤ h."],
 hz:["Consecutive frames are mostly the same content, moved a little. An encoder searches the previous frame for the best-matching block (motion estimation), stores the offset (motion vector) and encodes only the difference (residual), which is mostly near zero.","<code>sad</code> compares pixel by pixel with the offset applied to the previous frame. <code>best_vector</code> loops over all offsets in a square window, skips ones that leave the frame, and keeps the smallest (sad, dx, dy) tuple, so ties break on the smaller offset.","Blanks, in order: <code>x + dx + i</code>, <code>r + 1</code>, <code>y + dy + n &lt;= h</code>, <code>&lt;</code>."],
+setup:R`PREV = [[0, 0, 0, 0, 0, 0],
+        [0, 9, 8, 0, 0, 0],
+        [0, 7, 6, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0]]
+CUR = [[0, 0, 0, 0, 0, 0],
+       [0, 0, 0, 0, 0, 0],
+       [0, 0, 9, 8, 0, 0],
+       [0, 0, 7, 5, 0, 0],
+       [0, 0, 0, 0, 0, 0],
+       [0, 0, 0, 0, 0, 0]]`,
 sol:R`def sad(prev, cur, x, y, dx, dy, n):
     return sum(abs(cur[y + j][x + i] - prev[y + dy + j][x + dx + i])
                for j in range(n) for i in range(n))
@@ -220,20 +232,7 @@ def best_vector(prev, cur, x, y, n, r):
     return best
 
 def residual(prev, cur, x, y, dx, dy, n):
-    return [[cur[y + j][x + i] - prev[y + dy + j][x + dx + i] for i in range(n)] for j in range(n)]
-
-PREV = [[0, 0, 0, 0, 0, 0],
-        [0, 9, 8, 0, 0, 0],
-        [0, 7, 6, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0]]
-CUR = [[0, 0, 0, 0, 0, 0],
-       [0, 0, 0, 0, 0, 0],
-       [0, 0, 9, 8, 0, 0],
-       [0, 0, 7, 5, 0, 0],
-       [0, 0, 0, 0, 0, 0],
-       [0, 0, 0, 0, 0, 0]]`,
+    return [[cur[y + j][x + i] - prev[y + dy + j][x + dx + i] for i in range(n)] for j in range(n)]`,
 why:`The bright square moved one pixel right and down, so the block at (2, 2) is best predicted from offset (−1, −1) with SAD 1, and the residual is all zeros except a single −1. Real encoders search far bigger windows with clever patterns (diamond, hierarchical) and sub-pixel precision, but the idea is exactly this.`,
 w:["Encode every block from scratch, like JPEG.","Find where the block was in the previous frame and send the offset plus the small difference.",["SAD: add |cur − prev shifted by (dx, dy)| over the block","try every offset in the window that stays inside the frame","keep the smallest (sad, dx, dy)","residual = current block − predicted block"],"Swapping row and column: frame[y][x], so dy moves rows and dx moves columns."]});
 
@@ -598,6 +597,12 @@ cons:["All vectors are 3-tuples of numbers","up is non-zero"],
 T:[["look_at((0, 0, 0), (0, 0, -1), (0, 1, 0))","((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))"],["look_at((0, 0, 5), (0, 0, 0), (0, 1, 0))","((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))"],["to_camera((0, 0, 0), (0, 0, 5), (0, 0, 0), (0, 1, 0))","(0.0, 0.0, -5.0)"],["to_camera((1, 2, 0), (0, 0, 5), (0, 0, 0), (0, 1, 0))","(1.0, 2.0, -5.0)"],["look_at((5, 0, 0), (0, 0, 0), (0, 1, 0))","((0.0, 0.0, -1.0), (0.0, 1.0, 0.0), (1.0, 0.0, 0.0))"],["to_camera((0, 0, 0), (5, 0, 0), (0, 0, 0), (0, 1, 0))","(0.0, 0.0, -5.0)"],["to_camera((1, 0, 0), (3, 3, 3), (0, 0, 0), (0, 1, 0))","(0.707, -0.408, -4.619)"],["err(lambda: look_at((0, 5, 0), (0, 0, 0), (0, 1, 0)))","'ValueError'"],["err(lambda: look_at((1, 1, 1), (1, 1, 1), (0, 1, 0)))","'ValueError'"]],
 h:["Write sub, dot, cross and normalize helpers first.","x must be perpendicular to both up and z.","Each camera coordinate is a dot product with one axis."],
 hz:["A view matrix is just a change of basis: express a point in the camera's own right/up/back axes, measured from the eye. Those axes come from the view direction and a rough 'up' hint, made exactly perpendicular with cross products.","Build z from eye − target (the camera looks the opposite way), x from up × z, then y from z × x so all three are perpendicular unit vectors. Check for degenerate inputs before normalising. Camera coordinates are the dot products of (p − eye) with each axis.","_axes: z = eye − target; if |z| &lt; 1e-9 raise; z /= |z|; c = cross(up, z); if |c| &lt; 1e-9 raise; x = c/|c|; y = cross(z, x). look_at rounds each axis. to_camera: d = p − eye; return (round(d·x, 3), round(d·y, 3), round(d·z, 3)). Add 0.0 to avoid −0.0."],
+setup:R`def err(f):
+    try:
+        f()
+        return "no error"
+    except ValueError:
+        return "ValueError"`,
 sol:R`import math
 
 def _sub(a, b):
@@ -626,14 +631,7 @@ def look_at(eye, target, up):
 
 def to_camera(p, eye, target, up):
     d = _sub(p, eye)
-    return tuple(round(_dot(d, axis), 3) + 0.0 for axis in _axes(eye, target, up))
-
-def err(f):
-    try:
-        f()
-        return "no error"
-    except ValueError:
-        return "ValueError"`,
+    return tuple(round(_dot(d, axis), 3) + 0.0 for axis in _axes(eye, target, up))`,
 why:`This is exactly what <code>lookAt</code> in GLM, three.js and every engine computes; the view matrix's rows are x, y and z, with a translation of −eye. Looking straight down with up = (0, 1, 0) is the classic degenerate case (the camera 'flips'), which is why orbit cameras clamp the pitch just short of ±90°.`,
 w:["Hard-code rotations from yaw and pitch angles.","Build an orthonormal basis from the view direction and up, then project onto it.",["z = normalize(eye − target)","x = normalize(up × z); fail if up ∥ z","y = z × x","camera coords = dot products of p − eye with x, y, z"],"Using target − eye for z: the camera then looks down +z, and every point in front gets a positive depth."]});
 
@@ -744,6 +742,30 @@ cons:["delays and intervals > 0","dt ≥ 0","at most 10⁴ timers; repeating tim
 T:[["demo1()","[[], ['regen'], ['spawn', 'regen'], ['regen'], [], 3.1]"],["demo2()","['tick', 'tick', 'tick', 'tick']"],["demo3()","(4, [], 0.48)"],["demo4()","['a', 'b', 'c']"],["Timers().update(1.0)","[]"]],
 h:["Store each timer as [next_time, id, name, interval, remaining].","Use a heap keyed by (next_time, id), or sort each update.","Re-schedule a repeating timer before looking for the next one: it may fire again in the same update."],
 hz:["A timer system is a priority queue ordered by fire time. Using game time (the sum of dt) instead of the wall clock means pausing, slow motion and replays all work. Scheduling the next repeat from the previous scheduled time keeps a 0.5 s timer exactly on 0.5, 1.0, 1.5… even when frames are uneven.","Keep a heap of (time, id). On update, set the new time and pop every entry whose time ≤ now (+ tolerance), skipping cancelled ones. For a repeating timer, decrease its remaining count and, if it has more to go, push it back with time + interval; that new entry is considered in the same loop.","after: every(delay, name, times=1) shares the code. every: id += 1; timers[id] = {name, interval, left}; heappush((now + interval, id)). cancel: remove from the dict. update: t += dt; while heap and heap[0][0] ≤ t + 1e-9: when, id = heappop; skip if id not in timers; fired.append(name); left −= 1 if not None; if left == 0: delete, else heappush((when + interval, id)). Return fired."],
+setup:R`def demo1():
+    t = Timers()
+    t.after(1.0, "spawn")
+    t.every(0.5, "regen", times=3)
+    return [t.update(0.4), t.update(0.2), t.update(0.5), t.update(1.0), t.update(1.0), t.now()]
+
+def demo2():
+    t = Timers()
+    a = t.after(1.0, "boom")
+    t.every(0.25, "tick")
+    t.cancel(a)
+    return t.update(1.0)
+
+def demo3():
+    t = Timers()
+    t.every(0.1, "step")
+    return [len(t.update(0.016)) for _ in range(30)].count(1), t.update(0.0), t.now()
+
+def demo4():
+    t = Timers()
+    t.after(1.0, "b")
+    t.after(0.5, "a")
+    t.after(1.0, "c")
+    return t.update(2.0)`,
 sol:R`import heapq
 
 class Timers:
@@ -780,32 +802,7 @@ class Timers:
         return fired
 
     def now(self):
-        return round(self.t, 6)
-
-def demo1():
-    t = Timers()
-    t.after(1.0, "spawn")
-    t.every(0.5, "regen", times=3)
-    return [t.update(0.4), t.update(0.2), t.update(0.5), t.update(1.0), t.update(1.0), t.now()]
-
-def demo2():
-    t = Timers()
-    a = t.after(1.0, "boom")
-    t.every(0.25, "tick")
-    t.cancel(a)
-    return t.update(1.0)
-
-def demo3():
-    t = Timers()
-    t.every(0.1, "step")
-    return [len(t.update(0.016)) for _ in range(30)].count(1), t.update(0.0), t.now()
-
-def demo4():
-    t = Timers()
-    t.after(1.0, "b")
-    t.after(0.5, "a")
-    t.after(1.0, "c")
-    return t.update(2.0)`,
+        return round(self.t, 6)`,
 why:`Engines use exactly this (Godot's Timer and SceneTreeTimer, Unity coroutines with WaitForSeconds). Scheduling repeats from the previous fire time instead of 'now' prevents drift: with 16 ms frames a naive 0.1 s timer would fire every 112 ms and slowly fall behind.`,
 w:["Check every timer each frame against the wall clock.","Keep a priority queue of game-time deadlines and drain it each update.",["store timers in a dict, deadlines in a heap","update: advance time, pop all due deadlines in (time, id) order","skip cancelled ids","repeat: next deadline = previous deadline + interval, pushed back into the same heap"],"Rescheduling from the current time (t + interval): the timer drifts and fires late every time."]});
 
@@ -909,6 +906,7 @@ cons:["0 ≤ len(objs) ≤ 10⁴, ids distinct and comparable","r > 0, size > 0"
 T:[["cells_for(5, 5, 1, 10)","[(0, 0)]"],["cells_for(10, 5, 1, 10)","[(0, 0), (1, 0)]"],["cells_for(0, 0, 0.5, 1)","[(-1, -1), (-1, 0), (0, -1), (0, 0)]"],["candidates([(1, 1, 1, 0.5), (2, 2, 1, 0.5), (3, 25, 25, 0.5)], 10)","[(1, 2)]"],["collisions([(1, 1, 1, 0.5), (2, 1.8, 1, 0.5), (3, 25, 25, 0.5), (4, 1.5, 1.5, 0.3)], 10)","[(1, 2), (1, 4), (2, 4)]"],["collisions(SCENE, 4) == brute(SCENE)","True"],["len(candidates(SCENE, 4)) < len(SCENE) * (len(SCENE) - 1) // 2","True"]],
 h:["Cell ranges: floor((x − r)/size) … floor((x + r)/size) inclusive.","Map each cell to the list of ids in it.","Pairs inside a cell: itertools.combinations of its sorted ids."],
 hz:["Collision detection has a broad phase (cheaply find pairs that might collide) and a narrow phase (exactly test those). A uniform grid works well when objects are similar in size: an object can only touch objects in the cells its bounding box covers.","cells_for loops over the integer cell range in x and y. candidates builds a dict cell → ids, then collects pairs from each cell into a set (a pair sharing two cells must be counted once). collisions filters candidates with the exact circle test; brute applies the same test to every pair.","cells_for: [(cx, cy) for cx in range(floor((x − r)/s), floor((x + r)/s) + 1) for cy in …], sorted. candidates: grid = defaultdict(list); for each obj, for each cell, append id; pairs = set of combinations(sorted(ids), 2) per cell; return sorted. collisions: look up objects by id and test (dx² + dy² &lt; (r1 + r2)²). brute: same test over combinations of objs."],
+setup:R`SCENE = [(i, (i * 37) % 50, (i * 91) % 50, 1 + (i % 3) * 0.5) for i in range(60)]`,
 sol:R`import math
 from collections import defaultdict
 from itertools import combinations
@@ -936,9 +934,7 @@ def collisions(objs, size):
     return [p for p in candidates(objs, size) if _hit(by_id[p[0]], by_id[p[1]])]
 
 def brute(objs):
-    return sorted(tuple(sorted((a[0], b[0]))) for a, b in combinations(objs, 2) if _hit(a, b))
-
-SCENE = [(i, (i * 37) % 50, (i * 91) % 50, 1 + (i % 3) * 0.5) for i in range(60)]`,
+    return sorted(tuple(sorted((a[0], b[0]))) for a, b in combinations(objs, 2) if _hit(a, b))`,
 why:`For 60 scattered objects the hash checks a small fraction of the 1770 possible pairs, with exactly the same result. Engines choose between grids (good for similar sizes), sweep-and-prune along an axis, and bounding-volume trees (good for mixed sizes and ray queries).`,
 w:["Test all n(n − 1)/2 pairs every frame.","Bucket objects by grid cell and only test pairs that share a cell.",["compute the cell range covered by each bounding box","fill a dict cell → ids","collect pairs per cell into a set (no duplicates)","narrow phase: exact circle test on candidates"],"Counting a pair once per shared cell: big objects spanning several cells produce duplicates without the set."]});
 
@@ -1076,6 +1072,7 @@ cons:["0 ≤ len(scene) ≤ 50","radius > 0, colour channels 0–1, 0 ≤ refl �
 T:[["shade([], (0, 0, 0), (0, 0, -1), (0, 1, 0))","(0.2, 0.3, 0.5)"],["shade([((0, 0, -5), 1, (1, 0, 0), 0)], (0, 0, 0), (0, 0, -1), (0, 0, 1))","(1.0, 0.0, 0.0)"],["shade([((0, 0, -5), 1, (1, 0, 0), 0)], (0, 0, 0), (0, 0, -1), (0, 1, 0))","(0.1, 0.0, 0.0)"],["shade([((0, 0, -5), 1, (1, 0, 0), 0), ((0, 0, -2), 0.5, (0, 1, 0), 0)], (0, 0, 0), (0, 0, -1), (0, 0, 1))","(0.0, 1.0, 0.0)"],["shade([((0, 0, -5), 1, (1, 1, 1), 1)], (0, 0, 0), (0, 0, -1), (0, 0, 1))","(0.2, 0.3, 0.5)"],["shade([((0, 0, -5), 1, (1, 1, 1), 0.5), ((0, 0, 5), 1, (0, 0, 1), 0)], (0, 0, 0), (0, 0, -1), (0, 0, 1))","(0.05, 0.05, 0.1)"],["shade([((0, 0, -5), 1, (1, 1, 1), 0.5), ((0, 0, 5), 1, (0, 0, 1), 0)], (0, 0, 0), (0, 0, -1), (0, 0, 1), depth=0)","(0.1, 0.1, 0.1)"],["shade(BOX, (0, 0, 0), (0.1, 0.05, -1), (1, 1, 1))","(0.595, 0.197, 0.257)"]],
 h:["Write vector helpers (add, sub, scale, dot, norm) first.","A nearest_hit(scene, o, d) helper returns (t, sphere) or None; reuse it for shadows.","Offset new ray origins by 1e-4 along the normal so they don't hit their own surface."],
 hz:["Whitted-style ray tracing: at each hit, compute direct light (with a shadow ray to check visibility) and, for shiny surfaces, recursively trace a reflected ray, mixing the results by reflectivity. A depth limit stops two mirrors bouncing forever.","Break it into helpers: vector maths; a sphere intersection that returns the smallest t &gt; 1e-6; nearest_hit over the scene. trace normalises d, finds the hit (or returns sky), computes p and n, casts the shadow ray, builds the local colour, and if reflective and depth remains, recurses with the reflected direction and blends.","trace: d = norm(d); hit = nearest(scene, o, d); None → sky. t, (c, rad, col, refl) = hit; p = o + t·d; n = (p − c)/rad; l = norm(light); q = p + 1e-4·n; diffuse = 0 if nearest(scene, q, l) else max(0, n·l); local = [ch·(0.1 + 0.9·diffuse)]; if refl &gt; 0 and depth &gt; 0: r = d − 2(d·n)n; rc = trace(scene, q, r, light, depth − 1); return [lc·(1 − refl) + x·refl]. shade rounds each channel (add 0.0)."],
+setup:R`BOX = [((0, -101, -3), 100, (0.8, 0.8, 0.8), 0.2), ((0, 0, -3), 1, (1, 0.2, 0.2), 0.3), ((1.5, 0.5, -4), 0.7, (0.2, 0.2, 1), 0)]`,
 sol:R`import math
 
 def _dot(a, b):
@@ -1126,9 +1123,7 @@ def trace(scene, o, d, light, depth=3):
     return local
 
 def shade(scene, o, d, light, depth=3):
-    return tuple(round(c, 3) + 0.0 for c in trace(scene, o, d, light, depth))
-
-BOX = [((0, -101, -3), 100, (0.8, 0.8, 0.8), 0.2), ((0, 0, -3), 1, (1, 0.2, 0.2), 0.3), ((1.5, 0.5, -4), 0.7, (0.2, 0.2, 1), 0)]`,
+    return tuple(round(c, 3) + 0.0 for c in trace(scene, o, d, light, depth))`,
 why:`With depth 0 the mirror sphere only shows its own dull local colour; with depth 3 it reflects the blue sphere behind the camera. This recursion is Turner Whitted's 1980 algorithm; path tracing generalises it by sending many random rays per hit to capture soft shadows and indirect light.`,
 w:["Shade each hit with its colour only, ignoring shadows and reflections.","At each hit: shadow ray for direct light, recursive reflected ray for mirrors, blended by reflectivity, with a depth limit.",["normalise; find nearest hit or return sky","p = o + t·d; n = (p − c)/r","shadow ray from p + 1e-4·n toward the light","local = colour·(0.1 + 0.9·diffuse)","if reflective and depth > 0: recurse on r = d − 2(d·n)n and blend"],"Starting secondary rays exactly at p: floating-point error makes them hit their own sphere (shadow acne, black speckles)."]});
 

@@ -2,13 +2,6 @@
 // ============ workspace ============
 let WS=null; // {id, ed, timer}
 function fmtT(s){s=Math.floor(s);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
-// "[f(a), f(b)]" → ["f(a)", "f(b)"] at the top level only (brackets and quotes respected)
-function splitTop(s){s=String(s).trim();if(s[0]!=="["||s[s.length-1]!=="]")return null;const out=[];let d=0,q=null,cur="";
-  for(let i=1;i<s.length-1;i++){const c=s[i];if(q){cur+=c;if(c==="\\"){cur+=s[++i];continue}if(c===q)q=null;continue}
-    if(c==='"'||c==="'"){q=c;cur+=c}else if("([{".includes(c)){d++;cur+=c}else if(")]}".includes(c)){d--;cur+=c}else if(c===","&&d===0){out.push(cur.trim());cur=""}else cur+=c}
-  if(cur.trim())out.push(cur.trim());return out}
-// a test that checks several calls at once, shown one call per line
-function callRows(t){const a=splitTop(t[0]),b=splitTop(t[1]);if(!a||!b||a.length<2||a.length!==b.length||!a.every(x=>/\w\(/.test(x)))return null;return a.map((x,i)=>[x,b[i]])}
 // the lesson a problem belongs to (same mapping as the lesson pages)
 let P2L=null;
 function lessonOfProb(pid){if(!P2L){P2L={};const cp=typeof coursePractice==="function"?coursePractice():{};for(const cid in cp)for(const q of cp[cid])P2L[q.id]=cid}const cid=P2L[pid];return cid&&typeof lessonInfo==="function"?lessonInfo(cid):null}
@@ -45,35 +38,6 @@ function resolveAfterAC(p){const now=Date.now(),r=resolve[p.id];solvedAt[p.id]=n
   r.n++;if(r.n>=RS_GAPS.length){delete resolve[p.id];store.set("resolve",resolve);return Ic("repeat")+" <b>Review complete.</b> You've now solved this from scratch on three separate days: it's yours."}
   r.due=now+RS_GAPS[r.n]*DAY;store.set("resolve",resolve);return`${Ic("repeat")} <b>Review done.</b> This one comes back in ${RS_GAPS[r.n]} days.`}
 const consHTML=p=>(p.cons||[]).length?`<div class="cons"><b>Constraints</b><ul>${p.cons.map(x=>`<li>${x}</li>`).join("")}</ul></div>`:"";
-// ---------- reading a test as named inputs ----------
-// "total(2.5, qty=4)" → [["price","2.5"],["qty","4"]], from the names in the function's signature.
-function paramsOf(p){
-  if(p._ps!==undefined)return p._ps;p._ps=null;
-  // the inside of the first "name(...)", up to the bracket that closes it
-  const head=(t,re)=>{const m=re.exec(t);if(!m)return null;let d=1,i=m.index+m[0].length,a=i;for(;i<t.length&&d;i++)d+="([{".includes(t[i])?1:")]}".includes(t[i])?-1:0;return d?null:{fn:m[1],in:t.slice(a,i-1),rest:t.slice(i)}};
-  const h=head(p.sig||"",/^\s*(?:async\s+)?(?:def\s+)?(\w+)\s*\(/)||head(p.st||"",/^(?:async\s+)?def\s+(\w+)\s*\(/m);
-  // several functions in one problem: the call itself says more than names would
-  if(!h||(p.sig&&/\w\(/.test(h.rest)&&h.rest.length<400&&!/^\s*def/m.test(p.sig))||p.T.slice(0,3).some(t=>{const m=/^([A-Za-z_]\w*)\(/.exec(t[0]);return m&&m[1]!==h.fn}))return null;
-  const names=(splitTop("["+h.in+"]")||[]).map(x=>x.trim()).filter(x=>x&&x!=="*"&&x!=="/"&&x!=="self").map(x=>({star:/^\*/.test(x),n:x.replace(/^\*+/,"").split(/[:=]/)[0].trim(),opt:/=/.test(x)}));
-  return p._ps=names.every(x=>/^\w+$/.test(x.n))?{fn:h.fn,names}:null;
-}
-function namedArgs(p,call){
-  const P=paramsOf(p);if(!P)return null;const c=String(call).trim();if(!c.startsWith(P.fn+"(")||!c.endsWith(")"))return null;
-  const inner=c.slice(P.fn.length+1,-1);let d=0,q=null;   // the last bracket must close the first one
-  for(let i=0;i<inner.length;i++){const ch=inner[i];if(q){if(ch==="\\")i++;else if(ch===q)q=null}else if(ch==='"'||ch==="'")q=ch;else if("([{".includes(ch))d++;else if(")]}".includes(ch)&&--d<0)return null}
-  const args=splitTop("["+inner+"]");if(!args)return null;const out=[];let k=0;
-  for(const a of args){if(!a)continue;const kw=/^([A-Za-z_]\w*)\s*=(?!=)\s*([\s\S]+)$/.exec(a);if(kw){out.push([kw[1],kw[2],1]);continue}
-    if(/^\*/.test(a))return null;const n=P.names[k];if(!n)return null;
-    if(n.star){const last=out[out.length-1];if(last&&last[0]===n.n)last[1]+=", "+a;else out.push([n.n,a]);continue}
-    out.push([n.n,a]);k++}
-  return out;
-}
-const inputText=(p,call)=>{const a=namedArgs(p,call);return a?a.length?a.map(([n,v])=>`<i>${esc(n)}</i> = ${esc(v)}`).join(a.map(x=>x[1]).join("").length>70?"\n":", "):`<span class="mut">no inputs</span>`:esc(call)};
-// what the learner sees: input, output and, where the result isn't obvious, why (p.xp[i])
-function exampleHTML(p){return p.T.slice(0,Math.min(3,p.T.length)).map((t,i)=>{
-  const rows=callRows(t),why=(p.xp||[])[i]||"";
-  return`<div class="exm"><b class="exh">Example ${i+1}</b>`+(rows?`<div class="exr">${rows.map(([x,y])=>`<code>${esc(x)}</code><span class="arrow">→</span><code>${esc(y)}</code>`).join("")}</div>`
-    :`<div class="exl"><span>Input</span><div class="io">${inputText(p,t[0])}</div><span>Output</span><div class="io">${esc(t[1])}</div></div>`)+(why?`<p class="exw">${why}</p>`:t[2]&&!/^(sample|basic|example)$/i.test(t[2])?`<p class="exw">${esc(t[2][0].toUpperCase()+t[2].slice(1))}</p>`:"")+`</div>`}).join("")}
 const KTIP={fill:"<b>Fill the blanks.</b> The code is almost done: replace every <code>___</code>.",bug:"<b>Fix the bug.</b> The code runs, but some answers are wrong. Run it first to see which case fails.",trace:"<b>Predict.</b> Read the code, work it out by hand, then return the answer.",build:"<b>Build it.</b> Follow the steps in order."};
 
 // ---------- things kept with a problem: notes, past submissions, your own test cases ----------
@@ -194,7 +158,7 @@ function openSolve(id){
     desc:()=>`${resolve[id]&&resolve[id].due<=Date.now()?`<div class="wnote">${Ic("repeat")}<span><b>Review.</b> You solved this before. Solve it again from a blank editor to make it stick.</span><button type="button" id="ws-blank">Start from blank</button></div>`:""}
       <h1 class="ptitle">${esc(p.t)}</h1>
       <div class="wchips"><span class="chip df ${p.d}">${DFN[p.d]}</span>${KIND[p.kind]?`<span class="chip">${KIND[p.kind][1]}</span>`:""}${L0?`<a class="chip" href="#c-${L0.c.id}">${Ic("lesson")} ${L0.num} ${esc(L0.c.n)}</a>`:""}${alsoHTML(ALSOOF[id],true)}${p.lc?`<a class="chip" href="https://leetcode.com/problems/${p.lc}/" target="_blank" rel="noopener">LeetCode ${Ic("ext")}</a>`:""}${solved[id]?`<span class="chip ok">${Ic("done")} Solved</span>`:""}</div>
-      <div class="wprob">${p.kind&&KTIP[p.kind]?`<p>${KTIP[p.kind]}</p>`:""}${p.p}</div>${exampleHTML(p)}${consHTML(p)}${givenHTML(p)}${helpersHTML(p)}${p.pre==="ll"?`<p class="small"><code>ListNode</code>, <code>build</code> and <code>to_list</code> are already defined.</p>`:p.pre==="tree"?`<p class="small"><code>TreeNode</code>, <code>build_tree</code> and <code>tree_to_list</code> are already defined.</p>`:""}`,
+      <div class="wprob">${p.kind&&KTIP[p.kind]?`<p>${KTIP[p.kind]}</p>`:""}${descHTML(p)}</div>${exampleHTML(p)}${consHTML(p)}${givenHTML(p)}${helpersHTML(p)}${p.pre==="ll"?`<p class="small"><code>ListNode</code>, <code>build</code> and <code>to_list</code> are already defined.</p>`:p.pre==="tree"?`<p class="small"><code>TreeNode</code>, <code>build_tree</code> and <code>tree_to_list</code> are already defined.</p>`:""}`,
     hints:()=>`<h2>Hints</h2><p class="small">Three steps towards the idea, never the answer. Take one, try again, then come back.</p>`+HS.map(([t,h],i)=>i<hintN?`<div class="hintc"><b>${t}</b><div>${h}</div></div>`:`<button type="button" class="hintb" ${i===hintN?'id="ws-hint"':"disabled"}><span class="hn">${i+1}</span><span>${t}</span>${Ic(i===hintN?"eye":"lock")}</button>`).join("")+(hintN>=HS.length?`<p class="small">That's every hint. Run your code and read the first failing case: it shows exactly where the code and your thinking differ.</p>`:""),
     learn:()=>{const c=L0&&L0.c,v=probVid(p);
       return`<h2>${c?esc(c.n):esc(TP[p.tp]?TP[p.tp].n:"The idea")}</h2>${c&&(c.keys||[]).length?`<ul class="wkeys">${c.keys.slice(0,5).map(k=>`<li>${k}</li>`).join("")}</ul>`:TP[p.tp]&&(TP[p.tp].ideas||[]).length?`<ul class="wkeys">${TP[p.tp].ideas.slice(0,5).map(k=>`<li>${k}</li>`).join("")}</ul>`:""}
@@ -222,10 +186,11 @@ function openSolve(id){
   // your own case as a call: by name when an optional input is left out
   const callOf=c=>{if(c.call!=null)return c.call;const f=P.names.map((n,i)=>[n.n,(c.a[i]||"").trim()]),k=f.findIndex(x=>!x[1]),gap=k>=0&&f.slice(k).some(x=>x[1]);return P.fn+"("+f.filter(x=>x[1]).map(([n,v],i)=>gap&&i>=k?n+"="+v:v).join(", ")+")"};
   const drawCases=()=>{
-    ctab("cases");const n=NS+mine.length;if(cur>=n)cur=n-1;const own=cur>=NS?mine[cur-NS]:null,t=own?null:p.T[cur],rows=t&&callRows(t);
+    ctab("cases");const n=NS+mine.length;if(cur>=n)cur=n-1;const own=cur>=NS?mine[cur-NS]:null,t=own?null:p.T[cur],q=t&&sqlCase(p,t),rows=t&&!q&&stepsOf(p,t);
     con.innerHTML=`<div class="wcases" role="tablist">${Array.from({length:n},(_,i)=>`<button type="button" role="tab" data-c="${i}" class="${i===cur?"on":""}" aria-selected="${i===cur}">${i<NS?`Case ${i+1}`:`${Ic("write")} Yours ${i-NS+1}`}</button>`).join("")}${mine.length<8?`<button type="button" class="wadd" id="ws-addcase" title="Add your own test case">${Ic("plus")} Add a case</button>`:""}</div>`+
     (own?`<div class="wins">${own.call!=null?`<label><span>Call</span><textarea rows="2" data-k="call" spellcheck="false" autocapitalize="off">${esc(own.call)}</textarea></label>`:P.names.map((x,i)=>`<label><span>${esc(x.n)} =${x.opt?` <small>optional</small>`:""}</span><textarea rows="1" data-k="${i}" spellcheck="false" autocapitalize="off">${esc(own.a[i]||"")}</textarea></label>`).join("")}</div><div class="row"><p class="small">Write values as Python would: <code>[1, 2]</code>, <code>"abc"</code>. Run works out the right answer for you.</p><button type="button" class="wdel" id="ws-delcase">${Ic("trash")} Remove</button></div>`
-      :rows?`<div class="exr">${rows.map(([x,y])=>`<code>${esc(x)}</code><span class="arrow">→</span><code>${esc(y)}</code>`).join("")}</div>`
+      :q?sqlHTML(q)
+      :rows?stepsHTML(rows)
       :`<div class="wins">${(namedArgs(p,t[0])||[["Call",t[0]]]).map(([k,v])=>`<div><span>${esc(k)}${k==="Call"?"":" ="}</span><pre>${esc(v)}</pre></div>`).join("")}<div><span>Expected</span><pre>${esc(t[1])}</pre></div></div>`);
     $$("textarea",con).forEach(x=>{const fit=()=>{x.style.height="auto";x.style.height=Math.min(160,x.scrollHeight+2)+"px"};fit();x.addEventListener("input",()=>{fit();const c=mine[cur-NS];if(x.dataset.k==="call")c.call=x.value;else c.a[+x.dataset.k]=x.value;KEEP.setCases(id,mine)});x.addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();doRun(false)}})});
   };
@@ -312,7 +277,14 @@ function diffHTML(got,exp){
 }
 function caseHTML(t,p){
   const a=p&&namedArgs(p,t.call),row=(n,v,c="")=>`<div><span>${n}</span><pre class="${c}">${v}</pre></div>`;
-  let h=`<div class="wins">${a&&a.length?a.map(([k,v])=>row(esc(k)+" =",esc(v))).join(""):row("Input",esc(t.call))}`;
+  // an SQL query: your rows beside the right ones
+  const q=p&&!t.err&&sqlCase(p,[t.call,t.exp]),mineRows=q&&pyLit(t.got);
+  if(Array.isArray(mineRows)&&mineRows.every(Array.isArray))return`<div class="sqx sqcmp"><figure class="${t.ok?"ok":"no"}"><figcaption>Your rows</figcaption>${gridHTML(mineRows.length&&q.head&&q.head.length!==mineRows[0].length?null:q.head,mineRows)}</figure><figure><figcaption>Expected</figcaption>${gridHTML(q.head,q.out)}</figure></div>`+sqlHTML(q,true)+(t.out?`<div class="wins"><div><span>Printed</span><pre>${esc(t.out)}</pre></div></div>`:"");
+  // a case with several steps: each one with your result, and the right one where they differ
+  const st=!t.err&&stepsGot(p,t.call,t.exp,t.got);
+  if(st)return`<div class="exs">${st.map(([c,e,g])=>e==null?`<div class="pre"><code>${esc(c)}</code></div>`:`<div class="${e===g?"":"no"}"><code>${esc(c)}</code><span class="exo"><span class="arrow" aria-hidden="true">${Ic(e===g?"check":"close")}</span><code>${esc(g)}</code></span>${e===g?"":`<span class="exo want"><span>expected</span><code>${esc(e)}</code></span>`}</div>`).join("")}</div>`+(t.out?`<div class="wins"><div><span>Printed</span><pre>${esc(t.out)}</pre></div></div>`:"");
+  const pre=stepsOf(p||{},[t.call,t.exp||"None"]);
+  let h=`<div class="wins">${pre?`<div><span>Input</span>${stepsHTML(pre.map(x=>[x[0],null]))}</div>`:a&&a.length?a.map(([k,v])=>row(esc(k)+" =",esc(v))).join(""):row("Input",esc(t.call))}`;
   if(t.err)h+=`</div>${errHTML(t.err)}`;
   else{const[g,e]=t.ok?[esc(t.got),esc(t.exp)]:diffHTML(t.got,t.exp);h+=row("Your output",g,t.ok?"okv":"badv")+row("Expected",e)+`</div>`;
     if(!t.ok&&(t.got==="None"||t.got==="undefined"))h+=`<div class="fhint">${Ic("idea")} Your function returned <code>${t.got}</code>. Did you forget <code>return</code>, or <code>print</code> instead of returning?</div>`}

@@ -4,7 +4,7 @@ Every problem's reference solution must pass all of its tests, and the empty sta
 must fail at least one (so a test can't pass by accident). Problems come from
 content/**/*.js, extracted with node. Usage: python3 tests/practice.py [id ...]
 """
-import json, math, subprocess, sys, traceback, signal, io, contextlib
+import ast, builtins, json, math, re, subprocess, sys, traceback, signal, io, contextlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -16,7 +16,7 @@ const ctx={};vm.createContext(ctx);
 vm.runInContext(`var R=String.raw,PB=[],P=o=>{if(o.lang!=="js")PB.push(o)},DES=[],D=o=>DES.push(o);var DOMS=[],DOM=o=>DOMS.push(o),CONS=[],CON=o=>CONS.push(o),VID={},NOVID={},WALK={},PRACS={},PRAC=()=>{},LC={},PATH=[],TRENDS=[],MOREQ=[],MORE=o=>MOREQ.push(o);var LESSON=()=>{},LESSONS={};`,ctx);
 for(const f of files){try{vm.runInContext(fs.readFileSync(path.join(root,f),"utf8"),ctx,{filename:f})}catch(e){if(!/is not defined/.test(e.message))console.error(f,e.message)}}
 const mq=[];for(const m of ctx.MOREQ)(m.mcq||[]).forEach((x,i)=>{if(!Array.isArray(x)&&x.code&&(x.k==="out"||x.ev))mq.push(Object.assign({id:m.id+" question "+(i+1)},x))});
-process.stdout.write(JSON.stringify({pb:ctx.PB.filter(p=>p.c),mq}));
+process.stdout.write(JSON.stringify({pb:ctx.PB.map(p=>Object.assign({},p,{w:p.w||ctx.WALK[p.id]})),mq}));
 """
 PRE_SRC = (ROOT / "js" / "app.js").read_text()
 
@@ -64,6 +64,23 @@ def run(p, src):
             res.append((False, t[0], f"{type(e).__name__}: {e}", t[1]))
     return res
 
+def defined(src):
+    """top-level names a piece of Python defines or imports"""
+    out = set()
+    for n in ast.parse(src).body:
+        if hasattr(n, "name"): out.add(n.name)
+        elif isinstance(n, (ast.Import, ast.ImportFrom)): out |= {a.asname or a.name.split(".")[0] for a in n.names}
+        else: out |= {x.id for x in ast.walk(n) if isinstance(x, ast.Name) and isinstance(x.ctx, ast.Store)}
+    return out
+
+def only_in_solution(p):
+    """names the tests use that only the hidden solution defines: a learner could never pass"""
+    try:
+        used = {n.id for src in [t[0] for t in p["T"]] + [p.get("setup") or ""] for n in ast.walk(ast.parse(src.strip())) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)}
+        told = " ".join([p.get("st") or "", p.get("sig") or "", re.sub(r"<[^>]+>", "", p["p"])])
+        return sorted(n for n in used & defined(p["sol"]) - defined(p.get("setup") or "") if not re.search(rf"\b{n}\b", told) and not hasattr(builtins, n))
+    except SyntaxError: return []
+
 def main():
     allj = json.loads(subprocess.check_output(["node", "-e", JS, str(ROOT)]))
     data = allj["pb"]
@@ -73,6 +90,8 @@ def main():
     for p in data:
         if only and p["id"] not in only: continue
         if p["id"] in ids: print("✗ duplicate id", p["id"]); fails += 1
+        hidden = only_in_solution(p)
+        if hidden: print("✗", p["id"], "tests need names that only the solution defines (move them to setup):", hidden); fails += 1
         ids.add(p["id"])
         import io, contextlib
         try:
@@ -92,7 +111,7 @@ def main():
                 fails += 1; print(f"✗ {p['id']} starter already passes every test")
         except Exception:
             pass
-        if len(p["T"]) < 3: fails += 1; print(f"✗ {p['id']} needs at least 3 tests")
+        if len(p["T"]) < 3 and p.get("sig") != "answer()": fails += 1; print(f"✗ {p['id']} needs at least 3 tests")
         if not p.get("w") or len(p["w"]) != 4: fails += 1; print(f"✗ {p['id']} needs a walkthrough w: [start, idea, [steps], trap]")
     # "What does this print?" questions (and code questions with ev) must match what the code really does.
     nq = 0

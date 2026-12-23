@@ -124,6 +124,14 @@ for (const [k, w] of Object.entries(WALK)) {
     if (!lv[0].length || !(lv[1].length + lv[2].length) || !lv[3].length) bad(`levels: ${cid} needs problems at level 1, level 2 or 3, and level 4`);
     const exs = {}; for (const p of lad[cid]) { const k = JSON.stringify(p.T.slice(0, 3).map(t => [t[0], t[1]])); if (exs[k]) bad(`${cid}: ${p.id} and ${exs[k]} show the same examples`); exs[k] = p.id; }
   }
+  // Examples: what the page shows must be readable, not packed test code; SQL examples show their tables.
+  const X = {}; vm.createContext(X); vm.runInContext(`var esc = x => x, isJS = p => p.lang === "js"; ${fs.readFileSync(path.join(root, "js/examples.js"), "utf8")}; var steps = stepsOf, sql = sqlCase;`, X);
+  for (const p of PB) for (const [i, t] of p.T.slice(0, 3).entries()) {
+    const q = X.sql(p, t), st = !q && X.steps(p, t), shown = st ? st.map(x => x[0]) : [t[0]];
+    if (/^run\(\w+\(\)/.test(t[0]) && /^CREATE TABLE/m.test(p.setup || "") && !q) bad(`problem ${p.id}: example ${i + 1} should show its tables`);
+    if (!q && shown.some(c => /^\(lambda/.test(c))) bad(`problem ${p.id}: example ${i + 1} shows packed test code: ${t[0].slice(0, 80)}`);
+    if (p.T.length < 3 && p.sig !== "answer()") bad(`problem ${p.id}: needs at least 3 tests`);
+  }
   for (const p of PB) {
     if (!placed[p.id]) bad(`problem ${p.id} isn't in content/practice/levels.js (tools/draft_levels.py drafts a line)`);
     if (/\bparts? \d/i.test(p.t) || /\bpart \d of\b|previous part|earlier part|next part|build-up/i.test(p.p)) bad(`problem ${p.id}: every problem stands alone; its title or text mentions a part`);

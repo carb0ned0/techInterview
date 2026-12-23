@@ -134,6 +134,14 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
   await pg.click("#ws-sub"); check(/Accepted/.test(await verdict(pg)), "The given function is there when the code runs");
   { const v = await pg.evaluate(async () => { const out = []; for (const id of ["bpy-start-3", "bdsa-graph-3", "bhld-uber-3", "blld-template-3"]) { const p = PBI[id], r = await runPy({ src: p.sol, tests: p.T, norm: p.norm || "", setup: p.setup || "", pre: preOf(p) }); if (r.err || r.tests.some(t => !t.ok)) out.push(id); } return out; }); check(!v.length, "Given functions and classes work in the browser for other sets too", v); }
   { const ex = await pg.evaluate(() => { const by = {}; for (const p of PB) if (p.set) (by[p.set] = by[p.set] || []).push(exampleHTML(p)); return Object.entries(by).filter(([, v]) => new Set(v).size !== v.length).map(x => x[0]); }); check(!ex.length, "every problem in a set shows its own examples" + (ex.length ? ": " + ex.join(" ") : "")); }
+  // examples read like steps, and SQL examples show tables; the result panel compares them the same way
+  await open(pg, "bhld-caching-2");
+  check(await pg.evaluate(() => $$("#ws-left .exm")[0].querySelectorAll(".exs .pre").length >= 3 && !/lambda/.test($("#ws-left").textContent)), "An example with several calls is shown step by step");
+  await open(pg, "sq2");
+  check(await pg.evaluate(() => { const e = $("#ws-left .exm"); return $("figcaption", e).textContent === "customers" && $(".sqout", e).textContent.includes("Cara") && !$("#ws-left .sqdoc"); }), "An SQL example shows its tables and the result");
+  await setCode(pg, "def query():\n    return 'SELECT name FROM customers ORDER BY name'"); await pg.click("#ws-run"); await pg.waitForSelector("#ws-con .sqcmp", { timeout: 30000 }).catch(() => {});
+  check(await pg.evaluate(() => { const f = $$(".sqcmp figure", $("#ws-con")).slice(0, 2); return f.length === 2 && f[0].className === "no" && /Dev/.test(f[0].textContent) && !/Dev/.test(f[1].textContent); }), "A wrong query shows your rows beside the expected ones");
+  await pg.evaluate(() => store.remove("code:sq2"));
   // the reference solution is locked until the problem is solved, then shown with its walkthrough
   await pg.evaluate(() => { delete solved["lm4"]; });
   await open(pg, "lm4");

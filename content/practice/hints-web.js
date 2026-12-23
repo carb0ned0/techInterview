@@ -492,8 +492,16 @@ sig:"once(fn)",st:R`def once(fn):
 setup:R`CALLS = []
 def init(name="db"):
     CALLS.append(name)
-    return "connected to " + name`,
-T:[["(lambda f: (f('a'), f('b'), f()))(once(init))","('connected to a', 'connected to a', 'connected to a')"],["(CALLS.clear(), (lambda f: (f(), f(), f()))(once(init)), len(CALLS))[2]","1"],["(lambda f, g: (f('x'), g('y')))(once(init), once(init))","('connected to x', 'connected to y')"],["once(lambda: None)()","None"],["(lambda f: (f(), f()))(once(lambda: [1]))","([1], [1])"]],
+    return "connected to " + name
+
+def three_calls():
+    CALLS.clear()
+    f = once(init)
+    f()
+    f()
+    f()
+    return len(CALLS)`,
+T:[["(lambda f: (f('a'), f('b'), f()))(once(init))","('connected to a', 'connected to a', 'connected to a')"],["three_calls()","1"],["(lambda f, g: (f('x'), g('y')))(once(init), once(init))","('connected to x', 'connected to y')"],["once(lambda: None)()","None"],["(lambda f: (f(), f()))(once(lambda: [1]))","([1], [1])"]],
 h:["The returned function needs to remember two things: whether it has run, and what it returned."],
 hz:["A closure keeps the variables of the function that created it alive. Each call to <code>once</code> creates fresh variables, so each returned function has its own memory.","Store a flag and a result in <code>once</code>'s scope. The inner function checks the flag: on the first call it runs <code>fn</code>, saves the result and sets the flag. Use a separate flag rather than testing the result, because <code>fn</code> may legitimately return <code>None</code>.","In <code>once</code>: <code>done = False; result = None</code>. Define <code>wrapper(*args, **kwargs)</code> with <code>nonlocal done, result</code>; if not done, set result = fn(...) and done = True; return result. Return wrapper."],
 sol:R`def once(fn):

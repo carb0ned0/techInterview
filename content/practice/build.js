@@ -24,3 +24,5 @@ var SER = (set, base, items) => {
 var defs = src => [...src.matchAll(/^(?:def|class)\s+(\w+)|^([A-Z][A-Z_]+)\s*=/gm)].map(m => m[1] || m[2]);
 // PX(id, {...}): add fields (3-level hints hz, constraints cons, example explanations xp) to a problem defined in an earlier file.
 var PX = (id, o) => { const p = PB.find(x => x.id === id); if (p) Object.assign(p, o); };
+// TX(id, [call, expected], ...): add test cases to a problem defined in an earlier file.
+var TX = (id, ...t) => { const p = PB.find(x => x.id === id); if (p) p.T = p.T.concat(t); };

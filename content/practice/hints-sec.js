@@ -960,7 +960,8 @@ def proof(items, index):
 
 def verify(data, proof, root_hex):
     pass`,
-setup:R`ITEMS = [b"cert-a", b"cert-b", b"cert-c", b"cert-d", b"cert-e"]`,
+setup:R`import hashlib
+ITEMS = [b"cert-a", b"cert-b", b"cert-c", b"cert-d", b"cert-e"]`,
 cons:["Up to 10⁵ items"],
 T:[["root(ITEMS)[:16]","'56a1ac478ef356f9'"],["root([])","'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'"],["[len(proof(ITEMS, i)) for i in range(5)]","[3, 3, 3, 3, 1]"],["all(verify(ITEMS[i], proof(ITEMS, i), root(ITEMS)) for i in range(5))","True"],["[verify(b'cert-x', proof(ITEMS, 1), root(ITEMS)), verify(ITEMS[1], proof(ITEMS, 2), root(ITEMS))]","[False, False]"],["[root([b'x']) == hashlib.sha256(b'\\x00x').hexdigest(), proof([b'x'], 0)]","[True, []]"]],
 h:["Build the levels bottom-up as lists of bytes; for a proof, track the index: the sibling is index ^ 1 if it exists, then index //= 2."],
