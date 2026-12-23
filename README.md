@@ -131,7 +131,7 @@ Open `index.html` in a browser. That's it: there's no build step, and plain `<sc
 npm install
 npx playwright install chromium
 npm run test:quick   # a sample of problems + safety, editor, timer and saved-progress checks
-npm test             # every reference solution must pass Submit
+npm test             # every reference solution must pass Submit (about 15 minutes; `node tests/e2e.js --part=1/4` … `4/4` split the solutions)
 npm run test:pwa     # installable, works offline, update prompt
 npm run test:settings  # every setting applies and persists; lessons render
 npm run test:smooth   # swipes, long lists, sync without jumps, random taps on a phone-size page

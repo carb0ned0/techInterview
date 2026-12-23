@@ -1,4 +1,5 @@
-// End-to-end checks for the course. Usage: node tests/e2e.js [path-to-html] [--quick]
+// End-to-end checks for the course. Usage: node tests/e2e.js [path-to-html] [--quick] [--part=1/4]
+// --part=1/4 checks only the solutions (and starters) of every fourth problem, so four parts can run side by side; --quick covers the rest.
 // Needs: npm i playwright && npx playwright install chromium (Pyodide loads from the internet).
 const { chromium } = require("playwright");
 const path = require("path");
@@ -6,6 +7,8 @@ const path = require("path");
 const file = path.resolve(process.argv.find(a => a.endsWith(".html")) || path.join(__dirname, "..", "index.html"));
 const QUICK = process.argv.includes("--quick");
 const ONLY = (process.argv.find(a => a.startsWith("--only=")) || "").slice(7).split(",").filter(Boolean);
+const PART = ((process.argv.find(a => a.startsWith("--part=")) || "").slice(7) || "").split("/").map(Number);
+if (PART.length === 2 && !(PART[0] >= 1 && PART[0] <= PART[1])) { console.error("--part=k/n needs 1 <= k <= n"); process.exit(1); }
 const URL = "file://" + file;
 let failures = 0;
 const check = (ok, msg) => { console.log((ok ? "  ✓ " : "  ✗ ") + msg); if (!ok) failures++; };
@@ -31,7 +34,8 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
   await pg.waitForTimeout(500);
 
   console.log("1. Every reference solution passes Submit");
-  const ids = ONLY.length ? ONLY : await pg.evaluate(q => q ? ["h1", "ll1", "tr10", "x1", "st7", "pc11", "dp3", "lw1", "lw3"] : PB.map(p => p.id), QUICK);
+  let ids = ONLY.length ? ONLY : await pg.evaluate(q => q ? ["h1", "ll1", "tr10", "x1", "st7", "pc11", "dp3", "lw1", "lw3"] : PB.map(p => p.id), QUICK);
+  if (PART.length === 2) ids = ids.filter((_, i) => i % PART[1] === PART[0] - 1);
   const bad = [];
   const t0 = Date.now();
   for (const id of ids) {
@@ -54,7 +58,8 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
     if (/Accepted/.test(await verdict(pg))) easy.push(id);
   }
   check(easy.length === 0, `${starters.length} starter(s) all fail until fixed`, easy.join(", "));
-  if (ONLY.length) { await browser.close(); console.log(failures ? `\n${failures} check(s) failed` : "\nAll checks passed"); process.exit(failures ? 1 : 0); }
+  if (PART.length === 2) check(errors.length === 0, "No page errors" + (errors.length ? ": " + errors.slice(0, 5).join(" | ") : ""));
+  if (ONLY.length || PART.length === 2) { await browser.close(); console.log(failures ? `\n${failures} check(s) failed` : "\nAll checks passed"); process.exit(failures ? 1 : 0); }
 
   console.log("2. Safety: endless loops, Stop, errors");
   await open(pg, "h1");

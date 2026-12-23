@@ -6,7 +6,25 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Every problem's solution is run in a real browser, which takes about 15 minutes in one go: four jobs share them.
 jobs:
+  solutions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - name: Every solution passes and every starter fails (part ${{ matrix.part }} of 4)
+        run: node tests/e2e.js --part=${{ matrix.part }}/4
+
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -23,8 +41,8 @@ jobs:
           PRACTICE_STRICT: "1"
       - name: Every lesson practice problem's reference solution passes its tests
         run: python3 tests/practice.py
-      - name: Every solution passes, runner safety, editor, timer, saved progress
-        run: npm test
+      - name: Runner safety, editor, timer, saved progress, lessons, problem pages, phone layout
+        run: npm run test:quick
       - name: Settings apply and persist; guided lessons render
         run: node tests/settings.js
       - name: Progress sync (encryption, merging, sync server)
