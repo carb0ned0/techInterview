@@ -364,7 +364,7 @@ let done=store.get("done",{}), solved=store.get("solved",{});
 const FS={s:[12.5,19],m:[13.5,21],l:[15,23],xl:[16.5,25]};
 // Every setting and its default. Settings → "Reset settings" goes back to these.
 const DEFSET={theme:"light",accent:"yellow",ts:"m",font:"hanken",density:"comfy",width:"normal",anim:"auto",
-  haptic:true,sb:true,sub:true,hdr_solved:true,hdr_cd:true,hdr_mock:true,hdr_sync:true,hero:true,prio:true,diff:true,
+  haptic:true,sb:true,edge:false,sub:true,hdr_solved:true,hdr_cd:true,hdr_mock:true,hdr_sync:true,hero:true,prio:true,diff:true,
   fs:"m",edTheme:"dark",ln:true,wrap:false,close:true,indent:0,activeLine:true,xkeys:"auto",
   timer:true,tmode:null,hints:"closed",guard:false,confirmReset:true,celebrate:true,hideSolved:false,afterAC:"next",
   lesson:"full",ask:"tap",eli5:true,vfirst:false,date:"",vsrc:"auto",vinst:"yewtu.be"};
@@ -828,7 +828,15 @@ function navOf(id){if(id.startsWith("c-")){const L=lessonInfo(id.slice(2).split(
 const SIDE=[["Learn",["course","@parts"]],["Practise",["arena","drill","mock","coach"]],["Progress",["tracker","home"]],["More",["@more"]]];
 // Extra pages, kept for reference: everything in them is also taught in the course.
 const MOREPAGES=["atlas","trends","cheat","res","roadmap","python","method","topics","oop","patterns","lld","designs","behav"];
-const SICON={course:"📘",home:"🗓️",strategy:"🧭",atlas:"🌐",drill:"🃏",tracker:"📈",coach:"🤖",trends:"📡",roadmap:"🗺️",python:"🐍",method:"🪜",arena:"⚔️",topics:"📚",oop:"🧱",patterns:"🧩",lld:"📐",designs:"🏗️",mock:"⏱️",behav:"🗣️",cheat:"📝",js:"🟨",res:"🔗"};
+// one set of line icons for the menu (24 × 24, drawn with the text colour)
+const NIC={course:"M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5zM4 18.5A2.5 2.5 0 0 1 6.5 16H20",arena:"M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4.5l-3 15",drill:"M8 4h10a2 2 0 0 1 2 2v10M4 8h12v12H4z",
+  mock:"M12 5a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 9v4l2.5 2M9.5 2h5",coach:"M4 5h16v11H11l-5 4v-4H4zM8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01",tracker:"M4 4v16h16M8 15l3.5-4.5 3 2.5L20 7",home:"M4 6h16v14H4zM4 10.5h16M8 3v5M16 3v5",
+  atlas:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c3.5 3.5 3.5 14.5 0 18M12 3c-3.5 3.5-3.5 14.5 0 18",trends:"M4 17l6-6 4 4 6-8M15 7h5v5",cheat:"M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6",
+  res:"M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2",roadmap:"M9 4L3 6.5v13L9 17l6 3 6-2.5v-13L15 7zM9 4v13M15 7v13",python:"M4 5h16v14H4zM8 10l3 2.5L8 15M13 15h3",
+  method:"M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01",topics:"M12 3l9 5-9 5-9-5zM3 13l9 5 9-5",oop:"M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9",patterns:"M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
+  lld:"M4 20l1-4L16 5l3 3L8 19zM14 7l3 3",designs:"M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4",behav:"M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4 21c0-4 4-6 8-6s8 2 8 6",
+  set:"M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M12 5.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M12 5.5V2.5M12 21.5v-3M18.5 12h3M2.5 12h3M16.6 7.4l2.1-2.1M5.3 18.7l2.1-2.1M16.6 16.6l2.1 2.1M5.3 5.3l2.1 2.1",play:"M8 5.5v13l10-6.5z",chev:"M9.5 6.5L15 12l-5.5 5.5"};
+const nic=k=>`<svg class="nic" viewBox="0 0 24 24" aria-hidden="true"><path d="${NIC[k]||NIC.cheat}"/></svg>`;
 // The menu is a big list. On phones it's usually closed, so it's redrawn when the phone has a free moment
 // (or just before it opens), never in the middle of a page change.
 let navWait=0;
@@ -844,24 +852,25 @@ function drawNav(cur){
   const all=courseLessons(),M=progMap(all.map(l=>l.c)),ld=all.filter(l=>M.get(l.c.id).s>=2).length,cf=avgF(all.map(l=>l.c),M);
   const nx=all.find(l=>M.get(l.c.id).s<2),due=dueQs().length,stk=streak();
   const si=(id,label,extra,cls="")=>`<a class="si ${cls} ${id===act?"on":""}" href="#${id}"${id===act?' aria-current="page"':""}>${extra||""}${label}</a>`;
-  const bar=f=>`<span class="sbar"><span style="width:${Math.round(f*100)}%"></span></span>`;
-  // the progress card: where you are in the course and what's next
-  let h=`<div class="sbcard">${ringSVG(cf,54,"Course "+Math.round(cf*100)+"% done")}<div class="sbst"><b>Your progress</b><span>${ld} / ${all.length} lessons</span><span>${sv} / ${tot} problems solved</span>${stk||due?`<span>${stk?`🔥 ${stk}-day streak`:""}${stk&&due?" · ":""}${due?`<a href="#drill">${due} to review</a>`:""}</span>`:""}</div>
-  ${nx?`<a class="sbgo" href="#c-${nx.c.id}"><span class="small">${ld||cf>0?"Continue":"Start here"}</span><b>${nx.num} ${esc(nx.c.n)}</b><span class="sbgoi" aria-hidden="true">▶</span></a>`:`<span class="sbgo done">🎉 Course complete</span>`}</div>`;
+  const pip=(z,f)=>`<span class="pip s${z}" style="--f:${f.toFixed(2)}" aria-hidden="true"></span>`,row=(ic,t,ct)=>`${ic}<span class="nm">${t}</span>${ct?`<span class="ct">${ct}</span>`:""}`;
+  // where you are in the course and what's next
+  let h=`<div class="sbcard"><a class="sbtop" href="#course">${ringSVG(cf,20,"Course "+Math.round(cf*100)+"% done")}<b>Your progress</b><span class="ct">${Math.round(cf*100)}%</span></a>
+  <div class="sbst">${ld} of ${all.length} lessons · ${sv} solved${stk?` · 🔥 ${stk}-day streak`:""}${due?` · <a href="#drill">${due} to review</a>`:""}</div>
+  ${nx?`<a class="sbgo" href="#c-${nx.c.id}" title="${nx.num} ${esc(nx.c.n)}">${nic("play")}<span><span class="small">${ld||cf>0?"Continue":"Start here"}</span><b>${nx.num} ${esc(nx.c.n)}</b></span></a>`:`<span class="sbgo done">🎉 Course complete</span>`}</div>`;
   for(const [g,ids] of SIDE){
     const vis=ids.filter(id=>id[0]==="@"||SET["nav_"+id]!==false);if(!vis.length)continue;
     h+=`<div class="sgrp">${g}</div>`;
     for(const id of vis){
       if(id==="@parts"){
         for(const x of courseTree()){const open=x.ch.some(ch=>act==="ch-"+ch.no),pcs=x.ch.flatMap(ch=>ch.ls),pf=avgF(pcs,M);
-          h+=`<details class="spart" ${open?"open":""}><summary><span class="pno">${x.pi+1}</span><span class="pnm">${esc(x.p.n)}</span><span class="ct">${pf>=1?"✓":pf>0?Math.round(pf*100)+"%":""}</span>${pf>0?bar(pf):""}</summary>`+x.ch.map(ch=>{
-            const d=ch.ls.filter(c=>M.get(c.id).s>=2).length,f=avgF(ch.ls,M),here=act==="ch-"+ch.no;
-            let o=si("ch-"+ch.no,`<span class="cno">${ch.no}</span><span class="cnm">${esc(ch.ch.n)}</span><span class="ct">${d===ch.ls.length?"✓":d?d+"/"+ch.ls.length:""}</span>${f>0&&f<1?bar(f):""}`,"","sub"+(d===ch.ls.length?" full":""));
-            if(here&&curL)o+=`<div class="slessons">`+ch.ls.map((c,i)=>{const z=M.get(c.id);return`<a class="sl ${c.id===curL?"on":""}" href="#c-${c.id}"${c.id===curL?' aria-current="page"':""}><i class="pip s${z.s>=2?z.s:z.S.f>0?1:0}" style="--f:${z.S.f.toFixed(2)}" aria-hidden="true"></i><span>${ch.no}.${i+1} ${esc(c.n)}</span></a>`}).join("")+`</div>`;
+          h+=`<details class="spart" ${open?"open":""}><summary title="${esc(x.p.n)}">${row(nic("chev"),esc(x.p.n),pf>=1?"✓":pf>0?Math.round(pf*100)+"%":"")}</summary>`+x.ch.map(ch=>{
+            const d=ch.ls.filter(c=>M.get(c.id).s>=2).length,f=avgF(ch.ls,M),here=act==="ch-"+ch.no,on=here&&!curL;
+            let o=`<a class="si sub ${on?"on":here?"in":""}" href="#ch-${ch.no}" title="${esc(ch.ch.n)}"${on?' aria-current="page"':""}>${row(pip(d===ch.ls.length?2:f>0?1:0,f),`<span class="nno">${ch.no}</span>${esc(ch.ch.n)}`,d?d+"/"+ch.ls.length:"")}</a>`;
+            if(here&&curL)o+=`<div class="slessons">`+ch.ls.map((c,i)=>{const z=M.get(c.id);return`<a class="sl ${c.id===curL?"on":""}" href="#c-${c.id}" title="${esc(c.n)}"${c.id===curL?' aria-current="page"':""}>${row(pip(z.s>=2?z.s:z.S.f>0?1:0,z.S.f),`<span class="nno">${ch.no}.${i+1}</span>${esc(c.n)}`)}</a>`}).join("")+`</div>`;
             return o}).join("")+`</details>`}
         continue}
       if(id==="@more"){const open=MOREPAGES.includes(act)||(act||"").startsWith("dom-");
-        h+=`<details ${open?"open":""}><summary>Reference pages</summary>`+MOREPAGES.filter(m=>SET["nav_"+m]!==false).map(m=>si(m,`<span>${SICON[m]||""}</span><span>${esc(viewName(m))}</span>`,"","sub")).join("")+`</details>`;continue}
+        h+=`<details ${open?"open":""}><summary>${row(nic("chev"),"Reference pages")}</summary>`+MOREPAGES.filter(m=>SET["nav_"+m]!==false).map(m=>si(m,row(nic(m),esc(viewName(m))),"","sub")).join("")+`</details>`;continue}
       if(id==="@domains"){const open=SET.sub||(act||"").startsWith("dom-");
         h+=`<details ${open?"open":""}><summary>${DOMS.length} domains</summary>`+DOMS.map(d=>si("dom-"+d.id,`<span>${d.ic}</span><span>${esc(d.n)}</span><span class="ct">${Math.round(domScore(d)*100)}%</span>`,"","sub")).join("")+`</details>`;continue}
       let ct="";
@@ -869,14 +878,14 @@ function drawNav(cur){
       else if(id==="drill"&&due)ct=`<span class="ct badge">${due}</span>`;
       else if(id==="course")ct=`<span class="ct">${Math.round(cf*100)}%</span>`;
       else if(done[id])ct=`<span class="ct">✓</span>`;
-      h+=si(id,`<span>${SICON[id]||""}</span><span>${esc(viewName(id))}</span>`+ct,NAVPR[id]?`<i style="background:var(--p${NAVPR[id]})"></i>`:"");
+      h+=si(id,row(nic(id),esc(viewName(id)))+ct,NAVPR[id]?`<i style="background:var(--p${NAVPR[id]})"></i>`:"");
       if(id==="topics"){const open=SET.sub||TOPICS.some(t=>"t-"+t.id===act);
         h+=`<details ${open?"open":""}><summary>${TOPICS.length} topics</summary>`+TOPICS.map(t=>{const s=topicStats(t.id);return si("t-"+t.id,esc(t.n)+`<span class="ct">${s.s}/${s.n}</span>`,`<i style="background:var(--p${t.pr})"></i>`,"sub")}).join("")+`</details>`}
       if(id==="designs"){const open=SET.sub||DES.some(d=>"d-"+d.id===act);
         h+=`<details ${open?"open":""}><summary>${DES.length} designs</summary>`+DES.map(d=>si("d-"+d.id,esc(d.t)+(done["d-"+d.id]?`<span class="ct">✓</span>`:""),`<i style="background:var(--p${d.pr})"></i>`,"sub")).join("")+`</details>`}
     }
   }
-  h+=`<div class="sfoot"><button type="button" data-open-settings>⚙️ Settings</button></div>`;
+  h+=`<div class="sfoot"><button type="button" class="si" data-open-settings>${row(nic("set"),"Settings")}</button></div>`;
   const side=$("#side"),top=side.scrollTop;$("#nav").innerHTML=h;side.scrollTop=top;
 }
 // Code editors and problem tables are built when their page is first shown, not at launch.
@@ -911,12 +920,15 @@ addEventListener("hashchange",()=>{clearTimeout(routeT);
 // Wide screens keep the menu as a column.
 const DRAWER={
   narrow:()=>matchMedia("(max-width:1000px)").matches,
-  open(w,swiped){if(w==="side"&&!this.narrow())return;const was=this.which();if(w==="side"&&navWait)drawNavNow();
+  peek:false,   // opened by the mouse at the screen's edge: no dimming, no focus change, closes when the mouse leaves
+  open(w,swiped,peek){if(w==="side"&&!this.narrow()&&!(peek&&!SET.sb))return;
+    this.peek=!!peek;document.body.classList.toggle("edge-peek",!!peek);const was=this.which();if(w==="side"&&navWait)drawNavNow();
     document.body.classList.toggle("sb-open",w==="side");document.body.classList.toggle("toc-open",w==="toc");this.sync();
-    if(w==="toc"){const t=$("#toc");t.classList.remove("tocin");if(!swiped){void t.offsetWidth;t.classList.add("tocin")}setTimeout(tocSpy,30)}   // after a swipe the entries are already on screen: don't fade them in again
+    if(w==="toc"){const t=$("#toc");tocSpy();const on=$("#toc .tocl.on");if(on)t.scrollTop=Math.max(0,on.offsetTop+on.offsetParent.offsetTop-t.clientHeight/2);t.classList.remove("tocin");if(!swiped){void t.offsetWidth;t.classList.add("tocin")}setTimeout(tocSpy,30)}   // after a swipe the entries are already on screen: don't fade them in again
+    if(peek)return;
     if(was!==w)haptic("press");
     const f=w==="toc"?$("#toc .tocl.on")||$("#toc-x"):null;if(f)setTimeout(()=>f.focus({preventScroll:true}),60)},
-  close(){const was=this.which();document.body.classList.remove("sb-open","toc-open");this.sync();return was},
+  close(){const was=this.which();this.peek=false;document.body.classList.remove("sb-open","toc-open","edge-peek");this.sync();return was},
   which(){return document.body.classList.contains("sb-open")?"side":document.body.classList.contains("toc-open")?"toc":null},
   sync(){const w=this.which();$("#sb-toggle").setAttribute("aria-expanded",w==="side");$("#toc-btn").setAttribute("aria-expanded",w==="toc")}
 };
@@ -945,7 +957,7 @@ function jumpTo(t){
 let TOC=[];
 function drawToc(){
   const v=$(".view.on"),list=$("#toc-list"),btn=$("#toc-btn");TOC=[];
-  const none=()=>{btn.hidden=true;list.innerHTML="";if(DRAWER.which()==="toc")DRAWER.close();tocEdges()};
+  const none=()=>{btn.hidden=true;$("#toc-rail").hidden=true;list.innerHTML="";if(DRAWER.which()==="toc")DRAWER.close();tocEdges()};
   if(!v||v.id==="solve")return none();
   const cid=v.id==="concept"&&curView&&curView.startsWith("c-")?curView.slice(2).split("/")[0]:null,c=cid&&CI[cid],S=c?lessonSteps(c):null,L=c&&lessonInfo(cid);
   let n=0;
@@ -958,42 +970,61 @@ function drawToc(){
   const h1=TOC[0].lv===1?TOC.shift():null;
   const title=c?esc(c.n):h1?esc(h1.el.textContent.trim()):esc(viewName(curView||""));
   const done=S?S.st.filter(x=>x.ok).length:0;
-  let h=`<div class="tochead">${S?ringSVG(S.f,46,"This lesson: "+Math.round(S.f*100)+"% done"):`<span class="tocic" aria-hidden="true">📑</span>`}<div>${L?`<span class="tocsub">Lesson ${L.num}</span>`:""}<b>${title}</b>${S?`<span class="tocsub">${done} of ${S.st.length} steps done</span>`:""}</div></div><div class="tocbody"><span class="tocind" aria-hidden="true"></span>`;
-  let i=0,open=false,last;
-  const link=t=>`<a class="tocl l${t.lv}" href="#${encodeURIComponent(curView||"")}" data-tgt="${t.el.id}" style="--i:${i++}">${esc(t.el.textContent.trim().replace(/\s+/g," ").slice(0,90))}</a>`;
+  let h=`<div class="tochead">${S?ringSVG(S.f,20,"This lesson: "+Math.round(S.f*100)+"% done"):""}<div><b>${title}</b>${S?`<span class="tocsub">${L?`Lesson ${L.num} · `:""}${done} of ${S.st.length} steps done</span>`:""}</div></div><div class="tocbody"><span class="tocind" aria-hidden="true"></span>`;
+  let i=0,open=false,last,st=null,up=0;   // up: the step took its first heading's place, so what follows moves out one level
+  const txt=t=>t.el.textContent.trim().replace(/\s+/g," ").slice(0,90),A=(tgt,k,label,extra="",cls="")=>`<a class="tocl k${k} ${cls}" href="#${encodeURIComponent(curView||"")}" data-tgt="${tgt}" style="--i:${i++}"><span>${label}</span>${extra}</a>`;
   for(const t of TOC){
+    t.k=S?t.lv-1:t.lv-2;   // depth: 0 is the outermost
     if(S&&t.sec!==last){
-      last=t.sec;if(open)h+=`</div>`;
-      const st=t.sec&&S.st.find(y=>y.k===t.sec.id),k=st?S.st.indexOf(st):-1;
-      h+=st?`<div class="tocgrp${st.ok?" ok":""}" style="--i:${i++}"><div class="tocstep"><span class="lsi">${st.ok?"✓":k+1}</span><span>${esc(st.n)}</span><span class="tocchip">${st.ok?"Done":Math.round(st.f*100)+"%"}</span></div><span class="tocgbar"><span style="transform:scaleX(${st.f.toFixed(3)})"></span></span>`
-        :`<div class="tocgrp extra" style="--i:${i++}"><div class="tocstep"><span class="lsi">+</span><span>${t.sec?"Extra":"Start"}</span></div>`;
-      open=true;
+      last=t.sec;up=0;if(open)h+=`</div>`;open=true;
+      st=t.sec&&S.st.find(y=>y.k===t.sec.id);h+=`<div class="tocgrp${st&&st.ok?" ok":""}" style="--i:${i}">`;
+      if(st){   // the step's own line; a heading with the same name ("Practice") isn't listed twice
+        const same=txt(t).toLowerCase()===st.n.toLowerCase(),chip=st.ok?`<span class="tocchip" aria-label="Done">✓</span>`:st.f>0?`<span class="tocchip">${Math.round(st.f*100)}%</span>`:"";
+        h+=A(same?t.el.id:t.sec.id,0,esc(st.n),chip,"tocstep");if(same){t.k=0;up=1;continue}
+      }
     }
-    h+=link(t);
+    if(up)t.k=Math.max(1,t.k-1);
+    if(S&&!st)t.k=Math.max(0,t.lv-2);   // outside the four steps: no step to sit under
+    h+=A(t.el.id,Math.max(0,t.k),esc(txt(t)));
   }
   if(open)h+=`</div>`;
-  list.innerHTML=h+`</div>`;btn.hidden=false;tocSpy();tocEdges();
+  list.innerHTML=h+`</div>`;btn.hidden=false;
+  // the rail: one dash per section at the page's right edge
+  let rl=TOC;for(const k of[1,0])if(rl.length>34)rl=rl.filter(t=>t.k<=k);
+  const rail=$("#toc-rail");rail.innerHTML=rl.map(t=>`<i class="k${Math.max(0,t.k)}" data-tgt="${t.el.id}"></i>`).join("");rail.hidden=false;RAILON=null;
+  tocSpy();tocEdges();
 }
 function tocEdges(){try{if(INAPP&&window.TICApp&&TICApp.setEdges)TICApp.setEdges(DRAWER.narrow(),!$("#toc-btn").hidden)}catch(e){}}
 // the current heading: highlighted in the list, with one pill that slides to it
+let RAILON=null,tocPin=null;   // tocPin: the section just jumped to stays marked until the reader scrolls
 function tocSpy(){
   if(!TOC.length||!$("#toc-list").firstChild)return;
-  const off=stickyOffset()+20;let cur=TOC[0];for(const t of TOC){if(t.el.getBoundingClientRect().top<off)cur=t;else break}
-  if(SCRUB.on)return;
+  const off=stickyOffset()+innerHeight*.12;let cur=TOC[0];for(const t of TOC){if(t.el.getBoundingClientRect().top<off)cur=t;else break}
+  if(scrollY>40&&innerHeight+scrollY>=document.documentElement.scrollHeight-4)cur=TOC[TOC.length-1];
+  if(tocPin)cur=TOC.find(t=>t.el.id===tocPin)||cur;
+  if(RAILON!==cur){RAILON=cur;let on=null;for(const x of $("#toc-rail").children){x.classList.remove("on");const t=TOC.find(t=>t.el.id===x.dataset.tgt);if(t&&TOC.indexOf(t)<=TOC.indexOf(cur))on=x}if(on)on.classList.add("on")}
+  if(SCRUB.on||DRAWER.which()!=="toc")return;
+  // above the first heading of a lesson you're in its first step
+  const s0=$("#toc-list .tocstep"),top=s0&&cur===TOC[0]&&cur.el.getBoundingClientRect().top>=off&&tocPin!==cur.el.id,id=top?s0.dataset.tgt:cur.el.id;
   let on=null;
-  $$("#toc-list .tocl").forEach(a=>{const y=a.dataset.tgt===cur.el.id;a.classList.toggle("on",y);if(y){a.setAttribute("aria-current","location");on=a}else a.removeAttribute("aria-current")});
+  $$("#toc-list .tocl").forEach(a=>{const y=a.dataset.tgt===id;a.classList.toggle("on",y);if(y){a.setAttribute("aria-current","location");on=a}else a.removeAttribute("aria-current")});
   movePill(on);
 }
+for(const ev of["wheel","touchmove","keydown"])addEventListener(ev,()=>{tocPin=null},{passive:true});
 function movePill(a){
   const p=$("#toc .tocind");if(!p)return;if(!a){p.style.opacity=0;return}
   const body=$("#toc .tocbody"),r=a.getBoundingClientRect(),b=body.getBoundingClientRect();
   p.style.opacity=1;p.style.transform=`translate3d(0,${r.top-b.top+body.scrollTop}px,0)`;p.style.height=r.height+"px";
 }
-let tocRaf=0;addEventListener("scroll",()=>{if(tocRaf)return;tocRaf=requestAnimationFrame(()=>{tocRaf=0;if(DRAWER.which()==="toc")tocSpy()})},{passive:true});
+let tocRaf=0,railT=0;addEventListener("scroll",()=>{if(tocRaf||!TOC.length)return;tocRaf=requestAnimationFrame(()=>{tocRaf=0;tocSpy();
+  // phones have no room for a permanent rail: it shows where you are while you scroll, then fades
+  const r=$("#toc-rail");r.classList.add("live");clearTimeout(railT);railT=setTimeout(()=>r.classList.remove("live"),900)})},{passive:true});
+$("#toc-rail").addEventListener("click",()=>{drawToc();DRAWER.open("toc")});
 $("#toc-list").addEventListener("click",e=>{
   const a=e.target.closest(".tocl");if(!a)return;e.preventDefault();
   if(SCRUB.done){SCRUB.done=false;return}
-  const t=document.getElementById(a.dataset.tgt);movePill(a);haptic("tick");
+  const t=document.getElementById(a.dataset.tgt);movePill(a);haptic("tick");tocPin=a.dataset.tgt;
+  if(DRAWER.peek){jumpTo(t);tocSpy();return}   // opened by the mouse: it stays, to jump again
   setTimeout(()=>{DRAWER.close();setTimeout(()=>jumpTo(t),smooth()?140:0)},smooth()?90:0);
 });
 // ---------- scrub: press and hold in the contents, slide up or down, let go to jump ----------
@@ -1021,7 +1052,7 @@ const SCRUB={on:false,done:false,t:0,a:null,x:0,y:0,raf:0};
     pick(at(t.clientX,t.clientY));
   },{passive:false});
   const end=()=>{const was=SCRUB.on,a=SCRUB.a;stop();if(!was||!a)return;SCRUB.done=true;setTimeout(()=>{SCRUB.done=false},400);
-    const t=document.getElementById(a.dataset.tgt);haptic("success");setTimeout(()=>{DRAWER.close();setTimeout(()=>jumpTo(t),smooth()?140:0)},smooth()?60:0)};
+    const t=document.getElementById(a.dataset.tgt);haptic("success");tocPin=a.dataset.tgt;setTimeout(()=>{DRAWER.close();setTimeout(()=>jumpTo(t),smooth()?140:0)},smooth()?60:0)};
   toc.addEventListener("touchend",end,{passive:true});toc.addEventListener("touchcancel",stop,{passive:true});
   toc.addEventListener("contextmenu",e=>{if(e.target.closest(".tocl"))e.preventDefault()});
 })();
@@ -1077,9 +1108,44 @@ const SCRUB={on:false,done:false,t:0,a:null,x:0,y:0,raf:0};
   };
   addEventListener("touchend",end,{passive:true});addEventListener("touchcancel",end,{passive:true});
 })();
+// Panels that open by pointing. The rail of dashes always opens the contents; with Settings → Layout →
+// "Open panels at the screen edge", so does the whole right edge, and the left edge opens the menu.
+// They slide away shortly after the mouse leaves.
+(function edgeHover(){
+  const ZONE=20,OPEN_MS=90,BAR_MS=350,CLOSE_MS=280,NEAR=24;
+  let openT=0,closeT=0,want=null,armed=true,last=null;   // armed: the mouse has been away from this edge since the last opening or click
+  const el=w=>w==="side"?$("#side"):$("#toc");
+  const cancelOpen=()=>{clearTimeout(openT);openT=0;want=null};
+  const stay=()=>{clearTimeout(closeT);closeT=0};
+  const leave=()=>{if(!closeT&&DRAWER.peek)closeT=setTimeout(()=>{closeT=0;if(DRAWER.peek)DRAWER.close()},CLOSE_MS)};
+  // the strip along the edge itself: outside a floating panel, but on the way to it
+  const strip=(w,x)=>w==="toc"?x>=document.documentElement.clientWidth-ZONE-8:x<=ZONE;
+  const can=w=>!document.querySelector("dialog[open],.updmodal:not([hidden])")&&(w==="toc"?!$("#toc-btn").hidden:DRAWER.narrow()||!SET.sb);
+  addEventListener("pointermove",e=>{
+    if(e.pointerType!=="mouse")return;
+    const x=e.clientX,W=document.documentElement.clientWidth,below=e.clientY>$("header.top").offsetHeight;   // W leaves out the scrollbar
+    const rail=!!(e.target.closest&&e.target.closest("#toc-rail"));
+    if(DRAWER.peek){const toc=DRAWER.which()==="toc",r=el(DRAWER.which()).getBoundingClientRect(),y=e.clientY;
+      // the panel may still be sliding, so measure from the edge it belongs to; and the way from the edge to the panel counts too
+      const near=y>=r.top-60&&y<=r.bottom+60&&(toc?x>=W-r.width-12-NEAR:x<=r.width+12+NEAR);
+      if(below&&(strip(DRAWER.which(),x)||near))stay();else leave()}
+    const w=!below?null:rail?"toc":!SET.edge?null:x<=ZONE?"side":x>=W-ZONE?"toc":null;
+    if(w!==last)armed=true;last=w;
+    if(!w){cancelOpen();return}
+    if(e.buttons){armed=false;cancelOpen();return}   // dragging the scrollbar or selecting text
+    if(!armed||w===want||DRAWER.which()===w||(DRAWER.which()&&!DRAWER.peek)||!can(w))return;
+    cancelOpen();want=w;
+    openT=setTimeout(()=>{want=null;openT=0;if(!can(w)||(DRAWER.which()&&!DRAWER.peek))return;stay();if(w==="toc")drawToc();if(can(w)){armed=false;DRAWER.open(w,true,true)}},x>=W?BAR_MS:OPEN_MS);
+  },{passive:true});
+  // a click at the edge (often the scrollbar) isn't a request for the panel; nor is a click that just closed it
+  addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"){cancelOpen();armed=false}},{passive:true,capture:true});
+  // over an embedded video or outside the window there are no more moves to go by
+  for(const w of["side","toc"])el(w).addEventListener("pointerleave",e=>{if(DRAWER.peek&&!strip(w,e.clientX))leave()});
+  document.documentElement.addEventListener("pointerleave",()=>{cancelOpen();leave()});
+})();
 // keep keyboard focus inside an open drawer on phones
 document.addEventListener("keydown",e=>{
-  if(e.key!=="Tab")return;const w=DRAWER.which();if(!w||document.querySelector("dialog[open]"))return;
+  if(e.key!=="Tab")return;const w=DRAWER.which();if(!w||DRAWER.peek||document.querySelector("dialog[open]"))return;
   const box=w==="side"?$("#side"):$("#toc"),f=[...box.querySelectorAll("a[href],button:not([disabled]),summary,[tabindex]:not([tabindex='-1'])")].filter(x=>x.offsetParent!==null);if(!f.length)return;
   const i=f.indexOf(document.activeElement);
   if(e.shiftKey&&(i<=0)){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&(i===-1||i===f.length-1)){e.preventDefault();f[0].focus()}
@@ -1510,6 +1576,7 @@ const SETTABS=[
   ["haptic","Vibration feedback","A light buzz when you tick a step, finish a lesson, open a panel or scrub through a lesson's contents. Phones only.","on",ONOFF]]],
  ["layout","🧭","Layout",[
   ["sb","Sidebar","Hide it for a wider workspace. The ☰ button toggles it too.","on",[[true,"Show"],[false,"Hide"]]],
+  ["edge","Open panels at the screen edge","Move the mouse to the left edge and the menu slides out; move it anywhere along the right edge for this page's contents (the small dashes there always open it). They slide away when the mouse leaves. The menu stops being always visible: press ☰ to keep it open. Needs a mouse or trackpad.","on",ONOFF],
   ["sub","Topic lists in sidebar","Show every topic and design under its section.","on",[[true,"Expanded"],[false,"Collapsed"]]],
   ["nav","Sidebar sections","Untick the reference pages you don't need. The course and the practice tools always stay.","checks",NAVOPT.map(([id,l])=>["nav_"+id,l])],
   ["hdr","Top bar","Choose what sits in the top bar.","checks",[["hdr_solved","✅ Solved counter"],["hdr_cd","⏰ Interview countdown"],["hdr_mock","🔴 Running mock timer"],["hdr_sync","🔄 Sync button"]]],
@@ -1570,7 +1637,10 @@ function setupSettings(){
     $$("[data-check]",body).forEach(c=>c.checked=SET[c.dataset.check]!==false);
     $("#set-date").value=SET.date||"";
   };
-  body.addEventListener("click",e=>{const b=e.target.closest("[data-set] button");if(!b)return;const k=b.closest("[data-set]").dataset.set;SET[k]=JSON.parse(b.dataset.v);saveSettings();mark();if(k==="tmode"&&WS){const s=$("#ws-tmode");if(s){s.value=String(SET.tmode);s.dispatchEvent(new Event("change"))}}});   // the open problem's timer follows
+  body.addEventListener("click",e=>{const b=e.target.closest("[data-set] button");if(!b)return;const k=b.closest("[data-set]").dataset.set;const v=JSON.parse(b.dataset.v);
+    // the menu can only slide out if it isn't always visible; turning this off puts it back as it was
+    if(k==="edge"&&v!==SET.edge){if(v){SET.sbWas=SET.sb;SET.sb=false}else{SET.sb=SET.sb||SET.sbWas!==false;delete SET.sbWas}}
+    SET[k]=v;saveSettings();mark();if(k==="tmode"&&WS){const s=$("#ws-tmode");if(s){s.value=String(SET.tmode);s.dispatchEvent(new Event("change"))}}});   // the open problem's timer follows
   body.addEventListener("change",e=>{const c=e.target.closest("[data-check]");if(c){SET[c.dataset.check]=c.checked;saveSettings()}});
   const open=()=>{mark();showTab(SETTAB);dlg.showModal()};
   $("#set-btn").addEventListener("click",open);
@@ -1578,11 +1648,11 @@ function setupSettings(){
   document.addEventListener("click",e=>{if(e.target.closest("[data-open-settings]"))open()});
   dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close()});
   setupSyncBtn();
-  $("#sb-toggle").addEventListener("click",()=>{if(DRAWER.narrow()){if(DRAWER.which()==="side")DRAWER.close();else DRAWER.open("side")}else{SET.sb=!SET.sb;saveSettings()}});
-  $("#toc-btn").addEventListener("click",()=>{if(DRAWER.which()==="toc")DRAWER.close();else{drawToc();DRAWER.open("toc")}});
+  $("#sb-toggle").addEventListener("click",()=>{if(DRAWER.narrow()){if(DRAWER.which()==="side")DRAWER.close();else DRAWER.open("side")}else{DRAWER.close();SET.sb=!SET.sb;saveSettings()}});
+  $("#toc-btn").addEventListener("click",()=>{if(DRAWER.which()==="toc"&&!DRAWER.peek)DRAWER.close();else{drawToc();DRAWER.open("toc")}});
   $("#toc-x").addEventListener("click",()=>{DRAWER.close();$("#toc-btn").focus()});
   $("#scrim").addEventListener("click",()=>DRAWER.close());
-  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&DRAWER.which()&&!document.querySelector("dialog[open]")){const w=DRAWER.close();(w==="toc"?$("#toc-btn"):$("#sb-toggle")).focus()}});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&DRAWER.which()&&!document.querySelector("dialog[open]")){const p=DRAWER.peek,w=DRAWER.close();if(!p)(w==="toc"?$("#toc-btn"):$("#sb-toggle")).focus()}});
   matchMedia("(max-width:1000px)").addEventListener("change",()=>{DRAWER.close();tocEdges()});
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{if(SET.theme==="system")applySettings()});
   matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change",()=>{if(SET.anim==="auto")applySettings()});
@@ -1640,7 +1710,7 @@ function applySettings(){
     "no-hc-solved":!SET.hdr_solved,"no-hc-cd":!SET.hdr_cd,"no-hc-mock":!SET.hdr_mock,"no-hc-sync":!SET.hdr_sync,
     "xk-always":SET.xkeys==="always","xk-off":SET.xkeys==="off","ed-light":SET.edTheme==="light","lesson-quick":SET.lesson==="quick"};
   for(const [c,on] of Object.entries(cls))r.classList.toggle(c,!!on);
-  document.body.classList.toggle("sb-hidden",!SET.sb);
+  document.body.classList.toggle("sb-hidden",!SET.sb);document.body.classList.toggle("edge-on",!!SET.edge);
   const pf=edPrefs();EDS.forEach(e=>e.ta.isConnected?e.relayout(pf):EDS.delete(e));
   drawCountdown();
   const bg=getComputedStyle(r).getPropertyValue("--bg").trim()||(dark?"#111114":"#ffffff");

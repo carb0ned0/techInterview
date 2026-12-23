@@ -125,6 +125,49 @@ const check = (ok, name, info) => { console.log((ok ? "  ✓ " : "  ✗ ") + nam
     await ctx.close();
   }
 
+  console.log("Panels at the screen edge (mouse)");
+  for (const width of [1366, 800]) {
+    const ctx = await browser.newContext({ viewport: { width, height: 800 } }); await ctx.route(/^https?:/, r => r.abort());
+    const pg = await ctx.newPage(); pg.on("pageerror", e => errors.push("edge: " + e.message)); await pg.goto(URL + "#c-py.vars"); await pg.waitForTimeout(900);
+    const mv = async (x, y = 400, ms = 700) => { await pg.mouse.move(x, y, { steps: 4 }); await pg.waitForTimeout(ms); };
+    const st = () => pg.evaluate(() => { const r = q => document.querySelector(q).getBoundingClientRect(), s = r("#side"), t = r("#toc"); return { w: DRAWER.which(), side: getComputedStyle(document.querySelector("#side")).visibility === "visible" && s.width > 0 && s.left >= 0, toc: Math.round(t.right) <= innerWidth && getComputedStyle(document.querySelector("#toc")).visibility === "visible", dim: +getComputedStyle(document.querySelector("#scrim")).opacity, y: scrollY, foc: document.activeElement.id }; });
+    const mid = width / 2;
+    await mv(mid); await mv(3, 700); check((await st()).w === null, `${width}px: off by default, the left edge does nothing`);
+    await mv(mid); await mv(width - 3, 760); check((await st()).w === null, `${width}px: off by default, nor does the right edge away from the dashes`);
+    // the rail of dashes: always there, one per section, opens the contents
+    const rail = () => pg.evaluate(() => { const r = document.querySelector("#toc-rail"), b = r.getBoundingClientRect(), on = r.querySelector(".on"); return { n: r.children.length, toc: TOC.length, x: b.left + b.width / 2, y: b.top + b.height / 2, on: on && on.dataset.tgt, clear: Math.min(...[...r.children].map(i => i.getBoundingClientRect().left)) >= document.querySelector("#concept").getBoundingClientRect().right - 2 }; });
+    const r0 = await rail(); check(r0.n === r0.toc && r0.n > 5 && r0.on && r0.clear, `${width}px: a dash for every section, clear of the text`, r0);
+    await mv(r0.x, r0.y, 700); const o = await st(); check(o.w === "toc" && o.toc && o.dim === 0, `${width}px: pointing at the dashes opens the contents`, o);
+    const names = await pg.evaluate(() => [...document.querySelectorAll("#toc-list .tocl")].map(a => a.textContent.trim())); check(new Set(names).size === names.length, `${width}px: no section is listed twice`, names);
+    for (const want of ["Exercise", "Glossary", "Learn"]) {
+      await pg.click(`#toc-list .tocl >> text="${want}"`); await pg.waitForTimeout(1300);
+      const g = await pg.evaluate(() => { const a = document.querySelector("#toc-list .tocl.on"); return { w: DRAWER.which(), on: a && a.firstChild.textContent, top: Math.round(document.getElementById(a.dataset.tgt).getBoundingClientRect().top), off: Math.round(stickyOffset()), end: innerHeight + scrollY >= document.documentElement.scrollHeight - 4 }; });
+      check(g.w === "toc" && g.on === want && (Math.abs(g.top - g.off) < 60 || g.end), `${width}px: jump to ${want}, and the list stays open for the next jump`, g);
+    }
+    await mv(mid - 100, 400, 900); check((await st()).w === null, `${width}px: it closes when the mouse leaves`); await pg.evaluate(() => window.scrollTo(0, 0));
+    await pg.click("#set-btn"); await pg.click('#set-tabs [data-tab="layout"]'); await pg.click('[data-set="edge"] button[data-v="true"]');
+    await mv(3); check((await st()).w === null, `${width}px: nothing opens behind Settings`); await pg.keyboard.press("Escape");
+    await mv(mid); const a0 = await st(); check(!a0.side, `${width}px: the menu is tucked away`, a0);
+    await mv(3); const a = await st(); check(a.w === "side" && a.side && a.dim === 0, `${width}px: left edge slides the menu out, page not dimmed`, a);
+    await mv(150); check((await st()).w === "side", `${width}px: it stays while the mouse is on it`);
+    await mv(width - 200, 400, 900); const b = await st(); check(b.w === null && !b.side, `${width}px: and slides away when the mouse leaves`, b);
+    await mv(width - 3); const c = await st(); check(c.w === "toc" && c.toc && c.dim === 0, `${width}px: right edge slides the contents out`, c);
+    await pg.keyboard.press("Escape"); await mv(width - 5); check((await st()).w === null, `${width}px: Escape closes it, and it doesn't pop straight back`);
+    await mv(mid); await pg.mouse.move(3, 400); await pg.mouse.move(mid, 400); await pg.waitForTimeout(400); check((await st()).w === null, `${width}px: brushing past the edge does nothing`);
+    await pg.mouse.move(mid, 400); await pg.mouse.down(); await mv(3); check((await st()).w === null, `${width}px: selecting text to the edge does nothing`); await pg.mouse.up();
+    // a link in the menu, then typing while a panel peeks
+    await mv(mid); await mv(3); const h = await pg.evaluate(() => [...document.querySelectorAll('#nav a[href^="#"]')].find(a => { const r = a.getBoundingClientRect(); return r.top > 80 && r.bottom < 780 && r.height && !a.classList.contains("on"); }).getAttribute("href"));
+    await pg.click(`#nav a[href="${h}"] >> visible=true`); await pg.waitForTimeout(800); check(await pg.evaluate(() => "#" + curView) === h && (await st()).w === null, `${width}px: a link in it opens the page and closes the menu`, h);
+    if (width > 1000) {
+      await mv(mid); await pg.evaluate(() => { location.hash = "solve-w1"; }); await pg.waitForTimeout(700); await pg.evaluate(() => { WS.ed.set(""); WS.ed.focus(); });
+      await mv(3); await pg.keyboard.type("x = 1"); const t = await st(); check(t.w === "side" && await pg.evaluate(() => WS.ed.get()) === "x = 1", "typing carries on in the editor while the menu is out", t);
+      await mv(mid); await pg.click("#sb-toggle"); await pg.waitForTimeout(300); check(await pg.evaluate(() => !document.body.classList.contains("sb-hidden") && getComputedStyle(document.querySelector("#side")).position === "sticky"), "☰ pins the menu open");
+      await pg.click("#sb-toggle"); await pg.click("#set-btn"); await pg.click('[data-set="edge"] button[data-v="false"]'); await pg.keyboard.press("Escape");
+      check(await pg.evaluate(() => SET.sb && !SET.edge && !document.body.classList.contains("sb-hidden")), "turning it off brings the menu back");
+    }
+    await ctx.close();
+  }
+
   console.log("Random taps");
   for (const seed of SEEDS) {
     const { ctx, pg } = await phone("#course");
