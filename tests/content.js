@@ -220,6 +220,7 @@ if (novids.length > Math.max(3, CONS.length * 0.03)) bad("too many concepts with
   const ui = ["index.html", "css/site.css", "content/atlas/domains.js"].concat(fs.readdirSync(path.join(root, "js")).map(f => "js/" + f), fs.readdirSync(path.join(root, "content/learn")).map(f => "content/learn/" + f));
   for (const f of ui) fs.readFileSync(path.join(root, f), "utf8").split("\n").forEach((l, i) => {
     const m = l.replace(/(^|\s)\/\/.*$/, "").match(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{26FF}\u{2705}\u{270D}\u{270F}\u{274C}\u{23E9}-\u{23FF}\u{2B50}]/u);
+    if (f.startsWith("js/") && /[\w$]Ic\("/.test(l)) bad(`${f}:${i + 1}: a word runs into Ic(...)`);
     if (m) bad(`${f}:${i + 1} has an emoji (${m[0]}): use Ic("...") from js/icons.js`);
   });
 }

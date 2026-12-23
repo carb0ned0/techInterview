@@ -1323,7 +1323,7 @@ function resolveAfterAC(p){const now=Date.now(),r=resolve[p.id];solvedAt[p.id]=n
   if(p.ser)return"";
   if(!r){resolve[p.id]={n:0,due:now+RS_GAPS[0]*DAY};store.set("resolve",resolve);return""}
   if(r.due>now)return"";
-  r.n++;if(r.n>=RS_GAPS.length){delete resolve[p.id];store.set("resolve",resolve);returnIc("repeat")+" <b>Review complete.</b> You've now solved this from scratch on three separate days: it's yours."}
+  r.n++;if(r.n>=RS_GAPS.length){delete resolve[p.id];store.set("resolve",resolve);return Ic("repeat")+" <b>Review complete.</b> You've now solved this from scratch on three separate days: it's yours."}
   r.due=now+RS_GAPS[r.n]*DAY;store.set("resolve",resolve);return`${Ic("repeat")} <b>Review done.</b> This one comes back in ${RS_GAPS[r.n]} days.`}
 const KTIP={fill:Ic("fill")+" <b>Fill the blanks.</b> The code is almost done. Replace every <code>___</code> so all tests pass.",bug:Ic("bug")+" <b>Fix the bug.</b> This code runs but gives wrong answers for some tests. Find the mistake and fix it. Run first to see which case fails.",trace:Ic("read")+" <b>Predict.</b> Read the code in the description, work it out by hand, then return the answer.",build:Ic("blocks")+" <b>Build it.</b> Follow the steps in order."};
 const consHTML=p=>(p.cons||[]).length?`<div class="cons"><b>Constraints</b><ul>${p.cons.map(x=>`<li>${x}</li>`).join("")}</ul></div>`:"";
