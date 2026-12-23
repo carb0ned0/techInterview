@@ -114,7 +114,7 @@ const SHELL_FILES = [
   "content/practice/hints-swe2.js",
   "content/practice/hints-gfx.js",
   "content/practice/hints-gfx2.js",
-  "content/practice/hints-mobile.js", "content/practice/more-tests.js", "content/practice/levels.js",
+  "content/practice/hints-mobile.js", "content/practice/more-tests.js", "content/practice/cons-1.js", "content/practice/cons-2.js", "content/practice/cons-3.js", "content/practice/cons-4.js", "content/practice/cons-5.js", "content/practice/cons-6.js", "content/practice/cons-7.js", "content/practice/levels.js",
   "js/icons.js", "js/store.js", "js/sync.js", "js/ai.js", "js/atlas.js", "js/course.js",
   "js/examples.js", "js/solve.js", "js/app.js",
   "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png",

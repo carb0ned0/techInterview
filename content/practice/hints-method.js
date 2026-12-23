@@ -239,7 +239,7 @@ w:["Test only [3, 9, 2] and declare victory.","Run the edge-case checklist, then
 
 // ---------- 3-level hints and constraints for the lessons' existing problems ----------
 // method.framework
-PX("lm1",{cons:["2 ≤ len(nums) ≤ 10⁴","−10⁹ ≤ nums[i], target ≤ 10⁹"],hz:[
+PX("lm1",{cons:["0 ≤ len(nums) ≤ 10⁴","−10⁹ ≤ nums[i], target ≤ 10⁹"],hz:[
 "A dict gives O(1) lookups. For each number x, its partner is <code>target - x</code>. The method: clarify, examples, brute force (all pairs, O(n²)), then remove the waste.",
 "The brute force's waste is searching for the partner again for every j. If you've stored every earlier number with its index, checking for the partner is one lookup. Checking before storing stops a number pairing with itself, and keeping the first index seen gives the earliest i.",
 "Walk j from left to right; if <code>target - x</code> is already in the dict, return <code>[its index, j]</code>; otherwise store x with index j only if it isn't stored yet. If the loop ends, return <code>[]</code>."]});
@@ -321,7 +321,7 @@ PX("w5",{hz:[
 "<code>x % 2 == 0</code> is True for even numbers, including negative even numbers and 0.",
 "Keep a running total and add only the numbers that pass the even test; an empty list gives 0.",
 "Total = 0; for each x, if it's even add it; return the total."]});
-PX("w6",{cons:["1 ≤ n ≤ 10⁴"],hz:[
+PX("w6",{cons:["0 ≤ n ≤ 10⁴"],hz:[
 "<code>i % 3 == 0</code> means i is divisible by 3. A number divisible by both 3 and 5 is divisible by 15.",
 "The order of the checks matters: test the \"both\" case first, otherwise 15 would stop at \"Fizz\".",
 "Loop i from 1 to n; append \"FizzBuzz\" if divisible by 15, else \"Fizz\" for 3, else \"Buzz\" for 5, else <code>str(i)</code>; return the list."]});

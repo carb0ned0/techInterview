@@ -476,7 +476,7 @@ P({id:"nj8",tp:"eng",c:"behav.conflict",t:"A fair group decision: Condorcet, the
 p:`Several engineers rank the same options, best first. Write <code>decide(ballots)</code> returning <code>(winner, method)</code>. If one option beats every other option head to head (strictly more ballots rank it higher than the other), it is the Condorcet winner: return <code>(it, "condorcet")</code>. Otherwise use the Borda count: with n options, a ballot gives n − 1 points to its first choice, n − 2 to the second, ..., 0 to the last; return the highest total as <code>(it, "borda")</code>, ties to the alphabetically first. Raise <code>ValueError</code> for no ballots.`,
 sig:"decide(ballots)",st:R`def decide(ballots):
     pass`,
-cons:["1 ≤ len(ballots) ≤ 1 000","at most 10 options, every ballot ranks all of them"],
+cons:["0 ≤ len(ballots) ≤ 1000; no ballots raises an error","at most 10 options, every ballot ranks all of them"],
 setup:R`def err(f, *a):
     try:
         f(*a)

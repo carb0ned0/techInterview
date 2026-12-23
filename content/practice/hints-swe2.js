@@ -320,7 +320,7 @@ PX("en21",{hz:[
 "The string calculator kata grows by rules: empty string, comma and newline separators, an optional custom delimiter header, rejecting negatives with all of them listed, and ignoring numbers over 1000.",
 "Handle the empty string first. If the input starts with <code>//</code>, the delimiter is the next character and the numbers start after the newline. Normalise newlines to the delimiter, split, convert to ints, collect negatives (raise if any), and sum the rest that are ≤ 1000.",
 "if not s → 0. delim = \",\"; if s startswith \"//\": delim, s = s[2], s[4:]. nums = [int(x) for x in s.replace(\"\\n\", delim).split(delim)]. neg = [n for n in nums if n &lt; 0]; if neg → raise ValueError(\"negatives not allowed: \" + \", \".join(map(str, neg))). Return sum of n ≤ 1000."]});
-PX("zf6",{cons:["1 ≤ n ≤ 3999"],hz:[
+PX("zf6",{cons:["n from 1 to 3999 is valid; anything else raises an error"],hz:[
 "Roman numerals are built greedily from a table of values including the subtractive pairs (CM, CD, XC, XL, IX, IV). Parsing reads left to right and subtracts a symbol when a larger one follows. Round-tripping validates the input.",
 "to_roman: walk the table from largest to smallest, appending a symbol while the number is at least its value. from_roman: add each symbol's value, or subtract it if the next symbol is larger; then reject the input unless converting the total back gives exactly the same string.",
 "TABLE of 13 (value, symbol) pairs. to_roman: range check, then the greedy loop. from_roman: values dict; total += -v if next is larger else v; if total out of range or to_roman(total) != s → ValueError; return total."]});

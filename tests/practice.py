@@ -1,7 +1,8 @@
 """Fast check for practice problems, without a browser.
 
 Every problem's reference solution must pass all of its tests, and the empty starter
-must fail at least one (so a test can't pass by accident). Problems come from
+must fail at least one (so a test can't pass by accident). No test input may break the
+problem's own constraints. Problems come from
 content/**/*.js, extracted with node. Usage: python3 tests/practice.py [id ...]
 """
 import ast, builtins, json, math, re, subprocess, sys, traceback, signal, io, contextlib
@@ -16,7 +17,7 @@ const ctx={};vm.createContext(ctx);
 vm.runInContext(`var R=String.raw,PB=[],P=o=>{if(o.lang!=="js")PB.push(o)},DES=[],D=o=>DES.push(o);var DOMS=[],DOM=o=>DOMS.push(o),CONS=[],CON=o=>CONS.push(o),VID={},NOVID={},WALK={},PRACS={},PRAC=()=>{},LC={},PATH=[],TRENDS=[],MOREQ=[],MORE=o=>MOREQ.push(o);var LESSON=()=>{},LESSONS={};`,ctx);
 for(const f of files){try{vm.runInContext(fs.readFileSync(path.join(root,f),"utf8"),ctx,{filename:f})}catch(e){if(!/is not defined/.test(e.message))console.error(f,e.message)}}
 const mq=[];for(const m of ctx.MOREQ)(m.mcq||[]).forEach((x,i)=>{if(!Array.isArray(x)&&x.code&&(x.k==="out"||x.ev))mq.push(Object.assign({id:m.id+" question "+(i+1)},x))});
-process.stdout.write(JSON.stringify({pb:ctx.PB.map(p=>Object.assign({},p,{w:p.w||ctx.WALK[p.id]})),mq}));
+process.stdout.write(JSON.stringify({pb:ctx.PB.map(p=>Object.assign({},p,{w:p.w||ctx.WALK[p.id]})),mq,badCons:ctx.CNS.bad}));
 """
 PRE_SRC = (ROOT / "js" / "app.js").read_text()
 
@@ -84,6 +85,8 @@ def only_in_solution(p):
 def main():
     allj = json.loads(subprocess.check_output(["node", "-e", JS, str(ROOT)]))
     data = allj["pb"]
+    if sys.argv[1:2] == ["--dump"]:   # the problems as JSON, for tools/draft_constraints.py
+        Path(sys.argv[2]).write_text(json.dumps({"pb": data, "pre": {k: pre_helpers(k) for k in ("ll", "tree")}})); return
     only = set(sys.argv[1:])
     fails = 0
     ids = set()
@@ -113,6 +116,19 @@ def main():
             pass
         if len(p["T"]) < 3 and p.get("sig") != "answer()": fails += 1; print(f"✗ {p['id']} needs at least 3 tests")
         if not p.get("w") or len(p["w"]) != 4: fails += 1; print(f"✗ {p['id']} needs a walkthrough w: [start, idea, [steps], trap]")
+    # Constraints: every problem you write code for has some, and no real test may break one.
+    if not only:
+        for i in allj["badCons"]: fails += 1; print("✗ content/practice/cons-*.js: no problem has the id", repr(i))
+    sys.path.insert(0, str(ROOT / "tools"))
+    from draft_constraints import wrong
+    pre = {k: pre_helpers(k) for k in ("ll", "tree")}
+    for p in data:
+        if (only and p["id"] not in only) or p.get("sig") == "answer()": continue
+        if not p.get("cons"): fails += 1; print("✗", p["id"], "has no constraints: add a line to content/practice/cons-*.js"); continue
+        try:
+            with contextlib.redirect_stdout(io.StringIO()): broken = wrong(p, pre.get(p.get("pre") or "", ""))
+        except Exception as e: broken = [f"could not be checked: {type(e).__name__}: {e}"]
+        for c in broken: fails += 1; print("✗", p["id"], "a test breaks the constraint:", c)
     # "What does this print?" questions (and code questions with ev) must match what the code really does.
     nq = 0
     if not only:

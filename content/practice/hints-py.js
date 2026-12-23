@@ -215,7 +215,7 @@ PX("lp1",{cons:["0 ≤ amount ≤ 10⁶"],hz:[
 "Greedy change: take as many of the biggest coin as fit, then move to the next. <code>amount // coin</code> is how many fit; <code>amount % coin</code> is what's left.",
 "Loop over the coins from biggest to smallest; only coins that fit at least once go into the dict, and the amount shrinks to the remainder each time.",
 "For each coin in the list: if amount ≥ coin, store <code>amount // coin</code> under that coin and set <code>amount %= coin</code>. Return the dict."]});
-PX("lp2",{cons:["1 ≤ len(items) ≤ 100"],hz:[
+PX("lp2",{cons:["0 ≤ len(items) ≤ 100"],hz:[
 "f-strings can align and pad: <code>f\"{s:&lt;10}\"</code> left-aligns in 10 characters, <code>f\"{x:&gt;8.2f}\"</code> right-aligns a number with 2 decimals. The width itself can be a variable: <code>{s:&lt;{w}}</code>.",
 "Add the TOTAL row first, so the widths account for it. The name width is the longest name; the price width is the longest price once formatted with 2 decimals.",
 "rows = items + [(\"TOTAL\", sum of prices)]; compute both widths with <code>max</code>; return one f-string per row with the name padded left, two spaces, and the price padded right."]});
@@ -290,7 +290,7 @@ PX("bpy-control-3",{hz:[
 "Start from fine; if it's 0 return 0 straight away (no extras without a fine). Otherwise double it in a school zone, then add 50 for each previous offence, and cap at 1,000.",
 "total_fine: f = fine(...); return 0 if f == 0; double if school; add 50 × previous; return <code>min(f, 1000)</code>."]});
 // py.loops
-PX("py7",{cons:["1 ≤ n ≤ 10⁴"],hz:[
+PX("py7",{cons:["0 ≤ n ≤ 10⁴"],hz:[
 "<code>i % 3 == 0</code> tests divisibility; a number divisible by both 3 and 5 is divisible by 15. <code>range(1, n + 1)</code> includes n.",
 "Check the \"both\" case first, because an if / elif chain stops at the first match.",
 "Loop i from 1 to n; append \"FizzBuzz\", \"Fizz\", \"Buzz\" or <code>str(i)</code> using the checks 15, 3, 5; return the list."]});
@@ -298,7 +298,7 @@ PX("py8",{cons:["0 ≤ n ≤ 10¹⁸"],hz:[
 "<code>n % 10</code> is the last digit and <code>n //= 10</code> removes it. A while loop repeats until a condition fails.",
 "Two loops: the inner one adds up the digits of n; the outer one repeats that while n still has two or more digits.",
 "While n ≥ 10: set total to 0, add digits with the inner loop until n is 0, then set n = total. Return n."]});
-PX("lp7",{cons:["1 ≤ n ≤ 10⁴","Divisors are positive"],hz:[
+PX("lp7",{cons:["0 ≤ n ≤ 10⁴","Divisors are positive"],hz:[
 "<code>\"\".join(...)</code> glues strings together; a generator expression can pick the words whose divisor divides i. An empty string is falsy.",
 "For each number, collect the words of every matching rule in order; if none match, the joined word is empty, so <code>word or str(i)</code> falls back to the number.",
 "Loop i from 1 to n; <code>word = \"\".join(w for d, w in rules if i % d == 0)</code>; append <code>word or str(i)</code>; return the list."]});
@@ -606,7 +606,7 @@ PX("h6",{cons:["1 ≤ len(strs) ≤ 10⁴","0 ≤ len(strs[i]) ≤ 100","lowerca
 "Two words are anagrams when they contain the same letters the same number of times, so they become identical when their letters are sorted. A dict of lists (or <code>defaultdict(list)</code>) groups items by a key.",
 "Use a signature that all anagrams share, such as the sorted letters joined into a string (or a tuple of 26 counts), as the dict key. Each word goes into the list for its signature, so every group is collected in one pass.",
 "Make a dict from signature to list; for each word compute its signature and append the word to that list; return the dict's values as a list."]});
-PX("h3",{cons:["1 ≤ len(nums) ≤ 10⁵","−10⁹ ≤ nums[i] ≤ 10⁹"],hz:[
+PX("h3",{cons:["0 ≤ len(nums) ≤ 10⁵","−10⁹ ≤ nums[i] ≤ 10⁹"],hz:[
 "A set answers \"have I seen this?\" in O(1) on average, and it stores each value only once.",
 "Walk the numbers keeping a set of those seen so far. The moment a number is already in the set, you've found a repeat. (Alternatively, a list with repeats is longer than its set.)",
 "Make an empty set; for each number, return True if it's in the set, otherwise add it; after the loop return False."]});

@@ -37,7 +37,9 @@ function resolveAfterAC(p){const now=Date.now(),r=resolve[p.id];solvedAt[p.id]=n
   if(r.due>now)return"";
   r.n++;if(r.n>=RS_GAPS.length){delete resolve[p.id];store.set("resolve",resolve);return Ic("repeat")+" <b>Review complete.</b> You've now solved this from scratch on three separate days: it's yours."}
   r.due=now+RS_GAPS[r.n]*DAY;store.set("resolve",resolve);return`${Ic("repeat")} <b>Review done.</b> This one comes back in ${RS_GAPS[r.n]} days.`}
-const consHTML=p=>(p.cons||[]).length?`<div class="cons"><b>Constraints</b><ul>${p.cons.map(x=>`<li>${x}</li>`).join("")}</ul></div>`:"";
+// a limit such as "1 ≤ k ≤ len(nums)" is set as code; a sentence stays text
+const isLimit=x=>{const t=x.replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/<[^>]+>/g,"");return/[≤≥<>]/.test(t)&&!/[\w)\]'"] +[A-Za-z(]/.test(t)&&!/[;:]/.test(t)};
+const consHTML=p=>(p.cons||[]).length?`<div class="cons"><b>Constraints</b><ul>${p.cons.map(x=>`<li>${isLimit(x)?`<code>${x.replace(/<\/?code>/g,"")}</code>`:x}</li>`).join("")}</ul></div>`:"";
 const KTIP={fill:"<b>Fill the blanks.</b> The code is almost done: replace every <code>___</code>.",bug:"<b>Fix the bug.</b> The code runs, but some answers are wrong. Run it first to see which case fails.",trace:"<b>Predict.</b> Read the code, work it out by hand, then return the answer.",build:"<b>Build it.</b> Follow the steps in order."};
 
 // ---------- things kept with a problem: notes, past submissions, your own test cases ----------
