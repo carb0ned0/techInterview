@@ -62,7 +62,7 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
     ["endless while loop → TLE with line", "def two_sum(nums, target):\n    i = 0\n    while i < 3:\n        x = 1\n", /Time Limit Exceeded[\s\S]*Line 4/],
     ["infinite recursion → friendly error", "def two_sum(nums, target):\n    return two_sum(nums, target)\n", /RecursionError/],
     ["print spam → output limit", "def two_sum(nums, target):\n    while True:\n        print('x')\n", /Output limit/],
-    ["syntax error → compile error", "def two_sum(nums, target)\n    return []\n", /Compile Error/],
+    ["syntax error → compile error", "def two_sum(nums, target)\n    return []\n", /Syntax Error/],
     ["missing return → hint", "def two_sum(nums, target):\n    pass\n", /forget[\s\S]*return/],
   ];
   for (const [name, code, re] of cases) { await setCode(pg, code); await pg.click("#ws-run"); check(re.test(await verdict(pg)), name); }
@@ -88,10 +88,15 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
   await pg.keyboard.press("Escape");
 
   console.log("4. Timer pause / resume / reset");
+  await pg.click("#ws-timer");   // pause, restart and countdown live in the timer's menu
   await pg.click("#ws-tpause"); const a = await pg.textContent("#ws-timer"); await pg.waitForTimeout(1300);
   check(a === await pg.textContent("#ws-timer"), "Pause freezes the timer");
   await pg.click("#ws-tpause"); await pg.click("#ws-treset");
   check(/00:00/.test(await pg.textContent("#ws-timer")), "Reset goes back to 00:00");
+  await pg.click('#ws-tmode [data-v="25"]');
+  check(/2[45]:\d\d/.test(await pg.textContent("#ws-timer")), "the timer can count down from 25 minutes");
+  await pg.click('#ws-tmode [data-v="0"]'); await pg.keyboard.press("Escape");
+  check(await pg.evaluate(() => document.querySelector("#ws-tpop").hidden), "Escape closes the timer menu");
 
   console.log("5. Progress survives a reload");
   await open(pg, "h2");
@@ -135,7 +140,10 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
   await pg.click("#ws-con .ws-showsol");
   check(await pg.evaluate(() => { const c = $("#ws-left .solcode"); return !!c && c.textContent.includes(PBI.lm4.sol.split("\n")[0].trim()); }), "Once solved, the Solution tab shows the reference solution");
   check(await pg.evaluate(() => hintsOf(PBI.lm4).every(h => /What you need|fits together|plan/.test(h[0]))), "Hints are labelled by level: what you need, how it fits, the plan");
-  check(await pg.evaluate(() => { const v = $("#solve .pvid"); return !v || !v.open; }), "The concept video on a problem page starts folded");
+  await pg.click('#ws-ltabs button[data-t="desc"]');
+  const descVid = await pg.evaluate(() => !!$("#ws-left .pvid"));
+  await pg.click('#ws-ltabs button[data-t="learn"]');
+  check(!descVid && await pg.evaluate(() => !!$("#ws-left .pvid") && !!$('#ws-left a[href="#c-' + lessonOfProb("lm4").c.id + '"]')), "The video and the lesson link sit in the Learn tab, not in the description");
   await open(pg, "h2");
   await pg.evaluate(() => { store.remove("code:bpy-start-1"); store.remove("code:bpy-start-2"); });
   await open(pg, "bpy-start-2");
@@ -264,6 +272,73 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
     await pg.setViewportSize({ width: 1400, height: 900 });
   }
 
+  console.log("7b. The coding page: panes, own test cases, submissions, notes, editor menu, reviews");
+  {
+    await pg.evaluate(() => { localStorage.removeItem("tic-device:split"); }); await open(pg, "w1"); await open(pg, "h1");
+    const desc = await pg.evaluate(() => [...document.querySelectorAll("#ws-left > *")].map(e => e.className || e.tagName));
+    const at = c => desc.findIndex(x => x.split(" ").includes(c));
+    check(at("ptitle") === 0 && at("wchips") === 1 && at("wprob") === 2 && at("exm") === 3 && (at("cons") < 0 || at("cons") > at("exm")), "description order: title, chips, problem, examples, constraints", desc);
+    check(/nums = \[2, 7, 11, 15\], target = 9/.test(await pg.innerText("#ws-left .exm")), "examples name the inputs");
+    const odd = await pg.evaluate(() => PB.filter(p => { const a = namedArgs(p, p.T[0][0]); return a && a.some(([n, v]) => !/^\w+$/.test(n) || !v); }).map(p => p.id));
+    check(!odd.length && await pg.evaluate(() => PB.filter(p => namedArgs(p, p.T[0][0])).length > 1000 && namedArgs(PBI[CI["py.vars"].exr], PBI[CI["py.vars"].exr].T[0][0]) === null), "input names are clean, and left out when a problem has several functions", odd.slice(0, 5));
+    check(await pg.evaluate(() => { const r = q => document.querySelector(q).getBoundingClientRect(); return r("#ws-sub").top >= r(".wed").bottom && r(".wed").left >= r(".wl").right && document.documentElement.scrollHeight <= innerHeight; }), "Run and Submit sit under the editor and the page itself never scrolls");
+    const box = q => pg.evaluate(q => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width, r.height]; }, q);
+    const drag = async (q, dx, dy) => { const [x, y] = await box(q); await pg.mouse.move(x, y); await pg.mouse.down(); await pg.mouse.move(x + dx, y + dy, { steps: 6 }); await pg.mouse.up(); await pg.waitForTimeout(60); };
+    const w0 = (await box(".wl"))[2], h0 = (await box(".wed"))[3];
+    await drag('.wdiv[data-ax="x"]', 150, 0); await drag('.wdiv[data-ax="y"]', 0, -120);
+    const w1 = (await box(".wl"))[2], h1 = (await box(".wed"))[3];
+    check(Math.abs(w1 - w0 - 150) < 8 && Math.abs(h0 - h1 - 120) < 8, "both dividers follow the mouse", [w0, w1, h0, h1]);
+    await open(pg, "w1"); await open(pg, "h1");
+    check(Math.abs((await box(".wl"))[2] - w1) < 2, "the sizes are remembered");
+    await pg.dblclick('.wdiv[data-ax="x"]'); await pg.dblclick('.wdiv[data-ax="y"]');
+    check(Math.abs((await box(".wl"))[2] - w0) < 2 && Math.abs((await box(".wed"))[3] - h0) < 2, "a double-click puts them back");
+    await pg.focus('.wdiv[data-ax="x"]'); await pg.keyboard.press("ArrowRight");
+    check((await box(".wl"))[2] > w0 + 10, "the arrow keys move a divider too"); await pg.keyboard.press("Home");
+    // your own test case
+    await setCode(pg, await pg.evaluate(() => PBI.h1.sol));
+    await pg.click("#ws-addcase"); await pg.fill('#ws-con textarea[data-k="0"]', "[5, 1, 4]"); await pg.fill('#ws-con textarea[data-k="1"]', "9");
+    await pg.click("#ws-run"); await verdict(pg);
+    check(await pg.evaluate(() => { const b = document.querySelector("#ws-con .cases button:last-child"); return /Yours 1/.test(b.textContent) && b.classList.contains("ok") && b.classList.contains("on"); }), "your own case runs with the others and is the one shown");
+    await setCode(pg, "def two_sum(nums, target):\n    print('looking')\n    return [0, 1]\n"); await pg.click("#ws-run"); await verdict(pg);
+    await pg.click("#ws-con .cases button:last-child");
+    const yours = await pg.evaluate(() => [...document.querySelectorAll("#ws-con .casebox:not([hidden]) .wins > div")].map(d => d.innerText.replace(/\s+/g, " ").trim()));
+    check(yours.includes("nums = [5, 1, 4]") && yours.includes("Your output [0, 1]") && yours.includes("Expected [0, 2]") && yours.includes("Printed looking"), "a wrong answer shows inputs, output, the right answer and what was printed", yours);
+    await pg.click('#ws-ctabs [data-t="cases"]'); await pg.click('#ws-con [data-c="3"]'); await pg.fill('#ws-con textarea[data-k="0"]', "[5, 1"); await pg.click("#ws-run"); await verdict(pg);
+    check(/Your case 1 was skipped/.test(await pg.innerText("#ws-con")), "a case that can't be read is skipped with the reason");
+    await open(pg, "w1"); await open(pg, "h1");
+    check(await pg.evaluate(() => document.querySelectorAll("#ws-con .wcases [data-c]").length) === 4, "your case is still there later");
+    await pg.click('#ws-con [data-c="3"]'); await pg.click("#ws-delcase");
+    check(await pg.evaluate(() => document.querySelectorAll("#ws-con .wcases [data-c]").length === 3 && !store.get("cases:h1", []).length), "Remove takes it away");
+    // submissions and notes
+    await pg.evaluate(() => { store.remove("subs:h1"); });
+    await setCode(pg, "# first try\ndef two_sum(nums, target):\n    return []\n"); await pg.click("#ws-sub"); await verdict(pg);
+    await setCode(pg, await pg.evaluate(() => PBI.h1.sol)); await pg.click("#ws-sub"); await verdict(pg);
+    await pg.click('#ws-ltabs button[data-t="subs"]');
+    const subs = await pg.evaluate(() => [...document.querySelectorAll(".wsubs summary b")].map(b => b.textContent));
+    check(subs.join() === "Accepted,Wrong Answer", "every Submit is kept, newest first", subs);
+    pg.once("dialog", d => d.accept());
+    await pg.click(".wsubs details:last-child summary"); await pg.click(".wsubs details:last-child .wload");
+    check((await pg.evaluate(() => WS.ed.get())).startsWith("# first try"), "an earlier try goes back into the editor");
+    check(await pg.evaluate(() => { for (let i = 0; i < 30; i++) KEEP.addSub("w9", { t: i, ok: false, v: "x", c: "y".repeat(30000) }); const n = KEEP.subs("w9"), size = store.keys().filter(k => k.startsWith("subs:")).reduce((s, k) => s + JSON.stringify(store.get(k)).length, 0); store.remove("subs:w9"); return n.length <= 20 && n[0].t === 29 && size <= 200000; }), "old tries are dropped so the saved data stays small");
+    await pg.click('#ws-ltabs button[data-t="notes"]'); await pg.fill("#ws-notes", "Store what I have seen."); await pg.waitForTimeout(450);
+    await open(pg, "w1"); await open(pg, "h1"); await pg.click('#ws-ltabs button[data-t="notes"]');
+    check(await pg.inputValue("#ws-notes") === "Store what I have seen.", "notes save by themselves");
+    // the editor's own menu, full screen, suggestions
+    const fs = () => pg.evaluate(() => getComputedStyle(document.querySelector("#solve .cm-content")).fontSize), f0 = await fs();
+    await pg.click("#ws-edset"); await pg.click(`#ws-edpop [data-k="fs"] button:last-child`);
+    check(await fs() !== f0, "text size changes from the editor's menu"); await pg.evaluate(() => { SET.fs = "m"; saveSettings(); }); await pg.keyboard.press("Escape");
+    await pg.click("#ws-full"); const big = (await box(".wed"))[2]; await pg.keyboard.press("Escape");
+    check(big === 1400 && (await box(".wed"))[2] < 1000, "full screen fills the window and Escape leaves it");
+    await setCode(pg, "nums = []\n"); await pg.click("#solve .cm-content"); await pg.keyboard.press("Control+End"); await pg.keyboard.type("nums.app", { delay: 40 });
+    await pg.waitForSelector(".cm-tooltip-autocomplete", { timeout: 3000 }).catch(() => {});
+    check(/append/.test(await pg.evaluate(() => (document.querySelector(".cm-tooltip-autocomplete") || {}).textContent || "")), "suggestions appear while typing"); await pg.keyboard.press("Escape");
+    // a review that is due says so, and finishing it works
+    for (const n of [0, 9]) {
+      await pg.evaluate(n => { resolve.h1 = { due: Date.now() - 1000, n, i: n, step: n }; }, n); await open(pg, "w1"); await open(pg, "h1");
+      await setCode(pg, await pg.evaluate(() => PBI.h1.sol)); await pg.click("#ws-sub");
+      check(/Accepted/.test(await verdict(pg)), "a due review can be finished (" + n + ")");
+    }
+  }
 
   console.log("8. Phone layout: drawers, no tab bar, contents of a lesson");
   {

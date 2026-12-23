@@ -165,7 +165,11 @@ const check = (ok, name, info) => { console.log((ok ? "  ✓ " : "  ✗ ") + nam
     if (width > 1000) {
       await mv(mid); await pg.evaluate(() => { location.hash = "solve-w1"; }); await pg.waitForTimeout(700); await pg.evaluate(() => { WS.ed.set(""); WS.ed.focus(); });
       await mv(3); await pg.keyboard.type("x = 1"); const t = await st(); check(t.w === "side" && await pg.evaluate(() => WS.ed.get()) === "x = 1", "typing carries on in the editor while the menu is out", t);
-      await mv(mid); await pg.click("#sb-toggle"); await pg.waitForTimeout(300); check(await pg.evaluate(() => !document.body.classList.contains("sb-hidden") && getComputedStyle(document.querySelector("#side")).position === "sticky"), "☰ pins the menu open");
+      await mv(mid); await pg.waitForTimeout(300); const wide = await pg.evaluate(() => document.querySelector(".ws").offsetWidth);
+      await pg.click("#sb-toggle"); await pg.waitForTimeout(500);
+      check((await st()).w === "side" && await pg.evaluate(() => { const r = document.querySelector("#side").getBoundingClientRect(); return r.left >= 0 && document.querySelector(".ws").offsetWidth; }) === wide, "on the coding page ☰ slides the menu over it, and the panes keep their width");
+      await pg.keyboard.press("Escape"); await pg.evaluate(() => { location.hash = "course"; }); await pg.waitForTimeout(700);
+      await pg.click("#sb-toggle"); await pg.waitForTimeout(300); check(await pg.evaluate(() => !document.body.classList.contains("sb-hidden") && getComputedStyle(document.querySelector("#side")).position === "sticky"), "☰ pins the menu open");
       await pg.click("#sb-toggle"); await pg.click("#set-btn"); await pg.click('[data-set="edge"] button[data-v="false"]'); await pg.keyboard.press("Escape");
       check(await pg.evaluate(() => SET.sb && !SET.edge && !document.body.classList.contains("sb-hidden")), "turning it off brings the menu back");
     }

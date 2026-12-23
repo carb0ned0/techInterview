@@ -46,6 +46,15 @@ const store = (() => {
         stamps[k] = Math.max(lt, rt, Date.now()); return "merged";
       } catch (e) { return "local"; }
     }
+    if (k.startsWith("subs:") && lv != null) {   // past submissions: keep both devices' tries, newest first
+      try {
+        const seen = new Set(), all = JSON.parse(lv).concat(JSON.parse(rv)).filter(x => x && !seen.has(x.t) && seen.add(x.t)).sort((a, b) => b.t - a.t).slice(0, 20);
+        const s = JSON.stringify(all); put(k, s);
+        if (s === rv) { stamps[k] = Math.max(lt, rt); return "taken"; }
+        if (s === lv && lt >= rt) return "local";
+        stamps[k] = Math.max(lt, rt, Date.now()); return "merged";
+      } catch (e) { return "local"; }
+    }
     if (lv == null || rt > lt) { put(k, rv); stamps[k] = rt; return "taken"; }
     return "local";
   }

@@ -123,6 +123,12 @@ function liveDevice(fetchImpl) {
     check(JSON.stringify(D.store.get("solved")) === JSON.stringify({ b: 1, a: 1 }), "solved marks from both devices are kept", D.store.get("solved"));
     check(D.store.get("note") === "local", "the newer value wins (local was newer)");
     check(D.store.get("fresh") === 5, "keys only on the other device are copied");
+    {
+      const tr = (t, v) => ({ t, v });
+      D.store.set("subs:h1", [tr(5, "b"), tr(1, "a")]);
+      D.store.mergeRemote({ "subs:h1": JSON.stringify([tr(9, "c"), tr(5, "b")]) }, { "subs:h1": 1 });
+      check(D.store.get("subs:h1").map(x => x.t).join() === "9,5,1", "submissions from two devices are combined, newest first");
+    }
     D.store.mergeRemote({ note: JSON.stringify("newer") }, { note: Date.now() + 10000 });
     check(D.store.get("note") === "newer", "the newer value wins (remote was newer)");
     D.store.mergeRemote({ _sync: JSON.stringify({ code: "X" }), bad: "{not json" }, { _sync: 9e15, bad: 9e15 });

@@ -365,7 +365,7 @@ const FS={s:[12.5,19],m:[13.5,21],l:[15,23],xl:[16.5,25]};
 // Every setting and its default. Settings → "Reset settings" goes back to these.
 const DEFSET={theme:"light",accent:"indigo",ts:"m",font:"hanken",density:"comfy",width:"normal",anim:"auto",
   haptic:true,sb:true,edge:false,sub:true,hdr_solved:true,hdr_cd:true,hdr_mock:true,hdr_sync:true,hero:true,prio:true,diff:true,
-  fs:"m",edTheme:"dark",ln:true,wrap:false,close:true,indent:0,activeLine:true,xkeys:"auto",
+  fs:"m",edTheme:"dark",ln:true,wrap:false,close:true,indent:0,activeLine:true,suggest:true,xkeys:"auto",
   timer:true,tmode:null,hints:"closed",guard:false,confirmReset:true,celebrate:true,hideSolved:false,afterAC:"next",
   lesson:"full",ask:"tap",eli5:true,vfirst:false,date:"",vsrc:"auto",vinst:"yewtu.be"};
 const SET=Object.assign({},DEFSET,store.get("settings",{}));
@@ -419,18 +419,18 @@ function hl(code,lang){
 
 // ============ editor (textarea over highlighted pre) ============
 const EDS=new Set();
-const edPrefs=()=>({dark:SET.edTheme!=="light",lineNumbers:SET.ln,wrap:SET.wrap,closeBrackets:SET.close,activeLine:SET.activeLine,indent:SET.indent||0});
+const edPrefs=()=>({dark:SET.edTheme!=="light",lineNumbers:SET.ln,wrap:SET.wrap,closeBrackets:SET.close,activeLine:SET.activeLine,suggest:SET.suggest,indent:SET.indent||0});
 // [label, action, spoken name]
 const XKEYS=[["⇥",{cmd:"tab"},"Tab"],["⇤",{cmd:"outdent"},"Outdent"],["()",{ins:"()",pair:1}],["[]",{ins:"[]",pair:1}],["{}",{ins:"{}",pair:1}],
   [":",{ins:":"}],["=",{ins:"="}],["\"\"",{ins:'""',pair:1},"Quotes"],["'",{ins:"'"}],["_",{ins:"_"}],["#",{ins:"# "}],["<",{ins:"<"}],[">",{ins:">"}],
   ["←",{cmd:"left"},"Left"],["→",{cmd:"right"},"Right"],["↶",{cmd:"undo"},"Undo"]];
 const edFont=()=>(FS[SET.fs]||FS.m)[0];
 // CodeMirror 6 editor (vendor/codemirror.js) with VS Code-style shortcuts
-function mkEditor(host,{code,lang="py",key,onRun,onSubmit,fixedHeight}){
+function mkEditor(host,{code,lang="py",key,onRun,onSubmit,fixedHeight,onCursor,onEdit}){
   host.innerHTML=`<div class="xkeys" role="toolbar" aria-label="Extra keys">${XKEYS.map((k,i)=>`<button type="button" data-k="${i}" aria-label="${k[2]||k[0]}">${esc(k[0])}</button>`).join("")}</div><div class="cmw ${fixedHeight?"fixed":""}"></div>`;
   const w=host.querySelector(".cmw"),kb=host.querySelector(".xkeys");if(fixedHeight)host.style.flexDirection="column";
-  const ed=CM.createEditor(w,{doc:code,lang,dark:SET.edTheme!=="light",prefs:edPrefs(),fontSize:edFont(),onRun,onSubmit,onChange:v=>{if(key)store.set("code:"+key,v)}});
-  const api={view:ed.view,ta:ed.view.dom,get:ed.get,set(v){ed.set(v);if(key)store.set("code:"+key,v)},focus:ed.focus,relayout(pf){ed.configure(Object.assign({fontSize:edFont()},pf||{}))}};
+  const ed=CM.createEditor(w,{doc:code,lang,dark:SET.edTheme!=="light",prefs:edPrefs(),fontSize:edFont(),onRun,onSubmit,onCursor,onChange:v=>{if(key)store.set("code:"+key,v);if(onEdit)onEdit()}});
+  const api={view:ed.view,ta:ed.view.dom,get:ed.get,set(v){ed.set(v);if(key)store.set("code:"+key,v)},focus:ed.focus,find:ed.find,where:ed.where,relayout(pf){ed.configure(Object.assign({fontSize:edFont()},pf||{}))}};
   // On-screen keys for phones: pointerdown + preventDefault keeps the keyboard open.
   kb.addEventListener("pointerdown",e=>{const b=e.target.closest("button[data-k]");if(!b)return;e.preventDefault();
     const k=XKEYS[+b.dataset.k];if(k[1].cmd)ed.command(k[1].cmd);else ed.insert(k[1].ins,!!k[1].pair)});
@@ -898,7 +898,7 @@ function route(){
   const secId=xr?xr.sec:id.startsWith("solve-")?"solve":id;
   $$(".view").forEach(v=>v.classList.toggle("on",v.id===secId));
   const sec=document.getElementById(secId);if(sec&&sec._onShow)sec._onShow();
-  curView=id;DRAWER.close();navSoon();document.body.classList.toggle("on-solve",id.startsWith("solve-"));if(sec)mountShown(sec);setTimeout(drawToc,60);
+  DRAWER.close();curView=id;document.body.classList.toggle("on-solve",id.startsWith("solve-"));navSoon();if(sec)mountShown(sec);setTimeout(drawToc,60);
   if(!(xr&&id.includes("/")))window.scrollTo(0,0);
   histNote(id);
 }
@@ -912,7 +912,7 @@ addEventListener("hashchange",()=>{clearTimeout(routeT);
 // the page's contents. Both open below the top bar, which stays usable. Back closes them.
 // Wide screens keep the menu as a column.
 const DRAWER={
-  narrow:()=>matchMedia("(max-width:1000px)").matches,
+  narrow:()=>matchMedia("(max-width:1000px)").matches||document.body.classList.contains("on-solve"),   // the coding page needs the width: the menu slides over it
   peek:false,   // opened by the mouse at the screen's edge: no dimming, no focus change, closes when the mouse leaves
   open(w,swiped,peek){if(w==="side"&&!this.narrow()&&!(peek&&!SET.sb))return;
     this.peek=!!peek;document.body.classList.toggle("edge-peek",!!peek);const was=this.which();if(w==="side"&&navWait)drawNavNow();
@@ -1105,7 +1105,7 @@ const SCRUB={on:false,done:false,t:0,a:null,x:0,y:0,raf:0};
 // Swipes. A mostly sideways swipe opens or closes a drawer; the drawer follows the finger and,
 // when you let go, finishes at the speed you were moving.
 (function swipes(){
-  const SKIP="pre,code,textarea,input,select,.cm-editor,table,.tblwrap,.seg,.lsegs,iframe,.vframe,canvas,[data-noswipe],dialog,.updmodal,.wsgrid";
+  const SKIP="pre,code,textarea,input,select,.cm-editor,table,.tblwrap,.seg,.lsegs,iframe,.vframe,canvas,[data-noswipe],dialog,.updmodal,.ws";
   const scrollsX=el=>{for(;el&&el!==document.body;el=el.parentElement){if(el.scrollWidth>el.clientWidth+2){const o=getComputedStyle(el).overflowX;if(o==="auto"||o==="scroll")return true}}return false};
   let S0=null,raf=0;
   const el=w=>w==="side"?$("#side"):$("#toc"),scrim=$("#scrim");
@@ -1239,6 +1239,7 @@ $("#nav-back").addEventListener("click",()=>histGo(-1));
 window.TICBack=()=>{
   const dl=[...document.querySelectorAll("dialog[open]")].pop();if(dl){dl.close();return true}
   if(DRAWER.which()){DRAWER.close();return true}
+  const mx=document.querySelector(".ws.max #ws-full");if(mx){mx.click();return true}
   const sd=document.querySelector("#ws-side.open");if(sd){sd.classList.remove("open");const sc=document.querySelector("#ws-scrim");if(sc)sc.classList.remove("open");return true}
   if(HIST.i>0){histGo(-1);return true}
   return false;
@@ -1276,185 +1277,6 @@ function setupArena(){
   $("#arena")._onShow=drawArena;
 }
 
-// ============ workspace ============
-let WS=null; // {id, ed, timer}
-function fmtT(s){s=Math.floor(s);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
-// "[f(a), f(b)]" → ["f(a)", "f(b)"] at the top level only (brackets and quotes respected)
-function splitTop(s){s=String(s).trim();if(s[0]!=="["||s[s.length-1]!=="]")return null;const out=[];let d=0,q=null,cur="";
-  for(let i=1;i<s.length-1;i++){const c=s[i];if(q){cur+=c;if(c==="\\"){cur+=s[++i];continue}if(c===q)q=null;continue}
-    if(c==='"'||c==="'"){q=c;cur+=c}else if("([{".includes(c)){d++;cur+=c}else if(")]}".includes(c)){d--;cur+=c}else if(c===","&&d===0){out.push(cur.trim());cur=""}else cur+=c}
-  if(cur.trim())out.push(cur.trim());return out}
-// a test that checks several calls at once, shown one call per line
-function callRows(t){const a=splitTop(t[0]),b=splitTop(t[1]);if(!a||!b||a.length<2||a.length!==b.length||!a.every(x=>/\w\(/.test(x)))return null;return a.map((x,i)=>[x,b[i]])}
-function exampleHTML(p){return p.T.slice(0,Math.min(3,p.T.length)).map((t,i)=>{const rows=callRows(t);return rows?`<div class="exm"><b>Example ${i+1}${t[2]?": "+esc(t[2]):""}</b> <span class="small">(${rows.length} calls)</span>${rows.map(([x,y])=>`\n${esc(x)}  <span class="arrow">→</span> ${esc(y)}`).join("")}</div>`:`<div class="exm"><b>Example ${i+1}${t[2]?": "+esc(t[2]):""}</b>\n<b>Input:</b>  ${esc(t[0])}\n<b>Output:</b> ${esc(t[1])}</div>`}).join("")}
-// the lesson a problem belongs to (same mapping as the lesson pages)
-let P2L=null;
-function lessonOfProb(pid){if(!P2L){P2L={};const cp=typeof coursePractice==="function"?coursePractice():{};for(const cid in cp)for(const q of cp[cid])P2L[q.id]=cid}const cid=P2L[pid];return cid&&typeof lessonInfo==="function"?lessonInfo(cid):null}
-// Hints in three levels, never the solution: 1 what you need to know, 2 how it fits together, 3 the plan.
-// p.hz = [concepts, connect, plan]; until a problem has those, they come from its lesson, hints and walkthrough.
-const HINTT=[Ic("brain")+" What you need to know",Ic("link")+" How it fits together",Ic("plan")+" The plan"];
-function hintsOf(p){
-  if((p.hz||[]).length===3)return p.hz.map((h,i)=>[HINTT[i],h]);
-  const w=p.w||(typeof WALK!=="undefined"&&WALK[p.id])||null,h=p.h||[],L0=lessonOfProb(p.id),c=L0&&L0.c,tp=TP[p.tp];
-  const need=c?`This problem uses <b>${esc(c.n)}</b>${(c.keys||[])[0]?`. Remember: ${c.keys[0]}`:"."}`:tp?`This is a <b>${esc(tp.n)}</b> problem.${(tp.ideas||[])[0]?` ${tp.ideas[0]}`:""}`:"";
-  const idea=w&&w[1]?w[1]:h[0]||"",link=[w&&w[0]?`Start simple: ${w[0]}`:"",idea].filter(Boolean).join(" ");
-  const plan=w&&(w[2]||[]).length?`<ol class="hsteps">${w[2].map(x=>`<li>${x}</li>`).join("")}</ol>`:h.slice(w&&w[1]?0:1).join(" ");
-  return[need,link,plan].map((x,i)=>[HINTT[i],x]).filter(x=>x[1]);
-}
-function trapOf(p){const w=p.w||(typeof WALK!=="undefined"&&WALK[p.id]);return w&&w[3]?w[3]:""}
-function helpersHTML(p){if(!p.setup||!p.setup.trim())return"";const n=p.setup.trim().split("\n").length;
-  return`<details class="helpers"${n<=14?" open":""}><summary>${Ic("tool")} Helpers and data the tests use <span class="small">(${n} line${n>1?"s":""}, already defined for you)</span></summary><pre><code>${hl(p.setup.trim(),"py")}</code></pre><p class="small">You don't write these. The tests call them, so read them to see exactly what is being checked.</p></details>`}
-// build-up series: part k starts from your code for part k-1 (never from a reference solution)
-const seriesParts=p=>p.ser?PB.filter(x=>x.ser===p.ser).sort((a,b)=>a.pt-b.pt):[];
-function seriesPrev(p){if(!p.ser||p.pt<=1)return null;return seriesParts(p).find(x=>x.pt===p.pt-1)||null}
-function carryBase(prev){const mine=store.get("code:"+prev.id,null);if(mine)return mine;const pp=seriesPrev(prev);return pp?carryStart(prev,pp):starter(prev)}
-function carryStart(p,prev){const base=carryBase(prev);
-  const names=[...(p.st||`def ${p.sig}:`).matchAll(/^(?:def|class)\s+(\w+)/gm)].map(m=>m[1]);const missing=names.filter(n=>!new RegExp("^(?:def|class)\\s+"+n+"\\b","m").test(base));
-  const chunks=starter(p).split(/\n(?=def |class )/),bl=base.split("\n"),pre=/^(?:def|class)\s/.test(chunks[0])||chunks[0].split("\n").every(l=>!l.trim()||bl.includes(l))?[]:[chunks[0].replace(/\s+$/,"")];
-  const add=missing.length?"\n\n# Part "+p.pt+": add this\n"+pre.map(c=>c+"\n\n").join("")+chunks.filter(ch=>missing.some(n=>new RegExp("^(?:def|class)\\s+"+n+"\\b").test(ch))).join("\n"):"";
-  return base.replace(/\s+$/,"")+"\n"+add}
-function partBar(p){if(!p.ser)return"";const ps=seriesParts(p),sp=seriesPrev(p),nx=ps.find(x=>x.pt===p.pt+1),nm=(ps.find(x=>x.sn)||ps[0]).sn||ps[0].t;
-  return`<div class="partbar">${Ic("blocks")} <b>Part ${p.pt} of ${ps.length}</b> · ${esc(nm)}<span class="sp" style="flex:1"></span>${sp?`<a class="btn" href="#solve-${sp.id}">‹ Part ${sp.pt}</a>`:""}${nx?`<a class="btn" href="#solve-${nx.id}">Part ${nx.pt} ›</a>`:""}</div>${sp?`<p class="small">${store.get("code:"+sp.id,null)?`Your code from part ${sp.pt} is already in the editor${solved[sp.id]?"":` (part ${sp.pt} doesn't pass yet: <a href="#solve-${sp.id}">finish it first</a>)`}.`:`This part builds on your code from <a href="#solve-${sp.id}">part ${sp.pt}</a>: do that first.`} Add what this part asks for; the earlier tests still run.</p>`:""}`}
-// Re-solve review: a solved problem comes back after 3, 10 and 30 days, to be solved again from a blank editor.
-const RS_GAPS=[3,10,30];
-let resolve=store.get("resolve",{}),solvedAt=store.get("solvedAt",{});
-const resolveDue=()=>Object.entries(resolve).filter(([id,r])=>r.due<=Date.now()&&PBI[id]).sort((a,b)=>a[1].due-b[1].due).map(([id])=>PBI[id]);
-function resolveAfterAC(p){const now=Date.now(),r=resolve[p.id];solvedAt[p.id]=now;store.set("solvedAt",solvedAt);
-  if(p.ser)return"";
-  if(!r){resolve[p.id]={n:0,due:now+RS_GAPS[0]*DAY};store.set("resolve",resolve);return""}
-  if(r.due>now)return"";
-  r.n++;if(r.n>=RS_GAPS.length){delete resolve[p.id];store.set("resolve",resolve);return Ic("repeat")+" <b>Review complete.</b> You've now solved this from scratch on three separate days: it's yours."}
-  r.due=now+RS_GAPS[r.n]*DAY;store.set("resolve",resolve);return`${Ic("repeat")} <b>Review done.</b> This one comes back in ${RS_GAPS[r.n]} days.`}
-const KTIP={fill:Ic("fill")+" <b>Fill the blanks.</b> The code is almost done. Replace every <code>___</code> so all tests pass.",bug:Ic("bug")+" <b>Fix the bug.</b> This code runs but gives wrong answers for some tests. Find the mistake and fix it. Run first to see which case fails.",trace:Ic("read")+" <b>Predict.</b> Read the code in the description, work it out by hand, then return the answer.",build:Ic("blocks")+" <b>Build it.</b> Follow the steps in order."};
-const consHTML=p=>(p.cons||[]).length?`<div class="cons"><b>Constraints</b><ul>${p.cons.map(x=>`<li>${x}</li>`).join("")}</ul></div>`:"";
-function openSolve(id){
-  const p=PBI[id];if(WS&&WS.id===id)return;
-  if(WS&&WS.tick)clearInterval(WS.tick);
-  // ‹ › follow the lesson and its chapter when you came from the course; the arena's order when you came from the arena.
-  const L0=lessonOfProb(id),CH=PCTX==="lesson"&&L0?chapterProblems(L0.ch):null,inCH=!!(CH&&CH.some(x=>x.p.id===id));
-  let nav;if(inCH)nav=CH.map(x=>x.p);else{const list=arenaList().length?arenaList():sortedPB;nav=list.some(x=>x.id===id)?list:sortedPB}
-  const idx=nav.findIndex(x=>x.id===id),prev=nav[idx-1],next=nav[idx+1],lang=isJS(p)?"js":"py",HS=hintsOf(p);
-  const chDone=inCH?CH.filter(x=>solved[x.p.id]).length:0;
-  const s=$("#solve");
-  s.innerHTML=`<div class="wsbar">${L0?`<a class="btn" href="#c-${L0.c.id}" title="Back to the lesson: ${esc(L0.c.n)}">${Ic("lesson")} Lesson ${L0.num}</a>`:`<a class="btn" href="#course" title="Back to where you were in the course">${Ic("lesson")} Course</a>`}${inCH?`<button type="button" id="ws-sidebtn" aria-controls="ws-side" title="Problems in this chapter">${Ic("list")} Chapter ${L0.ch.no} · ${chDone}/${CH.length}</button>`:`<a class="btn" href="#arena">${Ic("menu")} Problems</a>`}<a class="btn" id="ws-prev" ${prev?`href="#solve-${prev.id}"`:"aria-disabled=true"} title="${prev?esc("Previous: "+prev.t):"Previous"}">‹</a><a class="btn" id="ws-next" ${next?`href="#solve-${next.id}"`:"aria-disabled=true"} title="${next?esc("Next: "+next.t):"Next"}">›</a><button id="ws-rand" title="Random unsolved">${Ic("dice")}</button><span class="sp"></span><span class="timer" id="ws-timer" title="Time on this problem">${Ic("clock")} 00:00</span><button id="ws-tpause" title="Pause timer">${Ic("pause")} Pause</button><button id="ws-treset" title="Reset timer">${Ic("reset")}</button><select id="ws-tmode" class="tsel" aria-label="Timer mode"><option value="0">Stopwatch</option><option value="15">15 min</option><option value="25">25 min</option><option value="45">45 min</option></select></div>
-  <div class="wsgrid${inCH?" has-side":""}${inCH&&SET.sideList===false?" side-off":""}">${inCH?`<aside class="pside" id="ws-side" aria-label="Problems in chapter ${L0.ch.no}">${sideListHTML(L0,id)}</aside><div class="pscrim" id="ws-scrim"></div>`:""}<div class="wsmain">
-  <div class="seg wsmob" id="ws-mob"><button class="on" data-v="desc">${Ic("cheat")} Problem</button><button data-v="code">${Ic("code")} Code &amp; tests</button></div>
-  <div class="ws">
-   <div class="panel"><div class="ptabs" id="ws-ltabs"><button class="on" data-t="desc">${Ic("cheat")} Description</button><button data-t="hints">${Ic("idea")} Hints (${HS.length})</button><button data-t="sol" data-ic="${solved[id]?"done":"lock"}">${solved[id]?Ic("done"):Ic("lock")} Solution</button></div>
-    <div class="pbody" id="ws-left"></div></div>
-   <div class="rcol">
-    <div class="panel edpanel"><div class="ptabs"><span>${lang==="js"?"JavaScript":"Python 3"}</span><span class="sp"></span><button data-keys title="Keyboard shortcuts">${Ic("keys")} Shortcuts</button><button id="ws-reset" title="Reset to starter code">${Ic("reset")} Reset code</button></div><div class="edw-host" style="flex:1;display:flex;min-height:0"></div></div>
-    <div class="panel"><div class="ptabs" id="ws-ctabs"><button class="on" data-t="cases">Testcases</button><button data-t="result">Result</button></div>
-     <div class="pbody" id="ws-con"></div>
-     <div class="wsact"><span class="small">Ctrl+' Run · Ctrl+Shift+' Submit · <a href="#" data-keys>all shortcuts</a></span><span class="sp"></span><button class="stop" id="ws-stop" hidden>${Ic("stop")} Stop</button><button class="run" id="ws-run">${Ic("play")} Run</button><button class="go" id="ws-sub">Submit</button></div></div>
-   </div></div></div></div>`;
-  const host=$(".edw-host",s);
-  if(inCH)wireSideList(s);
-  const sp=seriesPrev(p),start0=sp?carryStart(p,sp):starter(p);
-  const ed=mkEditor(host,{code:store.get("code:"+id,start0),lang,key:id,fixedHeight:true,onRun:()=>doRun(false),onSubmit:()=>doRun(true)});
-    WS={id,ed,code0:ed.get(),t0:Date.now(),acc:0,paused:false,last:null,limit:(+SET.tmode||0)*60,subs:0,nav};
-  const tm=$("#ws-timer"),tp=$("#ws-tpause"),tsel=$("#ws-tmode");tsel.value=String(WS.limit/60);
-  const el=()=>WS.acc+(WS.paused?0:Date.now()-WS.t0);
-  const drawT=()=>{const e=el()/1000;if(WS.limit){const left=WS.limit-e;tm.innerHTML=(left<0?Ic("alarm")+" -":Ic("clock")+" ")+fmtT(Math.abs(left));tm.classList.toggle("over",left<0)}else{tm.innerHTML=Ic("clock")+" "+fmtT(e);tm.classList.remove("over")}tm.classList.toggle("paused",WS.paused);tp.innerHTML=WS.paused?Ic("play")+" Resume":Ic("pause")+" Pause";tp.title=WS.paused?"Resume timer":"Pause timer"};
-  WS.tick=setInterval(drawT,500);drawT();
-  tp.addEventListener("click",()=>{if(WS.paused){WS.t0=Date.now();WS.paused=false}else{WS.acc+=Date.now()-WS.t0;WS.paused=true}drawT()});
-  $("#ws-treset").addEventListener("click",()=>{WS.acc=0;WS.t0=Date.now();drawT()});
-  tsel.addEventListener("change",()=>{WS.limit=+tsel.value*60;SET.tmode=+tsel.value;store.set("settings",SET);WS.acc=0;WS.t0=Date.now();drawT()});
-  $("#ws-rand").addEventListener("click",()=>{const u=sortedPB.filter(x=>!solved[x.id]&&x.pr<=2&&!x.ser);const pool=u.length?u:sortedPB;location.hash="solve-"+pool[Math.floor(Math.random()*pool.length)].id});
-  // left panel
-  let hintN=SET.hints==="open"?HS.length:0;
-  const wsEl=$(".ws",s);$("#ws-mob").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;$$("#ws-mob button").forEach(x=>x.classList.toggle("on",x===b));wsEl.classList.toggle("show-code",b.dataset.v==="code");if(b.dataset.v==="code")ed.focus&&ed.focus()});
-  const left=$("#ws-left");
-  const drawLeft=t=>{
-    $$("#ws-ltabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
-    if(t==="desc")left.innerHTML=`${partBar(p)}${resolve[id]&&resolve[id].due<=Date.now()?`<div class="call say">${Ic("repeat")} <b>Review:</b> you solved this before. Solve it again from a blank editor, without the solution, to make it stick. <button type="button" id="ws-blank">Start from blank</button></div>`:""}<div class="ptitle">${esc(p.t)}</div><div class="pmeta"><span class="df ${p.d}">${DFN[p.d]}</span>${pill(p.pr)}${L0?`<a href="#c-${L0.c.id}">${Ic("lesson")} Lesson ${L0.num}: ${esc(L0.c.n)}</a>`:`<a href="#t-${p.tp}">${esc(TP[p.tp].n)}</a>`}${p.lc?`<a href="https://leetcode.com/problems/${p.lc}/" target="_blank" rel="noopener">LeetCode${Ic("ext")}</a>`:""}${solved[id]?'<span class="solvedmark">'+Ic("check")+' Solved</span>':""}</div>${p.kind?`<div class="kindtip k-${p.kind}">${KTIP[p.kind]||""}</div>`:""}<div>${p.p}</div>${exampleHTML(p)}${consHTML(p)}${helpersHTML(p)}${probVid(p)}<p class="small">${p.T.length} tests in total. <b>Run</b> checks the first 2, and <b>Submit</b> checks all of them. <code>${lang==="js"?"console.log":"print"}()</code> output appears under Stdout.${p.pre==="ll"?" Helpers <code>ListNode</code>, <code>build</code> and <code>to_list</code> are already defined.":p.pre==="tree"?" Helpers <code>TreeNode</code>, <code>build_tree</code> and <code>tree_to_list</code> are already defined.":""}</p><div class="call say"><b>Say it out loud:</b> repeat the problem, ask about edge cases, give the brute force and its Big-O, then the better idea.</div>`;
-    else if(t==="sol")drawSol(left,p);
-    else{const hs=HS;left.innerHTML=hs.length?hs.slice(0,hintN).map(([ht,h],i)=>`<div class="hintc"><b>Hint ${i+1} · ${ht}</b><div>${h}</div></div>`).join("")+(hintN<hs.length?`<button id="ws-hint">Show hint ${hintN+1} of ${hs.length}: ${hs[hintN][0]}</button><p class="small">Each hint gives you an idea, not the answer. Take one, then try again before the next.</p>`:`<p class="small">That's every hint. Follow the plan, run your code, and read the first failing case: it tells you exactly where your thinking and the code differ. The solution unlocks once your code passes all the tests.</p>`):`<p>No hints for this one.</p>`;const b=$("#ws-hint");if(b)b.addEventListener("click",()=>{hintN++;drawLeft("hints")})}
-  };
-  $("#ws-ltabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)drawLeft(b.dataset.t)});
-  $("#ws-con").addEventListener("click",e=>{if(e.target.closest(".ws-showsol")){drawLeft("sol");const m=$('#ws-mob button[data-v="desc"]');if(m&&wsEl.classList.contains("show-code"))m.click()}});
-  left.addEventListener("click",e=>{if(e.target.id==="ws-blank"){ed.set(starter(p));e.target.disabled=true;e.target.textContent="Editor cleared"}});
-  drawLeft("desc");
-  // console
-  const con=$("#ws-con");
-  const drawCases=()=>{$$("#ws-ctabs button").forEach(b=>b.classList.toggle("on",b.dataset.t==="cases"));con.innerHTML=p.T.map((t,i)=>{const rows=callRows(t);return`<div class="kv"><div>Case ${i+1}${i<2?" (sample)":""}${t[2]?" · "+esc(t[2]):""}</div><pre>${rows?rows.map(([x,y])=>`${esc(x)}\n  → ${esc(y)}`).join("\n"):`${esc(t[0])}\n→ ${esc(t[1])}`}</pre></div>`}).join("")};
-  const drawResult=()=>{$$("#ws-ctabs button").forEach(b=>b.classList.toggle("on",b.dataset.t==="result"));con.innerHTML=WS.last||`<p class="small">Run your code to see results here.</p>`};
-  $("#ws-ctabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;b.dataset.t==="cases"?drawCases():drawResult()});
-  drawCases();
-  const bRun=$("#ws-run"),bSub=$("#ws-sub"),bStop=$("#ws-stop");
-  async function doRun(all){
-    if(ACTIVE)return;
-    const code=ed.get(),tests=all?p.T:p.T.slice(0,2);
-    bRun.disabled=bSub.disabled=true;bStop.hidden=false;
-    $$("#ws-ctabs button").forEach(b=>b.classList.toggle("on",b.dataset.t==="result"));
-    con.innerHTML=spinner(all?"Submitting…":"Running sample cases…");
-    const st=t=>{con.innerHTML=spinner(t)};const t0=performance.now();
-    let html,accepted=false;
-    try{
-      const r=lang==="js"?await runJS({src:code,tests,setup:p.setup||"",norm:p.norm||""}):await runPy({src:code,tests,norm:p.norm||"",setup:p.setup||"",pre:p.pre?PRE[p.pre]:""},st);
-      html=resultHTML(r,all,Math.round(performance.now()-t0),tests.length);
-      if(all)WS.subs++;
-      if(all&&!r.err&&r.tests.length===p.T.length&&r.tests.every(t=>t.ok)){if(!solved[id]){solved[id]=true;store.set("solved",solved);logActivity("s");drawHeader()}
-        const rs=resolveAfterAC(p);if(rs)html+=`<div class="call tip">${rs}</div>`;
-        accepted=true;if(p.why)html+=`<div class="call tip"><b>Why it works:</b> ${p.why}</div>`;html+=`<p><button type="button" class="ws-showsol">${Ic("done")} Compare with the reference solution</button></p>`;const tr=trapOf(p);if(tr)html+=`<div class="call tip"><b>Watch out next time:</b> ${tr}</div>`;
-        if(L0)html+=`<p class="small"><a href="#c-${L0.c.id}">↩ Back to lesson ${L0.num}: ${esc(L0.c.n)}</a></p>`;if(SET.afterAC==="next"){const nx=nextUnsolved(id);if(nx)html+=`<div class="nextup"><span>Nice! Ready for the next one?</span><a class="btn go" href="#solve-${nx.id}">Next: ${esc(nx.t)} →</a></div>`}}
-    }catch(e){html=runFail(e)}
-    finally{bRun.disabled=bSub.disabled=false;bStop.hidden=true}
-    if(!WS||WS.id!==id)return;
-    WS.last=html;con.innerHTML=html;wireCases(con);
-    if(accepted){const sb=$('#ws-ltabs button[data-t="sol"]');if(sb){sb.dataset.ic="done";sb.innerHTML=Ic("done")+" Solution"};const sd=$("#ws-side");if(sd&&L0){sd.innerHTML=sideListHTML(L0,id);const n=chapterProblems(L0.ch),b=$("#ws-sidebtn");if(b)b.innerHTML=`${Ic("list")} Chapter ${L0.ch.no} · ${n.filter(x=>solved[x.p.id]).length}/${n.length}`}}
-    if(accepted){const v=$(".verdict",con);if(v)v.classList.add("pop");if(SET.celebrate)burst(v||bSub)}
-  }
-  bRun.addEventListener("click",()=>doRun(false));bSub.addEventListener("click",()=>doRun(true));bStop.addEventListener("click",stopActive);
-  $("#ws-reset").addEventListener("click",()=>{if(ed.get()===start0||!SET.confirmReset||confirm("Reset to the starter code? Your code here will be replaced."))ed.set(start0)});
-  s._cleanup=()=>{};
-}
-function nextUnsolved(id){const L=WS&&WS.id===id&&WS.nav?WS.nav:arenaList().length?arenaList():sortedPB;const i=L.findIndex(x=>x.id===id);return L.slice(i+1).find(x=>!solved[x.id])||L.find(x=>!solved[x.id]&&x.id!==id)||sortedPB.find(x=>!solved[x.id]&&x.id!==id)}
-// The problem page's side list: every lesson in the chapter, the current one open; build-up parts stay together.
-let PCTX="lesson";
-function sideListHTML(L0,id){
-  const ch=L0.ch,all=chapterProblems(ch),done=all.filter(x=>solved[x.p.id]).length,groups=[];
-  for(const x of all){let g=groups[groups.length-1];if(!g||g.L.c.id!==x.L.c.id)groups.push(g={L:x.L,xs:[]});g.xs.push(x)}
-  const row=x=>{const ok=solved[x.p.id],cur=x.p.id===id;return`<a class="prow2${cur?" cur":""}${ok?" ok":""}" href="#solve-${x.p.id}"${cur?' aria-current="page"':""}><span class="pm" aria-label="${ok?"solved":cur?"open now":"not solved yet"}">${ok?Ic("check"):cur?"●":"○"}</span><span class="pt">${esc(x.g?x.p.t.replace(/^Part \d+:\s*(.)/,(m,c)=>c.toUpperCase()):x.p.t)}</span><span class="plab">${esc(x.lab)}</span></a>`};
-  const body=xs=>{let h="",i=0;while(i<xs.length){const x=xs[i];if(!x.g){h+=row(x);i++;continue}let j=i;while(j<xs.length&&xs[j].g===x.g)j++;const part=xs.slice(i,j);
-    h+=`<div class="pgrp"><div class="pgh">${Ic("blocks")} ${esc(x.gl)} <span class="small">· builds up over ${part.length} parts</span></div>${part.map(row).join("")}</div>`;i=j}return h};
-  return`<div class="psh"><div><b>Chapter ${ch.no}</b> · ${esc(ch.ch.n)}</div><div class="small">${done} of ${all.length} solved</div><button type="button" class="pshx" id="ws-side-x" title="Hide this list">⟨ Hide</button></div>`+
-    groups.map(g=>{const d=g.xs.filter(x=>solved[x.p.id]).length,cur=g.L.c.id===L0.c.id;return`<details class="plesson${cur?" cur":""}"${cur?" open":""}><summary><span class="pnum">${g.L.num}</span><span class="pln">${esc(g.L.c.n)}</span><span class="small">${d}/${g.xs.length}</span></summary>${body(g.xs)}<a class="pback" href="#c-${g.L.c.id}">${Ic("lesson")} Open the lesson</a></details>`}).join("");
-}
-function wireSideList(s){
-  const side=$("#ws-side",s),grid=$(".wsgrid",s),scrim=$("#ws-scrim",s),wide=()=>matchMedia("(min-width:1300px)").matches;
-  const close=()=>{side.classList.remove("open");scrim.classList.remove("open")};
-  $("#ws-sidebtn",s).addEventListener("click",()=>{if(wide()){SET.sideList=grid.classList.contains("side-off");grid.classList.toggle("side-off",!SET.sideList);store.set("settings",SET)}else{const o=!side.classList.contains("open");side.classList.toggle("open",o);scrim.classList.toggle("open",o)}});
-  side.addEventListener("click",e=>{if(e.target.closest("#ws-side-x")){if(wide()){SET.sideList=false;grid.classList.add("side-off");store.set("settings",SET)}else close()}else if(e.target.closest("a"))close()});
-  scrim.addEventListener("click",close);
-  addEventListener("keydown",function k(e){if(!document.body.contains(side)){removeEventListener("keydown",k);return}if(e.key==="Escape"&&side.classList.contains("open"))close()});
-  const cur=$(".prow2.cur",side);if(cur)setTimeout(()=>cur.scrollIntoView({block:"nearest"}),0);
-}
-// A small burst of dots from an element (Settings → Practice → Celebrate).
-function burst(from){if(!from||document.documentElement.dataset.anim==="off")return;const r=from.getBoundingClientRect(),cs=["var(--ac)","var(--p1)","var(--p3)","var(--ok)","var(--p2)"];
-  for(let i=0;i<14;i++){const d=document.createElement("i");d.className="dot-burst";const a=Math.PI*2*i/14,dist=50+Math.random()*40;
-    d.style.cssText=`left:${r.left+r.width/2}px;top:${r.top+r.height/2}px;background:${cs[i%cs.length]};--dx:${Math.cos(a)*dist}px;--dy:${Math.sin(a)*dist}px`;document.body.appendChild(d);setTimeout(()=>d.remove(),900)}}
-function resultHTML(r,all,ms,n){
-  if(r.err)return`<div class="verdict ${r.err.type==="TLE"?"warn":"bad"}">${r.err.type==="TLE"?"Time Limit Exceeded":/SyntaxError|IndentationError|TabError/.test(r.err.type)?"Compile Error":"Runtime Error"}</div>${errHTML(r.err)}${r.out?`<div class="kv"><div>Stdout</div><pre>${esc(r.out)}</pre></div>`:""}`;
-  const ts=r.tests,pass=ts.filter(t=>t.ok).length,tle=ts.find(t=>t.err&&t.err.type==="TLE"),rerr=ts.find(t=>t.err&&t.err.type!=="TLE");
-  let v,cls;
-  if(tle){v="Time Limit Exceeded";cls="warn"}else if(rerr){v="Runtime Error";cls="bad"}else if(pass===n){v=all?"Accepted "+Ic("party"):"Sample cases passed "+Ic("check");cls="ok"}else{v="Wrong Answer";cls="bad"}
-  const first=Math.max(0,ts.findIndex(t=>!t.ok));
-  let h=`<div class="verdict ${cls}">${v}</div><div class="small">${pass} / ${n} test cases passed · ${ms} ms${all&&pass===n?" · marked as solved":!all&&pass===n?" · now press Submit to run all tests":""}${ts.length<n?` · stopped after case ${ts.length}`:""}</div>`;
-  h+=`<div class="cases">${ts.map((t,i)=>`<button data-case="${i}" class="${t.ok?"ok":"bad"} ${i===first?"on":""}">Case ${i+1}</button>`).join("")}</div>`;
-  h+=ts.map((t,i)=>`<div class="casebox" data-cbox="${i}" ${i===first?"":"hidden"}>${caseHTML(t)}</div>`).join("");
-  if(r.out)h+=`<div class="kv"><div>Stdout (top level)</div><pre>${esc(r.out)}</pre></div>`;
-  return h;
-}
-function caseHTML(t){
-  let h=`<div class="kv"><div>Input${t.label?" · "+esc(t.label):""}</div><pre>${esc(t.call)}</pre>`;
-  if(t.err)h+=`</div>${errHTML(t.err)}`;
-  else{h+=`<div>Output</div><pre class="${t.ok?"okv":"badv"}">${esc(t.got)}</pre><div>Expected</div><pre>${esc(t.exp)}</pre></div>`;
-    if(!t.ok&&(t.got==="None"||t.got==="undefined"))h+=`<div class="fhint">${Ic("idea")} Your function returned <code>${t.got}</code>. Did you forget <code>return</code>, or <code>print</code> instead of returning?</div>`}
-  if(t.out)h+=`<div class="kv"><div>Stdout</div><pre>${esc(t.out)}</pre></div>`;
-  return h;
-}
-function wireCases(con){$$(".cases button",con).forEach(b=>b.addEventListener("click",()=>{$$(".cases button",con).forEach(x=>x.classList.toggle("on",x===b));$$(".casebox",con).forEach(x=>x.hidden=x.dataset.cbox!==b.dataset.case)}))}
 
 // ============ topic pages ============
 function buildTopics(){
@@ -1506,11 +1328,11 @@ function solHTML(p){
   return`<p class="small">${Ic("done")} You solved it, so here is a reference solution to compare with yours. Yours doesn't have to match: different and correct is fine.</p>${w?`<div class="walk"><p><b>Start simple:</b> ${w[0]}</p><p><b>The key idea:</b> ${w[1]}</p><ol>${w[2].map(x=>`<li>${x}</li>`).join("")}</ol>${w[3]?`<p><b>Watch out:</b> ${w[3]}</p>`:""}</div>`:""}<pre class="solcode"></pre>${p.why?`<div class="call tip"><b>Why it works:</b> ${p.why}</div>`:""}`;
 }
 function drawSol(el,p){el.innerHTML=solHTML(p);const pre=$(".solcode",el);if(pre)codeBlock(pre,p.sol||"",isJS(p)?"js":"py")}
+// the Learn tab of a problem: the concept's video, and the problem's own walkthrough once it's solved
 function probVid(p){
   const lk=(p.c?[p.c]:[]).concat(TPV[p.tp]||[]),keys=(p.c&&VID[p.c]?[p.c]:(TPV[p.tp]||[]).filter(k=>VID[k])).slice(0,2),nv=novidHTML(lk,false,3);
-  const nm=p.c&&typeof CI!=="undefined"&&CI[p.c]?CI[p.c].n:TP[p.tp]?TP[p.tp].n:"this idea";
-  let h=keys.length||nv?`<details class="pvid"><summary>${Ic("film")} Concept video: ${esc(nm)}</summary>${vnote()}${keys.length?`<div class="vids">${keys.map(k=>vidCard(VID[k])).join("")}</div>`:""}${nv}</details>`:"";
-  if(VID["p:"+p.id]&&solved[p.id])h+=`<details class="pvid"><summary>${Ic("film")} Video walkthrough of this exact problem <span class="small">(opens because you've solved it: compare approaches)</span></summary><div class="vids">${vidCard(VID["p:"+p.id])}</div></details>`;
+  let h=keys.length||nv?`<section class="pvid"><h3>Watch the idea</h3>${vnote()}${keys.length?`<div class="vids">${keys.map(k=>vidCard(VID[k])).join("")}</div>`:""}${nv}</section>`:"";
+  if(VID["p:"+p.id]&&solved[p.id])h+=`<section class="pvid"><h3>This exact problem, step by step</h3><div class="vids">${vidCard(VID["p:"+p.id])}</div></section>`;
   return h;
 }
 // ============ design pages ============
@@ -1634,6 +1456,7 @@ const SETTABS=[
   ["edTheme","Editor colours","","seg",[["dark",Ic("moon")+" Dark"],["light",Ic("sun")+" Light"]]],
   ["ln","Line numbers","","on",ONOFF],
   ["wrap","Wrap long lines","Long lines continue on the next row instead of scrolling sideways.","on",ONOFF],
+  ["suggest","Suggestions while typing","Names, keywords and methods as you type. Turn off to practise like a whiteboard.","on",ONOFF],
   ["close","Auto-close brackets","Typing ( adds ) for you.","on",ONOFF],
   ["indent","Indent size","Auto uses 4 spaces for Python and 2 for JavaScript.","seg",[[0,"Auto"],[2,"2"],[4,"4"]]],
   ["activeLine","Highlight the current line","","on",ONOFF],
@@ -1686,7 +1509,7 @@ function setupSettings(){
   body.addEventListener("click",e=>{const b=e.target.closest("[data-set] button");if(!b)return;const k=b.closest("[data-set]").dataset.set;const v=JSON.parse(b.dataset.v);
     // the menu can only slide out if it isn't always visible; turning this off puts it back as it was
     if(k==="edge"&&v!==SET.edge){if(v){SET.sbWas=SET.sb;SET.sb=false}else{SET.sb=SET.sb||SET.sbWas!==false;delete SET.sbWas}}
-    SET[k]=v;saveSettings();mark();if(k==="tmode"&&WS){const s=$("#ws-tmode");if(s){s.value=String(SET.tmode);s.dispatchEvent(new Event("change"))}}});   // the open problem's timer follows
+    SET[k]=v;saveSettings();mark();if(k==="tmode"&&WS){if(WS.setLimit)WS.setLimit(+SET.tmode)}});   // the open problem's timer follows
   body.addEventListener("change",e=>{const c=e.target.closest("[data-check]");if(c){SET[c.dataset.check]=c.checked;saveSettings()}});
   const open=()=>{mark();showTab(SETTAB);dlg.showModal()};
   $("#set-btn").addEventListener("click",open);
