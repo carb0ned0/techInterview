@@ -49,8 +49,18 @@ function qScore(k) { const s = srs[k]; return s ? Math.min(s.b, 4) / 4 : 0; }
 // Items: every practice problem (coding problems pass their tests, written tasks have an attempt),
 // the Learn exercise (if the lesson has one), and every Test-yourself question answered.
 let mcqSt = store.get("mcq", {}), xatt = store.get("xatt", {});
-const TIERS0 = ["Get the idea", "Use it", "Think it through"];
-const tierNames = c => (c.lvn && c.lvn.length === 3) ? c.lvn : TIERS0;
+// The four levels of practice, like getting good with a tool. Which problem sits where: content/practice/levels.js.
+const PLEVELS = [["Learn the tool", "Just this lesson's idea, on its own."], ["Use it", "The same idea in a new situation."],
+  ["Combine it", "This lesson plus earlier ones."], ["Master it", "Unusual uses, few clues. A bonus."]];
+// short names for the "also uses" chips
+const ALSO = { "dsa.recursion": "Recursion", "dsa.bits": "Bits", "dsa.queue": "Queues", "dsa.stack": "Stacks", "dsa.sort": "Sorting", "dsa.hashing": "Hash maps", "dsa.bsearch": "Binary search",
+  "dsa.heap": "Heaps", "dsa.matrix": "Grids", "dsa.graph": "Graphs", "dsa.dp": "Dynamic programming", "dsa.unionfind": "Union-find", "dsa.prefix": "Prefix sums", "dsa.ll": "Linked lists", "dsa.trie": "Tries",
+  "swe.regex": "Regular expressions", "py.sorting": "Sorting", "py.dicts": "Dictionaries", "py.comprehension": "Comprehensions", "py.strings": "Strings", "py.errors": "Exceptions", "py.collections": "Collections",
+  "py.classes": "Classes", "py.files": "Files", "db.joins": "Joins", "db.groupby": "GROUP BY", "db.window": "Window functions", "db.sql": "SQL basics", "db.cte": "CTEs", "sec.hashing": "Hashing",
+  "pydeep.generators": "Generators", "pydeep.decorators": "Decorators", "pydeep.typing": "Dataclasses" };
+// lists show the kind of problem as a tag, so the title doesn't need to repeat it
+const shortT = p => p.t.replace(/ \((?:fill the blanks|fix the bugs?)\)$/i, "");
+const alsoHTML = (ids, link) => (ids || []).filter(k => CI[k]).map(k => { const n = esc(ALSO[k] || CI[k].n); return link ? `<a class="chip also" href="#c-${k}" title="Also uses: ${esc(CI[k].n)}">+ ${n}</a>` : `<span class="also" title="Also uses: ${esc(CI[k].n)}">+ ${n}</span>`; }).join("");
 // Test yourself: the lesson's multiple-choice questions, or (until written) its check questions.
 function mcqOf(c) {
   // c.mcq mixes three kinds: [question, [options], answer, why] (multiple choice), {k:"out", q, code, a, why}
@@ -62,14 +72,19 @@ function mcqOf(c) {
   return (c.chk || []).map((x, i) => x.k === "pick" ? { k: c.id + "#c" + i, q: x.q, o: x.o, a: +[].concat(x.a)[0], why: x.why || "" }
     : { k: c.id + "#c" + i, q: x.q, typed: x.k, ans: x.a, why: x.why || "" });
 }
-// The lesson's practice in one order: understand (E) → use (M and build-up parts) → hard (H), then written tasks.
+// The lesson's practice in one order, level by level (t: 0 to 3), without the exercise (it has its own place in Learn).
 function lessonList(c) {
-  const ex = c.exr, ps = (typeof coursePractice === "function" ? coursePractice()[c.id] || [] : []).filter(p => p.id !== ex);
-  const by = d => ps.filter(p => !p.ser && p.d === d).sort((a, b) => a.pr - b.pr);
-  const ser = {}; for (const p of ps) if (p.ser) (ser[p.ser] = ser[p.ser] || []).push(p);
-  const parts = Object.values(ser).flatMap(xs => xs.sort((a, b) => a.pt - b.pt));
-  const out = by("E").map(p => ({ p, t: 0 })).concat(by("M").map(p => ({ p, t: 1 })), parts.map(p => ({ p, t: 1 })), (c.xr || []).map((x, i) => ({ x, i, t: 1 })), by("H").map(p => ({ p, t: 2 })));
-  return out;
+  const out = [], xr = c.xr || [], seen = new Set();
+  const addX = (i, t) => { if (xr[i] && !seen.has("~" + i)) { seen.add("~" + i); out.push({ x: xr[i], i, t }); } };
+  coursePractice();
+  (typeof LEVELS !== "undefined" && LEVELS[c.id] || []).forEach((L, t) => L.forEach(({ k, also }) => {
+    if (k[0] === "~") return addX(+k.slice(1), t);
+    if (k !== c.exr && PBI[k]) { seen.add(k); out.push({ p: PBI[k], t, also }); }
+  }));
+  // anything not placed by hand yet: by difficulty
+  for (const p of coursePractice()[c.id] || []) if (!seen.has(p.id) && p.id !== c.exr) out.push({ p, t: { E: 0, M: 1, H: 3 }[p.d] ?? 1, also: [] });
+  xr.forEach((x, i) => addX(i, 2));
+  return out.map((x, i) => [x, i]).sort((a, b) => a[0].t - b[0].t || a[1] - b[1]).map(x => x[0]);
 }
 const xrKey = (c, i) => c.id + "#" + i;
 const xrDone = (c, i) => !!(xatt[xrKey(c, i)] || xdone[xrKey(c, i)]);
@@ -85,7 +100,7 @@ function lessonProg(c) {
 const visited = c => { const s = cst[c.id] || {}; return !!(s.o || s.s || s.v || s.r || s.sm); };
 // ---------- the 4 steps of a lesson: what "done" means ----------
 // Learn: tick "Watched" (or "I've read it" when the lesson has no video).
-// Practice: the exercise plus the Easy and Medium problems and written tasks (Hard ones are a bonus).
+// Practice: the exercise plus levels 1 to 3, written tasks included (level 4 is a bonus).
 // Test yourself: answer every question.  Summary: tick "I've read the summary".
 // Each step is an equal share of the lesson's bar; a step with nothing in it is left out.
 // Unticking a box or resetting answers takes the bar back down.
@@ -95,7 +110,7 @@ const itemDone = (c, x) => x.p ? !!solved[x.p.id] : xrDone(c, x.i);
 function lessonSteps(c) {
   const g = lessonProg(c), s = cst[c.id] || {}, L = lessonList(c), old = g.total > 0 && g.done === g.total;
   const tick = k => s[k] === undefined ? (old ? 1 : 0) : (s[k] ? 1 : 0);
-  const lk = learnKey(c), core = L.filter(x => x.t < 2), hard = L.filter(x => x.t === 2), ex = c.exr && PBI[c.exr];
+  const lk = learnKey(c), core = L.filter(x => x.t < 3), hard = L.filter(x => x.t === 3), ex = c.exr && PBI[c.exr];
   const st = [
     { k: "learn", n: "Learn", d: lk === "v" ? Math.max(tick("v"), s.r ? 1 : 0) : tick("r"), t: 1 },
     { k: "practice", n: "Practice", d: core.filter(x => itemDone(c, x)).length + (ex && solved[ex.id] ? 1 : 0), t: core.length + (ex ? 1 : 0) },
@@ -107,7 +122,7 @@ function lessonSteps(c) {
     hard: [hard.filter(x => itemDone(c, x)).length, hard.length], q: g.q };
 }
 const conScore = c => lessonSteps(c).f;
-// 0 not started · 1 in progress · 2 done (all 4 steps) · 3 mastered (done, Hard problems too, every question right)
+// 0 not started · 1 in progress · 2 done (all 4 steps) · 3 mastered (done, level 4 too, every question right)
 function conStatus(c, S = lessonSteps(c)) {
   if (S.done) return S.hard[0] === S.hard[1] && S.q[2] === S.q[1] ? 3 : 2;
   return S.f > 0 || visited(c) ? 1 : 0;
@@ -442,25 +457,31 @@ function videoHTML(c) {
   ${more.length ? `<div class="vmore"><b>More from this teacher</b><ul>${more.map(([t, u, n]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}${Ic("ext")}</a>${n ? ` <span class="small">${n}</span>` : ""}</li>`).join("")}</ul></div>` : ""}
   ${rest.length ? `<details class="watch"><summary>Other videos on this (${rest.length})</summary><div class="vids">${rest.map(v => vidCard(v, null)).join("")}</div></details>` : ""}${nv}`;
 }
-// ---------- Practice: one ordered list, levels named for this lesson ----------
+// ---------- Practice: one list, four levels ----------
 function pracHTML(c) {
-  const L = lessonList(c), T = tierNames(c), lc = (c.lc || []).filter(s => LC[s]);
-  if (!L.length) return `<section id="practice" class="lsec"><h2>Practice</h2><p class="meta">No practice problems for this lesson yet. Use the questions below, then the AI section to explain it in your own words.</p></section>`;
-  let n = 0;
+  const L = lessonList(c), ex = c.exr && PBI[c.exr];
+  if (!L.length && !ex) return `<section id="practice" class="lsec"><h2>Practice</h2><p class="meta">No practice problems for this lesson yet. Use the questions below, then the AI section to explain it in your own words.</p></section>`;
+  const st = ok => `<span class="pst" aria-label="${ok ? "solved" : "not solved yet"}">${ok ? Ic("check") : ""}</span>`;
   const row = it => {
-    n++;
     if (it.x) { const [t, task, sol] = it.x, k = xrKey(c, it.i), mine = xatt[k] || "", ok = xrDone(c, it.i);
-      return `<li class="pi pxr${ok ? " ok" : ""}"><span class="pn">${n}</span><span class="plv t${it.t}">${esc(T[it.t])}</span><details class="xr" data-k="${esc(k)}" data-i="${it.i}"><summary>${ok ? Ic("done") : Ic("write")} <b>${t}</b> <span class="small">(written)</span></summary><div class="xrb"><div class="xrt">${task}</div>
-      <textarea class="xra" rows="5" placeholder="Write your answer here first: a plan, a calculation, a sketch in words.">${esc(mine)}</textarea>
+      return `<li class="pi pxr${ok ? " ok" : ""}"><details class="xr" data-k="${esc(k)}" data-i="${it.i}"><summary>${st(ok)}<span class="pmain"><span class="ptt">${t}</span></span><span class="pk"><span class="pwr">Written</span></span></summary><div class="xrb"><div class="xrt">${task}</div>
+      <textarea class="xra" rows="5" aria-label="Your answer" placeholder="Write your answer here first: a plan, a calculation, a sketch in words.">${esc(mine)}</textarea>
       <div class="acts"><button type="button" class="xrsave">Save my attempt</button><span class="small xrmsg">${mine ? "Saved." : "Write at least a few sentences; then the model answer opens."}</span></div>
       <div class="xrans"${mine ? "" : " hidden"}><button type="button" class="reveal">Compare with a model answer</button><div class="ans" hidden>${sol}</div></div></div></details></li>`; }
-    const p = it.p, sn = p.ser ? (PB.find(x => x.ser === p.ser && x.sn) || p).sn : "";
-    return `<li class="pi${solved[p.id] ? " ok" : ""}"><span class="pn">${n}</span><span class="plv t${it.t}">${esc(T[it.t])}</span><a href="#solve-${p.id}">${solved[p.id] ? Ic("done")+" " : ""}${esc(p.t)}</a><span class="pk">${p.ser ? `<span class="kind k-build">${Ic("blocks")} ${esc(sn || "Build-up")} · part ${p.pt}</span>` : ""}${p.kind && KIND[p.kind] ? `<span class="kind k-${p.kind}">${KIND[p.kind][0]} ${KIND[p.kind][1]}</span>` : ""}</span></li>`;
+    const p = it.p, ok = solved[p.id], tag = it.ex ? "Exercise" : p.kind && KIND[p.kind] ? KIND[p.kind][1] : "";
+    return `<li class="pi${ok ? " ok" : ""}"><a href="#solve-${p.id}">${st(ok)}<span class="pmain"><span class="ptt">${esc(shortT(p))}</span>${tag || (it.also || []).length ? `<span class="psub">${tag ? `<span>${tag}</span>` : ""}${alsoHTML(it.also)}</span>` : ""}</span><span class="pk"><span class="df ${p.d}">${DFN[p.d]}</span></span></a></li>`;
   };
-  const tiers = [0, 1, 2].filter(t => L.some(it => it.t === t));
+  const lv = PLEVELS.map(([n, d], t) => { const xs = (t === 0 && ex ? [{ p: ex, t, ex: 1 }] : []).concat(L.filter(x => x.t === t)); if (!xs.length) return "";
+    const k = xs.filter(x => itemDone(c, x)).length;
+    return `<div class="plvl${k === xs.length ? " ok" : ""}" data-lv="${t + 1}"><div class="plh"><span class="pln" aria-hidden="true">${k === xs.length ? Ic("check") : t + 1}</span><div><h3>${n}</h3><p>${d}</p></div><span class="plc"><b>${k}</b> of ${xs.length} solved</span></div><ol class="plist">${xs.map(row).join("")}</ol></div>`; }).join("");
   return `<section id="practice" class="lsec"><h2>Practice</h2>
-  <p class="meta">Work down the list. ${tiers.map(t => `<b>${esc(T[t])}</b>`).join(" → ")}: the first problems make the idea click, the middle ones make you fluent, the last ones make you think. Coding problems run in your browser and are checked by tests. Stuck? Each problem has three hints; there are no solutions to copy.</p>
-  <ol class="plist">${L.map(row).join("")}</ol></section>`;
+  <p class="meta">Like getting good with a tool: first learn it, then use it, then combine it with others. Start at the top. Every problem runs in your browser and is checked by tests, with three hints if you're stuck.</p>
+  <div class="plvls">${lv}</div></section>`;
+}
+// the "2 of 3 solved" counts, after a written task is saved on the page
+function drawLevels(root, c) {
+  $$(".plvl", root).forEach(b => { const xs = $$(".plist > .pi", b), k = xs.filter(x => x.classList.contains("ok")).length, all = k === xs.length;
+    $(".plc b", b).textContent = k; b.classList.toggle("ok", all); $(".pln", b).innerHTML = all ? Ic("check") : b.dataset.lv; });
 }
 function wirePrac(root, c, onChange) {
   $$(".xr", root).forEach(d => {
@@ -470,7 +491,7 @@ function wirePrac(root, c, onChange) {
       if (v.length < 40) { msg.textContent = "Write a little more first (a few sentences), then save."; return; }
       const first = !xatt[k]; xatt[k] = v; store.set("xatt", xatt); if (first) logActivity("x");
       msg.textContent = "Saved. Now compare with the model answer."; $(".xrans", d).hidden = false;
-      $("summary .ic", d).outerHTML = Ic("done"); d.closest(".pi").classList.add("ok"); onChange();
+      $(".pst", d).innerHTML = Ic("check"); d.closest(".pi").classList.add("ok"); onChange(); drawLevels(root, c);
     });
     $(".reveal", d).addEventListener("click", e => { e.target.hidden = true; $(".ans", d).hidden = false; });
   });
@@ -488,7 +509,7 @@ function progHTML(c) {
   chip(pr, `Practice ${pr ? pr.d + "/" + pr.t : ""}`);
   chip(ts, `Answer all questions ${ts ? ts.d + "/" + ts.t : ""}`);
   chip(by("recap"), "Read the summary");
-  const hard = S.hard[1] ? `<span class="pchip bonus${S.hard[0] === S.hard[1] ? " ok" : ""}">${Ic("star")} Hard ${S.hard[0]}/${S.hard[1]} (bonus)</span>` : "";
+  const hard = S.hard[1] ? `<span class="pchip bonus${S.hard[0] === S.hard[1] ? " ok" : ""}">${Ic("star")} Level 4: ${S.hard[0]}/${S.hard[1]} (bonus)</span>` : "";
   return `<b>${s >= 2 ? (s === 3 ? Ic("trophy")+" Mastered" : Ic("done")+" Lesson done") : "To finish this lesson:"}</b> ${bits.join("")}${hard}`;
 }
 function markHTML(c, k, label) {
@@ -500,7 +521,7 @@ function doneHTML(c) {
   const L = lessonInfo(c.id), nx = L && L.next && L.next.c;
   if (L && L.ch.ls.every(x => conStatus(x) >= 2)) {
     const chs = courseChapters(), nch = chs[chs.indexOf(L.ch) + 1];
-    return `<div class="donecard chdone" role="status"><div class="dctop"><span class="dcbig" aria-hidden="true">${Ic("party")}</span><div><p class="dctag">Chapter ${L.ch.no} complete</p><h2>${esc(L.ch.ch.n)}</h2><p class="small">All ${L.ch.ls.length} lessons done.${conStatus(c) < 3 ? " Hard problems are still there as a bonus." : ""}</p></div></div>
+    return `<div class="donecard chdone" role="status"><div class="dctop"><span class="dcbig" aria-hidden="true">${Ic("party")}</span><div><p class="dctag">Chapter ${L.ch.no} complete</p><h2>${esc(L.ch.ch.n)}</h2><p class="small">All ${L.ch.ls.length} lessons done.${conStatus(c) < 3 ? " The level 4 problems are still there as a bonus." : ""}</p></div></div>
     <div class="dcpips" aria-hidden="true">${L.ch.ls.map((x, i) => `<span class="dcpip${conStatus(x) === 3 ? " m" : ""}" style="--i:${i}">${Ic("check")}</span>`).join("")}</div>
     <p class="acts">${nch ? `<a class="btn go" href="#ch-${nch.no}">Start Chapter ${nch.no}: ${esc(nch.ch.n)} →</a>` : `<a class="btn go" href="#course">${Ic("flag")} Course complete: see it all</a>`}${cpProbs(L.ch).length >= 3 ? `<a class="btn" href="#cp-${L.ch.no}">${Ic("flag")} Chapter checkpoint</a>` : ""}</p></div>`;
   }
@@ -836,7 +857,7 @@ function applyMore() {
     if (m.ex0) c.ex = m.ex0.concat(c.ex || []);
     if (m.lead) c.lead = (c.lead || "") + m.lead;
     for (const k of ["obj", "pit", "chk", "mcq", "gl", "vmore"]) if (m[k]) c[k] = (c[k] || []).concat(m[k]);
-    for (const k of ["hook", "lvn", "sum", "exr", "vbest"]) if (m[k]) c[k] = m[k];
+    for (const k of ["hook", "sum", "exr", "vbest"]) if (m[k]) c[k] = m[k];
     for (const k in m.fx || {}) { const q = (c.q || [])[k]; if (q) q.f = (q.f || []).concat(m.fx[k]); else console.warn("MORE fx: no question", m.id, k); }
   }
 }

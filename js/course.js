@@ -35,12 +35,15 @@ function lessonInfo(cid) {
   return LESSONIX[cid];
 }
 
-// practice problems for each lesson: the ones a concept lists itself, then every other problem
-// goes to the main lesson of its topic, so each problem appears exactly once
+// practice problems for each lesson: the ones content/practice/levels.js lists. A problem that isn't listed yet
+// goes to its own lesson (c), the lesson that names it, or the main lesson of its topic, so each appears exactly once.
+// ALSOOF: what else a problem uses.
+let ALSOOF = {};
 function coursePractice() {
   if (CPRAC) return CPRAC;
   CPRAC = {};
   const taken = new Set(), put = (cid, p) => { taken.add(p.id); (CPRAC[cid] = CPRAC[cid] || []).push(p); };
+  if (typeof LEVELS !== "undefined") for (const cid in LEVELS) if (CI[cid]) LEVELS[cid].forEach(L => L.forEach(({ k, also }) => { if (PBI[k] && !taken.has(k)) { put(cid, PBI[k]); ALSOOF[k] = also; } }));
   for (const p of sortedPB) if (p.c && CI[p.c] && !taken.has(p.id)) put(p.c, p);
   for (const { c } of courseLessons()) for (const id of (c.rel || {}).p || []) if (PBI[id] && !taken.has(id)) put(c.id, PBI[id]);
   for (const p of sortedPB) if (!taken.has(p.id)) put((TPV[p.tp] || []).find(k => CI[k]) || "dsa.patterns", p);
@@ -48,39 +51,11 @@ function coursePractice() {
 }
 // guided lessons (step-by-step exercises) hosted by a lesson
 const guideFor = cid => Object.keys(TPV).filter(tp => TPV[tp].find(k => CI[k]) === cid && typeof LESSONS !== "undefined" && LESSONS[tp] && TP[tp]);
-// The practice ladder for a lesson: Step 1 warm-up (easiest), Step 2 core, Step 3 challenge
-// (hardest), then the rest folded away. Build-up series (problems with ser/pt) are kept apart.
-const DRANK = { E: 0, M: 1, H: 2 };
-function ladderOf(probs) {
-  const ps = probs.filter(p => !p.ser).slice().sort((a, b) => DRANK[a.d] - DRANK[b.d] || a.pr - b.pr);
-  if (!ps.length) return { steps: [], more: [] };
-  const used = new Set(), take = p => { if (p) used.add(p.id); return p; };
-  const s1 = take(ps[0]);
-  const rest = ps.filter(p => !used.has(p.id));
-  const s3 = rest.length > 1 ? take(rest.slice().reverse().find(p => p.d === "H") || null) : null;
-  const s2 = take(ps.find(p => !used.has(p.id) && p.d !== "E") || ps.find(p => !used.has(p.id)) || null);
-  const s3b = s3 || take(ps.slice().reverse().find(p => !used.has(p.id) && DRANK[p.d] >= DRANK[(s2 || s1).d]) || null);
-  const steps = [["Warm-up", s1], ["Core", s2], ["Challenge", s3b]].filter(x => x[1]);
-  return { steps, more: ps.filter(p => !used.has(p.id)) };
-}
-function seriesOf(probs) {
-  const by = {};
-  for (const p of probs) if (p.ser) (by[p.ser] = by[p.ser] || []).push(p);
-  return Object.values(by).map(ps => ps.sort((a, b) => a.pt - b.pt));
-}
-const seriesName = ps => ps.find(p => p.sn) ? ps.find(p => p.sn).sn : ps[0].t;
-// A lesson's problems in the order the lesson teaches them: the exercise, then understand (E) →
-// use (M, then build-up parts together) → hard (H). Used by the problem page's ‹ › and side list.
+// A lesson's problems in the order the lesson teaches them: the exercise, then level by level.
+// Used by the problem page's ‹ › and side list. t is the level, 1 to 4.
 function lessonProblems(c) {
-  const T = tierNames(c), out = [], seen = new Set();
-  const add = (p, lab, g, gl) => { if (p && !seen.has(p.id)) { seen.add(p.id); out.push({ p, lab, g: g || "", gl: gl || "" }); } };
-  if (c.exr && PBI[c.exr]) add(PBI[c.exr], "Exercise");
-  for (const x of lessonList(c)) {
-    if (!x.p) continue;
-    if (x.p.ser) { const ps = seriesParts(x.p); add(x.p, `Part ${x.p.pt} of ${ps.length}`, x.p.ser, seriesName(ps)); }
-    else add(x.p, T[{ E: 0, M: 1, H: 2 }[x.p.d] ?? 1]);
-  }
-  return out;
+  const ex = c.exr && PBI[c.exr];
+  return (ex ? [{ p: ex, t: 1 }] : []).concat(lessonList(c).filter(x => x.p).map(x => ({ p: x.p, t: x.t + 1 })));
 }
 // Every lesson's problems in a chapter, lesson by lesson.
 const CHPROBS = {};
@@ -143,7 +118,8 @@ function openChapter(no) {
 // ---------- chapter checkpoint: mixed problems from the whole chapter (interleaved practice) ----------
 // One core problem per lesson where possible, mixed so neighbours come from different lessons.
 function cpProbs(ch) {
-  const per = ch.ls.map(c => { const { steps } = ladderOf(coursePractice()[c.id] || []); const pick = (steps[1] || steps[0] || [])[1]; return pick; }).filter(Boolean);
+  const at = (L, ...ts) => { for (const t of ts) { const x = L.find(x => x.p && x.t === t); if (x) return x.p; } };
+  const per = ch.ls.map(c => at(lessonList(c), 1, 2, 0)).filter(Boolean);
   const seen = new Set(), out = [];
   for (const p of per) if (!seen.has(p.id)) { seen.add(p.id); out.push(p); }
   // spread evenly across the chapter, at most 6, then shuffle deterministically by chapter

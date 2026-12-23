@@ -17,7 +17,7 @@ for (const f of files) {
   try { vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f }); }
   catch (e) { if (!/is not defined/.test(e.message) || /CON|DOM|N?VID|PATH|PRAC|WALK|LC\b/.test(e.message)) bad(`${f}: ${e.message}`); }
 }
-const { DOMS, CONS, VID, NOVID, PB, DES, PATH, TRENDS, MOREQ, WALK, PRACS, LC } = ctx;
+const { DOMS, CONS, VID, NOVID, PB, DES, PATH, TRENDS, MOREQ, WALK, PRACS, LC, LEVELS } = ctx;
 const TOPICS = vm.runInContext("TOPICS", ctx);
 // MORE({id, deep, ex, q, keys}) extends an existing lesson (same merge as applyMore in js/atlas.js).
 {
@@ -96,39 +96,53 @@ for (const [k, w] of Object.entries(WALK)) {
       if (q.k === "pick" && (!Array.isArray(q.o) || q.o.length < 2 || [].concat(q.a).some(a => !(+a >= 0 && +a < q.o.length)))) bad(`${where}: pick needs options o and a valid option index in a`);
     }
   }
-  const ser = {};
-  for (const p of PB) if (p.ser || p.pt) { if (!p.ser || !(p.pt >= 1)) bad(`problem ${p.id}: build-up parts need ser and pt`); else (ser[p.ser] = ser[p.ser] || []).push(p); }
-  for (const [sid, ps] of Object.entries(ser)) {
-    const pts = ps.map(p => p.pt).sort((a, b) => a - b);
-    if (pts.length < 3 || pts.some((v, i) => v !== i + 1)) bad(`series ${sid}: parts must be 1..n with n ≥ 3 (got ${pts.join(",")})`);
-    if (new Set(ps.map(p => p.c)).size !== 1 || !by[ps[0].c]) bad(`series ${sid}: every part needs the same real lesson c`);
-    const sorted = ps.slice().sort((a, b) => a.pt - b.pt);
-    for (let i = 1; i < sorted.length; i++) { const prev = new Set(sorted[i - 1].T.map(t => t[0])); if (![...prev].every(x => sorted[i].T.some(t => t[0] === x))) bad(`series ${sid}: part ${sorted[i].pt} must keep part ${sorted[i - 1].pt}'s tests`); }
+  const field = (c, k) => { const ms = MOREQ.filter(m => m.id === c.id); const v = ms.map(m => m[k]).filter(x => x != null); return Array.isArray(v[0]) ? v.flat() : v[v.length - 1]; };
+  // Practice levels (content/practice/levels.js): every problem sits in exactly one lesson, at one level.
+  const PBI = Object.fromEntries(PB.map(p => [p.id, p])), lad = {}, placed = {};
+  const src = fs.readFileSync(path.join(root, "js/course.js"), "utf8"), tree = src.slice(src.indexOf("function courseTree()"), src.indexOf("const courseChapters"));
+  const lessons = vm.runInNewContext(`let COURSE = null; ${tree}; courseTree()`, { CONS, PATH, CBYD: CONS.reduce((o, c) => ((o[c.d] = o[c.d] || []).push(c), o), {}) }).flatMap(P => P.ch.flatMap(ch => ch.ls));
+  const order = Object.fromEntries(lessons.map((c, i) => [c.id, i]));
+  for (const [cid, lv] of Object.entries(LEVELS)) {
+    const c = by[cid]; if (!c) { bad(`levels: unknown lesson ${cid}`); continue; }
+    if (lv.length !== 4) bad(`levels: ${cid} needs four levels`);
+    const all = lv.flatMap((L, t) => L.map(x => ({ ...x, t }))), at = Object.fromEntries(all.map((x, i) => [x.k, i])), exr = field(c, "exr"), nx = ((PRACS[cid] || {}).x || []).length;
+    lad[cid] = all.filter(x => PBI[x.k]).map(x => PBI[x.k]);
+    for (const x of all) {
+      if (x.k[0] === "~") { if (!(+x.k.slice(1) < nx)) bad(`levels: ${cid} has no written task ${x.k}`); }
+      else if (!PBI[x.k]) bad(`levels: ${cid} lists unknown problem ${x.k}`);
+      else if (placed[x.k]) bad(`levels: ${x.k} is in both ${placed[x.k]} and ${cid}`);
+      else placed[x.k] = cid;
+      const p = PBI[x.k];
+      if (p && (p.d === "H") !== (x.t === 3)) bad(`levels: ${x.k} in ${cid}: hard problems, and only those, go to level 4 (the bonus)`);
+      if (x.t === 0 && x.also.length) bad(`levels: ${x.k} in ${cid}: level 1 uses only this lesson`);
+      if (x.also.length > 3) bad(`levels: ${x.k} in ${cid}: at most 3 "also uses"`);
+      for (const a of x.also) if (!(order[a] < order[cid])) bad(`levels: ${x.k} in ${cid}: also uses ${a}, which isn't an earlier lesson`);
+      for (const [g] of (p && p.gv) || []) if (at[g] != null && at[g] > at[x.k]) bad(`levels: ${x.k} comes before ${g}, whose code it is given`);
+    }
+    for (let i = 0; i < nx; i++) if (at["~" + i] == null) bad(`levels: ${cid}: written task ~${i} isn't placed`);
+    if (exr && (lv[0][0] || {}).k !== exr) bad(`levels: ${cid} should start with its exercise ${exr}`);
+    if (!lv[0].length || !(lv[1].length + lv[2].length) || !lv[3].length) bad(`levels: ${cid} needs problems at level 1, level 2 or 3, and level 4`);
+    const exs = {}; for (const p of lad[cid]) { const k = JSON.stringify(p.T.slice(0, 3).map(t => [t[0], t[1]])); if (exs[k]) bad(`${cid}: ${p.id} and ${exs[k]} show the same examples`); exs[k] = p.id; }
   }
-  // Every lesson has objectives, common mistakes, 4+ interview questions and an Easy, a Medium and
-  // a Hard problem in its ladder. Domains in REWORKED also keep their build-up series.
-  const REWORKED = ["method", "py", "dsa", "dist", "db", "lld", "hld", "pydeep"];
-  const TPV = JSON.parse(fs.readFileSync(path.join(root, "js/app.js"), "utf8").match(/const TPV=(\{.*?\});/)[1].replace(/(\w+):\[/g, '"$1":['));
-  const PBI = Object.fromEntries(PB.map(p => [p.id, p])), lad = {}, taken = new Set(), put = (cid, p) => { taken.add(p.id); (lad[cid] = lad[cid] || []).push(p); };
-  for (const p of PB) if (p.c && by[p.c]) put(p.c, p);
-  for (const c of CONS) for (const id of (c.rel || {}).p || []) if (PBI[id] && !taken.has(id)) put(c.id, PBI[id]);
-  for (const p of PB) if (!taken.has(p.id)) put((TPV[p.tp] || []).find(k => by[k]) || "dsa.patterns", p);
+  for (const p of PB) {
+    if (!placed[p.id]) bad(`problem ${p.id} isn't in content/practice/levels.js (tools/draft_levels.py drafts a line)`);
+    if (/\bparts? \d/i.test(p.t) || /\bpart \d of\b|previous part|earlier part|next part|build-up/i.test(p.p)) bad(`problem ${p.id}: every problem stands alone; its title or text mentions a part`);
+    for (const [g, names] of p.gv || []) if (!PBI[g] || !names.every(n => new RegExp(`^(?:(?:def|class) )?${n}\\b`, "m").test(p.given))) bad(`problem ${p.id}: given code from ${g} doesn't define ${names}`);
+  }
+  // Every lesson has objectives, common mistakes, 4+ interview questions and an Easy, a Medium and a Hard problem.
   for (const c of CONS) {
     const ms = MOREQ.filter(m => m.id === c.id), all = k => ms.flatMap(m => m[k] || []).concat(c[k] || []);
-    const ds = new Set((lad[c.id] || []).filter(p => !p.ser).map(p => p.d)), miss = ["E", "M", "H"].filter(d => !ds.has(d));
+    const ds = new Set((lad[c.id] || []).map(p => p.d)), miss = ["E", "M", "H"].filter(d => !ds.has(d));
     if (all("obj").length < 3) bad(`${c.id}: needs 3 objectives (obj)`);
     if (all("pit").length < 2) bad(`${c.id}: needs common mistakes (pit)`);
     if (all("q").length < 4) bad(`${c.id}: needs 4+ interview questions (has ${all("q").length})`);
     if (miss.length) bad(`${c.id}: practice ladder is missing ${miss.join(", ")}`);
-    if (REWORKED.includes(c.d) && !(lad[c.id] || []).some(p => p.ser)) bad(`${c.id}: needs a build-up series`);
   }
   // The lesson layout's own content (opening problem, named levels, mixed Test yourself, exercise,
   // summary, glossary, researched video) and 3-level hints: required for every lesson.
-  const field = (c, k) => { const ms = MOREQ.filter(m => m.id === c.id); const v = ms.map(m => m[k]).filter(x => x != null); return Array.isArray(v[0]) ? v.flat() : v[v.length - 1]; };
   for (const c of CONS) {
-    const hook = field(c, "hook"), lvn = field(c, "lvn"), mcq = field(c, "mcq") || [], gl = field(c, "gl") || [], exr = field(c, "exr"), vb = field(c, "vbest"), sum = field(c, "sum");
+    const hook = field(c, "hook"), mcq = field(c, "mcq") || [], gl = field(c, "gl") || [], exr = field(c, "exr"), vb = field(c, "vbest"), sum = field(c, "sum");
     if (hook && !(hook.s && hook.q && hook.a)) bad(`${c.id}: hook needs s (scenario), q (question) and a (what the lesson answers)`);
-    if (lvn && !(Array.isArray(lvn) && lvn.length === 3 && lvn.every(x => typeof x === "string" && x.trim() && x.length <= 24))) bad(`${c.id}: lvn needs 3 short level names`);
     mcq.forEach((q, i) => {
       const where = `${c.id}: question ${i + 1}`;
       if (Array.isArray(q)) { if (!q[0] || !Array.isArray(q[1]) || q[1].length < 2 || !(q[2] >= 0 && q[2] < q[1].length) || !q[3]) bad(`${where} must be [question, [2+ options], answer index, why]`); return; }
@@ -144,7 +158,6 @@ for (const [k, w] of Object.entries(WALK)) {
     {
       const ps = (lad[c.id] || []).filter(p => p.id !== exr);
       if (!hook) bad(`${c.id}: needs an opening problem (hook)`);
-      if (!lvn) bad(`${c.id}: needs its own level names (lvn)`);
       if (!sum) bad(`${c.id}: needs a summary (sum)`);
       if (gl.length < 3) bad(`${c.id}: needs 3+ glossary terms (gl)`);
       // Test yourself mixes kinds: multiple choice, "what does this print?" and questions about code.
@@ -155,7 +168,7 @@ for (const [k, w] of Object.entries(WALK)) {
       if (!people && nOut < 2) bad(`${c.id}: Test yourself needs 2+ "what does this print?" questions (k:"out")`);
       if (!people && nCode < 2) bad(`${c.id}: Test yourself needs 2+ questions about code (k:"val" or "pick" with code)`);
       if (people && nOut + nCode < 2) bad(`${c.id}: Test yourself needs 2+ short-answer or code questions besides multiple choice`);
-      const lv = new Set(ps.filter(p => !p.ser).map(p => p.d));
+      const lv = new Set(ps.map(p => p.d));
       if (!["E", "M", "H"].every(d => lv.has(d))) bad(`${c.id}: practice needs at least one problem at each level (E, M, H)`);
       if (!exr) bad(`${c.id}: needs an exercise (exr)`);
       if (!vb) bad(`${c.id}: needs a researched best video (vbest)`);
@@ -165,7 +178,7 @@ for (const [k, w] of Object.entries(WALK)) {
   }
   for (const p of PB) { if (p.hz && !(Array.isArray(p.hz) && p.hz.length === 3 && p.hz.every(x => typeof x === "string" && x.trim()))) bad(`problem ${p.id}: hz must be 3 non-empty hints`); if (p.cons && !(Array.isArray(p.cons) && p.cons.every(x => typeof x === "string" && x.trim()))) bad(`problem ${p.id}: cons must be a list of strings`); }
   const nchk = MOREQ.reduce((a, m) => a + (m.chk || []).length, 0), nobj = new Set(MOREQ.filter(m => (m.obj || []).length).map(m => m.id)).size;
-  console.log(`structure: ${Object.keys(ser).length} build-up series · ${nchk} check-yourself questions · ${nobj} lessons with objectives`);
+  console.log(`structure: ${Object.keys(placed).length} problems placed in four levels · ${nchk} check-yourself questions · ${nobj} lessons with objectives`);
 }
 // Lectures that play without YouTube (content/atlas/novid.js, built by tools/novideo.py).
 {

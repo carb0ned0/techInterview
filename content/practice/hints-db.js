@@ -81,7 +81,7 @@ PX("bdb-intro-2",{hz:[
 "test = {\"=\": lambda a, b: a == b, \"!=\": …, \"&lt;\": …, \"&gt;\": …}[op]; return <code>[r for r in rows if test(r[col], value)]</code>."]});
 PX("bdb-intro-3",{hz:[
 "GROUP BY with COUNT(*) is counting rows per value of a column; ORDER BY 2 DESC, 1 sorts by the count (largest first) and then by the value.",
-"Chain the earlier parts: parse the CSV, filter with where, then count each group value in a dict. Sort the items with a key of (−count, value).",
+"Chain the given functions: parse the CSV, filter with where, then count each group value in a dict. Sort the items with a key of (−count, value).",
 "counts = {}; for each filtered row, counts[row[group_col]] += 1 (starting at 0). Return <code>sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))</code>."]});
 
 // ---------- db.sql ----------
@@ -684,11 +684,11 @@ PX("bdb-normalization-1",{hz:[
 PX("bdb-normalization-2",{hz:[
 "Splitting on a dependency lhs → rhs moves (lhs, rhs) into its own table and removes rhs from the original, keeping lhs there as the link. Converting rows to tuples in a set removes duplicates.",
 "t1's columns are lhs followed by rhs. t2's columns are every original column except the rhs ones, in their original order (lhs stays, so the tables can be joined).",
-"Keep part 1. Take the column order from the first row. Build the two column lists, project every row onto each list as a tuple, put them in sets, and return both as sorted lists."]});
+"Take the column order from the first row. Build the two column lists, project every row onto each list as a tuple, put them in sets, and return both as sorted lists."]});
 PX("bdb-normalization-3",{hz:[
 "A decomposition is lossless if joining the parts back on the shared columns (lhs) gives exactly the original set of rows, with nothing missing and nothing extra.",
 "Decompose, then pair every t2 row with every t1 row that has the same lhs values. Merge each matching pair into a full row in the original column order, and compare the set you get with the original set of rows.",
-"Keep parts 1 and 2. Recompute the two column lists, call decompose, and turn each tuple back into a dict with zip. For every matching pair (equal on all lhs columns), merge the dicts and add the full tuple to a set. Return whether that set equals the set of original row tuples."]});
+"Recompute the two column lists, call decompose, and turn each tuple back into a dict with zip. For every matching pair (equal on all lhs columns), merge the dicts and add the full tuple to a set. Return whether that set equals the set of original row tuples."]});
 
 // ---------- db.indexes ----------
 P({id:"xe18",tp:"sql",c:"db.indexes",t:"Page reads, the leftmost prefix and the right index (fix the bugs)",d:"E",pr:1,kind:"bug",
@@ -761,11 +761,11 @@ PX("bdb-indexes-1",{hz:[
 PX("bdb-indexes-2",{hz:[
 "Binary search (<code>bisect</code>) finds positions in a sorted list in O(log n). On a list of (value, position) pairs, search with tuples: (lo, −1) sorts before every entry equal to lo, and (hi, infinity) sorts after every entry equal to hi.",
 "Find where the range starts with bisect_left and where it ends with bisect_right, then return the positions of the entries in that slice, in index order.",
-"Keep part 1. start = bisect_left(index, (lo, -1)); end = bisect_right(index, (hi, float('inf'))); return the second item of each entry in index[start:end]."]});
+"start = bisect_left(index, (lo, -1)); end = bisect_right(index, (hi, float('inf'))); return the second item of each entry in index[start:end]."]});
 PX("bdb-indexes-3",{hz:[
 "A composite index is sorted by the tuple of its columns, so all keys that start with a given prefix sit next to each other. Binary search finds the first one; a one-item tuple <code>(prefix,)</code> sorts before every entry whose key starts with that prefix.",
 "Build the index as sorted (key tuple, position) pairs. bisect_left to the first candidate, then walk forward while the key's first len(prefix) values equal the prefix, collecting positions.",
-"Keep parts 1 and 2. Build idx from tuple(row[c] for c in cols) and the position, sorted. i = bisect_left(idx, (tuple(prefix),)). While i is in range and idx[i]'s key starts with the prefix, append its position and move on. Return the list."]});
+"Build idx from tuple(row[c] for c in cols) and the position, sorted. i = bisect_left(idx, (tuple(prefix),)). While i is in range and idx[i]'s key starts with the prefix, append its position and move on. Return the list."]});
 
 // ---------- db.explain ----------
 P({id:"xe19",tp:"sql",c:"db.explain",t:"Batch the N+1, page with a keyset, spot the scan (fill the blanks)",d:"E",pr:1,kind:"fill",
@@ -859,7 +859,7 @@ PX("bdb-explain-2",{hz:[
 PX("bdb-explain-3",{hz:[
 "Wrapping an indexed column in a function (strftime, lower, …) hides it from the index. An equivalent range on the bare column, like <code>col &gt;= start AND col &lt; end</code>, can be searched. ISO date strings sort correctly as text.",
 "\"Created in January 2024\" is the same as created being at least '2024-01-01' and before '2024-02-01'. Keep the same SELECT list and ORDER BY so the result is identical.",
-"Keep parts 1 and 2. rewrite returns: select id from orders where created is ≥ the first day of January 2024 and < the first day of February 2024, ordered by id."]});
+"rewrite returns: select id from orders where created is ≥ the first day of January 2024 and < the first day of February 2024, ordered by id."]});
 
 // ---------- db.acid ----------
 P({id:"xe20",tp:"sql",c:"db.acid",t:"An atomic checkout and crash recovery (fix the bugs)",d:"E",pr:1,kind:"bug",
@@ -951,11 +951,11 @@ PX("bdb-acid-1",{hz:[
 PX("bdb-acid-2",{hz:[
 "BEGIN starts a transaction, COMMIT keeps it and ROLLBACK undoes it. An UPDATE that matches no row changes 0 rows without an error, and a CHECK violation raises sqlite3.IntegrityError.",
 "Begin, debit src and credit dst, keeping both rowcounts. If either isn't 1, roll back and return False. If the CHECK fails, catch the error, roll back and return False. Otherwise commit.",
-"Keep part 1. transfer: execute BEGIN; in try, run both UPDATEs and store their rowcounts; on a bad count ROLLBACK and return False; else COMMIT and return True. In the except for IntegrityError, ROLLBACK and return False."]});
+"transfer: execute BEGIN; in try, run both UPDATEs and store their rowcounts; on a bad count ROLLBACK and return False; else COMMIT and return True. In the except for IntegrityError, ROLLBACK and return False."]});
 PX("bdb-acid-3",{hz:[
 "One transaction can hold many statements; a single ROLLBACK undoes all of them. That's how a batch becomes all or nothing.",
 "Open one transaction before the loop. Run every transfer's two UPDATEs inside it; on the first failure (bad rowcount or IntegrityError) roll back everything and return False. Commit only after the loop.",
-"Keep parts 1 and 2. batch: BEGIN; in try, loop over the transfers running both UPDATEs and checking both rowcounts (ROLLBACK and return False if one isn't 1); after the loop COMMIT and return True. On IntegrityError, ROLLBACK and return False."]});
+"batch: BEGIN; in try, loop over the transfers running both UPDATEs and checking both rowcounts (ROLLBACK and return False if one isn't 1); after the loop COMMIT and return True. On IntegrityError, ROLLBACK and return False."]});
 
 // ---------- db.isolation ----------
 P({id:"xe21",tp:"sql",c:"db.isolation",t:"Lost updates and write skew (fill the blanks)",d:"E",pr:1,kind:"fill",
@@ -1054,11 +1054,11 @@ PX("bdb-isolation-1",{hz:[
 PX("bdb-isolation-2",{hz:[
 "Optimistic concurrency doesn't lock: each write checks that the row's version is still the one it read. If someone else wrote in between, the version has moved on and the write is rejected.",
 "Track the value, a version counter and, per transaction, the (value, version) it read. On a write, compare its saved version with the current one: equal means apply and bump the version; different means record a failure.",
-"Keep part 1. optimistic: value = start, version = 0, local = {}, failed = []. On a read store (value, version) for the tx. On a write, if the saved version equals version, set value to the saved value + delta and add 1 to version; else append the tx to failed. Return (value, sorted failed)."]});
+"optimistic: value = start, version = 0, local = {}, failed = []. On a read store (value, version) for the tx. On a write, if the saved version equals version, set value to the saved value + delta and add 1 to version; else append the tx to failed. Return (value, sorted failed)."]});
 PX("bdb-isolation-3",{hz:[
 "Optimistic concurrency turns a lost update into a failed write, and the fix is to retry: read again (getting the new value and version) and write again.",
 "Run optimistic once. For each failed transaction, in sorted order, build a fresh read step followed by its original write step (same delta), and run those through optimistic starting from the value reached.",
-"Keep parts 1 and 2. Get (value, failed) from optimistic. Map each tx to its delta from the write steps. Build a retry list of (tx, 'read') and (tx, 'write', delta) for each failed tx, run optimistic on it from value, and return the new value."]});
+"Get (value, failed) from optimistic. Map each tx to its delta from the write steps. Build a retry list of (tx, 'read') and (tx, 'write', delta) for each failed tx, run optimistic on it from value, and return the new value."]});
 
 // ---------- db.mvcc ----------
 P({id:"xe22",tp:"sql",c:"db.mvcc",t:"A tiny MVCC store (fix the bugs)",d:"E",pr:1,kind:"bug",
@@ -1146,11 +1146,11 @@ PX("bdb-mvcc-1",{hz:[
 PX("bdb-mvcc-2",{hz:[
 "Here a snapshot is a set of committed transaction ids. A version is visible if its creator is in the snapshot and its deleter (if any) isn't. Checking from newest to oldest finds the right version first.",
 "Walk the key's versions from the end; return the first value whose created_tx is in the snapshot and whose deleted_tx is None or outside the snapshot.",
-"Keep part 1. For (value, created, deleted) in reversed(store.get(key, [])): if created is in snapshot and (deleted is None or deleted not in snapshot), return value. Return None."]});
+"For (value, created, deleted) in reversed(store.get(key, [])): if created is in snapshot and (deleted is None or deleted not in snapshot), return value. Return None."]});
 PX("bdb-mvcc-3",{hz:[
 "A version can be garbage-collected once every running transaction already sees its replacement: its deleted_tx is in the oldest running transaction's snapshot.",
 "For each key, keep the versions that are current or whose deleter isn't in oldest, count how many were dropped, and store the filtered list back.",
-"Keep parts 1 and 2. removed = 0; for each key and list: keep = versions with deleted None or deleted not in oldest; add the difference in length to removed; store keep. Return removed."]});
+"removed = 0; for each key and list: keep = versions with deleted None or deleted not in oldest; add the difference in length to removed; store keep. Return removed."]});
 
 // ---------- db.nosql ----------
 P({id:"xe23",tp:"sql",c:"db.nosql",t:"Partition keys, sort keys and a timeline (fill the blanks)",d:"E",pr:1,kind:"fill",
@@ -1222,12 +1222,12 @@ PX("bdb-nosql-1",{hz:[
 "Return the chat, then '#', then the integer quotient of ts by bucket, as one string."]});
 PX("bdb-nosql-2",{hz:[
 "Inside a wide-column partition, rows are kept in clustering order; for a chat that's newest first. A dict of lists modelled with setdefault plays the role of the table.",
-"Append each (ts, text) to the list for its partition key from part 1, then sort every list in descending order.",
-"Keep part 1. table = {}; for each message, setdefault(partition(chat, ts, bucket), []).append((ts, text)). Then sort each list with reverse=True. Return table."]});
+"Append each (ts, text) to the list for its partition key, then sort every list in descending order.",
+"table = {}; for each message, setdefault(partition(chat, ts, bucket), []).append((ts, text)). Then sort each list with reverse=True. Return table."]});
 PX("bdb-nosql-3",{hz:[
 "With time-bucketed partitions, reading the latest messages means starting at the current bucket and walking backwards one bucket at a time until you have enough. Each step is one partition read.",
 "Compute now's bucket number. While the bucket is ≥ 0 and you have fewer than n texts, add that partition's texts (already newest first), count the read and move to the previous bucket.",
-"Keep parts 1 and 2. out = [], b = now // bucket, reads = 0. Loop while b ≥ 0 and len(out) < n: extend out with the texts of table.get(chat#b, []), add 1 to reads, subtract 1 from b. Return (out[:n], reads)."]});
+"out = [], b = now // bucket, reads = 0. Loop while b ≥ 0 and len(out) < n: extend out with the texts of table.get(chat#b, []), add 1 to reads, subtract 1 from b. Return (out[:n], reads)."]});
 
 // ---------- db.lsm ----------
 P({id:"xe24",tp:"sql",c:"db.lsm",t:"Tombstones and the read path of an LSM tree (fix the bugs)",d:"E",pr:1,kind:"bug",
@@ -1292,11 +1292,11 @@ PX("bdb-lsm-1",{hz:[
 PX("bdb-lsm-2",{hz:[
 "Reads go newest first: the memtable, then the SSTables from the newest to the oldest. The first place that has the key decides the answer, even if it's a tombstone.",
 "Check mem first. Then walk the tables in reverse (here the newest is last), turning each sorted list into a dict to look the key up.",
-"Keep part 1. If key is in db['mem'], return that value. For each table in reversed(db['tables']): d = dict(table); if key is in d return d[key]. Return None."]});
+"If key is in db['mem'], return that value. For each table in reversed(db['tables']): d = dict(table); if key is in d return d[key]. Return None."]});
 PX("bdb-lsm-3",{hz:[
 "Compaction merges SSTables into one, keeping each key's newest value. Because the result is the only table left, tombstones have nothing older to hide and can be dropped.",
 "Apply the tables oldest to newest into a dict (here the list is oldest first). Keep the non-None entries, sorted, as the single new table; store an empty list if nothing is left.",
-"Keep parts 1 and 2. merged = {}; for each table in db['tables'], merged.update(dict(table)). live = sorted pairs with a value that isn't None. Set db['tables'] to [live] if live else []. Return len(live)."]});
+"merged = {}; for each table in db['tables'], merged.update(dict(table)). live = sorted pairs with a value that isn't None. Set db['tables'] to [live] if live else []. Return len(live)."]});
 
 // ---------- db.keys ----------
 P({id:"xe25",tp:"sql",c:"db.keys",t:"Teams, members and the rules that protect them (fill the blanks)",d:"E",pr:1,kind:"fill",
@@ -1402,12 +1402,12 @@ PX("bdb-keys-1",{hz:[
 "Return one CREATE TABLE users statement with those three column definitions, in the order id, email, age."]});
 PX("bdb-keys-2",{hz:[
 "A foreign key is written <code>REFERENCES users(id)</code>; adding <code>ON DELETE CASCADE</code> deletes the referencing rows when the user is deleted. NOT NULL makes the reference required, and CHECK enforces amount &gt; 0.",
-"schema2 returns the part 1 SQL followed by a CREATE TABLE orders with id as the primary key, a required user_id referencing users with the cascade action, and a required positive amount.",
-"Keep part 1. schema2 returns schema() concatenated with the orders CREATE TABLE statement containing those three columns and their constraints."]});
+"schema2 returns schema() followed by a CREATE TABLE orders with id as the primary key, a required user_id referencing users with the cascade action, and a required positive amount.",
+"schema2 returns schema() concatenated with the orders CREATE TABLE statement containing those three columns and their constraints."]});
 PX("bdb-keys-3",{hz:[
 "Let the UNIQUE constraint detect duplicates: an INSERT that breaks a constraint raises sqlite3.IntegrityError, and its message says which kind failed (it contains \"UNIQUE\" for a duplicate).",
 "Insert email and age (no id, so it's assigned). If it works, the answer is ok. If it raises IntegrityError, look at the message: a uniqueness failure means taken, anything else (NOT NULL, CHECK) means invalid.",
-"Keep parts 1 and 2. In try: execute the INSERT with parameters and return 'ok'. In except IntegrityError as e: return 'taken' if 'UNIQUE' is in str(e), else 'invalid'."]});
+"In try: execute the INSERT with parameters and return 'ok'. In except IntegrityError as e: return 'taken' if 'UNIQUE' is in str(e), else 'invalid'."]});
 
 // ---------- db.sqlinterview ----------
 P({id:"xe26",tp:"sql",c:"db.sqlinterview",t:"Top N with ties, runs and duplicates (fix the bugs)",d:"E",pr:1,kind:"bug",

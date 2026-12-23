@@ -782,11 +782,11 @@ function scratch(d){
 // A lesson's exercise (fill the blanks / fix the bug), checked by its tests right inside the lesson.
 function mountExercise(box,p,onDone){
   if(!box)return;const lang=isJS(p)?"js":"py";
-  box.innerHTML=`${p.kind?`<div class="kindtip k-${p.kind}">${KTIP[p.kind]||""}</div>`:""}<div class="exq"><b>${esc(p.t)}</b>${p.p}</div>${exampleHTML(p)}${helpersHTML(p)}<div class="edh"></div><div class="acts"><button class="go" data-a="chk">${Ic("check")} Check</button><button class="stop" data-a="stop" hidden>${Ic("stop")} Stop</button><button data-a="reset">${Ic("reset")} Start over</button><span class="small exst">${solved[p.id]?Ic("done")+" Done":`${p.T.length} tests`} · <a href="#solve-${p.id}">open full screen</a></span></div><div class="out"></div>`;
+  box.innerHTML=`${p.kind?`<div class="kindtip k-${p.kind}">${KTIP[p.kind]||""}</div>`:""}<div class="exq"><b>${esc(p.t)}</b>${p.p}</div>${exampleHTML(p)}${givenHTML(p)}${helpersHTML(p)}<div class="edh"></div><div class="acts"><button class="go" data-a="chk">${Ic("check")} Check</button><button class="stop" data-a="stop" hidden>${Ic("stop")} Stop</button><button data-a="reset">${Ic("reset")} Start over</button><span class="small exst">${solved[p.id]?Ic("done")+" Done":`${p.T.length} tests`} · <a href="#solve-${p.id}">open full screen</a></span></div><div class="out"></div>`;
   const out=$(".out",box),b=$('[data-a="chk"]',box),bStop=$('[data-a="stop"]',box);
   const go=async()=>{
     if(ACTIVE)return;b.disabled=true;bStop.hidden=false;out.innerHTML=spinner("Checking…");const t0=performance.now();
-    try{const r=lang==="js"?await runJS({src:ed.get(),tests:p.T,setup:p.setup||"",norm:p.norm||""}):await runPy({src:ed.get(),tests:p.T,norm:p.norm||"",setup:p.setup||"",pre:p.pre?PRE[p.pre]:""},t=>{out.innerHTML=spinner(t)});
+    try{const r=lang==="js"?await runJS({src:ed.get(),tests:p.T,setup:p.setup||"",norm:p.norm||""}):await runPy({src:ed.get(),tests:p.T,norm:p.norm||"",setup:p.setup||"",pre:preOf(p)},t=>{out.innerHTML=spinner(t)});
       out.innerHTML=resultHTML(r,true,Math.round(performance.now()-t0),p.T.length);wireCases(out);
       if(!r.err&&r.tests.length===p.T.length&&r.tests.every(t=>t.ok)){if(!solved[p.id]){solved[p.id]=true;store.set("solved",solved);logActivity("s");drawHeader()}
         $(".exst",box).innerHTML=Ic("done")+" Done";if(p.why)out.insertAdjacentHTML("beforeend",`<div class="call tip"><b>Why it works:</b> ${p.why}</div>`);
@@ -1271,7 +1271,7 @@ function setupArena(){
   seg($("#af-pr"),[[0,"All"],[1,"P1"],[2,"P2"],[3,"P3"],[4,"P4"]],"pr");
   seg($("#af-d"),[["","All"],["E","Easy"],["M","Medium"],["H","Hard"]],"d");
   seg($("#af-st"),[["","All"],["u","Unsolved"],["s","Solved"]],"st");
-  seg($("#af-lv"),[[0,"All levels"],[1,"Warm-up"],[2,"Core"],[3,"Challenge"]],"lv");
+  seg($("#af-lv"),[[0,"All levels"],[1,"Learn the tool"],[2,"Use it"],[3,"Combine it"],[4,"Master it"]],"lv");
   $("#af-k").addEventListener("change",e=>{AF.k=e.target.value;drawArena()});
   $("#af-rand").addEventListener("click",()=>{let ps=arenaList().filter(p=>!solved[p.id]);if(!ps.length)ps=arenaList();if(ps.length)location.hash="solve-"+ps[Math.floor(Math.random()*ps.length)].id});
   $("#arena")._onShow=drawArena;
@@ -1401,7 +1401,7 @@ function setupMock(){
   $("#mk-go").addEventListener("click",()=>{if(mk.start==null)mk.start=Date.now();else{mk.acc+=Date.now()-mk.start;mk.start=null}store.set("mock",mk);drawMock()});
   $("#mk-reset").addEventListener("click",()=>{mk={start:null,acc:0};store.set("mock",mk);drawMock()});
   setInterval(()=>{if(mk.start!=null)drawMock()},1000);
-  $("#mk-code").addEventListener("click",()=>{if(mk.start==null){mk.start=Date.now();store.set("mock",mk)}const pool0=PB.filter(p=>p.pr<=2&&!isJS(p)&&!p.ser),u=pool0.filter(p=>!solved[p.id]),pool=u.length?u:pool0;location.hash="solve-"+pool[Math.floor(Math.random()*pool.length)].id});
+  $("#mk-code").addEventListener("click",()=>{if(mk.start==null){mk.start=Date.now();store.set("mock",mk)}const pool0=PB.filter(p=>p.pr<=2&&!isJS(p)),u=pool0.filter(p=>!solved[p.id]),pool=u.length?u:pool0;location.hash="solve-"+pool[Math.floor(Math.random()*pool.length)].id});
   const LL=LLDP.concat([["Amazon Locker","Assign packages to the smallest fitting locker, pickup code, expiry after 3 days."],["Rate limiter","allow(client) with per-client limits; token bucket or sliding window."],["Logging framework","Singleton logger with levels and pluggable outputs."],["Notification service","Users subscribe to events and get them by email / SMS / push."]]);
   $("#mk-lld").addEventListener("click",()=>{const p=LL[Math.floor(Math.random()*LL.length)];const did=LLDMAP[p[0]]||{"Amazon Locker":"locker","Rate limiter":"ratelimiter","Logging framework":"logger","Notification service":"notify"}[p[0]];$("#mk-lldp").innerHTML=`<h4>Design: ${esc(p[0])}</h4><p>${esc(p[1])}</p><p class="small">Start with: "Before I design, let me clarify a few requirements…"${did?` · Afterwards compare with the <a href="#d-${did}">reference design</a>.`:""}</p>`});
   let scs=store.get("score",{});

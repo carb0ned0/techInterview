@@ -87,7 +87,7 @@ PX("bdist-intro-1",{hz:[
 "The wait is the doubled value unless that is larger than the cap, so it is the smaller of the two.",
 "Return <code>min(cap, base * 2 ** attempt)</code>."]});
 PX("bdist-intro-2",{hz:[
-"A retry loop tries up to a maximum number of times and stops at the first success. Before every attempt except the first it waits, using part 1's backoff with the number of earlier retries.",
+"A retry loop tries up to a maximum number of times and stops at the first success. Before every attempt except the first it waits, using the given backoff with the number of earlier retries.",
 "Attempt i (counting from 0) waits <code>backoff(base, cap, i - 1)</code> when i ≥ 1; keep a running total of waits. If there are fewer results than attempts, the missing ones aren't \"ok\".",
 "Loop i over <code>range(max_attempts)</code>: add the backoff when i &gt; 0; if i is a valid index and <code>results[i] == \"ok\"</code>, return <code>(\"ok\", total)</code>. After the loop return <code>(\"gave up\", total)</code>."]});
 PX("bdist-intro-3",{hz:[
@@ -163,7 +163,7 @@ PX("bdist-consistency-1",{hz:[
 "Loop over <code>log[:upto]</code> and set <code>out[k] = v</code>; return out."]});
 PX("bdist-consistency-2",{hz:[
 "A stale read returns a value different from the leader's current one. The leader's state is the full log replayed; a replica's state is a prefix.",
-"Compute the leader's state once with part 1 on the whole log. For each read, compute the replica's state from its progress and compare the key's value with the leader's.",
+"Compute the leader's state once with state on the whole log. For each read, compute the replica's state from its progress and compare the key's value with the leader's.",
 "leader = state(log, len(log)). For each (r, key): seen = state(log, progress[r]).get(key); append <code>(seen, seen != leader.get(key))</code>. Return the list."]});
 PX("bdist-consistency-3",{hz:[
 "Read-your-writes can be provided cheaply: remember where your last write landed in the log and only read from replicas that have applied at least that much.",
@@ -406,7 +406,7 @@ PX("bdist-clocks-1",{hz:[
 "For each event: c = clock.get(p, 0); if recv, c = max(c, sent[msg]); c += 1; if send, sent[msg] = c; store and append c."]});
 PX("bdist-clocks-2",{hz:[
 "Lamport stamps respect causality but can tie. Breaking ties with the process id (then the index) gives a total order every server computes identically.",
-"Get the stamps from part 1, then sort the event indices with a key of (stamp, process id, index).",
+"Get the the given stamps, then sort the event indices with a key of (stamp, process id, index).",
 "s = stamps(events); return <code>sorted(range(len(events)), key=lambda i: (s[i], events[i][0], i))</code>."]});
 PX("bdist-clocks-3",{hz:[
 "An order respects causality if every receive comes after its send and each process's own events keep their original order.",
@@ -526,7 +526,7 @@ PX("bdist-2pc-2",{hz:[
 "For name in reversed(done): tries = 0, ok = False; while tries &lt; 3 and not ok: ok = tries &lt; len(res) and res[tries] == \"ok\"; tries += 1. Append (name, tries, ok); all_ok = all_ok and ok. Return (log, all_ok)."]});
 PX("bdist-2pc-3",{hz:[
 "A full saga: run the steps; on failure compensate; if a compensation still fails after its retries, a human has to fix it.",
-"Combine parts 1 and 2. A \"done\" status means completed. Otherwise compensate the done list and look at the log for entries that never succeeded.",
+"Combine run_steps and compensate. A \"done\" status means completed. Otherwise compensate the done list and look at the log for entries that never succeeded.",
 "status, done = run_steps(steps). If done: \"completed\". log, ok = compensate(done, outcomes). If ok: \"rolled back\". Else \"stuck: \" + \", \".join of the names whose ok is False, in log order."]});
 
 // ---------- dist.mapreduce ----------
@@ -611,7 +611,7 @@ PX("bdist-mapreduce-2",{hz:[
 "parts = [{} for _ in range(r)]; for k, v in pairs: <code>parts[sum(ord(c) for c in str(k)) % r].setdefault(k, []).append(v)</code>. Return parts."]});
 PX("bdist-mapreduce-3",{hz:[
 "A whole job is map, then shuffle, then reduce: the reducer is called once per key with all of its values.",
-"Chain parts 1 and 2, then visit every reducer's dict and call the reducer for each key, collecting (key, result) pairs.",
+"Chain map_phase and shuffle, then visit every reducer's dict and call the reducer for each key, collecting (key, result) pairs.",
 "For each part in <code>shuffle(map_phase(docs, mapper), r)</code>, for each (k, vs) append <code>(k, reducer(k, vs))</code>. Return the sorted list."]});
 
 // ---------- dist.blockchain ----------
@@ -706,7 +706,7 @@ PX("bdist-blockchain-1",{hz:[
 "Return <code>hashlib.sha256(f\"{index}|{prev}|{data}|{nonce}\".encode()).hexdigest()[:16]</code>."]});
 PX("bdist-blockchain-2",{cons:["difficulty ≤ 3"],hz:[
 "Mining is a brute-force search: there's no shortcut to a hash with leading zeros, so you try nonces in order.",
-"Start at nonce 0 and keep increasing it until part 1's hash starts with the required number of zeros.",
+"Start at nonce 0 and keep increasing it until block_hash starts with the required number of zeros.",
 "nonce = 0; loop: h = block_hash(index, prev, data, nonce); if h starts with \"0\" * difficulty return (nonce, h); nonce += 1."]});
 PX("bdist-blockchain-3",{hz:[
 "A block is valid when its index matches its position, its prev links to the previous block (\"\" for the first), its stored hash is the real hash of its fields, and that hash meets the difficulty.",

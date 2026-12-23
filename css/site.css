@@ -627,7 +627,6 @@ details.watch[open]>summary{margin-bottom:10px}
 .chkq{margin-bottom:8px}.chki{width:100%;max-width:420px;font:15px var(--mono);padding:8px 10px;border:1px solid var(--plane);border-radius:7px;background:var(--bg);color:inherit}
 .chko{display:grid;gap:6px}.chko label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
 .chk .acts{margin:8px 0 0}.chkr .call{margin:8px 0 0}
-.partbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px dashed var(--plane);border-radius:8px;padding:8px 12px;margin:0 0 10px;font-size:14.5px}
 .cpcard{border:2px solid var(--line);border-radius:12px;padding:14px 16px;margin:18px 0}.cpcard p{margin:6px 0 10px}
 .wex table.trace{width:auto;min-width:min(100%,420px);margin:8px 0 10px}.wex table.trace td{font-family:var(--mono,ui-monospace,monospace);font-size:13.5px}.wex table.trace tr:first-child th{background:var(--hover)}
 @media(max-width:600px){.lsteps{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:5px}.lsteps::-webkit-scrollbar{display:none}.lsteps a{white-space:nowrap;padding:4px 9px;font-size:13px}}
@@ -641,16 +640,34 @@ details.watch[open]>summary{margin-bottom:10px}
 .cbody.basic{font-size:17px}
 .vbest{grid-template-columns:1fr}.vbest .vcard{max-width:960px}.vwho{margin:6px 0}
 .vmore{border-left:4px solid var(--p3);padding:6px 12px;margin:10px 0;background:var(--soft);border-radius:6px}.vmore ul{margin:4px 0 2px 18px;padding:0}
-.plist{list-style:none;margin:10px 0;padding:0;display:grid;gap:8px}
-.plist .pi{display:grid;grid-template-columns:30px 150px minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid var(--plane);border-radius:10px;padding:9px 12px;background:var(--card)}
-.plist .pi.ok{background:var(--okbg)}
-.plist .pn{font-weight:800;color:var(--mute);text-align:right}
-.plist .plv{font-size:12.5px;font-weight:700;border-radius:999px;padding:2px 9px;justify-self:start;border:1px solid var(--plane)}
-.plist .plv.t0{background:var(--tipbg)}.plist .plv.t1{background:var(--saybg)}.plist .plv.t2{background:var(--trapbg)}
-.plist .pk{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
-.plist .pxr{grid-template-columns:30px 150px minmax(0,1fr)}.plist .pxr details.xr{border:0;background:none}.plist .pxr details.xr>summary{padding:0}
+/* practice: four levels, one list */
+.plvls{display:grid;gap:26px;margin:18px 0 6px}
+.plh{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:0 12px;align-items:center;margin:0 0 10px}
+.plh h3{margin:0;font-size:17px;line-height:1.3}.plh p{margin:1px 0 0;font-size:14px;color:var(--mute)}
+.pln{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--acsoft);color:var(--actext);font-weight:700;font-size:14.5px;font-variant-numeric:tabular-nums}
+.plvl.ok .pln{background:var(--okbg);color:var(--okink)}.pln .ic{width:16px;height:16px}
+.plc{font-size:13px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}.plc b{color:var(--ink)}
+.plist{list-style:none;margin:0;padding:0;border:1px solid var(--plane);border-radius:12px;background:var(--card);overflow:hidden}
+.plist .pi+.pi{border-top:1px solid var(--plane)}
+.plist .pi>a,.plist .xr>summary{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:48px;padding:9px 14px;color:var(--ink);text-decoration:none;cursor:pointer;list-style:none}
+.plist .xr>summary::-webkit-details-marker{display:none}
+.plist .pi>a:hover,.plist .xr>summary:hover{background:var(--hover)}
+.plist .pi>a:focus-visible,.plist .xr>summary:focus-visible{outline-offset:-2px}
+.pst{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--inbd);box-sizing:border-box}
+.pi.ok .pst{background:var(--ok);border-color:var(--ok);color:var(--card)}.pst .ic{width:13px;height:13px;stroke-width:3}
+.pmain{min-width:0;display:grid;gap:2px}.ptt{font-weight:600;line-height:1.4}
+.psub{display:flex;flex-wrap:wrap;gap:1px 12px;font-size:13px;color:var(--mute)}.psub .also{color:var(--actext)}
+.pk{display:flex;gap:8px;align-items:center}.pk .df{font-size:13px}.pwr{font-size:13px;font-weight:600;color:var(--mute)}
+.plist details.xr{border:0;background:none;margin:0;padding:0}.plist .xrb{padding:2px 14px 14px 46px}
+@media(max-width:640px){.plh{gap:0 10px}.plist .pi>a,.plist .xr>summary{gap:10px;padding:10px 12px}.plist .xrb{padding:2px 12px 14px}}
+a.chip.also{background:none;box-shadow:inset 0 0 0 1px var(--plane);color:var(--actext)}
+.given{margin:22px 0 0}.gvt{display:block;font-size:14.5px;margin:0 0 2px}.given>p{margin:0 0 8px}
+.given details{border:1px solid var(--plane);border-radius:10px;background:var(--card);margin:0 0 8px;overflow:hidden}
+.given summary{display:grid;grid-template-columns:minmax(0,1fr) 16px;gap:10px;align-items:center;padding:9px 12px;cursor:pointer;list-style:none}
+.given summary::-webkit-details-marker{display:none}.given summary::after{content:"";width:7px;height:7px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);justify-self:center;transition:transform var(--dur-s,.15s)}
+.given details[open]>summary::after{transform:rotate(225deg)}.given summary:hover{background:var(--hover)}
+.given summary pre{margin:0;padding:0;border:0;background:none;white-space:pre-wrap;overflow:visible;font-size:13.5px;color:var(--ink)}.given .gvb{padding:2px 12px 10px;border-top:1px solid var(--plane);font-size:14.5px}
 .plist .xra{width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid var(--inbd);border-radius:8px;background:var(--bg);color:var(--ink);margin:8px 0 4px}
-@media(max-width:640px){.plist .pi,.plist .pxr{grid-template-columns:26px minmax(0,1fr)}.plist .plv{grid-column:2}.plist .pi>a,.plist .pk,.plist .pxr details{grid-column:2}.plist .pk{justify-content:flex-start}}
 .mhead{display:flex;gap:10px;align-items:center;margin:6px 0;font-weight:600}
 .mcq{border:1px solid var(--plane);border-radius:10px;padding:12px 14px;margin:10px 0;background:var(--card)}
 .mcq.ok{border-color:var(--ok)}.mcq.bad{border-color:var(--bad)}
@@ -715,10 +732,7 @@ pre.solcode{margin:10px 0}details.exsol{margin-top:8px}details.exsol summary{cur
 .prow2.ok .pm{color:var(--ok)}
 .prow2.cur{background:var(--soft);box-shadow:inset 3px 0 0 var(--ac)}
 .prow2.cur .pm{color:var(--ink)}
-.prow2 .plab{font-size:12px;color:var(--mute)}
-.pgrp{margin:4px 0 4px 14px;border-left:2px dashed var(--plane);padding-left:2px}
-.pgrp .prow2{padding-left:10px}
-.pgh{font-size:13px;font-weight:700;padding:4px 8px}
+.pgh{font-size:12px;font-weight:600;color:var(--mute);padding:9px 8px 3px 14px}
 .pback{display:block;font-size:13px;padding:5px 8px 9px 14px}
 
 /* ---------- extra themes (Settings → Appearance → Theme) ---------- */

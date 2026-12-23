@@ -509,7 +509,7 @@ PX("blld-uml-2",{hz:[
 "Start from the class; for each class you pop, every inherits edge from it gives a parent. Record parents you haven't seen and push them so their parents are found too.",
 "<code>found, stack = set(), [cls]</code>. While stack: pop c; for each <code>(kind, a, b)</code> with kind \"inherits\", a == c and b not in found: add b, push b. Return <code>sorted(found)</code>."]});
 PX("blld-uml-3",{hz:[
-"Composition means the part dies with the whole, and that chains: a part's own composed parts die too. A subclass also composes whatever its ancestors compose. Reuse <code>ancestors</code> from part 2.",
+"Composition means the part dies with the whole, and that chains: a part's own composed parts die too. A subclass also composes whatever its ancestors compose. Reuse the given <code>ancestors</code>.",
 "Start with the class and all its ancestors. Follow composes edges from each; every part you reach dies too, and so do the parts that the part (and the part's ancestors) compose. Keep a seen-set so nothing is processed twice.",
 "<code>todo = [cls] + ancestors(edges, cls)</code>; pop c; for each composes edge from c to b not yet found: add b to found and push b and its ancestors (if unseen). Return <code>sorted(found)</code>."]});
 // lld.composition
@@ -1595,7 +1595,7 @@ PX("blld-parking-2",{hz:[
 "For each car in arrival order: the chargers free at its arrival are candidates; if none, the candidates are the chargers that free up earliest. Pick the fastest candidate (ties: lowest index); it starts at the later of arrival and free time and ends after the charging time.",
 "<code>free_at = [0] * len(chargers)</code>. free = indexes with <code>free_at[i] &lt;= arrive</code>, else those with <code>free_at[i] == min(free_at)</code>. <code>i = max(free, key=lambda i: (chargers[i], -i))</code>; start, end; update <code>free_at[i]</code>; record <code>plan[plate] = (i, start, end)</code>."]});
 PX("blld-parking-3",{hz:[
-"Reuse the schedule from part 2 for end times; the bill is energy cost plus an idle fee. Idle time beyond a grace period is <code>max(0, return - end - grace)</code>.",
+"Reuse the the given schedule for end times; the bill is energy cost plus an idle fee. Idle time beyond a grace period is <code>max(0, return - end - grace)</code>.",
 "For each car, find when its charging ended in the plan, work out how long it sat after that beyond the grace minutes, and add energy cost and idle cost.",
 "<code>plan = schedule(cars, chargers)</code>; for each car: <code>idle = max(0, leaves[plate] - plan[plate][2] - grace)</code>; <code>out[plate] = round(kwh * price + idle * idle_per_min, 2)</code>."]});
 // lld.library

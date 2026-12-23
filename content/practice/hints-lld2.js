@@ -379,11 +379,11 @@ PX("blld-locker-1",{hz:[
 "After sorting, the parcel fits if each of its sides is at most the matching box side.",
 "<code>return all(p &lt;= b for p, b in zip(sorted(parcel), sorted(box)))</code>."]});
 PX("blld-locker-2",{hz:[
-"Filter, then choose: keep the boxes the parcel fits (part 1), then take the minimum by (volume, name).",
+"Filter, then choose: keep the boxes the parcel fits, then take the minimum by (volume, name).",
 "Volume is the product of the three sides. If nothing fits, return None.",
 "<code>ok = [n for n, d in boxes.items() if fits(parcel, d)]</code>; return None if empty, else <code>min(ok, key=lambda n: (boxes[n][0] * boxes[n][1] * boxes[n][2], n))</code>."]});
 PX("blld-locker-3",{hz:[
-"Process parcels in order with a copy of the counts. For each parcel, only box types with free boxes are candidates, and part 2 already picks the smallest that fits.",
+"Process parcels in order with a copy of the counts. For each parcel, only box types with free boxes are candidates, and smallest_box already picks the smallest that fits.",
 "For each parcel, build the dict of box types that still have a free box, ask <code>smallest_box</code> for the best, record the result (possibly None) and decrement that type's count.",
 "<code>left = dict(counts)</code>; loop: <code>available = {n: d for n, d in boxes.items() if left.get(n, 0) &gt; 0}</code>; <code>name = smallest_box(p, available)</code>; append; if name, <code>left[name] -= 1</code>. Return <code>(out, left)</code>."]});
 // lld.elevator
@@ -466,11 +466,11 @@ PX("blld-tictactoe-1",{hz:[
 "For each non-empty cell and each direction, build the k cells of the run and check they're all on the board and hold the same mark. Collect the players found in a set.",
 "Loop r, c; skip \".\"; for <code>(dr, dc)</code> in the four directions: <code>cells = [(r + i * dr, c + i * dc) for i in range(k)]</code>; if all in bounds and equal to p, add p. Return <code>sorted(found)</code>."]});
 PX("blld-tictactoe-2",{hz:[
-"A Game object holds the grid, whose turn it is, the move count and whether the game is over. Validate in order (game over, off the board, occupied) before changing anything, and reuse <code>winners</code> from part 1 for the win check.",
+"A Game object holds the grid, whose turn it is, the move count and whether the game is over. Validate in order (game over, off the board, occupied) before changing anything, and reuse the given <code>winners</code> for the win check.",
 "move places the current mark and counts the move. If the current player is now among the winners, end the game. If the board is full, it's a draw. Otherwise switch turns and report who's next.",
 "Raise ValueError for the three invalid cases. After placing, <code>if self.turn in winners([\"\".join(row) for row in self.grid], self.k)</code> → over, return <code>self.turn + \" wins\"</code>; if <code>moves == rows * cols</code> → \"draw\"; else switch and return <code>\"next \" + self.turn</code>."]});
 PX("blld-tictactoe-3",{hz:[
-"A threat is an empty cell where playing would win immediately. Try it on a copy: place the mark, ask <code>winners</code> from part 1, and leave the original board untouched.",
+"A threat is an empty cell where playing would win immediately. Try it on a copy: place the mark, ask the given <code>winners</code>, and leave the original board untouched.",
 "For every empty cell, build a copy of the board with the player's mark in that cell (strings are immutable, so rebuild that row) and check whether the player wins. Visiting cells in row order gives a sorted list.",
 "For r, row and c, ch: if <code>ch == \".\"</code>: <code>trial = list(board)</code>; <code>trial[r] = row[:c] + player + row[c + 1:]</code>; if <code>player in winners(trial, k)</code>, append <code>(r, c)</code>."]});
 // lld.splitwise
@@ -491,11 +491,11 @@ PX("blld-splitwise-1",{hz:[
 "For each expense, credit the payer, compute the base share and the leftover count with divmod, and debit each participant their share. Use <code>get(p, 0)</code> so everyone who appears gets an entry.",
 "<code>bal[payer] = bal.get(payer, 0) + amount</code>; <code>base, extra = divmod(amount, len(people))</code>; for <code>i, p</code>: <code>bal[p] = bal.get(p, 0) - (base + (1 if i &lt; extra else 0))</code>. Return bal."]});
 PX("blld-splitwise-2",{hz:[
-"Convert first, then reuse: change every expense to base cents and pass the converted list to <code>balances</code> from part 1. A 4-tuple carries a currency; a 3-tuple is already in base cents.",
+"Convert first, then reuse: change every expense to base cents and pass the converted list to the given <code>balances</code>. A 4-tuple carries a currency; a 3-tuple is already in base cents.",
 "For each expense, if it has a currency, multiply the amount by that currency's rate and round to whole cents. Build a list of 3-tuples and hand it to <code>balances</code>.",
 "Loop: <code>if len(e) == 4: payer, amount, people, cur = e; amount = round(amount * rates[cur])</code>, else unpack 3. Append <code>(payer, amount, people)</code>; <code>return balances(base)</code>."]});
 PX("blld-splitwise-3",{hz:[
-"Reuse part 1: the effect of one expense on a person is just <code>balances([expense])</code> for that person. A running total accumulates the effects in order.",
+"Use balances: the effect of one expense on a person is just <code>balances([expense])</code> for that person. A running total accumulates the effects in order.",
 "Walk the expenses with their index and skip those where the person is neither the payer nor a participant. For the others, compute the effect, add it to the running total and record (index, effect, running total).",
 "<code>if e[0] != person and person not in e[2]: continue</code>; <code>effect = balances([e]).get(person, 0)</code>; <code>running += effect</code>; append <code>(i, effect, running)</code>."]});
 P({id:"xc22",tp:"lld",c:"lld.movie",t:"Seat holds that expire (fill the blanks)",d:"E",pr:1,kind:"fill",
@@ -883,7 +883,7 @@ PX("blld-movie-1",{hz:[
 "<code>base = 800 if row &lt;= \"C\" else (1200 if row &lt;= \"H\" else 1000)</code>; if <code>hour &lt; 17</code>: <code>base = base * 80 // 100</code>; if <code>age &lt; 12</code>: <code>base //= 2</code>. Return base."]});
 PX("blld-movie-2",{hz:[
 "\"Every 4th ticket free, cheapest in each group\" means: sort prices from high to low, and the tickets at positions 3, 7, 11, … are free. Slicing with a step, <code>prices[3::4]</code>, picks exactly those.",
-"Price every ticket with part 1, sort the prices descending and sum them. With the promotion, subtract the sum of every 4th price.",
+"Price every ticket with price, sort the prices descending and sum them. With the promotion, subtract the sum of every 4th price.",
 "<code>prices = sorted((price(*t) for t in tickets), reverse=True)</code>; <code>total = sum(prices)</code>; if <code>promo == \"4for3\"</code>: <code>total -= sum(prices[3::4])</code>."]});
 PX("blld-movie-3",{hz:[
 "Work in minutes since midnight. Rounding up to the next quarter hour is ceiling division: <code>-(-x // 15) * 15</code>. Films rotate with an index modulo the list length.",
@@ -944,7 +944,7 @@ PX("blld-logger-2",{hz:[
 "Split the line with shlex, split each part at the first \"=\", and convert values made only of digits to int.",
 "<code>for part in shlex.split(line): k, v = part.split(\"=\", 1); out[k] = int(v) if v.isdigit() else v</code>."]});
 PX("blld-logger-3",{hz:[
-"Reuse <code>parse</code> from part 2. <code>**where</code> collects keyword filters into a dict; a record matches if every filter equals the record's field. <code>dict.get</code> returns None for a missing field.",
+"Reuse the given <code>parse</code>. <code>**where</code> collects keyword filters into a dict; a record matches if every filter equals the record's field. <code>dict.get</code> returns None for a missing field.",
 "query parses all lines and keeps records where all <code>r.get(k) == v</code>. count_by parses each line and counts the value of the field (None when absent).",
 "query: <code>[r for r in recs if all(r.get(k) == v for k, v in where.items())]</code>. count_by: <code>v = parse(l).get(field)</code>; <code>out[v] = out.get(v, 0) + 1</code>."]});
 // lld.atm
@@ -969,7 +969,7 @@ PX("blld-atm-1",{hz:[
 "Check the amount is positive and a multiple of 10, then that the balance covers it, then that today's total plus this amount stays within the daily limit.",
 "<code>if amount &lt;= 0 or amount % 10: return \"bad amount\"</code>; <code>if amount &gt; balance: return \"insufficient funds\"</code>; <code>if used_today + amount &gt; daily_limit: return \"daily limit\"</code>; <code>return \"ok\"</code>."]});
 PX("blld-atm-2",{hz:[
-"Keep a running balance and a dict day → amount withdrawn successfully that day (so the limit resets each day). Reuse <code>check</code> from part 1 for withdrawals.",
+"Keep a running balance and a dict day → amount withdrawn successfully that day (so the limit resets each day). Reuse the given <code>check</code> for withdrawals.",
 "Deposits always add to the balance. Withdrawals ask check() with that day's used amount; only an \"ok\" changes the balance and the day's total. Record every transaction with its result.",
 "<code>result = check(balance, amount, used.get(day, 0), daily_limit)</code>; if \"ok\": <code>balance -= amount</code>, <code>used[day] = used.get(day, 0) + amount</code>. Append <code>(day, kind, amount, result)</code>; return <code>balance, lines</code>."]});
 PX("blld-atm-3",{hz:[

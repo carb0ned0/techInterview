@@ -575,8 +575,8 @@ PX("blld-template-2",{hz:[
 "<code>self.pos = {p: 0 for p in self.players}</code>; <code>self.pos[player] += self.rolls[self.i]</code>; <code>self.i += 1</code>; winner loops over players and returns the first with <code>pos &gt;= length</code>."]});
 PX("blld-template-3",{hz:[
 "A hook is an optional step with a do-nothing default. Adding one to the skeleton (called after every turn) lets subclasses react without overriding <code>play</code>; existing subclasses are unaffected because they inherit the empty default.",
-"Add <code>after_turn(self, player)</code> to Game with <code>pass</code>, and call it in play right after take_turn. LoggedRace extends Race: its setup calls the parent's and creates an empty log; its after_turn appends \"player: position\".",
-"In play: <code>p = self.players[t % len(self.players)]</code>; <code>self.take_turn(p)</code>; <code>self.after_turn(p)</code>. LoggedRace: <code>super().setup()</code>; <code>self.log = []</code>; <code>self.log.append(player + \": \" + str(self.pos[player]))</code>."]});
+"Add <code>after_turn(self, player)</code> to Game with <code>pass</code>, and call it in play right after take_turn. LoggedRace extends Game: its setup puts everyone at 0 and creates an empty log; take_turn moves the player; its after_turn appends \"player: position\".",
+"In play: <code>p = self.players[t % len(self.players)]</code>; <code>self.take_turn(p)</code>; <code>self.after_turn(p)</code>. LoggedRace.setup: <code>self.pos = {p: 0 for p in self.players}</code>; <code>self.log = []</code>. after_turn: <code>self.log.append(player + \": \" + str(self.pos[player]))</code>."]});
 // lld.composite
 PX("ld31",{hz:[
 "Composite: File and Folder share the methods <code>size()</code> and <code>paths()</code>. A folder answers by asking its children and combining their answers; the recursion handles any depth.",
@@ -649,7 +649,7 @@ PX("blld-chess-1",{hz:[
 "Go through the characters: a digit adds that many \".\" entries; a letter adds itself.",
 "<code>for ch in row: if ch.isdigit(): out += [\".\"] * int(ch) else: out.append(ch)</code>."]});
 PX("blld-chess-2",{hz:[
-"The first FEN field lists rows from rank 8 down to rank 1, separated by \"/\". Reuse expand from part 1 for each row and name squares by file letter and rank number.",
+"The first FEN field lists rows from rank 8 down to rank 1, separated by \"/\". Reuse the given expand for each row and name squares by file letter and rank number.",
 "Split off the first field, split it into rows, and for row i (rank 8 − i) go through the expanded squares, recording each non-empty one.",
 "<code>for i, row in enumerate(fen.split()[0].split(\"/\"))</code>: <code>rank = 8 - i</code>; <code>for f, piece in enumerate(expand(row))</code>: if not \".\", <code>out[\"abcdefgh\"[f] + str(rank)] = piece</code>."]});
 PX("blld-chess-3",{hz:[

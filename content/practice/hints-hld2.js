@@ -1582,8 +1582,8 @@ PX("bhld-uber-2",{hz:[
 "<code>self.cells</code> cell → set, <code>self.where</code> driver → cell; <code>found |= self.cells.get((cx + dx, cy + dy), set())</code>; return sorted."]});
 PX("bhld-uber-3",{hz:[
 "Grid cells give candidates; the final ranking uses actual distance. To rank, the grid must also remember each driver's exact position.",
-"Wrap the existing <code>update</code> so it also stores the position in <code>self.pos</code>. <code>closest</code> takes the nearby drivers and sorts them by squared distance, then name, keeping k.",
-"Save <code>_old_update = Grid.update</code>, define a new update that calls it and records <code>pos</code>, assign it back; sort with <code>key=lambda n: (d2(n), n)</code>."]});
+"Override <code>update</code> so it also stores the position in <code>self.pos</code>. <code>closest</code> takes the nearby drivers and sorts them by squared distance, then name, keeping k.",
+"In <code>__init__</code> call the parent's and set <code>self.pos = {}</code>; in <code>update</code> call <code>super().update(driver, lat, lon)</code> and record the position; sort with <code>key=lambda n: (d2(n), n)</code>."]});
 // hld.notification
 PX("sd44",{cons:["max_attempts ≥ 1"],hz:[
 "Retries with exponential backoff wait base × 2^(attempt − 1) seconds (capped) after each failure; after the last allowed attempt fails, the message goes to the dead-letter queue.",

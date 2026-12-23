@@ -47,6 +47,7 @@ signal.signal(signal.SIGALRM, _alarm)
 def run(p, src):
     g = {"__name__": "__main__"}
     if p.get("pre"): exec(pre_helpers(p["pre"]), g)
+    if p.get("given"): exec(p["given"], g)   # code from earlier problems of the set, already written for the learner
     exec(compile(src, "solution.py", "exec"), g)
     if p.get("setup"): exec(p["setup"], g)
     nf = eval(p["norm"], g) if p.get("norm") else None

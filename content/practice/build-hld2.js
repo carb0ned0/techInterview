@@ -2,7 +2,7 @@
 // one core component of the system the lesson designs.
 
 SER("bhld.kvstore", {c:"hld.kvstore", tp:"sysd", sn:"A tiny LSM-tree key-value store"}, [
-{id:"bhld-kvstore-1",d:"E",t:"Part 1: memtable and flush",p:`Write <code>LSM(limit)</code>: <code>put(key, value)</code> and <code>delete(key)</code> write to an in-memory dict (a delete stores the tombstone None). When the memtable holds <code>limit</code> keys, flush it: append a sorted list of <code>(key, value)</code> pairs to <code>self.tables</code> and start a new memtable. <code>get(key)</code> reads only the memtable for now (None if missing).`,
+{id:"bhld-kvstore-1",d:"E",t:"Memtable and flush",p:`Write <code>LSM(limit)</code>: <code>put(key, value)</code> and <code>delete(key)</code> write to an in-memory dict (a delete stores the tombstone None). When the memtable holds <code>limit</code> keys, flush it: append a sorted list of <code>(key, value)</code> pairs to <code>self.tables</code> and start a new memtable. <code>get(key)</code> reads only the memtable (None if missing).`,
 sig:"class LSM",st:R`class LSM:
     def __init__(self, limit):
         pass
@@ -38,7 +38,7 @@ sol:R`class LSM:
     def get(self, key):
         return self.mem.get(key)`,
 w:["Update a B-tree on disk for every write (random I/O).","Buffer writes in memory, flush sorted files.",["Write to the memtable","Flush when full","Tombstones for deletes"],"Deleting by removing the key from the memtable: older tables still have it."]},
-{id:"bhld-kvstore-2",d:"M",t:"Part 2: read through the tables",p:`Make <code>get</code> fall back to the flushed tables, newest first, using binary search in each. A tombstone means the key is deleted (return None and stop looking). Write it as a subclass <code>ReadLSM(LSM)</code> overriding get.`,
+{id:"bhld-kvstore-2",d:"M",t:"Read through flushed tables",p:`Write <code>ReadLSM(LSM)</code>, a subclass whose <code>get</code> looks in the memtable and then in the flushed tables, newest first, using binary search in each. A tombstone means the key is deleted (return None and stop looking).`,
 sig:"class ReadLSM(LSM)",st:R`import bisect
 
 class ReadLSM(LSM):
@@ -57,7 +57,7 @@ class ReadLSM(LSM):
                 return table[i][1]
         return None`,
 w:["Scan every table fully.","Newest first, binary search, stop at the first hit.",["Memtable","Tables newest first","Tombstone stops the search"],"Reading oldest first and returning a value that was overwritten or deleted."]},
-{id:"bhld-kvstore-3",d:"M",t:"Part 3: compaction",p:`Add <code>compact()</code> to ReadLSM: merge all tables into one sorted table keeping only the newest value per key and dropping keys whose newest value is a tombstone. Return how many entries were removed.`,
+{id:"bhld-kvstore-3",d:"M",t:"Compact the flushed tables",p:`Give ReadLSM a method <code>compact()</code>: merge all tables into one sorted table keeping only the newest value per key and dropping keys whose newest value is a tombstone. Return how many entries were removed.`,
 sig:"ReadLSM.compact()",st:R`def compact(self):
     pass
 
@@ -77,7 +77,7 @@ ReadLSM.compact = compact`,
 w:["Let tables pile up forever (reads get slower).","Merge them, keep newest, drop tombstones.",["Merge old to new","Drop tombstones","One table"],"Dropping a tombstone while an older table still holds the key: the value comes back."]}]);
 
 SER("bhld.idgen", {c:"hld.idgen", tp:"sysd", sn:"Short IDs and ID blocks"}, [
-{id:"bhld-idgen-1",d:"E",t:"Part 1: base 62",p:`Write <code>b62(n)</code> and <code>unb62(s)</code> using the alphabet <code>0-9a-zA-Z</code> (0 encodes as "0").`,
+{id:"bhld-idgen-1",d:"E",t:"Base 62 numbers",p:`Write <code>b62(n)</code> and <code>unb62(s)</code> using the alphabet <code>0-9a-zA-Z</code> (0 encodes as "0").`,
 sig:"b62(n) / unb62(s)",st:R`ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
 def b62(n):
@@ -103,7 +103,7 @@ def unb62(s):
         n = n * 62 + ALPHABET.index(c)
     return n`,
 w:["Decimal IDs (long and guessable).","Base 62: 7 characters cover 3.5 trillion values.",["divmod loop","Decode by multiply-add"],"Returning an empty string for 0."]},
-{id:"bhld-idgen-2",d:"M",t:"Part 2: sortable IDs",p:`Write <code>sortable(ms, rand)</code>: the base-62 timestamp left-padded with "0" to 8 characters, then the base-62 random part padded to 4. String order then matches time order.`,
+{id:"bhld-idgen-2",d:"M",t:"IDs that sort by time",p:`Write <code>sortable(ms, rand)</code>: the base-62 timestamp left-padded with "0" to 8 characters, then the base-62 random part padded to 4. String order then matches time order.`,
 sig:"sortable(ms, rand)",st:R`def sortable(ms, rand):
     pass`,
 T:[["sortable(1700000000000, 12345)","'0tVCOKGI03d7'"],["sortable(5, 0) < sortable(61, 0) < sortable(62, 0)","True"],["sorted([sortable(t, r) for t, r in [(300, 9), (20, 99), (300, 1)]])","['0000000k001B', '0000004Q0001', '0000004Q0009']"]],
@@ -111,7 +111,7 @@ h:["b62(ms).rjust(8, '0') + b62(rand).rjust(4, '0')."],
 sol:R`def sortable(ms, rand):
     return b62(ms).rjust(8, "0") + b62(rand).rjust(4, "0")`,
 w:["Random UUIDs (index pages split all over).","Time first, padded, so strings sort by time.",["Pad the timestamp","Pad the random part"],"No padding: 'z' sorts after '10' even though it's smaller."]},
-{id:"bhld-idgen-3",d:"M",t:"Part 3: hand out ID blocks",p:`A ticket server gives each app server a block of IDs so they don't ask per ID. Write <code>Tickets(block)</code> with <code>next_id(server)</code>: use the server's current block; when it's empty, grab the next block <code>[start, start + block)</code> from a shared counter starting at 1. Also <code>blocks_handed()</code>.`,
+{id:"bhld-idgen-3",d:"M",t:"Hand out blocks of IDs",p:`A ticket server gives each app server a block of IDs so they don't ask per ID. Write <code>Tickets(block)</code> with <code>next_id(server)</code>: use the server's current block; when it's empty, grab the next block <code>[start, start + block)</code> from a shared counter starting at 1. Also <code>blocks_handed()</code>.`,
 sig:"class Tickets",st:R`class Tickets:
     def __init__(self, block):
         pass
@@ -142,7 +142,7 @@ sol:R`class Tickets:
 w:["A round trip to one database per ID.","Lease a block, then hand out IDs locally.",["Block per server","Refill when empty"],"IDs from different servers interleave, so they're unique but not time-ordered."]}]);
 
 SER("bhld.url", {c:"hld.url", tp:"sysd", sn:"The pieces of a URL shortener"}, [
-{id:"bhld-url-1",d:"E",t:"Part 1: normalise a URL",p:`Write <code>normalize(url)</code>: lower-case the scheme and host, drop the default port (:80 for http, :443 for https), drop the fragment (#…), and drop a trailing "/" from the path unless the path is just "/". Use urllib.parse.`,
+{id:"bhld-url-1",d:"E",t:"Normalise a URL",p:`Write <code>normalize(url)</code>: lower-case the scheme and host, drop the default port (:80 for http, :443 for https), drop the fragment (#…), and drop a trailing "/" from the path unless the path is just "/". Use urllib.parse.`,
 sig:"normalize(url)",st:R`from urllib.parse import urlsplit, urlunsplit
 
 def normalize(url):
@@ -163,7 +163,7 @@ def normalize(url):
         path = path[:-1]
     return urlunsplit((scheme, host, path, p.query, ""))`,
 w:["Store URLs as typed (duplicates for the same page).","Normalise before deduping.",["Lower-case scheme and host","Drop default ports and fragments","Trim the slash"],"Two short codes for the same page because one had '#top'."]},
-{id:"bhld-url-2",d:"M",t:"Part 2: hash to a code, handle collisions",p:`Write <code>code_for(url, length=7)</code>: base-62 of the int of the MD5 of the normalised URL, cut to the first length characters. Then <code>assign(urls, length=7)</code> → dict code → normalised url: if a code is taken by a different URL, retry with <code>url + "#" + str(attempt)</code> (attempt 1, 2, …) as the hash input.`,
+{id:"bhld-url-2",d:"M",t:"Short codes without collisions",p:`Write <code>code_for(url, length=7)</code>: base-62 of the int of the MD5 of the normalised URL, cut to the first length characters. Then <code>assign(urls, length=7)</code> → dict code → normalised url: if a code is taken by a different URL, retry with <code>url + "#" + str(attempt)</code> (attempt 1, 2, …) as the hash input.`,
 sig:"code_for(url, length=7) / assign(urls, length=7)",st:R`import hashlib
 
 ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
@@ -206,7 +206,7 @@ def assign(urls, length=7):
         have.add(u)
     return table`,
 w:["Random codes with no plan for collisions.","Hash, and rehash with a salt on collision.",["Normalise","Hash to base 62","Retry on a clash"],"Two URLs sharing a code: one of them silently redirects to the wrong page."]},
-{id:"bhld-url-3",d:"M",t:"Part 3: the redirect",p:`Write <code>redirect(code, table, expires, now, permanent=False)</code> → <code>(status, location)</code>: 404 and None for an unknown code; 410 and None if expires has the code and now ≥ its time; otherwise 301 (if permanent) or 302 with the URL.`,
+{id:"bhld-url-3",d:"M",t:"The short-link redirect",p:`Write <code>redirect(code, table, expires, now, permanent=False)</code> → <code>(status, location)</code>: 404 and None for an unknown code; 410 and None if expires has the code and now ≥ its time; otherwise 301 (if permanent) or 302 with the URL.`,
 sig:"redirect(code, table, expires, now, permanent=False)",st:R`def redirect(code, table, expires, now, permanent=False):
     pass`,
 setup:R`TABLE = {"abc": "https://a.com/x", "tmp": "https://b.com/sale"}
@@ -222,7 +222,7 @@ sol:R`def redirect(code, table, expires, now, permanent=False):
 w:["Always 301 (browsers cache it, so you lose click counts and can't change it).","302 when you need analytics or edits; 301 for permanent links.",["Unknown → 404","Expired → 410","Redirect"],"Using 301 for links you might change: browsers keep the old target forever."]}]);
 
 SER("bhld.chat", {c:"hld.chat", tp:"sysd", sn:"Message ordering, retries and read receipts"}, [
-{id:"bhld-chat-1",d:"E",t:"Part 1: per-chat sequence numbers",p:`Write <code>Chat()</code> with <code>send(sender, text)</code> returning the message's seq (1, 2, …) and <code>history(after=0)</code> returning <code>(seq, sender, text)</code> tuples with seq &gt; after.`,
+{id:"bhld-chat-1",d:"E",t:"Number the messages in a chat",p:`Write <code>Chat()</code> with <code>send(sender, text)</code> returning the message's seq (1, 2, …) and <code>history(after=0)</code> returning <code>(seq, sender, text)</code> tuples with seq &gt; after.`,
 sig:"class Chat",st:R`class Chat:
     def __init__(self):
         pass
@@ -245,7 +245,7 @@ sol:R`class Chat:
     def history(self, after=0):
         return [m for m in self.msgs if m[0] > after]`,
 w:["Order by client timestamps (clocks disagree).","The server assigns a sequence per chat.",["Append","seq = position"],"Messages showing in different orders on different phones."]},
-{id:"bhld-chat-2",d:"M",t:"Part 2: retries don't duplicate",p:`Phones retry a send when the network drops. Write <code>SafeChat(Chat)</code> with <code>send(sender, text, client_id=None)</code>: if the same (sender, client_id) was already sent, return its original seq without adding a message.`,
+{id:"bhld-chat-2",d:"M",t:"Retries that don't duplicate messages",p:`Phones retry a send when the network drops. Write <code>SafeChat(Chat)</code> with <code>send(sender, text, client_id=None)</code>: if the same (sender, client_id) was already sent, return its original seq without adding a message.`,
 sig:"class SafeChat(Chat)",st:R`class SafeChat(Chat):
     pass`,
 T:[["(lambda c: [c.send('ann', 'hi', 'x1'), c.send('ann', 'hi', 'x1'), c.send('bo', 'hi', 'x1'), len(c.history())])(SafeChat())","[1, 1, 2, 2]"],["(lambda c: [c.send('a', 'p'), c.send('a', 'p'), len(c.history())])(SafeChat())","[1, 2, 2]"],["(lambda c: (c.send('a', 'p', 'k'), c.send('a', 'changed', 'k'), c.history()))(SafeChat())","(1, 1, [(1, 'a', 'p')])"]],
@@ -264,7 +264,7 @@ sol:R`class SafeChat(Chat):
             self.seen[key] = seq
         return seq`,
 w:["Every retry posts the message again.","A client-generated id makes sends idempotent.",["Remember (sender, client_id)","Return the first seq"],"'hi hi hi' after a phone goes through a tunnel."]},
-{id:"bhld-chat-3",d:"M",t:"Part 3: read receipts",p:`Add <code>read(user, seq)</code> (the user has read up to seq; never moves backwards) and <code>seen_by(seq)</code> → sorted users who have read that message.`,
+{id:"bhld-chat-3",d:"M",t:"Read receipts",p:`Give SafeChat two methods: <code>read(user, seq)</code> (the user has read up to seq; never moves backwards) and <code>seen_by(seq)</code> → sorted users who have read that message.`,
 sig:"SafeChat.read / SafeChat.seen_by",st:R`def read(self, user, seq):
     pass
 
@@ -286,7 +286,7 @@ SafeChat.read, SafeChat.seen_by = read, seen_by`,
 w:["A read flag per message per user.","One 'read up to' number per user.",["Max with the old value","Users at or past seq"],"A late, out-of-order receipt marking messages unread again."]}]);
 
 SER("bhld.feed", {c:"hld.feed", tp:"sysd", sn:"Fan-out on write, on read, and the hybrid"}, [
-{id:"bhld-feed-1",d:"E",t:"Part 1: fan-out on write",p:`posts is a list of <code>(ts, author, post_id)</code>; followers maps author → list of followers. Write <code>push(posts, followers)</code> → <code>(inboxes, writes)</code>: each follower's inbox lists post ids newest first, and writes counts inbox insertions.`,
+{id:"bhld-feed-1",d:"E",t:"Feed: fan-out on write",p:`posts is a list of <code>(ts, author, post_id)</code>; followers maps author → list of followers. Write <code>push(posts, followers)</code> → <code>(inboxes, writes)</code>: each follower's inbox lists post ids newest first, and writes counts inbox insertions.`,
 sig:"push(posts, followers)",st:R`def push(posts, followers):
     pass`,
 setup:R`POSTS = [(1, "ann", "p1"), (2, "star", "p2"), (3, "bo", "p3"), (4, "star", "p4")]
@@ -301,7 +301,7 @@ sol:R`def push(posts, followers):
             writes += 1
     return inboxes, writes`,
 w:["Query everyone you follow on each page load.","Precompute inboxes when a post is made.",["Newest first","Append to each follower"],"A star with 50 million followers: one post means 50 million writes."]},
-{id:"bhld-feed-2",d:"M",t:"Part 2: fan-out on read",p:`Write <code>pull(posts, following, user, k)</code> → <code>(feed, reads)</code>: the k newest post ids by authors the user follows, and reads = how many authors' timelines were read.`,
+{id:"bhld-feed-2",d:"M",t:"Feed: fan-out on read",p:`Write <code>pull(posts, following, user, k)</code> → <code>(feed, reads)</code>: the k newest post ids by authors the user follows, and reads = how many authors' timelines were read.`,
 sig:"pull(posts, following, user, k)",st:R`def pull(posts, following, user, k):
     pass`,
 setup:R`POSTS = [(1, "ann", "p1"), (2, "star", "p2"), (3, "bo", "p3"), (4, "star", "p4")]
@@ -314,7 +314,7 @@ sol:R`def pull(posts, following, user, k):
     mine = sorted((p for p in posts if p[1] in authors), reverse=True)
     return [pid for _, _, pid in mine[:k]], len(authors)`,
 w:["Push everything, even for stars.","Read at request time instead.",["Authors I follow","Merge newest first"],"Users who follow 2,000 accounts: every page load reads 2,000 timelines."]},
-{id:"bhld-feed-3",d:"M",t:"Part 3: the hybrid",p:`Authors with more than <code>threshold</code> followers are celebrities: their posts aren't pushed; readers pull them at read time. Write <code>hybrid(posts, followers, following, user, k, threshold)</code> → <code>(feed, writes)</code>: merge the user's pushed inbox (non-celebrity posts) with pulled celebrity posts, newest first, top k; writes counts pushes for all users.`,
+{id:"bhld-feed-3",d:"M",t:"Feed: the hybrid",p:`Authors with more than <code>threshold</code> followers are celebrities: their posts aren't pushed; readers pull them at read time. Write <code>hybrid(posts, followers, following, user, k, threshold)</code> → <code>(feed, writes)</code>: merge the user's pushed inbox (non-celebrity posts) with pulled celebrity posts, newest first, top k; writes counts pushes for all users.`,
 sig:"hybrid(posts, followers, following, user, k, threshold)",st:R`def hybrid(posts, followers, following, user, k, threshold):
     pass`,
 T:[["hybrid(POSTS, FOLLOWERS, FOLLOWING, 'ann', 10, 3)","(['p4', 'p3', 'p2'], 3)"],["hybrid(POSTS, FOLLOWERS, FOLLOWING, 'di', 10, 3)","(['p4', 'p2'], 3)"],["[hybrid(POSTS, FOLLOWERS, FOLLOWING, 'bo', 10, 100), push(POSTS, FOLLOWERS)[1]]","[(['p4', 'p2', 'p1'], 11), 11]"]],
@@ -329,7 +329,7 @@ sol:R`def hybrid(posts, followers, following, user, k, threshold):
 w:["Pick one strategy for everyone.","Push for normal users, pull for celebrities.",["Find celebrities","Push the rest","Merge at read time"],"Either 50 million writes per celebrity post or 2,000 reads per page view."]}]);
 
 SER("bhld.youtube", {c:"hld.youtube", tp:"sysd", sn:"A transcoding pipeline"}, [
-{id:"bhld-youtube-1",d:"E",t:"Part 1: the rendition ladder",p:`Write <code>ladder(source_height)</code> returning the renditions to produce from [2160, 1440, 1080, 720, 480, 360, 240] that don't exceed the source height (never upscale); always include at least 240.`,
+{id:"bhld-youtube-1",d:"E",t:"Which video sizes to make",p:`Write <code>ladder(source_height)</code> returning the renditions to produce from [2160, 1440, 1080, 720, 480, 360, 240] that don't exceed the source height (never upscale); always include at least 240.`,
 sig:"ladder(source_height)",st:R`RUNGS = [2160, 1440, 1080, 720, 480, 360, 240]
 
 def ladder(source_height):
@@ -341,7 +341,7 @@ sol:R`RUNGS = [2160, 1440, 1080, 720, 480, 360, 240]
 def ladder(source_height):
     return [r for r in RUNGS if r <= source_height] or [240]`,
 w:["One rendition for everyone.","A ladder of qualities up to the source.",["Filter rungs","Never upscale"],"Upscaling a 480p upload to 4K: bigger files, no better picture."]},
-{id:"bhld-youtube-2",d:"M",t:"Part 2: parallel jobs",p:`Transcoding is split into segments so it can run in parallel. Write <code>jobs(video, duration, height, seg=4)</code> → list of <code>(video, segment_index, rendition)</code> for every segment (ceil(duration / seg)) and every rendition, ordered by segment then rendition (highest first).`,
+{id:"bhld-youtube-2",d:"M",t:"Split transcoding into jobs",p:`Transcoding is split into segments so it can run in parallel. Write <code>jobs(video, duration, height, seg=4)</code> → list of <code>(video, segment_index, rendition)</code> for every segment (ceil(duration / seg)) and every rendition, ordered by segment then rendition (highest first).`,
 sig:"jobs(video, duration, height, seg=4)",st:R`import math
 
 def jobs(video, duration, height, seg=4):
@@ -353,7 +353,7 @@ sol:R`import math
 def jobs(video, duration, height, seg=4):
     return [(video, i, r) for i in range(math.ceil(duration / seg)) for r in ladder(height)]`,
 w:["Transcode the whole file on one machine (hours for a long video).","Split by segment and rendition, run in parallel.",["Segments","× renditions"],"A two-hour upload waiting for one worker to finish."]},
-{id:"bhld-youtube-3",d:"M",t:"Part 3: the master playlist",p:`Write <code>master(renditions, kbps)</code> returning the lines of an HLS-style master playlist: "#EXTM3U", then for each rendition (as given) a line <code>#EXT-X-STREAM-INF:BANDWIDTH=&lt;kbps·1000&gt;,RESOLUTION=&lt;w&gt;x&lt;h&gt;</code> (width = h × 16 // 9) followed by <code>&lt;h&gt;p/index.m3u8</code>.`,
+{id:"bhld-youtube-3",d:"M",t:"Write the master playlist",p:`Write <code>master(renditions, kbps)</code> returning the lines of an HLS-style master playlist: "#EXTM3U", then for each rendition (as given) a line <code>#EXT-X-STREAM-INF:BANDWIDTH=&lt;kbps·1000&gt;,RESOLUTION=&lt;w&gt;x&lt;h&gt;</code> (width = h × 16 // 9) followed by <code>&lt;h&gt;p/index.m3u8</code>.`,
 sig:"master(renditions, kbps)",st:R`def master(renditions, kbps):
     pass`,
 setup:R`KBPS = {1080: 5000, 720: 2800, 480: 1400, 360: 800, 240: 400}`,
@@ -369,7 +369,7 @@ sol:R`def master(renditions, kbps):
 w:["Hard-code one stream URL in the player.","Advertise every rendition; the player chooses.",["Header","One entry per rendition"],"Missing BANDWIDTH: the player can't pick a quality."]}]);
 
 SER("bhld.uber", {c:"hld.uber", tp:"sysd", sn:"Find nearby drivers with a grid"}, [
-{id:"bhld-uber-1",d:"E",t:"Part 1: grid cells",p:`Write <code>cell(lat, lon, size=0.01)</code> → <code>(floor(lat / size), floor(lon / size))</code>.`,
+{id:"bhld-uber-1",d:"E",t:"Map cells",p:`Write <code>cell(lat, lon, size=0.01)</code> → <code>(floor(lat / size), floor(lon / size))</code>.`,
 sig:"cell(lat, lon, size=0.01)",st:R`import math
 
 def cell(lat, lon, size=0.01):
@@ -381,7 +381,7 @@ sol:R`import math
 def cell(lat, lon, size=0.01):
     return math.floor(lat / size), math.floor(lon / size)`,
 w:["Compare against every driver on the planet.","Bucket positions into grid cells.",["Divide by the cell size","Floor"],"int() rounds toward zero, merging cells across the equator."]},
-{id:"bhld-uber-2",d:"M",t:"Part 2: a live index",p:`Write <code>Grid(size=0.01)</code> with <code>update(driver, lat, lon)</code> (moves the driver, removing them from their old cell), <code>remove(driver)</code> and <code>nearby(lat, lon)</code> → sorted drivers in the point's cell and its 8 neighbours.`,
+{id:"bhld-uber-2",d:"M",t:"A live index of drivers",p:`Write <code>Grid(size=0.01)</code> with <code>update(driver, lat, lon)</code> (moves the driver, removing them from their old cell), <code>remove(driver)</code> and <code>nearby(lat, lon)</code> → sorted drivers in the point's cell and its 8 neighbours.`,
 sig:"class Grid",st:R`class Grid:
     def __init__(self, size=0.01):
         pass
@@ -426,38 +426,38 @@ sol:R`class Grid:
                 found |= self.cells.get((cx + dx, cy + dy), set())
         return sorted(found)`,
 w:["Scan every driver.","Look only at nearby cells.",["Index by cell","Move on update","9 cells per query"],"Searching only the rider's own cell misses a driver just across the border."]},
-{id:"bhld-uber-3",d:"M",t:"Part 3: the k closest",p:`Add <code>positions</code> tracking to the grid and write <code>closest(grid, lat, lon, k)</code>: among nearby drivers, the k closest by straight-line distance on (lat, lon), ties by name. Store positions in <code>grid.pos</code> inside update (patch Grid.update to also record them).`,
-sig:"closest(grid, lat, lon, k)",st:R`_old_update = Grid.update
-
-def update(self, driver, lat, lon):
+{id:"bhld-uber-3",d:"M",t:"The k closest drivers",p:`Write <code>TrackedGrid(Grid)</code>, a subclass of the given grid whose <code>update</code> also remembers each driver's exact position in <code>self.pos</code> (name → (lat, lon)). Then write <code>closest(grid, lat, lon, k)</code>: among nearby drivers, the k closest by straight-line distance on (lat, lon), ties by name.`,
+sig:"closest(grid, lat, lon, k)",st:R`class TrackedGrid(Grid):
     pass
-
-Grid.update = update
 
 def closest(grid, lat, lon, k):
     pass`,
-T:[["closest(town(), 52.521, 13.405, 1)","['d1']"],["closest(town(), 52.525, 13.408, 5)","['d1', 'd2']"],["closest(Grid(), 1, 1, 3)","[]"]],
-h:["In update: call _old_update(self, ...) then self.pos = getattr(self, 'pos', {}); self.pos[driver] = (lat, lon).","Sort nearby drivers by ((dlat² + dlon²), name)."],
-sol:R`_old_update = Grid.update
-
-def update(self, driver, lat, lon):
-    _old_update(self, driver, lat, lon)
-    if not hasattr(self, "pos"):
+setup:R`def town():
+    g = TrackedGrid()
+    g.update("d1", 52.520, 13.404)
+    g.update("d2", 52.531, 13.412)
+    g.update("d3", 52.600, 13.500)
+    return g`,
+T:[["closest(town(), 52.521, 13.405, 1)","['d1']"],["closest(town(), 52.525, 13.408, 5)","['d1', 'd2']"],["closest(TrackedGrid(), 1, 1, 3)","[]"]],
+h:["In update: call super().update(...), then self.pos[driver] = (lat, lon).","Sort nearby drivers by ((dlat² + dlon²), name)."],
+sol:R`class TrackedGrid(Grid):
+    def __init__(self, size=0.01):
+        super().__init__(size)
         self.pos = {}
-    self.pos[driver] = (lat, lon)
 
-Grid.update = update
+    def update(self, driver, lat, lon):
+        super().update(driver, lat, lon)
+        self.pos[driver] = (lat, lon)
 
 def closest(grid, lat, lon, k):
-    pos = getattr(grid, "pos", {})
     def d2(name):
-        a, b = pos[name]
+        a, b = grid.pos[name]
         return (a - lat) ** 2 + (b - lon) ** 2
     return sorted(grid.nearby(lat, lon), key=lambda n: (d2(n), n))[:k]`,
 w:["Sort every driver in the city by distance.","Grid first, then rank the few candidates.",["Candidates from the grid","Sort by distance","Take k"],"Straight-line distance ignores roads: real systems re-rank by ETA."]}]);
 
 SER("bhld.notification", {c:"hld.notification", tp:"sysd", sn:"A notification pipeline"}, [
-{id:"bhld-notification-1",d:"E",t:"Part 1: templates",p:`Write <code>render(template, data)</code> replacing <code>{name}</code> placeholders with values from data; a missing value raises KeyError naming it. Use string.Formatter or str.format_map.`,
+{id:"bhld-notification-1",d:"E",t:"Fill a message template",p:`Write <code>render(template, data)</code> replacing <code>{name}</code> placeholders with values from data; a missing value raises KeyError naming it. Use string.Formatter or str.format_map.`,
 sig:"render(template, data)",st:R`def render(template, data):
     pass`,
 setup:R`def err(f):
@@ -470,7 +470,7 @@ h:["template.format_map(data)."],
 sol:R`def render(template, data):
     return template.format_map(data)`,
 w:["Concatenate strings in every service.","One template per notification kind.",["Placeholders","Fill from data"],"Sending 'Hi {name}' to a million users because a field was missing (fail loudly instead)."]},
-{id:"bhld-notification-2",d:"M",t:"Part 2: channel preferences",p:`Write <code>channels(prefs, user, kind)</code>: prefs maps user → kind → list of channels. Use the user's list for that kind; if the user has no entry for the kind, use their "default" list; if none, ["email"]. Security notices ("security") always include email, even if the user turned it off.`,
+{id:"bhld-notification-2",d:"M",t:"Which channels to use?",p:`Write <code>channels(prefs, user, kind)</code>: prefs maps user → kind → list of channels. Use the user's list for that kind; if the user has no entry for the kind, use their "default" list; if none, ["email"]. Security notices ("security") always include email, even if the user turned it off.`,
 sig:"channels(prefs, user, kind)",st:R`def channels(prefs, user, kind):
     pass`,
 setup:R`def err(f):
@@ -489,7 +489,7 @@ sol:R`def channels(prefs, user, kind):
         chosen.append("email")
     return chosen`,
 w:["Send everything everywhere (users turn notifications off).","Respect per-kind preferences with sensible defaults.",["Kind","Default","Fallback","Security always emails"],"Letting users opt out of password-reset emails."]},
-{id:"bhld-notification-3",d:"M",t:"Part 3: don't spam",p:`Write <code>dedupe(events, window)</code>: events are <code>(time, user, kind)</code> sorted by time; drop an event if the same (user, kind) was <em>sent</em> less than window seconds earlier. Return the events kept.`,
+{id:"bhld-notification-3",d:"M",t:"Don't notify twice",p:`Write <code>dedupe(events, window)</code>: events are <code>(time, user, kind)</code> sorted by time; drop an event if the same (user, kind) was <em>sent</em> less than window seconds earlier. Return the events kept.`,
 sig:"dedupe(events, window)",st:R`def dedupe(events, window):
     pass`,
 T:[["dedupe([(0, 'ann', 'like'), (10, 'ann', 'like'), (61, 'ann', 'like'), (62, 'bo', 'like')], 60)","[(0, 'ann', 'like'), (61, 'ann', 'like'), (62, 'bo', 'like')]"],["dedupe([(0, 'a', 'x'), (59, 'a', 'x'), (100, 'a', 'x')], 60)","[(0, 'a', 'x'), (100, 'a', 'x')]"],["dedupe([], 5)","[]"]],
@@ -506,7 +506,7 @@ sol:R`def dedupe(events, window):
 w:["One push per like (20 pushes in a minute).","Suppress repeats within a window.",["Last sent per (user, kind)","Skip inside the window"],"Measuring from the last dropped event instead of the last sent one."]}]);
 
 SER("bhld.crawler", {c:"hld.crawler", tp:"sysd", sn:"A crawler's frontier"}, [
-{id:"bhld-crawler-1",d:"E",t:"Part 1: extract links",p:`Write <code>links(html, base)</code>: find every <code>href="…"</code> (double quotes), resolve it against base with urljoin, drop the fragment, keep only http/https URLs, and return them de-duplicated in first-seen order.`,
+{id:"bhld-crawler-1",d:"E",t:"Extract a page's links",p:`Write <code>links(html, base)</code>: find every <code>href="…"</code> (double quotes), resolve it against base with urljoin, drop the fragment, keep only http/https URLs, and return them de-duplicated in first-seen order.`,
 sig:"links(html, base)",st:R`import re
 from urllib.parse import urljoin, urldefrag
 
@@ -525,7 +525,7 @@ def links(html, base):
             out.append(url)
     return out`,
 w:["Follow raw hrefs (relative links break).","Resolve, normalise and filter.",["Find hrefs","urljoin","Drop fragments and other schemes"],"Crawling the same page under ten '#section' URLs."]},
-{id:"bhld-crawler-2",d:"M",t:"Part 2: a breadth-first frontier",p:`Write <code>crawl(pages, start, max_pages, max_depth)</code>: pages maps url → html (a missing url fails to fetch and is skipped, but still counts as visited). Visit breadth-first from start, never twice, up to max_pages fetches and links at most max_depth hops from start. Return the visited urls in order.`,
+{id:"bhld-crawler-2",d:"M",t:"Crawl breadth-first",p:`Write <code>crawl(pages, start, max_pages, max_depth)</code>: pages maps url → html (a missing url fails to fetch and is skipped, but still counts as visited). Visit breadth-first from start, never twice, up to max_pages fetches and links at most max_depth hops from start. Return the visited urls in order.`,
 sig:"crawl(pages, start, max_pages, max_depth)",st:R`from collections import deque
 
 def crawl(pages, start, max_pages, max_depth):
@@ -555,7 +555,7 @@ def crawl(pages, start, max_pages, max_depth):
                 queue.append((link, depth + 1))
     return visited`,
 w:["Depth-first: wander into one corner of the web forever.","BFS with a seen set and limits.",["Queue with depth","Seen on enqueue","Stop at limits"],"No seen set: two pages linking each other loop forever."]},
-{id:"bhld-crawler-3",d:"M",t:"Part 3: spot duplicate content",p:`Different URLs often serve the same page. Write <code>fingerprint(html)</code>: lower-case, collapse whitespace, strip, then the first 12 hex digits of SHA-1; and <code>dedupe_pages(pages)</code> → sorted lists of urls sharing a fingerprint (only groups of 2+), sorted by their first url.`,
+{id:"bhld-crawler-3",d:"M",t:"Spot duplicate pages",p:`Different URLs often serve the same page. Write <code>fingerprint(html)</code>: lower-case, collapse whitespace, strip, then the first 12 hex digits of SHA-1; and <code>dedupe_pages(pages)</code> → sorted lists of urls sharing a fingerprint (only groups of 2+), sorted by their first url.`,
 sig:"fingerprint(html) / dedupe_pages(pages)",st:R`import hashlib
 
 def fingerprint(html):
@@ -579,7 +579,7 @@ def dedupe_pages(pages):
 w:["Index every copy of the same page.","Fingerprint normalised content.",["Normalise","Hash","Group"],"Storing millions of identical pages that differ only in tracking parameters."]}]);
 
 SER("bhld.typeahead", {c:"hld.typeahead", tp:"sysd", sn:"A trie with cached top-k"}, [
-{id:"bhld-typeahead-1",d:"E",t:"Part 1: a trie",p:`Write <code>Trie()</code> with <code>add(word, count)</code> (adds to an existing count) and <code>words(prefix)</code> → sorted list of (word, count) for every word with that prefix.`,
+{id:"bhld-typeahead-1",d:"E",t:"A trie with counts",p:`Write <code>Trie()</code> with <code>add(word, count)</code> (adds to an existing count) and <code>words(prefix)</code> → sorted list of (word, count) for every word with that prefix.`,
 sig:"class Trie",st:R`class Trie:
     def __init__(self):
         pass
@@ -627,15 +627,15 @@ sol:R`class Trie:
             walk(start, prefix)
         return sorted(out)`,
 w:["Scan every word for each keystroke.","Walk a trie to the prefix.",["Insert character by character","Walk to the prefix","Collect below"],"Collecting the whole subtree for a one-letter prefix (millions of words)."]},
-{id:"bhld-typeahead-2",d:"M",t:"Part 2: top-k",p:`Write <code>top(trie, prefix, k)</code> → the k words with the highest counts under the prefix (ties alphabetical).`,
+{id:"bhld-typeahead-2",d:"M",t:"Top k suggestions",p:`Write <code>top(trie, prefix, k)</code> → the k words with the highest counts under the prefix (ties alphabetical).`,
 sig:"top(trie, prefix, k)",st:R`def top(trie, prefix, k):
     pass`,
 T:[["top(sample(), 'ca', 2)","['cat', 'car']"],["top(sample(), '', 10)","['cat', 'car', 'cart', 'dog']"],["top(sample(), 'z', 3)","[]"]],
 h:["sorted(trie.words(prefix), key=lambda wc: (-wc[1], wc[0]))[:k], keeping only words."],
 sol:R`def top(trie, prefix, k):
     return [w for w, _ in sorted(trie.words(prefix), key=lambda wc: (-wc[1], wc[0]))[:k]]`,
-w:["Show alphabetical matches.","Rank by popularity.",["All matches","Sort by count","Take k"],"Computing this on every keystroke over a huge subtree (next part caches it)."]},
-{id:"bhld-typeahead-3",d:"M",t:"Part 3: cache top-k in each node",p:`Write <code>CachedTrie(k)</code> (subclass of Trie): after every add, store the top k words of each node on the word's path under key "#". <code>fast_top(prefix)</code> reads the cache in O(len(prefix)). It must agree with top().`,
+w:["Show alphabetical matches.","Rank by popularity.",["All matches","Sort by count","Take k"],"Computing this on every keystroke over a huge subtree."]},
+{id:"bhld-typeahead-3",d:"M",t:"Cache the top k in each node",p:`Write <code>CachedTrie(k)</code> (subclass of Trie): after every add, store the top k words of each node on the word's path under key "#". <code>fast_top(prefix)</code> reads the cache in O(len(prefix)). It must agree with top().`,
 sig:"class CachedTrie(Trie)",st:R`class CachedTrie(Trie):
     pass`,
 setup:R`def sample(cls=None, k=2):
@@ -674,7 +674,7 @@ sol:R`class CachedTrie(Trie):
 w:["Rank the subtree on every keystroke.","Precompute top-k at each node; reads are a walk.",["Update caches on write","Read the node's cache"],"Reads are what users wait for; writes (count updates) can be batched offline."]}]);
 
 SER("bhld.dropbox", {c:"hld.dropbox", tp:"sysd", sn:"A file sync engine"}, [
-{id:"bhld-dropbox-1",d:"E",t:"Part 1: what changed?",p:`Snapshots map path → content hash. Write <code>changes(old, new)</code> → <code>(added, removed, modified)</code>, each a sorted list of paths.`,
+{id:"bhld-dropbox-1",d:"E",t:"What changed in the folder?",p:`Snapshots map path → content hash. Write <code>changes(old, new)</code> → <code>(added, removed, modified)</code>, each a sorted list of paths.`,
 sig:"changes(old, new)",st:R`def changes(old, new):
     pass`,
 T:[["changes({'a': 1, 'b': 2, 'c': 3}, {'a': 1, 'b': 9, 'd': 4})","(['d'], ['c'], ['b'])"],["changes({}, {'x': 1})","(['x'], [], [])"],["changes({'x': 1}, {'x': 1})","([], [], [])"]],
@@ -685,7 +685,7 @@ sol:R`def changes(old, new):
     modified = sorted(p for p in old.keys() & new.keys() if old[p] != new[p])
     return added, removed, modified`,
 w:["Re-upload the whole folder.","Diff snapshots by hash.",["Added","Removed","Modified"],"Comparing modification times, which lie after a copy."]},
-{id:"bhld-dropbox-2",d:"M",t:"Part 2: three-way sync",p:`Write <code>plan(base, local, remote)</code> where base is the last synced state. For every path in any of them, decide: "upload" (only local changed), "download" (only remote changed), "delete remote" / "delete local" (deleted on one side, unchanged on the other), "conflict" (both changed differently), or nothing when they agree. Return a sorted list of <code>(path, action)</code>. A missing path has hash None.`,
+{id:"bhld-dropbox-2",d:"M",t:"Three-way sync plan",p:`Write <code>plan(base, local, remote)</code> where base is the last synced state. For every path in any of them, decide: "upload" (only local changed), "download" (only remote changed), "delete remote" / "delete local" (deleted on one side, unchanged on the other), "conflict" (both changed differently), or nothing when they agree. Return a sorted list of <code>(path, action)</code>. A missing path has hash None.`,
 sig:"plan(base, local, remote)",st:R`def plan(base, local, remote):
     pass`,
 T:[["plan({'a': 1, 'b': 1, 'c': 1, 'd': 1}, {'a': 2, 'b': 1, 'c': 1}, {'a': 1, 'b': 3, 'd': 1})","[('a', 'upload'), ('b', 'download'), ('c', 'delete local'), ('d', 'delete remote')]"],["plan({}, {'new': 1}, {'new': 2})","[('new', 'conflict')]"],["plan({'x': 1}, {'x': 2}, {'x': 2})","[]"]],
@@ -704,7 +704,7 @@ sol:R`def plan(base, local, remote):
             out.append((p, "conflict"))
     return out`,
 w:["Two-way diff (can't tell a delete from a new file).","Compare both sides with the last synced base.",["Agree → nothing","One side changed → copy it","Both → conflict"],"Without a base, a file deleted locally gets re-downloaded forever."]},
-{id:"bhld-dropbox-3",d:"M",t:"Part 3: conflicted copies",p:`On conflict, keep both: write <code>conflict_name(path, device, date)</code> → e.g. <code>"notes (laptop's conflicted copy 2024-05-01).txt"</code>, inserting before the last extension of the file name only (a dot in a folder name doesn't count; no extension → append).`,
+{id:"bhld-dropbox-3",d:"M",t:"Name a conflicted copy",p:`On conflict, keep both: write <code>conflict_name(path, device, date)</code> → e.g. <code>"notes (laptop's conflicted copy 2024-05-01).txt"</code>, inserting before the last extension of the file name only (a dot in a folder name doesn't count; no extension → append).`,
 sig:"conflict_name(path, device, date)",st:R`def conflict_name(path, device, date):
     pass`,
 T:[["conflict_name('notes.txt', 'laptop', '2024-05-01')","\"notes (laptop's conflicted copy 2024-05-01).txt\""],["conflict_name('v1.2/report.final.pdf', 'phone', '2024-01-09')","\"v1.2/report.final (phone's conflicted copy 2024-01-09).pdf\""],["conflict_name('docs.d/README', 'pc', '2024-02-02')","\"docs.d/README (pc's conflicted copy 2024-02-02)\""]],
@@ -718,7 +718,7 @@ sol:R`def conflict_name(path, device, date):
 w:["Last writer wins (someone's edits vanish).","Keep both and let the person merge.",["Split off the folder","Insert before the extension"],"Inserting at the first dot in the whole path, renaming the folder instead."]}]);
 
 SER("bhld.ticketmaster", {c:"hld.ticketmaster", tp:"sysd", sn:"A virtual waiting room"}, [
-{id:"bhld-ticketmaster-1",d:"E",t:"Part 1: join the queue",p:`Write <code>Room()</code> with <code>join(user)</code> → the user's position (1-based; joining twice keeps the original place) and <code>position(user)</code> → current position or None.`,
+{id:"bhld-ticketmaster-1",d:"E",t:"Join a waiting room",p:`Write <code>Room()</code> with <code>join(user)</code> → the user's position (1-based; joining twice keeps the original place) and <code>position(user)</code> → current position or None.`,
 sig:"class Room",st:R`class Room:
     def __init__(self):
         pass
@@ -742,7 +742,7 @@ sol:R`class Room:
     def position(self, user):
         return self.queue.index(user) + 1 if user in self.queue else None`,
 w:["Let everyone hit the booking system at once.","Queue them in a waiting room.",["Append once","Report position"],"Refreshing the page sends you to the back: keep the original place."]},
-{id:"bhld-ticketmaster-2",d:"M",t:"Part 2: admit in batches",p:`Write <code>Gate(Room)</code> with <code>tick(n, now)</code>: admit the first n waiting users (removing them from the queue), remembering when each was admitted; return the admitted list. <code>position</code> keeps working for those still waiting.`,
+{id:"bhld-ticketmaster-2",d:"M",t:"Admit people in batches",p:`Write <code>Gate(Room)</code>, a subclass of the given waiting room, with <code>tick(n, now)</code>: admit the first n waiting users (removing them from the queue), remembering when each was admitted; return the admitted list. <code>position</code> keeps working for those still waiting.`,
 sig:"class Gate(Room)",st:R`class Gate(Room):
     pass`,
 T:[["(lambda g: ([g.join(u) for u in 'abcde'], g.tick(2, 0), g.position('d'), g.tick(10, 60))[1:])(Gate())","(['a', 'b'], 2, ['c', 'd', 'e'])"],["(lambda g: (g.join('a'), g.tick(0, 0), g.position('a'))[1:])(Gate())","([], 1)"],["Gate().tick(5, 0)","[]"]],
@@ -758,7 +758,7 @@ sol:R`class Gate(Room):
             self.admitted[u] = now
         return batch`,
 w:["Open the floodgates at 10:00.","Admit at the rate the backend can handle.",["Take n from the front","Record admission time"],"Admitting faster than checkout can process, moving the crash downstream."]},
-{id:"bhld-ticketmaster-3",d:"M",t:"Part 3: a purchase window",p:`Admitted users have <code>window</code> seconds to buy. Add <code>can_buy(user, now, window)</code>: True only if admitted and now − admitted_at &lt; window. Then <code>expired(now, window)</code> → sorted users whose window has passed (their seats can go back on sale).`,
+{id:"bhld-ticketmaster-3",d:"M",t:"A limited time to buy",p:`Admitted users have <code>window</code> seconds to buy. Give Gate two methods. <code>can_buy(user, now, window)</code>: True only if admitted and now − admitted_at &lt; window. <code>expired(now, window)</code> → sorted users whose window has passed (their seats can go back on sale).`,
 sig:"Gate.can_buy / Gate.expired",st:R`def can_buy(self, user, now, window):
     pass
 
@@ -779,7 +779,7 @@ Gate.can_buy, Gate.expired = can_buy, expired`,
 w:["Admitted forever (bots hoard slots).","A limited window, then the slot goes back.",["Admitted and inside the window","List expired users"],"Seats held by people who walked away, while the queue waits."]}]);
 
 SER("bhld.payment", {c:"hld.payment", tp:"sysd", sn:"Idempotent charges and a double-entry ledger"}, [
-{id:"bhld-payment-1",d:"E",t:"Part 1: idempotency keys",p:`Write <code>Payments()</code> with <code>charge(key, amount)</code>: the first call with a key creates a charge "ch1", "ch2", … and returns <code>(charge_id, amount)</code>; repeating the key returns the stored result without charging again. <code>count()</code> returns how many charges were really made.`,
+{id:"bhld-payment-1",d:"E",t:"Charge once per idempotency key",p:`Write <code>Payments()</code> with <code>charge(key, amount)</code>: the first call with a key creates a charge "ch1", "ch2", … and returns <code>(charge_id, amount)</code>; repeating the key returns the stored result without charging again. <code>count()</code> returns how many charges were really made.`,
 sig:"class Payments",st:R`class Payments:
     def __init__(self):
         pass
@@ -803,7 +803,7 @@ sol:R`class Payments:
     def count(self):
         return len(self.results)`,
 w:["Charge on every request (a retry charges twice).","Store the result under the client's key.",["First call charges","Repeats return the stored result"],"A timeout, a retry, and the customer pays twice."]},
-{id:"bhld-payment-2",d:"M",t:"Part 2: a key reused for something else",p:`Make it safe: <code>StrictPayments(Payments)</code> raises ValueError if a key is reused with a different amount.`,
+{id:"bhld-payment-2",d:"M",t:"A key reused for another amount",p:`Write <code>StrictPayments(Payments)</code>, a subclass of the given class that raises ValueError if a key is reused with a different amount.`,
 sig:"class StrictPayments(Payments)",st:R`class StrictPayments(Payments):
     pass`,
 setup:R`def err(f):
@@ -820,7 +820,7 @@ sol:R`class StrictPayments(Payments):
             raise ValueError("idempotency key reused with different parameters")
         return super().charge(key, amount)`,
 w:["Silently return the old result for a different request.","Reject a key reused with different parameters.",["Compare with the stored request","Raise on mismatch"],"A client bug reusing keys and charging the wrong amount without anyone noticing."]},
-{id:"bhld-payment-3",d:"M",t:"Part 3: double-entry ledger",p:`Write <code>Ledger()</code> with <code>transfer(src, dst, amount)</code> recording two entries (−amount for src, +amount for dst; amount must be positive or ValueError), <code>balance(account)</code>, and <code>check()</code> → True when all entries sum to zero.`,
+{id:"bhld-payment-3",d:"M",t:"A ledger where money never vanishes",p:`Write <code>Ledger()</code> with <code>transfer(src, dst, amount)</code> recording two entries (−amount for src, +amount for dst; amount must be positive or ValueError), <code>balance(account)</code>, and <code>check()</code> → True when all entries sum to zero.`,
 sig:"class Ledger",st:R`class Ledger:
     def __init__(self):
         pass
@@ -852,7 +852,7 @@ sol:R`class Ledger:
 w:["One mutable balance column per account.","Append-only entries that always balance.",["Two entries per transfer","Balance = sum","Total is zero"],"Updating a balance in place: no audit trail when numbers disagree."]}]);
 
 SER("bhld.leaderboard", {c:"hld.leaderboard", tp:"sysd", sn:"Top-k and players around you"}, [
-{id:"bhld-leaderboard-1",d:"E",t:"Part 1: top k",p:`Write <code>top_k(scores, k)</code> → list of <code>(player, score)</code> for the k highest scores (ties by name), using heapq.nsmallest or nlargest.`,
+{id:"bhld-leaderboard-1",d:"E",t:"The k highest scores",p:`Write <code>top_k(scores, k)</code> → list of <code>(player, score)</code> for the k highest scores (ties by name), using heapq.nsmallest or nlargest.`,
 sig:"top_k(scores, k)",st:R`import heapq
 
 def top_k(scores, k):
@@ -864,7 +864,7 @@ sol:R`import heapq
 def top_k(scores, k):
     return heapq.nsmallest(k, scores.items(), key=lambda kv: (-kv[1], kv[0]))`,
 w:["Sort all players for a top 10.","A heap finds the top k in O(n log k).",["Key by (−score, name)","Take k"],"Sorting a billion players to show ten."]},
-{id:"bhld-leaderboard-2",d:"M",t:"Part 2: a live board",p:`Write <code>Board()</code> with <code>add(player, points)</code> (adds to their score), <code>score(player)</code> and <code>top(k)</code> (reusing top_k).`,
+{id:"bhld-leaderboard-2",d:"M",t:"A live leaderboard",p:`Write <code>Board()</code> with <code>add(player, points)</code> (adds to their score), <code>score(player)</code> and <code>top(k)</code> (reusing top_k).`,
 sig:"class Board",st:R`class Board:
     def __init__(self):
         pass
@@ -892,7 +892,7 @@ sol:R`class Board:
     def top(self, k):
         return top_k(self.scores, k)`,
 w:["Recompute the board from all games on every view.","Keep running totals.",["Add points","Read the top"],"Recomputing scores from raw events for each page view."]},
-{id:"bhld-leaderboard-3",d:"M",t:"Part 3: players around me",p:`Add <code>around(player, n)</code> to Board: the ranked list (score desc, name asc) slice from n places above the player to n places below, as <code>(rank, player, score)</code> with 1-based positions.`,
+{id:"bhld-leaderboard-3",d:"M",t:"Players around me",p:`Give Board a method <code>around(player, n)</code>: the ranked list (score desc, name asc) slice from n places above the player to n places below, as <code>(rank, player, score)</code> with 1-based positions.`,
 sig:"Board.around(player, n)",st:R`def around(self, player, n):
     pass
 
@@ -909,7 +909,7 @@ Board.around = around`,
 w:["Only show the global top 10 (most players never see themselves).","Show the neighbourhood around the player.",["Rank","Find the player","Slice around"],"Players at rank 2 million only ever see a board they're not on."]}]);
 
 SER("bhld.ratelimiter", {c:"hld.ratelimiter", tp:"sysd", sn:"A distributed limiter on a shared counter store"}, [
-{id:"bhld-ratelimiter-1",d:"E",t:"Part 1: a tiny Redis",p:`Write <code>FakeRedis()</code> with <code>incr(key, now)</code> (returns the new value; an expired key counts as missing), <code>expire(key, seconds, now)</code> and <code>get(key, now)</code> (None if missing or expired). Keys expire when now ≥ their expiry time.`,
+{id:"bhld-ratelimiter-1",d:"E",t:"A tiny Redis",p:`Write <code>FakeRedis()</code> with <code>incr(key, now)</code> (returns the new value; an expired key counts as missing), <code>expire(key, seconds, now)</code> and <code>get(key, now)</code> (None if missing or expired). Keys expire when now ≥ their expiry time.`,
 sig:"class FakeRedis",st:R`class FakeRedis:
     def __init__(self):
         pass
@@ -951,7 +951,7 @@ sol:R`class FakeRedis:
         e = self._live(key, now)
         return e[0] if e else None`,
 w:["Counters in each app server's memory (limits multiply by the server count).","One shared store all servers use.",["INCR","EXPIRE","Lazy expiry"],"Ten servers each allowing 100/min: the real limit is 1,000."]},
-{id:"bhld-ratelimiter-2",d:"M",t:"Part 2: fixed window with INCR + EXPIRE",p:`Write <code>allow(r, user, now, limit, window)</code>: key = user + ":" + str(now // window); INCR it; when the result is 1, set an expiry of window seconds; allow if the count ≤ limit.`,
+{id:"bhld-ratelimiter-2",d:"M",t:"Limit requests with INCR and EXPIRE",p:`Write <code>allow(r, user, now, limit, window)</code>: key = user + ":" + str(now // window); INCR it; when the result is 1, set an expiry of window seconds; allow if the count ≤ limit.`,
 sig:"allow(r, user, now, limit, window)",st:R`def allow(r, user, now, limit, window):
     pass`,
 T:[["(lambda r: [allow(r, 'ann', t, 2, 60) for t in (0, 10, 20, 60, 61)])(FakeRedis())","[True, True, False, True, True]"],["(lambda r: ([allow(r, 'ann', 0, 1, 60), allow(r, 'bo', 0, 1, 60)], len(r.data), r.get('ann:0', 59), r.get('ann:0', 60)))(FakeRedis())","([True, True], 2, 1, None)"],["allow(FakeRedis(), 'x', 0, 0, 60)","False"]],
@@ -963,7 +963,7 @@ sol:R`def allow(r, user, now, limit, window):
         r.expire(key, window, now)
     return n <= limit`,
 w:["Read, check, then write (two servers race past the limit).","INCR is atomic: count first, then decide.",["Window key","Atomic increment","Expire once"],"GET then SET from two servers at once lets both through."]},
-{id:"bhld-ratelimiter-3",d:"M",t:"Part 3: an approximate sliding window",p:`Fixed windows allow bursts at the boundary. Write <code>allow_sliding(r, user, now, limit, window)</code>: estimate = previous window's count × (1 − elapsed fraction of the current window) + current count (before this request); if estimate + 1 &gt; limit reject without counting, else INCR the current window (expiry 2 × window) and allow.`,
+{id:"bhld-ratelimiter-3",d:"M",t:"An approximate sliding window",p:`Fixed windows allow bursts at the boundary. Write <code>allow_sliding(r, user, now, limit, window)</code>: estimate = previous window's count × (1 − elapsed fraction of the current window) + current count (before this request); if estimate + 1 &gt; limit reject without counting, else INCR the current window (expiry 2 × window) and allow.`,
 sig:"allow_sliding(r, user, now, limit, window)",st:R`def allow_sliding(r, user, now, limit, window):
     pass`,
 T:[["(lambda r: [allow_sliding(r, 'a', t, 2, 60) for t in (50, 55, 60, 61, 100)])(FakeRedis())","[True, True, False, False, True]"],["(lambda r: [allow(r, 'b', t, 2, 60) for t in (50, 55, 60, 61)])(FakeRedis())","[True, True, True, True]"],["(lambda r: [allow_sliding(r, 'c', t, 1, 10) for t in (0, 5, 10, 21)])(FakeRedis())","[True, False, False, True]"]],
@@ -982,7 +982,7 @@ sol:R`def allow_sliding(r, user, now, limit, window):
 w:["A full log of timestamps per user (memory heavy).","Two counters and a weighted estimate.",["Previous and current counts","Weight by elapsed time","Allow or reject"],"Counting rejected requests, so a blocked client stays blocked forever."]}]);
 
 SER("bhld.llmapp", {c:"hld.llmapp", tp:"sysd", sn:"A small retrieval-augmented generation pipeline"}, [
-{id:"bhld-llmapp-1",d:"E",t:"Part 1: chunk the documents",p:`Write <code>chunk(text, size, overlap)</code>: split into words and return chunks of <code>size</code> words, each starting <code>size − overlap</code> words after the previous one; stop once a chunk reaches the end. Chunks are joined with single spaces.`,
+{id:"bhld-llmapp-1",d:"E",t:"Chunk a document",p:`Write <code>chunk(text, size, overlap)</code>: split into words and return chunks of <code>size</code> words, each starting <code>size − overlap</code> words after the previous one; stop once a chunk reaches the end. Chunks are joined with single spaces.`,
 sig:"chunk(text, size, overlap)",st:R`def chunk(text, size, overlap):
     pass`,
 T:[["chunk('a b c d e f g', 3, 1)","['a b c', 'c d e', 'e f g']"],["chunk('one two', 5, 2)","['one two']"],["[chunk('', 3, 1), len(chunk(' '.join(map(str, range(100))), 20, 5))]","[[], 7]"]],
@@ -996,7 +996,7 @@ sol:R`def chunk(text, size, overlap):
             break
     return out`,
 w:["Put whole documents in the prompt.","Overlapping chunks so no idea is cut in half.",["Words","Step by size − overlap","Stop at the end"],"No overlap: the answer straddles two chunks and neither scores well."]},
-{id:"bhld-llmapp-2",d:"M",t:"Part 2: retrieve",p:`Write <code>retrieve(chunks, query, k)</code>: score each chunk by how many distinct lower-cased query words (letters and digits only) it contains; return the indexes of the top k chunks with score &gt; 0 (ties: lower index).`,
+{id:"bhld-llmapp-2",d:"M",t:"Retrieve the best chunks",p:`Write <code>retrieve(chunks, query, k)</code>: score each chunk by how many distinct lower-cased query words (letters and digits only) it contains; return the indexes of the top k chunks with score &gt; 0 (ties: lower index).`,
 sig:"retrieve(chunks, query, k)",st:R`import re
 
 def retrieve(chunks, query, k):
@@ -1016,7 +1016,7 @@ def retrieve(chunks, query, k):
     ranked.sort(key=lambda si: (-si[0], si[1]))
     return [i for _, i in ranked[:k]]`,
 w:["Send every chunk to the model.","Retrieve only the most relevant chunks.",["Tokenise","Score overlap","Top k"],"Keyword overlap misses synonyms; real systems use embeddings."]},
-{id:"bhld-llmapp-3",d:"M",t:"Part 3: fit the prompt budget",p:`Write <code>prompt(question, chunks, query_k, budget)</code>: retrieve query_k chunk indexes for the question, then add their text in that order while the total word count of included chunks stays ≤ budget (skip a chunk that doesn't fit, try the next). Return the lines: "Context:", one "- chunk" line each, then "Question: " + question.`,
+{id:"bhld-llmapp-3",d:"M",t:"Fit the prompt budget",p:`Write <code>prompt(question, chunks, query_k, budget)</code>: retrieve query_k chunk indexes for the question, then add their text in that order while the total word count of included chunks stays ≤ budget (skip a chunk that doesn't fit, try the next). Return the lines: "Context:", one "- chunk" line each, then "Question: " + question.`,
 sig:"prompt(question, chunks, query_k, budget)",st:R`def prompt(question, chunks, query_k, budget):
     pass`,
 T:[["prompt('How does Kafka scale partitions?', CH, 2, 20)","['Context:', '- Partitions let Kafka scale consumers', '- Kafka stores events in partitions', 'Question: How does Kafka scale partitions?']"],["prompt('How does Kafka scale partitions?', CH, 2, 5)","['Context:', '- Partitions let Kafka scale consumers', 'Question: How does Kafka scale partitions?']"],["prompt('quantum?', CH, 3, 50)","['Context:', 'Question: quantum?']"]],
@@ -1033,7 +1033,7 @@ sol:R`def prompt(question, chunks, query_k, budget):
 w:["Cram everything and get truncated.","Budget the context window explicitly.",["Retrieve","Add while it fits","Ask the question last"],"Overflowing the context window, so the question itself gets cut off."]}]);
 
 SER("bhld.geo", {c:"hld.geo", tp:"sysd", sn:"Geohash"}, [
-{id:"bhld-geo-1",d:"E",t:"Part 1: encode",p:`Write <code>geohash(lat, lon, precision)</code>: interleave bits, starting with longitude, by repeatedly halving [−180, 180] and [−90, 90] (bit 1 = upper half, a value equal to the midpoint goes up); every 5 bits become one character of <code>"0123456789bcdefghjkmnpqrstuvwxyz"</code>.`,
+{id:"bhld-geo-1",d:"E",t:"Encode a geohash",p:`Write <code>geohash(lat, lon, precision)</code>: interleave bits, starting with longitude, by repeatedly halving [−180, 180] and [−90, 90] (bit 1 = upper half, a value equal to the midpoint goes up); every 5 bits become one character of <code>"0123456789bcdefghjkmnpqrstuvwxyz"</code>.`,
 sig:"geohash(lat, lon, precision)",st:R`BASE32 = "0123456789bcdefghjkmnpqrstuvwxyz"
 
 def geohash(lat, lon, precision):
@@ -1061,7 +1061,7 @@ def geohash(lat, lon, precision):
             bits = n = 0
     return out`,
 w:["Store raw lat/lon and scan.","A string whose prefixes are nested boxes.",["Halve alternately","5 bits per character"],"Starting with latitude: the hash won't match anyone else's."]},
-{id:"bhld-geo-2",d:"M",t:"Part 2: decode to a box",p:`Write <code>decode(h)</code> → <code>(lat, lon, lat_err, lon_err)</code>: the centre of the cell and half its height/width, each rounded to 6 decimals.`,
+{id:"bhld-geo-2",d:"M",t:"Decode a geohash",p:`Write <code>decode(h)</code> → <code>(lat, lon, lat_err, lon_err)</code>: the centre of the cell and half its height/width, each rounded to 6 decimals.`,
 sig:"decode(h)",st:R`def decode(h):
     pass`,
 T:[["decode('u33dc0')","(52.517395, 13.408813, 0.002747, 0.005493)"],["(lambda d: abs(d[0] - 52.52) <= d[2] and abs(d[1] - 13.405) <= d[3])(decode(geohash(52.52, 13.405, 7)))","True"],["decode('s')","(22.5, 22.5, 22.5, 22.5)"]],
@@ -1083,7 +1083,7 @@ sol:R`def decode(h):
     lon = (lon_r[0] + lon_r[1]) / 2
     return round(lat, 6), round(lon, 6), round((lat_r[1] - lat_r[0]) / 2, 6), round((lon_r[1] - lon_r[0]) / 2, 6)`,
 w:["Store the original point beside the hash just to show it.","Decode to the cell centre and size.",["Bits from each character","Narrow the ranges","Centre and error"],"Reading the bits low-to-high and landing on the wrong side of the world."]},
-{id:"bhld-geo-3",d:"M",t:"Part 3: nearby by prefix",p:`Write <code>nearby(points, lat, lon, precision)</code>: points is a dict name → (lat, lon); return the sorted names whose geohash at that precision equals the query's. Then <code>shared(a, b)</code> → length of the common prefix of two hashes.`,
+{id:"bhld-geo-3",d:"M",t:"Find nearby points by prefix",p:`Write <code>nearby(points, lat, lon, precision)</code>: points is a dict name → (lat, lon); return the sorted names whose geohash at that precision equals the query's. Then <code>shared(a, b)</code> → length of the common prefix of two hashes.`,
 sig:"nearby(points, lat, lon, precision) / shared(a, b)",st:R`def nearby(points, lat, lon, precision):
     pass
 
@@ -1106,7 +1106,7 @@ def shared(a, b):
 w:["Compute the distance to every point.","Same prefix means same cell: a cheap index lookup.",["Hash the query","Match prefixes"],"Points just across a cell border share no prefix: also check the 8 neighbouring cells."]}]);
 
 SER("bhld.cqrs", {c:"hld.cqrs", tp:"sysd", sn:"Events, state and projections"}, [
-{id:"bhld-cqrs-1",d:"E",t:"Part 1: fold events into state",p:`A shopping cart is a dict sku → quantity. Write <code>apply(cart, event)</code> returning a new dict for events <code>("add", sku, qty)</code>, <code>("remove", sku, qty)</code> (never below 0; drop the sku at 0) and <code>("clear",)</code>; and <code>replay(events)</code> from an empty cart.`,
+{id:"bhld-cqrs-1",d:"E",t:"From events to a cart",p:`A shopping cart is a dict sku → quantity. Write <code>apply(cart, event)</code> returning a new dict for events <code>("add", sku, qty)</code>, <code>("remove", sku, qty)</code> (never below 0; drop the sku at 0) and <code>("clear",)</code>; and <code>replay(events)</code> from an empty cart.`,
 sig:"apply(cart, event) / replay(events)",st:R`def apply(cart, event):
     pass
 
@@ -1135,7 +1135,7 @@ def replay(events):
         cart = apply(cart, e)
     return cart`,
 w:["Overwrite the cart row on each change (history lost).","Store events; state is a fold over them.",["Apply one event","Replay all"],"Mutating the input state, so replays from a snapshot go wrong."]},
-{id:"bhld-cqrs-2",d:"M",t:"Part 2: a read model",p:`The write side stores events tagged with a user: <code>(user, event)</code>. Write <code>items_per_user(log)</code> → dict user → total quantity in their cart, a read model built for one query.`,
+{id:"bhld-cqrs-2",d:"M",t:"A read model of cart sizes",p:`The write side stores events tagged with a user: <code>(user, event)</code>. Write <code>items_per_user(log)</code> → dict user → total quantity in their cart, a read model built for one query.`,
 sig:"items_per_user(log)",st:R`def items_per_user(log):
     pass`,
 T:[["items_per_user([('ann', ('add', 'tea', 2)), ('bo', ('add', 'mug', 1)), ('ann', ('add', 'mug', 3)), ('ann', ('remove', 'tea', 2))])","{'ann': 3, 'bo': 1}"],["items_per_user([('ann', ('add', 'x', 1)), ('ann', ('clear',))])","{'ann': 0}"],["items_per_user([])","{}"]],
@@ -1146,7 +1146,7 @@ sol:R`def items_per_user(log):
         carts[user] = apply(carts.get(user, {}), e)
     return {u: sum(c.values()) for u, c in carts.items()}`,
 w:["Query the event log directly for every page.","Build a read model shaped like the query.",["Per-user state","Summarise"],"Running analytics on the write database and slowing down checkouts."]},
-{id:"bhld-cqrs-3",d:"M",t:"Part 3: an idempotent projector",p:`Events now carry a sequence number: <code>(seq, user, event)</code>, and may be delivered twice or replayed. Write <code>Projector()</code> with <code>handle(seq, user, event)</code> (ignore anything with seq ≤ the last processed seq), <code>totals()</code> (like items_per_user) and <code>position</code>.`,
+{id:"bhld-cqrs-3",d:"M",t:"A projector that ignores repeats",p:`Events carry a sequence number: <code>(seq, user, event)</code>, and may be delivered twice or replayed. Write <code>Projector()</code> with <code>handle(seq, user, event)</code> (ignore anything with seq ≤ the last processed seq), <code>totals()</code> (like items_per_user) and <code>position</code>.`,
 sig:"class Projector",st:R`class Projector:
     def __init__(self):
         pass
@@ -1173,7 +1173,7 @@ sol:R`class Projector:
 w:["Apply every delivery (duplicates double-count).","Track the last processed position.",["Skip old seqs","Apply","Advance the position"],"A redelivered 'add' doubling the quantity in the read model."]}]);
 
 SER("bhld.metrics", {c:"hld.metrics", tp:"sysd", sn:"Counters, histograms and the exposition format"}, [
-{id:"bhld-metrics-1",d:"E",t:"Part 1: rate from a counter",p:`A counter only goes up, except when the process restarts and it resets to 0. Write <code>rate(samples)</code> for a list of <code>(time, value)</code>: total increase per second over the whole range, treating any drop as a reset (the increase for that step is the new value). Round to 2; fewer than 2 samples → 0.0.`,
+{id:"bhld-metrics-1",d:"E",t:"Rate from a counter",p:`A counter only goes up, except when the process restarts and it resets to 0. Write <code>rate(samples)</code> for a list of <code>(time, value)</code>: total increase per second over the whole range, treating any drop as a reset (the increase for that step is the new value). Round to 2; fewer than 2 samples → 0.0.`,
 sig:"rate(samples)",st:R`def rate(samples):
     pass`,
 T:[["rate([(0, 100), (10, 150), (20, 250)])","7.5"],["rate([(0, 100), (10, 150), (20, 30), (30, 80)])","4.33"],["[rate([(0, 5)]), rate([])]","[0.0, 0.0]"]],
@@ -1186,7 +1186,7 @@ sol:R`def rate(samples):
         inc += v1 - v0 if v1 >= v0 else v1
     return round(inc / (samples[-1][0] - samples[0][0]), 2)`,
 w:["Last value minus first value (a restart makes it negative).","Sum increases, handling resets.",["Pairwise steps","Reset → new value","Divide by time"],"A deploy shows as a huge negative request rate."]},
-{id:"bhld-metrics-2",d:"M",t:"Part 2: a histogram",p:`Write <code>Histogram(bounds)</code> with <code>observe(v)</code> and <code>buckets()</code> → dict bound → cumulative count of observations ≤ bound, plus "inf" → total, and <code>sum</code>, <code>count</code> attributes.`,
+{id:"bhld-metrics-2",d:"M",t:"A histogram with buckets",p:`Write <code>Histogram(bounds)</code> with <code>observe(v)</code> and <code>buckets()</code> → dict bound → cumulative count of observations ≤ bound, plus "inf" → total, and <code>sum</code>, <code>count</code> attributes.`,
 sig:"class Histogram",st:R`class Histogram:
     def __init__(self, bounds):
         pass
@@ -1220,7 +1220,7 @@ sol:R`class Histogram:
         out["inf"] = self.count
         return out`,
 w:["Store every latency value (unbounded memory).","Count into fixed buckets.",["Find the bucket","Cumulative counts","Sum and count"],"Bucket bounds that don't bracket your SLO threshold, so you can't tell if you meet it."]},
-{id:"bhld-metrics-3",d:"M",t:"Part 3: exposition format",p:`Write <code>expose(name, hist)</code> returning the text lines a scraper reads: one <code>name_bucket{le="B"} N</code> line per bound (and le="+Inf"), then <code>name_sum S</code> and <code>name_count C</code>. Bounds are printed with str().`,
+{id:"bhld-metrics-3",d:"M",t:"Write metrics for a scraper",p:`Write <code>expose(name, hist)</code> returning the text lines a scraper reads: one <code>name_bucket{le="B"} N</code> line per bound (and le="+Inf"), then <code>name_sum S</code> and <code>name_count C</code>. Bounds are printed with str().`,
 sig:"expose(name, hist)",st:R`def expose(name, hist):
     pass`,
 T:[["(lambda h: ([h.observe(v) for v in (0.05, 0.2, 3)], expose('http_seconds', h))[1])(Histogram([0.1, 0.5]))","['http_seconds_bucket{le=\"0.1\"} 1', 'http_seconds_bucket{le=\"0.5\"} 2', 'http_seconds_bucket{le=\"+Inf\"} 3', 'http_seconds_sum 3.25', 'http_seconds_count 3']"],["len(expose('x', Histogram([1, 2, 3])))","6"],["expose('empty', Histogram([]))","['empty_bucket{le=\"+Inf\"} 0', 'empty_sum 0', 'empty_count 0']"]],
@@ -1236,7 +1236,7 @@ sol:R`def expose(name, hist):
 w:["A custom JSON format nobody's tools read.","The standard text format any scraper understands.",["Bucket lines","Sum","Count"],"Non-cumulative bucket counts: every quantile computed from them is wrong."]}]);
 
 SER("bhld.bloom", {c:"hld.bloom", tp:"sysd", sn:"A Bloom filter, then a counting one"}, [
-{id:"bhld-bloom-1",d:"E",t:"Part 1: add and check",p:`Write <code>Bloom(m, k)</code> with a list of m bits. Positions for an item: h1 = int of the first 8 hex digits of SHA-256(item), h2 = int of the next 8; position i = (h1 + i·h2) % m for i in range(k). <code>add(item)</code> sets them; <code>might_contain(item)</code> checks them all.`,
+{id:"bhld-bloom-1",d:"E",t:"A Bloom filter",p:`Write <code>Bloom(m, k)</code> with a list of m bits. Positions for an item: h1 = int of the first 8 hex digits of SHA-256(item), h2 = int of the next 8; position i = (h1 + i·h2) % m for i in range(k). <code>add(item)</code> sets them; <code>might_contain(item)</code> checks them all.`,
 sig:"class Bloom",st:R`import hashlib
 
 class Bloom:
@@ -1272,7 +1272,7 @@ class Bloom:
     def might_contain(self, item):
         return all(self.bits[p] for p in self.positions(item))`,
 w:["A set of every key (memory grows with keys).","A bit array with k hash positions per key.",["Double hashing","Set bits","All set → maybe"],"Treating 'maybe' as 'yes': Bloom filters only prove absence."]},
-{id:"bhld-bloom-2",d:"M",t:"Part 2: how full is it?",p:`Add <code>fill()</code> → fraction of bits set (rounded to 3) and <code>estimated_fp()</code> → fill<sup>k</sup> rounded to 4: the chance an unseen item finds all k bits set.`,
+{id:"bhld-bloom-2",d:"M",t:"How full is the Bloom filter?",p:`Give Bloom two methods: <code>fill()</code> → fraction of bits set (rounded to 3) and <code>estimated_fp()</code> → fill<sup>k</sup> rounded to 4: the chance an unseen item finds all k bits set.`,
 sig:"Bloom.fill / Bloom.estimated_fp",st:R`def fill(self):
     pass
 
@@ -1290,7 +1290,7 @@ def estimated_fp(self):
 
 Bloom.fill, Bloom.estimated_fp = fill, estimated_fp`,
 w:["Never notice the filter is saturated.","Watch the fill ratio; rebuild bigger when it climbs.",["Fill","fill^k"],"A filter at 90% fill says 'maybe' to almost everything."]},
-{id:"bhld-bloom-3",d:"M",t:"Part 3: deletes with counters",p:`Plain Bloom filters can't delete. Write <code>CountingBloom(Bloom)</code>: each slot is a counter; add increments, <code>remove(item)</code> decrements (only if might_contain(item), else do nothing and return False), and might_contain checks all counters &gt; 0.`,
+{id:"bhld-bloom-3",d:"M",t:"A Bloom filter that can delete",p:`Plain Bloom filters can't delete. Write <code>CountingBloom(Bloom)</code>: each slot is a counter; add increments, <code>remove(item)</code> decrements (only if might_contain(item), else do nothing and return False), and might_contain checks all counters &gt; 0.`,
 sig:"class CountingBloom(Bloom)",st:R`class CountingBloom(Bloom):
     pass`,
 T:[["(lambda b: (b.add('cat'), b.add('dog'), b.remove('cat'), b.might_contain('cat'), b.might_contain('dog')))(CountingBloom(100, 3))[2:]","(True, False, True)"],["(lambda b: (b.add('x'), b.add('x'), b.remove('x'), b.might_contain('x')))(CountingBloom(50, 2))[2:]","(True, True)"],["CountingBloom(50, 2).remove('ghost')","False"]],
@@ -1312,7 +1312,7 @@ sol:R`class CountingBloom(Bloom):
 w:["Clear bits on delete (breaks other items sharing them).","Counters instead of bits.",["Increment","Decrement if present","Check > 0"],"Removing an item that was never added: counters go wrong for others."]}]);
 
 SER("bhld.scheduler", {c:"hld.scheduler", tp:"sysd", sn:"A job scheduler with leases"}, [
-{id:"bhld-scheduler-1",d:"E",t:"Part 1: due jobs",p:`Write <code>Scheduler()</code> with <code>add(job, run_at)</code> and <code>due(now)</code> → jobs with run_at ≤ now, earliest first (ties: in order added), removed from the schedule. Use heapq.`,
+{id:"bhld-scheduler-1",d:"E",t:"Jobs that are due",p:`Write <code>Scheduler()</code> with <code>add(job, run_at)</code> and <code>due(now)</code> → jobs with run_at ≤ now, earliest first (ties: in order added), removed from the schedule. Use heapq.`,
 sig:"class Scheduler",st:R`import heapq
 
 class Scheduler:
@@ -1342,7 +1342,7 @@ class Scheduler:
             out.append(heapq.heappop(self.heap)[2])
         return out`,
 w:["Scan every job every second.","A min-heap ordered by run time.",["Push","Pop what's due"],"Scanning a million jobs each tick to find the three that are due."]},
-{id:"bhld-scheduler-2",d:"M",t:"Part 2: recurring jobs",p:`Write <code>Recurring(Scheduler)</code> with <code>add(job, run_at, every=None)</code>: when a recurring job comes due, re-add it at run_at + every (computed from its scheduled time, not now, but skipping runs already in the past so it fires once per due() call).`,
+{id:"bhld-scheduler-2",d:"M",t:"Recurring jobs",p:`Write <code>Recurring(Scheduler)</code> with <code>add(job, run_at, every=None)</code>: when a recurring job comes due, re-add it at run_at + every (computed from its scheduled time, not now, but skipping runs already in the past so it fires once per due() call).`,
 sig:"class Recurring(Scheduler)",st:R`class Recurring(Scheduler):
     pass`,
 T:[["(lambda s: (s.add('report', 0, every=60), s.add('once', 30), s.due(0), s.due(59), s.due(60), s.due(300), s.due(330))[2:])(Recurring())","(['report'], ['once'], ['report'], ['report'], [])"],["(lambda s: (s.add('x', 10, every=5), s.due(9), s.due(12), s.due(15))[1:])(Recurring())","([], ['x'], ['x'])"],["(lambda s: (s.add('y', 1), s.due(1), s.due(2))[1:])(Recurring())","(['y'], [])"]],
@@ -1369,7 +1369,7 @@ sol:R`class Recurring(Scheduler):
                 super().add(job, nxt)
         return out`,
 w:["Next run = now + every (drifts later and later).","Next run from the scheduled time, skipping missed ones.",["Pop","Compute next from schedule","Skip the past"],"After an outage, firing the hourly job 24 times in a row."]},
-{id:"bhld-scheduler-3",d:"M",t:"Part 3: leases so only one worker runs a job",p:`Write <code>Leases(lease)</code> with <code>claim(job, worker, now)</code>: True if the job is unclaimed, done is False, and either no lease or the previous lease has expired (now ≥ claimed_at + lease); <code>finish(job, worker)</code> marks it done if that worker holds it (True) else False.`,
+{id:"bhld-scheduler-3",d:"M",t:"One worker per job, with leases",p:`Write <code>Leases(lease)</code> with <code>claim(job, worker, now)</code>: True if the job is unclaimed, done is False, and either no lease or the previous lease has expired (now ≥ claimed_at + lease); <code>finish(job, worker)</code> marks it done if that worker holds it (True) else False.`,
 sig:"class Leases",st:R`class Leases:
     def __init__(self, lease):
         pass
@@ -1404,7 +1404,7 @@ sol:R`class Leases:
 w:["Every worker runs every due job (duplicate emails).","A time-limited lease; expired leases can be taken over.",["Claim if free or expired","Finish only by the holder"],"A worker that froze past its lease finishing a job someone else already redid."]}]);
 
 SER("bhld.docs", {c:"hld.docs", tp:"sysd", sn:"Operational transformation for two editors"}, [
-{id:"bhld-docs-1",d:"E",t:"Part 1: apply an operation",p:`Operations are <code>("ins", pos, text)</code> and <code>("del", pos, length)</code>. Write <code>apply(doc, op)</code>.`,
+{id:"bhld-docs-1",d:"E",t:"Apply an edit",p:`Operations are <code>("ins", pos, text)</code> and <code>("del", pos, length)</code>. Write <code>apply(doc, op)</code>.`,
 sig:"apply(doc, op)",st:R`def apply(doc, op):
     pass`,
 T:[["[apply('helo', ('ins', 3, 'l')), apply('hello!', ('del', 5, 1))]","['hello', 'hello']"],["apply('', ('ins', 0, 'x'))","'x'"],["apply('abc', ('del', 0, 3))","''"]],
@@ -1415,7 +1415,7 @@ sol:R`def apply(doc, op):
         return doc[:pos] + arg + doc[pos:]
     return doc[:pos] + doc[pos + arg:]`,
 w:["Send the whole document on each keystroke.","Send small operations.",["Insert","Delete"],"Off-by-one positions that corrupt text when replayed."]},
-{id:"bhld-docs-2",d:"M",t:"Part 2: transform two inserts",p:`Two people insert at the same time on the same version. Write <code>transform(a, b, a_wins=True)</code> returning a rewritten so it applies after b. For two inserts: if b's position is before a's, or equal and b wins the tie (a_wins False), shift a right by len(b's text). Leave deletes for part 3 (return a unchanged when either is a delete).`,
+{id:"bhld-docs-2",d:"M",t:"Two people insert at once",p:`Two people insert at the same time on the same version. Write <code>transform(a, b, a_wins=True)</code> returning a rewritten so it applies after b. For two inserts: if b's position is before a's, or equal and b wins the tie (a_wins False), shift a right by len(b's text). When either operation is a delete, return a unchanged.`,
 sig:"transform(a, b, a_wins=True)",st:R`def transform(a, b, a_wins=True):
     pass`,
 T:[["transform(('ins', 5, 'X'), ('ins', 2, 'YY'))","('ins', 7, 'X')"],["[transform(('ins', 3, 'A'), ('ins', 3, 'B'), True), transform(('ins', 3, 'A'), ('ins', 3, 'B'), False)]","[('ins', 3, 'A'), ('ins', 4, 'A')]"],["transform(('ins', 1, 'X'), ('ins', 4, 'Y'))","('ins', 1, 'X')"]],
@@ -1427,22 +1427,15 @@ sol:R`def transform(a, b, a_wins=True):
         return a
     return a`,
 w:["Apply both ops as sent (positions now point at the wrong text).","Shift one op by the other's effect.",["Compare positions","Break ties consistently","Shift"],"Breaking ties differently on two clients: the documents diverge."]},
-{id:"bhld-docs-3",d:"H",t:"Part 3: deletes, and convergence",p:`Extend <code>transform</code> to handle deletes, then write <code>converge(doc, a, b)</code> → True if <code>apply(apply(doc, a), transform(b, a, False))</code> equals <code>apply(apply(doc, b), transform(a, b, True))</code>. Rules: <b>insert vs delete</b>: if the insert is at or after the deleted range's end, shift it left by the deleted length; if it falls strictly inside the range, move it to the range's start. <b>Delete vs insert</b>: if the insert is at or before the delete's start, shift the delete right by the inserted length (an insert inside the range is out of scope here). <b>Delete vs delete</b>: shrink a by the overlap and shift it left by the part of b that lies before a's start.`,
+{id:"bhld-docs-3",d:"H",t:"Two editors that agree",p:`Two people edit the same text at once. Operations are <code>("ins", pos, text)</code> and <code>("del", pos, length)</code>; <code>apply(doc, op)</code> is given. Write <code>transform(a, b, a_wins=True)</code>, which returns a rewritten so it applies after b, and <code>converge(doc, a, b)</code> → True if <code>apply(apply(doc, a), transform(b, a, False))</code> equals <code>apply(apply(doc, b), transform(a, b, True))</code>. Rules: <b>insert vs insert</b>: if b's position is before a's, or equal and b wins the tie (a_wins False), shift a right by the length of b's text. <b>Insert vs delete</b>: if the insert is at or after the deleted range's end, shift it left by the deleted length; if it falls strictly inside the range, move it to the range's start. <b>Delete vs insert</b>: if the insert is at or before the delete's start, shift the delete right by the inserted length (an insert inside the range is out of scope here). <b>Delete vs delete</b>: shrink a by the overlap and shift it left by the part of b that lies before a's start.`,
 sig:"transform(a, b, a_wins=True) / converge(doc, a, b)",st:R`def transform(a, b, a_wins=True):
-    pass  # keep your insert/insert rule, add the delete cases
+    pass
 
 def converge(doc, a, b):
     pass`,
-full:true,
 T:[["[transform(('ins', 8, 'X'), ('del', 2, 3)), transform(('ins', 3, 'X'), ('del', 2, 3)), transform(('del', 4, 2), ('ins', 1, 'ZZ'))]","[('ins', 5, 'X'), ('ins', 2, 'X'), ('del', 6, 2)]"],["[transform(('del', 2, 4), ('del', 4, 4)), transform(('del', 4, 4), ('del', 2, 4)), transform(('del', 0, 2), ('del', 5, 2))]","[('del', 2, 2), ('del', 2, 2), ('del', 0, 2)]"],["[converge('abcdefgh', ('ins', 2, 'X'), ('del', 4, 2)), converge('abcdefgh', ('del', 1, 3), ('del', 2, 4)), converge('abcdefgh', ('ins', 3, 'P'), ('ins', 3, 'Q'))]","[True, True, True]"]],
 h:["Delete vs delete: a covers [a1, a1 + a2), b covers [b1, b1 + b2); overlap = max(0, min(ends) − max(starts)).","The part of b before a's start: max(0, min(a1, b1 + b2) − b1)."],
-sol:R`def apply(doc, op):
-    kind, pos, arg = op
-    if kind == "ins":
-        return doc[:pos] + arg + doc[pos:]
-    return doc[:pos] + doc[pos + arg:]
-
-def transform(a, b, a_wins=True):
+sol:R`def transform(a, b, a_wins=True):
     if a[0] == "ins" and b[0] == "ins":
         if b[1] < a[1] or (b[1] == a[1] and not a_wins):
             return ("ins", a[1] + len(b[2]), a[2])

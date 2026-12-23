@@ -338,7 +338,7 @@ PX("bhld-intro-1",{cons:["0 ≤ len(calls) ≤ 1000"],hz:[
 PX("bhld-intro-2",{cons:["Up to 100 stages of up to 100 calls"],hz:[
 "Inside a stage the calls run in parallel, so the stage lasts as long as its slowest call. Stages run one after another, so their times add. <code>max</code> takes <code>default=</code> for an empty sequence.",
 "For each stage take the maximum ms over its calls (0 if the stage is empty), then add those maxima across stages.",
-"Keep <code>total_ms</code>. Add <code>staged_ms</code>: <code>sum(max((ms for _, ms in stage), default=0) for stage in stages)</code>."]});
+"<code>staged_ms</code>: <code>sum(max((ms for _, ms in stage), default=0) for stage in stages)</code>."]});
 PX("bhld-intro-3",{cons:["Up to 100 stages of up to 100 calls"],hz:[
 "The critical path is the chain of calls that sets the total time: in each parallel stage, the slowest call. <code>max(items, key=...)</code> returns the first item with the largest key, which gives the tie rule.",
 "<code>critical</code>: for every non-empty stage, the name of the call with the largest ms. <code>budget_left</code>: the budget minus the staged total you already compute, which can go negative.",

@@ -254,7 +254,7 @@ PX("bme-framework-1",{cons:["0 ≤ len(nums) ≤ 1000"],hz:[
 PX("bme-framework-2",{cons:["0 ≤ len(nums) ≤ 10⁵"],hz:[
 "A dict maps a value to where you saw it, with O(1) lookups. <code>dict.setdefault(key, value)</code> stores the value only if the key is new.",
 "In one pass, for each position j you ask: \"have I already seen <code>target - x</code>?\" If so, that's the pair with the smallest j. Keeping the first index of each value gives the earliest i for that j.",
-"Keep pair_brute. Add pair_fast: loop with <code>enumerate</code>; if <code>target - x</code> is in the dict return <code>(dict[target - x], j)</code>; otherwise <code>setdefault(x, j)</code>. Return None at the end."]});
+"pair_fast: loop with <code>enumerate</code>; if <code>target - x</code> is in the dict return <code>(dict[target - x], j)</code>; otherwise <code>setdefault(x, j)</code>. Return None at the end."]});
 PX("bme-framework-3",{hz:[
 "Testing a fast solution against a slow, trusted one is a stress test. Two answers can be different pairs and both be valid, so compare something both must agree on.",
 "Compare the sum of the values at each returned pair (or None when no pair was found): any valid pair sums to target, so both functions should give the same total, or both None.",
@@ -287,11 +287,11 @@ PX("bme-thinkaloud-1",{hz:[
 PX("bme-thinkaloud-2",{hz:[
 "A set holds values with O(1) membership tests.",
 "The slow version's waste is searching earlier values again for every element. If you keep the values seen so far in a set, \"have I seen this before?\" becomes one lookup.",
-"Keep has_dup_slow. Add has_dup: for each x, return True if x is in the set, otherwise add it; return False at the end."]});
+"has_dup: for each x, return True if x is in the set, otherwise add it; return False at the end."]});
 PX("bme-thinkaloud-3",{hz:[
 "A dict can map each value to the most recent index where it appeared.",
 "The closest earlier copy of x is the most recent one, so you only need that index: if the distance to it is at most k, you're done. Otherwise overwrite it with the current index.",
-"Keep parts 1 and 2. Add dup_within: for each <code>i, x</code>, if x is in the dict and <code>i - last[x] &lt;= k</code> return True; then set <code>last[x] = i</code>. Return False."]});
+"dup_within: for each <code>i, x</code>, if x is in the dict and <code>i - last[x] &lt;= k</code> return True; then set <code>last[x] = i</code>. Return False."]});
 // method.bigo
 PX("lm4",{hz:[
 "When the input doubles, O(1) work stays the same, O(log n) grows by a little, O(n) doubles, O(n log n) slightly more than doubles, O(n²) quadruples, O(n³) grows eightfold.",
@@ -304,11 +304,11 @@ PX("bme-bigo-1",{cons:["0 ≤ n ≤ 2000"],hz:[
 PX("bme-bigo-2",{cons:["0 ≤ n ≤ 10¹⁸"],hz:[
 "Integer division <code>n //= 2</code> halves a number, rounding down. A loop that halves until 1 runs about log₂ n times.",
 "Count iterations of a while loop that keeps going while the value is more than 1; values of 1 or less need no halving.",
-"Keep pair_steps. Add halving_steps: counter at 0; <code>while n &gt; 1</code>: halve n and add 1; return the counter."]});
+"halving_steps: counter at 0; <code>while n &gt; 1</code>: halve n and add 1; return the counter."]});
 PX("bme-bigo-3",{hz:[
 "Growth rate is how much the work multiplies when the input doubles: about 4 for O(n²), about 1 for O(log n) at large n.",
 "A function can be passed as an argument, so <code>growth</code> can call <code>f(2 * n)</code> and <code>f(n)</code> for any counting function and divide.",
-"Keep parts 1 and 2. Add growth: return <code>round(f(2 * n) / f(n), 1)</code>."]});
+"growth: return <code>round(f(2 * n) / f(n), 1)</code>."]});
 PX("w1",{hz:[
 "<code>s.lower()</code> makes every letter lowercase; <code>ch in \"aeiou\"</code> checks whether a character is a vowel.",
 "Ignoring case means comparing the lowercase version of each character against the five vowels, adding one for each match.",
@@ -393,11 +393,11 @@ PX("bme-stuck-1",{cons:["1 ≤ r, c ≤ 100"],hz:[
 PX("bme-stuck-2",{cons:["Grid up to 100 × 100"],hz:[
 "Blocked cells have 0 routes; open cells still add the routes from above and from the left.",
 "Use one row again, starting with 1 in the first cell. Processing each line of the grid: a \"#\" resets that cell to 0; an open cell (not in column 0) adds the cell to its left.",
-"Keep paths. Add paths_blocked: <code>row = [0] * c</code>, <code>row[0] = 1</code>; for each line and each column j: if \"#\" set 0, elif j &gt; 0 add <code>row[j - 1]</code>; return <code>row[-1]</code>."]});
+"paths_blocked: <code>row = [0] * c</code>, <code>row[0] = 1</code>; for each line and each column j: if \"#\" set 0, elif j &gt; 0 add <code>row[j - 1]</code>; return <code>row[-1]</code>."]});
 PX("bme-stuck-3",{cons:["Grid up to 100 × 100","Costs are non-negative"],hz:[
 "The same table idea works with a different combine step: the cheapest route into a cell comes from the cheaper of the cell above and the cell to the left.",
 "Each cell's best total is its own cost plus the minimum of the neighbours that exist. The top-left cell has no neighbours, so its total is just its cost.",
-"Keep parts 1 and 2. Add min_cost: build a table; for each cell collect the existing neighbours' totals, set <code>cost + min(options)</code> (or just cost for the start); return the bottom-right total."]});
+"min_cost: build a table; for each cell collect the existing neighbours' totals, set <code>cost + min(options)</code> (or just cost for the start); return the bottom-right total."]});
 // method.testing
 PX("me1",{hz:[
 "A failing input is one where the buggy function's answer differs from the correct one; Python's <code>max</code> is a trusted reference.",
@@ -416,13 +416,13 @@ PX("bme-testing-1",{hz:[
 "A case fails when the result isn't equal to the expected value; collect the inputs of failing cases, in order.",
 "Return <code>[args for args, want in cases if f(*args) != want]</code>."]});
 PX("bme-testing-2",{hz:[
-"Reuse failures from part 1: the number of passed cases is the total minus the failures.",
+"Reuse the given failures: the number of passed cases is the total minus the failures.",
 "Two output shapes: when nothing fails, \"all N passed\"; otherwise \"P/N passed\".",
-"Keep failures. Add report: count failures and cases, then return one of the two f-strings."]});
+"report: count failures and cases, then return one of the two f-strings."]});
 PX("bme-testing-3",{hz:[
 "A stress test compares two implementations on the same inputs and reports the first disagreement.",
 "Loop over the inputs in order; unpack each tuple with <code>*args</code> for both calls and stop at the first mismatch.",
-"Keep parts 1 and 2. Add first_diff: return args when <code>fast(*args) != slow(*args)</code>; return None after the loop."]});
+"first_diff: return args when <code>fast(*args) != slow(*args)</code>; return None after the loop."]});
 
 // ---------- exercises, lessons 6-11 ----------
 P({id:"xa6",tp:"warm",c:"method.process",t:"Plan your preparation from the loop (fill the blanks)",d:"E",pr:1,kind:"fill",
@@ -700,11 +700,11 @@ PX("bme-process-1",{hz:[
 PX("bme-process-2",{hz:[
 "Two intervals overlap when each starts before the other ends. Touching (one ends exactly when the other starts) should not count, so use strict comparisons.",
 "Convert all four times to minutes with to_min, then apply the overlap rule.",
-"Keep part 1. Add clash: return <code>start_a &lt; end_b and start_b &lt; end_a</code>, using to_min on each time."]});
+"clash: return <code>start_a &lt; end_b and start_b &lt; end_a</code>, using to_min on each time."]});
 PX("bme-process-3",{hz:[
 "Free time is the gaps between busy blocks. Sorting the rounds by start lets you sweep through the day once.",
 "Keep a cursor at the end of the last busy period. A round that starts after the cursor leaves a gap from the cursor to its start. At the end, the time from the cursor to day_end is also free.",
-"Keep parts 1 and 2. Add free_slots: sort by start minutes; for each round, record (cursor, start) if start &gt; cursor, then move the cursor to the later of itself and the round's end; finally add (cursor, day_end) if there's time left."]});
+"free_slots: sort by start minutes; for each round, record (cursor, start) if start &gt; cursor, then move the cursor to the later of itself and the round's end; finally add (cursor, day_end) if there's time left."]});
 // method.rubric
 PX("zm8",{hz:[
 "<code>ch.isdigit()</code> picks out digits; <code>\"\".join(...)</code> glues them together. Slicing <code>s[:3]</code>, <code>s[3:6]</code>, <code>s[6:]</code> splits a string into parts.",
@@ -724,12 +724,12 @@ PX("bme-rubric-1",{hz:[
 "<code>time, level, service, msg = line.split(\" \", 3)</code>, then return the dict with those four keys."]});
 PX("bme-rubric-2",{hz:[
 "Counting with a dict: <code>counts[key] = counts.get(key, 0) + 1</code>.",
-"Reuse parse from part 1 to get each line's level instead of splitting again; then count each level.",
-"Keep parse. Add count_levels: an empty dict; for each line, get its level with parse and add one; return the dict."]});
+"Reuse the given parse to get each line's level instead of splitting again; then count each level.",
+"count_levels: an empty dict; for each line, get its level with parse and add one; return the dict."]});
 PX("bme-rubric-3",{hz:[
 "Filter, count, rank: three small steps. Sorting by <code>(-count, name)</code> puts the most frequent first and breaks ties alphabetically.",
 "Keep only the ERROR records (using parse), count them by service, then sort the service names by that key and take the first k.",
-"Keep parts 1 and 2. Add top_error_services: the list of parsed ERROR lines; a dict of service → count; <code>sorted(counts, key=lambda s: (-counts[s], s))[:k]</code>."]});
+"top_error_services: the list of parsed ERROR lines; a dict of service → count; <code>sorted(counts, key=lambda s: (-counts[s], s))[:k]</code>."]});
 // method.learn
 PX("zm10",{hz:[
 "Leitner boxes: a success moves a card up one box (to a longer gap), a failure sends it back to box 1. Copying the dict first keeps unreviewed cards unchanged.",
@@ -753,12 +753,12 @@ PX("bme-learn-1",{hz:[
 "Return <code>GAPS[min(level, 3)]</code> with <code>GAPS = [1, 3, 10, 30]</code>."]});
 PX("bme-learn-2",{hz:[
 "A card is a tuple (level, due_day). Success raises the level by one up to 3; failure resets it to 0.",
-"Compute the new level first, then use gap from part 1 with that new level to get the next due day.",
-"Keep gap. Add review: level = <code>min(card[0] + 1, 3)</code> if ok else 0; return <code>(level, day + gap(level))</code>."]});
+"Compute the new level first, then use the given gap with that new level to get the next due day.",
+"review: level = <code>min(card[0] + 1, 3)</code> if ok else 0; return <code>(level, day + gap(level))</code>."]});
 PX("bme-learn-3",{hz:[
 "A card is due when its due day is on or before today. Sorting (due, name) tuples puts the most overdue first and breaks ties by name.",
 "Collect (due, name) for every due card, sort, then keep just the names.",
-"Keep parts 1 and 2. Add due_today: build the list of due pairs from <code>cards.items()</code>, sort it, return the names."]});
+"due_today: build the list of due pairs from <code>cards.items()</code>, sort it, return the names."]});
 // method.recognise
 PX("zm12",{hz:[
 "About 10⁸ simple steps run per second, so input size limits the affordable complexity: tiny n allows n! or 2ⁿ, a few thousand allows n², around a million needs n log n.",
@@ -779,11 +779,11 @@ PX("bme-recognise-1",{hz:[
 PX("bme-recognise-2",{hz:[
 "A dict from pattern name to its keywords; <code>any(w in text for w in words)</code> checks whether one matches.",
 "Lowercase the text once, then test every pattern; return the matches sorted by name.",
-"Keep budget. Add the KEYS dict and suggest: lowercase, filter the pattern names with any(), return <code>sorted(...)</code>."]});
+"the KEYS dict and suggest: lowercase, filter the pattern names with any(), return <code>sorted(...)</code>."]});
 PX("bme-recognise-3",{hz:[
 "Complexities can be ranked by their position in an ordered list, from fastest to slowest; \"fits\" means a rank no slower than the budget's rank.",
 "Find the budget's position with <code>ORDER.index(budget(n))</code>; keep each suggested pattern whose typical cost has a position at or before it.",
-"Keep parts 1 and 2. Add COST and ORDER; plan computes the limit index and returns the suggested patterns whose cost index ≤ limit, preserving suggest's order."]});
+"COST and ORDER; plan computes the limit index and returns the suggested patterns whose cost index ≤ limit, preserving suggest's order."]});
 // method.edgecases
 PX("me2",{hz:[
 "Each label is a simple test: <code>len</code>, <code>set</code> for distinct values, <code>any</code> for negatives, <code>in</code> for zero, comparing with <code>sorted</code> for order.",
@@ -808,11 +808,11 @@ PX("bme-edgecases-1",{hz:[
 PX("bme-edgecases-2",{hz:[
 "<code>isinstance(x, (int, float))</code> checks for numbers, but bool is a subclass of int, so True and False would pass unless you exclude them.",
 "Keep an item only when it's an int or float and not a bool; everything else (None, strings, lists) is dropped.",
-"Keep mean. Add clean: a list comprehension with <code>isinstance(x, (int, float)) and not isinstance(x, bool)</code>."]});
+"clean: a list comprehension with <code>isinstance(x, (int, float)) and not isinstance(x, bool)</code>."]});
 PX("bme-edgecases-3",{hz:[
 "A trimmed mean drops extreme values before averaging. Sorting puts the smallest first and the largest last.",
 "Reuse clean and mean: clean and sort the values, drop the first and last only if at least 3 remain, then average; mean already returns None for an empty list.",
-"Keep parts 1 and 2. Add robust_mean: <code>ys = sorted(clean(xs))</code>; if len ≥ 3 take <code>ys[1:-1]</code>; m = mean(ys); return None or <code>round(m, 2)</code>."]});
+"robust_mean: <code>ys = sorted(clean(xs))</code>; if len ≥ 3 take <code>ys[1:-1]</code>; m = mean(ys); return None or <code>round(m, 2)</code>."]});
 // method.mock
 PX("zm15",{hz:[
 "<code>re.findall(r\"[a-z']+\", text)</code> extracts words; <code>collections.Counter</code> counts them; sorting by <code>(-count, word)</code> gives most frequent first, ties alphabetical.",
@@ -836,10 +836,10 @@ PX("bme-mock-1",{hz:[
 "For each (s, e) in sorted order: extend <code>out[-1]</code> with <code>max</code> of the ends if s ≤ its end, else append. Return out."]});
 PX("bme-mock-2",{hz:[
 "After merging, meetings no longer overlap, so their lengths can simply be added.",
-"Reuse merge from part 1 and add up end − start for each merged block.",
-"Keep merge. Add busy: return <code>sum(e - s for s, e in merge(meetings))</code>."]});
+"Reuse the given merge and add up end − start for each merged block.",
+"busy: return <code>sum(e - s for s, e in merge(meetings))</code>."]});
 PX("bme-mock-3",{hz:[
 "Two meetings overlap when each starts before the other ends; touching endpoints are fine, so use strict comparisons.",
 "The new meeting can be booked if it overlaps none of the existing ones, which is a job for <code>all(...)</code>.",
-"Keep parts 1 and 2. Add can_book: unpack new as (s, e); return <code>all(not (s &lt; e2 and s2 &lt; e) for s2, e2 in meetings)</code>."]});
+"can_book: unpack new as (s, e); return <code>all(not (s &lt; e2 and s2 &lt; e) for s2, e2 in meetings)</code>."]});
 }

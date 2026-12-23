@@ -1,17 +1,26 @@
-// Build-ups: one bigger program written in 3–4 parts. Each part adds a piece; its tests keep every
-// earlier part's tests, and its reference solution is the earlier code plus the new piece (or, with
-// full:true, a complete rewrite). Part 2 onwards starts from your own code for the previous part.
-// SER(series id, {c: lesson, tp: topic, sn: what you build}, [part, part, ...])
-var SER = (ser, base, parts) => {
-  let T = [], sol = "", setup;
-  parts.forEach((q, i) => {
-    const own = q.T.filter(t => !T.some(x => x[0] === t[0]));   // some files repeat the earlier parts' tests
-    const o = Object.assign({ pr: 2 }, base, q, { ser, pt: i + 1, nown: own.length });
-    o.T = own.concat(T); T = o.T.slice();   // its own tests first, so its examples are its own
-    sol = q.full || !sol ? q.sol : sol.replace(/\s+$/, "") + "\n\n" + q.sol; o.sol = sol;
+// Problem sets: three problems around one small program (a receipt, a cache, a saga…). Each one stands
+// alone: its own title, description, examples and tests. When a problem uses a function or class that
+// an earlier problem of the set asks for, that code is GIVEN: it runs before the learner's code, and the
+// page lists it with what it does. full:true = write the whole thing yourself, nothing is given.
+// SER(set id, {c: lesson, tp: topic}, [problem, problem, ...])
+var SER = (set, base, items) => {
+  let given = "", tests = [], setup;
+  const before = [];                                             // {id, names it defines}
+  items.forEach(q => {
+    const own = q.T.filter(t => !tests.some(x => x[0] === t[0]));   // some files repeat the earlier tests
+    const o = Object.assign({ pr: 2 }, base, q, { set });
+    o.T = q.full ? own.concat(tests) : own;                       // a rewrite must still do what the simpler version did
     if (q.setup != null) setup = q.setup; if (setup != null) o.setup = setup;
-    delete o.full; P(o);
+    if (!q.full && given) {
+      o.given = given;
+      const mine = defs(q.st || ""), text = [q.p, q.sol].concat(o.T.map(t => t[0])).join("\n");
+      o.gv = before.map(b => [b.id, b.names.filter(n => !mine.includes(n) && new RegExp("\\b" + n + "\\b").test(text))]).filter(x => x[1].length);
+    }
+    delete o.full; delete o.sn; P(o);
+    before.push({ id: q.id, names: defs(q.sol) });
+    given = q.full || !given ? q.sol : given.replace(/\s+$/, "") + "\n\n" + q.sol; tests = own.concat(tests);
   });
 };
-// PX(id, {...}): add fields (3-level hints hz, constraints cons) to a problem defined in an earlier file.
+var defs = src => [...src.matchAll(/^(?:def|class)\s+(\w+)|^([A-Z][A-Z_]+)\s*=/gm)].map(m => m[1] || m[2]);
+// PX(id, {...}): add fields (3-level hints hz, constraints cons, example explanations xp) to a problem defined in an earlier file.
 var PX = (id, o) => { const p = PB.find(x => x.id === id); if (p) Object.assign(p, o); };

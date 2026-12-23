@@ -26,23 +26,20 @@ function hintsOf(p){
 function trapOf(p){const w=p.w||(typeof WALK!=="undefined"&&WALK[p.id]);return w&&w[3]?w[3]:""}
 function helpersHTML(p){if(!p.setup||!p.setup.trim())return"";const n=p.setup.trim().split("\n").length;
   return`<details class="helpers"${n<=14?" open":""}><summary>${Ic("tool")} Helpers and data the tests use <span class="small">(${n} line${n>1?"s":""}, already defined for you)</span></summary><pre><code>${hl(p.setup.trim(),"py")}</code></pre><p class="small">You don't write these. The tests call them, so read them to see exactly what is being checked.</p></details>`}
-// build-up series: part k starts from your code for part k-1 (never from a reference solution)
-const seriesParts=p=>p.ser?PB.filter(x=>x.ser===p.ser).sort((a,b)=>a.pt-b.pt):[];
-function seriesPrev(p){if(!p.ser||p.pt<=1)return null;return seriesParts(p).find(x=>x.pt===p.pt-1)||null}
-function carryBase(prev){const mine=store.get("code:"+prev.id,null);if(mine)return mine;const pp=seriesPrev(prev);return pp?carryStart(prev,pp):starter(prev)}
-function carryStart(p,prev){const base=carryBase(prev);
-  const names=[...(p.st||`def ${p.sig}:`).matchAll(/^(?:def|class)\s+(\w+)/gm)].map(m=>m[1]);const missing=names.filter(n=>!new RegExp("^(?:def|class)\\s+"+n+"\\b","m").test(base));
-  const chunks=starter(p).split(/\n(?=def |class )/),bl=base.split("\n"),pre=/^(?:def|class)\s/.test(chunks[0])||chunks[0].split("\n").every(l=>!l.trim()||bl.includes(l))?[]:[chunks[0].replace(/\s+$/,"")];
-  const add=missing.length?"\n\n# Part "+p.pt+": add this\n"+pre.map(c=>c+"\n\n").join("")+chunks.filter(ch=>missing.some(n=>new RegExp("^(?:def|class)\\s+"+n+"\\b").test(ch))).join("\n"):"";
-  return base.replace(/\s+$/,"")+"\n"+add}
-function partBar(p){if(!p.ser)return"";const ps=seriesParts(p),sp=seriesPrev(p),nx=ps.find(x=>x.pt===p.pt+1),nm=(ps.find(x=>x.sn)||ps[0]).sn||ps[0].t;
-  return`<div class="partbar">${Ic("blocks")} <b>Part ${p.pt} of ${ps.length}</b> · ${esc(nm)}<span class="sp" style="flex:1"></span>${sp?`<a class="btn" href="#solve-${sp.id}">‹ Part ${sp.pt}</a>`:""}${nx?`<a class="btn" href="#solve-${nx.id}">Part ${nx.pt} ›</a>`:""}</div>${sp?`<p class="small">${store.get("code:"+sp.id,null)?`Your code from part ${sp.pt} is already in the editor${solved[sp.id]?"":` (part ${sp.pt} doesn't pass yet: <a href="#solve-${sp.id}">finish it first</a>)`}.`:`This part builds on your code from <a href="#solve-${sp.id}">part ${sp.pt}</a>: do that first.`} Add what this part asks for; the earlier tests still run.</p>`:""}`}
+// What runs before the learner's code: list/tree helpers, and the functions of a set that are given.
+const preOf=p=>[p.pre?PRE[p.pre]:"",p.given||""].filter(Boolean).join("\n\n");
+// The given functions: how to call them and what they do (their own problem's words), never their code.
+function givenHTML(p){if(!(p.gv||[]).length)return"";
+  const sigs=(q,names)=>names.map(n=>{const src=q.sol||"",m=new RegExp("^(def "+n+"\\((?:[^()]|\\([^()]*\\))*\\)[^:\\n]*):","m").exec(src);if(m)return m[1].replace(/^def /,"").replace(/\s*\n\s*/g," ");
+    if(new RegExp("^class "+n+"\\b","m").test(src)){const body=src.split(new RegExp("^class "+n+"\\b.*$","m"))[1].split(/\n(?=\S)/)[0],ms=[...body.matchAll(/^    def (\w+)\((?:self|cls)?,?\s*((?:[^()]|\([^()]*\))*)\)/gm)],init=ms.find(x=>x[1]==="__init__");
+      return`class ${n}(${init?init[2]:""})`+ms.filter(x=>!x[1].startsWith("_")).map(x=>`\n  .${x[1]}(${x[2]})`).join("")}
+    return n});
+  return`<div class="given"><b class="gvt">Already written for you</b><p class="small">These run before your code. Call them; don't write them again.</p>${p.gv.map(([id,names])=>{const q=PBI[id];return q?`<details><summary><pre>${esc(sigs(q,names).join("\n"))}</pre></summary><div class="gvb">${q.p}<p class="small">You can write this one yourself in <a href="#solve-${q.id}">${esc(q.t)}</a>.</p></div></details>`:""}).join("")}</div>`}
 // Re-solve review: a solved problem comes back after 3, 10 and 30 days, to be solved again from a blank editor.
 const RS_GAPS=[3,10,30];
 let resolve=store.get("resolve",{}),solvedAt=store.get("solvedAt",{});
 const resolveDue=()=>Object.entries(resolve).filter(([id,r])=>r.due<=Date.now()&&PBI[id]).sort((a,b)=>a[1].due-b[1].due).map(([id])=>PBI[id]);
 function resolveAfterAC(p){const now=Date.now(),r=resolve[p.id];solvedAt[p.id]=now;store.set("solvedAt",solvedAt);
-  if(p.ser)return"";
   if(!r){resolve[p.id]={n:0,due:now+RS_GAPS[0]*DAY};store.set("resolve",resolve);return""}
   if(r.due>now)return"";
   r.n++;if(r.n>=RS_GAPS.length){delete resolve[p.id];store.set("resolve",resolve);return Ic("repeat")+" <b>Review complete.</b> You've now solved this from scratch on three separate days: it's yours."}
@@ -165,7 +162,7 @@ function openSolve(id){
   const mq=matchMedia("(max-width:999px)"),act=$("#ws-act"),home=act.parentNode,place=()=>{if(!root.isConnected){mq.removeEventListener("change",place);return}mq.matches?root.appendChild(act):home.appendChild(act)};mq.addEventListener("change",place);place();
 
   // ---- editor ----
-  const sp=seriesPrev(p),start0=sp?carryStart(p,sp):starter(p),pos=w=>{$("#ws-pos").textContent=`Ln ${w.line}, Col ${w.col}`};let savedT=0;
+  const start0=starter(p),pos=w=>{$("#ws-pos").textContent=`Ln ${w.line}, Col ${w.col}`};let savedT=0;
   const ed=mkEditor($(".edw-host",s),{code:store.get("code:"+id,start0),lang,key:id,fixedHeight:true,onRun:()=>doRun(false),onSubmit:()=>doRun(true),onCursor:pos,
     onEdit:()=>{const x=$("#ws-saved");if(!x)return;x.classList.add("busy");clearTimeout(savedT);savedT=setTimeout(()=>x.classList.remove("busy"),500)}});
   WS={id,ed,code0:ed.get(),t0:Date.now(),acc:0,paused:false,last:null,limit:(+SET.tmode||0)*60,subs:0,nav,pane};pos(ed.where());
@@ -189,15 +186,15 @@ function openSolve(id){
   const restart=()=>{WS.acc=0;WS.t0=Date.now();drawTB()};$("#ws-treset").addEventListener("click",restart);
   WS.setLimit=m=>{WS.limit=m*60;restart()};
   tsel.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;SET.tmode=+b.dataset.v;store.set("settings",SET);WS.setLimit(SET.tmode)});
-  $("#ws-rand").addEventListener("click",()=>{const u=sortedPB.filter(x=>!solved[x.id]&&x.pr<=2&&!x.ser);const pool=u.length?u:sortedPB;location.hash="solve-"+pool[Math.floor(Math.random()*pool.length)].id});
+  $("#ws-rand").addEventListener("click",()=>{const u=sortedPB.filter(x=>!solved[x.id]&&x.pr<=2);const pool=u.length?u:sortedPB;location.hash="solve-"+pool[Math.floor(Math.random()*pool.length)].id});
 
   // ---- left: the problem and everything about it ----
   let hintN=SET.hints==="open"?HS.length:0,noteT=0;
   const L={
-    desc:()=>`${partBar(p)}${resolve[id]&&resolve[id].due<=Date.now()?`<div class="wnote">${Ic("repeat")}<span><b>Review.</b> You solved this before. Solve it again from a blank editor to make it stick.</span><button type="button" id="ws-blank">Start from blank</button></div>`:""}
+    desc:()=>`${resolve[id]&&resolve[id].due<=Date.now()?`<div class="wnote">${Ic("repeat")}<span><b>Review.</b> You solved this before. Solve it again from a blank editor to make it stick.</span><button type="button" id="ws-blank">Start from blank</button></div>`:""}
       <h1 class="ptitle">${esc(p.t)}</h1>
-      <div class="wchips"><span class="chip df ${p.d}">${DFN[p.d]}</span>${KIND[p.kind]?`<span class="chip">${KIND[p.kind][1]}</span>`:""}${L0?`<a class="chip" href="#c-${L0.c.id}">${Ic("lesson")} ${L0.num} ${esc(L0.c.n)}</a>`:""}${p.lc?`<a class="chip" href="https://leetcode.com/problems/${p.lc}/" target="_blank" rel="noopener">LeetCode ${Ic("ext")}</a>`:""}${solved[id]?`<span class="chip ok">${Ic("done")} Solved</span>`:""}</div>
-      <div class="wprob">${p.kind&&KTIP[p.kind]?`<p>${KTIP[p.kind]}</p>`:""}${p.p}</div>${exampleHTML(p)}${consHTML(p)}${helpersHTML(p)}${p.pre==="ll"?`<p class="small"><code>ListNode</code>, <code>build</code> and <code>to_list</code> are already defined.</p>`:p.pre==="tree"?`<p class="small"><code>TreeNode</code>, <code>build_tree</code> and <code>tree_to_list</code> are already defined.</p>`:""}`,
+      <div class="wchips"><span class="chip df ${p.d}">${DFN[p.d]}</span>${KIND[p.kind]?`<span class="chip">${KIND[p.kind][1]}</span>`:""}${L0?`<a class="chip" href="#c-${L0.c.id}">${Ic("lesson")} ${L0.num} ${esc(L0.c.n)}</a>`:""}${alsoHTML(ALSOOF[id],true)}${p.lc?`<a class="chip" href="https://leetcode.com/problems/${p.lc}/" target="_blank" rel="noopener">LeetCode ${Ic("ext")}</a>`:""}${solved[id]?`<span class="chip ok">${Ic("done")} Solved</span>`:""}</div>
+      <div class="wprob">${p.kind&&KTIP[p.kind]?`<p>${KTIP[p.kind]}</p>`:""}${p.p}</div>${exampleHTML(p)}${consHTML(p)}${givenHTML(p)}${helpersHTML(p)}${p.pre==="ll"?`<p class="small"><code>ListNode</code>, <code>build</code> and <code>to_list</code> are already defined.</p>`:p.pre==="tree"?`<p class="small"><code>TreeNode</code>, <code>build_tree</code> and <code>tree_to_list</code> are already defined.</p>`:""}`,
     hints:()=>`<h2>Hints</h2><p class="small">Three steps towards the idea, never the answer. Take one, try again, then come back.</p>`+HS.map(([t,h],i)=>i<hintN?`<div class="hintc"><b>${t}</b><div>${h}</div></div>`:`<button type="button" class="hintb" ${i===hintN?'id="ws-hint"':"disabled"}><span class="hn">${i+1}</span><span>${t}</span>${Ic(i===hintN?"eye":"lock")}</button>`).join("")+(hintN>=HS.length?`<p class="small">That's every hint. Run your code and read the first failing case: it shows exactly where the code and your thinking differ.</p>`:""),
     learn:()=>{const c=L0&&L0.c,v=probVid(p);
       return`<h2>${c?esc(c.n):esc(TP[p.tp]?TP[p.tp].n:"The idea")}</h2>${c&&(c.keys||[]).length?`<ul class="wkeys">${c.keys.slice(0,5).map(k=>`<li>${k}</li>`).join("")}</ul>`:TP[p.tp]&&(TP[p.tp].ideas||[]).length?`<ul class="wkeys">${TP[p.tp].ideas.slice(0,5).map(k=>`<li>${k}</li>`).join("")}</ul>`:""}
@@ -243,7 +240,7 @@ function openSolve(id){
     const b=e.target.closest(".wcases [data-c]");if(b){cur=+b.dataset.c;drawCases()}});
   drawCases();
   const bRun=$("#ws-run"),bSub=$("#ws-sub"),bStop=$("#ws-stop");
-  const job=(src,tests)=>js?runJS({src,tests,setup:p.setup||"",norm:p.norm||""}):runPy({src,tests,norm:p.norm||"",setup:p.setup||"",pre:p.pre?PRE[p.pre]:""},x=>{if(x==="Running…")ran=performance.now();con.innerHTML=spinner(x)});   // the time shown starts when the code does, not while Python loads
+  const job=(src,tests)=>js?runJS({src,tests,setup:p.setup||"",norm:p.norm||""}):runPy({src,tests,norm:p.norm||"",setup:p.setup||"",pre:preOf(p)},x=>{if(x==="Running…")ran=performance.now();con.innerHTML=spinner(x)});   // the time shown starts when the code does, not while Python loads
   let ran=0;
   async function doRun(all){
     if(ACTIVE)return;
@@ -323,14 +320,13 @@ function caseHTML(t,p){
   return h;
 }
 function nextUnsolved(id){const L=WS&&WS.id===id&&WS.nav?WS.nav:arenaList().length?arenaList():sortedPB;const i=L.findIndex(x=>x.id===id);return L.slice(i+1).find(x=>!solved[x.id])||L.find(x=>!solved[x.id]&&x.id!==id)||sortedPB.find(x=>!solved[x.id]&&x.id!==id)}
-// The problem page's side list: every lesson in the chapter, the current one open; build-up parts stay together.
+// The problem page's side list: every lesson in the chapter, the current one open, its problems grouped by level.
 let PCTX="lesson";
 function sideListHTML(L0,id){
   const ch=L0.ch,all=chapterProblems(ch),done=all.filter(x=>solved[x.p.id]).length,groups=[];
   for(const x of all){let g=groups[groups.length-1];if(!g||g.L.c.id!==x.L.c.id)groups.push(g={L:x.L,xs:[]});g.xs.push(x)}
-  const row=x=>{const ok=solved[x.p.id],cur=x.p.id===id;return`<a class="prow2${cur?" cur":""}${ok?" ok":""}" href="#solve-${x.p.id}"${cur?' aria-current="page"':""}><span class="pm" aria-label="${ok?"solved":cur?"open now":"not solved yet"}">${ok?Ic("check"):cur?"●":"○"}</span><span class="pt">${esc(x.g?x.p.t.replace(/^Part \d+:\s*(.)/,(m,c)=>c.toUpperCase()):x.p.t)}</span><span class="plab">${esc(x.lab)}</span></a>`};
-  const body=xs=>{let h="",i=0;while(i<xs.length){const x=xs[i];if(!x.g){h+=row(x);i++;continue}let j=i;while(j<xs.length&&xs[j].g===x.g)j++;const part=xs.slice(i,j);
-    h+=`<div class="pgrp"><div class="pgh">${Ic("blocks")} ${esc(x.gl)} <span class="small">· builds up over ${part.length} parts</span></div>${part.map(row).join("")}</div>`;i=j}return h};
+  const row=x=>{const ok=solved[x.p.id],cur=x.p.id===id;return`<a class="prow2${cur?" cur":""}${ok?" ok":""}" href="#solve-${x.p.id}"${cur?' aria-current="page"':""}><span class="pm" aria-label="${ok?"solved":cur?"open now":"not solved yet"}">${ok?Ic("check"):cur?"●":"○"}</span><span class="pt">${esc(shortT(x.p))}</span></a>`};
+  const body=xs=>PLEVELS.map(([n],t)=>{const g=xs.filter(x=>x.t===t+1);return g.length?`<div class="pgh">${t+1} · ${n}</div>${g.map(row).join("")}`:""}).join("");
   return`<div class="psh"><div><b>Chapter ${ch.no}</b> · ${esc(ch.ch.n)}</div><div class="small">${done} of ${all.length} solved</div><button type="button" class="pshx" id="ws-side-x" aria-label="Close this list" title="Close">${Ic("close")}</button></div>`+
     groups.map(g=>{const d=g.xs.filter(x=>solved[x.p.id]).length,cur=g.L.c.id===L0.c.id;return`<details class="plesson${cur?" cur":""}"${cur?" open":""}><summary><span class="pnum">${g.L.num}</span><span class="pln">${esc(g.L.c.n)}</span><span class="small">${d}/${g.xs.length}</span></summary>${body(g.xs)}<a class="pback" href="#c-${g.L.c.id}">${Ic("lesson")} Open the lesson</a></details>`}).join("");
 }

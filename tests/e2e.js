@@ -119,16 +119,21 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
   const nh = await pg.evaluate(() => hintsOf(PBI.lm4).length);
   for (let i = 0; i < nh; i++) { if (await pg.$("#ws-hint")) await pg.click("#ws-hint"); }
   check(nh >= 3 && await pg.evaluate(() => document.querySelectorAll("#solve .hintc").length) === nh, `Hints open one level at a time (${nh} levels)`);
-  await open(pg, "bpy-start-1");
-  await setCode(pg, "# my part 1\n" + await pg.evaluate(() => PBI["bpy-start-1"].sol));
-  await pg.click("#ws-sub"); check(/Accepted/.test(await verdict(pg)), "Build-up part 1 accepted");
-  // the full run already saved code for part 2 in check 1, and saved code rightly wins; clear it
-  await pg.evaluate(() => store.remove("code:bpy-start-2"));
+  // progress saved before the sets became separate problems: everything still opens
+  { const v = await pg.evaluate(() => { const old = PBI["bpy-start-1"].sol + "\n\n# Part 2: add this\n" + PBI["bpy-start-2"].sol; store.set("code:bpy-start-2", old); store.set("note:bpy-start-2", "my note"); solved["bpy-start-2"] = true; store.set("solved", solved); return old; });
+    await open(pg, "bpy-start-2"); await pg.click("#ws-sub"); const a = await verdict(pg);
+    check(/Accepted/.test(a) && await pg.evaluate(o => WS.ed.get() === o && /Solved/.test($("#ws-left .wchips").textContent), v), "Code, notes and solved marks saved by an earlier version still open and still pass", a);
+    await pg.evaluate(() => { store.remove("note:bpy-start-2"); delete solved["bpy-start-2"]; store.set("solved", solved); }); await open(pg, "h2"); }
+  // problems of a set stand alone: a clean editor, own examples, and the earlier function is given
+  await pg.evaluate(() => { store.remove("code:bpy-start-2"); store.set("code:bpy-start-1", "# my own code"); });
   await open(pg, "bpy-start-2");
-  const carried = await pg.evaluate(() => WS.ed.get());
-  check(carried.startsWith("# my part 1") && /def receipt_lines/.test(carried), "Part 2 starts from your part-1 code plus the new stub");
-  { const ex = await pg.evaluate(() => { const by = {}; for (const p of PB) if (p.ser) (by[p.ser] = by[p.ser] || []).push(exampleHTML(p)); return Object.entries(by).filter(([, v]) => new Set(v).size !== v.length).map(x => x[0]); }); check(!ex.length, "every problem in a set shows its own examples" + (ex.length ? ": " + ex.join(" ") : "")); }
-  check(/Part 2 of 3/.test(await pg.evaluate(() => ($("#solve .partbar") || {}).textContent || "")), "Part bar shows Part 2 of 3");
+  { const g = await pg.evaluate(() => { const p = PBI["bpy-start-2"], el = $("#ws-left .given"); return { ed: WS.ed.get(), st: starter(p), sig: el ? $("pre", el).textContent : "", all: el ? el.textContent : "", body: PBI["bpy-start-1"].sol.split("\n").pop().trim() }; });
+    check(g.ed.trim() === g.st.trim(), "A problem of a set starts from its own clean editor");
+    check(/line_total\(/.test(g.sig) && !g.all.includes(g.body), "The function it needs is listed as already written, without its code", [g.sig, g.body]); }
+  await setCode(pg, await pg.evaluate(() => PBI["bpy-start-2"].sol));
+  await pg.click("#ws-sub"); check(/Accepted/.test(await verdict(pg)), "The given function is there when the code runs");
+  { const v = await pg.evaluate(async () => { const out = []; for (const id of ["bpy-start-3", "bdsa-graph-3", "bhld-uber-3", "blld-template-3"]) { const p = PBI[id], r = await runPy({ src: p.sol, tests: p.T, norm: p.norm || "", setup: p.setup || "", pre: preOf(p) }); if (r.err || r.tests.some(t => !t.ok)) out.push(id); } return out; }); check(!v.length, "Given functions and classes work in the browser for other sets too", v); }
+  { const ex = await pg.evaluate(() => { const by = {}; for (const p of PB) if (p.set) (by[p.set] = by[p.set] || []).push(exampleHTML(p)); return Object.entries(by).filter(([, v]) => new Set(v).size !== v.length).map(x => x[0]); }); check(!ex.length, "every problem in a set shows its own examples" + (ex.length ? ": " + ex.join(" ") : "")); }
   // the reference solution is locked until the problem is solved, then shown with its walkthrough
   await pg.evaluate(() => { delete solved["lm4"]; });
   await open(pg, "lm4");
@@ -145,9 +150,6 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
   await pg.click('#ws-ltabs button[data-t="learn"]');
   check(!descVid && await pg.evaluate(() => !!$("#ws-left .pvid") && !!$('#ws-left a[href="#c-' + lessonOfProb("lm4").c.id + '"]')), "The video and the lesson link sit in the Learn tab, not in the description");
   await open(pg, "h2");
-  await pg.evaluate(() => { store.remove("code:bpy-start-1"); store.remove("code:bpy-start-2"); });
-  await open(pg, "bpy-start-2");
-  check(await pg.evaluate(() => !WS.ed.get().includes(PBI["bpy-start-1"].sol.trim()) && WS.ed.get().includes(starter(PBI["bpy-start-1"]).trim().split("\n")[0])), "With no part-1 code, part 2 starts from the starter, not the reference solution");
   // a fresh learner: the drill only holds lessons they've started
   const before = await pg.evaluate(() => { const c = CI["py.vars"]; return { st: conStatus(c), pool: (DR.f = {}, DR.mode = "all", drillPool()).every(q => conStatus(CI[q.c]) >= 1) }; });
   check(before.pool, "The question drill only asks about lessons you've started");
@@ -156,7 +158,14 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
   const tabs = await pg.evaluate(() => [...document.querySelectorAll("#c-steps a")].map(a => a.textContent.replace(/^[\d✓]\s*/, "")).join("|"));
   check(tabs === "Learn|Practice|Test|Summary", `The lesson bar has the 4 steps: Learn, Practice, Test, Summary (${tabs})`);
   check(await pg.evaluate(() => !!$("#concept .hook") && !/Like you're 5|Prefer to watch|Going deeper|Worked example|Interview questions/.test($("#concept").textContent) && !$("#c-done") && !$("#concept .stsel")), "Lesson opens with the problem; old labels and the manual Done button are gone");
-  check(await pg.evaluate(() => document.querySelectorAll("#concept .plist > li").length === lessonList(CI["py.vars"]).length && !$("#concept .lmore")), "Practice is one ordered list with lesson-named levels");
+  { const v = await pg.evaluate(() => { const c = CI["py.vars"], b = [...document.querySelectorAll("#practice .plvl")]; return { n: document.querySelectorAll("#practice .plist > li").length, want: lessonList(c).length + 1, h: b.map(x => $("h3", x).textContent), first: $("#practice .plist a").getAttribute("href"), ex: "#solve-" + c.exr,
+      seq: b.flatMap(x => [...x.querySelectorAll(".pi > a")].map(a => a.getAttribute("href").slice(7))), prob: lessonProblems(c).map(x => x.p.id) }; });
+    check(v.n === v.want && v.h.join("|") === "Learn the tool|Use it|Combine it|Master it".split("|").filter(x => v.h.includes(x)).join("|") && v.h.length >= 3, "Practice is grouped into the four levels, in order", v.h);
+    check(v.first === v.ex, "Level 1 starts with the lesson's exercise", v.first);
+    check(JSON.stringify(v.seq) === JSON.stringify(v.prob), "The lesson's list and the problem page's ‹ › use the same order"); }
+  { const v = await pg.evaluate(() => { const c = CI["py.vars"], keep = Object.assign({}, solved), S0 = lessonSteps(c).st.find(x => x.k === "practice"); lessonList(c).filter(x => x.p && x.t < 3).concat({ p: PBI[c.exr] }).forEach(x => { solved[x.p.id] = true; }); (c.xr || []).forEach((x, i) => { xatt[xrKey(c, i)] = "x"; });
+      const S = lessonSteps(c).st.find(x => x.k === "practice"), hard = lessonSteps(c).hard; (c.xr || []).forEach((x, i) => { delete xatt[xrKey(c, i)]; }); for (const k in solved) if (!keep[k]) delete solved[k]; return { ok: S.ok, hard, was: S0.ok }; });
+    check(v.ok && v.hard[1] > 0, "Levels 1 to 3 finish the practice step; level 4 is a bonus", v); }
   // the lesson's first typed question (its position depends on the lesson's mix of kinds)
   const tq = await pg.evaluate(() => { const qs = mcqOf(CI["py.vars"]), i = qs.findIndex(q => q.typed); return { i, a: String([].concat(qs[i].ans)[0]) }; });
   const box = `#concept .mcq[data-i="${tq.i}"]`;
@@ -190,11 +199,11 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
     for (const q of mcqOf(c)) delete mcqSt[q.k];
     cst[c.id] = { o: 1 }; document.dispatchEvent(new CustomEvent("tic:prog"));
     out.push(snap());
-    for (const it of lessonList(c)) if (it.t < 2) { if (it.p) solved[it.p.id] = true; else xatt[xrKey(c, it.i)] = "a written attempt that is long enough to count"; }
+    for (const it of lessonList(c)) if (it.t < 3) { if (it.p) solved[it.p.id] = true; else xatt[xrKey(c, it.i)] = "a written attempt that is long enough to count"; }
     if (c.exr) solved[c.exr] = true;
     for (const q of mcqOf(c)) mcqSt[q.k] = { v: q.o ? q.a : [].concat(q.ans)[0], ok: true };
     document.dispatchEvent(new CustomEvent("tic:prog")); out.push(snap());
-    return { out, hard: lessonList(c).some(x => x.t === 2), steps: lessonSteps(c).st.length };
+    return { out, hard: lessonList(c).some(x => x.t === 3), steps: lessonSteps(c).st.length };
   });
   check(four.out[0][0] < 2 && four.out[1][0] < 2 && four.out[1][1] > four.out[0][1], `Practice and questions fill the bar but don't finish the lesson alone (${JSON.stringify(four)})`);
   await pg.check("#learn input[data-mark]"); await pg.waitForTimeout(150);
@@ -208,7 +217,7 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
   // a whole chapter done: the chapter page says so and points to the next chapter
   const chd = await pg.evaluate(() => {
     const ch = courseChapters()[0];
-    for (const c of ch.ls) { cst[c.id] = Object.assign({}, cst[c.id], { v: 1, r: 1, sm: 1 }); for (const it of lessonList(c)) if (it.t < 2) { if (it.p) solved[it.p.id] = true; else xatt[xrKey(c, it.i)] = "a written attempt that is long enough to count"; } if (c.exr) solved[c.exr] = true; for (const q of mcqOf(c)) mcqSt[q.k] = { v: q.o ? q.a : [].concat(q.ans)[0], ok: true }; }
+    for (const c of ch.ls) { cst[c.id] = Object.assign({}, cst[c.id], { v: 1, r: 1, sm: 1 }); for (const it of lessonList(c)) if (it.t < 3) { if (it.p) solved[it.p.id] = true; else xatt[xrKey(c, it.i)] = "a written attempt that is long enough to count"; } if (c.exr) solved[c.exr] = true; for (const q of mcqOf(c)) mcqSt[q.k] = { v: q.o ? q.a : [].concat(q.ans)[0], ok: true }; }
     store.set("cst", cst); location.hash = "ch-" + ch.no; return ch.no;
   });
   await pg.waitForTimeout(400);
@@ -242,11 +251,11 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
       const open = document.querySelector("#ws-side details[open]");
       return { ch: (document.querySelector("#ws-side .psh") || {}).textContent || "", open: open ? open.querySelector(".pnum").textContent : "",
         rows: open ? [...open.querySelectorAll(".prow2")].map(a => a.getAttribute("href").slice(7)) : [],
-        grp: open ? [...open.querySelectorAll(".pgrp .prow2")].map(a => a.getAttribute("href").slice(7)) : [] };
+lv: open ? [...open.querySelectorAll(".pgh")].map(x => x.textContent) : [] };
     });
     check(/Chapter 9/.test(side.ch) && side.open === "9.5", "the side list shows chapter 9 with lesson 9.5 open", side);
     check(JSON.stringify(side.rows) === JSON.stringify(want), "lesson 9.5's rows are its own problems, in lesson order", side.rows);
-    check(JSON.stringify(side.grp) === JSON.stringify(["blld-command-1", "blld-command-2", "blld-command-3"]), "the smart-home remote's 3 parts sit together, in order", side.grp);
+    check(side.lv.length >= 3 && side.lv[0] === "1 · Learn the tool", "the side list groups them by level", side.lv);
     const seen = [await pg.evaluate(() => WS.id)];
     for (let i = 0; i < want.length; i++) { await pg.click("#ws-next"); await pg.waitForTimeout(220); seen.push(await pg.evaluate(() => WS.id)); }
     check(JSON.stringify(seen) === JSON.stringify(want.concat([next96])), "› walks the lesson in order, then into lesson 9.6", seen);
@@ -264,7 +273,7 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
     await pg.evaluate(() => { location.hash = "c-lld.command"; }); await pg.waitForTimeout(250);
     await pg.evaluate(id => { location.hash = "solve-" + id; }, want[1]); await pg.waitForTimeout(350);
     const hidden = await pg.evaluate(() => { const r = document.querySelector("#ws-side").getBoundingClientRect(); return r.right <= 0; });
-    await pg.click("#ws-sidebtn"); await pg.waitForTimeout(350);
+    await pg.click("#ws-sidebtn"); await pg.waitForFunction(() => document.querySelector("#ws-side").getBoundingClientRect().left >= -1, null, { timeout: 3000 }).catch(() => {});
     const shown = await pg.evaluate(() => document.querySelector("#ws-side").getBoundingClientRect().left >= -1);
     check(hidden && shown, "on a phone the list opens as a drawer from the Chapter button", { hidden, shown });
     await pg.click(`#ws-side a[href="#solve-${want[2]}"]`); await pg.waitForTimeout(350);
@@ -405,7 +414,7 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
     check(below[0] >= below[1] - 1 && below[2] && below[3] === "true", "the contents open below the top bar, which stays visible and clickable", below);
     check(await pg.evaluate(() => !!document.querySelector("#toc .tochead .ring, #toc .tochead svg") && /of 4 steps/.test(document.querySelector("#toc .tochead").textContent)), "the contents start with the lesson's progress ring and steps done");
     // press and hold, then slide: scrub to an entry and jump there on release
-    const sc = await pg.evaluate(() => { const a = [...document.querySelectorAll("#toc-list .tocl")]; const q = i => { const r = a[i].getBoundingClientRect(); return [r.left + 60, r.top + r.height / 2]; }; return [q(0), q(2), a[2].dataset.tgt]; });
+    const sc = await pg.evaluate(() => { document.querySelector("#toc").scrollTop = 0; const a = [...document.querySelectorAll("#toc-list .tocl")]; const q = i => { const r = a[i].getBoundingClientRect(); return [r.left + 60, r.top + r.height / 2]; }; return [q(0), q(2), a[2].dataset.tgt]; });
     await pg.evaluate(([p0, p1]) => {
       const el = document.elementFromPoint(p0[0], p0[1]);
       const mk = (type, x, y) => { const t = new Touch({ identifier: 3, target: el, clientX: x, clientY: y }); el.dispatchEvent(new TouchEvent(type, { touches: type === "touchend" ? [] : [t], changedTouches: [t], bubbles: true, cancelable: true })); };
@@ -413,7 +422,8 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
       window._scrub = () => { for (let i = 1; i <= 5; i++) mk("touchmove", p0[0], p0[1] + (p1[1] - p0[1]) * i / 5); };
       window._lift = () => mk("touchend", p1[0], p1[1]);
     }, sc);
-    await pg.waitForTimeout(400); await pg.evaluate(() => _scrub()); await pg.waitForTimeout(150);
+    await pg.waitForFunction(() => document.querySelector("#toc").classList.contains("scrubbing"), null, { timeout: 3000 }).catch(() => {});
+    await pg.evaluate(() => _scrub()); await pg.waitForTimeout(150);
     const mid = await pg.evaluate(() => [document.querySelector("#toc").classList.contains("scrubbing"), (document.querySelector("#toc-list .tocl.scr") || {}).dataset?.tgt, !document.querySelector(".scrubtip").hidden]);
     check(mid[0] && mid[1] === sc[2] && mid[2], "holding an entry and sliding picks the entry under the finger, with a bubble", { mid, want: sc[2] });
     await pg.evaluate(() => _lift()); await pg.waitForTimeout(1800);

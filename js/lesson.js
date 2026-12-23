@@ -8,16 +8,15 @@ function LESSON(l) { LESSONS[l.id] = l; }
 const KIND = {
   fill: [Ic("fill"), "Fill the blanks"], bug: [Ic("bug"), "Fix the bug"], trace: [Ic("read"), "Predict"], build: [Ic("blocks"), "Build it"],
 };
-const kindBadge = p => { const k = KIND[p.kind]; return (p.ser ? `<span class="kind k-build">${Ic("blocks")} Part ${p.pt}</span>` : "") + (k ? `<span class="kind k-${p.kind}">${k[0]} ${k[1]}</span>` : ""); };
-const LVNAME = { 1: "Warm-up", 2: "Core", 3: "Challenge" };
+const kindBadge = p => { const k = KIND[p.kind]; return k ? `<span class="kind k-${p.kind}">${k[0]} ${k[1]}</span>` : ""; };
+const LVNAME = { 1: "Learn the tool", 2: "Use it", 3: "Combine it", 4: "Master it" };
 
 const Lx = {
   levels(L) { return L.steps.filter(s => s.type === "level"); },
-  // Problems listed in a lesson's practice sets get a practice level (for the arena filter).
+  // Every problem's practice level, 1 to 4 (for the arena filter).
   tagLevels() {
-    for (const L of Object.values(LESSONS)) for (const s of L.steps)
-      if (s.type === "practice") for (const id of s.ids || []) if (PBI[id] && !PBI[id].lv) PBI[id].lv = s.lv;
-    for (const p of PB) if (!p.lv) p.lv = { E: 1, M: 2, H: 3 }[p.d] || 2;
+    const at = {}; if (typeof LEVELS !== "undefined") for (const k in LEVELS) LEVELS[k].forEach((L, t) => L.forEach(x => { at[x.k] = t + 1; }));
+    for (const p of PB) p.lv = at[p.id] || { E: 1, M: 2, H: 4 }[p.d] || 2;
   },
   practiceIds(L) { return L.steps.filter(s => s.type === "practice").flatMap(s => s.ids || []); },
   levelOf(L, step) { let lv = null; for (const s of L.steps) { if (s.type === "level") lv = s; if (s === step) return lv; } return lv; },
@@ -27,8 +26,7 @@ function lessonHTML(t, L) {
   let n = 0, html = "";
   // the rest of this topic's problems live in one ordered list on the host lesson's page
   const steps = L.steps;
-  const host = typeof CI !== "undefined" && CI[(TPV[t.id] || []).find(k => CI[k])], T = host && host.lvn && host.lvn.length === 3 ? host.lvn : null;
-  const lvName = lv => T ? T[lv - 1] : LVNAME[lv];
+  const lvName = lv => LVNAME[lv];
   for (const s of steps) {
     n++;
     const key = `${t.id}-${n}`;
