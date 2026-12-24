@@ -253,7 +253,7 @@ ex:[{t:"Largest rectangle in a histogram",code:R`def largest_rectangle(heights):
     for i, h in enumerate(heights + [0]):        # sentinel 0 flushes the stack
         while stack and heights[stack[-1]] >= h:
             height = heights[stack.pop()]
-            left = stack[-1] + 1 if stack else 0  # first bar taller than 'height' to the left
+            left = stack[-1] + 1 if stack else 0  # left end of the stretch at least as tall as 'height'
             best = max(best, height * (i - left))
         stack.append(i)
     return best

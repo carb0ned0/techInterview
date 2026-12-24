@@ -96,7 +96,8 @@ for (const P of L) {
     if (P.tap) for (let k = 0; k < 40; k++) {
       const r = rnd(k + 71); let R = PLAYER.run(P, P.random && k % 3 ? P.random(r) : P.start); const did = [];
       for (let j = 0; j < 9; j++) {
-        const s = R.steps[R.steps.length - 1].s, h = PLAYER.boardsHTML(P.draw(PLAYER.copy(s), { inp: R.inp, code: !!(k % 2), i: R.steps.length - 1, end: true })), T = [...h.matchAll(/data-tap="([^"]*)"/g)].map(m => m[1].replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")); if (!T.length) break;
+        const s = R.steps[R.steps.length - 1].s, on = k % 4 === 3 ? Math.floor(r() * R.steps.length) : R.steps.length - 1, g = R.steps[on].g, last = on === R.steps.length - 1 || R.steps[on + 1].g !== g, h = PLAYER.boardsHTML(P.draw(PLAYER.copy(R.steps[on].s), { inp: R.inp, code: !!(k % 2), i: on, end: last })),   // now and then an older step is on screen
+          T = [...h.matchAll(/data-tap="([^"]*)"/g)].map(m => m[1].replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")); if (!T.length) break;
         const t = T[Math.floor(r() * T.length)], a = P.tap(t, PLAYER.copy(s), PLAYER.copy(R.inp)); if (!a) continue; did.push(t);
         if (a.act !== undefined) PLAYER.act(P, R, R.steps.length - 1, a.act); else if (!(P.check && P.check(PLAYER.copy(a.inp)))) R = PLAYER.run(P, a.inp);
       }

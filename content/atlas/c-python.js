@@ -516,7 +516,7 @@ q:[{q:"What is the GIL and how does it affect multithreading?",a:`<p>The Global 
 rel:{c:["pydeep.threads","pydeep.async","os.process"]}});
 
 CON({id:"pydeep.threads",d:"pydeep",lv:2,pr:2,n:"Threading vs multiprocessing vs asyncio",
-eli5:`Threads are several cooks sharing one kitchen. Processes are several kitchens. Asyncio is one very organised cook who starts the rice, and while it boils, chops vegetables instead of staring at the pot.`,
+eli5:`Threads are several cooks sharing one kitchen and one knife: only one can chop at a time, but the others can wait for an oven. Processes are several kitchens, each with its own knife. Asyncio is one very organised cook who starts the rice, and while it boils, chops vegetables instead of staring at the pot.`,
 body:`<table><tr><th></th><th>threading</th><th>multiprocessing</th><th>asyncio</th></tr>
 <tr><td>Parallel CPU?</td><td>No (GIL)</td><td>Yes</td><td>No</td></tr>
 <tr><td>Best for</td><td>Blocking I/O, simple concurrency</td><td>CPU-heavy work</td><td>Thousands of concurrent network calls</td></tr>

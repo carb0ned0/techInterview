@@ -491,7 +491,7 @@ button.pz-c{min-height:44px;cursor:pointer}button.pz-c:hover{border-color:var(--
 .pz-var{display:inline-flex;gap:7px;align-items:baseline;border:1px solid var(--plane);background:var(--card);border-radius:8px;padding:4px 10px;font-size:14px;transition:background-color .25s}.pz-var i{font-style:normal;color:var(--mute);font-size:13px}.pz-var:is(.on,.seen,.ok,.bad) i{color:inherit}
 .pz-scroll{overflow-x:auto;max-width:100%;padding:8px 8px 4px 0}
 .pz-grid{display:inline-grid;grid-template-columns:var(--rl,) repeat(var(--cols),auto);gap:3px;align-items:center}
-.pz-g{min-width:34px}.pz-grid>i{font:500 12.5px var(--mono);color:var(--mute);text-align:center}.pz-grid>i.r{text-align:right;padding-right:6px}
+.pz-g{min-width:34px}.pz-grid>i{font:500 12.5px var(--mono);color:var(--mute);text-align:center}.pz-grid>i.r{text-align:right;padding-right:6px;white-space:nowrap}
 .pz-g,button.pz-g{position:relative;min-height:34px;padding:2px 6px;display:grid;place-items:center;background:var(--card);border:1.5px solid var(--pbd);border-radius:7px;font:600 14px var(--mono);color:var(--ink);transition:background-color .25s,border-color .25s,opacity .25s}
 button.pz-g{min-height:40px;min-width:40px;border-color:var(--acline);color:var(--actext);cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px}button.pz-g:hover{border-color:var(--ac)}
 .pz-t{font-size:14.5px;background:var(--card);border-radius:8px}.pz-stage .pz-t{width:auto;min-width:min(100%,220px)}

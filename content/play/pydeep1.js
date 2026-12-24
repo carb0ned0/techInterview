@@ -793,3 +793,349 @@ __builtins__ = dict(vars(builtins), __build_class__=lambda *x: lambda *y: "tea")
     py: inp => `go(${Q(program(inp).src)})`,
   });
 })();
+// ==== pydeep.gil ====
+{
+// The GIL: several cooks, one knife. Chopping needs the knife, the oven doesn't. The learner writes each cook's plan box by box.
+(() => {
+  const WHO = ["Ana", "Ben", "Cho", "Dev"], c = x => `<code>${x}</code>`, min = n => n + (n === 1 ? " minute" : " minutes"), turns = n => n + (n === 1 ? " turn" : " turns");
+  const and = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1], E = L => and(L.map(i => WHO[i])), T = L => and(L.map(i => c("T" + (i + 1))));
+  const parts = p => (p.match(/C+|O+/g) || []).map(x => [x[0] === "C" ? "cpu" : "io", x.length]);   // "CCOO" is [cpu 2, io 2]
+  const nums = (right, others) => { const o = [...new Set([right, ...others])].slice(0, 3).sort((a, b) => a - b); return { opts: o.map(v => ({ e: min(v), c: turns(v) })), a: o.indexOf(right) }; };
+  const NUM = ["no", "one", "two", "three", "four"];
+  const START = { gil: "on", cooks: 3, plan: ["COOC", "CCCC", "COOO", "CCOO"] };
+  PLAY({
+    id: "pydeep.gil",
+    name: { e: "Several cooks and only one knife", c: "The GIL: one thread runs Python at a time" },
+    story: { e: "Every cook has four minutes of work. Chopping needs the knife, and to begin with there is only one. A dish in the oven needs no knife at all. Do more cooks make the work go faster?", c: "Every thread has a job made of <code>cpu</code> parts (pure Python) and <code>io</code> parts (waiting). Only the thread that holds the <b>GIL</b> can run Python code." },
+    start: START, keep: true,
+    inputs: [
+      { k: "gil", n: { e: "Knives", c: "Python build" }, t: "pick", opts: [["on", { e: "One for all", c: "Standard (GIL)" }], ["off", { e: "One each", c: "Free-threaded" }]] },
+      { k: "cooks", n: { e: "Cooks", c: "Threads" }, t: "num", min: 1, max: 4 },
+    ],
+    tries: [
+      { n: { e: "Only chopping", c: "All CPU" }, inp: { gil: "on", cooks: 3, plan: ["CCCC", "CCCC", "CCCC", "CCCC"] } },
+      { n: { e: "Only ovens", c: "All I/O" }, inp: { gil: "on", cooks: 4, plan: ["OOOO", "OOOO", "OOOO", "OOOO"] } },
+      { n: { e: "Same plan, a knife each", c: "Same jobs, no GIL" }, inp: { gil: "off", cooks: 3, plan: START.plan } },
+    ],
+    random(r) { return { gil: r() < .75 ? "on" : "off", cooks: 1 + Math.floor(r() * 4), plan: WHO.map(() => Array.from({ length: 4 }, () => r() < .55 ? "C" : "O").join("")) }; },
+    hint: { e: "Press a box in the plan to swap chopping and oven. Do it on the last step, and you see the finishing time change at once.", c: "Press a box to swap <code>cpu</code> and <code>io</code>. On the last step you see the finishing time change at once." },
+    code: R`def worker(job):
+    for kind, turns in job:
+        if kind == "cpu":
+            for _ in range(turns):
+                crunch()  # 5 ms, pure Python
+        else:
+            time.sleep(turns * 0.005)  # waits
+
+def run(jobs):
+    start = time.perf_counter()
+    threads = [Thread(target=worker, args=(job,))
+               for job in jobs]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    return time.perf_counter() - start`,
+    run({ gil, cooks, plan }, add) {
+      const one = gil === "on", P = plan.slice(0, cooks), total = 4 * cooks, chops = P.join("").replace(/O/g, "").length, all = chops === total, many = cooks > 1;
+      const pos = P.map(() => 0), until = P.map(() => 0), fin = P.map(() => null), bars = P.map(() => []), asked = {};
+      let t = 0, queue = [], put = [], back = [], last = null, hand = 0, cut = 0, waited = 0;
+      const S = (x = {}) => Object.assign({ now: t, bars, pos, active: [], want: [], oven: [], fin, done: false, waited }, x);
+      const enter = (i, woke) => { const p = P[i], k = pos[i]; if (k > 3) fin[i] = t; else if (p[k] === "C") { queue.push(i); if (woke) back.push(i); } else { let n = k; while (p[n] === "O") n++; until[i] = t + n - k; put.push(i); } };
+      add([10, 11, 13, 14], S(), many ? `${["", "", "Two", "Three", "Four"][cooks]} cooks start together, each with four minutes of work. That's ${total} minutes in all, and ${all ? "all of it is chopping" : chops ? `${chops} of them ${chops === 1 ? "is" : "are"} chopping` : "none of it is chopping"}.` : "One cook with four minutes of work. There's nobody to share the knife with.",
+        `${c("start()")} starts ${cooks === 1 ? "one thread" : cooks + " threads"}. Together their jobs are ${total} turns long, and ${chops} of these ${chops === 1 ? "is" : "are"} ${c("cpu")}. A turn is 5 ms: the time after which Python makes a thread let go of the GIL if others want it.`);
+      P.forEach((_, i) => enter(i));
+      while (fin.includes(null)) {
+        const H = one ? queue.slice(0, 1) : queue.slice(), W = one ? queue.slice(1) : [], O = P.map((_, i) => i).filter(i => fin[i] === null && !queue.includes(i));
+        const runOf = i => { let n = pos[i]; while (P[i][n] === "C") n++; return n - pos[i]; };
+        const d = W.length ? 1 : Math.min(...H.map(runOf), ...O.map(i => until[i] - t)), h = H[0], forced = one && last !== null && last !== h && W.includes(last), ovenNew = put.slice();
+        const lay = (i, cls) => { const b = bars[i], z = b[b.length - 1]; if (z && z.cls === cls && z.b === t) z.b = t + d; else b.push({ a: t, b: t + d, cls }); };
+        H.forEach(i => lay(i, "on")); W.forEach(i => lay(i, "wait")); O.forEach(i => lay(i, "seen")); waited += W.length * d;
+        // the questions, at the spots where people go wrong
+        let q = null, e, x;
+        if (!one && many && !asked.own && H.length) { asked.own = 1; q = { q: { e: `Now every cook has a knife. The ${total} minutes of work are shared by ${cooks} cooks. How long will it take?`, c: `No GIL, ${total} turns of work in ${cooks} threads of 4 turns each. How long will it take?` }, ...nums(4, [total, total / 2, 5]), why: { e: "Nobody has to wait for a knife, so all of them work the whole time. Each has four minutes of work.", c: "Each thread can run on its own core, so nobody waits for a lock. The time is that of one job: 4 turns." } }; }
+        else if (one && all && many && !asked.all) { asked.all = 1; q = { q: { e: `${cooks} cooks, four minutes of chopping each, and one knife. When will all the chopping be done?`, c: `${cooks} threads, 4 turns of cpu each, one GIL. When will the last one finish?` }, ...nums(total, [4, total / 2, total + 1]), why: { e: `Only one person can chop at a time. ${total} minutes with the knife take ${total} minutes, however many people share it.`, c: `Every turn needs the GIL, and there is one. ${total} turns, one after the other, take ${total} turns.` } }; }
+        else if (one && ovenNew.length === 1 && last === ovenNew[0] && H.length && !asked.oven) { asked.oven = 1; const n = WHO[last]; q = { q: { e: `${n} has finished chopping for now and puts the dish into the oven. Who has the knife while it bakes?`, c: `T${last + 1} reaches time.sleep(). What happens to the GIL while T${last + 1} sleeps?` }, opts: [{ e: `${n} keeps it, there's more to do later`, c: `T${last + 1} keeps it until its job is done` }, { e: "Nobody, until the oven is ready", c: "It is locked until the sleep is over" }, { e: "Someone else can take it", c: "It is released, another thread can take it" }], a: 2, why: { e: "The oven does its work without a knife. Holding on to it would only stop the others.", c: "Python releases the GIL around calls that only wait: sleep, network, disk. That is why threads help with I/O." } }; }
+        else if (forced && !asked.swap) { asked.swap = 1; const n = WHO[last]; q = { q: { e: `${n} has chopped for a minute and still has more to chop. ${WHO[h]} is waiting for the knife. What now?`, c: `T${last + 1} has used its 5 ms and still has cpu work. T${h + 1} wants the GIL. What now?` }, opts: [{ e: `${n} chops on until everything is done`, c: `T${last + 1} runs until its job is done` }, { e: `${n} must hand over the knife`, c: `T${last + 1} has to let go of the GIL` }, { e: "They both chop, a little slower", c: "Both run, each at half speed" }], a: 1, why: { e: "Everybody gets a turn. That's fair, but it doesn't save any time: it's still one knife.", c: "After the switch interval (5 ms by default) a waiting thread asks for the GIL and the running one gives it up. Taking turns isn't running in parallel." } }; }
+        const oe = O.length ? ` ${E(O)} ${O.length > 1 ? "have dishes" : "has a dish"} in the oven.` : "", span = min(d);
+        if (!H.length) { e = one && many ? `Nobody needs the knife now. The ovens do the work, and ${O.length > 1 ? `${E(O)} wait side by side without getting in each other's way` : `${WHO[O[0]]} just waits`}.` : `${E(O)} ${O.length > 1 ? "are" : "is"} only waiting for the oven. No knife is needed for that.`; x = `${T(O)} ${O.length > 1 ? "sleep at the same time" : "sleeps"}. Nobody holds the GIL, because a waiting thread runs no Python code.`; }
+        else if (!one) { e = H.length > 1 ? `${E(H)} chop at the same moment, each with their own knife. Nobody stands around.${oe}` : `${WHO[h]} chops with their own knife.${oe}`; x = H.length > 1 ? `${T(H)} run ${c("crunch()")} in parallel, each on its own core. There is no GIL to wait for.` : `${T(H)} runs ${c("crunch()")}. There is no GIL to wait for.`; }
+        else if (ovenNew.length && last !== null && ovenNew.includes(last)) { const again = asked.saved; asked.saved = 1; e = again ? `${WHO[last]} needs only the oven now and gives the knife away. ${WHO[h]} takes it at once, so no time is lost.` : `${WHO[last]}'s dish is in the oven, so the knife is free and ${WHO[h]} chops. <b>Now ${NUM[O.length + 1]} dishes move on at once</b>, with one knife.`; x = again ? `${T([last])} starts to sleep and releases the GIL. ${T(H)} takes it at once, so the cpu work goes on during the wait.` : `${c("time.sleep()")} released the GIL, so ${T(H)} can run while ${T([last])} waits. Here the threads really save time.`; }
+        else if (forced) { hand++; e = hand % 2 ? `${WHO[last]} has to hand over the knife after a minute, because ${W.length > 1 ? "others want" : "another cook wants"} it. ${WHO[h]} chops, ${E(W)} ${W.length > 1 ? "wait" : "waits"}.` : `The knife goes round again. ${cut + 1} of the ${chops} minutes of chopping are done after this one, and it was never two at once.`; x = hand % 2 ? `The 5 ms are over, so ${T([last])} lets go of the GIL and ${T(H)} takes it. Switching is not parallel: ${T(W)} ${W.length > 1 ? "stand" : "stands"} still.` : `${T(H)} takes the GIL. ${cut + 1} of the ${chops} cpu turns will be done after this one: always one at a time.`; }
+        else if (back.includes(h) && W.length) { e = `${E([h, ...W])} want the knife at the same moment. ${WHO[h]} gets it first, because only one can have it.${oe}`; x = `${T([h, ...W])} are ready to run Python at the same moment. There is one GIL, so ${T(H)} goes first.`; }
+        else if (W.length) { e = back.length && back.some(i => W.includes(i)) ? `${E(back.filter(i => W.includes(i)))} took the dish out of the oven and wants the knife now. But ${WHO[h]} was waiting before, so the knife goes there first.` : t ? `${WHO[h]} was next in line for the knife. ${E(W)} can only stand there and wait.${oe}` : `${WHO[h]} takes the knife and chops. ${E(W)} ${W.length > 1 ? "are" : "is"} ready to chop too, but can only wait.${oe}`; x = back.length && back.some(i => W.includes(i)) ? `${T(back.filter(i => W.includes(i)))} woke up and needs the GIL to go on. ${T(H)} asked for it earlier and runs first.` : t ? `${T(H)} gets the GIL. ${T(W)} ${W.length > 1 ? "are" : "is"} ready to run, but blocked until it's free.` : `${T(H)} holds the GIL and runs ${c("crunch()")}. ${T(W)} ${W.length > 1 ? "have" : "has"} cpu work too, but nothing runs without the GIL.`; }
+        else { e = `Only ${WHO[h]} needs the knife now, so ${d > 1 ? `they can chop for ${span} without a break` : "nobody has to wait for it"}.${oe}`; x = `No other thread asks for the GIL, so ${T(H)} runs ${d > 1 ? `for ${turns(d)} without a break` : "and nobody has to wait"}.${O.length ? ` ${T(O)} ${O.length > 1 ? "sleep" : "sleeps"} meanwhile.` : ""}`; }
+        const lines = (ovenNew.length ? [7] : []).concat(H.length ? [5] : []), from = t;
+        put = []; back = []; t += d; H.forEach(i => { pos[i] += d; }); O.forEach(i => { pos[i] += d; }); cut += H.length * d;
+        add(lines, S({ active: H, want: W, oven: O, from }), e, x, q);
+        queue = one ? W.slice() : []; last = one && H.length ? h : null;
+        O.filter(i => until[i] <= t).forEach(i => enter(i, true)); H.forEach(i => enter(i)); back = back.filter(i => one);
+      }
+      const saved = total - t, hyp = one && many && !all && chops && saved ? { q: { e: `Now imagine all ${total} minutes were chopping, still with one knife. How long would ${cooks} cooks need?`, c: `Imagine every part were cpu, still with the GIL. How long would ${cooks} threads need for ${total} turns?` }, ...nums(total, [t, 4, total / 2]), why: { e: "Without ovens there's nothing that can happen side by side. Several cooks are then no faster than one.", c: "With pure Python work, one GIL means one thread at a time. More threads change nothing, except for a little time lost on switching." } } : null;
+      add([17], S({ done: true }), `Finished after <b>${min(t)}</b>. One cook doing it all alone, watching every oven, needs ${total}. ${!many ? "Add a second cook." : !one ? "With a knife each, everybody could work the whole time." : saved ? `The ${saved} saved came only from ovens that ran while others went on.` : "The extra cooks saved nothing."} ${many ? "Now press a box in the plan." : ""}`,
+        `${c("run()")} takes <b>${turns(t)}</b> (${t * 5} ms). One thread doing all the jobs in turn needs ${total}. ${!many ? "Add a thread." : !one ? "Without the GIL, the cpu parts overlap as well." : saved ? "Only the waiting overlapped, never the pure Python." : "Pure Python under the GIL: the threads saved nothing."} ${many ? "Now press a box." : ""}`, hyp);
+      return [t, fin];
+    },
+    draw(s, { inp, code }) {
+      const n = inp.cooks, max = 4 * n, w = 288 / max, word = b => { const L = b.cls === "on" ? (code ? "cpu" : "chop") : b.cls === "seen" ? (code ? "io" : "oven") : ""; return L && (b.b - b.a) * w - 2 > L.length * 7 ? L : undefined; };
+      const nm = i => code ? "T" + (i + 1) : WHO[i], names = L => L.length ? L.map(nm).join(", ") : "nobody", one = inp.gil === "on";
+      const lanes = s.bars.map((B, i) => ({ n: nm(i), bars: B.map((b, k) => ({ a: b.a, b: b.b, cls: b.cls, v: word(b), k })) }));
+      if (s.done && n > 1) lanes.push({ n: code ? "1 thread" : "alone", bars: [{ a: 0, b: max, cls: "dim", v: max }] });
+      return [
+        { t: "grid", cap: code ? "jobs (press a box to change it)" : "The plan (press a box to change it)", cols: ["1st", "2nd", "3rd", "4th"], rows: s.bars.map((_, i) => nm(i)),
+          cells: s.bars.map((_, i) => [...inp.plan[i]].map((k, j) => ({ v: k === "C" ? (code ? "cpu" : "chop") : code ? "io" : "oven", tap: "p" + i + j, lbl: `${nm(i)}, part ${j + 1}: ${k === "C" ? (code ? "cpu, press for io" : "chop, press for oven") : code ? "io, press for cpu" : "oven, press for chop"}`, cls: s.pos[i] > j ? (s.active.includes(i) || s.oven.includes(i)) && j >= s.pos[i] - (s.now - s.from) ? "on" : "seen" : "" }))) },
+        { t: "time", rh: 27, max, now: s.now, tick: max > 8 ? 2 : 1, cap: code ? "Filled: cpu. Outlined: io. Dashed: wants the GIL" : "Filled: chops. Outlined: oven. Dashed: waits", alt: "What every cook does, minute by minute", lanes },
+        { t: "vars", items: [[code ? "GIL" : "knife", one ? names(s.active) : code ? "none" : "one each", s.active.length && one ? "on" : ""], [code ? "want it" : "waiting", one ? names(s.want) : "nobody"], [code ? "turns" : "minutes", s.now]] },
+      ];
+    },
+    tap(k, s, inp) { const i = +k[1], j = +k[2], p = [...inp.plan[i]]; p[j] = p[j] === "C" ? "O" : "C"; inp.plan[i] = p.join(""); return { inp }; },
+    goals: [
+      { n: { e: "One knife, 3 or more cooks, everybody chops at least once, and nobody ever waits for the knife", c: "Standard build, 3 or more threads, each with a cpu part, and no thread ever waits for the GIL" }, ok: x => x.end && x.inp.gil === "on" && x.inp.cooks > 2 && x.s.waited === 0 && x.inp.plan.slice(0, x.inp.cooks).every(p => p.includes("C")), by: { inp: { gil: "on", cooks: 3, plan: ["COOO", "OCOO", "OOCO", "CCOO"] } } },
+      { n: { e: "3 or more cooks, nothing but chopping, and all finished after 4 minutes", c: "3 or more threads, only cpu parts, finished after 4 turns" }, ok: x => x.end && x.inp.cooks > 2 && !x.inp.plan.slice(0, x.inp.cooks).join("").includes("O") && x.result[0] === 4, by: { inp: { gil: "off", cooks: 3, plan: ["CCCC", "CCCC", "CCCC", "CCCC"] } } },
+      { n: { e: "One knife, 4 cooks, 10 or more boxes of chopping, and the knife never lies unused", c: "Standard build, 4 threads, 10 or more cpu boxes, and somebody always holds the GIL" }, ok: x => { if (!x.end || x.inp.gil !== "on" || x.inp.cooks < 4) return false; const k = x.inp.plan.join("").replace(/O/g, "").length; return k >= 10 && k < 16 && x.result[0] === k; }, by: { inp: { gil: "on", cooks: 4, plan: ["CCCC", "CCCC", "COOO", "COOO"] } } },
+    ],
+    think: ["First ask: does the program <b>work</b> or does it <b>wait</b>? If it waits, threads help. If it computes in pure Python, they don't.", "For heavy computing use processes: each has its own Python and its own GIL. Or use a library such as NumPy that lets go of the GIL while it computes.", "Look for the one thing everybody needs. More helpers can't make that part faster.", "One knife doesn't make a recipe safe. <code>x += 1</code> takes several small steps, and a switch in between can lose an update. Shared data still needs a lock."],
+    life: ["Downloading many files in Python: the program mostly waits for the network, so threads make it much faster.", "Python itself releases the GIL while it reads a file, waits for the network or sleeps.", "One bathroom in the morning: more people in the flat don't make the showers go faster, but someone can make breakfast meanwhile."],
+    map: [["The knife", "The GIL"], ["A cook", "A thread"], ["Chopping", "Running Python code, <code>crunch()</code>"], ["A dish in the oven", "Waiting for I/O, here <code>time.sleep()</code>"], ["Handing over after a minute", "The switch interval, 5 ms by default"], ["A knife for every cook", "The free-threaded build, or one process each"]],
+    limit: "The times are a model. In a real program the operating system chooses who gets the GIL next, a thread also needs it for a moment before and after waiting, and every switch costs a little. The free-threaded picture assumes a free core for every thread.",
+    pre: PRE(),
+    py: ({ gil, cooks, plan }) => `K.gil, K.now, K.all, K.q = ${gil === "on" ? "True" : "False"}, 0, [], []\nn = run(${JSON.stringify(plan.slice(0, cooks).map(parts)).replace(/\["/g, '("').replace(/(\d)\]/g, "$1)")})\nRESULT = [round(n / 0.005), [w.fin for w in K.all]]`,
+  });
+  // A clock and a lock that can be followed: real threads, but only one goes on at a time, and only when the model says so.
+  function PRE() { return R`
+import sys
+from threading import Thread as Real, Semaphore, current_thread
+class K: back = Semaphore(0)
+def ask(what, n=0):
+    w = current_thread(); w.req = (what, n); K.back.release(); w.go.acquire()
+def settle(w):
+    if w.req[0] == "gil": K.q.append(w)
+    elif w.req[0] == "io": w.until = K.now + w.req[1]
+    else: w.fin = K.now
+def go_on(w): w.go.release(); K.back.acquire()
+class Thread(Real):
+    def __init__(w, target, args):
+        super().__init__(daemon=True); w.fn, w.a, w.go, w.tr = target, args, Semaphore(0), sys.gettrace()
+    def run(w):
+        sys.settrace(w.tr); w.fn(*w.a); sys.settrace(None); w.req = ("end", 0); K.back.release()
+    def start(w): K.all.append(w); super().start(); K.back.acquire(); settle(w)
+    def join(w):
+        while any(x.req[0] != "end" for x in K.all):
+            now = K.q[:1] if K.gil else K.q[:]
+            K.q = K.q[len(now):]
+            asleep = [x for x in K.all if x.req[0] == "io"]
+            for x in now: go_on(x)
+            K.now = K.now + 1 if now else min(x.until for x in asleep)
+            for x in asleep:
+                if x.until <= K.now: go_on(x); settle(x)
+            for x in now: settle(x)
+def range(n):
+    while n: ask("gil"); yield n; n -= 1
+def crunch(): pass
+class time:
+    sleep = staticmethod(lambda s: ask("io", round(s / 0.005)))
+    perf_counter = staticmethod(lambda: K.now * 0.005)`; }
+})();
+}
+// ==== pydeep.threads ====
+{
+// Threads, processes or asyncio: the same dishes, cooked by three kinds of crew. Which one fits depends on the dishes.
+(() => {
+  const WHO = ["Ana", "Ben", "Cho", "Dev"], MODES = ["threads", "processes", "asyncio"], SETUP = 2, c = x => `<code>${x}</code>`;
+  const min = n => n + (n === 1 ? " minute" : " minutes"), sec = n => (n / 10).toFixed(1) + " s", and = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1];
+  const NUM = ["No", "One", "Two", "Three", "Four", "Five", "Six"], low = n => NUM[n].toLowerCase(), D = L => (L.length > 1 ? "dishes " : "dish ") + and(L.map(j => j + 1)), J = L => (L.length > 1 ? "jobs " : "job ") + and(L.map(j => j + 1)), up = s => s[0].toUpperCase() + s.slice(1);
+  const E = L => and(L.map(w => WHO[w])), crew = { threads: { e: "Cooks with one knife", c: "threads" }, processes: { e: "Separate kitchens", c: "processes" }, asyncio: { e: "One organised cook", c: "asyncio" } };
+  const START = { mode: "threads", n: 6, size: 3, workers: 3, kind: "OOOOCC" };
+
+  // several workers take jobs from one line. Threads share one GIL (one knife), processes have one each
+  function pool({ mode, n, size, workers, kind }, add) {
+    const one = mode === "threads", W = Math.min(n, workers), bars = Array.from({ length: n }, () => []), fin = bars.map(() => null), job = Array(W).fill(null), left = Array(W).fill(0), asked = {};
+    let t = 0, line = Array.from({ length: n }, (_, j) => j), queue = [], took = [], ended = [], todo = [];
+    const say = (...a) => { if (add) add(...a); }, S = (done = false) => ({ t, bars: bars.map(b => b.slice()), fin, done });
+    const bar = (j, d, cls, w) => { const z = bars[j][bars[j].length - 1]; if (z && z.cls === cls && z.b === t) z.b = t + d; else bars[j].push({ a: t, b: t + d, cls, w }); };
+    const take = w => { if (!line.length) { job[w] = null; return; } job[w] = line.shift(); left[w] = size; took.push(w); if (kind[job[w]] === "C") queue.push(w); };
+    say(one ? [8, 9, 10] : [8, 9], S(), one ? `${NUM[n]} ${n > 1 ? "dishes" : "dish"} and ${low(W)} ${W > 1 ? "cooks" : "cook"} in one kitchen. ${W > 1 ? "They share everything in it, and that includes the only knife." : "One cook, one knife."}` : `${NUM[n]} ${n > 1 ? "dishes" : "dish"} and ${low(W)} ${W > 1 ? "kitchens, each with its own cook and its own knife" : "extra kitchen with its own cook and knife"}. But ${W > 1 ? "the kitchens aren't" : "it isn't"} there yet.`,
+      one ? `The pool may use ${workers} ${workers > 1 ? "threads. They live in one process, so they share its memory and its GIL" : "thread. So it does one job at a time"}.` : `The pool may use ${workers} ${workers > 1 ? "processes. Each" : "process. It"} will have its own Python, its own memory and its own GIL.`);
+    if (!one) {
+      for (let j = 0; j < W; j++) bar(j, SETUP, "dim", j); t = SETUP;
+      say([10], S(), `First ${W > 1 ? "every kitchen has" : "the kitchen has"} to be set up. That takes ${min(SETUP)}, and nothing is cooked meanwhile.`, `Starting ${W > 1 ? "processes" : "a process"} costs time: ${W > 1 ? "each" : "it"} needs its own Python and its own copy of what it works on.`,
+        { q: { e: "When will the first dish be started?", c: "When does the first job begin?" }, opts: [{ e: "At once, everybody is there", c: "At 0.0 s, like with threads" }, { e: "When a kitchen has been set up", c: "When a process has started" }], a: 1, why: { e: "A new kitchen must be prepared before anybody can cook in it.", c: "A new process is heavy to start, a new thread is light. That is why tiny jobs aren't worth a process." } });
+    }
+    for (let w = 0; w < W; w++) take(w);
+    while (job.some(x => x !== null)) {
+      const T = took, F = ended, on = job.map((_, w) => w).filter(w => job[w] !== null), C = on.filter(w => kind[job[w]] === "C"), O = on.filter(w => kind[job[w]] === "O"), first = F.length === 0; took = []; ended = [];
+      while (!ended.length) {
+        const H = one ? queue.splice(0, 1) : queue.splice(0), wait = queue.slice(), d = one || H.length === 0 ? (H.length ? 1 : Math.min(...O.map(w => left[w]))) : 1;
+        for (const w of O) { bar(job[w], d, "seen", w); left[w] -= d; } for (const w of H) { bar(job[w], d, "on", w); left[w] -= d; } for (const w of wait) bar(job[w], d, "wait", w);
+        t += d;
+        todo = O.filter(w => left[w] <= 0).concat(H); for (const w of todo) if (left[w] <= 0) { fin[job[w]] = t; ended.push([w, job[w]]); }
+        if (!ended.length) queue.push(...H);
+      }
+      let q = null;
+      if (one && C.length > 1 && !asked.knife) { asked.knife = 1; q = { q: { e: `${E(C)} ${C.length > 2 ? "all" : "both"} have to chop, ${min(size)} each. There's one knife. How does that go?`, c: `${NUM[C.length]} threads run pure Python for ${sec(size)} each. How does that go?` }, opts: [{ e: `Side by side, done after ${min(size)}`, c: `In parallel, done after ${sec(size)}` }, { e: "They take turns, and it takes longer", c: "They take turns with the GIL and take longer" }], a: 1, why: { e: "A second cook doesn't bring a second knife.", c: "In standard Python, only the thread that holds the GIL runs Python code. The other one waits." } }; }
+      else if (first && O.length === W && line.length && !asked.line) { asked.line = 1; const x = D([line[0]]), y = J([line[0]]); q = { q: { e: `${W > 1 ? `The ${low(W)} cooks put a dish into the oven each` : "The cook puts a dish into the oven"} and ${W > 1 ? "stay" : "stays"} with it. What about ${x}?`, c: `${W > 1 ? `All ${W} workers call` : "The only worker calls"} ${c("time.sleep()")}. What about ${y}?` }, opts: [{ e: "It goes into the oven too", c: "It starts too" }, { e: "It waits until a cook is free", c: "It waits until a worker is free" }], a: 1, why: { e: "The ovens have room, but every cook stays with one dish until it's done.", c: "A worker handles one job at a time, also when that job only waits. More waiting at once needs more workers." } }; }
+      const e = [], x = [];
+      if (T.length) { const L = T.map(w => job[w]); e.push(`${E(T)} ${T.length > 1 ? "take" : "takes"} ${D(L)}.`); x.push(`${T.length > 1 ? "Workers" : "Worker"} ${and(T.map(w => w + 1))} ${T.length > 1 ? "take" : "takes"} ${J(L)}.`); }
+      else { e.push(`No dish is left for ${E(F.map(y => y[0]))}.`); x.push(`No job is left for worker ${and(F.map(y => y[0] + 1))}.`); }
+      if (C.length > 1) { e.push(one && !T.length ? `${E(C)} go on taking turns with the knife.` : one ? `${E(C)} need the same knife, so only one of them chops at any moment.` : `${E(C)} chop at the same moment, because each kitchen has its own knife.`); x.push(one ? `${up(J(C.map(w => job[w])))} need the GIL, so only one of them runs at any moment.` : `${up(J(C.map(w => job[w])))} run in parallel: each process has its own GIL.`); }
+      else if (C.length) { e.push(`${E(C)} ${one ? "is the only one who needs the knife, so nobody is in the way" : "chops with the kitchen's own knife"}.`); x.push(`${up(J([job[C[0]]]))} ${one ? "is the only one that needs the GIL now" : "has the GIL of its own process"}.`); }
+      else { e.push(`The ${O.length > 1 ? "ovens do" : "oven does"} the work now, and the ${O.length > 1 ? "cooks" : "cook"} just ${O.length > 1 ? "wait" : "waits"}.`); x.push(`A sleeping ${one ? "thread" : "process"} needs no ${one ? "GIL" : "CPU"}, so ${O.length > 1 ? "these waits overlap" : "nothing else is held up"}.`); }
+      const L = [...new Set(T.map(w => kind[job[w]] === "C" ? 3 : 5))];
+      say(L.length ? [2, ...L] : null, S(), e.join(" "), x.join(" "), q);
+      for (const w of todo) if (left[w] <= 0) take(w); else queue.push(w);   // in this order they get in line for the knife again
+    }
+    return [t, fin];
+  }
+
+  // one worker that never stands beside an oven, but can't do two things with their hands either
+  function solo({ n, size, kind }, add) {
+    const bars = Array.from({ length: n }, () => []), fin = bars.map(() => null), all = bars.map((_, j) => j), O = all.filter(j => kind[j] === "O"), Cs = all.filter(j => kind[j] === "C"), asked = {}, at = {};
+    let t = 0, line = all.slice(); const say = (...a) => { if (add) add(...a); }, S = () => ({ t, bars: bars.map(b => b.slice()), fin, done: false });
+    const ovens = () => { for (const j in at) { const e = Math.min(t, at[j] + size); bars[j] = []; if (e > at[j]) bars[j].push({ a: at[j], b: e, cls: "seen", w: 0 }); if (t > at[j] + size && fin[j] === null) bars[j].push({ a: at[j] + size, b: t, cls: "wait", w: 0 }); else if (fin[j] > at[j] + size) bars[j].push({ a: at[j] + size, b: fin[j], cls: "wait", w: 0 }); } };
+    say([8, 9], S(), `${NUM[n]} ${n > 1 ? "dishes" : "dish"}, and Ana is alone in the kitchen. But Ana never stands beside an oven: once a dish is in, the next one gets started.`, `${c("gather")} starts ${n === 1 ? "one task" : `all ${n} jobs as tasks`} in one thread. There is no pool: the event loop switches between them.`);
+    while (line.length) {
+      const j = line[0]; let q = null;
+      if (kind[j] === "O") {
+        const L = []; while (line.length && kind[line[0]] === "O") { at[line[0]] = t; L.push(line.shift()); }
+        if (L.length > 1 && !asked.o) { asked.o = 1; q = { q: { e: `Ana puts ${D([L[0]])} into the oven, for ${min(size)}. When does ${D([L[1]])} go in?`, c: `${up(J([L[0]]))} reaches ${c("await asyncio.sleep(SIZE)")}. When does ${J([L[1]])} start?` }, opts: [{ e: `After ${min(size)}`, c: `After ${sec(size)}` }, { e: "Right away", c: "Right away" }, { e: "When a second cook comes", c: "When a second thread is free" }], a: 1, why: { e: "The oven works alone. Ana's hands are free at once.", c: `${c("await")} gives control back to the event loop, and it runs the next task.` } }; }
+        say([2, 5], S(), `${up(D(L))} ${L.length > 1 ? "go into the ovens one right after the other" : "goes into the oven"}. That needs hands for a moment only, so one cook is enough.`, `${up(J(L))} ${L.length > 1 ? "run" : "runs"} to ${c("await")} and ${L.length > 1 ? "pause" : "pauses"} there. ${L.length > 1 ? "All these waits overlap in one thread." : "The wait doesn't hold the thread."}`, q);
+      } else {
+        line.shift(); const held = line.some(k => kind[k] === "O"), late = Object.keys(at).some(k => fin[k] === null);
+        if (line.length && !asked.c) { asked.c = 1; q = { q: { e: `Now ${D([j])} needs ${min(size)} of chopping. Can Ana begin ${D([line[0]])} meanwhile?`, c: `${up(J([j]))} calls ${c("crunch(SIZE)")}, without ${c("await")}. Can ${J([line[0]])} start meanwhile?` }, opts: [{ e: "Yes, like with the ovens", c: "Yes, the event loop switches" }, { e: "No, both hands are busy", c: "No, the event loop is blocked" }], a: 1, why: { e: "Chopping needs Ana the whole time. There's no moment to walk away.", c: `Without an ${c("await")} there is no point where the loop could switch. Computing blocks everything else.` } }; }
+        bars[j].push({ a: t, b: t + size, cls: "on", w: 0 }); t += size; fin[j] = t; ovens();
+        say([2, 3], S(), `Chopping keeps Ana's hands busy for ${min(size)}. ${held ? `${up(D(line.filter(k => kind[k] === "O")))} could have been in the oven already, but Ana's hands aren't free.` : late ? "The ovens don't mind, but nobody can look after them." : "Nothing else can happen."}`, `${c("crunch()")} holds the only thread for ${sec(size)}. ${held ? `${up(J(line.filter(k => kind[k] === "O")))} can't even start.` : late ? "Even a wait that has ended can't go on now." : "One event loop computes one thing at a time."}`, q);
+      }
+    }
+    if (O.length) {
+      const open = O.filter(j => at[j] + size <= t), rest = O.filter(j => at[j] + size > t), T0 = t; for (const j of open) fin[j] = t; for (const j of rest) { fin[j] = at[j] + size; t = Math.max(t, fin[j]); } ovens();
+      say(null, S(), rest.length ? `Now Ana only waits for the ${rest.length > 1 ? "ovens" : "oven"}. ${open.length ? `${up(D(open))} ${open.length > 1 ? "were" : "was"} ready before, and Ana could take ${open.length > 1 ? "them" : "it"} out only after the chopping.` : "Nobody else had to be there."}` : `Ana's hands are free again. ${up(D(open))} ${open.length > 1 ? "have" : "has"} been ready for a while and can come out at last.`, `${rest.length ? `The loop sleeps until the last wait is over, ${t - T0 ? sec(t - T0) + " more" : "now"}.` : `The loop is free again and finishes ${J(open)}, whose wait was over.`} ${rest.length && open.length ? `${up(J(open))} had to wait for the thread before.` : ""}`.trim());
+    }
+    return [t, fin];
+  }
+  const go = (inp, add) => (inp.mode === "asyncio" ? solo : pool)(inp, add), times = inp => MODES.map(mode => go(Object.assign({}, inp, { mode }), null)[0]);
+
+  PLAY({
+    id: "pydeep.threads",
+    name: { e: "Which kitchen crew is fastest?", c: "Threads, processes or asyncio?" },
+    story: { e: "The same dishes, three ways to cook them: several cooks who share <b>one knife</b>, separate kitchens with a knife each, or one cook who never stands beside an oven. Which is best depends on the dishes.", c: "Standard Python, with the GIL. A job either computes (<code>cpu</code>) or waits (<code>io</code>). Change the jobs and see which tool fits: threads, processes or asyncio." },
+    start: START, keep: true,
+    inputs: [
+      { k: "mode", n: { e: "Crew", c: "Tool" }, t: "pick", opts: [["threads", { e: "Cooks, one knife", c: "threads" }], ["processes", { e: "More kitchens", c: "processes" }], ["asyncio", { e: "One cook", c: "asyncio" }]] },
+      { k: "n", n: { e: "Dishes", c: "Jobs" }, t: "num", min: 1, max: 6 },
+      { k: "size", n: { e: "Minutes per dish", c: "SIZE" }, t: "range", min: 1, max: 6, step: 1, fmt: (v, code) => code ? sec(v) : v },
+      { k: "workers", n: { e: "Cooks or kitchens", c: "Workers in the pool" }, t: "num", min: 1, max: 4 },
+    ],
+    tries: [
+      { n: { e: "All in the oven, one cook", c: "All I/O, asyncio" }, inp: { mode: "asyncio", n: 6, size: 5, workers: 3, kind: "OOOOOO" } },
+      { n: { e: "All chopping, one knife", c: "All CPU, threads" }, inp: { mode: "threads", n: 6, size: 4, workers: 3, kind: "CCCCCC" } },
+      { n: { e: "Chopping first, one cook", c: "CPU blocks asyncio" }, inp: { mode: "asyncio", n: 4, size: 3, workers: 3, kind: "CCOOOO" } },
+    ],
+    random(r) { return { mode: MODES[Math.floor(r() * 3)], n: 2 + Math.floor(r() * 5), size: 1 + Math.floor(r() * 6), workers: 1 + Math.floor(r() * 4), kind: Array.from({ length: 6 }, () => r() < .5 ? "C" : "O").join("") }; },
+    hint: { e: "Press a dish to swap oven and chopping. On the last step you see at once which crew is fastest now.", c: "Press a job to swap <code>io</code> and <code>cpu</code>. On the last step you see at once which tool is fastest now." },
+    code: ({ mode, size }) => mode === "asyncio" ? R`async def task(kind):
+    if kind == "cpu":
+        crunch(SIZE)  # no await
+    else:
+        await asyncio.sleep(SIZE)
+
+async def main(jobs):
+    tasks = [task(kind) for kind in jobs]
+    await asyncio.gather(*tasks)
+
+SIZE = ` + (size / 10).toFixed(1) + `  # seconds per job` : R`def task(kind):
+    if kind == "cpu":
+        crunch(SIZE)  # pure Python
+    else:
+        time.sleep(SIZE)  # waits
+
+def main(jobs, workers):
+    Pool = ` + (mode === "threads" ? "ThreadPoolExecutor" : "ProcessPoolExecutor") + R`
+    with Pool(workers) as pool:
+        list(pool.map(task, jobs))
+
+SIZE = ` + (size / 10).toFixed(1) + `  # seconds per job`,
+    run(inp, add) {
+      const R0 = go(inp, add), T = times(inp), best = Math.min(...T), win = MODES.filter((_, i) => T[i] === best), last = R0[0], { mode, n, kind, size } = inp, k = kind.slice(0, n), allO = !k.includes("C"), allC = !k.includes("O"), W = Math.min(n, inp.workers);
+      const why = win.length > 1 ? null : { threads: { e: "The dishes are mixed: here one cook alone gets stuck chopping, and new kitchens cost time to set up.", c: "The jobs are mixed: a cpu job blocks the event loop, and processes cost start-up time." }, processes: { e: "There's a lot of chopping, and only more kitchens bring more knives.", c: "There's a lot to compute, and only processes bring more GILs." }, asyncio: { e: allO ? "Ovens work alone, so one cook can keep all of them going." : "One cook can keep many ovens going, while the others stay with one dish each.", c: allO ? "Waiting needs no worker, so all the waits overlap in one thread." : "The event loop can keep many waits going, while a pool worker is stuck with one job." } }[win[0]];
+      const q = win.length === 1 && n > 2 ? { q: { e: `This crew needed ${min(last)}. Which crew is the fastest for exactly these dishes?`, c: `This took ${sec(last)}. Which tool is the fastest for exactly these jobs?` }, opts: MODES.map(m => crew[m]), a: MODES.indexOf(win[0]), why } : null;
+      const few = "It makes no difference which one you take here.", tie = { e: allC && !win.includes("processes") ? "There's too little chopping to make up for setting up kitchens." : few, c: allC && !win.includes("processes") ? "There's too little work to make up for starting processes." : few };
+      add(null, { t: last, bars: finalBars(inp), fin: R0[1], done: true, times: T, best }, `Done after <b>${min(last)}</b>. ${win.length > 1 ? `${win.length === 3 ? "All three crews are" : `${crew[win[0]].e} and ${crew[win[1]].e.toLowerCase()} are`} equally fast. ${tie.e}` : `Fastest: ${crew[win[0]].e.toLowerCase()}. ${why.e}`} Now press a dish.`,
+        `${c("main()")} took <b>${sec(last)}</b>. ${win.length > 1 ? `${win.length === 3 ? "All three take" : `${c(win[0])} and ${c(win[1])} take`} the same time. ${tie.c}` : `Fastest: ${c(win[0])}. ${why.c}`} Now press a job.`, q);
+      return R0;
+    },
+    draw(s, { inp, code }) {
+      const { mode, n, size } = inp, W = mode === "asyncio" ? 1 : Math.min(n, inp.workers), T = times(inp), max = Math.max(...T), px = 288 / max;
+      const label = b => { const w = (b.b - b.a) * px - 2, L = b.cls === "wait" ? "" : b.cls === "dim" ? (code ? "start" : "set up") : mode === "asyncio" ? (b.cls === "on" ? (code ? "cpu" : "chop") : code ? "await" : "oven") : code ? "w" + (b.w + 1) : WHO[b.w]; return !L ? undefined : w > L.length * 7 ? L : code || b.cls === "dim" || mode === "asyncio" ? undefined : L[0]; };
+      const v = code ? ["processes", "threads", "GILs"] : ["kitchens", "cooks", "knives"], many = mode === "processes" ? W : 1, th = mode === "asyncio" ? 1 : W;
+      return [
+        { t: "grid", cols: [..."123456"].slice(0, n), cap: code ? "jobs (press one to change it)" : "The dishes (press one to change it)", cells: [[...inp.kind.slice(0, n)].map((k, j) => ({ v: k === "C" ? (code ? "cpu" : "chop") : code ? "io" : "oven", tap: "k" + j, cls: s.fin[j] !== null ? "seen" : "", lbl: `${code ? "Job" : "Dish"} ${j + 1}: ${k === "C" ? (code ? "cpu, press for io" : "chop, press for oven") : code ? "io, press for cpu" : "oven, press for chop"}` }))] },
+        { t: "time", rh: 24, left: 50, max, now: s.t, tick: max > 24 ? 4 : max > 10 ? 2 : 1, cap: code ? "0.1 s each. Filled: cpu. Outlined: io. Dashed: waits" : "Filled: chops. Outlined: oven. Dashed: waits", alt: "What happens to every dish, over time", lanes: s.bars.map((B, j) => ({ n: (code ? "job " : "dish ") + (j + 1), bars: B.map((b, k) => ({ a: b.a, b: b.b, cls: b.cls, v: label(b), k })) })) },
+        { t: "vars", items: [[v[0], many], [v[1], th], [v[2], many]] },
+        s.done && { t: "bars", cap: code ? "The same jobs with each tool" : "The same dishes with each crew", max, items: MODES.map((m, i) => ({ n: code ? m : { threads: "one knife", processes: "kitchens", asyncio: "one cook" }[m], k: m, v: T[i], show: code ? sec(T[i]) : T[i] + " min", cls: T[i] === s.best ? "ok" : m === mode ? "on" : "" })) },
+      ].filter(Boolean);
+    },
+    tap(k, s, inp) { const j = +k.slice(1), a = [...inp.kind]; a[j] = a[j] === "C" ? "O" : "C"; inp.kind = a.join(""); return { inp }; },
+    goals: [
+      { n: { e: "Find dishes where separate kitchens are the fastest crew, and cook them that way", c: "Find jobs where processes are the fastest, and run them that way" }, ok: x => x.end && x.inp.mode === "processes" && x.s.times[1] < Math.min(x.s.times[0], x.s.times[2]), by: { inp: { mode: "processes", n: 6, size: 3, workers: 3, kind: "CCCCCC" } } },
+      { n: { e: "Only chopping, 2 or more dishes and kitchens, and yet more kitchens are the slowest way", c: "Only cpu, 2 or more jobs and workers, and yet processes are the slowest" }, ok: x => x.end && x.inp.n > 1 && x.inp.workers > 1 && !x.inp.kind.slice(0, x.inp.n).includes("O") && x.s.times[1] > Math.max(x.s.times[0], x.s.times[2]), by: { inp: { mode: "processes", n: 2, size: 1, workers: 2, kind: "CCCCCC" } } },
+      { n: { e: "Let one cook alone be 6 or more minutes faster than 3 cooks with one knife", c: "Make asyncio at least 0.6 s faster than 3 threads" }, ok: x => x.end && x.inp.mode === "asyncio" && x.inp.workers === 3 && x.s.times[0] - x.s.times[2] >= 6, by: { inp: { mode: "asyncio", n: 6, size: 6, workers: 3, kind: "OOOOOO" } } },
+    ],
+    think: ["First ask: does it <b>compute</b> or does it <b>wait</b>? Computing in pure Python needs processes. Waiting suits threads or asyncio.", "Few waits and ordinary blocking libraries: a thread pool is simple. Thousands of waits and async libraries: asyncio.", "Starting a process costs time and memory. Give it a few big jobs, not many tiny ones.", "Threads share memory. When two change the same thing, one change can get lost, so protect it with a lock. Processes must send their data to each other instead."],
+    life: ["Working through a big pile of data with plain Python code: processes, so that several cores compute at once.", "Calling three slow web services for one request: three threads, and the waits overlap.", "A chat server with thousands of open connections, almost all of them quiet: asyncio, in one thread."],
+    map: [["A kitchen", "A process, with its own memory"], ["The knife in a kitchen", "The GIL"], ["A cook", "A thread"], ["Chopping", "Computing in Python (<code>cpu</code>)"], ["A dish in the oven", "Waiting for a network or a disk (<code>io</code>)"], ["Setting up a kitchen", "Starting a process"], ["One cook who walks on", "The event loop, switching at <code>await</code>"]],
+    limit: "The times are a model. Starting a process takes 0.2 s here and a thread nothing, but real values depend on the computer and the program. Every process gets a free core. Real threads take turns every few milliseconds, not every tenth of a second. The free-threaded build of Python has no GIL, so there threads can compute in parallel.",
+    pre: PRE(),
+    py: ({ mode, n, workers, kind }) => { const jobs = `[${[...kind.slice(0, n)].map(k => k === "C" ? '"cpu"' : '"io"').join(", ")}]`; return mode === "asyncio" ? `K.reset(True)\n_t, K.i = task, 0\ndef task(kind):\n    i, K.i = K.i, K.i + 1\n    async def go():\n        await _t(kind); K.fin[i] = K.now\n    return go()\nlp = Loop(); lp.run_until_complete(main(${jobs})); lp.close()\nRESULT = [K.now, [K.fin[i] for i in range(${n})]]` : `K.reset(${mode === "threads" ? "True" : "False"})\nmain(${jobs}, ${workers})\nRESULT = [K.now, [K.fin[i] for i in range(${n})]]`; },
+  });
+  function finalBars(inp) { let last = null; go(inp, (l, s) => { last = s.bars; }); return last; }
+  // A clock that jumps instead of waiting. The pools use real threads, but only one goes on at a time, when the model says so
+  function PRE() { return R`
+import asyncio, itertools, sys
+from threading import Thread, Semaphore, current_thread
+class K:
+    back = Semaphore(0)
+    @staticmethod
+    def reset(gil): K.gil, K.now, K.q, K.all, K.fin, K.solo, K.no = gil, 0, [], [], {}, True, itertools.count()
+def ask(what, n=0):
+    w = current_thread(); w.req = (what, n); K.back.release(); w.go.acquire()
+def settle(w):
+    if w.req[0] == "gil": K.q.append(w)
+    elif w.req[0] == "io": w.until = K.now + w.req[1]
+def go_on(w): w.go.release(); K.back.acquire()
+class Pool:
+    def __init__(self, n): self.n = n
+    def __enter__(self): return self
+    def __exit__(self, *a): pass
+    def map(self, fn, jobs):
+        K.solo = False; line = list(enumerate(jobs)); tr = sys.gettrace()
+        if not K.gil: K.now = 2
+        def loop():
+            sys.settrace(tr)
+            while line:
+                i, x = line.pop(0); fn(x); K.fin[i] = K.now
+            sys.settrace(None); current_thread().req = ("end", 0); K.back.release()
+        for _ in range(min(self.n, len(line))):
+            w = Thread(target=loop, daemon=True); w.go = Semaphore(0); K.all.append(w); w.start(); K.back.acquire(); settle(w)
+        while any(w.req[0] != "end" for w in K.all):
+            now = K.q[:1] if K.gil else K.q[:]; K.q = K.q[len(now):]
+            asleep = [w for w in K.all if w.req[0] == "io"]
+            K.now = K.now + 1 if now else min(w.until for w in asleep)
+            for w in asleep:
+                if w.until <= K.now: go_on(w); settle(w)
+            for w in now: go_on(w); settle(w)
+        return []
+ThreadPoolExecutor = ProcessPoolExecutor = Pool
+def crunch(s):
+    if K.solo: K.now += round(s * 10)
+    else:
+        for _ in range(round(s * 10)): ask("gil")
+class time: sleep = staticmethod(lambda s: ask("io", round(s * 10)))
+class Loop(asyncio.SelectorEventLoop):
+    def time(self): return K.now / 10
+    def call_at(self, when, *a, **k): return super().call_at(when + next(K.no) * 1e-6, *a, **k)
+    def _run_once(self):
+        self._clock_resolution = 0.05
+        if not self._ready and self._scheduled: K.now = max(K.now, round(self._scheduled[0]._when * 10))
+        super()._run_once()`; }
+})();
+}

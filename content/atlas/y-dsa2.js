@@ -140,7 +140,7 @@ ex0:[{t:"Counting 1 bits with x & (x − 1)",h:`<p>x = 12 (binary 1100):</p>${tr
 
 print(ones(12), ones(255), bin(12))
 print(4 ^ 7 ^ 4)          # pairs cancel: 7`,run:true}],
-pit:["Python ints are unbounded, so negative numbers don't wrap at 32 bits: mask with <code>&amp; 0xFFFFFFFF</code> when needed.","Operator precedence: <code>x &amp; 1 == 0</code> means <code>x &amp; (1 == 0)</code>. Use brackets.","Confusing <code>^</code> (XOR) with power (<code>**</code>)."],
+pit:["Python ints are unbounded, so negative numbers don't wrap at 32 bits: mask with <code>&amp; 0xFFFFFFFF</code> when needed.","Operator precedence differs by language: <code>x &amp; 1 == 0</code> means <code>(x &amp; 1) == 0</code> in Python, but <code>x &amp; (1 == 0)</code> in C, Java and JavaScript. Write the brackets.","Confusing <code>^</code> (XOR) with power (<code>**</code>)."],
 chk:[{k:"val",q:"What is <code>6 ^ 3</code> in Python?",a:"5",why:"110 XOR 011 = 101, which is 5."},
 {k:"val",q:"What is <code>1 &lt;&lt; 5</code>?",a:"32",why:"Shifting 1 left 5 places is 2⁵."}],
 q:[{q:"How do you check whether a number is a power of two in O(1)?",a:`<p><code>n &gt; 0 and n &amp; (n - 1) == 0</code>. A power of two has exactly one bit set; removing the lowest set bit leaves zero. The <code>n &gt; 0</code> check excludes 0 (and negatives).</p>`}]});

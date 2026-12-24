@@ -316,7 +316,7 @@ vbest:{y:"A3ZUpyrnCbM",t:"Introduction to Stacks and Queues (Data Structures & A
 vmore:[["CS Dojo: the data structures and algorithms series","https://www.youtube.com/@CSDojo","the neighbouring videos in the same beginner series"]]});
 
 MORE({id:"dsa.monostack",
-hook:{s:`<p>A weather app shows, for each day, how many days you'll wait for a warmer one. Looking ahead from every day is fine for a 30-day forecast, but the same feature on ten years of hourly sensor readings (about 87,600 of them) does billions of comparisons.</p>`,
+hook:{s:`<p>A weather app shows, for each day, how many days you'll wait for a warmer one. Looking ahead from every day is fine for a 30-day forecast, but the same feature on ten years of hourly sensor readings (about 87,600 of them) can take billions of comparisons.</p>`,
  q:`How can every day find its next warmer day in a single pass?`,
  a:`the monotonic stack: keep the items still waiting in sorted order, and when a new item breaks that order, every item it pops has just found its answer. The same idea finds spans and the largest rectangle in a histogram.`},
 mcq:[["For \"next greater element\", the stack holds items that…",["are still waiting for something bigger, decreasing from bottom to top","are sorted increasing from bottom to top","have already found their answer"],0,"A new item pops every smaller item (they've found their next greater) and then waits itself. What's left is decreasing."],
