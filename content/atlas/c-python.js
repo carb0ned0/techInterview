@@ -488,7 +488,8 @@ rel:{c:["py.comprehension","pydeep.async"],dsa:["practical"]}});
 CON({id:"pydeep.context",d:"pydeep",lv:2,pr:3,n:"Context managers (with)",
 eli5:`<code>with</code> is a polite guest: it opens the door, does its business, and always closes the door behind it, even if something goes wrong inside.`,
 body:`<p><code>with open(path) as f:</code> guarantees <code>f.close()</code> runs even if an exception happens. Any object with <code>__enter__</code> and <code>__exit__</code> works, or write one with <code>contextlib.contextmanager</code>:</p>
-<pre><code class="py">from contextlib import contextmanager
+<pre><code class="py">import time
+from contextlib import contextmanager
 @contextmanager
 def timer(label):
     t = time.perf_counter()

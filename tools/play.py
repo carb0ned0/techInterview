@@ -2,7 +2,7 @@
 """Put interactive lesson parts into the files the app loads.
 
 Each part is written and checked as its own small file, <lesson id>.js. This tool adds them to content/play/<domain><n>.js
-(at most 14 lessons a file, fetched only when a lesson of that file is opened) and rewrites content/play/list.js and the
+(at most 8 lessons a file, fetched only when a lesson of that file is opened) and rewrites content/play/list.js and the
 play files in sw.js. A part that is already there is replaced in its place.
 
 Usage: python3 tools/play.py [folder with <lesson id>.js files | files...]     (nothing: only rewrite the lists)
@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PLAY = ROOT / "content" / "play"
-PER_FILE = 14
+PER_FILE = 8
 MARK = re.compile(r"^// ==== (\S+) ====\n", re.M)
 
 

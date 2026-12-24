@@ -620,3 +620,333 @@ def dijkstra(graph, start, goal):
     py: ({ mode, rooms }) => { const b = i => rooms.includes(i) ? `Node("${N(i)}", ${b(2 * i)}, ${b(2 * i + 1)})` : "None"; return mode === "level" ? `level_order(${b(1)})` : `${FN[mode]}(${b(1)}, [])`; },
   });
 })();
+// ==== dsa.arrays ====
+{
+// Arrays: market stalls side by side on a rented strip. Jump straight to a number, shift for a gap, move the whole row when the strip is full.
+(() => {
+  const MAX = 8, NEW = ["Nuts", "Soap", "Figs", "Milk", "Hats", "Jam", "Pies", "Kale", "Pots", "Toys", "Bags", "Rugs", "Caps", "Tins", "Oil"];
+  const METRE = [40, 120, 80, 200, 160, 280, 240, 320], ADDR = [400, 640, 480, 800, 560, 880, 720, 960];   // where each new strip begins
+  const start = (blk, C) => (C ? ADDR : METRE)[blk], size = C => C ? 8 : 5, spot = (s, j, C) => start(s.blk, C) + j * size(C);
+  const c = x => `<code>${x}</code>`, times = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`, stalls = n => times(n, "stall"), are = n => n === 1 ? "is" : "are";
+  const and = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1];
+  const len = s => s.items.length, next = s => NEW.find(x => !s.items.some(y => y && y.v === x)), at = s => Math.max(0, Math.min(s.at, len(s) - 1));
+  const ask = (s, k, q) => { if (s.asked.includes(k)) return null; s.asked.push(k); return q; };
+  const move = (s, n) => { s.log[s.log.length - 1].n += n; s.total += n; };
+  const begin = (s, op, i, full) => { s.log.push({ k: s.log.length, op, i, n: 0, grew: full }); s.op = op; s.hot = []; s.next = null; s.full = false; s.just = false; };
+
+  // the strip is full: rent another one and carry every stall over
+  function grow(s, add, lines, more) {
+    const n = len(s), to = more === "double" ? s.cap * 2 : s.cap + 1, x = next(s);
+    s.full = true;
+    add([...lines, 10, 11], s, `${x} wants to join, but ${s.cap === 2 ? "both" : `all ${s.cap}`} plots are taken. The ground right behind the row belongs to someone else.`, `${c("length")} equals ${c("capacity")}: the block is full. The memory right behind it is already used for something else.`);
+    s.next = { blk: s.blk + 1, cap: to };
+    add([23, 24], s, `So you rent a new strip with room for ${to}, somewhere else in town. The whole row has to go there: with a gap, the sum for finding a stall would be wrong.`, `${c(`allocate(${to})`)} finds a free block elsewhere. Putting only the new item there would break ${c("start + i * SIZE")}.`,
+      ask(s, "full", { q: { e: `The strip is full and ${x} wants to join. What can you do?`, c: "The block is full, and the memory behind it is in use. What now?" }, opts: [{ e: `Put only ${x} on another street`, c: "Put only the new item elsewhere" }, { e: "Move the whole row to a longer strip", c: "Copy everything to a bigger block" }, { e: "Push the neighbours back a little", c: "Overwrite what comes behind" }], a: 1, why: { e: `If ${x} stood alone somewhere else, start plus number times width would lead to the wrong place.`, c: "An array has to be one block without gaps. Otherwise the address can't be worked out from the index." } }));
+    s.blk++; s.cap = to; s.next = null; s.full = false; s.hot = s.items.map(p => p.k); move(s, n); s.grown++; s.copied += n;
+    add([25, 26], s, `${n === 2 ? "Both stalls have" : `All ${n} stalls have`} to move, just to make room for one more. ${more === "double" ? `But now ${times(to - n, "plot")} ${are(to - n)} free, so this won't happen again soon.` : "And with one extra plot, the next new stall will cause the same trouble."}`,
+      `${times(n, "item")} copied: O(n). ${more === "double" ? "Because the capacity doubles, this gets rarer as the list grows, so an append costs O(1) on average." : "With only one extra cell, every append copies everything again: O(n) each time."}`);
+  }
+  function press(s, key, add, inp) {
+    const n = len(s), i = at(s), mine = s.mine || key !== "i", end = (e, code) => mine ? [e, code] : [`${e} <b>Now it's your market:</b> press a stall or a button.`, `${code} <b>Now it's yours:</b> press an item or a button.`];
+    if (key[0] === "r") {
+      const k = key.slice(1), j = k === "last" ? n - 1 : k === "1" ? Math.min(1, n - 1) : s.items.findIndex(p => p.k === k);
+      if (j < 0) return;
+      const q = j > 1 ? ask(s, "read", { q: { e: `You want stall number ${j}. How many stalls do you have to look at on the way?`, c: `read(${j}): how many items does the computer look at before index ${j}?` }, opts: [{ e: `All ${j} that come before it`, c: `The ${j} before it` }, { e: "None", c: "None" }, { e: "Half of them", c: "Half of them" }], a: 1, why: { e: "Every stall is equally wide, so the number alone tells you which metre to walk to.", c: "One multiplication and one addition give the address. The items before it are never touched." } }) : null;
+      begin(s, "read", j); s.at = j; s.hot = [s.items[j].k]; s.ops.push("r" + j);
+      add([8, 6], s, j ? `${times(j, "stall")} of ${size()} metres ${j === 1 ? "comes" : "come"} before it, so stall ${j} begins at metre ${spot(s, j)}. You walk straight there. ${n > 4 && j === n - 1 ? "The last one is as easy as the first." : "Nobody has to move."}` : `Nothing comes before the first stall. That's why its number is 0: it begins right at the start of the strip.`,
+        j ? `${c(`address(${j})`)} is ${start(s.blk, 1)} + ${j} × 8 = ${spot(s, j, 1)}. One small sum, however long the array is: O(1).` : `${c("address(0)")} is the start itself. The index says how many items come before, so it begins at 0.`, q);
+    } else if (key === "a" || key === "f" || key === "i") {
+      const app = key !== "i", j = app ? n : i, x = next(s), full = n === s.cap, C = app ? [17] : [];
+      if (n >= MAX || !app && !n) return;
+      begin(s, app ? "append" : "insert", j, full); s.at = j; s.ops.push(app ? "a" + x : "i" + j + x);
+      if (full) grow(s, add, C, inp.grow);
+      const k = "n" + s.made++;
+      if (!app) {
+        const last = s.items[n - 1].v, sh = n - j;
+        s.items.push(null); s.items[n] = s.items[n - 1]; s.items[n - 1] = null; s.hot = [s.items[n].k]; move(s, 1);
+        const q = sh > 1 ? ask(s, "shift", { q: { e: `${x} wants plot ${j}, where ${s.items[j] ? s.items[j].v : last} is now. Which stall has to move first?`, c: `insert(${j}, "${x}"): which item is copied first?` }, opts: [{ e: `${s.items[j].v}, on plot ${j}`, c: `Index ${j}` }, { e: `${s.items[0].v === s.items[j].v ? "All at the same moment" : s.items[0].v + ", at the front"}`, c: j ? "Index 0" : "All at the same moment" }, { e: `${last}, at the end`, c: `Index ${n - 1}, the last` }], a: 2, why: { e: "Only the last one has a free plot next to it. When it has moved, the one before it can follow.", c: "The loop counts down. Starting at the front would write over the next item before it was saved." } }) : null;
+        add(full ? [12, 13] : [10, 12, 13], s, `${last} moves first, because only the end has a free plot beside it.${sh > 1 ? ` The plot it leaves is free for the one before.` : ""}`, `The loop starts at the end: index ${n - 1} is copied to ${n}. Going forwards, it would write over items it still needs.`, q);
+        if (sh > 1) {
+          const L = s.items.slice(j, n - 1); s.hot = L.map(p => p.k); s.items.splice(j, 0, null); s.items.splice(n, 1); move(s, sh - 1);
+          add([12, 13], s, `Then ${and(L.map(p => p.v).reverse())}, ${sh > 2 ? "one after the other" : "one plot along"}. ${j ? `${stalls(j)} before the gap ${j === 1 ? "stays" : "stay"} in place.` : "New at the front means that every single one moves."}`, j ? `${times(sh, "item")} shifted, all with an index of ${j} or more. The further forward you insert, the more has to move: O(n).` : `All ${sh} items shifted. Index 0 is the slowest place to insert: O(n).`);
+        }
+      }
+      s.items[j] = { k, v: x }; s.hot = [k]; s.at = j; s.just = true;
+      const L = s.log[s.log.length - 1], roof = n + 1 === MAX ? { e: " Eight stalls fill the picture. Take one out to go on.", c: " Eight is the most this picture can show." } : null;
+      const q2 = app && !full && s.grown && inp.grow === "double" ? ask(s, "cheap", { q: { e: `Now ${x} joins at the end. How many of the ${n} stalls have to move this time?`, c: `append("${x}") with room to spare: how many items are copied?` }, opts: [{ e: `All ${n} of them`, c: `All ${n}` }, { e: "Only the last one", c: "Only the last item" }, { e: "None of them", c: "None" }], a: 2, why: { e: "The longer strip still has free plots. The big move paid for these too.", c: "Length is below capacity, so nothing grows. Only one cell is written." } }) : null;
+      const T = app ? end(full ? `${x} opens on plot ${j}. This one new stall made ${n === 1 ? "another one" : n + " others"} move.` : key === "f" ? `${x} opens on plot ${j}, the first free one. Leaving a gap isn't allowed. Nobody had to move.` : `${x} opens on the next free plot. Nobody had to move.`, full ? `The item is written to address ${spot(s, j, 1)}. This append was O(n), but only because the block was full.` : `There was room, so one cell is written at address ${spot(s, j, 1)}: O(1).`)
+        : end(`${x} opens on plot ${j}. That took ${times(L.n, "move")}, and now ${n - j === 1 ? "one stall has a new number" : `${n - j} stalls have new numbers`}.`, `${c(`"${x}"`)} is written to address ${spot(s, j, 1)}. ${times(L.n, "item")} moved for one insert${full ? `: ${n} copied and ${n - j} shifted` : ""}.`);
+      add(app && !full ? [17, 10, 14, 6, 15] : [14, 6, 15], s, T[0] + (roof ? roof.e : ""), T[1] + (roof ? roof.c : ""), q2);
+    } else {
+      if (!n) return;
+      const x = s.items[i].v, sh = n - 1 - i; begin(s, "delete", i); s.ops.push("d" + i); s.at = i;
+      const L = s.items.slice(i + 1), done = () => { if (s.at >= len(s)) s.at = Math.max(0, len(s) - 1); };
+      if (!sh) { s.items.pop(); done(); add([19, 21], s, `${x} was the last in the row. It leaves, and nobody has to move.${s.items.length ? "" : " Your market is empty, but the strip is still rented."}`, `Nothing comes after index ${i}, so the loop doesn't run. Removing the last item is O(1).`); return; }
+      s.items[i] = null;
+      add([19], s, `${x} leaves, and there's a gap in the row. With a gap, the numbers and the metres would no longer fit together.`, `The items after index ${i} have to close the gap, or ${c("address(i)")} would point at the wrong item.`);
+      s.items.splice(i, 1); s.hot = L.map(p => p.k); move(s, sh); done();
+      add([20, 21], s, `${and(L.map(p => p.v))} ${sh === 1 ? "moves" : "move"} up by one. ${sh === 1 ? "That's one move" : `That's ${sh} moves`} for one stall that left. The plot at the end is free now, and still yours.`, `${times(sh, "item")} shifted to the left: O(n). ${c("length")} drops by one, while ${c("capacity")} stays ${s.cap}.`,
+        ask(s, "gap", { q: { e: `${x} has left a gap. What happens now?`, c: `delete(${i}): what happens to the items after it?` }, opts: [{ e: "Everyone behind it moves up", c: "Each moves one to the left" }, { e: "The gap stays until someone wants it", c: "The cell stays empty" }, { e: `${L[L.length - 1].v} from the end fills it`, c: "The last item fills it" }], a: 0, why: { e: "Then the order stays the same, and every number still leads to the right metre.", c: "An array keeps its order and has no gaps. Filling the gap with the last item is faster, but it changes the order." } }));
+    }
+  }
+  const outOf = s => [s.blk, s.cap, s.items.map(p => p.v), s.total];
+  const replay = (inp, acts) => { const s = fresh(inp); for (const k of SCRIPT.concat(acts)) press(s, k, () => {}, inp); return s.ops; };
+  const fresh = inp => ({ items: inp.items.map((v, i) => ({ k: "s" + i, v })), cap: inp.cap, blk: 0, at: 0, next: null, full: false, hot: [], op: "", log: [], total: 0, grown: 0, copied: 0, made: 0, ops: [], asked: [], mine: false, just: false });
+  const SCRIPT = ["rlast", "a", "r1", "i"];
+
+  PLAY({
+    id: "dsa.arrays",
+    name: { e: "Which stalls have to move?", c: "Inside an array: addresses, shifts and growth" },
+    story: { e: "Market stalls stand side by side, without gaps, on a strip of ground you rent. Each is 5 metres wide. That makes any stall easy to find, and a new one hard to squeeze in.", c: `${c("memory")} is the computer's memory, and every cell has an address. The array is one block of it. An item takes ${c("SIZE")} = 8 bytes, and ${c("allocate")} finds a free block.` },
+    start: { items: ["Fish", "Tea", "Eggs", "Rice"], cap: 4, grow: "double" },
+    inputs: [
+      { k: "items", n: { e: "Stalls at the start", c: "Items at the start" }, t: "list", raw: true, max: 40 },
+      { k: "cap", n: { e: "Plots you rent at first", c: "First capacity" }, t: "pick", num: true, opts: [[2, "2"], [4, "4"], [8, "8"]] },
+      { k: "grow", n: { e: "When it's full, rent", c: "grow to" }, t: "pick", opts: [["double", { e: "twice as many", c: "capacity * 2" }], ["one", { e: "just one more", c: "capacity + 1" }]] },
+    ],
+    check: ({ items, cap }) => !Array.isArray(items) || !items.length ? "Give at least one name." : items.length > 6 ? "Six at most, so that there is room for more to join." : items.some(x => !/^[A-Za-z0-9]{1,5}$/.test(x)) ? "Use short names of 1 to 5 letters, with commas between them." : new Set(items).size < items.length ? "Use each name only once, so that you can tell them apart." : items.length > cap ? `${items.length} don't fit into ${cap}. Choose a bigger number there, or give fewer names.` : "",
+    tries: [
+      { n: { e: "Rent just one more each time", c: "Grow by one cell" }, inp: { items: ["Fish", "Tea", "Eggs", "Rice"], cap: 4, grow: "one" } },
+      { n: { e: "Lots of room from the start", c: "Reserve 8 at once" }, inp: { items: ["Fish", "Tea", "Eggs", "Rice"], cap: 8, grow: "double" } },
+      { n: { e: "A tiny market", c: "Capacity 2" }, inp: { items: ["Fish", "Tea"], cap: 2, grow: "double" } },
+    ],
+    random(r) { const L = ["Fish", "Tea", "Eggs", "Rice", "Corn", "Salt", "Lamp", "Wool"].filter(() => r() < .5).slice(0, 6), items = L.length ? L : ["Tea"], C = [2, 4, 8].filter(x => x >= items.length); return { items, cap: C[Math.floor(r() * C.length)], grow: r() < .6 ? "double" : "one" }; },
+    hint: { e: "Press a stall to go there. The other buttons use the stall you went to last. Then rent \"just one more\" and compare how many moves it takes.", c: `Press an item to read it. ${c("insert")} and ${c("delete")} use the index you read last. Then grow by ${c("capacity + 1")} and compare the copies.` },
+    code: ({ grow }) => R`class Array:
+    def __init__(self, start, capacity):
+        self.start, self.capacity = start, capacity
+        self.length = 0
+    def address(self, i):
+        return self.start + i * SIZE
+    def read(self, i):
+        return memory[self.address(i)]
+    def insert(self, i, item):
+        if self.length == self.capacity:
+            self.grow(self.capacity * 2)
+        for k in range(self.length, i, -1):
+            memory[self.address(k)] = self.read(k - 1)
+        memory[self.address(i)] = item
+        self.length += 1
+    def append(self, item):
+        self.insert(self.length, item)
+    def delete(self, i):
+        for k in range(i, self.length - 1):
+            memory[self.address(k)] = self.read(k + 1)
+        self.length -= 1
+    def grow(self, capacity):
+        old, self.start = self.start, allocate(capacity)
+        self.capacity = capacity
+        for k in range(self.length):
+            memory[self.address(k)] = memory[old + k * SIZE]`.replace("capacity * 2", grow === "one" ? "capacity + 1" : "capacity * 2"),
+    run(inp, add) {
+      const s = fresh(inp), n = len(s);
+      add([3, 4], s, `Your strip begins at metre ${METRE[0]}. The number above a stall says how many stalls come before it, so the first one is number 0.`, `The block starts at address ${ADDR[0]}. Under each cell is its address, above it the index: ${n > 1 ? `0 to ${n - 1}` : "only 0"}.`);
+      for (const k of SCRIPT) press(s, k, add, inp);
+      return outOf(s);
+    },
+    act(s, key, add, inp, o) {
+      let E = o && o.skipped ? s.mine ? "First the last move was finished. " : "The example was played to its end first. " : ""; s.mine = true;
+      press(s, key, (l, st, e, code, q) => { add(l, st, E + e, E + code, q); E = ""; }, inp);
+    },
+    acts(s, { code: C }) {
+      const n = len(s), i = at(s), x = next(s);
+      return [
+        { k: "a", ic: C ? "" : "plus", off: n >= MAX, n: C ? `append("${x}")` : `${x} at the end` },
+        { k: "i", ic: C ? "" : "plus", off: n >= MAX || !n, n: C ? `insert(${i}, …)` : `${x} at plot ${i}` },
+        { k: "d", ic: C ? "" : "minus", off: !n, n: C ? `delete(${i})` : n ? `Stall ${i} leaves` : "Nobody left" },
+      ];
+    },
+    tap: k => ({ act: k }),
+    draw(s, { code: C }) {
+      const W = 44, X = j => 26 + j * W, row = b => (b % 2) * 80, N = [], word = n => C ? n > 1 ? "in use" : "used" : n > 2 ? "Bike park" : n > 1 ? "Bikes" : "Bus";
+      const strip = (blk, cap, now) => {
+        const y = row(blk) + 34, left = MAX - cap;
+        for (let j = 0; j < cap; j++) {
+          const free = now && j >= len(s) && !s.next;
+          N.push({ k: "i" + blk + "-" + j, x: X(j), y: y - 25, r: .1, v: j });
+          N.push({ k: "p" + blk + "-" + j, x: X(j), y, box: true, bw: W - 3, v: "", sub: start(blk, C) + j * size(C), cls: "wait", ...(free ? { tap: "f", lbl: C ? `Empty cell ${j}: append the next item` : `Free plot ${j}: let the next stall in` } : {}) });
+        }
+        if (left) N.push({ k: "nb" + blk, x: X(cap) + (left - 1) * W / 2, y, box: true, bw: left * W - 3, v: word(left), cls: now && s.full ? "bad" : "dim" });
+      };
+      strip(s.blk, s.cap, true);
+      if (s.next) strip(s.next.blk, s.next.cap); else N.push({ k: "else" + (s.blk + 1) % 2, x: 180, y: row(s.blk + 1) + 34, box: true, bw: MAX * W - 3, v: C ? "other memory" : "somewhere else in town", cls: "dim" });
+      s.items.forEach((p, j) => { if (p) N.push({ k: "it" + p.k, x: X(j), y: row(s.blk) + 34, box: true, bw: W - 3, v: p.v, tap: "r" + p.k, lbl: C ? `Read index ${j}, ${p.v}` : `Go to stall ${j}, ${p.v}`, cls: s.hot.includes(p.k) ? "on" : "seen" }); });
+      const j = s.at, L = s.log.slice(-4), NAME = { read: "go to", append: "add", insert: "fit in", delete: "leave" };
+      return [
+        { t: "graph", h: 154, mw: 520, cap: C ? "Press an item. Index above, address below" : "Press a stall. Number above, metre below", alt: C ? "The block of memory that holds the array" : "The market stalls on their strip of ground", nodes: N },
+        { t: "text", k: "sum", cap: C ? `address(${j})` : `Where does ${s.items[j] ? "stall" : "plot"} ${j} begin?`, v: C ? `${start(s.blk, 1)} + ${j} * 8 = ${spot(s, j, 1)}` : `metre ${start(s.blk)} + ${j} × 5 = metre ${spot(s, j)}` },
+        { t: "cells", k: "log", cap: C ? `Items copied or shifted, call by call (${s.total} in all)` : `How many moves each action took (${s.total} in all)`, items: L.map((x, k) => ({ k: x.k, v: x.n, sub: C ? x.op : NAME[x.op], cls: k === L.length - 1 ? "on" : "" })), empty: C ? "no call yet" : "nothing has happened yet" },
+      ];
+    },
+    goals: [
+      { n: { e: "Let one new stall in so that it takes 8 moves or more", c: "Make a single call move 8 items or more" }, ok: x => x.s.log.some(l => l.n >= 8), by: { inp: { items: ["Fish", "Tea", "Eggs", "Rice"], cap: 4, grow: "one" }, acts: ["rs0", "i"] } },
+      { n: { e: "Fill all 8 plots without ever moving to a new strip", c: `Reach length 8 without a single call of ${c("grow")}` }, ok: x => len(x.s) === MAX && !x.s.grown && x.s.items.every(Boolean), by: { inp: { items: ["Fish", "Tea", "Eggs", "Rice"], cap: 8, grow: "double" }, acts: ["a", "a"] } },
+      { n: { e: "Add two stalls at the end: one that moves nobody, and right after it one that takes 5 moves or more", c: "Two appends in a row: the first copies nothing, the second copies 5 items or more" }, ok: x => { const [a, b] = x.s.log.slice(-2); return x.s.just && !!b && a.op === "append" && b.op === "append" && a.n === 0 && b.n >= 5; }, by: { inp: { items: ["Fish", "Tea", "Eggs", "Rice"], cap: 4, grow: "one" }, acts: ["d", "a", "a"] } },
+    ],
+    think: ["Know the <b>number</b>? Jump there: O(1). Know only the <b>name</b>? You have to look through them all: O(n). Inside a loop, that's a hidden second loop.", "Ask <b>where</b> things are added and removed. At the end it's cheap. At the front, everything moves.", "Walk through once and carry a little with you: the best so far, a count, what you have seen. That solves most array problems.", "Making room for twice as much each time sounds wasteful, but it keeps the big moves rare."],
+    life: ["Numbered cinema seats: you walk straight to your row and seat, without asking anyone.", "A photo in a computer is one long array of colours. The place of any dot is worked out from its row and column.", "Moving to a bigger home is a lot of work, so people don't move for every new chair."],
+    map: [["The strip of ground you rent", "One block of memory"], ["The number above a stall", "The index, from 0 to " + c("length - 1")], ["The metre where it begins", c("start + i * SIZE")], ["Plots you rent, stalls you have", `${c("capacity")} and ${c("length")}`], ["A stall moves over by one", "One shift in " + c("insert") + " or " + c("delete")], ["Moving to a longer strip", `${c("grow")}: allocate and copy, O(n)`]],
+    limit: `Python's ${c("list")} does all this for you, and it moves items as one block, which is much faster than a loop. It grows by only about an eighth each time. Its cells hold references: small arrows of equal size to objects kept elsewhere. The addresses here are made up.`,
+    pre: `SIZE = 8
+class Memory(dict):
+    writes = 0
+    def __setitem__(self, k, v):
+        self.writes += 1
+        dict.__setitem__(self, k, v)
+memory, STARTS, used = Memory(), ${JSON.stringify(ADDR)}, []
+def allocate(capacity):
+    used.append(capacity)
+    return STARTS[len(used) - 1]`,
+    py: (inp, acts) => { const ops = replay(inp, acts); return `a = Array(allocate(${inp.cap}), ${inp.cap})
+for x in ${JSON.stringify(inp.items)}: a.append(x)
+memory.writes = 0
+${ops.map(o => o[0] === "r" ? `a.read(${o.slice(1)})` : o[0] === "a" ? `a.append("${o.slice(1)}")` : o[0] === "i" ? `a.insert(${o[1]}, "${o.slice(2)}")` : `a.delete(${o.slice(1)})`).join("\n")}
+RESULT = [STARTS.index(a.start), a.capacity, [a.read(k) for k in range(a.length)], memory.writes - ${ops.filter(o => "ai".includes(o[0])).length}]`; },
+    out: R => outOf(R.steps[R.steps.length - 1].s),
+  });
+})();
+}
+// ==== dsa.hashing ====
+// Hash maps: a swimming club's card file. The letters of a name give a number, the number gives the drawer, and only that drawer is opened.
+(() => {
+  const TIME = [34, 31, 36, 30, 33, 38, 32, 35], c = x => `<code>${x}</code>`, times = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  const and = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1], sum = L => L.reduce((a, b) => a + b, 0), low = n => n.toLowerCase();
+  const cap = n => n[0].toUpperCase() + n.slice(1).toLowerCase(), parts = n => [...low(n)].map(x => x.charCodeAt(0) - 96);
+  const num = (n, rule) => rule === "len" ? n.length : sum(parts(n));
+  const ask = (s, k, q) => { if (s.asked.includes(k)) return null; s.asked.push(k); return q; };
+  const filed = (s, i) => s.b.some(b => b.some(x => x.k === i)), missing = (s, inp) => inp.names.findIndex((_, i) => !filed(s, i));
+  const fresh = inp => ({ b: Array.from({ length: inp.size }, () => []), n: 0, on: null, drawer: null, look: [], hit: null, op: "", last: null, known: [], ops: [], got: [], asked: [], grown: 0, mine: false, wait: false, twice: 0 });
+
+  function press(s, key, add, inp) {
+    const i = key === "miss" ? missing(s, inp) : key === "new" ? s.last : +key.slice(1); if (i === null || i < 0 || i >= inp.names.length) return;
+    const was = filed(s, i), get = key === "miss" || key !== "new" && was, N = cap(inp.names[i]), K = low(N), len = inp.rule === "len", h = num(N, inp.rule), m = s.b.length, d = h % m, B = s.b[d], pos = B.findIndex(x => x.k === i);
+    const name = k => cap(inp.names[k]), leave = (h, m) => `${h} shared out over ${m} drawers leaves ${h % m}`;
+    s.op = get ? "get" : "put"; s.on = i; s.drawer = d; s.look = []; s.hit = null; s.wait = false; if (!s.known.includes(i)) s.known.push(i);
+    const time = get ? null : key === "new" ? B[pos].v - 1 : TIME[i];
+    s.ops.push(get ? ["g", K] : ["p", K, time]);
+    const q = s.n === 1 && !get ? ask(s, "where", (() => { const o = [d, (d + 1) % m].sort(), O = [...o, m]; return { q: { e: `${len ? `${N} has ${h} letters` : `The letters of ${N} add up to ${h}`}, and there are ${m} drawers. In which one does the card belong?`, c: `hash_of("${K}") is ${h}, and there are ${m} buckets. Which index does the key get?` }, opts: O.map(x => ({ e: "Drawer " + x, c: "Index " + x })), a: O.indexOf(d), why: { e: `${leave(h, m)}. What is left over is always less than ${m}, so there is always such a drawer.`, c: `${h} % ${m} is ${d}. A remainder is always between 0 and ${m - 1}, so it's always a valid index.` } }; })()) : null;
+    const again = key === "new";
+    add(get ? [9, 7, 2] : [13, 7, 2], s, again ? `${N} swam faster: ${time} seconds. The name is the same, so its number is still ${h}, and that leads straight to drawer ${d}.` : `${get ? `The coach asks for ${N}'s card. ` : ""}${len ? `${N} has ${h} letters` : s.known.length > 1 ? `The letters of ${N} make ${h}` : `A is 1, B is 2 and so on, so ${N} makes ${h}`}. ${leave(h, m)}: that's ${get ? "the only drawer to open" : `the card's drawer`}.`,
+      again ? `${c(`put("${K}", ${time})`)}: an equal key always has the same hash code, so it leads to the bucket where the pair already is.` : `${c(`${get ? "get" : "put"}("${K}"${get ? "" : ", " + time})`)}: the hash code is ${h}, and ${h} % ${m} = ${d}. ${get ? "No other bucket can hold this key." : "The key itself says where it belongs."}`, q);
+    if (get) {
+      s.look = B.slice(0, pos < 0 ? B.length : pos + 1).map(x => x.k); s.hit = pos < 0 ? null : i; s.got.push(pos < 0 ? null : B[pos].v); if (pos >= 0) s.last = i;
+      const L = s.look.length, all = L === s.n && s.n > 2, luck = L < 3 && B.length > 2, w = s.mine ? "" : inp.names.length < 4 ? ["<b>Now it's your card file:</b> press any name to find its card, or type more names below.", "<b>Now it's yours:</b> press any key to get its value, or type more keys below."] : m > 4 || inp.names.length < 5 ? ["<b>Now it's your card file:</b> press more names, and see who ends up together.", "<b>Now it's yours:</b> press more keys, and see which ones collide."] : ["<b>Now it's your card file:</b> press two more names, and see what a fifth card does.", "<b>Now it's yours:</b> press two more keys, and see what a fifth one does."];
+      const q2 = pos >= 0 && s.n > 2 && B.length < s.n ? ask(s, "look", { q: { e: `There are ${s.n} cards. Which ones does the coach have to look at to find ${N}'s?`, c: `The map holds ${s.n} keys. Which ones does get("${K}") compare?` }, opts: [{ e: `Only cards in drawer ${d}`, c: `Only keys in bucket ${d}` }, { e: `All ${s.n}, one after the other`, c: `All ${s.n}, one after the other` }, { e: "None at all: the number is enough", c: "None: the hash code is enough" }], a: 0, why: { e: "The number leads to the drawer. The name on the card still has to be read, because two names can share a drawer.", c: "The hash code gives the bucket, but different keys can share it. So the keys in there are compared with ==." } }) : null;
+      add(pos < 0 ? L ? [9, 10] : [9] : [10, 11], s, pos >= 0 ? `Found, after looking at ${L} of the ${s.n} cards. ${all ? "All the cards are in one drawer, so this is no better than searching through a pile." : luck ? "This drawer is crowded, but the card was near the front. The ones behind it take longer to find." : L > 2 ? "The other drawers stayed closed, but this one is getting crowded." : "The other drawers stayed closed."}${w ? " " + w[0] : ""}` : `${L ? `${L === 1 ? "The one card" : `None of the ${L} cards`} in there ${L === 1 ? `isn't ${N}'s` : `is ${N}'s`}` : "The drawer is empty"}. So ${N} has no card at all: it couldn't be in any other drawer.`,
+        pos >= 0 ? `${times(L, "comparison")} for ${times(s.n, "key")}. ${all ? "Everything is in one bucket: this is the O(n) worst case." : luck ? `The bucket holds ${B.length} pairs, but this key came early. The last one takes ${B.length} comparisons.` : L > 2 ? "The longer the bucket, the further this gets from O(1)." : "With short buckets, that's O(1) on average."}${w ? " " + w[1] : ""}` : `${L ? `No key in the bucket equals ${c(`"${K}"`)}` : "The bucket is empty"}, so the loop ends and ${c("get")} returns ${c("None")}. No other bucket needs a look.`, q2);
+      return;
+    }
+    s.look = B.slice(0, pos < 0 ? B.length : pos + 1).map(x => x.k);
+    if (again) {
+      const old = B[pos].v; B[pos].v = time; s.hit = i; s.last = i;
+      add([14, 15, 16, 17], s, `There is ${N}'s card already. So the new time replaces the old one, ${old}, and there is still only one card with this name.`, `A key equal to ${c(`"${K}"`)} is there, so its value changes from ${old} to ${time}. A key can be in a map only once.`); return;
+    }
+    const twin = B.find(x => num(inp.names[x.k], inp.rule) === h), others = B.map(x => name(x.k)), q3 = B.length ? ask(s, "both", { q: { e: `Drawer ${d} already holds ${and(others)}. What happens to ${N}'s card?`, c: `Bucket ${d} already holds ${and(others.map(low))}. What happens to the pair for ${K}?` }, opts: [{ e: `It replaces the card of ${others[0]}`, c: `It overwrites ${low(others[0])}` }, { e: "The drawer is taken, so it's turned away", c: "put() refuses the key" }, { e: "It goes in too: a drawer can hold several", c: "It's added to the same bucket" }], a: 2, why: { e: "The name on each card keeps them apart. Two names in one drawer is normal, as long as it stays at a few.", c: "This is a collision. The bucket is a list, and each pair keeps its key, so nothing gets mixed up." } }) : null;
+    B.push({ k: i, v: time }); s.n++; s.last = i; s.hit = i; const over = s.n > m;
+    add([14, ...(B.length > 1 ? [15] : []), 18, 19, 20], s, B.length === 1 ? `The drawer was empty, so the card goes in. ${s.n === 1 ? "Nobody has to remember where it is: the name tells you every time." : "Not one other card was looked at."}` : `${twin ? `${N} and ${name(twin.k)} make the same number, ${h}, so they share a drawer.` : `Another number, but the same drawer: ${and(B.slice(0, -1).map(x => num(inp.names[x.k], inp.rule)).concat(h))} ${B.length > 2 ? "all" : "both"} leave ${d} over.`} Each card has its name on it, so nothing gets mixed up.`,
+      B.length === 1 ? `Bucket ${d} was empty, so the pair ${c(`("${K}", ${time})`)} is added without a comparison.` : `A collision: ${twin ? `the hash code ${h} is the same as for ${low(name(twin.k))}` : `other hash codes, but the same remainder ${d}`}. The bucket is a list, so it holds ${B.length} pairs now.`, q3);
+    if (over) {
+      const old = s.b.map(b => b.map(x => x.k)), at = k => old.findIndex(b => b.includes(k)), cards = s.b.flat();
+      s.b = s.b.concat(Array.from({ length: m }, () => [])); s.drawer = null; s.on = null; s.look = []; s.hit = null; s.wait = true;
+      add([21, 23, 24], s, `${s.n} cards for ${m} drawers: soon every drawer would be crowded, and searching would get slow. So the club doubles the drawers to ${2 * m}. The cards are still where they were.`, `${c("count")} is ${s.n} for ${m} buckets, so the load factor is above 1. ${c("resize")} collects all pairs in ${c("entries")} and makes ${2 * m} empty buckets. The picture still shows each pair at its old index.`);
+      s.b = s.b.map(() => []); for (const x of cards) s.b[num(inp.names[x.k], inp.rule) % (2 * m)].push(x);
+      const moved = cards.filter(x => at(x.k) !== num(inp.names[x.k], inp.rule) % (2 * m)).map(x => x.k), ex = moved.length ? moved[0] : i, eh = num(inp.names[ex], inp.rule); s.wait = false; s.look = moved; s.grown++; const same = {}; for (const x of cards) { const v = num(inp.names[x.k], inp.rule); same[v] = (same[v] || 0) + 1; } const worst = Math.max(...Object.values(same));
+      add([25, 26], s, `${moved.length ? `Every card is checked again, and ${moved.length === s.n ? "all of them move" : `${moved.length} of ${s.n} ${moved.length === 1 ? "moves" : "move"}`}. ${name(ex)}: ${eh} over ${2 * m} drawers leaves ${eh % (2 * m)}, no longer ${eh % m}.` : "Every card is checked again, but each one belongs where it was."} ${worst > 2 ? "More drawers don't help names with the same number." : "It's a lot of work, but it happens rarely."}`,
+        `Every key is placed again, because the divisor changed: ${eh} % ${2 * m} is ${eh % (2 * m)}. ${worst > 2 ? "Keys with equal hash codes stay together, however many buckets there are." : "One resize is O(n), but doubling makes it rare, so put stays O(1) on average."}`,
+        moved.length && ask(s, "stay", { q: { e: `There are ${2 * m} drawers now. Can the ${s.n} cards stay where they are?`, c: `There are ${2 * m} buckets now. Can the ${s.n} pairs stay at their old index?` }, opts: [{ e: "Yes, their numbers haven't changed", c: "Yes, the hash codes are the same" }, { e: "No, each one has to be worked out again", c: "No, each index has to be worked out again" }, { e: "Yes, only new cards use the new drawers", c: "Yes, only new keys use the new buckets" }], a: 1, why: { e: "The number is the same, but it's shared out over more drawers now. The coach would open the new drawer, so the card must be there.", c: "The hash code is the same, but the remainder isn't. A later get() would look at the new index and miss the key." } }));
+    }
+  }
+  const SCRIPT = ["n0", "n1", "n2", "n2"], outOf = (s, inp) => [s.got, s.b.map(b => b.map(x => [low(inp.names[x.k]), x.v])), s.n];
+  const HASH = { sum: R`def hash_of(key):  # a=1, b=2, c=3, ...
+    return sum(ord(letter) - 96 for letter in key)`, len: R`def hash_of(key):  # a poor choice
+    return len(key)` };
+
+  PLAY({
+    id: "dsa.hashing",
+    name: { e: "How do you find one card without searching?", c: "A hash map from the inside" },
+    story: { e: "A swimming club keeps a card with the best time of every swimmer. The cards lie in numbered drawers, and nobody keeps a list of what is where. The name alone leads to the drawer.", c: `The key is a name, the value a time. ${c("hash_of")} turns the key into a number, and ${c("%")} turns that into the index of a bucket. A bucket is a small list of pairs.` },
+    start: { names: ["Mia", "Leon", "Eli", "Noel", "Kofi", "Fay", "Cleo", "Rosa"], size: 4, rule: "sum" },
+    inputs: [
+      { k: "names", n: { e: "Swimmers (try your own)", c: "Keys (try your own)" }, t: "list", raw: true, max: 60 },
+      { k: "rule", n: { e: "Number of a name", c: "hash_of" }, t: "pick", opts: [["sum", { e: "add its letters", c: "sum of letters" }], ["len", { e: "count its letters", c: "len(key)" }]] },
+      { k: "size", n: { e: "Drawers at first", c: "Buckets at first" }, t: "pick", num: true, opts: [[2, "2"], [4, "4"], [8, "8"]] },
+    ],
+    check: ({ names }) => !Array.isArray(names) || names.length < 3 ? "Give at least 3 names, with commas between them." : names.length > 8 ? "8 names at most, so that the picture stays readable." : names.some(x => !/^[A-Za-z]{2,5}$/.test(x)) ? "Use names of 2 to 5 letters, only a to z." : new Set(names.map(low)).size < names.length ? "Use each name only once. To change a time, press the button with the clock." : "",
+    tries: [
+      { n: { e: "A poor rule: count the letters", c: "A poor hash: len(key)" }, inp: { names: ["Mia", "Eli", "Ada", "Zoe", "Fay", "Ben", "Leon", "Rosa"], size: 4, rule: "len" } },
+      { n: { e: "Same letters, other order", c: "Anagrams as keys" }, inp: { names: ["Amy", "May", "Leon", "Noel", "Nora", "Arno", "Lena", "Neal"], size: 4, rule: "sum" } },
+      { n: { e: "Only 2 drawers", c: "Start with 2 buckets" }, inp: { names: ["Mia", "Leon", "Eli", "Noel", "Kofi", "Fay", "Cleo", "Rosa"], size: 2, rule: "sum" } },
+    ],
+    random(r) { const L = ["Mia", "Leon", "Eli", "Noel", "Kofi", "Fay", "Cleo", "Rosa", "Yuki", "Omar", "Ines", "Tariq", "Ola", "Kim", "Ben", "Hana", "Zoe", "Ravi"].map(n => [r(), n]).sort((a, b) => a[0] - b[0]).map(x => x[1]); return { names: L.slice(0, 5 + Math.floor(r() * 4)), size: [2, 4, 4, 8][Math.floor(r() * 4)], rule: r() < .8 ? "sum" : "len" }; },
+    hint: { e: "Press a name with a dashed edge to file its card. Press it again, or a card in a drawer, to find it. Then change the rule for the number.", c: `Press a key with a dashed edge to call ${c("put")}. Press it again to call ${c("get")}. Then try the poor ${c("hash_of")}.` },
+    code: ({ rule }) => HASH[rule] + "\n" + R`class HashMap:
+    def __init__(self, n):
+        self.buckets, self.count = [[] for _ in range(n)], 0
+    def bucket(self, key):
+        return self.buckets[hash_of(key) % len(self.buckets)]
+    def get(self, key):
+        for k, value in self.bucket(key):
+            if k == key:
+                return value
+    def put(self, key, value):
+        bucket = self.bucket(key)
+        for i, (k, old) in enumerate(bucket):
+            if k == key:
+                bucket[i] = (key, value)
+                return
+        bucket.append((key, value))
+        self.count += 1
+        if self.count > len(self.buckets):
+            self.resize()
+    def resize(self):
+        entries = [e for b in self.buckets for e in b]
+        self.buckets = [[] for _ in self.buckets * 2]
+        for key, value in entries:
+            self.bucket(key).append((key, value))`,
+    run(inp, add) {
+      const s = fresh(inp);
+      add([5], s, `${inp.size} empty drawers, numbered from 0. ${inp.names.length} swimmers want their card in there. The first is ${cap(inp.names[0])}.`, `A new map has ${inp.size} empty buckets, with index 0 ${inp.size > 2 ? "to" : "and"} ${inp.size - 1}. The first key will be ${c(`"${low(inp.names[0])}"`)}.`);
+      for (const k of SCRIPT) press(s, k, add, inp);
+      return outOf(s, inp);
+    },
+    act(s, key, add, inp, o) {
+      let E = o && o.skipped ? s.mine ? "First the last job was finished. " : "The example was played to its end first. " : ""; s.mine = true;
+      press(s, key, (l, st, e, code, q) => { add(l, st, E + e, E + code, q); E = ""; }, inp);
+    },
+    acts(s, { inp, code: C }) {
+      const m = missing(s, inp), l = s.last, v = l === null ? 0 : s.b.flat().find(x => x.k === l).v;
+      return [
+        { k: "miss", ic: C ? "" : "search", off: m < 0, n: m < 0 ? (C ? "get(…)" : "All have a card") : C ? `get("${low(inp.names[m])}")` : `Find ${cap(inp.names[m])}` },
+        { k: "new", ic: C ? "" : "clock", off: l === null || v < 21, n: l === null ? (C ? "put(…)" : "New time") : C ? `put("${low(inp.names[l])}", ${v - 1})` : `New time: ${cap(inp.names[l])}` },
+      ];
+    },
+    tap: k => ({ act: k }),
+    draw(s, { inp, code: C }) {
+      const m = s.b.length, dy = 38, most = Math.max(...s.b.map(b => b.length)), step = Math.min(76, 304 / most), say = i => C ? low(inp.names[i]) : cap(inp.names[i]), N = [], E = [];
+      s.b.forEach((b, d) => {
+        const y = 18 + d * dy; N.push({ k: "d" + d, x: 22, y, box: true, bw: 34, v: d, cls: d === s.drawer ? "on" : s.wait && d >= m / 2 ? "wait" : "" });
+        N.push({ k: "z" + d, x: 356, y, r: .1, v: "" }); E.push({ a: "d" + d, b: "z" + d, cls: d === s.drawer ? "on" : "dim" });
+        b.forEach((x, j) => N.push({ k: "c" + x.k, x: 50 + step / 2 + j * step, y, box: true, bw: step - 4, v: say(x.k) + (step > 70 ? " " + x.v : ""), tap: "n" + x.k, lbl: C ? `get ${say(x.k)}` : `Find the card of ${say(x.k)}`, cls: x.k === s.hit ? "ok" : s.look.includes(x.k) ? "on" : "seen" }));
+      });
+      const i = s.on, h = i === null ? 0 : num(inp.names[i], inp.rule), d = h % m, P = i === null ? [] : parts(inp.names[i]), first = inp.rule === "len" ? (C ? `len("${say(i ?? 0)}") = ${h}` : `${h} letters`) : `${P.join(" + ")} = ${h}`;
+      return [
+        { t: "cells", cap: C ? "Keys (press one) and their hash code" : "Swimmers (press one) and their number", items: inp.names.map((_, k) => ({ v: say(k), sub: s.known.includes(k) ? num(inp.names[k], inp.rule) : "?", tap: "n" + k, lbl: filed(s, k) ? (C ? "get " : "Find ") + say(k) : (C ? "put " : "File the card of ") + say(k), cls: k === i ? "on" : filed(s, k) ? "seen" : "wait" })) },
+        { t: "lines", cap: i === null ? (C ? "hash_of(key)" : "The number and the drawer") : C ? `hash_of("${say(i)}")` : `${say(i)}'s number and drawer`, items: i === null ? [] : [{ v: first }, { v: C ? `${h} % ${m} = ${d}` : `${h} ÷ ${m} = ${Math.floor(h / m)}, left over: ${d}`, cls: "on" }], empty: s.known.length ? (C ? `now % ${m}` : `now shared out over ${m} drawers`) : C ? "no key yet" : "no name yet" },
+        { t: "graph", h: 4 + m * dy, mw: 480, cap: C ? `${m} buckets, ${times(s.n, "pair")}, compared: ${s.on === null ? 0 : s.look.length}` : `${m} drawers, ${times(s.n, "card")}, looked at: ${s.on === null ? 0 : s.look.length}`, alt: C ? "The buckets with their pairs" : "The drawers with the cards in them", nodes: N, edges: E },
+      ];
+    },
+    goals: [
+      { n: { e: "File 6 cards or more so that no drawer holds two", c: "Store 6 keys or more without a collision" }, ok: x => x.s.n >= 6 && !x.s.wait && x.s.b.every(b => b.length < 2), by: { acts: ["n4", "n5", "n6"] } },
+      { n: { e: "Make the coach look at 4 cards or more for one swimmer", c: "Make one " + c("get") + " compare 4 keys or more" }, ok: x => x.s.op === "get" && x.s.hit !== null && x.s.look.length >= 4, by: { inp: { names: ["Mia", "Eli", "Ada", "Zoe", "Fay", "Ben", "Leon", "Rosa"], size: 4, rule: "len" }, acts: ["n3", "n3"] } },
+      { n: { e: "Find out that somebody has no card, without looking at a single card", c: `Make ${c("get")} return ${c("None")} without comparing a key` }, ok: x => x.end && x.s.op === "get" && x.s.got[x.s.got.length - 1] === null && !x.s.b[x.s.drawer].length, by: { acts: ["n3", "miss"] } },
+    ],
+    think: ["Is there a loop that only <b>searches</b> for something? A dict or a set can usually replace it.", "The clever part is choosing the key: the thing itself, its sorted letters, a pair, or \"what is missing to reach the target\".", "Say the price too: extra memory, and O(1) is only the average. If all keys meet in one bucket, it's O(n).", "A key must never change while it's stored, or it would lead to the wrong drawer. That's why a list can't be a key."],
+    life: ["A browser keeps pictures it has already loaded, and finds each one again by its web address.", "Parcel shops that put parcels on a shelf by the last digits of a number. You say the digits, and only one shelf is searched.", "Websites check whether a user name is taken without reading through all of them."],
+    map: [["The name on a card", "The key"], ["The best time", "The value"], ["Turning a name into a number", c("hash_of(key)")], ["What is left over when you share it out", c("% len(self.buckets)")], ["A drawer", "A bucket"], ["Two cards in one drawer", "A collision"], ["Buying more drawers", c("resize") + ", with every key placed again"]],
+    limit: `Adding up letters is easy to follow, but real hash functions mix much better, so that similar keys rarely meet. Python's ${c("dict")} also keeps no lists: on a collision it tries other free slots, and it grows when about two thirds are full. The times are made up.`,
+    py: (inp, acts) => { const s = fresh(inp); for (const k of SCRIPT.concat(acts)) press(s, k, () => {}, inp); return `m, got = HashMap(${inp.size}), []
+${s.ops.map(o => o[0] === "g" ? `got.append(m.get("${o[1]}"))` : `m.put("${o[1]}", ${o[2]})`).join("\n")}
+RESULT = [got, m.buckets, m.count]`; },
+    out: R => outOf(R.steps[R.steps.length - 1].s, R.inp),
+  });
+})();
