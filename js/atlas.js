@@ -554,6 +554,7 @@ function openConcept(id, sub) {
   ${hookHTML(hk)}
   <div class="lgoal"><b>What you'll learn</b><ul>${objs.map(o => `<li>${o}</li>`).join("")}</ul>${pre ? `<p class="small">Builds on: ${stDot(conStatus(pre))} <a href="#c-${pre.id}">${esc(pre.n)}</a></p>` : ""}</div>
   <section id="learn" class="lsec">
+  ${typeof PLAYS !== "undefined" && PLAYS[c.id] ? PLAYER.html(PLAYS[c.id]) : ""}
   ${c.eli5 && !(hk && hk.from === "eli5") ? `<div class="cbody basic">${c.eli5}</div>` : ""}
   ${lead ? `<div class="cbody">${lead}</div>` : ""}
   ${c.body ? `<div class="cbody">${c.body}</div>` : ""}
@@ -586,6 +587,7 @@ function openConcept(id, sub) {
   <div id="c-fin">${doneHTML(c)}</div>
   <div class="cnav">${prev ? `<a class="btn" href="#c-${prev.id}">← ${esc(prev.n)}</a>` : "<span></span>"}${next ? `<a class="btn go" href="#c-${next.id}">${esc(next.n)} →</a>` : `<a class="btn" href="#course">Back to the course</a>`}</div>`;
   if (tryCode) C["con:" + c.id] = tryCode;
+  { const pz = $(".pz", el); if (pz) PLAYER.mount(pz, PLAYS[c.id]); }
   // the lesson appears first; its code editors, the slowest part, follow a moment later, one at a time
   const later = [...$$("[data-scratch]", el).map(d => () => scratch(d))];
   $$("pre[data-c]", el).forEach(p => { const l = p.dataset.l || "py"; if (l === "py" || l === "js") codeBlock(p, C[p.dataset.c] || "", l); else { p.classList.add("plain"); p.textContent = C[p.dataset.c] || ""; addCopy(p); } });
@@ -618,6 +620,7 @@ function lessonContext(c, max = 12000) {
   const hk = hookOf(c), parts = [`LESSON: ${c.n} (${DI[c.d].n}, level ${LV[c.lv][0]} ${LV[c.lv][1]})`];
   if (hk) parts.push("Opening problem: " + t(hk.s) + (hk.q ? " " + t(hk.q) : "") + (hk.a ? " " + t(hk.a) : ""));
   if ((c.obj || []).length) parts.push("Objectives:\n- " + c.obj.map(t).join("\n- "));
+  if (typeof PLAYS !== "undefined" && PLAYS[c.id]) parts.push(PLAYER.words(PLAYS[c.id]));
   for (const k of ["eli5", "lead", "body", "deep"]) if (c[k]) parts.push(t(c[k]));
   for (const x of (c.ex || []).slice(0, 3)) parts.push(`Example: ${t(x.t)}\n${t(x.h)}${x.code ? "\n```\n" + x.code + "\n```" : ""}`);
   if ((c.pit || []).length) parts.push("Common mistakes:\n- " + c.pit.map(t).join("\n- "));

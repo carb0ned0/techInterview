@@ -8,6 +8,7 @@
     "test:pwa": "node tests/pwa.js",
     "test:settings": "node tests/settings.js",
     "test:smooth": "node tests/smooth.js",
+    "test:play": "node tests/play.js",
     "icons": "python3 tools/make_icons.py",
     "build": "python3 tools/build.py",
     "build:editor": "esbuild tools/codemirror-entry.js --bundle --minify --format=iife --outfile=vendor/codemirror.js",

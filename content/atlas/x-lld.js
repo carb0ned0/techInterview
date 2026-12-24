@@ -616,10 +616,11 @@ deep:`<p><b>States:</b> Idle → HasMoney (coins inserted) → Dispensing → Id
 ex:[{t:"A vending machine as a state machine with change-making",code:R`class Vending:
     def __init__(self, stock, prices, coins):
         self.stock, self.prices, self.coins = stock, prices, coins   # coins: {denom: count}
-        self.state, self.balance = "IDLE", 0
+        self.state, self.balance, self.inserted = "IDLE", 0, []
     def insert(self, coin):
         if coin not in self.coins: return f"reject {coin}"
         self.coins[coin] += 1; self.balance += coin; self.state = "HAS_MONEY"
+        self.inserted.append(coin)
         return f"balance {self.balance}"
     def _change(self, amount):
         out = {}
@@ -635,12 +636,14 @@ ex:[{t:"A vending machine as a state machine with change-making",code:R`class Ve
         change = self._change(self.balance - price)
         if change is None: return "can't make change; use exact amount or cancel"
         for d, n in change.items(): self.coins[d] -= n
-        self.stock[item] -= 1; self.balance, self.state = 0, "IDLE"
+        self.stock[item] -= 1
+        self.state, self.balance, self.inserted = "IDLE", 0, []
         return f"dispense {item}, change {change}"
     def cancel(self):
-        refund = self._change(self.balance)
-        for d, n in (refund or {}).items(): self.coins[d] -= n
-        self.balance, self.state = 0, "IDLE"; return f"refund {refund}"
+        refund = self.inserted                        # the same coins, so it can never fail
+        for c in refund: self.coins[c] -= 1
+        self.state, self.balance, self.inserted = "IDLE", 0, []
+        return f"refund {refund}"
 
 m = Vending({"cola": 1, "chips": 0}, {"cola": 35, "chips": 25}, {25: 2, 10: 3, 5: 1})
 print(m.select("cola"), "|", m.insert(25), "|", m.select("cola"), "|", m.insert(25))

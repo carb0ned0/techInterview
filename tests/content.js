@@ -10,12 +10,12 @@ const ctx = { console };
 vm.createContext(ctx);
 vm.runInContext(`var R=String.raw, PB=[], P=o=>{if(o.lang!=="js")PB.push(o)}, DES=[], D=o=>DES.push(o);
 var DOMS=[], DOM=o=>DOMS.push(o), CONS=[], CON=o=>CONS.push(o), VID={}, NOVID={}, WALK={}, PRACS={}, PRAC=(id,o)=>{PRACS[id]=Object.assign(PRACS[id]||{},o)}, LC={}, PATH=[], TRENDS=[], MOREQ=[], MORE=o=>MOREQ.push(o);
-var LESSON=()=>{}, LESSONS={};`, ctx);
+var LESSON=()=>{}, LESSONS={}, PLAYED=[], PLAY=o=>PLAYED.push(o.id);`, ctx);
 let fails = 0;
 const bad = m => { fails++; console.log("✗ " + m); };
 for (const f of files) {
   try { vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f }); }
-  catch (e) { if (!/is not defined/.test(e.message) || /CON|DOM|N?VID|PATH|PRAC|WALK|LC\b/.test(e.message)) bad(`${f}: ${e.message}`); }
+  catch (e) { if (!/is not defined/.test(e.message) || /CON|DOM|N?VID|PATH|PRAC|WALK|LC\b|PLAY/.test(e.message)) bad(`${f}: ${e.message}`); }
 }
 const { DOMS, CONS, VID, NOVID, PB, DES, PATH, TRENDS, MOREQ, WALK, PRACS, LC, LEVELS } = ctx;
 const TOPICS = vm.runInContext("TOPICS", ctx);
@@ -41,6 +41,8 @@ const TOPICS = vm.runInContext("TOPICS", ctx);
     if (c.after && !by[c.after]) bad(`${c.id}: after ${c.after} doesn't exist`);
   }
 }
+for (const id of ctx.PLAYED) if (!CONS.some(c => c.id === id)) bad(`content/play: ${id} is not a lesson`);
+if (ctx.PLAYED.length !== files.filter(f => f.startsWith("content/play/")).length) bad("content/play: a file has no PLAY({...})");
 const dom = new Set(DOMS.map(d => d.id)), ids = new Set(), pb = new Set(PB.map(p => p.id)), des = new Set(DES.map(d => d.id));
 // The offline app must cache every script the page loads.
 const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");

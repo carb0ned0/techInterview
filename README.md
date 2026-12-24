@@ -77,6 +77,7 @@ A complete, Python-only preparation system that starts from zero and goes all th
   - **The problem first.** A scenario and the problem it raises, then what this lesson teaches about it, then "What you'll learn".
   - **Four steps**, in a bar that stays on screen: **Learn · Practice · Test · Summary**. Each segment fills as you finish that step, and a hair-thin line under it shows how far down the page you've read.
   - **Learn.** The plain-words explanation for someone who knows nothing, then **Here's the video** (the best one found for the topic, plus more from the same teacher), a **detailed explanation**, one **example** that shows everything, **Try it** (runnable code to change and break), an **exercise** (fill the blanks or fix the bug, checked by tests), and common mistakes.
+  - **Play with it** (first group of lessons: binary search, graphs, trees, shortest paths, dynamic programming, SQL joins, DNS, load balancing, CPU scheduling, gradient descent, a vending machine, tokenisation). One moving picture with two views: **Everyday** tells it as a scene from daily life (which bus can you still catch?), **Code** shows the same picture with the real names and the Python line that runs. Step, play, go back, answer "what happens next?", change the data by pressing it, and try the challenges; then practise. How they're made: [`content/play/README.md`](content/play/README.md).
   - **Practice.** Four levels, like getting good with a tool: **Learn the tool** (just this lesson's idea) → **Use it** (a new situation) → **Combine it** (with earlier lessons; the page says which) → **Master it** (unusual uses, a bonus). Every problem stands alone; functions it needs from another problem are already written for you, and the page says what they do. Written tasks open their model answer only after you've written an attempt.
   - **Test yourself.** A mix of question kinds: multiple choice, **what does this code print?** (type the output), and short questions about a piece of code (which line is wrong, what a value ends up as). Your first answer locks in and is marked with the reason; reset one question or all of them to try again.
   - **Practise with AI.** Grade my explanation (judged against the whole lesson), explain it differently, a new question, follow-ups, a real-world example.
@@ -133,6 +134,7 @@ npx playwright install chromium
 npm run test:quick   # a sample of problems + safety, editor, timer and saved-progress checks
 npm test             # every reference solution must pass Submit (about 15 minutes; `node tests/e2e.js --part=1/4` … `4/4` split the solutions)
 npm run test:pwa     # installable, works offline, update prompt
+npm run test:play      # interactive lessons: the picture gives the same result as real Python, on phone and computer
 npm run test:settings  # every setting applies and persists; lessons render
 npm run test:smooth   # swipes, long lists, sync without jumps, random taps on a phone-size page
 npm run test:content # every concept, question, follow-up, video key, link and practice set is valid

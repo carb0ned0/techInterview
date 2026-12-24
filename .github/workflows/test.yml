@@ -43,6 +43,8 @@ jobs:
         run: python3 tests/practice.py
       - name: Runner safety, editor, timer, saved progress, lessons, problem pages, phone layout
         run: npm run test:quick
+      - name: Interactive lessons do what the Python next to them does, and fit every screen
+        run: node tests/play.js
       - name: Settings apply and persist; guided lessons render
         run: node tests/settings.js
       - name: Progress sync (encryption, merging, sync server)
