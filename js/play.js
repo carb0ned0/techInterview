@@ -267,7 +267,7 @@ const PLAYER = (() => {
       if (err) return false;
       stop(); asking = false; verdict = ""; answered.clear(); mem.showing = 0; mem.inp = copy(inp);
       // changing the data on the last step shows the new end at once; anywhere else it starts again, unless the lesson wants to keep its place
-      const atEnd = i > 0 && i === R.steps.length - 1; R = run(P, inp); i = keep && atEnd && !P.acts ? R.steps.length - 1 : keep && P.keep ? Math.min(i, R.steps.length - 1) : 0; tall = tallSay = 0; stage.style.minHeight = q(".pz-say").style.minHeight = ""; show(); return true;
+      const atEnd = i > 0 && i === R.steps.length - 1; R = run(P, inp); i = keep && atEnd && !P.acts && !P.restart ? R.steps.length - 1 : keep && P.keep ? Math.min(i, R.steps.length - 1) : 0; tall = tallSay = 0; stage.style.minHeight = q(".pz-say").style.minHeight = ""; show(); return true;
     };
     const doAct = key => { stop(); asking = false; verdict = ""; mem.showing = 0; const k = act(P, R, i, key); [...answered].forEach(x => { if (x >= k) answered.delete(x); }); i = Math.min(k, R.steps.length - 1);
       if (QUIZ && R.steps[i].ask && i > 0 && R.steps[i].g !== R.steps[i - 1].g) { i--; asking = true; }   // the very first thing it does is a question

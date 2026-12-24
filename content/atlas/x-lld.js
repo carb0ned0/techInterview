@@ -62,7 +62,7 @@ class Checkout:
         return cart["total"] - best
 
 cart = {"total": 100.0, "items": {"tea": (4, 10.0)}}
-print(Checkout([Percent(10), BuyXGetY("tea", 1)]).total(cart))   # 80.0: B2G1-style beats 10%
+print(Checkout([Percent(10), BuyXGetY("tea", 1)]).total(cart))   # 80.0: buy one, get one free beats 10%
 # New rule types are added as new classes; Checkout never changes (open/closed).`,run:true}],
 q:[{q:"Give an example of the interface segregation principle.",a:`<p>A <code>Printer</code> interface with print, scan and fax forces a simple printer to implement scan and fax with errors. Split it into <code>Printable</code>, <code>Scannable</code> and <code>Faxable</code>; a multifunction device implements all three, a basic printer just one, and clients depend only on what they use.</p>`,
  f:[["How does this look in Python?","Small Protocols or ABCs per capability; functions type-hint the narrowest one they need."]]}],
@@ -583,11 +583,12 @@ class Library:
         self.copies[barcode] = isbn; self.available.setdefault(isbn, set()).add(barcode)
     def checkout(self, member, isbn, today):
         if len(self.by_member.get(member, [])) >= self.MAX_LOANS: return "limit reached"
-        q = self.holds.get(isbn)
-        if q and q[0] != member: return "reserved for someone else"
-        if not self.available.get(isbn):
-            self.holds.setdefault(isbn, deque()).append(member); return "added to waitlist"
-        if q: q.popleft()
+        q = self.holds.setdefault(isbn, deque())
+        ahead = q.index(member) if member in q else len(q)      # people who were first
+        if ahead >= len(self.available.get(isbn, ())):          # every free copy is theirs
+            if member not in q: q.append(member)
+            return f"waiting, number {ahead + 1}"
+        if member in q: q.remove(member)
         bc = self.available[isbn].pop()
         self.loans[bc] = (member, today + timedelta(days=self.LOAN_DAYS))
         self.by_member.setdefault(member, []).append(bc)

@@ -221,7 +221,7 @@ f = Fenwick(8)
 for i, v in enumerate([3, 1, 4, 1, 5, 9, 2, 6], 1):
     f.add(i, v)
 print(f.prefix(4), f.prefix(8) - f.prefix(4))   # 9 and 22`,run:true}],
-pit:["Mixing 0-based and 1-based indexes in a Fenwick tree (index 0 loops forever).","Using a segment tree when there are no updates (prefix sums are simpler).","Forgetting a Fenwick tree for min/max can't undo values easily."],
+pit:["Mixing 0-based and 1-based indexes in a Fenwick tree (updating index 0 loops forever).","Using a segment tree when there are no updates (prefix sums are simpler).","Forgetting a Fenwick tree for min/max can't undo values easily."],
 chk:[{k:"val",q:"What is <code>12 &amp; -12</code>?",a:"4",why:"12 is 1100 in binary; its lowest set bit is 100, which is 4."},
 {k:"pick",q:"Point updates and range minimum queries, both frequent. Best structure?",o:["Prefix sums","Segment tree","Sorting"],a:1,why:"A segment tree supports both in O(log n); prefix minimums break on updates."}],
 q:[{q:"What is lazy propagation in a segment tree?",a:`<p>For range updates (add 5 to every item from l to r), instead of updating every leaf you mark the covering nodes with a pending "+5" and apply it to their children only when a later query or update needs to go deeper. That keeps range updates at O(log n).</p>`}]});
@@ -291,7 +291,7 @@ q:[{q:"When would you choose a heap over quickselect for top k?",a:`<p>When data
 MORE({id:"dsa.twoheaps",
 obj:["Keep a running median with a max-heap for the lower half and a min-heap for the upper half","Rebalance so the sizes differ by at most one","Recognise problems about \"the middle\" or two competing priorities"],
 lead:`<p>To know the median as numbers stream in, split them into a <b>lower half</b> and an <b>upper half</b>. Keep the lower half in a max-heap (its top is the largest small number) and the upper half in a min-heap (its top is the smallest big number). The median sits at the tops.</p>
-<p>Each new number goes into one heap; if the sizes differ by more than one, move a top across. Each step is O(log n); reading the median is O(1).</p>`,
+<p>Each new number goes into the lower heap first, and that heap's largest then moves to the upper heap, so the halves stay in order. If the upper half is now the bigger one, its smallest moves back. Each step is O(log n); reading the median is O(1).</p>`,
 ex0:[{t:"Running median, traced",h:`<p>Stream: 5, 2, 8, 1</p>${tr(["x","lower (max-heap)","upper (min-heap)","median"],[["5","[5]","[]","5"],["2","[2]","[5]","3.5"],["8","[2]","[5, 8] → move 5 down: lower [5, 2]","5"],["1","[5, 2, 1] → move 5 up","[5, 8]","3.5"]])}`,code:R`import heapq
 
 def medians(stream):

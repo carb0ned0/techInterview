@@ -26,6 +26,7 @@ real names, and highlights the line of Python that runs. Any text can be a plain
 | `tries` | buttons `{ n, inp }` with inputs worth seeing: edge cases, the surprising case |
 | `random(r)` | a random input; `r()` is a number from 0 to 1 |
 | `keep: true` | stay on the same step when the input changes. Without it, a change on the last step shows the new last step, and a change anywhere else starts again |
+| `restart: true` | always play from step 1 after a change, also on the last step: for inputs that choose a whole new story |
 | `code` | the Python shown, or a function `inp => code`. Lines of 62 letters at most. `lang: "sql"` or `"js"` for those, `"text"` (a config file, HTML, shell) or `"prose"` (sentences) with `pane: "what it is"` |
 | `second: ["Interview", "speak"]` | for a lesson without code: the name and icon of the second view (12 letters at most). `code` can then be left out |
 | `run(inp, add)` | does the real algorithm and records steps with `add(lines, state, everyday, code, question)`; returns the result |

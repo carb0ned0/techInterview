@@ -1060,7 +1060,11 @@ def judge(m):
       for (const k of inp.first) press(s, k, add, inp);
       return outOf(s);
     },
-    act(s, k, add, inp) { s.asked.push("small"); press(s, k, add, inp); },   // they chose the move themselves: don't ask which one is best
+    act(s, k, add, inp) {
+      if (!s.asked.includes("small")) s.asked.push("small");
+      let said = false; press(s, k, (...x) => { said = true; add(...x); }, inp);
+      if (!said) add(null, s, s.done ? "The map is already done. Step back to try other moves, or start over." : s.over ? "The 20 minutes are over. Step back to an earlier moment, or start over." : "That's on your page already. Choose a move that adds something new.", s.done ? "The grid is solved. Step back to try other moves, or start over." : s.over ? "Time is up. Step back to an earlier moment, or start over." : "You have that already. Choose a move that adds something new.");
+    },   // they chose the move themselves: don't ask which one is best
     acts: s => { const off = s.done || s.over; return [{ k: "wait", n: { e: "Stare at it", c: "Stay silent" }, ic: "clock", off }, { k: "all", n: { e: "Draw them all", c: "Brute force" }, ic: "repeat", off }, { k: "ask", n: { e: "Ask for help", c: "Ask for a hint" }, ic: "speak", off }, { k: "use", n: { e: "Fill in the map", c: "Use the rule" }, ic: "check", off: off || !s.why }]; },
     draw(s, { inp, code }) {
       const v = x => code ? x.c : x.e, { m, n } = inp, [sr, sc] = s.sel ? s.sel.split(",").map(Number) : [-1, -1], left = fits(s), show = !s.done && Object.keys(s.known).some(k => { const [r, c] = k.split(",").map(Number); return r && c && s.known[key(r - 1, c)] && s.known[key(r, c - 1)]; });

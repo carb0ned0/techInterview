@@ -455,7 +455,7 @@
       return null;
     },
     draw(s, { inp: { n, to }, code }) {
-      const P = lay(n, to), C = to < 0 ? 0 : n - to, who = (k, i, side) => { const [x, y, a, b] = P[i], d = i === s.found ? 33 : 27; return { k, x: x + a * d - b * side, y: y + b * d + a * side, r: 10, v: code ? (k === "W" ? "s" : "f") : k, cls: k === "W" ? "seen" : "on" }; };
+      const P = lay(n, to), C = to < 0 ? 0 : n - to, who = (k, i, side) => { const [x, y, a, b] = P[i], d = i === s.found ? 33 : 27; return { k, x: Math.max(11, Math.min(349, x + a * d - b * side)), y: y + b * d + a * side, r: 10, v: code ? (k === "W" ? "s" : "f") : k, cls: k === "W" ? "seen" : "on" }; };
       const both = s.slow === s.fast && (s.meet !== null || s.found !== null), nodes = Array.from({ length: n }, (_, i) => ({ k: "p" + i, x: P[i][0], y: P[i][1], r: 15, v: L(i), tap: "p" + i, lbl: i === to ? `${L(i)}: the last post leads here, press to let the path end` : `Let the last post lead to ${L(i)}`, cls: i === s.found || (s.phase === 3 && i === s.slow) ? "ok" : i === s.meet && s.found === null ? "wait" : "" }));
       if (!C) nodes.push({ k: "end", x: P[n][0], y: P[n][1], r: 15, v: "", lbl: "The end", cls: "dim" });
       return [
@@ -609,5 +609,421 @@ def play(a, k, searches):
     return out`,
     py: (inp, acts) => `play(${JSON.stringify(inp.a)}, ${inp.k - 1}, ${JSON.stringify(searches(inp, acts).map(s => s.map(x => x[0])))})`,
     out: R => searches(R.inp, R.acts).map(s => [R.result, s.map(x => x[1])]),
+  });
+})();
+// ==== dsa.shortest ====
+// More shortest paths: rides that can pay you. Bellman-Ford reads the whole list of rides again and again; Floyd-Warshall allows one more stop-over at a time.
+(() => {
+  const POS = { Ash: [44, 116], Bay: [130, 34], Cove: [130, 198], Dale: [272, 34], Elm: [314, 142] }, T = Object.keys(POS), INF = Infinity;
+  // every ride: from, to, normal price. A bonus takes 6 off, so all of them can go below zero
+  const RIDE = { AB: ["Ash", "Bay", 5], AC: ["Ash", "Cove", 7], CB: ["Cove", "Bay", 3], CE: ["Cove", "Elm", 8], DC: ["Dale", "Cove", 2], BD: ["Bay", "Dale", 4], DE: ["Dale", "Elm", 3] };
+  const LUCKY = Object.keys(RIDE), POOR = LUCKY.slice().reverse(), LOOP = ["CB", "BD", "DC"], BONUS = 6;
+  const cost = (inp, k) => RIDE[k][2] - (inp.bonus.includes(k) ? BONUS : 0), lap = inp => LOOP.reduce((a, k) => a + cost(inp, k), 0);
+  const $ = v => v === INF ? "?" : v < 0 ? "-$" + -v : "$" + v, n = v => v === INF ? "inf" : String(v), C = t => `<code>${t}</code>`;
+  const and = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1], num = (v, w) => `${v} ${w}${v === 1 ? "" : "s"}`;
+  const money = list => [...new Set(list)].sort((a, b) => b - a).map(v => ({ e: v === INF ? "Still no price" : $(v), c: n(v) }));
+
+  function one(inp, add) {
+    const { from, list } = inp, dist = Object.fromEntries(T.map(t => [t, INF])), before = {}, asked = {}; dist[from] = 0;
+    const st = { dist, round: 0, legs: [], fresh: null, neg: false, done: false, rounds: 0, end: false }, s = o => Object.assign(st, { legs: [], fresh: null }, o);
+    const once = (k, q) => asked[k] ? null : (asked[k] = 1, q);
+    add([2, 3], s({}), `You are in ${from}, so being there costs nothing. How to reach the other towns isn't known yet.`, `${C(`dist[${from}] = 0`)}, every other entry is infinite. No path has been found yet.`);
+    let changed = true, r = 0;
+    while (r < 4 && changed) {
+      r++; changed = false; st.round = r; let idle = [], head = [4, 5], say = `Round ${r}. `;
+      const flush = last => {
+        if (!idle.length) return;
+        const blind = idle.every(k => dist[RIDE[k][0]] === INF), one1 = idle.length === 1, stop = last && !changed;
+        const ask = stop ? once("stop", { q: { e: "Can you be sure now that no price will fall any more?", c: "How does the program find out that it can stop early?" }, opts: [{ e: "Yes, every town that can be reached has a price", c: "Every node has a finite dist" }, { e: "Only after a full round in which nothing changes", c: "A full round leaves changed at False" }], a: 1, why: { e: "Having a price isn't enough, it could still fall. If a whole round changes nothing, the next one would read the same numbers and change nothing either.", c: "A finite dist can still get smaller. But a round without a change means every later round would do exactly the same." } }) : null;
+        add([...head, 6, 7, ...(stop ? [10, 11] : [])], s({ legs: idle.slice() }),
+          stop ? `${say}The whole list, and not one price falls. Another round would read the same numbers, so you can stop here.` : blind ? `${say}${one1 ? "This ride starts" : `These ${idle.length} rides start`} in ${one1 ? "a town" : "towns"} you can't reach yet, so ${one1 ? "it doesn't" : "they don't"} help. ${one1 ? "Its" : "Their"} turn comes in a later round.` : `${say}${one1 ? "This ride doesn't" : `These ${idle.length} rides don't`} make any price on the board better, so nothing changes.`,
+          stop ? `${say}${C("changed")} is still False after all ${idle.length} edges, so ${C("break")}: later rounds would change nothing.` : blind ? `${say}${C("dist[u]")} is infinite for ${one1 ? "this edge" : "these edges"}, and infinity plus ${C("w")} isn't smaller than anything.` : `${say}${C("dist[u] + w")} isn't smaller than ${C("dist[v]")} for ${one1 ? "this edge" : `these ${idle.length} edges`}.`, ask);
+        idle = []; head = []; say = "";
+      };
+      for (const k of list) {
+        const [u, v] = RIDE[k], w = cost(inp, k), now = dist[u] + w, old = dist[v]; if (!(now < old)) { idle.push(k); continue; }
+        flush(false); const again = old !== INF && before[v] === u, sum = C(`${n(dist[u])} ${w < 0 ? "-" : "+"} ${Math.abs(w)} &lt; ${n(old)}`);
+        const ask = again ? once("again", { q: { e: `${u} got cheaper after ${v} was worked out from it. What happens to the ${$(old)} at ${v}?`, c: `dist[${u}] has fallen since dist[${v}] = ${n(old)} was set from it. What now?` }, opts: [{ e: `It stays, ${v} is finished`, c: `Nothing, ${v} is already done` }, { e: `This round brings it down to ${$(now)}`, c: `This round lowers it to ${n(now)}` }], a: 1, why: { e: "No town is ever finished here. That is why the list is read again and again: good news needs time to travel on.", c: "Unlike in Dijkstra, no node is ever closed. Every round lets an improvement travel at least one edge further." } })
+          : old !== INF && w < 0 && dist[u] > old ? once("pay", (o => ({ q: { e: `${v} is on the board for ${$(old)}. ${u} costs ${$(dist[u])}, and the ride from there pays you ${$(-w)}. Which price does ${v} get?`, c: `dist[${v}] is ${n(old)}, dist[${u}] is ${n(dist[u])} and the edge weighs ${w}. What is dist[${v}] afterwards?` }, opts: o, a: o.findIndex(x => x.e === $(now)), why: { e: `The way by ${u} looked worse at first, but its last ride pays. In a world with such rides, the best price so far is never safe.`, c: `${n(dist[u])} - ${-w} = ${now}, which is less than ${n(old)}. Between ${n(old)} and ${n(dist[u])}, Dijkstra would close the node with ${n(old)} first, and a closed node never gets better.` } }))(money([old, now, dist[u]]))) : null;
+        dist[v] = now; before[v] = u; changed = true; st.rounds = r;
+        add([...head, 6, 7, 8, 9], s({ legs: [k], fresh: v }),
+          old === INF ? `${say}${u} costs ${$(dist[u])}, and from there you can ride on. So now there is a way to ${v}, for ${$(now)}.` : again ? `${say}${v} was worked out from ${u}, and ${u} has become cheaper since. So ${v} falls from ${$(old)} to ${$(now)}.` : `${say}${w < 0 ? `This ride pays you ${$(-w)}. ` : ""}Going by ${u} brings ${v} down from ${$(old)} to ${$(now)}.`,
+          `${say}${sum}, so ${C(`dist[${v}] = ${n(now)}`)}. ${old === INF ? "The first path to it." : again ? `The better ${C(`dist[${u}]`)} moves one edge further.` : "A path with more edges can be the cheaper one."}`, ask);
+        head = []; say = "";
+      }
+      flush(true);
+    }
+    const neg = list.some(k => dist[RIDE[k][0]] + cost(inp, k) < dist[RIDE[k][1]]), miss = T.filter(t => dist[t] === INF), L = lap(inp);
+    const ask = changed ? { q: { e: "Four rounds are done. If you read the list a 5th time, could a price still fall?", c: "All 4 rounds are used. Does one more look at the edges find an improvement?" }, opts: [{ e: "No, the prices are final", c: "No, dist is final" }, { e: "Yes, and it would never stop", c: "Yes, and it would go on for ever" }], a: neg ? 1 : 0, why: neg ? { e: `With 5 towns, a trip without going in circles has 4 rides at most. If more rides still help, you are being paid to go in circles: ${$(L)} per lap.`, c: `A path without a cycle has at most 4 edges here. An improvement in round 5 can only come from a cycle with a total below 0, here ${L}.` } : { e: "With 5 towns, a trip that visits no town twice has 4 rides at most. After 4 rounds, all of those have been counted.", c: "With 5 nodes, a path without a cycle has at most 4 edges, and round i gets all paths with up to i edges right." } } : null;
+    add([12, 13], s({ neg, done: true, end: true, legs: neg ? LOOP : [], round: r }),
+      neg ? `There is no cheapest price. Every lap from Cove to Bay to Dale and back earns ${$(-L)} more, so you could ride for ever and get richer. Take one bonus out of the loop to repair it.` : `${from === "Elm" ? "No bus leaves from Elm. Press another town to start there." : `The prices are final after ${num(st.rounds, "useful round")}. ${L < 3 ? "The loop pays in places, but a whole lap still costs money." : "Press a ride to give it a bonus, or a card to change the order."}`}${miss.length && from !== "Elm" ? ` No bus goes to ${and(miss)} from here.` : ""}`,
+      neg ? `${C("neg")} is True: a <b>negative cycle</b> of ${L}. A path can take one more lap and get shorter, so there is no shortest path to ${inp.from === "Ash" ? "Bay, Cove, Dale or Elm" : "any node it reaches"}.` : `${C("neg")} is False, so ${C("dist")} is right. At most V - 1 rounds over E edges: O(V · E).${miss.length ? ` Not reachable: ${and(miss)}.` : ""}`, ask);
+    return [Object.fromEntries(T.map(t => [t, dist[t] === INF ? null : dist[t]])), neg];
+  }
+
+  function all(inp, add) {
+    const d = Object.fromEntries(T.map(i => [i, Object.fromEntries(T.map(j => [j, i === j ? 0 : INF]))])), st = { d, k: null, fresh: [], legs: [], neg: false, end: false }, s = o => Object.assign(st, { fresh: [], legs: [] }, o); let asked = 0;
+    add([2, 3, 4], s({}), "Now you want the best price from every town (the rows) to every town (the columns). Staying where you are costs nothing.", `${C("d[i][j]")} is the best cost from ${C("i")} to ${C("j")} so far. It starts with 0 on the diagonal and infinity everywhere else.`);
+    for (const k of inp.list) d[RIDE[k][0]][RIDE[k][1]] = cost(inp, k);
+    add([5, 6], s({ legs: inp.list.slice(), fresh: inp.list.map(k => RIDE[k][0] + RIDE[k][1]) }), "First only the direct rides. Changing buses isn't allowed yet.", "Every edge goes in as it is. These are the paths without any node in between.");
+    for (const k of T) {
+      const into = T.filter(i => i !== k && d[i][k] < INF), out = T.filter(j => j !== k && d[k][j] < INF);
+      if (!into.length || !out.length) { add([7, 8, 9, 10], s({ k }), `${k} as a place to change buses: ${!into.length ? "no bus arrives there" : "no bus leaves from there"}, so it helps nobody.`, `${C(`k = ${k}`)}: ${!into.length ? `the column ${k} is infinite` : `the row ${k} is infinite`} apart from its own 0, so no sum gets smaller.`); continue; }
+      const hits = []; for (const i of T) for (const j of T) { const a = d[i][k], b = d[k][j]; if (a + b < d[i][j]) { hits.push({ i, j, a, b, old: d[i][j], now: a + b }); d[i][j] = a + b; } }
+      const cells = hits.map(h => h.i + h.j), back = PLAYER.copy(d); for (const h of hits) d[h.i][h.j] = h.old;   // the table before this k, for the step in which it is announced
+      const seen = hits.filter(h => h.i !== h.j && d[h.i][k] === h.a && d[k][h.j] === h.b), x = seen.find(h => h.old < INF) || seen[0] || hits[0];   // an example whose two parts can be read in that table
+      add([7, 8, 9], s({ k }), `From now on you may also change buses in ${k}. The column ${k} says what it costs to get there, the row ${k} what it costs to go on.`, `${C(`k = ${k}`)}. For every pair the program compares ${C("d[i][j]")} with column ${k} plus row ${k}.`);
+      for (const i of T) d[i] = back[i];
+      const o = x && money([x.old, x.now, x.a].filter((v, q, L) => L.indexOf(v) === q)), ask = x && asked < 2 && o.length > 1 && (++asked, { q: { e: `${x.i} to ${x.j}: ${x.old === INF ? "no price yet" : `${$(x.old)} so far`}. With a change in ${k} allowed, what does it become?`, c: `d[${x.i}][${x.j}] is ${n(x.old)}. What is it after k = ${k}?` }, opts: o, a: o.findIndex(q => q.c === n(x.now)), why: { e: `${x.i} to ${k} is ${$(x.a)}, ${k} to ${x.j} is ${$(x.b)}. Both are already in the table, with every change allowed so far built in.`, c: `${n(x.a)} + ${x.b < 0 ? `(${x.b})` : x.b} = ${n(x.now)}. Both parts already use the earlier values of k. That is why k must be the outermost loop.` } });
+      add(x ? [10, 11] : [10], s({ k, fresh: cells }), x ? `${num(cells.length, "trip")} ${cells.length === 1 ? "gets" : "get"} better by way of ${k}. ${x.i} to ${x.j}, for example: ${$(x.a)} to get to ${k}, then ${$(x.b)}. That makes ${$(x.now)}.` : `Going by ${k} is never better than what's already in the table.`,
+        x ? `${num(cells.length, "entry").replace("entrys", "entries")} improved. For example ${C(`d[${x.i}][${x.j}] = ${n(x.a)} + ${x.b < 0 ? `(${x.b})` : x.b} = ${n(x.now)}`)}.` : `No ${C(`d[i][${k}] + d[${k}][j]`)} is smaller than ${C("d[i][j]")}.`, ask || null);
+    }
+    const neg = T.some(t => d[t][t] < 0), z = T.filter(t => d[t][t] < 0);
+    add([12], s({ k: null, neg, end: true, fresh: z.map(t => t + t), legs: neg ? LOOP : [] }),
+      neg ? `${and(z)}: a trip from there back to the same town pays you. So a loop earns money for ever, and the other prices can't be trusted.` : "Every town was allowed as a stop-over once, so the table is done. Press a ride to give it a bonus and see which trips change.",
+      neg ? `${C("d[i][i] &lt; 0")} for ${and(z)}: that is how Floyd-Warshall shows a <b>negative cycle</b>. The other entries can't be trusted.` : "All pairs at once, with three nested loops: O(V³). Fine for a few hundred nodes, and no start node is needed.");
+    return Object.fromEntries(T.map(i => [i, Object.fromEntries(T.map(j => [j, d[i][j] === INF ? null : d[i][j]]))]));
+  }
+
+  const START = { mode: "one", from: "Ash", bonus: ["CB"], list: POOR };
+  PLAY({
+    id: "dsa.shortest",
+    name: { e: "What if some bus rides pay you?", c: "Bellman-Ford and Floyd-Warshall" },
+    story: { e: "You want the cheapest trips between five towns. To fill their empty buses, some lines pay a bonus of $6 for each ride, so a $3 ride gives you $3 back. Press any price to give that ride a bonus or take it away.", c: "A directed graph with some negative weights. Dijkstra closes a node too early here, so <b>Bellman-Ford</b> relaxes every edge in rounds, and <b>Floyd-Warshall</b> works out all pairs." },
+    start: START,
+    inputs: [{ k: "mode", n: { e: "Find prices", c: "Algorithm" }, t: "pick", opts: [["one", { e: "From one town", c: "Bellman-Ford" }], ["all", { e: "Between all towns", c: "Floyd-Warshall" }]] }],
+    tries: [
+      { n: { e: "The list in a lucky order", c: "Edges in a good order" }, inp: Object.assign({}, START, { list: LUCKY }) },
+      { n: { e: "No bonus at all", c: "No negative edges" }, inp: Object.assign({}, START, { bonus: [] }) },
+    ],
+    random(r) { const list = LUCKY.map(k => [r(), k]).sort((a, b) => a[0] - b[0]).map(x => x[1]); return { mode: r() < .75 ? "one" : "all", from: T[Math.floor(r() * 4)], bonus: LUCKY.filter(() => r() < .3), list }; },
+    hint: { e: "Press a price in the picture: that ride gets a $6 bonus or loses it. With one starting town, you can also press a town to start there, or a card under the picture to move that ride to the front of the list.", c: "Press an edge to take 6 off its weight or put it back. In Bellman-Ford, press a node to make it <code>src</code>, or a card to move that edge to the front of <code>edges</code>." },
+    code: ({ mode }) => mode === "one" ? R`def bellman_ford(nodes, edges, src):
+    dist = {v: INF for v in nodes}
+    dist[src] = 0
+    for _ in range(len(nodes) - 1):
+        changed = False
+        for u, v, w in edges:
+            if dist[u] + w < dist[v]:
+                dist[v] = dist[u] + w
+                changed = True
+        if not changed:
+            break    # early exit
+    neg = any(dist[u] + w < dist[v] for u, v, w in edges)
+    return dist, neg` : R`def floyd_warshall(nodes, edges):
+    d = {i: {j: INF for j in nodes} for i in nodes}
+    for i in nodes:
+        d[i][i] = 0
+    for u, v, w in edges:
+        d[u][v] = min(d[u][v], w)
+    for k in nodes:    # k must be the outermost loop
+        for i in nodes:
+            for j in nodes:
+                if d[i][k] + d[k][j] < d[i][j]:
+                    d[i][j] = d[i][k] + d[k][j]
+    return d`,
+    run: (inp, add) => (inp.mode === "one" ? one : all)(inp, add),
+    draw(s, { inp, code }) {
+      const f = v => code ? n(v) : v === INF && s.end ? "none" : $(v), single = inp.mode === "one", L = lap(inp), loop = [`${code ? "Cycle" : "Loop"} C\u2192B\u2192D`, f(L), L < 0 ? "bad" : ""];
+      const graph = { t: "graph", h: 226, mw: 500, alt: "Five towns and the bus rides between them", nodes: T.map(t => ({ k: t, x: POS[t][0], y: POS[t][1], box: true, bw: single ? 80 : 58, v: single ? `${t} ${f(s.dist[t])}` : t, tap: single ? "n" + t : undefined, lbl: `Start in ${t}`, cls: single ? (s.neg && t !== "Ash" ? "bad" : t === s.fresh ? "on" : s.dist[t] < INF ? "seen" : "") : t === s.k ? "on" : "" })),
+        edges: LUCKY.map(k => ({ k, a: RIDE[k][0], b: RIDE[k][1], dir: true, v: f(cost(inp, k)), tap: "e" + k, lbl: `${RIDE[k][0]} to ${RIDE[k][1]}, ${f(cost(inp, k))}. Press to ${inp.bonus.includes(k) ? "take the bonus away" : "add a bonus"}`, cls: s.legs.includes(k) ? s.neg ? "bad" : "on" : "" })) };
+      if (single) return [graph,
+        { t: "vars", items: [[code ? "round" : "Round", `${s.round} of 4`], loop] },
+        { t: "cells", cap: code ? "edges, in the order they are read" : "The list of rides, read from left to right", items: inp.list.map(k => ({ k, v: `${k[0]}\u2192${k[1]}`, sub: f(cost(inp, k)), tap: "l" + k, lbl: `${RIDE[k][0]} to ${RIDE[k][1]}: move to the front of the list`, cls: s.legs.includes(k) ? s.neg ? "bad" : "on" : "" })) }];
+      return [graph, { t: "vars", items: [[code ? "k" : "Change in", s.k || (s.end ? code ? "done" : "any town" : "not yet")], loop] },
+        { t: "grid", cap: code ? "d: from the row to the column" : "Best price from the row to the column", rows: T, cols: T, cells: T.map(i => T.map(j => ({ v: f(s.d[i][j]), cls: s.fresh.includes(i + j) ? s.neg ? "bad" : "on" : s.k && (i === s.k || j === s.k) ? "wait" : s.d[i][j] === INF ? "dim" : "" }))) }];
+    },
+    tap(key, s, inp) {
+      const k = key.slice(1);
+      if (key[0] === "n") inp.from = k; else if (key[0] === "e") inp.bonus = LUCKY.filter(x => (x === k) !== inp.bonus.includes(x)); else inp.list = [k, ...inp.list.filter(x => x !== k)];
+      return { inp };
+    },
+    goals: [
+      { n: { e: "Make a loop that earns you money on every lap", c: "Make a negative cycle that the program reports" }, ok: x => x.end && x.s.neg, by: { inp: Object.assign({}, START, { bonus: ["CB", "BD"] }) } },
+      { n: { e: "Give three rides a bonus and still get a final price for every town", c: "Three edges with 6 off, all nodes reachable, and neg stays False" }, ok: x => x.end && x.inp.mode === "one" && !x.s.neg && x.inp.bonus.length === 3 && T.every(t => x.s.dist[t] < INF), by: { inp: Object.assign({}, START, { bonus: ["CB", "CE", "DE"] }) } },
+      { n: { e: "From Ash, order the list so that round 1 already finds every final price", c: "From Ash, order the edges so that only round 1 changes dist" }, ok: x => x.end && x.inp.mode === "one" && x.inp.from === "Ash" && x.s.rounds === 1, by: { inp: Object.assign({}, START, { list: LUCKY }) } },
+    ],
+    think: ["Ask first: <b>can a step give something back?</b> If yes, \"nearest first\" (Dijkstra) is out, because a later step can still make an old answer better.", "One paying step is harmless. A <b>loop</b> that pays in total means that there is no best answer at all.", "\"At most k stops\" is the same idea stopped early: k + 1 rounds, each one reading a copy of the prices from the round before.", "No loops at all? Then go through the towns in an order in which every arrow points forward, and one round is enough."],
+    life: ["Changing money: if a chain of exchanges ends with more than you began with, that is a loop with a negative total (after taking logarithms of the rates).", "RIP, an old way for internet routers to find routes: neighbours keep telling each other their distances until nothing improves."],
+    map: [["A town", "A node"], ["A bus ride and its price", "An edge <code>(u, v, w)</code>"], ["A ride that pays you", "A negative weight"], ["The price on the board", "<code>dist[v]</code>"], ["Reading the whole list once", "One round of relaxing all edges"], ["A loop that earns money", "A negative cycle, <code>neg</code> is True"], ["A town where you may change buses", "<code>k</code> in Floyd-Warshall"]],
+    limit: "No real bus company would pay you again and again for riding in circles: the bonus is there to make negative weights visible. In real tasks they come from things like refunds, energy won back downhill, or logarithms of exchange rates.",
+    pre: `INF = float("inf")\nclean = lambda d: {k: None if v == INF else v for k, v in d.items()}`,
+    py(inp) {
+      const E = `[${inp.list.map(k => `("${RIDE[k][0]}", "${RIDE[k][1]}", ${cost(inp, k)})`).join(", ")}]`, N = JSON.stringify(T);
+      return inp.mode === "one" ? `d, neg = bellman_ford(${N}, ${E}, "${inp.from}")\nRESULT = [clean(d), neg]` : `d = floyd_warshall(${N}, ${E})\nRESULT = {i: clean(r) for i, r in d.items()}`;
+    },
+  });
+})();
+// ==== dsa.unionfind ====
+// Union-find: villages, footpaths and signposts. The map shows the paths, the second picture shows who points at whom (the parents).
+(() => {
+  const V = "ABCDEFG".split(""), POS = { A: [20, 46], B: [68, 89], C: [78, 18], D: [282, 18], E: [340, 46], F: [180, 110], G: [291, 88] };   // no path between two of them touches a third
+  const C = t => `<code>${t}</code>`, num = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`, and = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1];
+  const code = ({ tricks }) => R`class DSU:
+    def __init__(self, items):
+        self.parent = {x: x for x in items}
+        self.groups = len(self.parent)
+` + (tricks.includes("size") ? R`        self.size = {x: 1 for x in items}
+` : "") + R`
+    def find(self, x):
+        root = x
+        while self.parent[root] != root:
+            root = self.parent[root]
+` + (tricks.includes("flat") ? R`        while self.parent[x] != root:    # path compression
+            self.parent[x], x = root, self.parent[x]
+` : "") + R`        return root
+
+    def union(self, a, b):
+        ra, rb = self.find(a), self.find(b)
+        if ra == rb:
+            return False
+` + (tricks.includes("size") ? R`        if self.size[ra] > self.size[rb]:
+            ra, rb = rb, ra
+        self.size[rb] += self.size[ra]
+` : "") + R`        self.parent[ra] = rb
+        self.groups -= 1
+        return True`;
+  // line numbers, found by what is written there
+  const at = (inp, ...parts) => { const L = code(inp).split("\n"); return parts.map(p => L.findIndex(l => l.trim().startsWith(p)) + 1).filter(Boolean); };
+  const LINK = ["if ra == rb", "if self.size[ra]", "self.size[rb]", "self.parent[ra] = rb", "self.groups -=", "return True"], WALK = ["root = x", "while self.parent[root]", "root = self.parent"], TURN = ["while self.parent[x]", "self.parent[x], x"];
+  const top = (p, x) => { while (p[x] !== x) x = p[x]; return x; }, deep = (p, x) => { let d = 0; while (p[x] !== x) { x = p[x]; d++; } return d; };
+  const pick = (sel, k) => sel.includes(k) ? sel.filter(x => x !== k) : sel.length > 1 ? [k] : [...sel, k];
+
+  // one find: the walk along the signs, and then turning the signs that were passed
+  function find(s, x, inp, add, ask) {
+    const way = [x]; while (s.parent[x] !== x) way.push(x = s.parent[x]);
+    const n = way.length - 1, a = way[0]; s.hops += n; s.most = Math.max(s.most, n); if (!n) return x;
+    s.way = way; s.turned = [];
+    add(at(inp, ...WALK), s, `In ${a} you follow the signs: ${way.join(", then ")}. The sign in ${x} only says "here", so ${x} is the head village.`, `${C(`find("${a}")`)} follows ${C("parent")} ${n === 1 ? "once" : n + " times"} and stops at ${x}, because ${C(`parent["${x}"]`)} is ${x} itself. That makes it the root.`, ask);
+    const late = way.slice(0, -2);
+    if (late.length && inp.tricks.includes("flat")) {
+      const q = s.asked.flat ? null : (s.asked.flat = 1, { q: { e: `On the way back, you turn the ${late.length === 1 ? "sign" : "signs"} in ${and(late)} straight to ${x}. Next time, how many signs will somebody in ${a} follow?`, c: `Path compression runs now. How many steps will the next find("${a}") take?` }, opts: [String(n), n > 2 ? "2" : "0", "1"], a: 2, why: { e: `Only one: ${a} now points at ${x} itself. One long walk makes all the later ones short.`, c: `${a} becomes a direct child of the root. One slow find pays for many fast ones.` } });
+      for (const v of late) s.parent[v] = x; s.turned = late;
+      add(at(inp, ...TURN), s, `You know the head village now, so you turn ${late.length === 1 ? "the sign" : "the signs"} in ${and(late)} straight to ${x}. Nobody has to take the long way again.`, `Every node on the way gets ${C(`parent = "${x}"`)}. The group stays the same, only the tree gets flatter.`, q);
+    }
+    s.way = []; s.turned = [];
+    return x;
+  }
+  function op(s, [kind, a, b], inp, add) {
+    s.sel = []; s.pair = [a, b]; s.verdict = null; s.now = null; s.way = []; s.turned = [];
+    const join = kind === "join", same = top(s.parent, a) === top(s.parent, b), known = s.paths.some(p => p === a + b || p === b + a);
+    if (join && !known) s.paths.push(a + b); s.now = join ? a + b : null;
+    let ask = join && same && !known && !s.asked.loop ? (s.asked.loop = 1, { q: { e: `A new path between ${a} and ${b} is built. How many separate groups of villages are there afterwards?`, c: `union("${a}", "${b}") is called next. What happens to groups?` }, opts: [{ e: "One fewer than before", c: "It goes down by 1" }, { e: "As many as before", c: "It stays the same" }], a: 1, why: { e: `Look at the map: you could already walk from ${a} to ${b}. The new path only closes a loop.`, c: "Both have the same root, so union returns False. That is how you spot an edge that closes a cycle." } }) : null;
+    let before = s.hops; const ra = find(s, a, inp, add, ask); if (s.hops > before) ask = null; before = s.hops;
+    const rb = find(s, b, inp, add, ask); if (s.hops > before) ask = null;
+    s.way = [...new Set([ra, rb])];
+    if (!join) {
+      s.verdict = ra === rb; s.out.push(s.verdict);
+      add(at(inp, "return root"), s, s.verdict ? `${a} and ${b} lead to the same head village, ${ra}. So yes, you can walk between them, and nobody had to search the map.` : `${a} leads to ${ra}, ${b} leads to ${rb}. Different head villages mean that no chain of paths joins them.`, `${C(`find("${a}") == find("${b}")`)} is ${s.verdict ? "True" : "False"}. ${s.verdict ? "Compare the roots, never the parents: two nodes of one group can have different parents." : "Two roots, two groups."}`); return;
+    }
+    if (ra === rb) {
+      s.out.push(false); s.waste++;
+      return add(at(inp, "if ra == rb", "return False"), s, `Both lead to ${ra}, so you could already walk from ${a} to ${b}. ${known ? "The path was even there before." : "The new path only closes a loop."} No sign changes.`, `${C("ra == rb")}, so ${C("union")} returns False: this edge would close a <b>cycle</b>. Nothing is merged and ${C("groups")} stays ${s.groups}.`);
+    }
+    const swap = inp.tricks.includes("size") && s.size[ra] > s.size[rb], lo = swap ? rb : ra, hi = swap ? ra : rb;
+    if (!ask && !swap && lo !== a && !s.asked.link) { s.asked.link = 1; const team = and(V.filter(v => top(s.parent, v) === lo)); ask = { q: { e: `The path between ${a} and ${b} is ready. ${a}'s group will now belong to ${hi}. Who has to change their sign?`, c: `union("${a}", "${b}") puts the first group under ${hi}. For which nodes is parent set?` }, opts: [{ e: `Only ${a}, where the path starts`, c: `Only ${a}, the argument` }, { e: `Only ${lo}, the head village`, c: `Only ${lo}, the root` }, { e: `The whole group: ${team}`, c: `The whole group: ${team}` }], a: 1, why: { e: `Everyone in the group already finds ${lo}, so one new sign there leads all of them on. If only ${a} changed its sign, others would be left behind.`, c: `Roots are linked, not the two arguments. Every other node in the group reaches ${hi} through ${lo}, so one pointer is enough.` } }; }
+    s.parent[lo] = hi; s.size[hi] += s.size[lo]; s.groups--; s.out.push(true); s.turned = [lo]; s.way = [lo, hi];
+    add(at(inp, ...LINK), s, `${lo === a && hi === b ? `${a} and ${b} are both head villages.` : `The head villages are ${ra} and ${rb}.`} ${swap ? `${lo} has the smaller group, so its` : `So ${lo}'s`} sign now points to ${hi}, and ${s.size[lo] === 1 ? `${lo} belongs to that group` : `everyone who follows signs to ${lo} ends up in ${hi} too`}.`,
+      `The roots are ${ra} and ${rb}. ${swap ? `Size ${s.size[lo]} goes under the bigger one: ` : ""}${C(`parent["${lo}"] = "${hi}"`)}, one pointer for the whole group. ${num(s.groups, "group")} left.`, ask);
+  }
+  const J = t => t.split(" ").map(x => [x.length > 2 ? "ask" : "join", x[0], x[1]]);   // "AB" builds a path, "AB?" only asks
+  const OPS = J("AB BC CD AD? EF BF EC"), acts = (t, k) => t.split(" ").flatMap(x => ["n" + x[0], "n" + x[1], k]);
+  const invite = { e: "Now you: press two villages, then build a path or only ask.", c: "Press two nodes, then choose <code>union</code> or compare their roots." };
+
+  PLAY({
+    id: "dsa.unionfind",
+    name: { e: "Can you walk from here to there?", c: "Union-find: roots and parent pointers" },
+    story: { e: "Seven villages, and new footpaths are built one by one. Each village has one sign. If you follow the signs, you reach the head village of your group. Same head village means that you can walk there. Press two villages at any time to build a path or ask.", c: "Each node has one <code>parent</code>. <code>find</code> follows it to the root, <code>union</code> hangs one root under another. Same root means same group." },
+    start: { tricks: ["flat"], ops: OPS },
+    inputs: [{ k: "tricks", n: { e: "Tricks for short walks", c: "Speed-ups" }, t: "many", opts: [["flat", { e: "Turn signs you pass", c: "Path compression" }], ["size", { e: "Small group joins big", c: "Union by size" }]] }],
+    tries: [
+      { n: { e: "No paths yet", c: "Seven single nodes" }, inp: { tricks: ["flat"], ops: [] } },
+      { n: { e: "One long row, no tricks", c: "A chain, no speed-ups" }, inp: { tricks: [], ops: J("AB BC CD DE EF FG AG?") } },
+      { n: { e: "The same with both tricks", c: "Same calls, both on" }, inp: { tricks: ["flat", "size"], ops: J("AB BC CD DE EF FG AG?") } },
+    ],
+    random(r) { const n = 3 + Math.floor(r() * 5), ops = []; while (ops.length < n) { const a = V[Math.floor(r() * 7)], b = V[Math.floor(r() * 7)]; if (a !== b) ops.push([r() < .8 ? "join" : "ask", a, b]); } return { tricks: ["flat", "size"].filter(() => r() < .5), ops }; },
+    hint: { e: "Press two villages, in either picture. Then press a button under the picture.", c: "Press two nodes, in either picture. Then press <code>union</code> or <code>same group?</code>" },
+    code,
+    run(inp, add) {
+      const s = { parent: Object.fromEntries(V.map(v => [v, v])), size: Object.fromEntries(V.map(v => [v, 1])), groups: 7, paths: [], out: [], hops: 0, most: 0, waste: 0, sel: [], pair: [], way: [], turned: [], now: null, verdict: null, asked: {} };
+      add(at(inp, "self.parent = {", "self.groups = len", "self.size = {"), s, `No paths yet, so each village is a group of its own. Every sign just says "here": each one is its own head village.${inp.ops.length ? "" : " " + invite.e}`, `${C('parent["A"]')} is A, and so on: every node is a root. Seven groups of one.${inp.ops.length ? "" : " " + invite.c}`);
+      for (const o of inp.ops) op(s, o, inp, add);
+      if (inp.ops.length) { s.pair = []; s.way = []; s.turned = []; s.now = null; add(null, s, `${num(s.groups, "group")}, and the longest single walk followed ${num(s.most, "sign")}. ${invite.e}`, `${C("groups")} is ${s.groups}; the longest ${C("find")} took ${num(s.most, "step")}. ${inp.tricks.length > 1 ? "With both tricks on, a call is close to O(1) on average. " : ""}${invite.c}`); }
+      return null;
+    },
+    acts: s => { const two = s.sel.length === 2; return [{ k: "join", n: { e: "Build a path", c: "union" }, ic: "plus", off: !two }, { k: "ask", n: { e: "Can I walk?", c: "same group?" }, ic: "search", off: !two }]; },
+    act(s, key, add, inp) {
+      if (key[0] === "n") {
+        s.sel = pick(s.sel, key.slice(1)); s.pair = []; s.way = []; s.turned = []; s.now = null; const [a, b] = s.sel;
+        return add(null, s, b ? `${a} and ${b}. Do you want to build a path between them, or only ask if you can already walk?` : a ? `${a} is chosen. Now press a second village.` : "Nothing is chosen. Press two villages.", b ? `${C(`union("${a}", "${b}")`)}, or only compare ${C(`find("${a}")`)} with ${C(`find("${b}")`)}?` : a ? `The first argument is ${a}. Press a second node.` : "Press two nodes.");
+      }
+      if (s.sel.length < 2) return add(null, s, "First press two villages, so that it's clear which ones you mean.", "First press two nodes: both calls need two arguments.");
+      op(s, [key, ...s.sel], inp, add);
+    },
+    tap: k => ({ act: k }),
+    draw(s, { inp, code }) {
+      const kids = v => V.filter(x => x !== v && s.parent[x] === v), wide = v => Math.max(1, kids(v).reduce((a, k) => a + wide(k), 0)), roots = V.filter(v => s.parent[v] === v), U = Math.min(62, 352 / roots.reduce((a, v) => a + wide(v), 0)), at = {}, most = Math.max(1, ...V.map(v => deep(s.parent, v))), dy = Math.max(45, Math.min(58, 135 / most));
+      const put = (v, x, d) => { at[v] = [x + wide(v) * U / 2, 20 + d * dy]; let q = x; for (const k of kids(v)) { put(k, q, d + 1); q += wide(k) * U; } };
+      let x = (360 - U * roots.reduce((a, v) => a + wide(v), 0)) / 2; for (const v of roots) { put(v, x, 0); x += wide(v) * U; }
+      const hot = v => s.sel.includes(v) || s.pair.includes(v), lbl = v => (code ? "Node " : "Village ") + v + (hot(v) ? ", chosen" : ""), big = inp.tricks.includes("size");
+      return [
+        { t: "graph", h: 128, mw: 480, cap: code ? "The edges so far" : "The map: footpaths", alt: "Map of seven villages and the paths between them", nodes: V.map(v => ({ k: v, x: POS[v][0], y: POS[v][1], r: 15, v, tap: "n" + v, lbl: lbl(v), cls: hot(v) ? "on" : "" })), edges: s.paths.map(p => ({ a: p[0], b: p[1], cls: p === s.now || s.now && p === s.now[1] + s.now[0] ? "on" : "" })) },
+        { t: "graph", h: Math.max(172, 37 + dy * most), mw: 480, cap: (code ? "parent pointers, a box is a root" : "The signs: a box is a head village") + (big ? code ? ", with its size" : " (group size)" : ""), alt: "Which village's sign points to which", nodes: V.map(v => ({ k: v, x: at[v][0], y: at[v][1], r: 15, box: s.parent[v] === v, bw: 44, v: big && s.parent[v] === v ? `${v} (${s.size[v]})` : v, tap: "n" + v, lbl: lbl(v), cls: s.way.includes(v) || s.sel.includes(v) ? "on" : "" })), edges: V.filter(v => s.parent[v] !== v).map(v => ({ k: "p" + v, a: v, b: s.parent[v], dir: true, cls: s.turned.includes(v) || s.way.includes(v) && s.way.includes(s.parent[v]) ? "on" : "" })) },
+        { t: "vars", items: [[code ? "groups" : "Groups", s.groups], [code ? "steps" : "Signs read", s.hops], [code ? "longest find" : "Longest", s.most]] },
+      ];
+    },
+    goals: [
+      { n: { e: "Begin with \"No paths yet\". Join all seven villages without one path that you didn't need", c: "Begin with seven single nodes. Get to 1 group without a union that returns False" }, ok: x => x.s.groups === 1 && !x.s.waste && x.acts.length > 0, by: { inp: { tricks: ["flat"], ops: [] }, acts: acts("AB CD EF BD DF GA", "join") } },
+      { n: { e: "Switch both tricks off and make somebody follow 4 signs in one go", c: "Both speed-ups off: make one find take 4 steps" }, ok: x => !x.inp.tricks.length && x.s.most >= 4 && x.acts.length > 0, by: { inp: { tricks: [], ops: [] }, acts: [...acts("AB BC CD DE", "join"), "nA", "nE", "ask"] } },
+      { n: { e: "No paths yet, both tricks off: join all seven so that every sign points straight to the head village", c: "Seven single nodes, no speed-ups: get 1 group in which every node points directly at the root" }, ok: x => !x.inp.tricks.length && x.s.groups === 1 && V.every(v => deep(x.s.parent, v) < 2), by: { inp: { tricks: [], ops: [] }, acts: acts("AG BG CG DG EG FG", "join") } },
+    ],
+    think: ["Look for <b>groups that only ever merge</b>, and the question \"are these two together?\". That's union-find.", "To compare two things, follow both all the way up. What they point at directly doesn't matter.", "If a new link joins two things that are already together, it closes a loop. That's how you find the link you don't need.", "It can't split a group again, and it doesn't know the way from one thing to the other. For a route you need a search such as BFS."],
+    life: ["Joining customer records: two entries with the same email address belong together, and so does everything already joined to them.", "Picture programs use it to find which touching pixels belong to one shape.", "Planning cheap networks: a cable between two places that are already connected is left out (Kruskal's algorithm)."],
+    map: [["A village", "An element"], ["The sign in a village", "<code>parent[x]</code>"], ["The head village", "The root, where <code>parent[x] == x</code>"], ["Following signs to the head village", "<code>find(x)</code>"], ["Building a path", "<code>union(a, b)</code>"], ["Turning the signs you passed", "Path compression"], ["Small group joins big", "Union by size"]],
+    limit: "Real signposts show the way along a path. These only lead to the head village, even where no path goes that way directly: they tell you whether you can walk somewhere, not how.",
+    out: R => { const s = R.steps[R.steps.length - 1].s; return [s.out, s.parent, s.groups]; },
+    py(inp, acts) {
+      const ops = inp.ops.slice(); let sel = []; for (const k of acts) if (k[0] === "n") sel = pick(sel, k.slice(1)); else if (sel.length === 2) { ops.push([k, ...sel]); sel = []; }
+      return `d, out = DSU("ABCDEFG"), []\nfor kind, a, b in ${JSON.stringify(ops)}:\n    out.append(d.union(a, b) if kind == "join" else d.find(a) == d.find(b))\nRESULT = [out, d.parent, d.groups]`;
+    },
+  });
+})();
+// ==== dsa.mst ====
+// Minimum spanning trees: trenches between the huts of a camp. Kruskal takes the cheapest anywhere, Prim grows one net from one hut.
+(() => {
+  const POS = { A: [34, 108], B: [120, 30], C: [120, 186], D: [240, 30], E: [240, 186], F: [326, 108] }, H = Object.keys(POS), START = { AB: 3, AC: 4, BC: 2, BD: 7, CD: 8, CE: 9, DE: 1, DF: 6, EF: 5 }, E = Object.keys(START);
+  const C = t => `<code>${t}</code>`, and = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1], num = (n, w, p) => `${n} ${n === 1 ? w : p || w + "s"}`, nm = k => `${k[0]} to ${k[1]}`, far = (k, v) => k[0] === v ? k[1] : k[0];
+  // the way from a to b along trenches that are already dug (there is at most one)
+  const way = (net, a, b, from) => { if (a === b) return []; for (const k of net) if (k !== from && k.includes(a)) { const r = way(net, far(k, a), b, k); if (r) return [k, ...r]; } return null; };
+  const group = (net, v) => H.filter(x => way(net, v, x));
+  const next = w => w === 0 ? 2 : w + 3 > 9 ? 0 : w + 3;   // pressing a line: 3 dearer, then impossible, then cheap
+
+  function finish(s, inp, add, line) {
+    const one = group(s.used, inp.mode === "prim" ? inp.from : "A"), miss = H.filter(v => !one.includes(v)), ways = E.filter(k => inp.cost[k] && !s.used.includes(k)).map(k => { const w = way(s.used, k[0], k[1]); return w && { k, w, sum: w.reduce((a, x) => a + inp.cost[x], 0) }; }).filter(x => x && x.sum > inp.cost[x.k]), x = ways[0];
+    Object.assign(s, { now: null, bad: null, loop: [], done: true, miss });
+    add(line, s, miss.length ? `Rock blocks every way across, so the camp stays in separate parts: ${and(miss)} can't be joined to ${one[0]}. No plan can fix that. Press a blocked line to clear the rock.` : `${s.used.length} trenches join 6 huts for $${s.total}, and no plan is cheaper.${x ? ` But the cable from ${nm(x.k)} runs along $${x.sum} of trenches, though a direct one costs $${inp.cost[x.k]}: the whole net is cheap, not each route.` : ""} Press a line to change its cost.`,
+      miss.length ? `Only ${num(s.used.length, "edge")} instead of ${C("V - 1 = 5")}: the graph isn't connected, so there is <b>no spanning tree</b>. Always check this before you trust ${C("total")}.` : `V - 1 = 5 edges, no cycle, ${C(`total = ${s.total}`)}. ${x ? `The path from ${nm(x.k)} costs ${x.sum}, the direct edge ${inp.cost[x.k]}: an MST isn't a shortest-path tree. ` : ""}${inp.mode === "prim" ? "O(E log V)." : "Sorting decides the time: O(E log E)."}`);
+  }
+
+  function kruskal(inp, add) {
+    const list = E.filter(k => inp.cost[k]).sort((a, b) => inp.cost[a] - inp.cost[b] || (a < b ? -1 : 1)), s = { used: [], total: 0, list, i: -1, now: null, bad: null, loop: [], out: [], done: false, miss: [] }, asked = {};
+    add([2, 10], s, "Nothing is dug yet, so every hut is on its own. The possible trenches are lined up, cheapest first.", `Every node starts as its own group. ${C("sorted(edges)")} puts the lightest edge first, because the weight comes first in each tuple.`);
+    for (let i = 0; i < list.length; i++) {
+      const k = list[i], [u, v] = k, w = inp.cost[k], old = way(s.used, u, v);
+      if (s.used.length === 5) {
+        const rest = list.slice(i); s.out.push(...rest); s.i = list.length; Object.assign(s, { now: null, bad: null, loop: [] });
+        add([11, 12, 13], s, `All huts are joined. ${rest.length === 1 ? `The last trench, ${nm(rest[0])}, would only close a loop, so it stays` : `The other ${rest.length} trenches would only close loops, so they stay`} undug.`, `${C("used")} has V - 1 edges, so everything is one group. For the ${rest.length === 1 ? "last edge" : `other ${rest.length} edges`}, ${C("find(u)")} equals ${C("find(v)")}.`,
+          { q: { e: `Five trenches are dug, but the line isn't empty yet. Do you still need anything that is left in it?`, c: `used has 5 edges and there are 6 nodes. Will the loop still take one of the edges that are left?` }, opts: [{ e: "Maybe, look at each one", c: "Maybe, it depends on the weights" }, { e: "No, five are always enough", c: "No, 5 edges are always enough" }], a: 1, why: { e: "The first trench joins 2 huts, and each useful one after it brings the number of separate parts down by one. For 6 huts that's always 5.", c: "Six groups become one after exactly 5 merges. That's why every spanning tree has V - 1 edges." } });
+        break;
+      }
+      s.i = i;
+      if (old) {
+        Object.assign(s, { now: null, bad: k, loop: old }); s.out.push(k);
+        const ask = asked.loop ? null : (asked.loop = 1, { q: { e: `${nm(k)} for $${w} is the cheapest one left. Do you dig it?`, c: `The next edge is (${w}, "${u}", "${v}"). Is it added to used?` }, opts: [{ e: "Yes, cheap ones first", c: "Yes, it's the lightest one left" }, { e: `No, ${u} already has a way to ${v}`, c: `No, find("${u}") equals find("${v}")` }], a: 1, why: { e: `The two huts are already joined by way of ${and([...new Set(old.join("").split(""))].filter(x => x !== u && x !== v).sort())}. Even a cheap trench is wasted money if it joins what is already joined.`, c: "Both ends are in the same group, so this edge would close a cycle. Being light isn't enough." } });
+        add([11, 12, 13], s, `${nm(k)} costs $${w}, but the two are already joined another way. Digging it would close a loop and connect nobody new.`, `${C(`find("${u}") == find("${v}")`)}: same group, so the edge would close a cycle. It's skipped.`, ask); continue;
+      }
+      const gu = group(s.used, u), gv = group(s.used, v), apart = s.used.length === 1 && gu.length + gv.length === 2 && !asked.apart ? (asked.apart = 1, { q: { e: `${nm(k)} is next in line, but it doesn't touch the trench you have dug. Is that a problem?`, c: `The next edge, ${k}, isn't linked to the one in used. Can Kruskal take it?` }, opts: [{ e: "Yes, the net must stay in one piece", c: "No, used must stay one connected tree" }, { e: "No, the pieces can be joined later", c: "Yes, it joins two different groups" }], a: 1, why: { e: "Separate pieces are fine for now. A later trench will join them, at the lowest price there is for that.", c: "Kruskal keeps a forest and only checks for cycles. Staying in one piece is Prim's rule." } }) : null;
+      s.used.push(k); s.total += w; Object.assign(s, { now: k, bad: null, loop: [] });
+      add([11, 12, 13, 14, 15, 16], s, gu.length + gv.length === 2 ? `The cheapest one left is ${nm(k)} for $${w}. Both huts were on their own, so this joins them.` : `Next in line is ${nm(k)} for $${w}. It joins ${gu.length > 1 ? and(gu) : u} with ${and(gv)}, and nothing cheaper is left that could do that.`,
+        `${C(`find("${u}") != find("${v}")`)}: two groups become one and ${C(`total = ${s.total}`)}. ${gu.length + gv.length === 2 ? "Both were single nodes." : "No lighter edge leaves either group, so by the <b>cut property</b> it's safe."}`, apart);
+    }
+    finish(s, inp, add, [17]);
+    return [s.total, s.used.map(k => [k[0], k[1], inp.cost[k]])];
+  }
+
+  function prim(inp, add) {
+    const s = { used: [], total: 0, seen: [], heap: [[0, inp.from, null]], now: null, bad: null, loop: [], done: false, miss: [], out: [] }, asked = {};
+    add([2, 6], s, `The net will grow from hut ${inp.from}, like a plant from its root. So hut ${inp.from} goes on the list first, and it's free.`, `${C("heap")} holds only ${C(`(0, "${inp.from}")`)}: the start costs nothing to add. ${C("seen")} is empty.`);
+    while (s.heap.length && s.seen.length < 6) {
+      const L = s.heap, [w, u, k] = L[0], stale = s.seen.includes(u), rivals = L.filter(x => !s.seen.includes(x[1]));
+      let ask = null; const lone = E.filter(x => inp.cost[x] && !s.seen.includes(x[0]) && !s.seen.includes(x[1])).sort((a, b) => inp.cost[a] - inp.cost[b])[0];
+      if (!stale && k && !asked.next && lone && inp.cost[lone] < w) { asked.next = 1; const o = [...new Set([lone, k, ...rivals.map(x => x[2])])].slice(0, 3).sort(); ask = { q: { e: `The net has reached ${and(s.seen.slice().sort())}. Which trench comes next?`, c: `seen is {${s.seen.slice().sort().join(", ")}}. Which edge does Prim take next?` }, opts: o.map(x => ({ e: `${nm(x)} for $${inp.cost[x]}`, c: `${x}, weight ${inp.cost[x]}` })), a: o.indexOf(k), why: { e: `${nm(lone)} is cheaper, but it doesn't touch the net yet. Only trenches that start at a joined hut count.`, c: `${lone} is lighter, but neither end is in seen, so it isn't in the heap. Kruskal would take it now, Prim can't.` } }; }
+      L.shift();
+      if (stale) {
+        Object.assign(s, { now: null, bad: k, loop: way(s.used, k[0], k[1]) || [] });
+        const q = asked.old ? null : (asked.old = 1, { q: { e: `${nm(k)} for $${w} is the cheapest trench on the list. Do you dig it?`, c: `heappop returns (${w}, "${u}"). What happens?` }, opts: [{ e: `Yes, it brings power to ${u}`, c: `${u} is added again` }, { e: `No, ${u} has power already`, c: `${u} is in seen, so it's skipped` }], a: 1, why: { e: `${u} was joined another way after this trench was put on the list. The list isn't tidied up, so you have to check.`, c: "The entry was pushed before another edge reached that node. Old entries stay in the heap and are thrown away when they come out." } });
+        add([7, 8, 9, 10], s, `${u} got its power another way in the meantime. This trench would close a loop, so cross it off the list.`, `${C(`"${u}" in seen`)}: an old entry, so ${C("continue")}. Without this check, ${u} would be paid for twice.`, q); continue;
+      }
+      s.seen.push(u); s.total += w; if (k) s.used.push(k); Object.assign(s, { now: k, bad: null, loop: [] });
+      const add2 = E.filter(x => inp.cost[x] && x.includes(u) && !s.seen.includes(far(x, u))); for (const x of add2) L.push([inp.cost[x], far(x, u), x]); L.sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0));
+      const reach = num(add2.length, "new trench is", "new trenches are");
+      add([7, 8, 9, 11, 12, ...(add2.length ? [13, 14, 15] : [13])], s, `${k ? `${nm(k)} for $${w} is the cheapest trench that leaves the net, so ${u} joins.` : `${u} is the first hut in the net.`} ${add2.length ? `From ${u}, ${reach} possible.` : `From ${u} there's nothing new to reach.`}`,
+        `${C(`heappop`)} gives ${C(`(${w}, "${u}")`)}. ${k ? "It's the lightest edge from seen to unseen, which is safe by the <b>cut property</b>. " : ""}${add2.length ? `${num(add2.length, "edge")} pushed.` : "No unseen neighbours, nothing is pushed."}`, ask);
+    }
+    finish(s, inp, add, [16]);
+    return [s.total, s.seen.slice().sort()];
+  }
+
+  const base = { mode: "kruskal", from: "A", cost: START }, rnd = r => Object.fromEntries(E.map(k => [k, r() < .1 ? 0 : 1 + Math.floor(r() * 9)]));
+  PLAY({
+    id: "dsa.mst",
+    name: { e: "Power for every hut, for the least money", c: "Minimum spanning tree: Kruskal, Prim" },
+    story: { e: "Six huts in a holiday camp need electricity. Each line is a trench you could dig for a cable, with its price. Which ones do you dig, so that all huts are joined for as little as possible? Press a line to change its price.", c: "Pick edges that connect all nodes for the smallest total weight. <b>Kruskal</b> takes the lightest edge anywhere, <b>Prim</b> the lightest edge leaving one growing tree." },
+    start: base,
+    inputs: [{ k: "mode", n: { e: "How to choose", c: "Algorithm" }, t: "pick", opts: [["kruskal", { e: "Cheapest anywhere", c: "Kruskal" }], ["prim", { e: "Grow from one hut", c: "Prim" }]] }],
+    tries: [
+      { n: { e: "Rock around hut F", c: "F can't be reached" }, inp: { mode: "kruskal", from: "A", cost: Object.assign({}, START, { DF: 0, EF: 0 }) } },
+      { n: { e: "Every trench costs $5", c: "All weights equal" }, inp: { mode: "kruskal", from: "A", cost: Object.fromEntries(E.map(k => [k, 5])) } },
+    ],
+    random: r => ({ mode: r() < .5 ? "kruskal" : "prim", from: H[Math.floor(r() * 6)], cost: rnd(r) }),
+    hint: { e: "Press a line: the trench gets $3 dearer. Above $9 there is rock in the way, and one more press makes it cheap. Press a hut to grow the net from there.", c: "Press an edge to add 3 to its weight. Above 9 the edge is gone, and one more press sets it to 2. Press a node to run Prim from there." },
+    code: ({ mode }) => mode === "kruskal" ? R`def kruskal(nodes, edges):
+    parent = {v: v for v in nodes}
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]    # path halving
+            x = parent[x]
+        return x
+
+    total, used = 0, []
+    for w, u, v in sorted(edges):
+        ru, rv = find(u), find(v)
+        if ru != rv:
+            parent[ru] = rv
+            total += w
+            used.append((u, v, w))
+    return total, used` : R`def prim(nodes, edges, start):
+    adj = {v: [] for v in nodes}
+    for w, u, v in edges:
+        adj[u].append((w, v))
+        adj[v].append((w, u))
+    seen, total, heap = set(), 0, [(0, start)]
+    while heap and len(seen) < len(nodes):
+        w, u = heapq.heappop(heap)
+        if u in seen:
+            continue
+        seen.add(u)
+        total += w
+        for edge in adj[u]:
+            if edge[1] not in seen:
+                heapq.heappush(heap, edge)
+    return total, seen`,
+    run: (inp, add) => (inp.mode === "prim" ? prim : kruskal)(inp, add),
+    draw(s, { inp, code }) {
+      const P = inp.mode === "prim", $ = v => (code ? "" : "$") + v, c = inp.cost, inNet = v => P ? s.seen.includes(v) : s.used.some(k => k.includes(v)), cls = k => k === s.bad ? "bad" : k === s.now || s.loop.includes(k) ? "on" : s.used.includes(k) ? "seen" : !c[k] || s.out.includes(k) || s.done ? "dim" : "";
+      return [
+        { t: "graph", h: 216, mw: 480, alt: "Six huts and the trenches that could join them", nodes: H.map(v => ({ k: v, x: POS[v][0], y: POS[v][1], r: 19, v, tap: "n" + v, lbl: code ? `Run Prim from ${v}` : `Grow the net from hut ${v}`, cls: s.miss.includes(v) ? "bad" : s.now && s.now.includes(v) ? "on" : inNet(v) ? "seen" : "" })),
+          edges: E.map(k => ({ a: k[0], b: k[1], v: c[k] ? $(c[k]) : code ? "none" : "rock", tap: "e" + k, lbl: `${nm(k)}, ${c[k] ? $(c[k]) : code ? "no edge" : "rock in the way"}. Press to change`, cls: cls(k) })) },
+        { t: "vars", items: [[code ? "total" : "Paid so far", $(s.total)], [code ? P ? "len(seen)" : "len(used)" : P ? "Huts with power" : "Trenches dug", `${P ? s.seen.length : s.used.length} of ${P ? 6 : 5}`]] },
+        P ? { t: "cells", cap: code ? "heap, smallest first: (w, node)" : "The list: trenches from the net, cheapest first", items: s.heap.map(([w, v, k]) => ({ k: k || "start", v: code ? `${w}, ${v}` : k ? far(k, v) + v : v, sub: code ? undefined : $(w) })), empty: code ? "empty" : "none" }
+          : { t: "cells", cap: code ? "sorted(edges)" : "All possible trenches, cheapest first", items: s.list.map(k => ({ k, v: k, sub: $(c[k]), cls: s.bad === k ? "bad" : s.now === k ? "on" : s.used.includes(k) ? "seen" : s.out.includes(k) ? "dim" : "" })), empty: "none" },
+      ];
+    },
+    tap(key, s, inp) { const k = key.slice(1); if (key[0] === "n") { inp.mode = "prim"; inp.from = k; } else inp.cost[k] = next(inp.cost[k]); return { inp }; },
+    goals: [
+      { n: { e: "Leave A to C at $4, but make it part of the cheapest net", c: "Get AC into the MST while its weight stays 4" }, ok: x => x.end && x.inp.cost.AC === 4 && x.s.used.includes("AC") && !x.s.miss.length, by: { inp: { mode: "kruskal", from: "A", cost: Object.assign({}, START, { AB: 6 }) } } },
+      { n: { e: "Block trenches with rock until no plan can join all the huts", c: "Remove edges until there is no spanning tree" }, ok: x => x.end && x.s.miss.length > 0, by: { inp: { mode: "kruskal", from: "A", cost: Object.assign({}, START, { AB: 0, AC: 0 }) } } },
+      { n: { e: "Keep the first prices, grow the net from hut F and still pay the same total", c: "Same weights, run Prim from F and get the same total" }, ok: x => x.end && x.inp.mode === "prim" && x.inp.from === "F" && x.s.total === 18 && E.every(k => x.inp.cost[k] === START[k]), by: { inp: { mode: "prim", from: "F", cost: START } } },
+    ],
+    think: ["\"Connect everything for the least total\" is a minimum spanning tree. \"Get from here to there for the least\" is a shortest path. They have different answers.", "Split the things into any two groups. The cheapest link between the groups is <b>always safe</b> to take. Both methods use only this.", "n things need n - 1 links. Fewer means that something is cut off, more means that there's a loop.", "A list of links: sort it (Kruskal). Neighbours of each place, or nearly every pair linked: grow one net (Prim)."],
+    life: ["Planning cables, pipes or roads that must reach every place, as a cheap first plan before adding spare links.", "Finding groups of similar things: build the cheapest net between all of them, then cut its longest links. What still hangs together is a group."],
+    map: [["A hut", "A node"], ["A trench that could be dug, and its price", "An edge <code>(w, u, v)</code>"], ["The dug trenches", "The edges of the tree, <code>used</code> in Kruskal"], ["\"These two are already joined\"", "<code>find(u) == find(v)</code>"], ["The huts in the net", "<code>seen</code> in Prim"], ["The list of trenches that leave the net", "<code>heap</code> in Prim"], ["What you pay in the end", "<code>total</code>"]],
+    limit: "The cheapest net has no spare way: if one cable breaks, some huts go dark. Real power and data networks add a few extra links on purpose, and a real trench can also fork between two huts.",
+    pre: "import heapq",
+    py(inp) {
+      const L = `[${E.filter(k => inp.cost[k]).map(k => `(${inp.cost[k]}, "${k[0]}", "${k[1]}")`).join(", ")}]`;
+      return inp.mode === "prim" ? `total, seen = prim("ABCDEF", ${L}, "${inp.from}")\nRESULT = [total, sorted(seen)]` : `total, used = kruskal("ABCDEF", ${L})\nRESULT = [total, [list(e) for e in used]]`;
+    },
   });
 })();

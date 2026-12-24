@@ -6,7 +6,7 @@
 // Usage: node tests/play.js [--only=dsa.bsearch,...] [--no-browser] [--part=1/4] [--dir=folder with <lesson id>.js files that aren't in the app yet]
 const fs = require("fs"), path = require("path"), vm = require("vm"), { spawnSync } = require("child_process");
 const root = path.join(__dirname, ".."), opt = n => (process.argv.find(a => a.startsWith("--" + n + "=")) || "").split("=")[1];
-let fails = 0; const seenMsg = new Set(); const bad = m => { if (seenMsg.has(m)) return; seenMsg.add(m); fails++; if (fails <= 60) console.log("✗ " + m); };
+let fails = 0; const seenMsg = new Set(); const perId = {}, bad = m => { if (seenMsg.has(m)) return; seenMsg.add(m); fails++; const id = m.split(":")[0]; perId[id] = (perId[id] || 0) + 1; if (perId[id] <= 8) console.log("✗ " + m); else if (perId[id] === 9) console.log(`✗ ${id}: more of these`); };
 const ctx = { console };
 vm.createContext(ctx); vm.runInContext("var R = String.raw, Ic = k => '<svg class=\"ic\" data-ic=\"' + k + '\"></svg>';", ctx);
 const only = opt("only") && opt("only").split(","), dir = opt("dir"), src = f => fs.readFileSync(path.join(root, f), "utf8"), go = (code, f) => { try { vm.runInContext(code, ctx, { filename: f }); } catch (e) { bad(`${f}: ${e.message}`); } };
@@ -14,6 +14,7 @@ go(src("content/play/list.js") + ";var AT = PLAY_AT;", "content/play/list.js"); 
 const draft = {};   // lesson id -> file, for parts that are still being written
 if (dir) for (const f of fs.readdirSync(dir)) if (f.endsWith(".js") && (!only || only.includes(f.slice(0, -3)))) { draft[f.slice(0, -3)] = path.join(dir, f); const t = fs.readFileSync(path.join(dir, f), "utf8"); go(/^(const|let|var|function|class) /m.test(t) ? "{" + t + "}" : t, f); }
 if (!dir) for (const f of Object.keys(ctx.AT)) go(src(`content/play/${f}.js`), f);
+for (const p of Object.values(vm.runInContext("PLAYS", ctx))) if (p.act) { const real = p.act; p.act = (s, key, add, ...a) => { let was = JSON.stringify(s); const r = real(s, key, (l, st, ...x) => { was = JSON.stringify(s); return add(l, st, ...x); }, ...a); if (JSON.stringify(s) !== was) bad(`${p.id}: act("${key}") changes the state (${Object.keys(s).filter(x => JSON.stringify(s[x]) !== JSON.stringify((JSON.parse(was) || {})[x])).join(", ")}) after its last add(), and that change is lost`); return r; }; }
 const PLAYS = vm.runInContext("PLAYS", ctx), PLAYER = vm.runInContext("PLAYER", ctx), icons = new Set([...src("js/icons.js").matchAll(/^\s*"?([\w-]+)"?:/gm)].map(m => m[1]));
 const [part, parts] = (opt("part") || "1/1").split("/").map(Number), L = Object.values(PLAYS).filter(p => !only || only.includes(p.id)).filter((_, i) => i % parts === part - 1);
 for (const id of only || []) if (!PLAYS[id]) bad(`${id}: not found`);
@@ -25,6 +26,7 @@ const text = (id, where, x, max) => { for (const code of [false, true]) { const 
 function checkBoards(P, list, where) {
   if (!Array.isArray(list) || !list.filter(Boolean).length) return bad(`${P.id}: ${where}: draw() gave nothing`);
   for (const b of list.filter(Boolean)) if (!PLAYER.BOARDS.includes(b.t)) return bad(`${P.id}: ${where}: unknown board "${b.t}"`);
+  for (const b of list.filter(Boolean)) if (b.t === "graph") for (const n of b.nodes) { const half = n.box ? (n.bw || Math.max(56, String(n.v).length * 7.4 + 18)) / 2 : n.r || 19; if (n.x - half < -2 || n.x + half > (b.w || 360) + 2) bad(`${P.id}: ${where}: "${n.v}" sticks out at the side of the picture`); }
   let h; try { h = PLAYER.boardsHTML(list); } catch (e) { return bad(`${P.id}: ${where}: ${e.message}`); }
   const t = h.replace(/<[^>]+>/g, " ") + (h.match(/(aria-label|style|d|x|y|x1|y1)="[^"]*"/g) || []).join(" ");
   if (/undefined|NaN|\$\{|\[object|Infinity/.test(t)) bad(`${P.id}: ${where}: the picture has "${t.match(/.{0,40}(undefined|NaN|\[object|Infinity).{0,20}/)[0]}"`);

@@ -139,7 +139,7 @@
       if (inp.cmds === FIRST) add(null, s, "Now you guide Sam. Press a room or a paper, then send the slips through machines with the plus buttons.", "Your turn. Press a folder or a file, then add programs one at a time with the <code>|</code> buttons.");
       return out(s);
     },
-    act(s, k, add) { const old = s.last; exec(s, k, add, old && s.now === old && k.startsWith(old) ? split(old).st.length : 0); },
+    act(s, k, add) { const old = s.last; exec(s, k, add, old && s.now === old && k !== old && k.startsWith(old) ? split(old).st.length : 0); },
     acts(s, { code }) {
       const L = s.last, on = (n, e, x) => ({ k: L ? L + x : "x" + x, n: { e, c: x.trim() }, ic: code ? "" : "plus", off: !L || (x[1] === "|" && split(L).st.length > 5) });
       return [on(1, "Sorter", " | sort"), on(2, "Counter", " | uniq -c"), on(3, "Biggest first", " | sort -rn"), on(4, "Only the first", " | head -1"), on(5, "Write it down", " > top.txt"), { k: "ls", n: { e: "What's here?", c: "ls" }, ic: code ? "" : "eye" }, { k: "ring", n: { e: "Use the bell", c: "ring" }, ic: code ? "" : "alarm" }, { k: "PATH=$PATH:/kitchen", n: { e: "Put the kitchen on the list", c: "PATH=…:/kitchen" }, ic: code ? "" : "list", off: s.path.includes("/kitchen") }];
@@ -152,7 +152,7 @@
       put("/bin", [["sort", "sorter"], ["uniq", "counter"]].map(([c, e]) => ({ k: "/bin/" + c, v: code ? c : e, cls: used("/bin/" + c) })).concat({ k: "more", v: code ? "ls, cat, …" : "and more", cls: s.use.some(p => dirOf(p) === "/bin" && !/sort|uniq/.test(p)) ? "ok" : "" }));
       for (const d of ["/kitchen", "/office"]) put(d, Object.keys(s.disk).filter(f => dirOf(f) === d).map(f => { const p = isProg(f), t = (p ? "" : "cat ") + rel(s.cwd, f, p); return { k: f, v: cut(code ? base(f) : p ? "bell" : paper(f)), cls: used(f), tap: t, lbl: code ? t : p ? `Use the bell in ${ROOM[d]}` : `Read ${paper(f)}` }; }));
       Object.keys(s.disk).filter(f => dirOf(f) === "/").slice(-2).forEach((f, i) => { const t = "cat " + rel(s.cwd, f); N.push({ k: f, x: i ? 52 : 302, y: 18, box: true, bw: 88, v: cut(code ? base(f) : paper(f)), cls: used(f), tap: t, lbl: code ? t : `Read ${paper(f)}` }); E.push({ a: "/", b: f }); });
-      N.push({ k: "me", x: s.cwd === "/" ? 236 : X[s.cwd] + 46, y: s.cwd === "/" ? 18 : 44, r: 16, v: code ? "you" : "Sam", cls: "seen" });
+      N.push({ k: "me", x: s.cwd === "/" ? 236 : Math.min(342, X[s.cwd] + 46), y: s.cwd === "/" ? 18 : 44, r: 16, v: code ? "you" : "Sam", cls: "seen" });
       const T = s.term.filter(x => code ? x.v !== null : x.e), P = code ? s.path.join(":") : and(s.path.map(d => ROOM[d] || d)) || "nothing";
       return [
         { t: "graph", h: 117 + deep * 35, mw: 470, cap: code ? "PATH=" + P : "Sam's list of rooms with machines: " + P, alt: "Rooms with papers and machines", nodes: N, edges: E },
@@ -300,7 +300,7 @@ def sh(text, more):
         my.length && its.length ? ask(s, "clean", { q: { e: `"${s.cur}" changed the ${kd(my)}, "${f}" changed the ${kd(its)}. What will the joined photo show?`, c: `${C(s.cur)} changed ${and(my.map(x => C(x + ".txt")))}, ${C(f)} changed ${and(its.map(x => C(x + ".txt")))}. What's in the merge commit?` }, opts: [{ e: `The cards of "${f}"`, c: `The files as in ${f}` }, { e: "Both changes", c: "Both changes" }, { e: "Two answers on each card", c: "A conflict in every file" }], a: 1, why: { e: "The shared photo tells who changed what. An untouched card doesn't count as an opinion.", c: "A file that is the same as in the base wasn't changed on that side, so the other side's change is taken." } }) : null);
     }
     if (a === "abort") { s.work = PLAYER.copy(H); s.stage = PLAYER.copy(H); s.merging = null; return add(null, s, "You give up joining for now. The desk and the tray look like your last photo again, and both rows are still there.", "The working tree and the staging area go back to HEAD. Both branches are exactly as they were before the merge."); }
-    if (a === "show") { s.see = +f; add(null, s, `Photo ${+f + 1} still shows every card as it was then. Old photos never change, and looking at one doesn't touch your desk.`, `${C(id(+f))} has all the files as they were. ${C(`git show ${id(+f)}:food.txt`)} prints one of them, and nothing in your folder changes.`); s.see = null; }
+    if (a === "show") { s.see = +f; add(null, s, `Photo ${+f + 1} still shows every card as it was then. Old photos never change, and looking at one doesn't touch your desk.`, `${C(id(+f))} has all the files as they were. ${C(`git show ${id(+f)}:food.txt`)} prints one of them, and nothing in your folder changes.`); }
   }
   const out = s => ({ work: s.work, stage: s.stage, commits: s.commits.map(c => [c.snap, c.par]), br: s.br, cur: s.cur, open: s.merging ? s.merging.open : null });
   const GO = ["edit time", "edit food", "add time", "commit", "switch idea", "add food", "commit", "switch main", "set food fruit", "add .", "commit"];

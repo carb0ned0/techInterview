@@ -227,7 +227,6 @@ def delete(node, key):
           s.tree = cut(s.tree, k); s.path = kid ? [kid.k] : []; s.gone = null; s.now = null;
           add(t.l ? [17, 18] : [16], s, kid ? `${kid.k} and everybody behind it move up together. ${up ? `They were all on the same side of ${up}, so its sign is still right.` : "Now the walk starts at " + kid.k + "."}` : `Nobody needs that spot, so it's simply free again.${s.tree ? "" : " The camp is empty."}`, kid ? `The whole subtree of ${kid.k} takes the place of ${k}. ${up ? `It stays on the same side of ${up}, so the rule still holds.` : `${kid.k} is the new root.`}` : `The function returns ${C("None")}, and ${up ? `the parent ${up} loses this child` : "the tree is empty"}.`);
         }
-        s.path = [];
       }
     },
     draw(s, { code }) {

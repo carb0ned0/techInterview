@@ -153,3 +153,1117 @@ class Vending:
   });
 })();
 }
+// ==== lld.oop ====
+{
+// One Pay button and several things to pay with: each one does its own work, and the gift card guards its own number.
+(() => {
+  const KIND = { card: { e: "Bank card", c: "Card" }, wallet: { e: "Gift card", c: "Wallet" }, upi: { e: "Phone", c: "Upi" } }, X = { card: 60, wallet: 180, upi: 300 };
+  // what pay() of each kind gives back
+  const PAYS = { card: (s, n) => `the bank pays ${n}`, upi: (s, n) => `asked for ${n}`, wallet: (s, n) => { if (n > s.bal) return "not enough"; s.bal -= n; return `paid, ${s.bal} left`; } };
+  const ask = (s, k, q) => { if (s.asked.includes(k)) return null; s.asked.push(k); return q; };
+  const put = (s, e, c, cls) => s.log.push({ e, c, cls, k: s.n });
+  function go(s, k, add, inp) {
+    const p = inp.price; s.n++; s.send = null; s.top = ""; s.door = ""; s.at = "";
+    if (KIND[k]) {
+      const E = KIND[k].e.toLowerCase(), C = KIND[k].c, first = !s.used.includes(k), low = p > s.bal; if (first) s.used.push(k);
+      s.at = k; s.send = k; s.phase = "send";
+      add(inp.upi ? [26, 5] : [23, 5], s, k === "upi" ? `The seller presses the <b>same button</b> for the phone. Nobody had to change it, because it only ever says "pay ${p}".` : first && s.used.length === 1 ? `The seller presses Pay for the ${E}. The button sends the same words to everything: "pay ${p}".` : `The button says "pay ${p}" to the ${E}, just like to everything else.`,
+        `<code>checkout</code> calls <code>method.receipt(${p})</code>, and that calls <code>self.pay(${p})</code>. Neither line asks what kind of object it has.`,
+        k === "upi" ? ask(s, "new", { q: { e: "Phones are new here. What must change about the seller's Pay button?", c: "<code>Upi</code> is a new class. What must change in <code>checkout</code>?" }, opts: [{ e: "It needs a rule: if it's a phone, do this", c: "It needs one more if, for Upi" }, { e: "Nothing at all", c: "Nothing" }, { e: "It needs a second button, only for phones", c: "It needs a second function, checkout_upi" }], a: 1, why: { e: "The button only says \"pay\". Whatever keeps that promise can be used with it.", c: "checkout only relies on what Payment promises. A new kind is a new class, not an edit." } }) : null);
+      const q = ask(s, "who", { q: { e: `How does the button know what a ${E} has to do?`, c: `Which <code>pay()</code> runs for this <code>${C}</code>?` }, opts: [{ e: "It checks what it is, and picks the right steps", c: "An if chooses it by the type" }, { e: "It does the same steps for everything", c: "The one in Payment" }, { e: `It doesn't. The ${E} knows that itself`, c: `The one in class ${C}` }], a: 2, why: { e: "The button only says what it wants. How it's done is written on the thing itself.", c: `Python looks in the object's own class first. That's polymorphism: one call, and each class does it its own way.` } });
+      const q2 = k === "wallet" && low && s.bal > 0 ? ask(s, "low", { q: { e: `The gift card holds ${s.bal}, and the price is ${p}. What will the gift card do?`, c: `<code>_balance</code> is ${s.bal} and <code>amount</code> is ${p}. What does <code>pay()</code> do?` }, opts: [{ e: `It pays, and then holds ${s.bal - p}`, c: `Sets _balance to ${s.bal - p}` }, { e: `It says no, and still holds ${s.bal}`, c: `Refuses, and _balance stays ${s.bal}` }, { e: "It pays what it has, and the bank pays the rest", c: `Pays ${s.bal} and sets _balance to 0` }], a: 1, why: { e: "The gift card checks before it takes anything. The seller doesn't have to remember to look.", c: "The check sits next to the data, inside the class. No caller can forget it." } }) : null;
+      const was = s.bal, r = PAYS[k](s, p); s.send = null; s.phase = "do";
+      const L = !inp.upi || k !== "upi" ? { card: [9], wallet: low ? [19] : [19, 20, 21] }[k] : [24];
+      const slip = s.used.length === 1 && first; if (!slip) put(s, `${KIND[k].e}: ${r}`, `${C}: ${r}`, k === "wallet" && low ? "bad" : "ok");
+      add(L.concat(slip ? [] : [5]), s, k === "wallet" ? (low ? `The gift card looks at its own number first. ${was} isn't enough for ${p}, so it refuses and takes nothing.` : `The gift card needs no bank. It checks its own number, ${was}, and takes ${p} away <b>itself</b>.`) : k === "card" ? `The bank card sends the job on to the bank. The seller never sees how, and doesn't have to.` : `The phone does it in a third way: it shows a question, and you press yes.`,
+        k === "wallet" ? (low ? `<code>Wallet.pay</code> tests <code>${p} &gt; ${was}</code> before it changes anything, so <code>_balance</code> stays ${was}.` : `<code>Wallet.pay</code> tests its own <code>_balance</code>, then lowers it from ${was} to ${s.bal}. The data and its rule are in one place: <b>encapsulation</b>.`) : `<code>${C}.pay</code> runs, because <code>self</code> is a <code>${C}</code>. ${k === "card" ? "The caller only knows <code>pay()</code> and none of the details: that's <b>abstraction</b>." : "Same call, third behaviour."}`, q2 || q);
+      if (slip) { put(s, `${KIND[k].e}: ${r}`, `${C}: ${r}`, k === "wallet" && low ? "bad" : "ok"); s.top = "receipt"; s.phase = "slip"; add(5, s, `The slip is printed. The ${E} has no rule for slips: that rule is written <b>once</b>, at the top, for every way to pay.`, `<code>${C}</code> has no <code>receipt()</code>. It gets it from <code>Payment</code>, so the code exists only once: <b>inheritance</b>.`, ask(s, "slip", { q: { e: `Now a slip comes out. Where does the ${E} have the rule for slips from?`, c: `Back in <code>receipt()</code>. Where is that code written?` }, opts: [{ e: "From the list for every way to pay", c: "Once, in Payment" }, { e: `It's written on the ${E}`, c: `In ${C}` }, { e: "Each one has a copy", c: "In each class, as a copy" }], a: 0, why: { e: "What is the same for all is written in one place. Change it there, and all slips change.", c: "Subclasses use the parent's method. There is no copy, so a change there counts for all." } })); }
+    } else if (k === "write") {
+      s.at = "wallet"; s.door = "no"; put(s, "Gift card: that does nothing", "AttributeError", "bad");
+      add(null, s, `Kim writes 500 on the gift card with a pen. The number that counts is inside, and it's still <b>${s.bal}</b>.`, `<code>wallet.balance = 500</code> raises an <code>AttributeError</code>. <code>balance</code> is a property for reading only, so <code>_balance</code> stays ${s.bal}.`,
+        s.bal === 500 ? null : ask(s, "write", { q: { e: "A customer called Kim takes a pen and writes \"500\" on the gift card. What does it hold now?", c: "Someone runs <code>wallet.balance = 500</code>. What happens?" }, opts: [{ e: "500", c: "_balance becomes 500" }, { e: `${s.bal}, as before`, c: "An error, and nothing changes" }, { e: "Nothing: the card is spoiled for good", c: `Nothing yet, but the next pay() uses 500` }], a: 1, why: { e: "You can read the number, but only paying and topping up can change it.", c: "The property has a getter and no setter. Changes have to go through pay() and top_up()." } }));
+    } else if (k === "up" || k === "down") {
+      s.at = "wallet"; const n = k === "up" ? 40 : -40;
+      if (n > 0) { s.bal += n; s.door = "yes"; add([16, 17], s, `Topping up is one of the two proper ways to change the number. 40 is a sensible amount, so the gift card now holds ${s.bal}.`, `<code>top_up(40)</code> passes the test, and the method itself changes <code>_balance</code> to ${s.bal}.`); }
+      else { s.door = "no"; put(s, "Gift card: only more than 0", "ValueError: must be above 0", "bad"); add(16, s, `The top-up counter is allowed to change the number, but it has a rule: more than 0, please. The gift card still holds ${s.bal}.`, `<code>top_up(-40)</code> raises a <code>ValueError</code> before <code>_balance</code> is touched. A method can say no. A plain attribute can't.`); }
+    } else if (k === "force") {
+      const was = s.bal; s.at = "wallet"; s.bal = -20; s.door = "broken";
+      add(null, s, `The gift card is broken open, and someone sets the number to <b>-20</b>. Only a sticker said "please don't", and now it holds something that makes no sense.`, `<code>wallet._balance = -20</code> just works. The underscore is a <b>request</b> to other programmers, not a lock. It was ${was}, and no rule was asked.`,
+        ask(s, "force", { q: { e: "Now someone wants to break the gift card open and change the number inside. What stops them?", c: "Now someone writes <code>wallet._balance = -20</code>, with the underscore. What stops them?" }, opts: [{ e: "The card notices and refuses", c: "An AttributeError" }, { e: "The rule of the top-up counter", c: "The test in top_up()" }, { e: "Only a sticker: please don't open", c: "Nothing, only good manners" }], a: 2, why: { e: "Whoever breaks it open goes past every rule. So nobody should, and everyone can see that they did.", c: "Python hides nothing. The _ says: this is internal, use the methods. In a review, such a line stands out." } }));
+    } else {
+      s.top = "pay"; s.phase = "top"; put(s, "That's no way to pay", "TypeError", "bad");
+      add(null, s, `This list only says what every way to pay must be able to do. You can't hand a list to the seller: you need a real card or phone.`, `<code>Payment()</code> raises a <code>TypeError</code>. Its <code>pay()</code> is abstract: it says <b>what</b>, and each class has to say <b>how</b>.`);
+    }
+  }
+  PLAY({
+    id: "lld.oop",
+    name: { e: "One Pay button for everything", c: "The four pillars at a checkout" },
+    story: { e: "A noodle van has one Pay button. Each thing you can pay with does its own work when the button is pressed. Press a card to pay with it, or press Next and watch first. Can you cheat the gift card?", c: "<code>checkout</code> calls one method on any <code>Payment</code>, and each class answers in its own way. Press a class to pay with it, or press Next and watch first. Can you get a wrong number into the wallet?" },
+    start: { price: 30, bal: 50, upi: false, first: ["card", "wallet", "write", "wallet"] },
+    inputs: [
+      { k: "price", n: { e: "Price of the noodles", c: "amount" }, t: "range", min: 10, max: 100, step: 10 },
+      { k: "bal", n: { e: "On the gift card at first", c: "Wallet(balance)" }, t: "range", min: 0, max: 200, step: 10 },
+    ],
+    tries: [
+      { n: { e: "Phones can pay too", c: "Add a class" }, inp: { price: 30, bal: 50, upi: true, first: ["upi", "wallet", "card"] } },
+      { n: { e: "Price: all that's on it", c: "amount == _balance" }, inp: { price: 50, bal: 50, upi: false, first: ["wallet", "wallet"] } },
+    ],
+    random(r) { const n = k => Math.floor(r() * k), upi = r() < .5, K = ["card", "wallet", "wallet", "write", "up", "down", upi ? "upi" : "card"]; return { price: 10 + 10 * n(10), bal: 10 * n(21), upi, first: ["card", "wallet"].slice(n(2)).concat([0, 1, 2].map(() => K[n(7)])) }; },
+    hint: { e: "Press a card in the picture to pay with it. The box with the plus adds a new way to pay.", c: "Press a class to pay with an object of it. The box with the plus adds a class." },
+    code: ({ upi }) => R`class Payment(ABC):
+    @abstractmethod
+    def pay(self, amount): ...
+    def receipt(self, amount):
+        return type(self).__name__ + ": " + self.pay(amount)
+
+class Card(Payment):
+    def pay(self, amount):
+        return f"the bank pays {amount}"
+
+class Wallet(Payment):
+    def __init__(self, balance): self._balance = balance
+    @property
+    def balance(self): return self._balance
+    def top_up(self, amount):
+        if amount <= 0: raise ValueError("must be above 0")
+        self._balance += amount
+    def pay(self, amount):
+        if amount > self._balance: return "not enough"
+        self._balance -= amount
+        return f"paid, {self._balance} left"
+` + (upi ? R`class Upi(Payment):
+    def pay(self, amount):
+        return f"asked for {amount}"
+` : "") + R`def checkout(method, amount):
+    print(method.receipt(amount))`,
+    run(inp, add) {
+      const s = { bal: inp.bal, log: [], used: [], asked: [], at: "", send: null, top: "", door: "", phase: "", n: 0 };
+      if (inp.first[0] === "upi") add(null, s, "Somebody wants to pay with a phone. That's new here, but the phone brings its own instructions along.", "The code has a new class, <code>Upi</code>, with a <code>pay()</code> of its own. It keeps the promise made in <code>Payment</code>.");
+      else add(null, s, "The list at the top is a promise: every way to pay can pay, and gets a slip. The cards below keep that promise.", "<code>Payment</code> is the shared interface: <code>pay()</code> is only promised there, <code>receipt()</code> is already written. The classes below fill in <code>pay()</code>.");
+      for (const k of inp.first) go(s, k, add, inp);
+      s.at = ""; s.send = null; s.top = ""; s.door = ""; s.phase = "";
+      add(null, s, `Now it's your turn. Pay with something in the picture${inp.upi ? "" : ", add a new way to pay"}, or use the buttons to try to change the gift card.`, `Now it's your turn. Press a class to pay with it${inp.upi ? "" : ", add <code>Upi</code>"}, or use the buttons to try to change <code>_balance</code>.`);
+    },
+    draw(s, { inp, code }) {
+      const v = x => code ? x.c : x.e, nodes = [], edges = [], KS = inp.upi ? ["card", "wallet", "upi"] : ["card", "wallet"];
+      nodes.push({ k: "top", x: 180, y: 18, box: true, bw: 252, v: code ? "class Payment(ABC)" : "Every way to pay", tap: "top", lbl: code ? "Create a Payment()" : "Hand over the list itself", cls: s.top === "pay" ? "bad" : "" });
+      nodes.push({ k: "tpay", x: 117, y: 52, box: true, bw: 126, v: code ? "pay(): only what" : "can pay", cls: s.top === "pay" ? "on" : "wait" }, { k: "trec", x: 243, y: 52, box: true, bw: 126, v: code ? "receipt()" : "prints a slip", cls: s.top === "receipt" ? "on" : "" });
+      const DO = { card: { e: "asks the bank", c: "pay(): bank" }, wallet: { e: "checks itself", c: "pay(): balance" }, upi: { e: "asks you", c: "pay(): phone" } };
+      for (const k of KS) {
+        const on = s.at === k && s.phase === "do" && !s.door;
+        nodes.push({ k, x: X[k], y: 122, box: true, bw: 112, v: v(KIND[k]), tap: k, lbl: code ? `checkout with ${KIND[k].c}` : `Pay with: ${KIND[k].e}`, cls: s.at === k && !s.door ? "on" : "" }, { k: k + "do", x: X[k], y: 156, box: true, bw: 112, v: v(DO[k]), cls: on ? "on" : "" });
+        edges.push({ k: "u" + k, a: k, b: k === "upi" || k === "wallet" && s.top === "receipt" ? "trec" : "tpay", cls: s.top === "receipt" && s.at === k ? "on" : "dim", dir: true });
+        edges.push({ k: "t" + k, a: "till", b: k === "wallet" ? "bal" : k + "do", cls: s.send === k ? "on" : "" });
+      }
+      nodes.push({ k: "bal", x: 180, y: 190, box: true, bw: 112, v: code ? `_balance ${s.bal}` : s.door === "no" ? `still ${s.bal}` : `holds ${s.bal}`, cls: s.door === "no" ? "on" : s.door === "yes" ? "ok" : s.door === "broken" ? "bad" : s.at === "wallet" && s.phase === "do" ? "on" : "" });
+      if (!inp.upi) nodes.push({ k: "new", x: X.upi, y: 122, box: true, bw: 112, v: code ? "+ class Upi" : "+ add phones", tap: "new", lbl: code ? "Add the class Upi" : "Add a new way to pay: phones", cls: "wait" });
+      nodes.push({ k: "till", x: 180, y: 258, box: true, bw: 150, v: code ? "checkout()" : "The Pay button", cls: s.send ? "on" : "" });
+      return [
+        { t: "graph", h: 280, mw: 500, alt: "A pay button, the ways to pay, and the list of what each of them can do", nodes, edges, msgs: s.send ? [{ k: "m" + s.n, a: "till", b: s.send === "wallet" ? "bal" : s.send + "do", v: `pay ${inp.price}`, stop: s.send === "wallet" ? .8 : .55 }] : [] },
+        { t: "lines", k: "log", cap: code ? "Printed, or the error" : "The slips, and what was refused", items: s.log.slice(-4).map(x => ({ k: "l" + x.k, v: v(x), cls: x.cls })), empty: code ? "nothing yet" : "no slip yet" },
+      ];
+    },
+    acts: (s, { code }) => [
+      { k: "write", n: code ? "balance = 500" : "Write 500 on it", ic: "write" }, { k: "up", n: code ? "top_up(40)" : "Top up 40", ic: "plus" },
+      { k: "down", n: code ? "top_up(-40)" : "Top up -40", ic: "minus" }, { k: "force", n: code ? "_balance = -20" : "Force it open", ic: "tool" }],
+    act: (s, k, add, inp) => go(s, k, add, inp),
+    tap(k, s, inp) { return k === "new" ? { inp: { ...inp, upi: true, bal: Math.min(200, Math.max(0, s.bal)), first: ["upi"] } } : { act: k }; },
+    goals: [
+      { n: { e: "Start over, then use up the gift card to exactly 0 without breaking it open", c: "From the start, bring _balance to exactly 0 without touching _balance yourself" }, ok: x => x.inp.price === 30 && x.inp.bal === 50 && x.acts.length > 0 && !x.acts.includes("force") && x.s.bal === 0, by: { acts: ["up", "wallet", "wallet"] } },
+      { n: { e: "Get a number below 0 onto the gift card. Only one way works", c: "Get a negative _balance. Only one way works" }, ok: x => x.s.bal < 0, by: { acts: ["write", "down", "force"] } },
+      { n: { e: "Add a new way to pay, then pay with all three", c: "Add a class, then run checkout with all three kinds" }, ok: x => x.inp.upi && x.inp.first.length === 1 && ["upi", "card", "wallet"].every(k => x.s.used.includes(k)), by: { inp: { price: 30, bal: 50, upi: true, first: ["upi"] }, acts: ["wallet", "card"] } },
+    ],
+    think: ["When you see <code>if kind == \"card\" ... elif kind == \"wallet\"</code>, give each kind its own class with the same method. Then one call replaces the chain.", "Ask which rule must <b>always</b> be true, such as \"never below 0\". Put the data and that rule in one class, and let changes go only through its methods.", "Inherit only if you can say \"a Card <b>is a</b> Payment\". A car isn't an engine, it <b>has</b> one: then keep the other object in an attribute."],
+    life: ["The brake and the accelerator of a petrol car and an electric car work the same for the driver, although the parts under them are different.", "The Play button starts a song, a film or a podcast. Each one knows how to play itself.", "In a bank app you can read your balance, but you can't type in a new one. Only payments change it."],
+    map: [["The list of what every way to pay can do", "The abstract class <code>Payment</code>"], ["One button, and each thing does its own work", "Polymorphism: <code>method.receipt()</code> reaches the right <code>pay()</code>"], ["The seller doesn't see how it's done", "Abstraction"], ["The rule for slips, written once at the top", "Inheritance: <code>receipt()</code>"], ["The gift card checks and changes its own number", "Encapsulation: <code>_balance</code>, <code>top_up()</code>"], ["The sticker \"please don't open\"", "The underscore in <code>_balance</code>"]],
+    limit: "A real gift card usually keeps its number in the shop's computer, not in the plastic. And a real bank can say no: here, the bank card always works, so that the differences stay easy to see.",
+    pre: `from abc import ABC, abstractmethod
+out = []
+def print(x): out.append(x)
+def trial(f):
+    try: f()
+    except (AttributeError, ValueError, TypeError) as e: out.append(type(e).__name__ + (": " + str(e) if type(e) is ValueError else ""))`,
+    py: (inp, acts) => `card, wallet, upi = Card(), Wallet(${inp.bal}), ${inp.upi ? "Upi()" : "None"}
+${inp.first.concat(acts).map(k => k === "write" ? "trial(lambda: setattr(wallet, 'balance', 500))" : k === "up" ? "wallet.top_up(40)" : k === "down" ? "trial(lambda: wallet.top_up(-40))" : k === "force" ? "wallet._balance = -20" : k === "top" ? "trial(Payment)" : `checkout(${k}, ${inp.price})`).join("\n")}
+RESULT = [out, wallet._balance]`,
+    out: R => { const s = R.steps[R.steps.length - 1].s; return [s.log.map(x => x.c), s.bal]; },
+  });
+})();
+}
+// ==== lld.solid ====
+{
+// Five changes hit a small pizzeria. Each design is run before and after a repair, and the picture counts what every change drags along.
+(() => {
+  // a part of a design: k, place, width, names, its jobs [everyday, code, extra], what the change does to it (m: "changed" or "new")
+  const part = (k, x, y, w, e, c, jobs, m, o) => ({ k, x, y, w, n: { e, c }, jobs: jobs || [], m: m || "", ...o });
+  const PLAN = (x, y, m = "changed") => part("main", x, y, 108, "Morning plan", "main()", [], m), T = (e, c) => ({ e, c });
+  const FIX = {
+    D: { v: T("A plug instead of a fixed wire", "Hand the object in from outside"), when: T("one thing is fixed to another", "a class builds its own helper"), name: "Dependency inversion" },
+    L: { v: T("On a list only if it keeps the promise", "Subclasses keep the promise"), when: T("something can't do what its list promises", "a subclass can't do what its parent promises"), name: "Liskov substitution" },
+    S: { v: T("One job for each person", "One job for each class"), when: T("one person has many different jobs", "one class has many different jobs"), name: "Single responsibility" },
+    I: { v: T("Several short lists, not one long one", "Several small interfaces"), when: T("people must sign for jobs they never do", "classes must write methods they never use"), name: "Interface segregation" },
+    O: { v: T("New things come as an extra card", "New rules come as an extra class"), when: T("every new idea is squeezed into the same sheet", "every new rule grows the same if chain"), name: "Open/closed" },
+  };
+  const MAILS = R`class OldMail:
+    def send(self, text):
+        return "old mail: " + text
+class NewMail:  # new
+    def send(self, text):
+        return "new mail: " + text
+
+`, SELL = R`    def sell(self, item):
+        return self.mail.send("sold " + item)
+    def refund(self, item):
+        return self.mail.send("refund for " + item)
+
+`, OVEN = part("new", 120, 142, 112, "New oven", "NewMail", [], "new");
+  const CASES = {
+    S: {
+      news: T("The bills get a new look. Whoever writes them needs a morning to learn it.", "The text on the invoice changes: it must now start with \"TO PAY\"."), out: () => ["TO PAY: 21"],
+      bad: { h: 82, parts: [part("rosa", 180, 26, 330, "Rosa", "class Invoice", [["cooks", "total()"], ["writes bills", "text()"], ["cleans", "send()"]], "changed")], edges: [],
+        now: T("Rosa does everything: the cooking, the bills and the cleaning. It worked fine so far.", "<code>Invoice</code> adds up, makes the text and sends it. That's three jobs in one class."),
+        hit: T("Only the bills are new, but Rosa is the one who has to learn them. So Rosa is away all morning.", "Only the text is new, but it lives in <code>Invoice</code>, so that class is edited."),
+        risk: T("While Rosa learns, nobody cooks and nobody cleans. Jobs that have nothing to do with bills stand still too.", "Everything in the edited class has to be tested again. Adding up and sending didn't change, but they share the class and its data."),
+        code: R`class Invoice:
+    def __init__(self, prices):
+        self.prices = prices
+    def total(self):
+        return sum(self.prices)
+    def text(self):
+        # changed: "TO PAY" is new
+        return f"TO PAY: {self.total()}"
+    def send(self, outbox):
+        outbox.append(self.text())
+
+def main():
+    outbox = []
+    Invoice([9, 12]).send(outbox)
+    print(outbox[0])` , run: ["outbox = []", "Invoice([9", "self.prices = prices", "return f\"TO", "return sum", "outbox.append", "print("] },
+      good: { h: 82, parts: [part("rosa", 62, 26, 112, "Rosa", "Invoice", [["cooks", "total()"]]), part("ben", 180, 26, 112, "Ben", "InvoicePrinter", [["writes bills", "text()"]], "changed"), part("ada", 298, 26, 112, "Ada", "InvoiceSender", [["cleans", "send()"]])], edges: [],
+        now: T("Now there are three people with one job each.", "Now there are three classes with one job each."),
+        hit: T("Ben writes the bills, so only Ben has something to learn.", "Only <code>InvoicePrinter</code> knows what the text looks like, so only that class is edited."),
+        risk: T("Rosa goes on cooking and Ada goes on cleaning. A change to the bills can't reach them.", "One method has to be tested again. <code>Invoice</code> and <code>InvoiceSender</code> have no new line, so they can't have a new mistake."),
+        code: R`class Invoice:
+    def __init__(self, prices):
+        self.prices = prices
+    def total(self):
+        return sum(self.prices)
+class InvoicePrinter:
+    def text(self, invoice):
+        # changed: "TO PAY" is new
+        return f"TO PAY: {invoice.total()}"
+class InvoiceSender:
+    def send(self, text, outbox):
+        outbox.append(text)
+
+def main():
+    invoice, outbox = Invoice([9, 12]), []
+    text = InvoicePrinter().text(invoice)
+    InvoiceSender().send(text, outbox)
+    print(outbox[0])`, run: ["invoice, outbox", "self.prices = prices", "text = Inv", "return f\"TO", "return sum", "InvoiceSender().", "outbox.append", "print("] },
+      q: { q: T("Only the bills are new. Which work stands still while Rosa learns?", "Only <code>text()</code> was edited. What has to be tested again?"), opts: [T("Only the bills", "Only text()"), T("Everything Rosa does", "Everything in Invoice"), T("Nothing at all", "Nothing")], a: 1, why: T("There is only one Rosa. When one person has three jobs, all three stop together.", "Methods of one class share its data. A slip in one of them can break the others.") },
+      sum: "A class should have one reason to change",
+    },
+    D: {
+      news: T("The old oven is worn out. A new one from another maker arrives today.", "The mail service changes: from now on, <code>NewMail</code> must be used."), out: () => ["new mail: sold pizza"],
+      bad: { h: 166, parts: [part("shop", 180, 26, 240, "The counter", "class Shop", [["holds the till", "sell()"], ["cools drinks", "refund()"]], "changed"), OVEN], edges: [["shop", "new", T("built in", "NewMail()")]],
+        now: T("The oven is built into the counter. The till and the drinks are part of the same counter.", "<code>Shop</code> creates its own mail object inside <code>__init__</code>. So it always uses that one."),
+        hit: T("The oven's wires run inside the counter, so the counter has to be opened up to swap it.", "The name of the mail class is written inside <code>Shop</code>, so <code>Shop</code> is edited."),
+        risk: T("With the counter open, the till and the fridge are off too. They have nothing to do with baking.", "<code>sell()</code> and <code>refund()</code> have to be tested again. And no test can run without sending real mail."),
+        code: MAILS + R`class Shop:
+    def __init__(self):
+        self.mail = NewMail()  # changed
+` + SELL + R`def main():
+    print(Shop().sell("pizza"))`, run: ["print(", "self.mail = N", "\"sold", "return \"new", "print("] },
+      good: { h: 166, parts: [part("shop", 180, 26, 240, "The counter", "class Shop", [["holds the till", "sell()"], ["cools drinks", "refund()"]]), OVEN, PLAN(290, 142)], edges: [["shop", "new", T("socket", "self.mail")], ["main", "new", T("", "")]],
+        now: T("Now the counter has a socket on the outside. It takes any oven with a plug.", "Now <code>Shop</code> gets a mail object in <code>__init__</code>. It takes any object that has <code>send()</code>."),
+        hit: T("Pull one plug out, push the other one in. The counter stays closed.", "<code>Shop</code> isn't touched. Only <code>main()</code>, where the parts are put together, names another class."),
+        risk: T("The till and the fridge never went off. You could even plug in a toy oven to practise.", "Nothing old has to be tested again. For a test, hand in a fake mail object that only remembers the text."),
+        code: MAILS + R`class Shop:
+    def __init__(self, mail):
+        self.mail = mail
+` + SELL + R`def main():
+    shop = Shop(NewMail())  # changed
+    print(shop.sell("pizza"))`, run: ["shop = Shop(", "self.mail = mail", "print(", "\"sold", "return \"new", "print("] },
+      q: { q: T("The counter is open. What else is switched off?", "One line in <code>Shop.__init__</code> was edited. What has to be tested again?"), opts: [T("The till and the fridge", "sell() and refund()"), T("Nothing, only the oven", "Nothing, only NewMail"), T("Everything in the house", "Only OldMail")], a: 0, why: T("They share one closed box with the oven. Opening it stops all of them.", "Both use the object that this line creates, so both now work with something new.") },
+      sum: "Depend on what an object can do, and get it from outside",
+    },
+    O: {
+      news: T("A new offer starts: 20% off on Mondays.", "A new discount is added: 20% off on Mondays."), out: () => ["to pay: " + (40 - Math.max(4, 5, 8))],
+      bad: { h: 116, parts: [part("sheet", 180, 26, 330, "The sheet at the till", "class Checkout", [["students", "\"student\""], ["families", "\"family\""], ["adding up", "total()"], ["Mondays", "\"monday\"", "new"]], "changed")], edges: [],
+        now: T("All offers stand on one sheet, one after the other, in a long \"if this, or else that\".", "<code>total()</code> has one <code>if</code> branch for each kind of discount."),
+        hit: T("There is no other place for it, so the sheet is rewritten with the new offer in the middle.", "The only way to add a kind is another <code>elif</code>, inside code that already works."),
+        risk: T("One slip of the pen, and students pay the wrong price. So every old offer has to be checked again.", "The old branches are in the edited method, so they are tested again. The next discount will do the same."),
+        code: R`class Checkout:
+    def total(self, price, kind):
+        if kind == "student":
+            return price - price // 10
+        elif kind == "family":
+            return price - 5
+        elif kind == "monday":  # changed
+            return price - price // 5
+        return price
+
+def main():
+    to_pay = Checkout().total(40, "monday")
+    print(f"to pay: {to_pay}")`, run: ["to_pay = ", "\"student", "\"family", "\"monday", "price // 5", "print("] },
+      good: { h: 172, parts: [part("sheet", 110, 26, 190, "The till", "class Checkout", [["takes the best offer", "total()"]]), PLAN(300, 60), part("stu", 62, 148, 112, "Student card", "Student", []), part("fam", 180, 148, 112, "Family card", "Family", []), part("mon", 298, 148, 112, "Monday card", "Monday", [], "new")], edges: [["sheet", "stu"], ["sheet", "fam"], ["sheet", "mon"]],
+        now: T("Now each offer is a card in a box. The till looks through the cards and takes the best one.", "Now each discount is a class with <code>discount()</code>. <code>Checkout</code> only loops over a list of them."),
+        hit: T("Write one new card and put it in the box. Nobody touches the old cards or the till.", "<code>Monday</code> is a new class, and it joins the list in <code>main()</code>. The old classes stay closed."),
+        risk: T("The old offers can't be wrong now, because nobody had a pen near them.", "Nothing old has to be tested again: <b>open</b> for new rules, <b>closed</b> for edits."),
+        code: R`class Student:
+    def discount(self, price):
+        return price // 10
+class Family:
+    def discount(self, price):
+        return 5
+class Monday:  # new
+    def discount(self, price):
+        return price // 5
+
+class Checkout:
+    def __init__(self, rules):
+        self.rules = rules
+    def total(self, price):
+        offers = [r.discount(price) for r in self.rules]
+        return price - max(offers)
+
+def main():
+    # changed: one more in the list
+    rules = [Student(), Family(), Monday()]
+    print(f"to pay: {Checkout(rules).total(40)}")`, run: ["rules = [", "print(", "self.rules = ", "offers = [", "price // 10", "return 5", "price // 5", "return price - max", "print("] },
+      q: { q: T("The new offer is on the sheet. Which offers have to be checked again?", "The new <code>elif</code> is in. Which discounts have to be tested again?"), opts: [T("Only the new one", "Only \"monday\""), T("The old ones too", "The old ones too"), T("None, it's only one more line", "None, nothing was deleted")], a: 1, why: T("Somebody wrote on the sheet where they all stand. A smudge can hit any of them.", "The branches are tried in order in one method. A wrong test or a missing return can change what the others do.") },
+      sum: "Open for extension, closed for modification",
+    },
+    I: {
+      news: T("The pizzeria will also deliver. So there is a new duty: driving.", "There is a new kind of work: <code>drive()</code>. And a new class <code>Driver</code> that does it."), out: () => ["pizza driven"],
+      bad: { h: 212, parts: [part("list", 180, 19, 336, "The one contract for everybody", "class Worker(ABC)", [["cook", "cook()"], ["serve", "serve()"], ["drive", "drive()", "new"]], "changed", { abs: 1 }), part("cook", 62, 93, 112, "Cook", "Cook", [["cook", "cook()"], ["serve?", "serve: pass"], ["drive?", "drive: pass", "new"]], "changed"), part("wait", 180, 93, 112, "Waiter", "Waiter", [["cook?", "cook: pass"], ["serve", "serve()"], ["drive?", "drive: pass", "new"]], "changed"), part("driver", 298, 93, 112, "Driver", "Driver", [["cook?", "cook: pass"], ["serve?", "serve: pass"], ["drive", "drive()"]], "new")], edges: [],
+        now: T("Everybody signs the same contract with all the duties on it, even those they never do.", "Every class inherits from <code>Worker</code>, so it must have every method that is listed there."),
+        hit: T("\"Drive\" goes on the contract, so the cook and the waiter have to sign for driving too.", "<code>drive()</code> is abstract in <code>Worker</code>. Without it, <code>Cook()</code> and <code>Waiter()</code> would raise a <code>TypeError</code>, so both get an empty one."),
+        risk: T("Whoever reads the contract thinks that the cook drives. The promises with a question mark aren't true.", "An empty <code>drive()</code> looks real to anyone who calls it. These methods only exist to keep the big interface happy."),
+        code: R`class Worker(ABC):
+    @abstractmethod
+    def cook(self): ...
+    @abstractmethod
+    def serve(self): ...
+    @abstractmethod
+    def drive(self): ...  # changed
+
+class Cook(Worker):
+    def cook(self): return "pizza baked"
+    def serve(self): pass
+    def drive(self): pass  # changed
+class Waiter(Worker):
+    def cook(self): pass
+    def serve(self): return "table served"
+    def drive(self): pass  # changed
+class Driver(Worker):  # new
+    def cook(self): pass
+    def serve(self): pass
+    def drive(self): return "pizza driven"
+
+def main():
+    print(Driver().drive())`, run: ["print("] },
+      good: { h: 170, parts: [part("l1", 62, 26, 112, "Kitchen list", "CanCook", [], "", { abs: 1 }), part("l2", 180, 26, 112, "Table list", "CanServe", [], "", { abs: 1 }), part("l3", 298, 26, 112, "Driving list", "CanDrive", [], "new", { abs: 1 }), part("cook", 62, 112, 112, "Cook", "Cook", [["cook", "cook()"]]), part("wait", 180, 112, 112, "Waiter", "Waiter", [["serve", "serve()"]]), part("driver", 298, 112, 112, "Driver", "Driver", [["drive", "drive()"]], "new")], edges: [["cook", "l1"], ["wait", "l2"], ["driver", "l3"]],
+        now: T("Now there is a short list for each kind of work. People sign only what they really do.", "Now each ability is an interface of its own, and a class takes only what it can do."),
+        hit: T("Driving gets a list of its own, and the new driver signs it. Nobody else is asked.", "<code>CanDrive</code> and <code>Driver</code> are new. <code>Cook</code> and <code>Waiter</code> never hear about it."),
+        risk: T("Every name on a list is a true promise. Someone who does two jobs simply signs two lists.", "No empty methods and nothing old to test. A class with two abilities inherits from two small interfaces."),
+        code: R`class CanCook(ABC):
+    @abstractmethod
+    def cook(self): ...
+class CanServe(ABC):
+    @abstractmethod
+    def serve(self): ...
+class CanDrive(ABC):  # new
+    @abstractmethod
+    def drive(self): ...
+
+class Cook(CanCook):
+    def cook(self): return "pizza baked"
+class Waiter(CanServe):
+    def serve(self): return "table served"
+class Driver(CanDrive):  # new
+    def drive(self): return "pizza driven"
+
+def main():
+    print(Driver().drive())`, run: ["print("] },
+      q: { q: T("The cook signed for driving. What is that signature worth?", "<code>Cook</code> now has a <code>drive()</code>. What is it good for?"), opts: [T("The cook can help out with driving", "Cook can now drive"), T("It protects the driver's job", "It makes Driver safer"), T("Nothing: it's an empty promise", "Nothing: it's only a stub")], a: 2, why: T("The cook only signed because the contract is all or nothing. Now it says something untrue.", "Its body is only pass, so it returns None. Code that trusts Worker.drive() gets nothing, and no error tells it why.") },
+      sum: "Many small interfaces are better than one big one",
+    },
+    L: {
+      news: T("There is a pick-up desk now. Some guests want to collect their orders themselves.", "Some orders are now picked up by the guests. A new class <code>Desk</code> takes care of them."), out: ok => ok ? ["A delivered", "C delivered", "B picked up"] : ["A delivered", "NotImplementedError"],
+      bad: { h: 166, parts: [part("send", 121, 26, 230, "Gives each driver an order", "send_out(drivers, orders)"), part("d1", 62, 112, 112, "Driver Sam", "Driver", [["order A", "order A"]]), part("desk", 180, 112, 112, "Pick-up desk", "Desk(Driver)", [["order B", "order B"]], "new"), part("d2", 298, 112, 112, "Driver Lou", "Driver", [["order C", "order C"]]), PLAN(298, 26)], edges: [["send", "d1"], ["send", "desk"], ["send", "d2"]],
+        now: T("Orders go down the list of drivers: one each. The list promises that everyone on it delivers.", "<code>send_out</code> calls <code>deliver()</code> on each <code>Driver</code>. It trusts that every one of them can."),
+        hit: T("No old part has to be changed. The desk also deals with orders, so someone wrote it on the list, between Sam and Lou.", "No old class is edited. <code>Desk</code> is a subclass of <code>Driver</code>, but its <code>deliver()</code> only raises an error."),
+        risk: T("The desk gets an order like any driver. But a desk doesn't drive.", "<code>send_out</code> has no idea that one of its drivers is different, and it shouldn't need to know."),
+        code: R`class Driver:
+    def deliver(self, order):
+        print(order + " delivered")
+class Desk(Driver):  # new
+    def deliver(self, order):
+        raise NotImplementedError("pick-up only")
+
+def send_out(drivers, orders):
+    for driver, order in zip(drivers, orders):
+        driver.deliver(order)
+
+def main():
+    # changed: the desk joins the team
+    team = [Driver(), Desk(), Driver()]
+    send_out(team, ["A", "B", "C"])`, run: ["team = ", "send_out(team", "for driver", "driver.deliver", "\" delivered", "for driver", "driver.deliver", "raise Not"] },
+      good: { h: 166, parts: [part("send", 121, 26, 230, "Gives each driver an order", "send_out(drivers, orders)"), part("d1", 62, 112, 112, "Driver Sam", "Driver", [["order A", "order A"]]), part("d2", 180, 112, 112, "Driver Lou", "Driver", [["order C", "order C"]]), part("desk", 298, 112, 112, "Pick-up desk", "Desk", [["order B", "order B"]], "new"), PLAN(298, 26)], edges: [["send", "d1"], ["send", "d2"], ["main", "desk"]],
+        now: T("Only those who really deliver are on the list of drivers. A new helper needs that ability to get on it.", "Only classes that keep the promise of <code>deliver()</code> may inherit from <code>Driver</code>."),
+        hit: T("The desk isn't written on the drivers' list. The morning plan sends pick-up orders straight to it.", "<code>Desk</code> is a class of its own with <code>hand_over()</code>. <code>main()</code> calls it for pick-up orders."),
+        risk: T("Whoever hands out orders can trust the list again. No need to ask \"but can you drive?\" every time.", "<code>send_out</code> stays as it is and can trust every <code>Driver</code>. No <code>try</code> and no type check is needed."),
+        code: R`class Driver:
+    def deliver(self, order):
+        print(order + " delivered")
+class Desk:  # new
+    def hand_over(self, order):
+        print(order + " picked up")
+
+def send_out(drivers, orders):
+    for driver, order in zip(drivers, orders):
+        driver.deliver(order)
+
+def main():
+    send_out([Driver(), Driver()], ["A", "C"])
+    Desk().hand_over("B")  # changed`, run: ["send_out([", "for driver", "driver.deliver", "\" delivered", "for driver", "driver.deliver", "\" delivered", "Desk().", "\" picked"] },
+      q: { q: T("Order B goes to the desk, and the desk says: \"I don't drive.\" What happens to order C?", "<code>Desk.deliver()</code> raises an error for order B. What happens to order C?"), opts: [T("Lou delivers it as usual", "The next Driver delivers it"), T("It stays where it is", "It's never sent"), T("Sam takes it, after order A", "The first Driver takes it")], a: 1, why: T("Orders are given out one by one, and nobody expected a no. The work stops at B.", "Nobody catches the error, so it ends the loop. C comes after B.") },
+      sum: "A subclass must work wherever its parent does",
+    },
+  };
+  const DAYS = ["S", "D", "O", "I", "L"], ROWS = Object.keys(FIX), solved = fix => DAYS.filter(d => fix[d] === d).length, design = i => CASES[i.day][i.fix[i.day] === i.day ? "good" : "bad"];
+  const lines = d => { const L = d.code.split("\n"); return d.run.map(t => L.findIndex(l => l.includes(t) && !/^ *def /.test(l)) + 1); };
+  // what a change drags along: every job inside an old part that had to be opened
+  const count = d => { const open = d.parts.filter(p => p.m === "changed" && p.k !== "main"); return { open: open.length, plan: d.parts.some(p => p.k === "main" && p.m), fresh: d.parts.filter(p => p.m === "new").length, jobs: open.filter(p => !p.abs).reduce((a, p) => a + p.jobs.filter(j => j[2] !== "new").length, 0) }; };
+  const FIXED = T("A tidy way of working costs something too: more people, cards and lists to keep in mind.", "More classes also mean more places to read."), NONE = { S: "", D: "", O: "", I: "", L: "" };
+  // repairs that come close: day + repair
+  const NEAR = {
+    DS: T("The till and the drinks could move out, but the oven would still be built into something. Swapping it would stay just as hard.", "You could split <code>Shop</code>, but one of the new classes would still create <code>NewMail()</code> itself."),
+    IL: T("That's close: the cook can't keep the promise to drive. But the cook does belong on a list, so look at the list itself.", "That's close: the empty <code>drive()</code> breaks a promise too. But the cause is <code>Worker</code>, which asks every class for everything."),
+    LI: T("That's close: the desk is down for a job that it never does. But the drivers' list has only one job on it, so there's nothing to split.", "That's close, but <code>Driver</code> has only one method, so there's nothing to split."),
+  };
+  PLAY({
+    id: "lld.solid",
+    name: { e: "Why does one small change upset the whole place?", c: "SOLID: what does a change drag along?" },
+    story: { e: "Five new things reach a small pizzeria. Choose one, see what it stops or breaks, then press the repair that you think would have helped.", c: "Five changes hit five small designs. Choose one, see what has to be edited and tested again, then press the principle that fixes the design." },
+    start: { day: "S", fix: NONE },
+    inputs: [{ k: "day", n: { e: "What's new today?", c: "The change" }, t: "pick", opts: [["S", T("New bills", "Invoice text")], ["D", T("New oven", "Mail service")], ["O", T("New offer", "Discount")], ["I", T("New duty", "Driver class")], ["L", T("Pick-up desk", "Desk class")]] }],
+    tries: [
+      { n: { e: "The wrong repair", c: "The wrong principle" }, inp: { day: "D", fix: { ...NONE, D: "S" } } },
+      { n: { e: "A repair that works", c: "A design that's fixed" }, inp: { day: "O", fix: { ...NONE, O: "O" } } },
+    ],
+    random(r) { const n = k => Math.floor(r() * k); return { day: DAYS[n(5)], fix: Object.fromEntries(DAYS.map(d => [d, r() < .45 ? d : r() < .5 ? "" : DAYS[n(5)]])) }; },
+    hint: { e: "Press a repair in the picture. Press it again to take it back. Repairs of the other days are kept.", c: "Press a principle in the picture to change the design and its code. Press it again to undo it." },
+    code: i => design(i).code,
+    run(inp, add) {
+      const C = CASES[inp.day], d = design(inp), f = inp.fix[inp.day], ok = f === inp.day, n = count(d), s = { p: 0, out: [], crash: false }, all = solved(inp.fix) === 5, wrong = f && !ok;
+      const F = f && FIX[f], no = wrong && (NEAR[inp.day + f] || T(`That repair helps when ${F.when.e}, and that isn't the trouble here.`, `<b>${F.name}</b> helps when ${F.when.c}, and that isn't the trouble here.`));
+      add(null, s, wrong ? `Nothing changed. ${no.e}` : d.now.e, wrong ? `The code stays as it was. ${no.c}` : d.now.c);
+      s.p = 1; add(null, s, C.news.e, C.news.c + ` The code already shows the change: look for <code># changed</code> and <code># new</code>.`);
+      s.p = 2; const nums = ["None", "1", n.open === 3 ? "3" : "2"];
+      add(null, s, d.hit.e, d.hit.c, { q: { e: `How many <b>old</b> people or things have to change for this? (Not counting ${d.parts.some(p => p.k === "main") ? "the morning plan" : "new ones"}.)`, c: `How many old classes have to be edited for this?${d.parts.some(p => p.k === "main") ? " (<code>main()</code> doesn't count.)" : ""}` }, opts: nums, a: nums.indexOf(n.open ? String(n.open) : "None"), why: { e: n.open === 3 ? "The contract itself, and everybody who had signed it already." : n.open ? "Look for who holds the thing that is new. That's where the change has to go." : "The new thing comes as an extra part, next to the old ones.", c: n.open === 3 ? "Worker itself, and the two classes that inherit from it." : n.open ? "Look for the class that holds the line in question." : "The new behaviour is in a class of its own. No old class is opened." } });
+      s.p = 3; add(null, s, d.risk.e, d.risk.c, ok || inp.day === "L" ? null : C.q);
+      s.p = 4; s.out = C.out(ok); s.crash = !ok && inp.day === "L";
+      add(lines(d), s, s.crash ? "Sam delivers A. The desk refuses B, and the work stops there: C, which had nothing to do with the desk, never leaves." : `The evening goes well${n.jobs > 1 ? `. But one small change disturbed ${n.jobs} old jobs` : ""}. ${{ S: "The new bill says: to pay, 21.", D: "The pizza comes out of the new oven.", O: "A pizza for 40 costs 32 on a Monday.", I: "The first pizza is delivered.", L: "A and C are delivered, B is picked up." }[inp.day]}`,
+        s.crash ? "<code>NotImplementedError</code> for order B, and nobody catches it. The loop ends and C is never sent, although <code>send_out</code> has no mistake in it." : `The program works and prints <code>${s.out[s.out.length - 1]}</code>. ${ok ? "And no more was touched than the change really needs." : "The trouble isn't the result. It's the price of getting there."}`, inp.day === "L" && !ok ? C.q : null);
+      s.p = 5; add(null, s, ok ? `${d.hit.e} ${all ? "All five days are repaired: well done." : "Choose another day and find its repair."}` : wrong ? `${no.e} Try another repair.` : "Now it's your turn. Which repair would have helped on this day? Press one in the list.",
+        ok ? `<b>${FIX[f].name}</b>. ${C.sum}. ${all ? "All five designs are fixed." : "Choose another change and find its principle."}` : wrong ? `${no.c} Try another principle.` : "Now it's your turn. Which principle does this design break? Press one in the list.",
+        ok ? { q: { e: "It worked. Should everything be done like this from the first day on?", c: "It worked. Should every class be built like this from the start?" }, opts: [T("Yes, always, to be safe", "Yes, always: it's a law"), T("No, it was only luck", "No, it only helps in big companies"), T("Only where changes really come", "Only where changes are likely")], a: 2, why: { e: FIXED.e + " It's worth it where something changes often.", c: FIXED.c + " An interface for a class that will only ever have one version is noise. These are guidelines, not laws." } } : null);
+      return { open: n.open, plan: n.plan, fresh: n.fresh, jobs: n.jobs, out: s.out };
+    },
+    draw(s, { inp, code }) {
+      const d = design(inp), v = x => code ? x.c : x.e, n = count(d), nodes = [], edges = [], hit = s.p >= 2, L = inp.day === "L";
+      for (const p of d.parts) {
+        const fresh = p.m === "new"; if (fresh && s.p < 1) continue;
+        const edit = hit && p.m === "changed";
+        nodes.push({ k: p.k, x: p.x, y: p.y, box: true, bw: p.w, v: v(p.n), cls: fresh ? "ok" : edit ? "on" : "" });
+        const J = p.jobs.filter(j => j[2] !== "new" || hit), row = p.w > 200;
+        p.jobs.forEach((j, i) => {
+          if (!J.includes(j)) return;
+          const per = p.jobs.length === 2 ? 2 : 3, w = row && p.jobs.length > 1 ? p.w / per : p.w, x = row && p.jobs.length > 1 ? i < per ? p.x - p.w / 2 + w * (i + .5) : p.x : p.x, y = p.y + 34 * (row && p.jobs.length > 1 ? 1 + Math.floor(i / per) : 1 + i);
+          let t = v({ e: j[0], c: j[1] }), cls = fresh ? "" : edit && s.p >= 3 && !p.abs ? j[2] === "new" ? "ok" : "wait" : j[2] === "new" ? "ok" : "";
+          if (L && s.p >= 4) { const bad = s.crash && p.k !== "d1"; t = p.k === "desk" ? s.crash ? "B: refused" : "B: picked up" : p.k === "d1" ? "A: delivered" : s.crash ? "C: never sent" : "C: delivered"; cls = bad ? "bad" : "ok"; }
+          nodes.push({ k: p.k + i, x, y, box: true, bw: w, v: t, cls });
+        });
+      }
+      const has = k => nodes.some(x => x.k === k), low = k => { const p = d.parts.find(x => x.k === k), q = p.jobs.length; return q === 1 ? k + "0" : k; };
+      for (const [a, b, t] of d.edges) if (has(a) && has(b)) { const p = d.parts.find(x => x.k === a), up = p.y > d.parts.find(x => x.k === b).y; edges.push({ k: a + b, a: up ? a : inp.day === "D" && a === "shop" ? "shop0" : low(a), b: a === "main" && b === "desk" ? "desk0" : b, v: t && v(t) || undefined, dir: true, cls: s.p >= 2 && t && t.e === "built in" ? "on" : "" }); }
+      const f = inp.fix[inp.day];
+      return [
+        { t: "graph", h: d.h, mw: 480, cap: s.p < 2 ? (code ? "The classes and their methods" : "Who does what") : [n.open || n.plan ? code ? "Filled: edited" : "Filled: changed" : "", n.jobs && s.p >= 3 ? code ? "Dashed: test again" : "Dashed: disturbed" : "", L && s.p >= 4 ? "Tick: new or done" : n.fresh || inp.day === "O" ? "Tick: new" : ""].filter(Boolean).join(". "), alt: "The parts of the design and what the change does to them", nodes, edges },
+        { t: "vars", items: [[code ? "old classes edited" : "Old parts changed", s.p < 2 ? "?" : n.open, s.p === 2 ? "on" : ""], [code ? "to test again" : "Jobs disturbed", s.p < 3 ? "?" : n.jobs, s.p === 3 ? "on" : ""]] },
+        { t: "lines", k: "fix", prose: true, cap: `${code ? "Press a principle" : "Press a repair"} (${solved(inp.fix)} of 5 ${code ? "designs" : "days"} solved)`, items: ROWS.map(k => ({ k, v: v(FIX[k].v), sub: (code ? k : "") + (f !== k ? "" : (code ? ": " : "") + (k === inp.day ? "helps" : "no help")) || undefined, tap: k, lbl: `${f === k ? "Take back" : "Try"}: ${v(FIX[k].v)}`, cls: f !== k ? "" : k === inp.day ? "ok" : "bad" })) },
+      ];
+    },
+    tap(k, s, inp) { inp.fix[inp.day] = inp.fix[inp.day] === k ? "" : k; return { inp }; },
+    // no buttons, but with acts every new day and every repair is told from its first step
+    acts: () => [], act() {},
+    goals: [
+      { n: { e: "One new thing changes no old person or thing, and still ruins the evening. Repair that day", c: "One new class breaks old code that nobody edited. Fix that design" }, ok: x => x.end && x.inp.day === "L" && x.inp.fix.L === "L", by: { inp: { day: "L", fix: { ...NONE, L: "L" } } } },
+      { n: { e: "One change makes people promise things they never do. Repair that day", c: "One change forces classes to write empty methods. Fix that design" }, ok: x => x.end && x.inp.day === "I" && x.inp.fix.I === "I", by: { inp: { day: "I", fix: { ...NONE, I: "I" } } } },
+      { n: { e: "Find the right repair for all five days", c: "Fix all five designs" }, ok: x => x.end && solved(x.inp.fix) === 5, by: { inp: { day: "O", fix: { S: "S", D: "D", O: "O", I: "I", L: "L" } } } },
+    ],
+    think: ["Take one change that is likely to come and ask: <b>which old code would I have to open?</b> If the answer is more than one place, or a class with other jobs, look for a split.", "Learn the smells: a class that does everything, an <code>if</code> chain that grows, \"not supported\" in a subclass, empty methods, <code>self.db = PostgresDB()</code>.", "Don't build for changes that nobody expects. Write it simply, and split when the second kind really comes."],
+    life: ["A wall socket: the lamp and the power station know nothing about each other, only the shape of the plug.", "Games with extra card packs: new cards join the old ones, and the old cards stay as they were printed.", "A driving licence has separate classes for cars, motorbikes and lorries. Nobody has to pass the lorry test to drive a car."],
+    map: [["One job for each person", "<b>S</b>ingle responsibility: one reason to change"], ["A new card, and the old ones stay", "<b>O</b>pen/closed: add a class, don't edit the chain"], ["On the drivers' list only if it drives", "<b>L</b>iskov substitution: a subclass works wherever its parent does"], ["Short lists of duties", "<b>I</b>nterface segregation: small interfaces"], ["A socket instead of a fixed wire", "<b>D</b>ependency inversion: get the object from outside"], ["The morning plan", "<code>main()</code>, the one place that puts the parts together"]],
+    limit: "Real changes often touch several principles at once, and the counts here are only a rough sign of the work. Two people with one job each also have to talk to each other, and so do classes: a split has a price.",
+    pre: `import re
+from abc import ABC, abstractmethod
+out = []
+def print(x): out.append(x)
+def look(src):   # reads the shown code: which old parts were edited, and what else is in them
+    top, edited, new, jobs = "", [], [], {}
+    for l in src.split("\\n"):
+        m = re.match(r"(?:class|def) (\\w+)", l)
+        if m: top = m[1]; jobs[top] = 0
+        if "# changed" in l and top not in edited: edited.append(top)
+        if "# new" in l: new.append(top)
+        d, b = re.match(r" +def (\\w+)", l), re.search(r'kind == "', l)
+        jobs[top] = jobs.get(top, 0) + bool(d and d[1][0] != "_" and "): ..." not in l and "# changed" not in l or b and "# changed" not in l)
+    old = [k for k in edited if k != "main"]
+    return {"open": len(old), "plan": "main" in edited, "fresh": len(new), "jobs": sum(jobs[k] for k in old)}
+def evening(main):
+    try: main()
+    except NotImplementedError as e: out.append(type(e).__name__)`,
+    py: i => `evening(main)\nRESULT = {**look(${JSON.stringify(design(i).code)}), "out": out}`,
+  });
+})();
+}
+// ==== lld.uml ====
+{
+// Class diagram: the line between House and each other class decides who is still there after the house is gone.
+(() => {
+  const KINDS = ["room", "person", "painter"], NEXT = { owns: "has", has: "uses", uses: "owns" }, TRUE = { room: "owns", person: "has", painter: "uses" };
+  const X = { room: 62, person: 180, painter: 298 }, BOX = { room: ["Rooms", "Room"], person: ["People", "Person"], painter: ["Painter", "Painter"] }, FIELD = { room: "rooms", person: "people", painter: "painter" };
+  const LINE = { owns: { e: "belongs to it", c: "composition", g: "◆" }, has: { e: "stays in it", c: "aggregation", g: "◇" }, uses: { e: "only visits", c: "dependency", g: "" } };
+  const names = (k, n) => k === "room" ? ["kitchen", "bath"] : k === "person" ? ["Mia", "Omar"].slice(0, n) : ["Lee"];
+  const and = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1], cap = w => w[0].toUpperCase() + w.slice(1);
+  const each = (k, n) => k === "room" ? ["the rooms"] : names(k, n), the = (k, n) => and(each(k, n)), code1 = x => `<code>${x}</code>`;
+  // the Python that belongs to this diagram, and on which line each part of it stands
+  function build(inp) {
+    const out = [], at = {}, put = (t, tag) => { out.push(t); if (tag) (at[tag] = at[tag] || []).push(out.length); }, is = t => KINDS.filter(k => inp[k] === t);
+    const make = k => k === "painter" ? 'Painter("Lee")' : "[" + names(k, inp.n).map(x => `${BOX[k][1]}("${x}")`).join(", ") + "]";
+    put("class House:"); put(`    def __init__(${["self", ...is("has").map(k => FIELD[k])].join(", ")}):`);
+    for (const k of KINDS) if (inp[k] !== "uses") put(`        self.${FIELD[k]} = ${inp[k] === "owns" ? make(k) : FIELD[k]}`, "init");
+    if (is("uses").length === 3) put("        pass", "init");
+    for (const k of is("uses")) { const f = FIELD[k]; put(`    def ${{ room: "borrow", person: "invite", painter: "paint" }[k]}(self, ${f}):`); put(k === "painter" ? "        painter.work(self)" : `        for x in ${f}: x.visit(self)`, "use"); }
+    put(""); put("def one_life():");
+    for (const k of KINDS) if (inp[k] !== "owns") put(`    ${FIELD[k]} = ${make(k)}`, "before");
+    put(`    house = House(${is("has").map(k => FIELD[k]).join(", ")})`, "new");
+    for (const k of is("uses")) put(`    house.${{ room: "borrow", person: "invite", painter: "paint" }[k]}(${FIELD[k]})`, "call");
+    put("    kept = list(vars(house))", "kept"); put("    del house", "del"); put("    return kept, still_there()", "end");
+    return { src: out.join("\n"), at };
+  }
+  const VERDICT = {
+    room: {
+      owns: ["That fits. A kitchen is a piece of this house: it's built with it, and it can't move out.", "Fits. <code>House</code> creates its rooms itself, so nobody else holds them, and they go with it: composition."],
+      has: ["Odd. The kitchen was there before the house, and it's still standing around without one. A kitchen <b>belongs to</b> its house.", "Odd. The rooms were passed in, so they outlive the house. A <code>Room</code> without its <code>House</code> makes no sense: that calls for composition."],
+      uses: ["Odd. The rooms only dropped by, so the house stood there with no rooms of its own. They should <b>belong to</b> it.", "Odd. The rooms were only a parameter, so no field held them: a house without rooms. That calls for composition."],
+    },
+    person: {
+      owns: ["Wrong. In your drawing they came with the house and ended with it. Real people were there before, and they <b>move out</b>.", "Wrong. <code>House</code> created its people, so they ended with it. A <code>Person</code> exists without a house: that calls for aggregation."],
+      has: ["That fits. The house had them on its list, but it never owned them. They just find another home.", "Fits. The people were passed in and only stored, so the caller still holds them: aggregation."],
+      uses: ["Odd. They came for a moment and left, so nobody ever lived here. The house should <b>keep them on its list</b>.", "Odd. A parameter is forgotten when the method ends, so the house had no people. To remember them, store them: aggregation."],
+    },
+    painter: {
+      owns: ["Wrong. Every new house would bring its own painter, who would be gone with it. Lee just <b>does a job</b> and goes on to the next house.", "Wrong. Every <code>House</code> would create its own painter. One job needs only a parameter: dependency."],
+      has: ["It works, but it's too much. Lee painted for one day, and the house kept Lee on its list for good. A <b>visit</b> is enough.", "Nothing is lost, but the field <code>painter</code> ties two classes together for good. One job needs only a parameter: dependency."],
+      uses: ["That fits. Lee did the job and left. The house needs no painter to be a house.", "Fits. <code>paint()</code> gets a painter, uses them and stores nothing: dependency, the loosest line."],
+    },
+  };
+  PLAY({
+    id: "lld.uml",
+    name: { e: "The house is knocked down. What's left?", c: "Owns, has or uses: a class diagram" },
+    story: { e: "This drawing says how a house is tied to its rooms, its people and a painter. At the start, one of the lines is wrong. Press a box to change its line, then watch the house come and go.", c: "Each line is a promise about lifetime. Press a class to change its line: the Python changes with it. Then see which objects outlive <code>del house</code>." },
+    start: { room: "owns", person: "owns", painter: "uses", n: 2 },
+    inputs: [{ k: "n", n: { e: "People in the house", c: "Number of Person objects" }, t: "range", min: 0, max: 2 }],
+    tries: [
+      { n: { e: "Everything belongs to it", c: "Only composition" }, inp: { room: "owns", person: "owns", painter: "owns", n: 2 } },
+      { n: { e: "Everything only visits", c: "Only dependencies" }, inp: { room: "uses", person: "uses", painter: "uses", n: 2 } },
+    ],
+    random(r) { const t = () => ["owns", "has", "uses"][Math.floor(r() * 3)]; return { room: t(), person: t(), painter: t(), n: Math.floor(r() * 3) }; },
+    hint: { e: "Press Rooms, People or Painter. Each press gives it the next kind of line: belongs to it, stays in it, only visits.", c: "Press a class to go through composition ◆, aggregation ◇ and dependency (dashed arrow)." },
+    code: inp => build(inp).src,
+    run(inp, add) {
+      const at = build(inp).at, is = t => KINDS.filter(k => inp[k] === t && names(k, inp.n).length), who = L => and(L.flatMap(k => each(k, inp.n))), many = L => L.length > 1 || (L[0] && names(L[0], inp.n).length > 1);
+      const own = is("owns"), has = is("has"), use = is("uses"), none0 = !inp.n && inp.person !== "owns", s = { home: null, at: {}, look: {}, now: [] };
+      for (const k of KINDS) s.at[k] = inp[k] === "owns" ? "none" : "out";
+      const out = [...has, ...use];
+      add(at.before || null, s, `The house isn't built yet. ${out.length ? `${cap(who(out))} ${many(out) ? "are" : "is"} already there, because your drawing doesn't make ${many(out) ? "them" : out[0] === "painter" || out[0] === "person" ? "them" : "it"} part of the house.` : none0 ? "Nobody is waiting to move in, and nobody will drop by." : "And nothing else is there either: in your drawing, everything comes with the house."}`,
+        out.length ? `Every class without a filled diamond exists on its own, so ${code1("one_life()")} creates those objects first.` : none0 ? `Only the list ${code1("people")} is made first, and it's empty. ${code1("House")} creates the rest.` : `With only filled diamonds there is nothing to create beforehand. ${code1("House")} makes it all.`);
+      s.home = true; for (const k of KINDS) { if (inp[k] !== "uses") s.at[k] = "in"; } s.now = [...own, ...has];
+      add([...at.new, ...at.init], s, `The house is built. ${own.length ? `${cap(who(own))} ${many(own) ? "come" : "comes"} into being with it. ` : ""}${has.length ? `${cap(who(has))} ${many(has) ? "were" : "was"} there before and only ${many(has) ? "move" : "moves"} in.` : own.length ? "Nothing else holds on to them." : "It's empty: nothing belongs to it, and nobody stays."}`,
+        `${own.length ? `◆ The objects are created <b>inside</b> ${code1("__init__")}, so only the house holds them. ` : ""}${has.length ? `◇ The objects are <b>passed in</b>, so the caller holds them too.` : own.length ? "" : inp.person === "uses" ? `${code1("__init__")} stores nothing.` : `${code1("__init__")} stores only an empty list, ${code1("people")}.`}`);
+      if (use.length) {
+        for (const k of use) s.at[k] = "in"; s.now = use; const p = use.length === 1 && use[0] === "painter";
+        add(at.call.flatMap((l, i) => [l, at.use[i]]), s, p ? "Lee comes to paint the walls. The house needs a painter only for this one job." : `${cap(who(use))} ${many(use) ? "come" : "comes"} by. The house needs them only for this moment.`, `${p ? code1("house.paint(painter)") : "The method"} gets ${many(use) ? "the objects" : "the object"} as a parameter. Nothing is written to ${code1("self")}.`);
+        for (const k of use) s.at[k] = "out"; s.now = [];
+        add(at.kept, s, `${cap(who(use))} ${many(use) ? "leave" : "leaves"} again. ${[...own, ...has].length ? `On the house's own list: ${who([...own, ...has])}.` : "The house has nothing on its own list."}`, `When a method ends, its parameters are gone. ${code1("vars(house)")} shows the fields it kept: ${code1("[" + KINDS.filter(k => inp[k] !== "uses").map(k => `"${FIELD[k]}"`).join(", ") + "]")}.`,
+          { q: { e: `${p ? "The painting is done" : "The visit is over"}. Will the house still know ${who(use)}?`, c: `The method has ended. Which field of house holds the ${p ? "painter" : "visitors"}?` }, opts: [{ e: "Yes, anyone who came in stays on the list", c: "A new field, made by the call" }, { e: "Only if they come twice", c: "The field with the same name" }, { e: "No, a visit leaves no trace", c: "None of them" }], a: 2, why: { e: "This line only means: needed for a moment. To be remembered, something has to stay in the house or belong to it.", c: "Being a parameter isn't being stored. Only an assignment to self keeps an object: that would be aggregation." } });
+      } else { s.now = []; add(at.kept, s, `On the house's own list: ${who([...own, ...has])}. From the list alone you can't tell what belongs to it and what only stays in it.`, `${code1("vars(house)")} lists the fields: ${code1("[" + KINDS.filter(k => inp[k] !== "uses").map(k => `"${FIELD[k]}"`).join(", ") + "]")}. From inside, ◆ and ◇ look the same: both are stored references.`); }
+      s.home = false; for (const k of KINDS) s.at[k] = inp[k] === "owns" ? "gone" : "out";
+      const f = inp.n ? "person" : "room", W = f === "person" ? the(f, inp.n) : "the kitchen", lost = inp[f] === "owns";
+      add(at.del, s, `${own.length ? `The house is gone, and ${who(own)} with it: ${many(own) ? "they were" : (own[0] === "painter" ? "Lee" : names(own[0], inp.n)[0]) + " was"} drawn as a piece of the house.` : "The house is gone, and nothing else with it."} ${out.length ? `${cap(who(out))} ${many(out) ? "are" : "is"} still there.` : "Nothing is left."}`,
+        `${own.length ? `Python removes an object when nobody holds it any more. Only the house held its ◆ parts.` : `No object was held by the house alone, so ${code1("del house")} removes only the house.`} ${out.length ? "The caller's variables still hold the rest." : ""}`,
+        { q: { e: `The house is knocked down. Going by <b>your drawing</b>, what happens to ${W}?`, c: `<code>del house</code> removes the last reference to the house. Do its ${BOX[f][1]} objects survive?` }, opts: [{ e: "Still there, without a house", c: "Yes, another variable holds them" }, { e: "Gone together with the house", c: "No, only the house held them" }], a: lost ? 1 : 0,
+          why: lost ? { e: `"Belongs to it" means: made with the house, gone with the house.${f === "person" ? " Is that true for people?" : ""}`, c: "They were created in __init__ and stored nowhere else. A filled diamond says exactly this: the parts die with the whole." } : { e: "They were there before the house, so they don't need it to exist.", c: "They came from outside, and that variable still points at them." } });
+      for (const k of KINDS) {
+        const ok = inp[k] === TRUE[k], none = k === "person" && !inp.n; s.look[k] = ok ? "ok" : "bad"; s.now = [k]; const t = VERDICT[k][inp[k]];
+        add(at.end && k === "painter" ? at.end : null, s, none ? ok ? "Nobody lived here, and the house was still a house. This line allows any number of people, even none." : `Nobody lived here, so nothing went wrong this time. But put someone in: people should <b>stay in</b> a house, not ${inp[k] === "owns" ? "belong to" : "only visit"} it.` : t[0],
+          none ? ok ? `Fits. The end of the line says ${code1("0..*")}: any number, also none.` : `With no ${code1("Person")} objects the mistake doesn't show. It should still be aggregation.` : t[1],
+          k === "person" && !ok && !none ? { q: { e: `So ${inp[k] === "owns" ? "they are gone" : "nobody ever lived here"}. Which kind of line would be true for people?`, c: "Which line should join House and Person?" }, opts: [{ e: "They only visit", c: "Dependency, dashed arrow" }, { e: "They stay in it, but could live elsewhere", c: "Aggregation, hollow diamond" }, { e: "They belong to it, like a wall", c: "Composition, filled diamond" }], a: 1, why: { e: "The house knows who lives there, and still they can leave. That takes both: on the list, and not owned.", c: "House stores its people, but doesn't create or own them. Stored and independent: that's aggregation." } } : null);
+      }
+      const bad = KINDS.filter(k => inp[k] !== TRUE[k]); s.now = [];
+      add(null, s, bad.length ? `${bad.length === 1 ? "One line doesn't" : `${cap(["", "", "two", "three"][bad.length])} lines don't`} fit real life: ${and(bad.map(k => BOX[k][0]))}. Press ${bad.length === 1 ? "it" : "them"} in the drawing and look again.` : "All three lines tell the truth now. Press a box to spoil it again, or try a house where nobody lives.",
+        bad.length ? `Still wrong: ${and(bad.map(k => code1(BOX[k][1])))}. Press the class to change its line, and compare the Python.` : `The diagram is right: composition, aggregation, dependency. ${code1("1..*")} means at least one room, ${code1("0..*")} means any number of people.`,
+        bad.length ? null : { q: { e: "Can a house have no people? And no rooms?", c: "The line to Room says 1..*, the line to Person says 0..*. Which house is not allowed?" }, opts: [{ e: "Both are fine", c: "One with ten rooms and nobody in it" }, { e: "No people is fine, no rooms isn't", c: "One with two people and no room" }, { e: "It needs at least one of each", c: "One with one room and ten people" }], a: 1, why: { e: "An empty house is still a house. So a good drawing also says how many there must be.", c: "The first number is the fewest, and * means no upper limit. So 1..* asks for at least one room, and 0..* allows an empty house." } });
+      return [KINDS.filter(k => inp[k] !== "uses").map(k => FIELD[k]), KINDS.filter(k => inp[k] !== "owns").flatMap(k => names(k, inp.n)).sort()];
+    },
+    draw(s, { inp, code }) {
+      const v = code ? 1 : 0, over = s.home === false, col = (n, W, empty, cls) => ({ n, empty, cls, items: KINDS.filter(k => W.includes(s.at[k])).flatMap(k => (k === "room" ? ["kitchen, bath"] : names(k, inp.n)).map(x => { const gone = s.at[k] === "gone"; return { v: x, k: x, sub: !over ? undefined : gone ? code ? "removed" : "gone" : code ? "held by caller" : "still there", cls: gone ? s.look[k] === "bad" ? "bad" : "dim" : s.now.includes(k) ? "on" : "" }; })) });
+      return [
+        { t: "graph", h: 158, mw: 480, cap: code ? "Class diagram (press a class to change its line)" : "Your drawing (press a box to change its line)", alt: "House at the top, joined to rooms, people and a painter",
+          nodes: [{ k: "house", x: 180, y: 20, v: "House", box: true, bw: 340, cls: s.home ? "seen" : "dim" },
+            ...KINDS.flatMap(k => [{ k: "d" + k, x: X[k], y: 45, v: LINE[inp[k]].g, r: .1 }, { k: "s" + k, x: X[k], y: inp[k] === "uses" ? 38 : 51, v: "", r: .1 }]),
+            ...KINDS.map(k => ({ k, x: X[k], y: 114, v: BOX[k][v], box: true, bw: 88, tap: k, sub: code ? LINE[inp[k]].c : LINE[inp[k]].e, lbl: `${BOX[k][v]}: ${code ? LINE[inp[k]].c : LINE[inp[k]].e}. Press for the next kind of line`, cls: s.look[k] || (s.now.includes(k) ? "on" : "") }))],
+          edges: KINDS.map(k => ({ a: "s" + k, b: k, k: "l" + k, dir: inp[k] === "uses", cls: inp[k] === "uses" ? "wait" : "", v: !code || inp[k] === "uses" || k === "painter" ? undefined : k === "room" ? "1..*" : "0..*" })) },
+        { t: "buckets", cap: code ? "The objects, and who holds them" : "Where they are", cols: [
+          col(code ? "Held by house" : "At the house", ["in"], over ? "no house" : s.home ? "empty" : "not built yet", s.home ? "on" : ""),
+          col(code ? "Not held by house" : over ? "Without the house" : "Not at the house", ["out", "gone"], code ? "no objects" : "nobody")] },
+      ];
+    },
+    tap(k, s, inp) { inp[k] = NEXT[inp[k]]; return { inp }; },
+    goals: [
+      { n: { e: "Correct the drawing, so that all three lines are true in real life", c: "Give all three classes the right relationship" }, ok: x => x.end && KINDS.every(k => x.inp[k] === TRUE[k]), by: { inp: { room: "owns", person: "has", painter: "uses", n: 2 } } },
+      { n: { e: "Draw it so that nobody and nothing gets lost, but the house still knew them all", c: "Every object survives del house, although every one was stored in a field" }, ok: x => x.end && KINDS.every(k => x.inp[k] === "has") && x.inp.n > 0, by: { inp: { room: "has", person: "has", painter: "has", n: 2 } } },
+    ],
+    think: ["Ask two questions about every pair. <b>Is it remembered</b> when the job is over? <b>Is it still there</b> when the other one is gone?", "Remembered but gone with it: ◆. Remembered and still there: ◇. Not remembered: a dashed arrow. If it only knows the other one and nobody is a part, draw a plain line.", "\"A car <b>is a</b> vehicle\" is a different line, with a hollow triangle ▷. If you'd say \"has a\", never use the triangle.", "Write how many at the end of the line. \"Can an order have no items?\" is best asked before the code exists."],
+    life: ["Delete an online order and its item list goes too. The products it listed stay in the shop.", "Close a class group at school: its timetable is gone, the pupils join other groups.", "Delete a playlist: the songs are still in your music app."],
+    map: [["Belongs to it: made with the house, gone with it", "Composition ◆, created in <code>__init__</code>"], ["Stays in it, but could live elsewhere", "Aggregation ◇, passed in and stored"], ["Only visits for a job", "Dependency, a parameter of one method"], ["The house is knocked down", "<code>del house</code>"], ["How many people a house may have", "Multiplicity: <code>0..*</code>, <code>1..*</code>"]],
+    limit: "Python has no ◆ or ◇: it only counts who still holds an object. If other code also keeps a room, that room survives, whatever you drew. So the diagram is a promise that the people writing the code have to keep.",
+    pre: `import weakref
+ALL = []
+class Thing:
+    def __init__(self, name):
+        self.name = name
+        ALL.append(weakref.ref(self))
+    def visit(self, house): pass
+    def work(self, house): pass
+class Room(Thing): pass
+class Person(Thing): pass
+class Painter(Thing): pass
+def still_there():
+    return sorted(r().name for r in ALL if r())`,
+    py: () => "one_life()",
+  });
+})();
+}
+// ==== lld.composition ====
+{
+// Composition over inheritance: every combination as its own class, against one Robot with parts you can swap.
+(() => {
+  const M = ["Walk", "Fly", "Swim", "Roll"], T = ["Claw", "Laser", "Magnet", "Net"];   // class names of the parts
+  const DO = { Walk: "walks", Fly: "flies", Swim: "swims", Roll: "rolls", Claw: "grabs", Laser: "zaps", Magnet: "pulls", Net: "catches" };
+  const EM = ["Legs", "Wings", "Fins", "Wheels"], ET = ["claw", "laser", "magnet", "net"];
+  const num = n => ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"][n] || String(n), jobs = n => n + (n === 1 ? " job" : " jobs"), cls = (m, t) => M[m] + T[t] + "Robot", code1 = x => `<code>${x}</code>`;
+  const ask = (s, k, q) => { if (s.asked.includes(k)) return null; s.asked.push(k); return q; };
+  const count = s => [s.nm * s.nt, s.nm + s.nt + 1];
+
+  function press(s, key, add) {
+    s.fresh = null; s.did = null;
+    if (key === "job") {
+      s.jobs++; s.one.jobs++; const d = [DO[M[s.m]], DO[T[s.t]]]; s.did = d.join(", ") ; s.said.push(d.join(" and ")); s.max = Math.max(s.max, s.one.jobs);
+      const first = s.jobs === 1;
+      add([5, 6], s, `The robot does a job: it ${d[0]} and ${d[1]}. ${first ? 'The body only says "go". Each part does its own bit.' : `Your snap-on robot has now done ${jobs(s.jobs)}, the one-piece robot ${jobs(s.one.jobs)}.`}`, first ? `${code1("act()")} asks ${code1("self.mover")} and ${code1("self.tool")}, whatever they are. Passing the work on like this is called <b>delegation</b>.` : `The very same lines of ${code1("act()")} now give ${code1(d.join(" and "))}. ${code1("Robot")} doesn't know which parts it holds, and doesn't need to.`);
+    } else if (key === "mover" || key === "tool") {
+      const mv = key === "mover", n = mv ? s.nm : s.nt;
+      if (n >= 4) { add(null, s, `There are four ${mv ? "ways to move" : "tools"} already. That's all this toy shop has. Press a square to use one of them.`, `All four ${mv ? "movement" : "tool"} classes exist already. Press a square to use one of them.`); return; }
+      const other = mv ? s.nt : s.nm, was = count(s); if (mv) s.nm++; else s.nt++; s.fresh = { mv, i: n }; const now = count(s), nm = mv ? M[n] : T[n];
+      add(null, s, `${mv ? EM[n] : "A " + ET[n]} ${mv ? "are" : "is"} new in the shop. Snap-on: one more thing to design. In one piece: ${other === 1 ? "one more whole robot" : num(other) + " more whole robots"}, one for every ${mv ? "tool" : "way to move"}.`, `One new class, ${code1(nm)}: ${was[1]} becomes ${now[1]}. With inheritance it takes ${num(other)} more ${other === 1 ? "subclass" : "subclasses"}, ${was[0]} becomes ${now[0]}. The code of ${code1("Robot")} stays as it is.`,
+        other > 1 && n > 1 && ask(s, "grow", { q: { e: `The shop wants ${mv ? EM[n].toLowerCase() : "a " + ET[n]} too, for every kind of robot. How many new things must the "all in one piece" maker design?`, c: `A new class ${nm} is needed, in every combination. How many new subclasses does the inheritance design need?` }, opts: [{ e: "Just one", c: "1" }, { e: `One for each ${mv ? "tool" : "way to move"}: ${other}`, c: `${other}, one per ${mv ? "tool" : "movement"}` }, { e: `One for each robot there is: ${was[0]}`, c: `${was[0]}, one per existing subclass` }], a: 1, why: { e: `The new one has to be built together with every ${mv ? "tool" : "way to move"} there is. That's a whole new ${mv ? "column" : "row"} of squares.`, c: `Every pair is its own class, so a whole ${mv ? "column" : "row"} appears. Composition adds one part class.` } }));
+    } else {
+      const [m, t] = key.slice(1).split("-").map(Number);
+      if (m >= s.nm || t >= s.nt) { add(null, s, "That robot isn't in the shop yet. Add the new part first, with the buttons below.", "That class doesn't exist yet. Add the part first, with the buttons below."); return; }
+      if (m === s.m && t === s.t) { add(null, s, "The robot has these parts on already. Press another square, or let it do a job.", `${code1("self.mover")} and ${code1("self.tool")} are these already. Press another square, or call ${code1("act()")}.`); return; }
+      const dm = m !== s.m, dt = t !== s.t, lost = s.one.jobs, old = cls(s.m, s.t); s.m = m; s.t = t; s.one = { no: s.one.no + 1, jobs: 0 }; s.swaps++; s.fresh = { swap: true, dm, dt };
+      add(dm && dt ? [9, 10, 11, 12] : dm ? [9, 10, 11] : [9, 11, 12], s,
+        `You snap on ${dm ? EM[m].toLowerCase() : ""}${dm && dt ? " and " : ""}${dt ? "the " + ET[t] : ""}. It's still the same robot, and it remembers ${s.jobs ? jobs(s.jobs) : "everything"}. The one-piece robot can't change, so you get <b>a new one</b>, and it starts at 0.`,
+        `${code1(dm ? "robot.mover" : "robot.tool")} ${dm && dt ? `and ${code1("robot.tool")} now point` : "now points"} at ${dm && dt ? "new parts" : "a new part"}; the robot and its ${code1("jobs")} stay. With inheritance you need a new object, a ${code1(cls(m, t))}${lost ? `, and its ${code1("jobs")} count of ${lost} is lost unless you copy it` : ""}.`,
+        ask(s, "swap", { q: { e: `You need ${dm ? EM[m].toLowerCase() : "the " + ET[t]} now. What can you do with the robot that is made in one piece?`, c: `The robot is an object of class ${old}. How does it become a ${cls(m, t)}?` }, opts: [{ e: "Put it away and take another robot", c: "Create a new object of the other class" }, { e: `Snap ${dm ? "them" : "it"} on, like with the other one`, c: "Set its mover and tool attributes" }, { e: "Teach it, it learns quickly", c: "Call act() with the class name" }], a: 0, why: { e: "Its parts were fixed on the day it was made. A different robot is a different toy, and it knows nothing about the jobs of the first one.", c: "Its class was chosen when the object was created, and the behaviour comes with the class. Another behaviour means another class, so another object." } }));
+    }
+  }
+  const outOf = s => [s.said, s.jobs, M[s.m], T[s.t], count(s)];
+  PLAY({
+    id: "lld.composition",
+    name: { e: "One robot with parts, or a robot for everything?", c: "Swap a part, or write another subclass" },
+    story: { e: "Two toy makers sell the same robots. One makes each robot in one piece. The other sells one body, and parts that snap on. Press a square to give your robot other parts, and see what each maker has to do.", c: "Inheritance needs a class for every pair of movement and tool. Composition gives one <code>Robot</code> a <code>mover</code> and a <code>tool</code>. Press a square to swap parts while the program runs." },
+    start: { nm: 2, nt: 2, first: ["job", "c1-0", "job", "mover", "c2-1", "job"] },
+    inputs: [],
+    tries: [
+      { n: { e: "Four of each", c: "4 movements, 4 tools" }, inp: { nm: 4, nt: 4, first: ["job", "c3-2", "job"] } },
+      { n: { e: "Only one tool", c: "Only one tool" }, inp: { nm: 3, nt: 1, first: ["job", "c2-0", "job"] } },
+    ],
+    random(r) { const n = k => Math.floor(r() * k), nm = 2 + n(3), nt = 1 + n(4); return { nm, nt, first: ["job", `c${1 + n(nm - 1)}-${n(nt)}`, "job"] }; },
+    hint: { e: "Each square is one kind of robot. Press one to get it. The buttons under the picture add new parts to the shop.", c: "Press a square to set <code>robot.mover</code> and <code>robot.tool</code>. The buttons call <code>act()</code> or add a class." },
+    code: R`class Robot:
+    def __init__(self, mover, tool):
+        self.mover, self.tool, self.jobs = mover, tool, 0
+    def act(self):
+        self.jobs += 1
+        return f"{self.mover.move()} and {self.tool.use()}"
+
+def swap(robot, mover=None, tool=None):
+    if mover:
+        robot.mover = mover
+    if tool:
+        robot.tool = tool
+
+class Walk:
+    def move(self): return "walks"
+class Fly:
+    def move(self): return "flies"
+class Claw:
+    def use(self): return "grabs"
+class Laser:
+    def use(self): return "zaps"`,
+    run(inp, add) {
+      const s = { nm: inp.nm, nt: inp.nt, m: 0, t: 0, jobs: 0, one: { no: 1, jobs: 0 }, swaps: 0, max: 0, fresh: null, did: null, said: [], asked: [] }, [a, b] = count(s);
+      add([3], s, `Your robot has legs and a claw. The shop has ${num(s.nm)} ways to move and ${num(s.nt)} ${s.nt === 1 ? "tool" : "tools"}. In one piece, that takes ${a} robots to design. With snap-on parts it takes ${b} things: ${num(b - 1)} parts and a body.`, `${code1("Robot(Walk(), Claw())")}: the parts are passed in. ${s.nm} × ${s.nt} = ${a} subclasses, or ${s.nm} + ${s.nt} + 1 = ${b} classes with ${code1("Robot")}.${b > a ? " So far, parts don't save anything." : ""}`);
+      for (const k of inp.first) press(s, k, add);
+      const [x, y] = count(s);
+      s.fresh = null; add(null, s, `${y < x ? `${x} whole robots against ${y} things with parts. Each new part makes the gap wider.` : x === y ? `${x} against ${y}: no difference yet in the number of things to make. But only the snap-on robot remembers all its jobs.` : `With so few parts, making them in one piece is less work: ${x} against ${y}.`} Now it's yours: press a square${s.nm < 4 || s.nt < 4 ? ", or bring in a new part" : ""}.`, `${s.nm} × ${s.nt} = ${x} subclasses, ${s.nm} + ${s.nt} + 1 = ${y} classes with parts. One side multiplies, the other adds. Now ${s.nm < 4 || s.nt < 4 ? "add a class yourself, or " : ""}press a square to swap a part.`);
+      return outOf(s);
+    },
+    act(s, key, add, inp, o) {   // they pressed before the example had finished playing
+      let E = o && o.skipped ? "First the example was played to its end. " : "";
+      press(s, key, (l, st, e, c, q) => { add(l, st, E + e, E + c, q); E = ""; });
+    },
+    acts: (s, { code }) => [{ k: "job", n: { e: "Do a job", c: "act()" }, ic: code ? "" : "play" }, { k: "mover", n: { e: "Way to move", c: "New movement" }, ic: "plus", off: s.nm > 3 }, { k: "tool", n: { e: "Tool", c: "New tool" }, ic: "plus", off: s.nt > 3 }],
+    draw(s, { code }) {
+      const [a, b] = count(s), f = s.fresh || {}, name = m => code ? M[m] : EM[m], tn = t => code ? T[t] : ET[t][0].toUpperCase() + ET[t].slice(1);
+      return [
+        { t: "grid", cap: code ? "One subclass for every square" : "In one piece: every square is a robot of its own", cols: M.slice(0, s.nm).map((_, m) => name(m)), rows: T.slice(0, s.nt).map((_, t) => tn(t)),
+          cells: T.slice(0, s.nt).map((_, t) => M.slice(0, s.nm).map((_, m) => { const me = m === s.m && t === s.t, nu = f.i !== undefined && (f.mv ? m === f.i : t === f.i); return { v: me ? code ? "robot" : "yours" : nu ? "new" : code ? "class" : "robot", tap: `c${m}-${t}`, cls: me ? "on" : nu ? "wait" : "", lbl: code ? `Swap to ${M[m]} and ${T[t]}` : `Robot with ${EM[m].toLowerCase()} and ${ET[t]}` }; })) },
+        { t: "bars", half: true, cap: code ? "Classes to write" : "Things to design", max: 16, items: [{ k: "a", n: code ? "Inheritance" : "In one piece", v: a, cls: a > b ? "bad" : "" }, { k: "b", n: code ? "Composition" : "Snap-on", v: b, cls: "on" }] },
+        { t: "cells", half: true, cap: code ? "robot, with its parts" : "Your snap-on robot", items: [{ k: "body", v: code ? "Robot" : "Body", sub: code ? "jobs = " + s.jobs : jobs(s.jobs) }, { k: "m" + s.m, v: name(s.m), sub: s.did ? s.did.split(", ")[0] : code ? "mover" : "to move", cls: f.dm || s.did ? "on" : "seen" }, { k: "t" + s.t, v: tn(s.t), sub: s.did ? s.did.split(", ")[1] : "tool", cls: f.dt || s.did ? "on" : "seen" }] },
+        { t: "cells", half: true, cap: code ? "With a subclass instead" : "Your one-piece robot", items: [{ k: "one" + s.one.no, v: code ? cls(s.m, s.t) : `${EM[s.m]} + ${ET[s.t]}`, sub: code ? `object ${s.one.no}, jobs = ${s.one.jobs}` : `robot number ${s.one.no}, ${jobs(s.one.jobs)}`, cls: f.swap ? "bad" : "" }] },
+      ];
+    },
+    tap: k => ({ act: k }),
+    goals: [
+      { n: { e: "After the example, bring in only one new part, so that one piece takes 2 designs more than parts", c: "After the example, add one class, so that inheritance needs 2 classes more than composition" }, ok: x => { const [a, b] = count(x.s); return x.inp.nm === 2 && x.inp.nt === 2 && x.acts.filter(k => k === "mover" || k === "tool").length === 1 && a - b === 2; }, by: { acts: ["tool"] } },
+      { n: { e: "Three jobs more on your snap-on robot, while the one-piece robot never gets past one", c: "Raise robot.jobs by 3 yourself without one subclass object ever passing jobs = 1" }, ok: x => x.acts.filter(k => k === "job").length >= 3 && x.s.max <= 1, by: { acts: ["c0-0", "job", "c1-0", "job", "c0-1", "job"] } },
+    ],
+    think: ["Say it aloud. \"A robot <b>is a</b> laser\" sounds wrong, \"a robot <b>has a</b> laser\" sounds right. Has a: make it a part.", "Look for <b>things that change separately</b>. Two of them in one family of classes, and the numbers multiply.", "Must it change while the program runs? An object can't easily change its class, but it can always hold another part.", "Two kinds, one difference, and it never changes? Then a simple subclass is fine. Parts aren't free either."],
+    life: ["A camera with lenses you can change: one body, and every new lens works with it.", "A vacuum cleaner has one motor and many heads. Nobody buys a second machine for the sofa.", "In many games a character holds a weapon object. Picking up another one keeps the same character, with its points."],
+    map: [["The body", "The class <code>Robot</code>"], ["Legs, wings, claw, laser", "Small classes: <code>Walk</code>, <code>Fly</code>, <code>Claw</code>, <code>Laser</code>"], ["Snapping on another part", "<code>robot.mover = Fly()</code>"], ["The body says \"go\", the parts do it", "Delegation: <code>self.mover.move()</code>"], ["A robot made in one piece", "A subclass such as <code>FlyClawRobot</code>"], ["A robot for every combination", "Class explosion"]],
+    limit: "Real parts have to fit: a snap-on part needs the same plug, and a movement class needs the same method, <code>move()</code>. And counting classes is only a rough measure. The bigger gain is that a change in one part doesn't touch the others.",
+    pre: `class Swim:
+    def move(self): return "swims"
+class Roll:
+    def move(self): return "rolls"
+class Magnet:
+    def use(self): return "pulls"
+class Net:
+    def use(self): return "catches"`,
+    py(inp, acts) {
+      let nm = inp.nm, nt = inp.nt, a = 0, b = 0; const L = [`robot, said = Robot(Walk(), Claw()), []`];
+      for (const k of inp.first.concat(acts)) {
+        if (k === "job") L.push("said.append(robot.act())"); else if (k === "mover") nm = Math.min(4, nm + 1); else if (k === "tool") nt = Math.min(4, nt + 1);
+        else { const [m, t] = k.slice(1).split("-").map(Number); if (m < nm && t < nt) { L.push(`swap(robot${m !== a ? `, mover=${M[m]}()` : ""}${t !== b ? `, tool=${T[t]}()` : ""})`); a = m; b = t; } }
+      }
+      return L.join("\n") + `\nmovers, tools = ${JSON.stringify(M.slice(0, nm))}, ${JSON.stringify(T.slice(0, nt))}\nRESULT = [said, robot.jobs, type(robot.mover).__name__, type(robot.tool).__name__, [len([(m, t) for m in movers for t in tools]), len(movers + tools + ["Robot"])]]`;
+    },
+    out: R => outOf(R.steps[R.steps.length - 1].s),
+  });
+})();
+}
+// ==== lld.creational ====
+{
+// Three ways of getting an object at one sandwich counter: by name (factory), piece by piece (builder), always the same one (singleton).
+(() => {
+  const TEXT = ["Tea is free", "Open until 8"], WHO = { noor: "Noor", tom: "Tom" }, VAR = { noor: "a", tom: "b" }, FILL = ["cheese", "egg", "salad"], BREAD = ["white", "rye"];
+  const code1 = x => `<code>${x}</code>`, cap = w => w[0].toUpperCase() + w.slice(1), and = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1];
+  const ask = (s, k, q) => { if (s.asked.includes(k)) return null; s.asked.push(k); return q; };
+  const flow = s => "builder" + s.fill.map(f => `.add("${f}")`).join("") + (s.bread ? `.on("${s.bread}")` : "");
+
+  function press(s, key, add) {
+    const [k, v] = key.split(":"); s.on = key; s.fresh = false; s.no = false; s.log.push(key);
+    if (k === "menu") {
+      if (!s.menu.includes(v)) {
+        s.menu.push(v); add(null, s, `The kitchen writes a recipe for tuna, and it gets <b>one line on the menu</b>. The person at the counter has nothing new to learn: customers say a name, as before.`, `${code1('REGISTRY["tuna"] = Tuna')}: one new class, one new entry. ${code1("make()")} and everyone who calls it stay as they are.`); return;
+      }
+      const again = s.made.some(x => x.v === v); s.made.push({ v, no: s.made.length + 1 }); s.fresh = true;
+      add([3, 5], s, `You say "${v}" and get a sandwich. ${again ? "It's a <b>new one</b>, made from the same recipe. Bite into it, and the first one stays whole." : "You don't know the recipe or who made it. The name was enough."}`,
+        again ? `Every call runs ${code1(cap(v) + "()")} again. That gives a <b>new object</b> each time: ${code1(`make("${v}") is make("${v}")`)} is ${code1("False")}.` : `${code1(`make("${v}")`)} looks the class up in ${code1("REGISTRY")} and calls it. The caller never writes the name ${code1(cap(v))}: that's a <b>factory</b>.`,
+        again ? ask(s, "again", { q: { e: `You say "${v}" once more. What do you get?`, c: `make("${v}") is called a second time. What does it return?` }, opts: [{ e: "The sandwich you already have", c: "The same object as before" }, { e: "Another one, made the same way", c: "A new object of the same class" }, { e: "Nothing, it's used up", c: "None" }], a: 1, why: { e: "A name on the menu stands for a recipe, not for one sandwich.", c: "The registry holds classes, not finished objects. REGISTRY[kind]() creates one on every call." } }) : null);
+    } else if (k === "bread") {
+      const was = s.bread; s.bread = v;
+      add([11, 12], s, was === v ? `It is ${v} bread already, so nothing changes.` : `${cap(v)} bread${was ? ` instead of ${was}: nothing is made yet, so you can still change your mind` : ""}. ${s.fill.length && !was ? "You chose it after the filling, and that's fine: the order you say it in doesn't matter." : was ? "" : "Still no sandwich, only a note of what you want."}`,
+        `${code1(`on("${v}")`)} ${was && was !== v ? `replaces ${code1(was)}` : "only notes the bread"} and returns ${code1("self")}, so the next call can follow at once: ${code1(flow(s))}.`);
+    } else if (k === "fill") {
+      if (s.fill.length >= 4) { s.no = true; add(null, s, "Four fillings are as much as fits. Say \"make it\", then you can start another one.", `The buttons here stop at four fillings. Call ${code1("build()")}, then start another one.`); return; }
+      s.fill.push(v);
+      add([14, 15], s, `${cap(v)} goes on your list. You name one thing at a time, so nobody has to answer ten questions at once.`, `${code1(`add("${v}")`)} says by name what it does. Compare one long call such as ${code1('Sandwich("rye", None, None, True)')}: which ${code1("None")} was which?`);
+    } else if (k === "build") {
+      if (!s.bread) {
+        s.no = true;
+        add([17], s, `"No bread chosen." You get nothing, ${s.fill.length ? `but your list still says ${and(s.fill)}` : "and your list is still empty"}. Choose a bread and say it again.`, `${code1("build()")} checks everything <b>once, at the end</b>. It raises ${code1("ValueError")}, and the builder stays as it was, so you can go on.`,
+          ask(s, "nobread", { q: { e: "You say \"make it\", but you never chose a bread. What should happen?", c: "build() is called, but bread is still None. What's the best thing to do?" }, opts: [{ e: "Hand over the filling without bread", c: "Return the half-finished object" }, { e: "Throw the list away and start again", c: "Reset the builder and return None" }, { e: "Say what's missing and keep the list", c: "Raise an error and change nothing" }], a: 2, why: { e: "Half a sandwich helps nobody. Better to hear now what's missing than to find out at the table.", c: "Then a broken object never exists. Every sandwich that leaves build() is a valid one." } })); return;
+      }
+      const f = s.fill; s.made.push({ v: s.bread, no: s.made.length + 1, fill: f }); s.fresh = true; s.bread = null; s.fill = [];
+      add([17, 18], s, `Bread is there, so <b>now</b> the sandwich is made${f.length ? ` with ${and(f)}` : ", with nothing on it: that's allowed"}. The list is empty again for the next one.`, `Only here the ${code1("Custom")} object is created, complete and checked. Then we start a fresh ${code1("Builder()")} for the next one.`);
+    } else if (k === "noor" || k === "tom") {
+      const o = k === "noor" ? "tom" : "noor", first = !s.board, had = s.holds[k]; s.board = true; s.holds[k] = true;
+      add(first ? [23, 24, 25, 26] : [23, 26], s, first ? `${WHO[k]} needs the notice board. There's none yet, so one is hung up. It says "${TEXT[s.text]}".` : had ? `${WHO[k]} asks again and is sent to the same board. However often you ask, there is only one.` : `${WHO[k]} is sent to the <b>same board</b>. Both helpers now look at one thing, not at two that are alike.`,
+        first ? `${code1("_instance")} is ${code1("None")}, so ${code1("Board()")} creates the object and remembers it on the class.` : had ? `${code1("Board()")} returns ${code1("_instance")} again. ${code1(VAR[k])} points where it pointed before.` : `${code1("Board()")} finds ${code1("_instance")} and returns it: ${code1("a is b")} is ${code1("True")}. That's a <b>singleton</b>.`,
+        !first && !had ? ask(s, "same", { q: { e: `Now ${WHO[k]} needs a notice board too. What does ${WHO[k]} get?`, c: "Board() is called a second time. What comes back?" }, opts: [{ e: `The one ${WHO[o]} uses`, c: `The very object ${VAR[o]} points at` }, { e: "A new one, still empty", c: "A new Board without text" }, { e: "A copy with the same words", c: "A new Board with the same text" }], a: 0, why: { e: "The shop has one wall with one board. Asking for it doesn't make a second one.", c: "__new__ creates an object only when _instance is None. After that it hands out the stored one." } }) : null);
+    } else {
+      if (!s.holds.noor) { s.no = true; add(null, s, "Noor hasn't got the board yet. Let Noor ask for it first.", `${code1("a")} isn't set yet. Call ${code1("a = Board()")} first.`); return; }
+      s.text = 1 - s.text; const both = s.holds.tom;
+      add(null, s, `Noor writes "${TEXT[s.text]}". ${both ? "Tom didn't do anything, and still the text in front of Tom has changed. Handy for news, bad if Noor was only trying something out." : "Whoever asks for the board from now on will read this too."}`, `${code1(`a.text = "${TEXT[s.text]}"`)}. ${both ? `${code1("b.text")} changed as well: it's one object. If two tests share it like this, one can break the other.` : "The next caller of " + code1("Board()") + " gets this text, without knowing who wrote it."}`,
+        both ? ask(s, "leak", { q: { e: `Noor wipes the board and writes "${TEXT[s.text]}". What does Tom read when he looks up?`, c: `a.text = "${TEXT[s.text]}" runs. What is b.text now?` }, opts: [{ e: `Still "${TEXT[1 - s.text]}"`, c: `Still "${TEXT[1 - s.text]}"` }, { e: `Also "${TEXT[s.text]}"`, c: `Also "${TEXT[s.text]}"` }, { e: "Both notices, one under the other", c: "An error: b wasn't told" }], a: 1, why: { e: "There is only one board. A change by one person is a change for everybody.", c: "a and b are two names for one object. That's the price of a singleton: it behaves like a global variable." } }) : null);
+    }
+  }
+  const outOf = s => [s.made.map(x => x.fill ? `${x.v}: ${x.fill.join(", ")}` : x.v), s.made.length, s.bread, s.fill, s.holds.noor && s.holds.tom, s.board ? TEXT[s.text] : null];
+  PLAY({
+    id: "lld.creational",
+    name: { e: "By name, piece by piece, or always the same one?", c: "Factory, Builder and Singleton" },
+    story: { e: "At this sandwich counter there are three ways to get something. Say a name from the menu. Put a sandwich together piece by piece. Or ask for the notice board. Press the cards and see what's new each time, and what isn't.", c: "Three ways to get an object: <code>make(\"egg\")</code> picks the class, a <code>Builder</code> collects the parts and checks them in <code>build()</code>, and <code>Board()</code> always returns the same instance." },
+    start: { first: ["menu:cheese", "menu:cheese", "fill:egg", "build", "bread:rye", "build", "noor", "tom", "write"] },
+    inputs: [],
+    tries: [
+      { n: { e: "Only the menu", c: "Only the factory" }, inp: { first: ["menu:egg", "menu:tuna", "menu:tuna"] } },
+      { n: { e: "Only the notice board", c: "Only the singleton" }, inp: { first: ["noor", "write", "tom", "write"] } },
+    ],
+    random(r) { const A = ["menu:cheese", "menu:egg", "menu:tuna", "fill:cheese", "fill:egg", "fill:salad", "bread:white", "bread:rye", "build", "noor", "tom"]; return { first: Array.from({ length: 6 }, () => A[Math.floor(r() * A.length)]) }; },
+    hint: { e: "Press a name on the menu to get it. Press a bread or a filling to put it on your list, then \"Make it\".", c: "Press a kind to call <code>make()</code>. Press a bread or a filling to call the builder, then <code>build()</code>." },
+    code: R`REGISTRY = {"cheese": Cheese, "egg": Egg}
+def make(kind):
+    if kind not in REGISTRY:
+        raise ValueError("unknown sandwich: " + kind)
+    return REGISTRY[kind]()
+
+class Builder:
+    def __init__(self):
+        self.bread, self.fillings = None, []
+    def on(self, bread):
+        self.bread = bread
+        return self
+    def add(self, filling):
+        self.fillings.append(filling)
+        return self
+    def build(self):
+        if not self.bread: raise ValueError("no bread")
+        return Custom(self.bread, self.fillings)
+
+class Board:
+    _instance = None
+    def __new__(cls):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+            cls._instance.text = "Tea is free"
+        return cls._instance`,
+    run(inp, add) {
+      const s = { menu: ["cheese", "egg"], bread: null, fill: [], made: [], board: false, text: 0, holds: { noor: false, tom: false }, on: "", fresh: false, no: false, log: [], asked: [] };
+      add([9], s, "Nothing is made yet, and no board hangs on the wall. Everything here comes into being only when somebody asks for it.", `${code1("REGISTRY")} knows two classes, a new ${code1("Builder")} is empty, and ${code1("Board._instance")} is ${code1("None")}. No sandwich exists yet.`);
+      for (const k of inp.first) press(s, k, add);
+      s.on = ""; s.fresh = false; s.no = false;
+      add(null, s, `${s.made.length > 1 ? "Every sandwich was a new one. " : ""}${s.board ? "There's one board, however many people ask. " : ""}Now it's your turn: ${s.menu.length < 3 ? "press a card, or put tuna on the menu" : "press a card and say what you expect first"}.`, `${s.made.length > 1 ? "Factory and builder: a new object every time. " : ""}${s.board ? "Singleton: one object, shared by all. " : ""}Now press a kind, a part or a button${s.menu.length < 3 ? `, or register ${code1("Tuna")}` : ""}.`);
+      return outOf(s);
+    },
+    act(s, key, add, inp, o) {   // they pressed before the example had finished playing
+      let E = o && o.skipped ? "First the example was played to its end. " : "";
+      press(s, key, (l, st, e, c, q) => { add(l, st, E + e, E + c, q); E = ""; });
+    },
+    acts: (s, { code }) => [{ k: "build", n: { e: "Make it", c: "build()" }, ic: code ? "" : "check" }, { k: "noor", n: { e: "Noor: the board?", c: "a = Board()" } }, { k: "tom", n: { e: "Tom: the board?", c: "b = Board()" } }, { k: "write", n: { e: "Noor writes", c: "a.text = ..." }, off: !s.holds.noor }],
+    draw(s, { code }) {
+      const hit = k => s.on === k ? "on" : "", who = (k, x) => ({ k, x, y: 24, v: code ? VAR[k] : WHO[k], r: 21, cls: s.holds[k] ? "seen" : "dim" });
+      return [
+        { t: "cells", half: true, cap: code ? "Factory: make(kind)" : "The menu: say a name", items: [...s.menu, ...(s.menu.includes("tuna") ? [] : ["+ tuna"])].map(x => { const n = x.replace("+ ", ""); return { k: n, v: x, tap: "menu:" + n, lbl: x === n ? code ? `make("${n}")` : `Say ${n}` : code ? "Register Tuna" : "Put tuna on the menu", cls: x !== n ? "wait" : hit("menu:" + n) }; }) },
+        { t: "cells", half: true, cap: code ? "Builder: on(bread), add(filling)" : "Or put one together yourself", items: [...BREAD.map(x => ({ k: x, v: x, sub: "bread", tap: "bread:" + x, lbl: code ? `on("${x}")` : `${x} bread`, cls: hit("bread:" + x) })), ...FILL.map(x => ({ k: x, v: x, tap: "fill:" + x, lbl: code ? `add("${x}")` : `Add ${x}`, cls: hit("fill:" + x) }))] },
+        { t: "list", kind: "plain", half: true, cap: code ? "builder (no sandwich yet)" : "Your list (no sandwich yet)", items: [...(s.bread ? [{ k: "bread", v: s.bread, sub: "bread", cls: "seen" }] : s.fill.length ? [{ k: "bread", v: code ? "None" : "no bread", cls: s.no && s.on === "build" ? "bad" : "wait" }] : []), ...s.fill.map((v, i) => ({ k: "f" + i, v }))], empty: s.no && s.on === "build" ? code ? "ValueError: no bread" : "no bread chosen" : "empty" },
+        { t: "list", kind: "plain", half: true, cap: code ? `Objects made: ${s.made.length}` : `Sandwiches made: ${s.made.length}`, items: s.made.slice(-3).map((x, i, L) => ({ k: "s" + x.no, v: `${x.no}. ${x.v}`, sub: x.fill && x.fill.length ? x.fill.length > 2 ? x.fill.length + " fillings" : x.fill.join(", ") : undefined, cls: s.fresh && i === L.length - 1 ? "on" : "" })), empty: "none yet" },
+        { t: "graph", h: 62, mw: 480, cap: code ? "Singleton: Board()" : "The notice board on the wall", alt: "Two people and the notice board they look at", nodes: [who("noor", 30), who("tom", 330), { k: "board", x: 180, y: 24, v: s.board ? TEXT[s.text] : code ? "None" : "no board yet", box: true, bw: 134, cls: !s.board ? "dim" : s.on === "write" && !s.no ? "on" : "" }], edges: ["noor", "tom"].filter(k => s.holds[k]).map(k => ({ a: k, b: "board", dir: true, cls: s.on === k ? "on" : "" })) },
+      ];
+    },
+    tap: k => ({ act: k }),
+    goals: [
+      { n: { e: "Get a tuna sandwich just by saying its name", c: "Get a Tuna object from make(), without a change to make()" }, ok: x => x.acts.includes("menu:tuna") && x.s.made.some(m => m.v === "tuna"), by: { acts: ["menu:tuna", "menu:tuna"] } },
+      { n: { e: "Get refused once, then save that same order with only two more presses", c: "Make build() raise, then get that sandwich with only two more calls" }, ok: x => { const A = x.acts, n = A.length; return n > 3 && A[n - 1] === "build" && A[n - 2].startsWith("bread:") && A[n - 3] === "build" && A[n - 4].startsWith("fill:") && x.s.made.length > 0 && !x.s.bread; }, by: { acts: ["fill:salad", "build", "bread:white", "build"] } },
+      { n: { e: "After the example, change what Tom reads without asking Tom for anything", c: "After the example, change b.text without using b" }, ok: x => x.s.holds.tom && x.acts.includes("write") && !x.acts.includes("tom"), by: { acts: ["write"] } },
+    ],
+    think: ["The same <b>if kind is this, else that</b> in many places? Move the choice to one spot: a factory.", "Many settings, most of them optional? In Python first try <b>arguments with names and defaults</b>. Take a builder when it needs steps and a check at the end.", "\"There must be only one\" is rarely true for ever. Create one at the start and <b>pass it in</b>: then a test can pass in its own."],
+    life: ["Ordering dish number 12: you say a number, the kitchen knows the recipe. That's a factory.", "A form in several steps that is checked when you press Send. That's a builder.", "The one clock in a station hall. If someone sets it wrong, everybody is late: that's the risk of a singleton."],
+    map: [["The menu", "<code>REGISTRY</code>: a dict from name to class"], ["Saying a name", "The factory, <code>make(kind)</code>"], ["Your list, piece by piece", "<code>Builder</code> with <code>on()</code> and <code>add()</code>"], ["\"Make it\", and the check for bread", "<code>build()</code>"], ["The one notice board", "The singleton <code>Board</code>"], ["Noor and Tom read the same board", "<code>a is b</code>"]],
+    limit: "A shop with one wall really has one board. A program could easily have two, one for real work and one for a test, and a singleton forbids exactly that. In Python, one object created in a module does the same with less code.",
+    pre: `class Custom:
+    def __init__(self, bread, fillings):
+        self.name = bread + ": " + ", ".join(fillings)
+class Cheese:
+    name = "cheese"
+class Egg:
+    name = "egg"
+class Tuna:
+    name = "tuna"`,
+    py(inp, acts) {
+      const L = ["made, a, b, builder = [], None, None, Builder()"], menu = ["cheese", "egg"]; let n = 0, t = 0, a = false;
+      for (const key of inp.first.concat(acts)) {
+        const [k, v] = key.split(":");
+        if (k === "menu") { if (menu.includes(v)) L.push(`made.append(make("${v}"))`); else { menu.push(v); L.push('REGISTRY["tuna"] = Tuna'); } }
+        else if (k === "bread") L.push(`builder.on("${v}")`);
+        else if (k === "fill") { L.push(`if len(builder.fillings) < 4: builder.add("${v}")`); }
+        else if (k === "build") L.push("try:\n    made.append(builder.build()); builder = Builder()\nexcept ValueError: pass");
+        else if (k === "noor") { L.push("a = Board()"); a = true; } else if (k === "tom") L.push("b = Board()");
+        else if (a) { t = 1 - t; L.push(`a.text = "${TEXT[t]}"`); }
+      }
+      return L.join("\n") + "\nRESULT = [[x.name for x in made], len(set(map(id, made))), builder.bread, builder.fillings, a is not None and a is b, (a or b).text if a or b else None]";
+    },
+    out: R => outOf(R.steps[R.steps.length - 1].s),
+  });
+})();
+}
+// ==== lld.strategy ====
+{
+// Strategy: one map app, one slot for a rule card. The app's own code never changes; the rule in the slot decides what "best" means.
+(() => {
+  const K = ["motorway", "river", "village"], NAME = { motorway: "Motorway", river: "River road", village: "Village road" }, JAM = 20;
+  const ROADS = { motorway: { minutes: 25, km: 38, toll: 4 }, river: { minutes: 35, km: 30, toll: 0 }, village: { minutes: 42, km: 22, toll: 0 } };
+  const RULES = { fastest: ["Fastest", 2, r => r.minutes], shortest: ["Shortest", 4, r => r.km], no_tolls: ["No tolls", 6, r => r.toll ? null : r.minutes], my_rule: ["My rule", 8, (r, w) => r.minutes + w * r.toll] };
+  const IDEA = { fastest: ["This card looks only at the minutes.", "Its cost is <code>r[\"minutes\"]</code>."], shortest: ["This card looks only at the kilometres.", "Its cost is <code>r[\"km\"]</code>."], no_tolls: ["This card says \"never\" to a road with a toll, and counts minutes on the others.", "A road with a toll costs <code>inf</code>, so it can never be the lowest."] };
+  const idea = s => s.rule !== "my_rule" ? IDEA[s.rule] : [s.w ? `For this card, 1 coin of toll is as bad as ${s.w} ${s.w === 1 ? "minute" : "minutes"}.` : "Toll counts for nothing now, so this card works just like Fastest.", `Its cost is <code>r["minutes"] + ${s.w} * r["toll"]</code>${s.w ? "" : ", the same as <code>fastest</code>"}.`];
+  const obj = s => s.rule === "my_rule" ? `my_rule(${s.w})` : s.rule, min = (s, k) => ROADS[k].minutes + (s.jam.includes(k) ? JAM : 0);
+  const cost = (s, k) => RULES[s.rule][2]({ ...ROADS[k], minutes: min(s, k) }, s.w), unit = s => s.rule === "shortest" ? "km" : s.rule === "my_rule" ? "points" : "min";
+  const best = s => { let b = null; for (const k of K) { const c = cost(s, k); if (c !== null && (b === null || c < cost(s, b))) b = k; } return b; };
+  const done = s => { s.pick = best(s); s.now = null; s.asked = K.slice(); s.log.push({ rule: s.rule, w: s.w, jam: s.jam.slice(), pick: s.pick }); };
+
+  // one trip planned slowly: the app asks the rule about each road
+  const slow = (s, add) => {
+    s.asked = []; s.pick = null; let b = null;
+    for (const k of K) {
+      const c = cost(s, k), r = RULES[s.rule], win = c !== null && (b === null || c < cost(s, b)), old = b; s.now = k; s.asked.push(k); if (win) b = k; s.lead = b;
+      const road = NAME[k].toLowerCase(), first = k === K[0], ans = c === null ? "never" : c + " " + unit(s), keep = old && NAME[old].toLowerCase();
+      add(win ? [18, r[1], 19, 20] : [18, r[1], 19], s, first ? (win ? "The app shows the first road to the card and gets a number back. It doesn't know how the card got it." : "The app shows the first road to the card, and the card says \"never\". The app doesn't ask why.") : win ? (old ? `The ${road} gets ${ans}, which is lower than ${cost(s, old)}. So the app forgets the ${keep} and remembers this one.` : `The ${road} gets ${ans}. It's the first one the card accepts, so the app remembers it.`) : `The ${road} gets ${ans}, which isn't lower than ${cost(s, old)}. So the app still remembers the ${keep}.`,
+        `<code>self.strategy(r)</code> calls <code>${obj(s)}</code> and gets ${c === null ? "<code>inf</code>" : c}. ${first ? (win ? "The loop sees only a number, not the reason for it." : "That isn't below <code>low</code>, so <code>best</code> stays <code>None</code>.") : win ? (old ? `That is below ${cost(s, old)}, so <code>best</code> changes.` : "Anything is below <code>inf</code>, so <code>best</code> is set.") : `That isn't below ${cost(s, old)}, so <code>best</code> stays.`}`);
+    }
+    done(s);
+  };
+  function press(s, key, add, ex) {
+    const fast = !ex, j = key[0] === "j" ? K[+key[1]] : null;
+    if (j) {
+      const on = !s.jam.includes(j), was = s.pick, q = ex && on && s.rule === "shortest" ? { q: { e: `There's a traffic jam on the motorway. The card in the app is still Shortest. What will the app say now?`, c: `The motorway's minutes go up by 20, and self.strategy is still shortest. What will plan() return?` }, opts: [{ e: "It puts in the Fastest card by itself", c: "It swaps to fastest by itself first" }, { e: "The village road, as before", c: "\"village\", as before" }, { e: "The river road", c: "\"river\"" }], a: 1, why: { e: "This card never looks at minutes, and the app never picks a card on its own. You choose the card.", c: "shortest reads only km. With Strategy the caller chooses the rule. An object that changes its own behaviour is the State pattern." } } : null;
+      s.jam = on ? K.filter(k => k === j || s.jam.includes(k)) : s.jam.filter(k => k !== j); done(s); s.lead = s.pick;
+      const sees = s.rule !== "shortest", same = was === s.pick, no = s.rule === "no_tolls" && ROADS[j].toll;
+      add([16, 17, 18, RULES[s.rule][1], 19, 20, 21], s, `${on ? `A jam makes the ${NAME[j].toLowerCase()} 20 minutes slower.` : `The jam on the ${NAME[j].toLowerCase()} is gone.`} The app asks the same card again: ${same ? "same answer" : `now it's the ${NAME[s.pick].toLowerCase()}`}. ${!sees ? "This card never looks at minutes." : no ? "This card never takes the motorway anyway." : same ? `For this card, the ${NAME[s.pick].toLowerCase()} is still the best.` : "The card is the same, but the roads aren't."}${ex ? " Now you: try another card." : ""}`,
+        `<code>routes["${j}"]["minutes"]</code> is now ${min(s, j)}. <code>plan()</code> runs again with <code>${obj(s)}</code> and returns <code>"${s.pick}"</code>. ${!sees ? "That strategy doesn't read minutes." : no ? "The motorway costs <code>inf</code> there, jam or no jam." : same ? "The lowest cost is still on the same road." : "Same strategy, new data."}${ex ? " Now swap in another one." : ""}`, q);
+      return;
+    }
+    const same = s.rule === (key === "more" || key === "less" ? "my_rule" : key), was = s.pick;
+    if (key === "more" || key === "less") { s.w = Math.max(0, Math.min(9, s.w + (key === "more" ? 1 : -1))); s.rule = "my_rule"; } else s.rule = key;
+    const [e, c] = idea(s), first = key === "my_rule" && !s.met; if (s.rule === "my_rule") s.met = true;
+    if (fast) {
+      done(s); s.lead = s.pick;
+      add([14, 16, 17, 18, RULES[s.rule][1], 19, 20, 21], s, `${same && key === s.rule ? "That card is in the app already. " : key !== s.rule && !same ? "You change your own card, and it goes into the app. " : ""}${e} ${was === s.pick ? `The app still says ${NAME[s.pick]}.` : `So now the app says ${NAME[s.pick]}, and only the card was changed.`}`,
+        `<code>app.use(${obj(s)})</code>. ${c} The same <code>plan()</code> now returns <code>"${s.pick}"</code>.`,
+        first ? { q: { e: "The app was built long before you wrote your own card. Can it use the card?", c: "MapApp was written before my_rule. Can plan() use it?" }, opts: [{ e: "Yes, if the card gives a number for each road", c: "Yes, if it takes a road and returns a number" }, { e: "Not until someone changes the app", c: "Not without a new elif in plan()" }, { e: "Only if you throw one of the old cards away", c: "Only if it replaces one of the old functions" }], a: 0, why: { e: "The app asks every card the same question. Any card that can answer it fits in the slot.", c: "plan() only calls self.strategy(r). Everything that can be called that way fits, so you add code and don't edit any." } } : null);
+      return;
+    }
+    s.asked = []; s.pick = null; s.lead = null; s.now = null;
+    add([14], s, `You take the old card out and put ${RULES[s.rule][0]} in. ${e}`, `<code>app.use(${obj(s)})</code> replaces one attribute. ${c}`, ex && key === "shortest" ? { q: { e: "Now you want the shortest way. What has to change inside the app?", c: "Now you want the shortest route. What has to change in MapApp?" }, opts: [{ e: "The part that compares the roads", c: "The loop in plan()" }, { e: "The list of roads", c: "The routes it gets" }, { e: "Only the card in its slot", c: "Only the value of self.strategy" }], a: 2, why: { e: "Comparing works the same for every rule: the lowest number wins. Only the numbers come from somewhere else.", c: "The loop only looks for the lowest cost. How a cost is worked out is the strategy's business." } } : null);
+    slow(s, add); finish(s, add);
+  }
+  const finish = (s, add) => add([21], s, `${RULES[s.rule][0]} likes the ${NAME[s.pick].toLowerCase()} best. The app only picked the lowest number.`, `<code>plan()</code> returns <code>"${s.pick}"</code>. There is no <code>if</code> about fast or short anywhere in <code>MapApp</code>.`);
+  // pressed before the example was over: it is finished first, and the learner is told so
+  const after = add => { let n = 0; return (l, s, e, c, q) => add(l, s, (n ? "" : "First the example went on to its end. ") + e, (n++ ? "" : "First the example ran to its end. ") + c, q); };
+  const outOf = s => s.log.map(x => x.pick), tried = s => s.log.filter(x => x.jam.join() === s.jam.join());
+  PLAY({
+    id: "lld.strategy",
+    name: { e: "Who decides which way is best?", c: "Swap the strategy, keep the caller" },
+    story: { e: "You drive from home to the lake, and three roads go there. The map app has a slot for one <b>rule card</b>. Swap the card and watch the way change, while the app stays the same.", c: "<code>MapApp</code> holds one <b>strategy</b>: a function that takes a road and returns its cost. <code>plan()</code> calls it and keeps the lowest. Swap the function and see what changes." },
+    start: { first: ["shortest", "j0"] },
+    tries: [
+      { n: { e: "Straight to No tolls", c: "Swap to no_tolls" }, inp: { first: ["no_tolls"] } },
+      { n: { e: "Jams on two roads", c: "Two slow roads" }, inp: { first: ["j0", "j1", "no_tolls"] } },
+    ],
+    hint: { e: "Press a card to put it in the app. Press a road to start or end a traffic jam there.", c: "Press a strategy to call <code>app.use()</code>. Press a road to add 20 minutes, or take them away." },
+    code: R`def fastest(r):
+    return r["minutes"]
+def shortest(r):
+    return r["km"]
+def no_tolls(r):
+    return inf if r["toll"] else r["minutes"]
+def my_rule(weight):
+    return lambda r: r["minutes"] + weight * r["toll"]
+
+class MapApp:
+    def __init__(self, strategy):
+        self.strategy = strategy
+    def use(self, strategy):
+        self.strategy = strategy
+    def plan(self, routes):
+        best, low = None, inf
+        for name, r in routes.items():
+            cost = self.strategy(r)
+            if cost < low:
+                best, low = name, cost
+        return best`,
+    run({ first }, add) {
+      const s = { rule: "fastest", w: 2, jam: [], asked: [], now: null, lead: null, pick: null, log: [], met: false };
+      add([12], s, "The Fastest card is in the app. The app itself has no idea what \"fast\" means: it can only ask the card.", "<code>app = MapApp(fastest)</code>. The function itself is stored, without calling it: no brackets after its name.");
+      slow(s, add); finish(s, add);
+      for (const k of first) press(s, k, add, true);
+      return outOf(s);
+    },
+    act: (s, key, add, inp, { skipped }) => press(s, key, skipped ? after(add) : add, false),
+    acts: s => [{ k: "less", n: { e: "Toll matters less", c: "weight - 1" }, off: s.w === 0 }, { k: "more", n: { e: "Toll matters more", c: "weight + 1" }, off: s.w === 9 }],
+    draw(s, { code }) {
+      const at = s.now || s.pick, L = k => s.pick === k || s.now === k ? "on" : s.pick ? "dim" : "", top = Math.max(...K.map(k => cost(s, k) || 0));
+      const node = (k, y) => ({ k, x: 180, y, v: code ? k : NAME[k], box: true, bw: 100, tap: "j" + K.indexOf(k), lbl: `${NAME[k]}: ${s.jam.includes(k) ? "end the traffic jam" : "start a traffic jam"}`, sub: `${min(s, k)} min${s.jam.includes(k) ? " (jam)" : ""} · ${ROADS[k].km} km${ROADS[k].toll ? ` · toll ${ROADS[k].toll}` : ""}`, cls: L(k) === "on" ? "on" : "" });
+      return [
+        { t: "cells", cap: code ? `app.strategy = ${obj(s)}` : "Rule cards (press one to put it in the app)", items: Object.keys(RULES).map(k => ({ v: code ? k : RULES[k][0], k, tap: k, lbl: `Put in the app: ${RULES[k][0]}`, sub: k === "my_rule" ? (code ? `weight ${s.w}` : `1 toll = ${s.w} min`) : k === "fastest" ? "minutes" : k === "shortest" ? "km" : code ? "toll: inf" : "toll: never", cls: s.rule === k ? "on" : "" })) },
+        { t: "graph", cap: code ? "routes (press one: +20 minutes)" : "Three roads (press one for a traffic jam)", h: 176, mw: 470, alt: "Three roads from home to the lake", nodes: [{ k: "home", x: 34, y: 80, v: code ? "home" : "Home", box: true }, { k: "lake", x: 326, y: 80, v: code ? "lake" : "Lake", box: true }, node("motorway", 22), node("river", 80), node("village", 138), ...[["m", 22], ["v", 138]].flatMap(([n, y]) => [["1", 92], ["2", 268]].map(([i, x]) => ({ k: n + i, x, y, v: "", r: 1 })))],
+          edges: K.flatMap(k => (k === "river" ? ["home", k, "lake"] : ["home", k[0] + "1", k, k[0] + "2", "lake"]).map((a, i, A) => ({ a, b: A[i + 1], cls: L(k) })).slice(0, -1)) },
+        { t: "bars", cap: code ? `cost from ${obj(s)}: the lowest wins` : `What the card answers${s.rule === "my_rule" ? " (minutes + toll)" : ""}: the lowest wins`, max: Math.max(65, top), items: K.map(k => { const c = cost(s, k), known = s.asked.includes(k); return { k, n: code ? k : NAME[k], v: known ? c || 0 : 0, show: !known ? "not asked" : c === null ? (code ? "inf" : "never") : c + " " + unit(s), cls: s.pick === k ? "ok" : s.now === k ? "on" : s.lead === k ? "seen" : "" }; }) },
+      ];
+    },
+    tap: k => ({ act: k }),
+    goals: [
+      { n: { e: "With no jams at all, get each of the three roads chosen once. Change only the card", c: "With no jams, make plan() return all three roads, one after another" }, ok: x => x.acts.length > 0 && !x.s.jam.length && new Set(tried(x.s).map(e => e.pick)).size === 3, by: { acts: ["j0", "no_tolls", "fastest"] } },
+      { n: { e: "Make Fastest, Shortest and No tolls agree on the same road, and try all three", c: "Set the jams so that fastest, shortest and no_tolls return the same road. Run all three" }, ok: x => { const L = tried(x.s).filter(e => e.rule !== "my_rule"); return x.acts.length > 0 && new Set(L.map(e => e.rule)).size === 3 && new Set(L.map(e => e.pick)).size === 1; }, by: { acts: ["j1", "fastest", "no_tolls"] } },
+      { n: { e: "Jam on the river road only: find where My rule just stops taking the motorway", c: "Jam on river only: find the lowest weight at which my_rule avoids the motorway" }, ok: x => { const s = x.s, L = tried(s).filter(e => e.rule === "my_rule"); return s.jam.join() === "river" && s.rule === "my_rule" && s.pick !== "motorway" && L.some(e => e.w === s.w - 1 && e.pick === "motorway"); }, by: { acts: ["j0", "j1", "more", "more", "more"] } },
+    ],
+    think: ["Listen for \"there are <b>different ways</b> to do this, and more will come\": prices, sorting, choosing a parking spot.", "Split it in two: the part that is <b>always the same</b> (compare, keep the lowest) and the part that <b>changes</b> (what counts as good).", "All the rules must take the same thing and give back the same kind of thing. Then the caller never has to ask which rule it has.", "In Python a function is often enough. To choose by name, keep the functions in a dict. Use a class when a rule needs several methods."],
+    life: ["Map apps let you avoid tolls or motorways for the same trip.", "Online shops sort the same products by price, by rating or by newest.", "<code>sorted(words, key=len)</code> in Python: <code>sorted</code> does the work, and your function says what counts."],
+    map: [["The app", "<code>MapApp</code>, the caller"], ["The slot", "<code>self.strategy</code>"], ["A rule card", "A strategy: here, a function"], ["Swapping the card", "<code>app.use(shortest)</code>"], ["The number the card gives for a road", "<code>cost = self.strategy(r)</code>"], ["How bad a toll is for you", "<code>weight</code>, fixed when the strategy is made"]],
+    limit: "A real map app doesn't have three finished roads to compare. It searches a network of millions of small ones, but the rule for what a road costs can be swapped in the same way. The minutes here are made up.",
+    pre: `from math import inf\nroutes = ${JSON.stringify(ROADS)}\njams = set()\ndef jam(k):\n    routes[k]["minutes"] += -${JAM} if k in jams else ${JAM}\n    jams.symmetric_difference_update({k})`,
+    py: ({ first }, acts) => { let w = 2; return `app = MapApp(fastest)\nRESULT = [app.plan(routes)]\n` + first.concat(acts).map(k => { if (k[0] === "j") return `jam("${K[+k[1]]}")`; if (k === "more" || k === "less") w = Math.max(0, Math.min(9, w + (k === "more" ? 1 : -1))); return `app.use(${k in RULES && k !== "my_rule" ? k : `my_rule(${w})`})`; }).map(l => l + "\nRESULT.append(app.plan(routes))").join("\n"); },
+    out: R => outOf(R.steps[R.steps.length - 1].s),
+  });
+})();
+}
+// ==== lld.observer ====
+// Observer: a baker with a phone list. Press people to join or leave, then ring everyone, and see who breaks the round for the others.
+(() => {
+  // everyday name, name in code, what is special about them
+  const WHO = { A: ["Ana", "email", "", ""], B: ["Ben", "sms", "bad phone", "raises"], C: ["Cho", "once", "once only", "once only"], D: ["Dev", "push", "", ""] }, IDS = Object.keys(WHO);
+  const E = k => WHO[k][0], C = k => `<code>${WHO[k][1]}</code>`, and = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1], cd = (k, n) => k + (n === 1 ? "" : "s");
+  // line numbers in the two versions of the code: loop, call, bodies of the four observers
+  const LN = { simple: { loop: [9], call: [10], A: 14, B: 16, C: [18, 19], D: 21 }, careful: { loop: [9], call: [10, 11], fail: [12, 13], A: 17, B: 19, C: [21, 22], D: 24 } };
+  const START = ["A", "pub", "B", "D", "pub"];
+
+  function press(s, key, add, inp, ex) {
+    const safe = inp.how === "careful", L = LN[inp.how]; s.msgs = null; s.i = null; s.copy = null; s.now = null; s.miss = [];
+    if (key !== "pub") {
+      const on = s.subs.includes(key), end = s.subs[s.subs.length - 1] === key, late = ex && !on && s.n === 1 && s.subs.length === 1;
+      s.subs = on ? s.subs.filter(k => k !== key) : s.subs.concat(key); s.now = key;
+      add(on ? [7] : [5], s, on ? `${E(key)} crosses their name off the list. ${!s.subs.length ? "Now the list is empty." : end ? "The others stay where they are." : "Everyone below moves up one place."}` : `${E(key)} writes their number on the list, in place ${s.subs.length}. ${late ? "Too late for this morning's bread: only calls from now on count." : key === "B" ? "The baker can't see that this phone is broken." : key === "C" ? "Cho wants one call only, and will cross the name off then." : "That's all the baker needs to know."}`,
+        on ? `<code>unsubscribe(${WHO[key][1]})</code> takes the function out of <code>self.subs</code>. ${!s.subs.length ? "The list is empty now." : end ? "It was the last one, so no index changes." : "Later ones move up one index."}` : `<code>subscribe(${WHO[key][1]})</code> adds the function to <code>self.subs</code>. ${late ? "Past events aren't stored, so it only gets new ones." : key === "B" ? "Nobody checks whether it works." : key === "C" ? "It will unsubscribe itself when it's called." : "The publisher knows nothing else about it."}`,
+        late ? { q: { e: `The bread came out before ${E(key)} joined. Will ${E(key)} still hear about it?`, c: `The first publish() is over. What does ${WHO[key][1]} get when it subscribes now?` }, opts: [{ e: "Yes, the baker catches up at once", c: "The first event, right away" }, { e: "Yes, together with the next news", c: "Both events, at the next publish()" }, { e: "No, only later news", c: "Only events from now on" }], a: 2, why: { e: "The list says who to call next time. It doesn't remember what was said before.", c: "publish() calls whoever is in the list at that moment, and keeps no history." } } : null);
+      return;
+    }
+    s.n++; const all = s.subs.slice(), got = []; s.last = { all, got, how: inp.how };
+    if (safe) s.copy = all;
+    if (!all.length) { add(L.loop, s, "Fresh bread, but the list is empty. The baker calls nobody, and that's no problem at all.", "<code>self.subs</code> is empty, so the loop does nothing. A publisher works with no observers too."); return; }
+    add(L.loop, s, `Fresh bread! The baker ${safe ? "takes a photo of the list and works from the photo" : "goes down the list with a finger"}. ${all.length === 1 ? "One name is on it." : `${all.length} names are on it.`}`, safe ? `<code>list(self.subs)</code> makes a copy, so changes to <code>self.subs</code> can't disturb this loop.` : `<code>publish()</code> loops over <code>self.subs</code> itself, not over a copy.`);
+    let shifted = null;
+    for (let i = 0; i < (safe ? all : s.subs).length; i++) {
+      const k = (safe ? all : s.subs)[i], next = (safe ? all : s.subs)[i + 1]; s.i = i; s.now = k; s.msgs = [{ k: `m${s.n}-${i}`, a: "pub", b: k, cls: k === "B" ? "bad" : "", stop: k === "B" ? .6 : undefined }];
+      const skip = shifted ? [`The finger goes on to place ${i + 1}, so ${E(shifted)} is passed over. `, `Index ${i} comes next, so ${C(shifted)} is skipped. `] : ["", ""]; shifted = null;
+      if (k === "B") {
+        const q = ex && next ? { q: { e: `Next is Ben, and Ben's phone is broken. ${E(next)} comes after Ben. What happens to ${E(next)}?`, c: `sms is next, and it raises an exception. What happens to ${WHO[next][1]}, which comes after it?` }, opts: safe ? [{ e: `${E(next)} is called as usual`, c: "It is called as usual" }, { e: `${E(next)} waits until Ben's phone works`, c: "It waits until sms works" }, { e: `${E(next)} isn't called`, c: "It is never called" }] : [{ e: `${E(next)} gets the call instead of Ben`, c: "It is called twice" }, { e: `${E(next)} is called as usual`, c: "It is called as usual" }, { e: `${E(next)} isn't called`, c: "It is never called" }], a: safe ? 0 : 2, why: safe ? { e: "The baker writes down that it failed and dials the next number. One bad phone is nobody else's problem.", c: "The exception is caught inside the loop, so the loop goes on with the next observer." } : { e: "This baker has no plan for a failed call and stops. One bad phone spoils it for everyone below.", c: "Nothing catches the exception, so it leaves the loop and publish() too." } } : null;
+        if (safe) { s.sent.push("sms failed"); add([...L.call, L.B, ...L.fail], s, skip[0] + "Ben's phone only crackles. The baker makes a note of it and goes on with the next name.", skip[1] + "<code>sms</code> raises an error. <code>except</code> catches it here, one observer at a time, and the loop goes on.", q); continue; }
+        s.sent.push("stopped"); s.miss = s.subs.filter(x => !got.includes(x)); const rest = s.subs.slice(i + 1);
+        add([...L.call, L.B], s, `${skip[0]}Ben's phone only crackles. The baker has no plan for that and stops${rest.length ? `, so <b>${and(rest.map(E))}</b> never ${rest.length > 1 ? "hear" : "hears"} about the bread` : ". Luckily nobody came after Ben"}.${ex ? " Now you: choose the careful baker, or change the list." : ""}`,
+          `${skip[1]}<code>sms</code> raises, nothing catches it, and <code>publish()</code> ends in the middle. ${rest.length ? `<b>${and(rest.map(x => WHO[x][1]))}</b> ${rest.length > 1 ? "are" : "is"} never called.` : "It was the last one, so nobody else is hurt."}${ex ? " Now switch to the careful version, or change the order." : ""}`, q); return;
+      }
+      got.push(k); s.got[k]++; s.sent.push(WHO[k][1]);
+      if (k === "C") {
+        s.subs = s.subs.filter(x => x !== "C"); if (!safe && next) shifted = next;
+        add([...L.call, ...L.C], s, `${skip[0]}Cho is told, and crosses the name off at once. ${safe ? "The photo stays as it was, so nobody gets lost." : next ? `Everyone below moves up: ${E(next)} is now in place ${i + 1}, where the finger is.` : "Nobody is below, so nothing else moves."}`, `${skip[1]}<code>once</code> unsubscribes itself while the loop is running. ${safe ? "Only <code>self.subs</code> gets shorter. The loop reads its copy." : next ? `The list gets shorter, and ${C(next)} slides to index ${i}.` : "It was the last one, so nothing slides."}`);
+      } else add([...L.call, L[k]], s, `${skip[0]}${E(k)} hears about the bread. ${s.got[k] > 1 ? "Whoever stays on the list is called every time." : k === "A" ? "What Ana does with the news is up to Ana." : "The baker says the same words to everyone."}`, `${skip[1]}<code>fn(event)</code> calls ${C(k)}. ${s.got[k] > 1 ? "It stays subscribed, so it gets every event." : k === "A" ? "The publisher doesn't know that this one sends mail." : "Same call for everyone: no <code>if</code> about who it is."}`);
+    }
+    s.now = null; s.msgs = null; s.i = safe ? null : s.subs.length; s.miss = all.filter(k => !got.includes(k)); if (safe) s.copy = null;
+    const m = s.miss.filter(k => k !== "B" || !safe);
+    add(L.loop, s, m.length ? `The finger is past the end of the list. <b>${and(m.map(E))}</b> moved up a place at the wrong moment and never got a call.` : s.miss.length ? "The round is finished. Everyone with a working phone knows." : `The round is finished. The baker never had to know who they are or what they do with the news.`,
+      m.length ? `The loop is over. ${and(m.map(C))} was in the list the whole time and was still <b>skipped</b>. Looping over a copy prevents that.` : s.miss.length ? "Every observer was called. One failed, and the others didn't notice." : `The loop is over. New observers can join without a change to <code>Publisher</code>.`,
+      shifted ? { q: { e: `Cho's name is gone and ${E(shifted)} moved up into that place. Who does the baker call next?`, c: `once removed itself, and ${WHO[shifted][1]} slid into its index. Who is called next?` }, opts: [{ e: `${E(shifted)}, of course`, c: WHO[shifted][1] }, { e: "Nobody: the finger moves on", c: "Nobody: the loop goes to the next index" }, { e: "Cho again", c: "once, a second time" }], a: 1, why: { e: `The finger goes to the next place, and ${E(shifted)} is one place above it.`, c: `The loop counts indexes. It is done with this one, and ${WHO[shifted][1]} now sits there.` } } : null);
+  }
+  // pressed before the example was over: it is finished first, and the learner is told so
+  const after = add => { let n = 0; return (l, s, e, c, q) => add(l, s, (n ? "" : "First the example went on to its end. ") + e, (n++ ? "" : "First the example ran to its end. ") + c, q); };
+  const outOf = s => [s.sent, s.subs.map(k => WHO[k][1])], tail = `
+shop, sent = Publisher(), []
+def email(event):
+    sent.append("email")
+def sms(event):
+    raise RuntimeError("provider is down")
+def once(event):
+    sent.append("once")
+    shop.unsubscribe(once)
+def push(event):
+    sent.append("push")`;
+  const head = R`class Publisher:
+    def __init__(self):
+        self.subs = []
+    def subscribe(self, fn):
+        self.subs.append(fn)
+    def unsubscribe(self, fn):
+        self.subs.remove(fn)
+    def publish(self, event):
+`;
+  PLAY({
+    id: "lld.observer",
+    name: { e: "How does everyone hear about the fresh bread?", c: "One publisher, many observers" },
+    story: { e: "People who want warm bread put their number on the baker's list. When bread comes out, the baker calls the list from top to bottom. Decide who is on it, then see who really hears the news.", c: "<code>Publisher</code> keeps a list of functions. <code>publish()</code> calls each of them and knows nothing else about them. One of these four fails, and one unsubscribes itself." },
+    start: { how: "simple", first: START },
+    inputs: [{ k: "how", n: { e: "The baker", c: "publish()" }, t: "pick", opts: [["simple", { e: "Just calls", c: "Simple" }], ["careful", { e: "Is careful", c: "Careful" }]] }],
+    tries: [
+      { n: { e: "Cho leaves in the middle", c: "Unsubscribe mid-loop" }, inp: { how: "simple", first: ["C", "D", "pub"] } },
+      { n: { e: "Careful, with all four", c: "Careful, all four" }, inp: { how: "careful", first: ["A", "B", "C", "D", "pub"] } },
+      { n: { e: "Empty list", c: "No observers" }, inp: { how: "simple", first: ["pub", "A"] } },
+    ],
+    hint: { e: "Press a person to put them on the list or take them off. Press Fresh bread to call.", c: "Press an observer to subscribe or unsubscribe it. Then call <code>publish()</code>." },
+    code: ({ how }) => head + (how === "careful" ? R`        for fn in list(self.subs):
+            try:
+                fn(event)
+            except Exception:
+                sent.append(fn.__name__ + " failed")
+` : R`        for fn in self.subs:
+            fn(event)
+`) + tail,
+    run(inp, add) {
+      const s = { subs: [], got: { A: 0, B: 0, C: 0, D: 0 }, sent: [], n: 0, i: null, now: null, copy: null, msgs: null, miss: [], last: null };
+      add([3], s, "Nobody is on the list yet. The baker won't go looking for people: whoever wants news has to sign up.", "<code>self.subs</code> starts empty. Observers have to come to the publisher, not the other way round.");
+      for (const k of inp.first) press(s, k, add, inp, true);
+      return outOf(s);
+    },
+    act: (s, key, add, inp, { skipped }) => press(s, key, skipped ? after(add) : add, inp, false),
+    acts: () => [{ k: "pub", n: { e: "Fresh bread!", c: "publish()" }, ic: "speak" }],
+    draw(s, { code }) {
+      const nm = k => WHO[k][code ? 1 : 0], Y = { A: 22, B: 77, C: 132, D: 187 }, on = k => s.subs.includes(k), list = s.copy || s.subs;
+      const calls = k => [WHO[k][code ? 3 : 2], s.miss.includes(k) && !(s.copy && k === "B") ? "missed it" : `${s.got[k]} ${cd("call", s.got[k])}`].filter(Boolean).join(", ");
+      return [
+        { t: "graph", cap: code ? "Press one to subscribe or unsubscribe it" : "Press a person to add them or take them off", h: 218, mw: 470, alt: "The publisher and four people who can sign up", nodes: [{ k: "pub", x: 56, y: 104, v: code ? "shop" : "Baker", box: true, bw: 74, tap: "pub", lbl: code ? "Call publish()" : "Fresh bread: call the list", cls: s.i !== null && s.now ? "on" : "" },
+          ...IDS.map(k => ({ k, x: 262, y: Y[k], v: nm(k), box: true, bw: 88, sub: calls(k), tap: k, lbl: `${on(k) ? "Take off the list" : "Put on the list"}: ${nm(k)}`, cls: s.miss.includes(k) ? "bad" : s.now === k ? "on" : on(k) ? "seen" : "" }))],
+          edges: IDS.filter(k => on(k) || s.now === k && s.msgs).map(k => ({ a: "pub", b: k, dir: true, cls: s.now === k ? "on" : "" })), msgs: (s.msgs || []).map(m => ({ ...m, v: code ? "event" : "bread" })) },
+        s.copy ? { t: "cells", k: "copy", half: true, cap: code ? "list(self.subs), the copy" : "The photo of the list", idx: code, items: s.copy.map(k => ({ v: nm(k), k: "c" + k, cls: s.now === k ? "on" : "" })), ptr: { [code ? "fn" : "finger"]: s.i } } : null,
+        { t: "cells", k: "subs", half: !!s.copy, cap: code ? "self.subs" : "The list, in the order people joined", idx: code, items: s.subs.map(k => ({ v: nm(k), k, cls: s.miss.includes(k) ? "bad" : s.now === k ? "on" : "" })), ptr: s.copy ? undefined : { [code ? "fn" : "finger"]: s.i !== null && s.i <= s.subs.length ? s.i : null }, empty: code ? "[]" : "nobody" },
+      ];
+    },
+    tap: k => ({ act: k }),
+    goals: [
+      { n: { e: "Get the news to Dev although Ben is above Dev on the list", c: "Get the event to push although sms comes before it in self.subs" }, ok: x => { const l = x.s.last; return !!l && x.s.sent[x.s.sent.length - 1] !== "stopped" && l.all.includes("B") && l.all.indexOf("B") < l.all.indexOf("D") && l.got.includes("D"); }, by: { inp: { how: "careful", first: START } } },
+      { n: { e: "The baker just calls, and all four are on the list. Still, let Ana, Cho and Dev all hear the news", c: "Simple version, all four subscribed: get email, once and push all called" }, ok: x => { const l = x.s.last; return !!l && l.how === "simple" && l.all.length === 4 && l.got.length === 3; }, by: { acts: ["B", "C", "B", "pub"] } },
+      { n: { e: "The baker just calls, and Ben is not on the list. Make somebody miss the news anyway", c: "Simple version without sms: make an observer in the list get skipped" }, ok: x => { const l = x.s.last; return !!l && l.how === "simple" && !l.all.includes("B") && l.got.length < l.all.length && x.s.miss.length > 0; }, by: { acts: ["B", "D", "C", "D", "pub"] } },
+    ],
+    think: ["Ask: would the sender have to be changed each time <b>somebody new</b> wants to know? Then let them sign up instead.", "Before you add an observer, ask what happens if it <b>fails</b>, if it is <b>slow</b>, and if it <b>leaves</b> while you are calling.", "Don't build on the order of the list. An observer that needs another one to go first isn't independent.", "Whoever signs up must be able to sign off. Forgotten observers stay in memory and keep getting calls."],
+    life: ["Following a video channel: it announces a new video once, and doesn't know what you do with that.", "A button on a web page: several parts of the page can listen for the same click.", "Webhooks: a payment service sends a message to the addresses that signed up for it."],
+    map: [["The baker", "The publisher (subject)"], ["The list of numbers", "<code>self.subs</code>"], ["A person on the list", "An observer: here, a function"], ["\"Fresh bread!\"", "<code>publish(event)</code>"], ["Noting a failed call and going on", "<code>try</code> / <code>except</code> inside the loop"], ["Working from a photo of the list", "<code>for fn in list(self.subs)</code>"]],
+    limit: "Here a call takes no time. In this simple form a slow observer makes everyone after it wait, just as a long phone call would. Larger systems put the news in a queue, and each observer works at its own speed.",
+    pre: "def step(f, *a):\n    try:\n        f(*a)\n    except RuntimeError:\n        sent.append('stopped')",
+    py: ({ first }, acts) => { const out = []; for (const k of first.concat(acts)) out.push(k === "pub" ? "step(shop.publish, 'bread')" : `(shop.unsubscribe if ${WHO[k][1]} in shop.subs else shop.subscribe)(${WHO[k][1]})`); return "shop = Publisher()\n" + out.join("\n") + "\nRESULT = [sent, [f.__name__ for f in shop.subs]]"; },
+    out: R => outOf(R.steps[R.steps.length - 1].s),
+  });
+})();

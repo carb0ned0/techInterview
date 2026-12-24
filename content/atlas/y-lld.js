@@ -97,8 +97,8 @@ q:[{q:"What does a sequence diagram show that a class diagram doesn't?",a:"The o
 
 MORE({id:"lld.composition",
 obj:["Explain why composition (has-a) is often more flexible than inheritance (is-a)","Build behaviour by combining small objects passed in at construction","Recognise the class-explosion problem and fix it with composition"],
-lead:`<p>Inheritance shares behaviour by making a class a special kind of another. It's rigid: you choose the parent when you write the class and you get everything it has. <b>Composition</b> builds an object out of other objects it holds and delegates to: a Robot <i>has</i> a movement part and a weapon part, and you can swap either one.</p>
-<p>Try modelling robots with inheritance: WalkingLaserRobot, FlyingLaserRobot, WalkingClawRobot, FlyingClawRobot... every new kind of movement multiplies the classes. With composition you have Walk and Fly, Laser and Claw, and you plug any pair into one Robot class: 2 + 2 classes instead of 2 × 2.</p>`,
+lead:`<p>Inheritance shares behaviour by making a class a special kind of another. It's rigid: you choose the parent when you write the class and you get everything it has. <b>Composition</b> builds an object out of other objects it holds and delegates to: a Robot <i>has</i> a movement part and a tool part, and you can swap either one.</p>
+<p>Try modelling robots with inheritance: WalkingLaserRobot, FlyingLaserRobot, WalkingClawRobot, FlyingClawRobot... every new kind of movement multiplies the classes. With composition you have Walk and Fly, Laser and Claw, and you plug any pair into one Robot class. With 4 movements and 4 tools that's 4 + 4 + 1 = 9 classes instead of 4 × 4 = 16, and the gap keeps growing.</p>`,
 ex0:[{t:"Composing a robot instead of subclassing",h:`${tr(["Approach","Classes for 3 movements × 3 tools"],[["Inheritance","9 subclasses (one per combination)"],["Composition","3 movement classes + 3 tool classes + 1 Robot = 7, and new pairs cost nothing"]])}`,code:R`class Walk:
     def move(self): return "walks"
 class Fly:
@@ -322,7 +322,7 @@ q:[{q:"How would you make commands work across a crash, for example in a drawing
 
 MORE({id:"lld.approach",
 obj:["Run an LLD interview in steps: clarify, use cases, classes, relationships, key flows, code","Find classes from nouns and methods from verbs in the requirements","Keep the scope small and say what you're leaving out"],
-lead:`<p>LLD interviews reward a calm, visible process more than a clever trick. A reliable order: <b>1)</b> ask questions and agree the scope (what must it do, what can we skip?), <b>2)</b> list the main use cases, <b>3)</b> pick classes from the nouns and methods from the verbs, <b>4)</b> sketch relationships, <b>5)</b> walk one or two key flows, <b>6)</b> write the core code, <b>7)</b> discuss extensions, concurrency and patterns you used.</p>
+lead:`<p>LLD interviews reward a calm, visible process more than a clever trick. A reliable order: <b>1)</b> ask questions, agree the scope and list the main use cases, <b>2)</b> pick classes from the nouns, <b>3)</b> sketch how they're related, <b>4)</b> take the main methods from the verbs and walk one key flow through them, <b>5)</b> choose a pattern where something will vary, <b>6)</b> write the core code, <b>7)</b> discuss extensions and concurrency.</p>
 <p>For "design a library": nouns are Library, Book, BookCopy, Member, Loan; verbs are search, borrow, return, reserve, pay fine. That list already gives you most of the design before you write a line.</p>`,
 ex0:[{t:"From requirements to classes",h:`${tr(["Requirement","Nouns → classes","Verbs → methods"],[["Members borrow book copies for 14 days","Member, BookCopy, Loan","borrow()"],["Late returns pay a fine","Fine","return_copy(), fine()"],["A member can reserve a title","Reservation, Title","reserve()"]])}`,code:R`import re
 
@@ -411,7 +411,7 @@ q:[{q:"How do you find a free spot in O(log n) or O(1)?",a:"Keep a structure per
 MORE({id:"lld.library",
 obj:["Separate a Title (the book) from a Copy (one physical item)","Model loans with due dates, limits and fines","Handle reservations with a waiting list per title"],
 lead:`<p>The key insight in a library design is that a <b>Book</b> (title, author, ISBN) is not a <b>BookCopy</b> (one physical item on a shelf with a barcode). Members borrow copies; search works on titles; a reservation waits for <i>any</i> copy of a title.</p>
-<p>A <b>Loan</b> links a member, a copy and dates. Rules (at most 5 loans, 14 days, a fine per late day) live in one place, a policy or the Library service, not scattered through the classes. When a copy is returned and someone is waiting, it goes on hold for the first person in that title's queue.</p>`,
+<p>A <b>Loan</b> links a member, a copy and dates. Rules (at most 3 loans, 14 days, a fine per late day) live in one place, a policy or the Library service, not scattered through the classes. When a copy is returned and someone is waiting, it goes on hold for the first person in that title's queue.</p>`,
 ex0:[{t:"Borrow, return late, and pass to the waiting list",h:`${tr(["Day","Event","Result"],[["1","Ann borrows copy c1 of 'Emma' (due day 15)","c1 on loan"],["3","Ben reserves 'Emma'","queue: [Ben]"],["18","Ann returns c1","3 days late → fine 3; c1 on hold for Ben"]])}`,code:R`from collections import deque
 
 class Library:
