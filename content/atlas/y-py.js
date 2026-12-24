@@ -28,7 +28,7 @@ MORE({id:"py.vars",
 obj:["Store values in variables and explain that a name points at a value","Use the arithmetic operators, especially <code>//</code> and <code>%</code>","Spot the common type surprises (<code>/</code> gives a float, <code>0.1 + 0.2</code>)"],
 lead:`<p>A variable is a <b>label stuck on a value</b>, not a box. <code>age = 30</code> puts the label <i>age</i> on the number 30. Move the label (<code>age = 31</code>) and it now points at 31.</p>
 <p>Every value has a <b>type</b>: whole numbers (<code>int</code>), decimals (<code>float</code>), text (<code>str</code>), true/false (<code>bool</code>) and <code>None</code> for "nothing". The type decides what you can do: you can add two numbers, and you can join two strings, but adding a number to a string is an error.</p>
-<p>Two operators do a surprising amount of interview work: <code>//</code> (divide and drop the remainder) and <code>%</code> (just the remainder). Together they split a number into parts: 125 minutes is <code>125 // 60</code> = 2 hours and <code>125 % 60</code> = 5 minutes.</p>`,
+<p>Two operators do a surprising amount of interview work: <code>//</code> (divide and round down) and <code>%</code> (just the remainder). Together they split a number into parts: 125 minutes is <code>125 // 60</code> = 2 hours and <code>125 % 60</code> = 5 minutes.</p>`,
 ex0:[{t:"Splitting a number into digits with // and %",h:`<p>Peel off the last digit with <code>% 10</code>, then drop it with <code>// 10</code>. Repeat until nothing is left.</p>${tr(["n","n % 10 (last digit)","n // 10 (the rest)"],[["472","2","47"],["47","7","4"],["4","4","0"]])}`,code:R`n = 472
 digits = []
 while n > 0:
@@ -101,7 +101,7 @@ ex0:[{t:"What happens during a call",h:`<p>Calling <code>area(3, 4)</code> creat
 print(area(3, 4))          # 12
 print(area(5))             # 5: h defaults to 1
 print(area(h=2, w=6))      # 12: keywords in any order`,run:true}],
-pit:["<code>def f(items=[])</code>: the same list is reused by every call. Use <code>items=None</code> and create the list inside.","Code after <code>return</code> never runs.","Assigning to a global name inside a function creates a new local one instead (UnboundLocalError)."],
+pit:["<code>def f(items=[])</code>: the same list is reused by every call. Use <code>items=None</code> and create the list inside.","Code after <code>return</code> never runs.","Assigning to a global name inside a function creates a new local one instead. If you also read it there first, as in <code>count += 1</code>, you get an UnboundLocalError."],
 chk:[{k:"out",q:`What does this print?<pre><code>def f(x):
     x = x * 2
     return x + 1

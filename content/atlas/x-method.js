@@ -51,7 +51,7 @@ deep:`<p><b>Rules for working it out:</b></p>
 <li>Halving each step gives O(log n) (binary search, balanced trees).</li>
 <li>Recursion: (number of calls) × (work per call). Fibonacci without memo makes ~2ⁿ calls; with memo, n calls.</li>
 <li><b>Amortised</b> cost averages over a sequence: list.append is occasionally O(n) when it resizes, but O(1) on average.</li></ul>
-<p><b>From input size to target complexity</b> (about 10⁸ simple operations per second in C, far fewer in Python): n ≤ 12 → O(n!), n ≤ 25 → O(2ⁿ), n ≤ 500 → O(n³), n ≤ 5,000 → O(n²), n ≤ 10⁶ → O(n log n), bigger → O(n) or O(log n).</p>
+<p><b>From input size to target complexity</b> (about 10⁸ simple operations per second in C, far fewer in Python): n ≤ 12 → O(n!), n ≤ 20 → O(2ⁿ), n ≤ 500 → O(n³), n ≤ 5,000 → O(n²), n ≤ 10⁶ → O(n log n), bigger → O(n) or O(log n).</p>
 <p><b>Python costs to know:</b> <code>x in list</code> O(n), <code>x in set/dict</code> O(1) average, <code>list.pop()</code> O(1), <code>list.pop(0)</code> and <code>insert(0, x)</code> O(n), slicing <code>a[i:j]</code> O(j−i), <code>sorted</code> O(n log n), string concatenation in a loop O(n²) overall.</p>`,
 ex:[{t:"Spot the hidden O(n²)",
 h:`<p>This looks like one loop, but <code>in result</code> scans a list each time, and slicing copies.</p>`,
@@ -182,7 +182,7 @@ q:[{q:"How do you prepare differently for a practical coding round than for an a
 fx:{0:[["Is it fine to ask the recruiter for preparation material?","Yes. Many companies share prep guides or example questions, and recruiters want you to do well."]],1:[["How should you treat an online assessment with hidden test cases?","Read the constraints for the target complexity, handle edge cases explicitly, and test on your own tricky inputs before submitting, because you may not see why a hidden test failed."]]}});
 
 MORE({id:"method.rubric",
-deep:`<p>Most companies score coding interviews on four or five axes, each on a scale like Strong No → Strong Yes:</p>
+deep:`<p>Most companies score coding interviews on five things, each on a scale like Strong No → Strong Yes:</p>
 <ul><li><b>Problem solving:</b> did you understand the problem, find an approach, and improve it?</li>
 <li><b>Coding:</b> correct, readable, idiomatic code with sensible names and structure.</li>
 <li><b>Verification:</b> did you test, find and fix your own bugs?</li>
@@ -196,7 +196,7 @@ fx:{0:[["What is a 'signal' in interviewer language?","Evidence for or against a
 
 MORE({id:"method.learn",
 deep:`<p><b>What research on learning says works:</b> retrieval practice (testing yourself instead of re-reading), spacing (reviewing after increasing gaps), interleaving (mixing problem types so you must recognise the pattern), and explaining in your own words (the Feynman technique). Watching solutions feels productive but builds recognition, not recall.</p>
-<p><b>A loop for each problem:</b> attempt for 20–30 minutes → if stuck, read only a hint → if still stuck, study the solution until you can explain why it works → close it and code it from scratch → write a one-line note of the key idea → re-solve after 1 day, 1 week and 1 month.</p>`,
+<p><b>A loop for each problem:</b> attempt for 20–30 minutes → if stuck, read only a hint → if still stuck, study the solution until you can explain why it works → close it and code it from scratch → write a one-line note of the key idea → re-solve after 2 days, 1 week and 1 month.</p>`,
 ex:[{t:"A one-line note per problem",h:`<p>Keep a log with the pattern and the insight, not the code:</p>
 <ul><li><b>Two Sum</b>: hash map of value → index; check before inserting.</li>
 <li><b>Longest substring without repeats</b>: variable window; shrink while a char count exceeds 1.</li>
@@ -204,7 +204,7 @@ ex:[{t:"A one-line note per problem",h:`<p>Keep a log with the pattern and the i
 <p>Re-reading the log before an interview is a fast way to refresh dozens of patterns.</p>`}],
 q:[{q:"Should you solve many problems quickly or a few problems deeply?",a:`<p>Depth first, then breadth. Solving 150 well-chosen problems so you can re-derive each one beats skimming 500. After a problem, ask: what is the pattern, what's the variant, how would a follow-up change it? Re-solving old problems from memory is more valuable than starting new ones once you have the core patterns.</p>`,
  f:[["How do you know a pattern is learned?","You can solve a new problem in that pattern within the time limit without hints, and explain why the technique works."]]},
- {q:"How do you stop forgetting problems you solved a month ago?",a:`<p>Spaced repetition: re-solve each problem after about 1 day, 1 week and 1 month, moving it to a longer interval each time you solve it cleanly and back to a short one if you struggle. The tracker and drills in this course do this scheduling for you.</p>`,
+ {q:"How do you stop forgetting problems you solved a month ago?",a:`<p>Spaced repetition: re-solve each problem after about 2 days, 1 week and 1 month, moving it to a longer interval each time you solve it cleanly and back to a short one if you struggle. The tracker and drills in this course do this scheduling for you.</p>`,
  f:[["Is re-reading your old solution enough?","No. Re-reading creates familiarity, which feels like knowing. Writing it again from a blank editor tests whether you can actually produce it."]]}],
 fx:{0:[["What's a good daily routine?","One or two problems with full attempts, one re-solve from your review list, and some reading or videos on a concept. Consistency beats long weekend sessions."]]}});
 

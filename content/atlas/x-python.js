@@ -38,7 +38,7 @@ q:[{q:"How do you get the last digit of a number, and remove it?",a:`<p><code>n 
 fx:{2:[["How does a, b = b, a work under the hood?","The right side builds a tuple (b, a) first, then unpacks it into a and b, so no temporary variable is needed."]]}});
 
 MORE({id:"py.control",
-deep:`<p><b>Truthiness:</b> in an if, these count as false: <code>False</code>, <code>None</code>, <code>0</code>, <code>0.0</code>, empty string, empty list/dict/set/tuple. Everything else is true. So <code>if not items:</code> checks for an empty list.</p>
+deep:`<p><b>Truthiness:</b> in an if, these count as false: <code>False</code>, <code>None</code>, <code>0</code>, <code>0.0</code>, empty string, empty list/dict/set/tuple. Almost everything else is true. So <code>if not items:</code> checks for an empty list.</p>
 <p><b>Chained comparisons:</b> <code>0 &lt;= r &lt; rows</code> is valid and reads naturally, useful for grid bounds checks. <b>Conditional expression:</b> <code>x = a if cond else b</code>. <b>match</b> (Python 3.10+) does structural pattern matching, handy for parsing commands.</p>`,
 ex:[{t:"Grid bounds with chained comparisons and guard clauses",code:R`def neighbours(grid, r, c):
     if not grid:                       # guard clause: handle the edge case first
@@ -140,13 +140,15 @@ good = [[0] * 3 for _ in range(3)]
 good[0][0] = 1
 print(good)
 
-stack = []
+pairs = {")": "(", "]": "[", "}": "{"}
+stack, ok = [], True
 for ch in "({[]})":
     if ch in "({[":
         stack.append(ch)
-    else:
-        top = stack.pop()
-print("balanced" if not stack else "not balanced")`,run:true}],
+    elif not stack or stack.pop() != pairs[ch]:
+        ok = False                    # nothing open, or the wrong kind
+        break
+print("balanced" if ok and not stack else "not balanced")`,run:true}],
 q:[{q:"How do you find the index of the maximum element in a list?",a:`<p><code>max(range(len(a)), key=a.__getitem__)</code> or <code>a.index(max(a))</code> (two passes but very readable). In interviews, a single explicit loop tracking the best index is also fine and makes tie-breaking clear.</p>`,
  f:[["Which index does a.index(max(a)) return when there are ties?","The first occurrence of the maximum."]]}],
 fx:{2:[["Why does [0] * 3 work fine for a 1-D list?","Integers are immutable, so sharing references is harmless: assigning a[0] = 1 rebinds that slot rather than mutating a shared object."]]}});

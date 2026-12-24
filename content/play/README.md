@@ -20,7 +20,7 @@ real names, and highlights the line of Python that runs. Any text can be a plain
 | `id` | the lesson id |
 | `name`, `story` | `{ e, c }`: a title (60 letters at most) and one or two sentences that set the scene |
 | `start` | the first input: a plain object. It should already be interesting |
-| `inputs` | controls: `{ k, n, t }` with `t`: `"range"` / `"num"` (`min`, `max`, `step`, `fmt(v, code)`), `"text"`, `"list"` (numbers or words with commas), `"many"` (`opts` as for pick; the value is a list), `"pick"` (`opts: [[value, label], …]`, `num: true` for numbers) |
+| `inputs` | controls: `{ k, n, t }` with `t`: `"range"` / `"num"` (`min`, `max`, `step`, `fmt(v, code)`), `"text"`, `"list"` (numbers or words with commas; `raw: true` keeps "7.0" as typed), `"many"` (`opts` as for pick; the value is a list), `"pick"` (`opts: [[value, label], …]`, `num: true` for numbers) |
 | `fix(inp, key)` | tidy an input after a change (sort it, keep things in range) |
 | `check(inp)` | `""`, or a short sentence saying what is wrong with it |
 | `tries` | buttons `{ n, inp }` with inputs worth seeing: edge cases, the surprising case |

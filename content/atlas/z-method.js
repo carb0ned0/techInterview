@@ -115,7 +115,7 @@ vbest:{y:"XKu_SEDAykw",t:"How to: Work at Google — Example Coding/Engineering 
 vmore:[["Google's interview tips","https://www.google.com/about/careers/applications/interview-tips/","Google's own advice, including explaining your thought process"],["How to solve a Google coding interview question","https://www.youtube.com/watch?v=Ti5vfu9arXQ","a second worked example from the same channel"]]});
 
 MORE({id:"method.bigo",
-hook:{s:`<p>Your solution passes the three examples instantly. Then the interviewer says: "In production this list has a million users." Inside your loop is <code>if user in seen_list</code>, which scans the whole list each time. On a million users that's around 10¹² steps: days of running, not seconds.</p>`,
+hook:{s:`<p>Your solution passes the three examples instantly. Then the interviewer says: "In production this list has a million users." Inside your loop is <code>if user in seen_list</code>, which scans the whole list each time. On a million users that's around 10¹² steps: many hours of running, not seconds.</p>`,
  q:`How could you have known it was too slow before running it on real data?`,
  a:`Big-O: a way of counting how the work grows with the input size. You'll learn to read it off loops, nested loops and halving loops, spot Python's hidden costs, and use the input limits to guess the complexity the interviewer expects.`},
 mcq:[["What is the Big-O of a loop over n items with a loop over the same n items inside it?",["O(n)","O(2n)","O(n²)"],2,"Nested loops multiply: n × n."],

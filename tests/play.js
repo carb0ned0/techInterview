@@ -92,6 +92,16 @@ for (const P of L) {
       for (let j = 0; j < 14; j++) { const s = R.steps[R.steps.length - 1].s, A = P.acts(PLAYER.copy(s), { inp: R.inp, code: false }).filter(a => !a.off); if (!A.length) break; for (const a of A) { text(id, "action button", a.n, 40); if (a.ic && !icons.has(a.ic)) bad(`${id}: icon "${a.ic}" doesn't exist`); } PLAYER.act(P, R, R.steps.length - 1, A[Math.floor(r() * A.length)].k); }
       checkRun(P, R, `random presses ${k + 1} (${R.acts.join(" ")})`); pyJob(P, R, `random presses ${k + 1}: ${R.acts.join(" ")}`);
     }
+    // lessons whose picture can be pressed: press it at random too
+    if (P.tap) for (let k = 0; k < 40; k++) {
+      const r = rnd(k + 71); let R = PLAYER.run(P, P.random && k % 3 ? P.random(r) : P.start); const did = [];
+      for (let j = 0; j < 9; j++) {
+        const s = R.steps[R.steps.length - 1].s, h = PLAYER.boardsHTML(P.draw(PLAYER.copy(s), { inp: R.inp, code: !!(k % 2), i: R.steps.length - 1, end: true })), T = [...h.matchAll(/data-tap="([^"]*)"/g)].map(m => m[1].replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")); if (!T.length) break;
+        const t = T[Math.floor(r() * T.length)], a = P.tap(t, PLAYER.copy(s), PLAYER.copy(R.inp)); if (!a) continue; did.push(t);
+        if (a.act !== undefined) PLAYER.act(P, R, R.steps.length - 1, a.act); else if (!(P.check && P.check(PLAYER.copy(a.inp)))) R = PLAYER.run(P, a.inp);
+      }
+      if (did.length) { checkRun(P, R, `pressing the picture ${k + 1} (${did.join(" ")})`); pyJob(P, R, `pressing the picture ${k + 1}: ${did.join(" ")}`); }
+    }
   } catch (e) { bad(`${id}: ${e.stack.split("\n").slice(0, 3).join(" | ")}`); }
 }
 // ---------- the same runs in Python ----------
@@ -111,7 +121,9 @@ for j in json.load(sys.stdin):
         if f.f_code.co_filename != "<shown>": return None
         # Python 3.14 reports a line reached by a loop running out only as the function's return, not as a line
         if (e == "line" or e == "return" and seen.get(f) != f.f_lineno) and len(ran) < 200000: ran.append(f.f_lineno)
-        if e == "return": seen.pop(f, None)
+        if e == "return":
+            seen.pop(f, None)
+            if f.f_back and f.f_back.f_code.co_filename == "<shown>": ran.append(f.f_back.f_lineno)   # back in the line that made the call
         else: seen[f] = f.f_lineno
         return tr
     try:
@@ -129,8 +141,9 @@ for j in json.load(sys.stdin):
         got = json.loads(json.dumps(got))
         if not close(got, j["want"], j["tol"]): out.append(f"{j['id']}: {j['where']}: Python gives {json.dumps(got)[:200]}, the picture gives {json.dumps(j['want'])[:200]}")
         elif j["lines"] is not None:
-            it, at = iter(ran), 0
+            it, src = iter(ran), j["code"].split("\\n")
             for n, l in enumerate(j["lines"]):
+                if 0 < l <= len(src) and src[l - 1].strip() == "else:": continue   # Python doesn't report a bare else
                 if not any(x == l for x in it): out.append(f"{j['id']}: {j['where']}: the highlighted lines don't follow the real run, at line {l} (highlight number {n + 1}: {j['lines'][max(0, n - 6):n + 3]})"); break
     except Exception as e: out.append(f"{j['id']}: {j['where']}: Python error {type(e).__name__}: {e}")
 print(json.dumps(out))`;
@@ -153,7 +166,7 @@ console.log(`${L.length} interactive lessons · ${jobs.length} runs compared wit
         at = P.id; await p.evaluate(id => { location.hash = "#c-" + id; }, P.id); await p.waitForSelector(`.view.on .pz[data-play="${P.id}"]`, { timeout: 5000 }).catch(() => bad(`${at} (${who}): isn't on the lesson page`));
         for (const m of await p.evaluate(async ([id, codeShown]) => {
           const out = [], z = document.querySelector(`.pz[data-play="${id}"]`), q = s => z.querySelector(s), n = () => q(".pz-n0").textContent, wait = t => new Promise(r => setTimeout(r, t)), land = async () => { await wait(20); for (const a of document.getAnimations()) try { a.finish(); } catch (e) { /* one that never ends */ } await wait(10); };   // things glide to their place: finish that at once
-          const fit = w => { if (document.documentElement.scrollWidth > innerWidth + 1) out.push(`${w}: the page is wider than the screen`); const box = q(".pz-box").getBoundingClientRect(), st = q(".pz-stage").getBoundingClientRect();
+          const fit = w => { if (document.documentElement.scrollWidth > Math.min(innerWidth, screen.width) + 1) out.push(`${w}: the page is wider than the screen`); const box = q(".pz-box").getBoundingClientRect(), st = q(".pz-stage").getBoundingClientRect();
             for (const e of z.querySelectorAll(".pz-stage .pz-c,.pz-stage .pz-li,.pz-stage .pz-var,.pz-stage svg text,.pz-stage .pz-m rect,.pz-stage .pz-card,.pz-stage .pz-bub,.pz-stage .pz-ln,.pz-stage .pz-br,.pz-stage .pz-fr,.pz-stage .note rect,.pz-acts button,.pz-ctl>*,.pz-in button")) { if (e.closest(".pz-scroll")) continue; const r = e.getBoundingClientRect(); if (r.width && (r.right > box.right + 1 || r.left < box.left - 1)) { out.push(`${w}: "${(e.textContent || "").trim().slice(0, 24)}" sticks out of the box`); break; } }
             for (const e of z.querySelectorAll("button,summary,[role=button]")) { const r = e.getBoundingClientRect(); if (r.height && r.height < 23 && !e.querySelector(".hit")) { out.push(`${w}: "${(e.textContent || e.ariaLabel || "").trim().slice(0, 24)}" is too small to press (${r.height.toFixed(0)}px)`); break; } }
             const T = [...z.querySelectorAll(".pz-stage svg text")].map(e => [e.textContent, e.getBoundingClientRect(), e.closest("svg"), e.closest(".pz-m")]).filter(x => x[0].trim());

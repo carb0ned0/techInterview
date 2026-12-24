@@ -1,5 +1,6 @@
 // Which file holds which lesson's interactive part. Written by tools/play.py.
 const PLAY_AT = {
+  behav1: ["behav.star"],
   db1: ["db.joins"],
   dsa1: ["dsa.bsearch", "dsa.dijkstra", "dsa.dp", "dsa.graph", "dsa.tree"],
   hld1: ["hld.lb"],
@@ -8,5 +9,6 @@ const PLAY_AT = {
   ml1: ["ml.gd"],
   net1: ["net.dns"],
   os1: ["os.scheduling"],
-  behav1: ["behav.star"],
+  method1: ["method.bigo", "method.framework", "method.learn", "method.mock", "method.process", "method.recognise", "method.rubric", "method.stuck", "method.testing", "method.thinkaloud"],
+  py1: ["py.comprehension", "py.control", "py.dicts", "py.errors", "py.files", "py.functions", "py.lists", "py.loops", "py.start", "py.strings", "py.vars"],
 };

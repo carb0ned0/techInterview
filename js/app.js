@@ -1049,7 +1049,7 @@ function tocSpy(){
   if(RAILON!==cur){RAILON=cur;let on=null;for(const x of $("#toc-rail").children){x.classList.remove("on");const t=TOC.find(t=>t.el.id===x.dataset.tgt);if(t&&TOC.indexOf(t)<=TOC.indexOf(cur))on=x}if(on)on.classList.add("on")}
   if(SCRUB.on||(DRAWER.which()!=="toc"&&!PIN.on()))return;
   // above the first heading of a lesson you're in its first step
-  const s0=$("#toc-list .tocstep"),top=s0&&cur===TOC[0]&&cur.el.getBoundingClientRect().top>=off&&tocPin!==cur.el.id,id=top?s0.dataset.tgt:cur.el.id;
+  const s0=$("#toc-list .tocstep"),top=s0&&cur===TOC[0]&&cur.el.getBoundingClientRect().top>=off&&tocPin!==cur.el.id,step=tocPin&&!TOC.some(t=>t.el.id===tocPin)&&$$("#toc-list .tocstep").some(x=>x.dataset.tgt===tocPin),id=step?tocPin:top?s0.dataset.tgt:cur.el.id;   // step: one of the 4 steps was pressed
   let on=null;
   $$("#toc-list .tocl").forEach(a=>{const y=a.dataset.tgt===id;a.classList.toggle("on",y);if(y){a.setAttribute("aria-current","location");on=a}else a.removeAttribute("aria-current")});
   movePill(on);

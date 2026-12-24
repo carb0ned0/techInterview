@@ -99,7 +99,7 @@ except IndexError:
 
 MORE({id:"method.process",
 obj:["Describe the usual stages of a tech hiring process","Know what each round type is testing","Plan your preparation around the rounds you'll face"],
-lead:`<p>Most tech hiring follows the same shape: a recruiter call, one or two screening rounds (often a coding problem online), then an "onsite" loop of four or five interviews in a day, then a decision. Knowing the shape lets you prepare for the right things in the right order.</p>
+lead:`<p>Most tech hiring follows the same shape: a recruiter call, one or two screening rounds (often a coding problem online), then an "onsite" loop of four to six interviews, often in one day, then a decision. Knowing the shape lets you prepare for the right things in the right order.</p>
 <p>Each round tests something different: coding rounds test problem solving and clean code; design rounds test how you build bigger systems; behavioural rounds test how you work with people. Being great at one doesn't make up for being unprepared for another.</p>`,
 ex0:[{t:"A typical loop and what it checks",h:`${tr(["Stage","Length","What they look for"],[["Recruiter call","20–30 min","fit, level, salary range, timeline"],["Online assessment","60–90 min","1–3 problems, correctness on hidden tests"],["Phone screen","45–60 min","one coding problem, talking through it"],["Onsite: coding × 2","45 min each","problem solving, code quality, testing"],["Onsite: system design","45–60 min","requirements, trade-offs, scaling (mid-level and up)"],["Onsite: behavioural","45 min","ownership, conflict, impact (STAR stories)"]])}`}],
 pit:["Preparing only for coding when the loop also has design and behavioural rounds.","Not asking the recruiter which round types to expect and which language is allowed.","Treating the online assessment casually: it's often the strictest filter."],
@@ -107,8 +107,8 @@ chk:[{k:"pick",q:"Which round is mostly about how you work with people?",o:["Sys
 {k:"pick",q:"What's the best source for which rounds you'll face?",o:["Guess from forums","Ask your recruiter","Assume it's all coding"],a:1,why:"Recruiters will tell you the round types and often how to prepare."}]});
 
 MORE({id:"method.rubric",
-obj:["Name the four things interviewers usually score","See why talking, testing and clean code matter as much as the right answer","Check your own practice against the rubric"],
-lead:`<p>After the round, the interviewer fills in a form. It usually scores four things: <b>problem solving</b> (did you find a good approach and explain it?), <b>coding</b> (is it correct, clean and readable?), <b>verification</b> (did you test it and find your own bugs?) and <b>communication</b> (could they follow you?).</p>
+obj:["Name the five things interviewers usually score","See why talking, testing and clean code matter as much as the right answer","Check your own practice against the rubric"],
+lead:`<p>After the round, the interviewer fills in a form. It usually scores five things: <b>problem solving</b> (did you find a good approach and explain it?), <b>coding</b> (is it correct, clean and readable?), <b>verification</b> (did you test it and find your own bugs?) <b>communication</b> (could they follow you?) and <b>complexity</b> (do you know what your solution costs?). Some companies put the last one under problem solving.</p>
 <p>That's why a candidate with a slightly slower solution who explains clearly and tests carefully can beat one who silently writes the optimal code with a bug. Practise all four, not just getting to "accepted".</p>`,
 ex0:[{t:"Two candidates, one rubric",h:`${tr(["Area","Candidate A (fast, silent)","Candidate B (clear, tested)"],[["Problem solving","optimal, never explained","brute force → optimal, explained"],["Coding","one-letter names","clear names, small functions"],["Verification","didn't test; bug found by interviewer","dry run found and fixed own bug"],["Communication","silent","signposted every step"],["Likely result","lean no","hire"]])}`}],
 pit:["Treating \"it passes\" as the only goal.","Single-letter variable names everywhere: readability is scored.","Never stating the final time and space complexity."],
@@ -117,7 +117,7 @@ chk:[{k:"pick",q:"Which is NOT usually one of the four rubric areas?",o:["Verifi
 
 MORE({id:"method.learn",
 obj:["Practise with spaced repetition instead of cramming","Re-solve problems from a blank page after a few days","Use a log to find and focus on your weakest topics"],
-lead:`<p>Solving a problem once feels like learning, but a week later most of it is gone. Memory works like a path through a field: walk it once and the grass grows back; walk it again just as it's fading and it stays clear for longer. That's <b>spaced repetition</b>: review after 3 days, then 10, then 30.</p>
+lead:`<p>Solving a problem once feels like learning, but a week later most of it is gone. Memory works like a path through a field: walk it once and the grass grows back; walk it again just as it's fading and it stays clear for longer. That's <b>spaced repetition</b>: review after about 2 days, then a week, then a month.</p>
 <p>The review must be <b>active</b>: open a blank editor and solve it again, don't just reread your old solution. Rereading feels easy because it's recognition, not recall. This app does the scheduling for you: solved problems come back in Today's plan as "Re-solve".</p>`,
 ex0:[{t:"A spaced schedule, traced",h:`<p>Solve on day 0. Each successful re-solve pushes the next review further away; a miss brings it back soon.</p>${tr(["Day","Event","Next review"],[["0","solved","day 3"],["3","re-solved from blank","day 13"],["13","re-solved","day 43"],["43","forgot a step","day 46 (back to short gap)"]])}`,code:R`GAPS = [3, 10, 30]
 
