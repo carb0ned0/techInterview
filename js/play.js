@@ -328,7 +328,7 @@ const PLAYER = (() => {
     show(true);
   }
   // the same thing in words, for the AI prompts
-  const words = P => { const t = h => String(h).replace(/<[^>]+>/g, ""); return `Interactive part: ${t(say(P.name))}. ${t(say(P.story))}\nHow it matches the code:\n- ${P.map.map(m => m.map(t).join(" = ")).join("\n- ")}`; };
+  const words = P => { const t = h => String(h).replace(/<\/?[a-z][^>]*>/gi, ""); return `Interactive part: ${t(say(P.name))}. ${t(say(P.story))}\nHow it matches the code:\n- ${P.map.map(m => m.map(t).join(" = ")).join("\n- ")}`; };
   // places for the nodes of a tree: { key: [x, y] }. kids(key) gives the children, left to right (null keeps a gap)
   function layTree(root, kids, o = {}) {
     const W = o.w || 360, top = o.top || 26, dy = o.dy || 54, pos = {}, deep = {}; let n = 0;

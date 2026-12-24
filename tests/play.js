@@ -19,9 +19,9 @@ const [part, parts] = (opt("part") || "1/1").split("/").map(Number), L = Object.
 for (const id of only || []) if (!PLAYS[id]) bad(`${id}: not found`);
 for (const id of Object.keys(draft)) if (!PLAYS[id]) bad(`${draft[id]}: must call PLAY({ id: "${id}", ... })`);
 const rnd = seed => () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
-const EMO = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{26FF}\u{2705}\u{274C}\u{2B50}]/u, plain = h => String(h).replace(/<[^>]+>/g, "");
+const EMO = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{26FF}\u{2705}\u{274C}\u{2B50}]/u, plain = h => String(h).replace(/<\/?[a-z][^>]*>/gi, "");
 const N = 150, jobs = [];
-const text = (id, where, x, max) => { for (const code of [false, true]) { const t = PLAYER.say(x, code); if (typeof t !== "string" || !t.trim()) { bad(`${id}: ${where} has no ${code ? "code" : "everyday"} text`); continue; } if (/undefined|NaN|\[object|null\b/.test(plain(t)) && !(code && /null|NULL/.test(t))) bad(`${id}: ${where} says "${plain(t).slice(0, 90)}"`); if (EMO.test(t)) bad(`${id}: ${where} has an emoji`); if (max && plain(t).length > max) bad(`${id}: ${where} is too long (${plain(t).length} letters, at most ${max}): ${plain(t).slice(0, 60)}…`); } };
+const text = (id, where, x, max) => { for (const code of [false, true]) { const t = PLAYER.say(x, code); if (typeof t !== "string" || !t.trim()) { bad(`${id}: ${where} has no ${code ? "code" : "everyday"} text`); continue; } if (/undefined|NaN|\[object|null\b/.test(plain(t)) && !(code && /null|NULL/.test(t))) bad(`${id}: ${where} says "${plain(t).slice(0, 90)}"`); if (EMO.test(t)) bad(`${id}: ${where} has an emoji`); const odd = t.replace(/<\/?(b|i|em|code|br|sub|sup)>/g, "").match(/<[a-z\/!][^<]{0,20}/i); if (odd) bad(`${id}: ${where} has "${odd[0]}": in text write &lt; for a "less than" sign (only b, i, code, sub, sup are tags)`); if (max && plain(t).length > max) bad(`${id}: ${where} is too long (${plain(t).length} letters, at most ${max}): ${plain(t).slice(0, 60)}…`); } };
 function checkBoards(P, list, where) {
   if (!Array.isArray(list) || !list.filter(Boolean).length) return bad(`${P.id}: ${where}: draw() gave nothing`);
   for (const b of list.filter(Boolean)) if (!PLAYER.BOARDS.includes(b.t)) return bad(`${P.id}: ${where}: unknown board "${b.t}"`);
