@@ -270,7 +270,7 @@ print(bisect.bisect_left([1, 3, 3, 7], 3))</code></pre>`,a:"1",why:"bisect_left 
 MORE({id:"py.recursion",
 obj:["Write a recursive function with a base case and a smaller recursive call","Trace a recursion with a call stack table","Say when recursion depth becomes a problem"],
 lead:`<p>Recursion is solving a problem by <b>trusting a smaller version of yourself</b>. To count the people in a queue, ask the person behind you how many are behind them, and add one. They do the same, until the last person says "zero". That last answer is the <b>base case</b>; everyone else adds one on the way back.</p>
-<p>Every recursive function needs both parts: a base case that stops, and a call on a <i>smaller</i> input. Forget either and it never ends.</p>`,
+<p>Every recursive function needs both parts: a base case that stops, and a call on a <i>smaller</i> input. Forget either and it never finishes: Python stops it with a RecursionError.</p>`,
 ex0:[{t:"factorial(3), traced",h:`<p>Calls go down until the base case, then the answers come back up:</p>${tr(["Call","Waits for","Returns"],[["factorial(3)","3 * factorial(2)","3 * 2 = 6"],["factorial(2)","2 * factorial(1)","2 * 1 = 2"],["factorial(1)","base case","1"]])}`,code:R`def factorial(n):
     if n <= 1:                 # base case
         return 1

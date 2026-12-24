@@ -34,10 +34,10 @@ def obj(kind, body: bytes):
 blob = obj("blob", b"print('hello')\n")
 print("blob for hello.py:", blob)              # same as: echo "print('hello')" | git hash-object --stdin
 tree = obj("tree", b"100644 hello.py\0" + bytes.fromhex(blob))
-commit1 = obj("commit", f"tree {tree}\nauthor Dev <dev@example.com> 1700000000 +0000\n\nAdd hello\n".encode())
+commit1 = obj("commit", f"tree {tree}\nauthor Dev <dev@example.com> 1700000000 +0000\ncommitter Dev <dev@example.com> 1700000000 +0000\n\nAdd hello\n".encode())
 print("tree:", tree); print("commit:", commit1)
 blob2 = obj("blob", b"print('hello, world')\n")
-print("editing one character gives a completely different blob:", blob2)
+print("a small edit gives a completely different blob:", blob2)
 branches = {"main": commit1}; HEAD = "main"
 print("a branch is just a name pointing at a commit:", branches, "HEAD ->", HEAD)`,run:true}],
 q:[{q:"What's the difference between git merge and git rebase?",a:`<p>Merge creates a merge commit joining two histories, preserving exactly what happened (non-linear history). Rebase replays your commits on top of the target branch, creating new commits with new hashes for a linear history. Rule: don't rebase commits others have based work on (shared branches); rebasing your local feature branch onto main before merging is common.</p>`,
@@ -278,7 +278,7 @@ q:[{q:"What's an ADR and how does it differ from a design doc?",a:`<p>An archite
 fx:{0:[["When is a design doc overkill?","Small, reversible changes inside one team's code; a good PR description is enough."]]}});
 
 MORE({id:"swe.agile",
-deep:`<p><b>Scrum:</b> fixed-length sprints (1–2 weeks), roles (product owner, scrum master, developers), events (planning, daily stand-up, review, retrospective), artefacts (product backlog, sprint backlog, increment). <b>Kanban:</b> continuous flow with work-in-progress limits, focus on cycle time. <b>Practices across both:</b> user stories with acceptance criteria, splitting work into thin vertical slices, estimation (story points, t-shirt sizes, or just counting items), definition of done, and retrospectives that produce concrete actions. The point is short feedback loops and adapting, not ceremonies.</p>`,
+deep:`<p><b>Scrum:</b> fixed-length sprints (1–4 weeks, often 2), roles (product owner, scrum master, developers), events (planning, daily stand-up, review, retrospective), artefacts (product backlog, sprint backlog, increment). <b>Kanban:</b> continuous flow with work-in-progress limits, focus on cycle time. <b>Practices across both:</b> user stories with acceptance criteria, splitting work into thin vertical slices, estimation (story points, t-shirt sizes, or just counting items), definition of done, and retrospectives that produce concrete actions. The point is short feedback loops and adapting, not ceremonies.</p>`,
 ex:[{t:"Forecasting delivery from past throughput with a Monte Carlo simulation",code:R`import random
 random.seed(11)
 weekly_done = [4, 6, 3, 5, 7, 2, 5, 6]               # stories finished in recent weeks

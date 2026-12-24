@@ -120,7 +120,7 @@ rel:{p:["sk6","lk6","lk7","oc6"],c:["dsa.graph","hld.queues"]}});
 
 CON({id:"dsa.ll",d:"dsa",lv:1,pr:2,n:"Linked lists",
 eli5:`A treasure hunt: each clue tells you where the next clue is. To find the 10th clue you must follow the first nine. But adding a new clue in the middle is easy: just change one note.`,
-body:`<p>Each node holds a value and a pointer to the next (and the previous, in a doubly linked list). Insert/delete at a known node is O(1); finding the i-th node is O(n). Key techniques:</p>
+body:`<p>Each node holds a value and a pointer to the next (and the previous, in a doubly linked list). Inserting after a known node is O(1), and so is deleting the node after it (a singly linked list needs the node <i>before</i>; a doubly linked one finds it itself); finding the i-th node is O(n). Key techniques:</p>
 <ul><li><b>Dummy head node</b> to avoid special cases at the front.</li><li><b>Fast and slow pointers:</b> middle of the list, cycle detection (Floyd), k-th from the end.</li><li><b>Reversal</b> with prev / cur / next.</li><li><b>Merging</b> sorted lists node by node.</li></ul>
 <p>Real uses: LRU caches (hash map + doubly linked list), OS free lists, undo histories.</p>`,
 keys:["Draw the pointers before coding; update in the right order.","Dummy head simplifies insert/delete at the front.","Fast/slow pointers: middle, cycle, n-th from end.","Reverse: prev, cur = None, head; loop: nxt = cur.next; cur.next = prev; prev = cur; cur = nxt."],

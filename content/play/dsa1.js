@@ -950,3 +950,177 @@ RESULT = [got, m.buckets, m.count]`; },
     out: R => outOf(R.steps[R.steps.length - 1].s, R.inp),
   });
 })();
+// ==== dsa.strings ====
+// Strings: count letters to compare two signs (order doesn't matter), or walk in from both ends to read one sign both ways.
+(() => {
+  const AZ = "abcdefghijklmnopqrstuvwxyz", isL = ch => /[a-z]/i.test(ch), clean = s => [...s.toLowerCase()].filter(isL).join(""), U = s => s.toUpperCase();
+  const c = t => `<code>${t}</code>`, tiles = n => n === 1 ? "1 tile" : n + " tiles", times = n => n === 1 ? "once" : n === 2 ? "twice" : n + " times";
+  const and = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1];
+  const tally = s => { const n = {}; for (const ch of clean(s)) n[ch] = (n[ch] || 0) + 1; return n; };
+  const name = ch => ch === " " ? "a space" : ch === "'" ? "an apostrophe" : ch === "," ? "a comma" : ch === "." ? "a full stop" : ch === "!" ? "an exclamation mark" : ch === "?" ? "a question mark" : "a dash";
+  const GLASS = "Never odd or even";
+  PLAY({
+    id: "dsa.strings",
+    name: { e: "Can the old sign spell the new one?", c: "Strings: count letters, or walk in from both ends" },
+    story: { e: "A fruit shop closes and a tailor moves in. Can the letter tiles of the old sign spell the new one, with none left over? Later, try a sign on a glass door: does it read the same from inside?", c: "A string is a row of characters. If the order doesn't matter, count them in 26 slots. If it reads the same from both ends, let two indexes walk towards each other." },
+    start: { ask: "tiles", s: "Apple", t: "Lapel" },
+    inputs: [
+      { k: "ask", n: { e: "Question", c: "Function" }, t: "pick", opts: [["tiles", { e: "Same tiles?", c: "is_anagram" }], ["glass", { e: "Same from inside?", c: "is_palindrome" }]] },
+      { k: "s", n: { e: "Old sign, or the sign on the glass", c: "s" }, t: "text", max: 20 },
+      { k: "t", n: { e: "New sign (first question only)", c: "t (only for is_anagram)" }, t: "text", max: 10 },
+    ],
+    // each question gets a sign that suits it; phones like to type curly quotes and long dashes
+    fix(n, k) { for (const x of ["s", "t"]) n[x] = n[x].replace(/[\u2018\u2019\u00b4`]/g, "'").replace(/[\u2013\u2014]/g, "-"); if (k === "ask") { if (n.ask === "glass" && clean(n.s) === "apple") n.s = GLASS; if (n.ask === "tiles" && n.s.length > 10) { n.s = "Apple"; n.t = "Lapel"; } } return n; },
+    check: ({ ask, s, t }) => {
+      const L = ask === "tiles" ? [s, t] : [s];
+      return L.some(x => !clean(x)) ? "Every sign needs at least one letter, so this one has to stay." : L.some(x => !/^[a-z ',.!?-]+$/i.test(x)) ? "Use the letters A to Z, spaces and ' , . ! ? -" : ask === "tiles" && L.some(x => x.length > 10) ? "A sign has room for 10 tiles. Take one off first." : s.length > 20 ? "The glass has room for 20 tiles. Take one off first." : "";
+    },
+    tries: [
+      { n: "Listen, Silent", inp: { ask: "tiles", s: "Listen", t: "Silent" } },
+      { n: { e: "Orange, Groan: a tile too many", c: "One left: Orange, Groan" }, inp: { ask: "tiles", s: "Orange", t: "Groan" } },
+      { n: { e: "Glass door: Never odd or even", c: "is_palindrome: Never odd or even" }, inp: { ask: "glass", s: GLASS, t: "Lapel" } },
+      { n: { e: "Glass door: Tacos, cat", c: "is_palindrome: Tacos, cat" }, inp: { ask: "glass", s: "Tacos, cat", t: "Lapel" } },
+    ],
+    random(r) {
+      const pick = L => L[Math.floor(r() * L.length)];
+      if (r() < .35) return { ask: "glass", s: pick(["Taco cat", "Step on no pets", "Race car", "Was it a car?", "Level", "Top spot", "Noon, moon", "Kayaks", "No lemon, no melon", "Hello", "Madam, I'm Adam"]), t: "Lapel" };
+      const [s, t] = pick([["Melon", "Lemon"], ["Stable", "Tables"], ["Seller", "Lesser"], ["Bakery", "Break"], ["Night", "Thing"], ["Garden", "Danger"], ["Tea room", "Moor tea"], ["Bottle", "Little"], ["Below", "Elbow"], ["Teapot", "Potato"], ["Dessert", "Deserts"]]);
+      return r() < .5 ? { ask: "tiles", s, t } : { ask: "tiles", s: t, t: s };
+    },
+    hint: { e: "Press a tile to take it off a sign. Press a drawer to add that letter to the end of the new sign.", c: "Press a character to remove it. Press a slot of <code>count</code> to add that letter to the end of <code>t</code>." },
+    code: ({ ask }) => ask === "tiles" ? R`def is_anagram(s, t):
+    count = [0] * 26
+    for ch in s.lower():
+        if ch.isalpha():
+            count[ord(ch) - ord("a")] += 1
+    for ch in t.lower():
+        if ch.isalpha():
+            i = ord(ch) - ord("a")
+            if count[i] == 0:
+                return False
+            count[i] -= 1
+    return sum(count) == 0` : R`def is_palindrome(s):
+    left, right = 0, len(s) - 1
+    while left < right:
+        if not s[left].isalpha():
+            left += 1
+        elif not s[right].isalpha():
+            right -= 1
+        elif s[left].lower() != s[right].lower():
+            return False
+        else:
+            left += 1
+            right -= 1
+    return True`,
+    run({ ask, s, t }, add) {
+      if (ask === "tiles") {
+        const count = Array(26).fill(0), A = clean(s), Z = clean(t), st = { count, a: 0, z: 0, cur: null, slot: null, res: null, bad: false };
+        add(2, st, `Can the tiles of ${U(s)} spell ${U(t)}, with none left over? You have a cabinet with 26 drawers, one for each letter.`, `${c("count")} has one slot for each letter: slot 0 is ${c("a")}, slot 25 is ${c("z")}. All of them start at 0.`);
+        [...s].forEach((x, k) => {
+          st.a = k + 1; if (!isL(x)) return;
+          const ch = x.toLowerCase(), i = AZ.indexOf(ch), n = ++count[i], nth = count.reduce((p, q) => p + q, 0); st.cur = k; st.slot = i;
+          add([3, 4, 5], st,
+            nth === 1 ? `${U(ch)} goes into its own drawer. You don't note where it stood on the sign, because tiles can be put in any order.` : n > 1 ? `Another ${U(ch)}. Now that drawer holds ${n}, and that is worth knowing: the new sign may need ${n} as well.` : nth === 2 ? `${U(ch)} has a drawer too. Later you can go straight to it, without searching through a pile.` : nth === A.length ? `${U(ch)} was the last one. The old sign is empty, and the drawers know how many there are of each letter.` : `${U(ch)} goes into its drawer. ${tiles(nth)} put away.`,
+            nth === 1 ? `${c(`ord("${ch}") - ord("a")`)} is ${i}, so this letter is counted in slot ${i}. The position in ${c("s")} is thrown away on purpose.` : n > 1 ? `${c(ch)} again, so slot ${i} goes up to ${n}. A set would only remember that ${c(ch)} occurs.` : nth === 2 ? `${c(ch)} is counted in slot ${i}. The slot is worked out, not searched, so this takes the same time for every letter.` : nth === A.length ? `Slot ${i} goes from 0 to 1. The loop has read every character of ${c("s")} once, and it never has to look at ${c("s")} again.` : `${c(ch)} is new, so slot ${i} goes from 0 to 1. ${nth} letters counted.`,
+            nth === 1 && A.length > 1 ? { q: { e: "What do you need to know about the old sign?", c: "What has to be stored about s?" }, opts: [{ e: "Which letters it has", c: "The set of its letters" }, { e: "How many it has of each letter", c: "How often each letter occurs" }, { e: "Which letters, and in which order", c: "The letters and their positions" }], a: 1, why: { e: "The order can change, so forget it. But one tile isn't enough when the new sign needs that letter twice.", c: "Order doesn't matter for an anagram, but numbers do: a set can't tell one letter from two of the same." } } : null);
+        });
+        const T = tally(t), repeat = [...new Set(Z)].some(ch => T[ch] > 1); let asked = false, used = 0; const seen = {};
+        st.cur = null; st.slot = null;
+        for (let k = 0; k < t.length; k++) {
+          const x = t[k]; if (!isL(x)) { st.z = k + 1; continue; }
+          const ch = x.toLowerCase(), i = AZ.indexOf(ch), had = count[i]; seen[ch] = (seen[ch] || 0) + 1; used++;
+          let q = null;
+          if (!asked && used > 1 && (had === 0 || seen[ch] > 1)) {
+            asked = true;
+            const was = tally(s)[ch] || 0, left = U(ch) + " " + times(was), more = seen[ch] > 1;
+            q = had ? { q: { e: `The new sign needs another ${U(ch)}. Can you take one?`, c: `The next ch is "${ch}" again. Is count[${i}] still above 0?` }, opts: [{ e: `No, ${U(ch)} was used before`, c: `No, "${ch}" is used up` }, { e: "Yes, there is still one in the drawer", c: "Yes, one can still be taken away" }], a: 1, why: { e: `The old sign had ${left}, and you have used only ${seen[ch] - 1} so far.`, c: `It was counted up to ${was} and down ${times(seen[ch] - 1)}, so ${had} ${had === 1 ? "is" : "are"} left.` } }
+              : { q: { e: `The next tile you need is ${more ? "another " : ""}${U(ch)}. What happens?`, c: `The next ch is "${ch}"${more ? " again" : ""}. What does the code do?` }, opts: [more ? { e: `You take it: the old sign has ${U(ch)}`, c: `Go on, because "${ch}" is in s` } : { e: `You use another tile for ${U(ch)}`, c: `Skip "${ch}" and go on` }, { e: "You can't, so the answer is no", c: "Return False" }, { e: "You note it and check the other tiles", c: "Remember it and return at the end" }], a: 1, why: { e: was ? `The old sign had ${left}, and ${was === 1 ? "that one is" : "those are"} used up. No later tile can bring one back.` : `The old sign had no ${U(ch)}. No later tile can change that.`, c: `count[${i}] was counted up to ${was}${more ? ` and down ${times(seen[ch] - 1)}` : ""}, so it is 0. Slots never go up again in this loop.` } };
+          }
+          st.cur = k; st.slot = i;
+          if (!had) {
+            st.bad = true; st.res = false;
+            add([6, 7, 8, 9], st, `The drawer for ${U(ch)} is empty, so the new sign can't be made. ${clean(t.slice(k + 1)) ? "You can stop here: the tiles after this one can't change that." : "It needs one more than the old sign can give."}`, `${c(`count[${i}]`)} is 0, but ${c("t")} needs one more ${c(ch)}. ${clean(t.slice(k + 1)) ? "The slot can't go up again, so the rest doesn't matter." : "There is nothing left to take away."}`, q);
+            const A1 = tally(s), kinds = Object.keys(A1).sort().join("") === Object.keys(T).sort().join(""), more = Object.keys(T).filter(z => T[z] > (A1[z] || 0)), less = Object.keys(A1).filter(z => A1[z] > (T[z] || 0)), some = f => and(more.length > 4 ? more.slice(0, 3).map(f).concat("others") : more.map(f));
+            add(10, st, kinds && less.length ? `Both signs use the same letters, and still it fails: ${U(t)} has ${U(more[0])} ${times(T[more[0]])}, ${U(s)} only ${A1[more[0]] === 1 ? "once" : times(A1[more[0]])}. Press tiles and drawers to repair the new sign.` : `${U(t)} needs more of ${some(U)} than ${U(s)} has. Press a tile to take it off, or a drawer to add one, and make a sign that works.`,
+              kinds && less.length ? `Returns ${c("False")}: both strings use the same set of letters, but ${c("t")} has too many ${and(more.map(c))}. Counting is O(n), and sorting both strings would be O(n log n).` : `Returns ${c("False")}: ${c("t")} has more ${some(c)} than ${c("s")}. Counting reads each character at most once: O(n), with 26 slots however long the strings are.`);
+            return false;
+          }
+          count[i]--; st.z = k + 1;
+          add([6, 7, 8, 9, 11], st, used === 1 ? `The new sign needs ${/[AEFHILMNORSX]/.test(U(ch)) ? "an" : "a"} ${U(ch)}. One look in its drawer is enough, so take it out.` : count[i] ? `${U(ch)} is there. ${tiles(count[i])} ${count[i] === 1 ? "stays" : "stay"} in that drawer for later.` : `There is one ${U(ch)} left, so take it. That drawer is empty now.`,
+            used === 1 ? `Now ${c("t")} counts down. ${c(`count[${i}]`)} was ${had}, so there is ${/[aefhilmnorsx]/.test(ch) ? "an" : "a"} ${c(ch)} to use up.` : `${c(`count[${i}]`)} goes from ${had} to ${had - 1}. ${had === 1 ? `Every ${c(ch)} of ${c("s")} is used up.` : "The rest can still be needed."}`, q);
+        }
+        st.cur = st.slot = null; st.z = t.length;
+        const rest = count.reduce((p, q) => p + q, 0), L = AZ.split("").filter((_, i) => count[i]); st.res = !rest;
+        add([6, 12], st, rest ? `Every tile you needed was there, but ${L.map(z => count[AZ.indexOf(z)] > 1 ? `${count[AZ.indexOf(z)]} ${U(z)}` : U(z)).join(", ")} ${rest === 1 ? "is" : "are"} left over. So the two signs don't have the same tiles. Press ${L.length === 1 ? "that drawer" : "those drawers"} to use ${rest === 1 ? "it" : "them"} up.` : `Yes! All drawers are empty again, so both signs have exactly the same tiles. You read each sign only once and never compared places. Press a tile or a drawer to break it.`,
+          rest ? `${c("sum(count)")} is ${rest}, so it returns ${c("False")}: ${c("s")} has letters that ${c("t")} doesn't use. Without this last line, "Orange" and "Groan" would pass.` : `${c("sum(count)")} is 0, so it returns ${c("True")}: the strings are anagrams. Each string was read once, so it is O(n). Sorting both and comparing also works, but is O(n log n).`,
+          !asked || rest ? { q: { e: "The new sign is finished. Do both signs have the same tiles?", c: "The loop is over without a return. What does the last line give?" }, opts: [{ e: "Yes, because every tile was found", c: "Always True, since nothing was missing" }, { e: "Yes, and the drawers are empty", c: "True, because the sum is 0" }, { e: "No, something is left over", c: `False, because the sum isn't 0` }], a: rest ? 2 : 1, why: rest ? { e: `The old sign had ${tiles(A.length)} and the new one used only ${Z.length}.`, c: `s has ${A.length} letters and t has ${Z.length}, so ${rest} ${rest === 1 ? "is" : "are"} still counted.` } : { e: "Finding every tile is not enough. There must be nothing left over either, and there isn't.", c: "\"Nothing was missing\" isn't enough on its own. The sum also shows that nothing is left over." } } : null);
+        return !rest;
+      }
+      // two pointers from both ends
+      const st = { left: 0, right: s.length - 1, done: [], cmp: false, res: null }; let first = true, skipAsked = false, counted = false, met = 0;
+      add(2, st, `The sign hangs on a glass door. Kim reads it from outside, Omar from inside, so Omar starts at the other end. Do they both read out the same letters?`, `${c("left")} starts at the first character, ${c("right")} at the last. Is ${c("s")} a palindrome, if spaces, signs and capitals don't count?`);
+      while (st.left < st.right) {
+        const { left, right } = st, a = s[left], b = s[right];
+        if (!isL(a) || !isL(b)) {
+          const L = !isL(a), lone = !isL(L ? b : a), who = L ? "Kim" : "Omar", other = L ? "Omar" : "Kim", ch = L ? a : b, v = L ? "left" : "right";
+          const q = skipAsked || first || lone ? null : { q: { e: `${who} is at ${name(ch)}, ${other} at a letter. What now?`, c: `${v} is at "${ch}", the other index at a letter. What moves?` }, opts: [{ e: "Both move on", c: "left and right" }, { e: "They stop: the sign isn't the same", c: "Nothing: return False" }, { e: `Only ${who} moves on`, c: `Only ${v}` }], a: 2, why: { e: `${name(ch)[0].toUpperCase() + name(ch).slice(1)} isn't read out. If ${other} moved too, ${other}'s letter would never be checked.`, c: `If both moved, the letter on the other side would be skipped without a partner.` } };
+          skipAsked = skipAsked || !!q; st.cmp = false; st.done.push(L ? left : right); if (L) st.left++; else st.right--;
+          add(L ? [3, 4, 5] : [3, 4, 6, 7], st, `Nobody reads ${name(ch)} out, so ${who} steps over it. ${other} waits${lone ? " for a letter to compare with" : ", because that letter still needs its partner"}.`, `${c(`s[${L ? left : right}]`)} is not a letter, so only ${c(v)} moves. ${c(L ? "right" : "left")} stays until it has something to compare with.`, q);
+          continue;
+        }
+        const same = a.toLowerCase() === b.toLowerCase(); st.cmp = true; met++;
+        const cap = a !== b, N = clean(s).length, half = N >> 1;
+        const size = x => x === U(x) ? "big" : "small", q = !first ? null : cap && same ? { q: { e: `Kim is at a ${size(a)} ${a}, Omar at a ${size(b)} ${b}. Can they go on?`, c: `s[${left}] is "${a}" and s[${right}] is "${b}". What would this code do without .lower()?` }, opts: [{ e: "No, the two tiles look different", c: "Go on, it is the same letter" }, { e: "Yes, both read out the same letter", c: "Return False here" }], a: 1, why: { e: "They read letters out, and size can't be heard. In a real question, ask first whether capitals count.", c: `For Python, "${a}" and "${b}" are two different characters. Ask in the interview whether case matters.` } } : N > 3 ? { q: { e: `The sign has ${N} letters. How many pairs do they have to compare at most?`, c: `There are ${N} letters. How many comparisons at most?` }, opts: [N, half, N - 1].map(v => ({ e: v + " pairs", c: String(v) })), a: 1, why: { e: `Each pair settles two letters.${N % 2 ? " The one in the middle needs no partner." : ""}`, c: `Each comparison settles two characters${N % 2 ? ", and the middle one needs no partner" : ""}.` } } : null; counted = !!q && !(cap && same); first = false;
+        if (!same) {
+          st.res = false;
+          add([3, 4, 6, 8, 9], st, `Kim says ${U(a)}, Omar says ${U(b)}. One pair that differs is enough to answer: <b>no</b>. Press a tile to take it away and see if that helps.`, `${c(a.toLowerCase())} and ${c(b.toLowerCase())} differ, so it returns ${c("False")} at once. After ${met} ${met === 1 ? "comparison" : "comparisons"} the rest doesn't matter.`, q);
+          return false;
+        }
+        add([3, 4, 6, 8, 11, 12], st, met === 1 ? `Both say ${U(a)}. This pair is settled for good, so both can step inwards.` : cap ? `Both say ${U(a)}. A capital and a small letter have the same name, so that counts.` : met === 2 && right - left > 2 ? `Both say ${U(a)}. What's left to check is just a shorter sign.` : `Both say ${U(a)}, so ${2 * met} letters are settled.`,
+          met === 1 ? `${c(`s[${left}]`)} and ${c(`s[${right}]`)} match${cap ? ` after ${c(".lower()")}` : ""}. No later step has to look at them again, so both indexes move in.` : cap ? `${c(".lower()")} makes ${c(a)} and ${c(b)} equal. Without it this would return ${c("False")}.` : met === 2 && right - left > 2 ? `A match, so ${c("left")} and ${c("right")} both move. The question stays the same for the part between them.` : `${c(a.toLowerCase())} on both sides. ${met} comparisons have settled ${2 * met} letters.`, q);
+        st.done.push(left, right); st.left++; st.right--; st.cmp = false;
+      }
+      const mid = st.left === st.right && isL(s[st.left]); st.res = true; if (mid) st.done.push(st.left);
+      add([3, 13], st, `<b>Yes</b>, it reads the same from both sides. ${met ? `${met} ${met === 1 ? "pair was" : "pairs were"} enough for ${clean(s).length} letters` : "One letter needs no pair"}${mid ? `, because ${U(s[st.left])} in the middle is its own partner` : ""}. ${met ? "Press a tile to take it away: does it still work?" : "Type a longer sign to go on."}`,
+        `${c("left &lt; right")} is false, so every pair has been compared: ${c("True")}. That is O(n) time and no copy. A cleaned copy with ${c("s == s[::-1]")} is shorter to write, but needs O(n) extra memory.`,
+        met > 1 && !counted ? { q: { e: mid ? `Only the ${U(s[st.left])} in the middle is left. Is that a problem?` : "Kim and Omar have met. Must they walk on to the other end?", c: mid ? `left and right are both ${st.left}. Is one more comparison needed?` : `left is ${st.left} and right is ${st.right}. Must the loop go on to the ends?` }, opts: mid ? [{ e: "Yes, it has no partner", c: "Yes, one character has no pair" }, { e: "No, it is the same from both sides", c: "No, it would only be compared with itself" }] : [{ e: "Yes, half of the sign is not read yet", c: "Yes, each index saw only one half" }, { e: "No, every pair has been checked", c: "No, the same pairs would come again" }], a: 1, why: mid ? { e: "Both would say the same tile. A sign with an odd number of letters always has such a middle.", c: "A character always equals itself. That is why the loop says <code>left &lt; right</code>, not <code>&lt;=</code>." } : { e: "Behind the middle, Kim would only say what Omar has said already.", c: "After they cross, s[left] and s[right] are pairs that were compared before, the other way round." } } : null);
+      return true;
+    },
+    draw(s, { inp, code, end }) {
+      const show = ch => code ? ch : U(ch);
+      if (inp.ask === "glass") {
+        const a = inp.s[s.left], b = inp.s[s.right], over = s.res !== null;
+        return [
+          { t: "cells", cap: code ? "s (press a character to remove it)" : "Sign on the glass (press a tile to take it off)", idx: code, ptr: over && s.res ? {} : code ? { left: s.left, right: s.right } : { Kim: s.left, Omar: s.right },
+            items: [...inp.s].map((ch, i) => ({ v: ch, tap: "p" + i, lbl: `Take away ${ch === " " ? "the space" : ch}, place ${i + 1}`, cls: !isL(ch) ? "dim" : s.res ? "ok" : (i === s.left || i === s.right) && s.cmp ? (s.res === false ? "bad" : "ok") : s.done.includes(i) ? "seen" : i === s.left || i === s.right ? "on" : "" })) },
+          { t: "vars", items: over && s.res ? [[code ? "return" : "Same from both sides?", code ? "True" : "yes", "ok"]] : [[code ? "s[left]" : "Kim is at", a === " " ? "space" : a], [code ? "s[right]" : "Omar is at", b === " " ? "space" : b]].concat(over ? [[code ? "return" : "Same from both sides?", code ? "False" : "no", "bad"]] : []) },
+        ];
+      }
+      const inT = s.a >= inp.s.length && (s.z > 0 || s.cur !== null && s.slot !== null && s.bad), rows = [];
+      const total = s.count.reduce((p, q) => p + q, 0), putting = s.cur !== null && s.z === 0 && !s.bad;
+      const slot = i => { const n = s.count[i], l = show(AZ[i]); return { v: n ? `${l} ${n}` : l, tap: "d" + AZ[i], lbl: `Add ${U(AZ[i])} to the new sign (${tiles(n)} in the drawer)`, cls: i === s.slot ? (s.bad ? "bad" : "on") : s.res === false && !s.bad && n ? "bad" : n ? "seen" : "" }; };
+      for (let y = 0; y < 26; y += 6) rows.push(Array.from({ length: Math.min(6, 26 - y) }, (_, x) => slot(y + x)));
+      return [
+        { t: "cells", half: true, cap: code ? "s (press to remove)" : "Old sign (press a tile to take it off)", items: [...inp.s].map((ch, i) => ({ v: show(ch), tap: "s" + i, lbl: `Take ${ch === " " ? "the space" : ch} off the old sign`, cls: !isL(ch) ? "dim" : putting && i === s.cur ? "on" : i < s.a ? "seen" : "" })) },
+        { t: "cells", half: true, cap: code ? "t (press to remove)" : "New sign (press a tile to take it off)", items: [...inp.t].map((ch, i) => ({ v: show(ch), tap: "t" + i, lbl: `Take ${ch === " " ? "the space" : ch} off the new sign`, cls: !isL(ch) ? "dim" : inT && s.bad && i === s.cur ? "bad" : i < s.z ? "ok" : "" })) },
+        { t: "grid", cap: code ? `count: slot 0 is a, slot 25 is z. The sum is ${total}` : `Drawers, ${tiles(total)} inside (press to add a letter)`, cells: rows },
+      ];
+    },
+    tap(k, s, inp) {
+      const i = +k.slice(1), cut = x => x.slice(0, i) + x.slice(i + 1);
+      if (k[0] === "d") inp.t += inp.t && inp.t === U(inp.t) ? U(k[1]) : k[1];
+      else if (k[0] === "t") inp.t = cut(inp.t); else inp.s = cut(inp.s);
+      return { inp };
+    },
+    goals: [
+      { n: { e: "Repair the new sign, so that it uses all the tiles of APPLE in another order", c: "Make t an anagram of \"Apple\" that isn't \"apple\" itself" }, ok: x => x.end && x.inp.ask === "tiles" && x.result && clean(x.inp.s) === "apple" && clean(x.inp.t) !== "apple", by: { inp: { ask: "tiles", s: "Apple", t: "Appel" } } },
+      { n: { e: "Old sign BANANA: find a new one with the same letters and just as many tiles, that still fails", c: "s = \"Banana\": a t with the same set and length that returns False" }, ok: x => x.end && x.inp.ask === "tiles" && !x.result && clean(x.inp.s) === "banana" && clean(x.inp.t).length === 6 && [...new Set(clean(x.inp.t))].sort().join("") === "abn", by: { inp: { ask: "tiles", s: "Banana", t: "Bananb" } } },
+      { n: { e: "Glass door: take just one letter off NEVER ODD OR EVEN, so that it still reads the same", c: "Remove one letter of \"Never odd or even\" and keep it a palindrome" }, ok: x => x.end && x.inp.ask === "glass" && x.result && clean(x.inp.s) === "neverodoreven", by: { inp: { ask: "glass", s: "Never od or even", t: "Lapel" } } },
+    ],
+    think: ["Ask: <b>does the order matter?</b> If not, count the letters and forget where they stood.", "\"The same backwards\" or \"from both ends\" means two pointers that walk towards each other.", "Ask first: do capitals, spaces and punctuation count? Can it be empty? Many mistakes with text are questions nobody asked.", "A string can't be changed in place. Build a new one from a list of pieces and one <code>join</code>, not with <code>+=</code> in a loop."],
+    life: ["A word game that checks whether your letters can make a word only has to count them. It doesn't try every order.", "Checking that everything came back after a trip: count the tents, the pans and the torches. The order in the bag doesn't matter.", "In DNA, many places where an enzyme cuts read the same on both strands, each read in its own direction. Biologists call them palindromes too."],
+    map: [["The tiles of a sign, in a row", "The string <code>s</code>, with indexes from 0"], ["26 drawers, one for each letter", "<code>count = [0] * 26</code>"], ["Going straight to the right drawer", "<code>ord(ch) - ord(\"a\")</code>"], ["An empty drawer when you need a tile", "<code>count[i] == 0</code>, so <code>return False</code>"], ["Tiles left over", "<code>sum(count)</code> is not 0"], ["Kim outside, Omar inside", "<code>left</code> and <code>right</code>"]],
+    limit: "Real letters on glass also look mirrored from behind; here only their order counts. And 26 drawers are enough for A to Z only: for other alphabets, use a dictionary or a <code>Counter</code>.",
+    py: ({ ask, s, t }) => ask === "tiles" ? `is_anagram(${JSON.stringify(s)}, ${JSON.stringify(t)})` : `is_palindrome(${JSON.stringify(s)})`,
+  });
+})();

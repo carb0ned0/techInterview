@@ -361,7 +361,7 @@ vbest:{y:"cTBiBSnjO3c",t:"Daily Temperatures - Monotonic Stack - Leetcode 739 - 
 vmore:[["Largest Rectangle in Histogram - Leetcode 84 (video)","https://www.youtube.com/watch?v=zx5Sw9130L0","the harder monotonic-stack classic, step by step"]]});
 
 MORE({id:"dsa.queue",
-hook:{s:`<p>A ticket site puts 10,000 people in a waiting room, first come, first served. The first version keeps them in a Python list and serves the next person with <code>list.pop(0)</code>. At peak load the server spends most of its time shifting the list; switching to <code>collections.deque</code> makes serving instant.</p>`,
+hook:{s:`<p>A ticket site puts 10,000 people in a waiting room, first come, first served. The first version keeps them in a Python list and serves the next person with <code>list.pop(0)</code>. Every single call shifts all the others in the list, and with hundreds of thousands waiting the server falls behind. With <code>collections.deque</code> the length of the line no longer matters.</p>`,
  q:`Why is taking from the front of a list slow, and what structure is built for first in, first out?`,
  a:`queues and deques: O(1) at both ends with <code>deque</code>, FIFO order for breadth-first search and scheduling, sliding time windows for rate limiters and hit counters, and a queue built from two stacks.`},
 mcq:[["Why is <code>list.pop(0)</code> O(n)?",["Every remaining item shifts one place to the left","Python lists are linked lists","It sorts the list first"],0,"A list is one block of memory with the first item at the start. <code>deque.popleft()</code> doesn't shift anything, so it's O(1)."],

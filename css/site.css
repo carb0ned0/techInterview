@@ -445,7 +445,7 @@ html[data-anim=off] .vwin,html[data-anim=off] .vptr{transition:none}
 .pz-chg{border-top:1px solid var(--plane);margin-top:14px;padding-top:12px}.pz-chg>b .ic{margin-right:3px}.pz-in{margin-top:9px}
 .pz-fs{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
 .pz-f{display:flex;align-items:center;gap:9px;font-size:14.5px;font-weight:600;max-width:100%}
-.pz-f.wide{flex:1 1 250px}.pz-f.wide label{flex:0 1 auto}.pz-f.wide input[type=text]{min-width:min(100%,140px)}
+.pz-f.wide{flex:1 1 250px}.pz-f.wide label{flex:0 1 auto;min-width:min-content;overflow-wrap:normal}.pz-f.wide input[type=text]{min-width:min(100%,140px)}
 .pz-f input[type=text]{font:500 15px var(--mono);border:1px solid var(--inbd);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;padding:4px 10px;width:100%}
 .pz-f output{font:600 14px var(--mono);min-width:3.2em;text-align:right}
 .pz-num{display:flex}.pz-num input[type=text]{width:62px;text-align:center;border-radius:0;border-width:1px 0}
