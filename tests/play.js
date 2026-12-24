@@ -3,17 +3,21 @@
 //  2. on the starting input, every "Try" button and many random inputs, the picture ends with the same result as the
 //     Python shown next to it, and the highlighted lines follow the lines Python really runs;
 //  3. in a browser, on a phone and on a computer: every button works, nothing overflows, nothing throws.
-// Usage: node tests/play.js [--only=dsa.bsearch,...] [--no-browser]
+// Usage: node tests/play.js [--only=dsa.bsearch,...] [--no-browser] [--part=1/4] [--dir=folder with <lesson id>.js files that aren't in the app yet]
 const fs = require("fs"), path = require("path"), vm = require("vm"), { spawnSync } = require("child_process");
 const root = path.join(__dirname, ".."), opt = n => (process.argv.find(a => a.startsWith("--" + n + "=")) || "").split("=")[1];
 let fails = 0; const seenMsg = new Set(); const bad = m => { if (seenMsg.has(m)) return; seenMsg.add(m); fails++; if (fails <= 60) console.log("✗ " + m); };
-const html = fs.readFileSync(path.join(root, "index.html"), "utf8"), ctx = { console };
+const ctx = { console };
 vm.createContext(ctx); vm.runInContext("var R = String.raw, Ic = k => '<svg class=\"ic\" data-ic=\"' + k + '\"></svg>';", ctx);
-const files = [...html.matchAll(/<script src="(content\/play\/[^"]+)"><\/script>/g)].map(m => m[1]), only = opt("only") && opt("only").split(",");
-for (const f of fs.readdirSync(path.join(root, "content/play"))) if (f.endsWith(".js") && !files.includes("content/play/" + f)) bad(`content/play/${f} isn't loaded by index.html`);
-for (const f of ["js/play.js", ...files]) { const p = path.join(root, f); if (only && !fs.existsSync(p)) continue; try { vm.runInContext(fs.readFileSync(p, "utf8"), ctx, { filename: f }); } catch (e) { bad(`${f}: ${e.message}`); } }
-const PLAYS = vm.runInContext("PLAYS", ctx), PLAYER = vm.runInContext("PLAYER", ctx), icons = new Set([...fs.readFileSync(path.join(root, "js/icons.js"), "utf8").matchAll(/^\s*"?([\w-]+)"?:/gm)].map(m => m[1]));
-const L = Object.values(PLAYS).filter(p => !only || only.includes(p.id));
+const only = opt("only") && opt("only").split(","), dir = opt("dir"), src = f => fs.readFileSync(path.join(root, f), "utf8"), go = (code, f) => { try { vm.runInContext(code, ctx, { filename: f }); } catch (e) { bad(`${f}: ${e.message}`); } };
+go(src("content/play/list.js") + ";var AT = PLAY_AT;", "content/play/list.js"); go(src("js/play.js"), "js/play.js");
+const draft = {};   // lesson id -> file, for parts that are still being written
+if (dir) for (const f of fs.readdirSync(dir)) if (f.endsWith(".js") && (!only || only.includes(f.slice(0, -3)))) { draft[f.slice(0, -3)] = path.join(dir, f); const t = fs.readFileSync(path.join(dir, f), "utf8"); go(/^(const|let|var|function|class) /m.test(t) ? "{" + t + "}" : t, f); }
+if (!dir) for (const f of Object.keys(ctx.AT)) go(src(`content/play/${f}.js`), f);
+const PLAYS = vm.runInContext("PLAYS", ctx), PLAYER = vm.runInContext("PLAYER", ctx), icons = new Set([...src("js/icons.js").matchAll(/^\s*"?([\w-]+)"?:/gm)].map(m => m[1]));
+const [part, parts] = (opt("part") || "1/1").split("/").map(Number), L = Object.values(PLAYS).filter(p => !only || only.includes(p.id)).filter((_, i) => i % parts === part - 1);
+for (const id of only || []) if (!PLAYS[id]) bad(`${id}: not found`);
+for (const id of Object.keys(draft)) if (!PLAYS[id]) bad(`${draft[id]}: must call PLAY({ id: "${id}", ... })`);
 const rnd = seed => () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
 const EMO = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{26FF}\u{2705}\u{274C}\u{2B50}]/u, plain = h => String(h).replace(/<[^>]+>/g, "");
 const N = 150, jobs = [];
@@ -31,7 +35,7 @@ function checkBoards(P, list, where) {
 function checkRun(P, R, where) {
   if (!R.steps.length) return bad(`${P.id}: ${where}: no steps`);
   if (R.steps.length > 160) bad(`${P.id}: ${where}: ${R.steps.length} steps is too many to follow`);
-  const lines = PLAYER.codeOf(P, R.inp).split("\n").length;
+  const lines = P.code ? PLAYER.codeOf(P, R.inp).split("\n").length : 0;
   R.steps.forEach((s, i) => {
     text(P.id, `${where} step ${i + 1}`, { e: s.e, c: s.c }, 330);
     for (const l of s.l) if (!Number.isInteger(l) || l < 1 || l > lines) bad(`${P.id}: ${where} step ${i + 1}: line ${l} doesn't exist`);
@@ -39,23 +43,39 @@ function checkRun(P, R, where) {
     for (const code of [false, true]) checkBoards(P, P.draw(PLAYER.copy(s.s), { inp: R.inp, code, i, end: i === R.steps.length - 1 }), `${where} step ${i + 1} (${code ? "code" : "everyday"})`);
   });
 }
-const pyJob = (P, R, where) => { if (P.py) jobs.push({ id: P.id, where, pre: P.pre || "", code: P.lang === "sql" ? "" : PLAYER.codeOf(P, R.inp), sql: P.lang === "sql" ? PLAYER.codeOf(P, R.inp) : "", py: P.py(PLAYER.copy(R.inp), R.acts.slice()), want: P.out ? P.out(R) : R.result === undefined ? null : R.result, lines: P.lang === "sql" ? null : R.steps.filter(s => !s.free).flatMap(s => s.l), tol: P.tol || 0 }); };
+const close = (a, b, tol) => typeof a === "number" && typeof b === "number" ? Math.abs(a - b) <= tol + 1e-9 * Math.max(1, Math.abs(a), Math.abs(b)) : a && b && typeof a === "object" && typeof b === "object" ? Array.isArray(a) === Array.isArray(b) && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => k in b && close(a[k], b[k], tol)) : a === b;
+let jsRuns = 0;
+function jsJob(P, R, where) {   // the JavaScript shown next to the picture, really run
+  jsRuns++;
+  try {
+    const c = vm.createContext({ console: { log() {} } }), got = JSON.parse(JSON.stringify(vm.runInContext(`${P.pre || ""}\n${P.lang === "js" ? PLAYER.codeOf(P, R.inp) : ""}\n;${P.js(PLAYER.copy(R.inp), R.acts.slice())}`, c, { timeout: 2000 }) ?? null)), want = JSON.parse(JSON.stringify((P.out ? P.out(R) : R.result) ?? null));
+    if (!close(got, want, P.tol || 0)) bad(`${P.id}: ${where}: JavaScript gives ${JSON.stringify(got).slice(0, 200)}, the picture gives ${JSON.stringify(want).slice(0, 200)}`);
+  } catch (e) { bad(`${P.id}: ${where}: JavaScript error ${e.message}`); }
+}
+const isPy = P => !P.lang || P.lang === "py";
+const pyJob = (P, R, where) => { if (P.js) jsJob(P, R, where); if (P.py) jobs.push({ id: P.id, where, pre: P.pre || "", code: isPy(P) && P.code ? PLAYER.codeOf(P, R.inp) : "", sql: P.lang === "sql" ? PLAYER.codeOf(P, R.inp) : "", py: P.py(PLAYER.copy(R.inp), R.acts.slice()), want: P.out ? P.out(R) : R.result === undefined ? null : R.result, lines: !isPy(P) || !P.code ? null : R.steps.filter(s => !s.free).flatMap(s => s.l), tol: P.tol || 0 }); };
 for (const P of L) {
   const id = P.id;
   for (const k of ["name", "story"]) text(id, k, P[k], k === "name" ? 60 : 330);
   for (const [k, lo, hi] of [["think", 2, 4], ["life", 2, 4], ["map", 3, 8]]) if (!Array.isArray(P[k]) || P[k].length < lo || P[k].length > hi) bad(`${id}: ${k} needs ${lo} to ${hi} entries`); else P[k].flat().forEach(x => text(id, k, x, 260));
   if (!P.limit) bad(`${id}: say where the everyday picture stops being true (limit)`);
-  if (!P.py) bad(`${id}: needs py(), so that the picture can be checked against real Python`);
+  if (!P.py && !P.js && !(P.nopy && P.nopy.length > 20)) bad(`${id}: needs py() (or js()), so that the picture can be checked against a real program; or nopy: "why nothing here can be computed"`);
+  if (!P.code && !P.second) bad(`${id}: needs code, or second: ["Interview", "chat"] when the lesson has no code`);
+  if (P.second && (P.second.length !== 2 || P.second[0].length > 12 || !icons.has(P.second[1]))) bad(`${id}: second must be [a short name, an icon]`);
+  if (P.lang && !["py", "sql", "js", "text", "prose"].includes(P.lang)) bad(`${id}: unknown lang ${P.lang}`);
+  if (["text", "prose"].includes(P.lang) && !P.pane) bad(`${id}: say what the text on the right is (pane)`);
+  for (const f of P.inputs || []) { text(id, `input ${f.k}`, f.n, 60); if (!["pick", "many", "range", "num", "list", "text"].includes(f.t)) bad(`${id}: input ${f.k}: unknown kind ${f.t}`); if (!(f.k in P.start)) bad(`${id}: input ${f.k} isn't in start`); }
   if (!P.acts && !P.random) bad(`${id}: needs random()`);
   if ((P.goals || []).length < 2) bad(`${id}: needs at least 2 challenges`);
   if (JSON.stringify(P.life.concat(P.think, P.map.flat(), P.limit)).match(EMO)) bad(`${id}: has an emoji`);
-  const src = PLAYER.codeOf(P, P.start).split("\n"); for (const l of src) if (l.length > 62) bad(`${id}: code line longer than 62 letters: ${l}`);
+  const max = P.lang === "prose" ? 170 : 62; for (const l of P.code ? PLAYER.codeOf(P, P.start).split("\n") : []) if (l.length > max) bad(`${id}: code line longer than ${max} letters: ${l}`);
   try {
     const inputs = [["start", P.start], ...(P.tries || []).map((t, k) => ["try " + (k + 1), t.inp])];
     if (P.random) { const r = rnd(7); for (let k = 0; k < N; k++) inputs.push(["random " + JSON.stringify(k), P.random(r)]); }
     for (const [w, inp] of inputs) {
       const err = P.check ? P.check(PLAYER.copy(inp)) : ""; if (err) { bad(`${id}: ${w} isn't allowed by check(): ${err}`); continue; }
       const before = JSON.stringify(inp), R = PLAYER.run(P, inp); checkRun(P, R, w.startsWith("random") ? w + " " + before.slice(0, 160) : w); if (JSON.stringify(inp) !== before) bad(`${id}: run() changed its input`);
+      if (JSON.stringify(PLAYER.run(P, inp).steps) !== JSON.stringify(R.steps)) bad(`${id}: the same input gives a different run the second time`);
       pyJob(P, R, w + " " + before.slice(0, 200));
     }
     const S = PLAYER.run(P, P.start);
@@ -118,7 +138,7 @@ print(json.dumps(out))`;
   const r = spawnSync(process.env.PYTHON || "python3", ["-c", PY], { input: JSON.stringify(jobs), maxBuffer: 1 << 28, encoding: "utf8" });
   if (r.status !== 0) bad("Python: " + r.stderr.slice(-600)); else JSON.parse(r.stdout).forEach(bad);
 }
-console.log(`${L.length} interactive lessons · ${jobs.length} runs compared with Python${fails ? "" : " · all the same"}`);
+console.log(`${L.length} interactive lessons · ${jobs.length} runs compared with Python${jsRuns ? ` · ${jsRuns} with JavaScript` : ""}${fails ? "" : " · all the same"}`);
 
 // ---------- in a browser ----------
 (async () => {
@@ -128,32 +148,33 @@ console.log(`${L.length} interactive lessons · ${jobs.length} runs compared wit
       const c = await b.newContext(phone ? { viewport: { width: 360, height: 780 }, hasTouch: true, isMobile: true } : { viewport: { width: 1366, height: 860 } }), p = await c.newPage(); if (phone) await c.addInitScript(() => localStorage.setItem('tic:settings', JSON.stringify({ anim: 'off' }))); const who = phone ? "phone" : "computer";
       let at = ""; p.on("pageerror", e => bad(`${at} (${who}): ${e.message}`)); await p.route(/^https?:/, r => r.abort());
       await p.goto("file://" + path.join(root, "index.html")); await p.waitForTimeout(500);
+      for (const f of Object.values(draft)) await p.addScriptTag({ content: "{" + fs.readFileSync(f, "utf8") + "}" });
       for (const P of L) {
         at = P.id; await p.evaluate(id => { location.hash = "#c-" + id; }, P.id); await p.waitForSelector(`.view.on .pz[data-play="${P.id}"]`, { timeout: 5000 }).catch(() => bad(`${at} (${who}): isn't on the lesson page`));
-        for (const m of await p.evaluate(async id => {
-          const out = [], z = document.querySelector(`.pz[data-play="${id}"]`), q = s => z.querySelector(s), n = () => q(".pz-n0").textContent, wait = t => new Promise(r => setTimeout(r, t)), MV = document.documentElement.dataset.anim === "off" ? 30 : 390;   // things glide to their place
+        for (const m of await p.evaluate(async ([id, codeShown]) => {
+          const out = [], z = document.querySelector(`.pz[data-play="${id}"]`), q = s => z.querySelector(s), n = () => q(".pz-n0").textContent, wait = t => new Promise(r => setTimeout(r, t)), land = async () => { await wait(20); for (const a of document.getAnimations()) try { a.finish(); } catch (e) { /* one that never ends */ } await wait(10); };   // things glide to their place: finish that at once
           const fit = w => { if (document.documentElement.scrollWidth > innerWidth + 1) out.push(`${w}: the page is wider than the screen`); const box = q(".pz-box").getBoundingClientRect(), st = q(".pz-stage").getBoundingClientRect();
-            for (const e of z.querySelectorAll(".pz-stage .pz-c,.pz-stage .pz-li,.pz-stage .pz-var,.pz-stage svg text,.pz-stage .pz-m rect,.pz-acts button,.pz-ctl>*,.pz-in button")) { if (e.closest(".pz-scroll")) continue; const r = e.getBoundingClientRect(); if (r.width && (r.right > box.right + 1 || r.left < box.left - 1)) { out.push(`${w}: "${(e.textContent || "").trim().slice(0, 24)}" sticks out of the box`); break; } }
+            for (const e of z.querySelectorAll(".pz-stage .pz-c,.pz-stage .pz-li,.pz-stage .pz-var,.pz-stage svg text,.pz-stage .pz-m rect,.pz-stage .pz-card,.pz-stage .pz-bub,.pz-stage .pz-ln,.pz-stage .pz-br,.pz-stage .pz-fr,.pz-stage .note rect,.pz-acts button,.pz-ctl>*,.pz-in button")) { if (e.closest(".pz-scroll")) continue; const r = e.getBoundingClientRect(); if (r.width && (r.right > box.right + 1 || r.left < box.left - 1)) { out.push(`${w}: "${(e.textContent || "").trim().slice(0, 24)}" sticks out of the box`); break; } }
             for (const e of z.querySelectorAll("button,summary,[role=button]")) { const r = e.getBoundingClientRect(); if (r.height && r.height < 23 && !e.querySelector(".hit")) { out.push(`${w}: "${(e.textContent || e.ariaLabel || "").trim().slice(0, 24)}" is too small to press (${r.height.toFixed(0)}px)`); break; } }
             const T = [...z.querySelectorAll(".pz-stage svg text")].map(e => [e.textContent, e.getBoundingClientRect(), e.closest("svg"), e.closest(".pz-m")]).filter(x => x[0].trim());
             for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) { const [s, a, g, m] = T[i], [t, c, h, k] = T[j]; if (g !== h || m || k) continue; const x = Math.min(a.right, c.right) - Math.max(a.left, c.left), y = Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top); if (x > 3 && y > 5) { out.push(`${w}: "${s}" and "${t}" are drawn over each other`); i = 1e9; break; } } };
           for (const v of ["c", "e"]) {
-            q(`[data-view=${v}]`).click(); await wait(MV); q("[data-try='0r']").click(); if (!q("[data-p=quiz]").checked) q("[data-p=quiz]").click(); await wait(MV); fit(v + " start");
-            if (v === "c" && !q(".pz-code pre")) out.push("no code in the code view");
+            q(`[data-view=${v}]`).click(); await land(); q("[data-try='0r']").click(); if (!q("[data-p=quiz]").checked) q("[data-p=quiz]").click(); await land(); fit(v + " start");
+            if (v === "c" && codeShown && !q(".pz-code pre")) out.push("no code in the code view");
             let k = 0, asked = 0; const total = +n().split("/")[1];
             while (k++ < 400) { const o = q("[data-o]"); if (o) { asked++; o.click(); if (!q(".pz-ask p")) out.push("no answer after a question"); } else { if (+n().split("/")[0] === +n().split("/")[1]) break; q("[data-p=next]").click(); } }
-            await wait(MV); fit(v + " end"); if (k > 390) out.push("Next never reached the end");
+            await land(); fit(v + " end"); if (k > 390) out.push("Next never reached the end");
             if (total > 1) { q("[data-p=back]").click(); if (+n().split("/")[0] !== +n().split("/")[1] - 1) out.push("Back didn't go one step back"); q("[data-p=first]").click(); if (!n().startsWith("1 ")) out.push("Back to the start didn't"); }
             q("[data-p=quiz]").click();
-            for (const t of [...z.querySelectorAll("[data-try]")].map(x => x.dataset["try"])) { q(`[data-try="${t}"]`).click(); if (q(".pz-err") && !q(".pz-err").hidden) out.push(`Try button ${t}: ${q(".pz-err").textContent}`); await wait(MV); fit(`${v} try ${t}`); for (let j = 0; j < 400 && +n().split("/")[0] < +n().split("/")[1]; j++) q("[data-p=next]").click(); await wait(MV); fit(`${v} try ${t} end`); }
+            for (const t of [...z.querySelectorAll("[data-try]")].map(x => x.dataset["try"])) { q(`[data-try="${t}"]`).click(); if (q(".pz-err") && !q(".pz-err").hidden) out.push(`Try button ${t}: ${q(".pz-err").textContent}`); await land(); fit(`${v} try ${t}`); for (let j = 0; j < 400 && +n().split("/")[0] < +n().split("/")[1]; j++) q("[data-p=next]").click(); await land(); fit(`${v} try ${t} end`); }
             q("[data-try='0r']").click();
-            for (let r = 0; r < 12; r++) { const A = [...z.querySelectorAll(".pz-acts button:not(:disabled),.pz-stage [data-tap],.pz-stage [data-plot],.pz-in [data-pick],.pz-in [data-inc],.pz-in [data-dec]")]; if (!A.length) break; const e = A[(r * 7 + 3) % A.length]; { const b = e.getBoundingClientRect(); e.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: b.left + b.width * ((r * 37 % 100) / 100), clientY: b.top + b.height / 2 })); } await wait(20); }
-            await wait(MV); fit(v + " after pressing things"); q("[data-try='0r']").click();
+            for (let r = 0; r < 12; r++) { const A = [...z.querySelectorAll(".pz-acts button:not(:disabled),.pz-stage [data-tap],.pz-stage [data-plot],.pz-in [data-pick],.pz-in [data-many],.pz-in [data-inc],.pz-in [data-dec]")]; if (!A.length) break; const e = A[(r * 7 + 3) % A.length]; { const b = e.getBoundingClientRect(); e.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: b.left + b.width * ((r * 37 % 100) / 100), clientY: b.top + b.height / 2 })); } await wait(20); }
+            await land(); fit(v + " after pressing things"); q("[data-try='0r']").click();
             for (const g of [...z.querySelectorAll("[data-goal]")].map(x => x.dataset.goal)) { const b = q(`[data-goal="${g}"]`); if (b) b.click(); await wait(20); }
           }
           q("[data-try='0r']").click(); q("[data-p=play]").click(); await wait(50); if (q("[data-p=play]").getAttribute("aria-label") === "Pause") q("[data-p=play]").click();
           return [...new Set(out)];
-        }, P.id).catch(e => [e.message.split("\n")[0]])) bad(`${P.id} (${who}): ${m}`);
+        }, [P.id, !!P.code]).catch(e => [e.message.split("\n")[0]])) bad(`${P.id} (${who}): ${m}`);
       }
       await c.close();
     };

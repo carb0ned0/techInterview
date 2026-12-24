@@ -21,14 +21,21 @@ def inline_css(m):
     return "<style>\n" + read(m.group(1)) + "\n</style>"
 
 
+def script(src):
+    # A literal "</script" inside the code would end the tag early.
+    code = re.sub(r"</script", r"<\\/script", read(src), flags=re.I)
+    return f"<script>/* {src} */\n{code}\n</script>"
+
+
 def inline_js(m):
     src = m.group(1)
     if src.startswith(("http:", "https:", "//")):
         return m.group(0)
-    code = read(src)
-    # A literal "</script" inside the code would end the tag early.
-    code = re.sub(r"</script", r"<\\/script", code, flags=re.I)
-    return f"<script>/* {src} */\n{code}\n</script>"
+    if src != "js/play.js":
+        return script(src)
+    # The site fetches the interactive parts when a lesson needs them; one file has to hold them all.
+    parts = sorted(p.name for p in (ROOT / "content" / "play").glob("*.js") if p.stem != "list")
+    return "\n".join([script(src)] + [script(f"content/play/{p}") for p in parts])
 
 
 def main():

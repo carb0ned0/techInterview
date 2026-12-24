@@ -1,9 +1,16 @@
 # Interactive parts of lessons
 
-One file per lesson. It calls `PLAY({...})`; `js/play.js` does everything else (stepping, playing, questions, sliders,
-drawing, moving, keyboard, screen readers). `bsearch.js` and `graph.js` are the two to copy from.
-Load the file in `index.html` (after `js/play.js`) and add it to the list in `sw.js`. Check it with
-`node tests/play.js --only=<lesson id>`.
+Every lesson's part is one `PLAY({...})`; `js/play.js` does everything else (stepping, playing, questions, sliders,
+drawing, moving, keyboard, screen readers). The parts of one domain share files (`dsa1.js`, `dsa2.js`, …), which the app
+fetches when a lesson needs them. `dsa.graph` (in `dsa1.js`) and `behav.star` (in `behav1.js`, a lesson without code) are the two to copy from.
+
+To add one, write `<lesson id>.js` in a folder of its own, check it there, then let the tool put it in place:
+
+```
+node tests/play.js --dir=<folder> --only=<lesson id>     # drafts
+python3 tools/play.py <folder>                           # adds or replaces, updates list.js and sw.js
+python3 tools/play.py --out <folder> <lesson id>         # takes one out again, to change it
+```
 
 **The idea:** one picture, two views. *Everyday* tells it as one scene from daily life. *Code* shows the same picture with the
 real names, and highlights the line of Python that runs. Any text can be a plain string (same in both views) or `{ e, c }`.
@@ -13,13 +20,14 @@ real names, and highlights the line of Python that runs. Any text can be a plain
 | `id` | the lesson id |
 | `name`, `story` | `{ e, c }`: a title (60 letters at most) and one or two sentences that set the scene |
 | `start` | the first input: a plain object. It should already be interesting |
-| `inputs` | controls: `{ k, n, t }` with `t`: `"range"` / `"num"` (`min`, `max`, `step`, `fmt(v, code)`), `"text"`, `"list"` (numbers or words with commas), `"pick"` (`opts: [[value, label], …]`, `num: true` for numbers) |
+| `inputs` | controls: `{ k, n, t }` with `t`: `"range"` / `"num"` (`min`, `max`, `step`, `fmt(v, code)`), `"text"`, `"list"` (numbers or words with commas), `"many"` (`opts` as for pick; the value is a list), `"pick"` (`opts: [[value, label], …]`, `num: true` for numbers) |
 | `fix(inp, key)` | tidy an input after a change (sort it, keep things in range) |
 | `check(inp)` | `""`, or a short sentence saying what is wrong with it |
 | `tries` | buttons `{ n, inp }` with inputs worth seeing: edge cases, the surprising case |
 | `random(r)` | a random input; `r()` is a number from 0 to 1 |
 | `keep: true` | stay on the same step when the input changes. Without it, a change on the last step shows the new last step, and a change anywhere else starts again |
-| `code` | the Python shown, or a function `inp => code`. Lines of 62 letters at most. `lang: "sql"` for SQL |
+| `code` | the Python shown, or a function `inp => code`. Lines of 62 letters at most. `lang: "sql"` or `"js"` for those, `"text"` (a config file, HTML, shell) or `"prose"` (sentences) with `pane: "what it is"` |
+| `second: ["Interview", "speak"]` | for a lesson without code: the name and icon of the second view (12 letters at most). `code` can then be left out |
 | `run(inp, add)` | does the real algorithm and records steps with `add(lines, state, everyday, code, question)`; returns the result |
 | `draw(state, { inp, code, i, end })` | the picture for one step: a list of boards (below) |
 | `tap(key, state, inp, xy)` | something in the picture was pressed: return `{ inp }` or `{ act: key }` |
@@ -27,7 +35,9 @@ real names, and highlights the line of Python that runs. Any text can be a plain
 | `goals` | 2 or 3 challenges `{ n, ok(x), by }`. `x` has `inp, s, i, steps, end, result, acts`. `by` is one way to do it: `{ inp, acts, at }` |
 | `think`, `life` | 2 to 4 short points each: how to think about such problems, and where this turns up in life |
 | `map`, `limit` | 3 to 8 pairs (everyday thing, name in code), and where the everyday picture stops being true |
-| `pre`, `py(inp, acts)` | hidden imports or helpers, and the Python call that must give the same result as `run` (several lines: put it in `RESULT`). With actions, set `out(R)` to say which result to compare. `tol` allows rounding |
+| `pre`, `py(inp, acts)` | hidden imports or helpers, and the Python call that must give the same result as `run` (several lines: put it in `RESULT`). With actions, set `out(R)` to say which result to compare. `tol` allows rounding. When `code` isn't Python, `pre` holds a small model in Python that works the result out again |
+| `js(inp, acts)` | the same for `lang: "js"`: a JavaScript expression |
+| `nopy` | only when nothing in the lesson can be worked out by a program: say why |
 
 A question is `{ q, opts: [{ e, c } or text, …], a: index of the right one, why }`, asked just before its step is shown.
 `lines` are 1-based line numbers of `code`, in the order they run (`null`: none).
@@ -47,12 +57,26 @@ Give things that move a stable `k`: the same `k` in the next step glides to its 
 - `time`: `max`, `lanes: [{ n, bars: [{ a, b, v, cls }] }]`, `now`, `tick`
 - `plot`: `x: [min, max]`, `y: [min, max]`, `lines: [{ pts, cls }]`, `dots: [{ k, x, y, v, cls }]`, `xn`, `tap: true` (calls `tap("plot", …, [x, y])`)
 - `text`: `v`
+- `buckets`: `cols: [{ n, items: [{ v, sub, cls, tap, k }], cls, tap }]`: cards in columns, for sorting and matching
+- `chat`: `items: [{ who, v, me: true, sub, cls, k }]`: people or programs talking
+- `seq`: `who: [names]`, `msgs: [{ a: 0, b: 1, v, cls, stop, k }]`: messages between them, downwards in time; without `b` it is a note. Labels of about 24 letters
+- `bars`: `items: [{ n, v, show, cls, k }]`, `max`, `log: true` (say so in `cap`), `min` (for log: the smallest value)
+- `lines`: `items: [{ v, sub, cls, tap, k }]`, `num: true`, `prose: true`: a log, a file, printed output, sentences
+- `frames`: `items: [{ n, vars: [[name, value, cls]], cls, k }]`: the calls of a running program, newest on top
+- `scene`: `x: [min, max]`, `y`, `h`, `axes: true`, `down: true`, `shapes: [{ s: "poly", pts, open } | { s: "line" | "arrow", a, b, v } | { s: "circle", x, y, r, v } | { s: "dot", x, y, v } | { s: "text", x, y, v }]` with `cls`, `fill`, `line`, `k`; `tap: true` calls `tap("scene", …, [x, y])`
+- `pixels`: `rows: [["#rrggbb" or null]]`, `mark: [[x, y]]`, `tap: true` calls `tap("pixels", …, [x, y])`
+
+Edges of a `graph` can bend: `bend: 30` (two lines between the same two nodes: the same number on both keeps them apart), and
+`a` equal to `b` draws a loop. `PLAYER.layTree(root, kids, { w, top, dy, gap })` gives the places of the nodes of a tree.
 
 ## Rules
 
 - The animation must be the real algorithm on the learner's own input, never a recording.
 - Everyday text is true, plain and short, in words a 14-year-old knows, with no code words. Code text uses the exact names in the code.
 - Every step says what happens **and why**. Two sentences at most, 330 letters.
+- The sentence adds the reason; it doesn't read out what the picture already shows.
 - 2 to 4 questions in a run, at the moments where people go wrong; the reason teaches.
 - Never show something by colour alone. No emojis. Icons only from `js/icons.js`.
 - About 60 moving things at most, 8 to 25 steps for the starting input.
+- Anything done by pressing a point in a picture (`plot`, `scene`, `pixels`) must also be possible with an input or a button.
+- What is only a model (invented delays, prices, scores) says so in `limit`, and never looks like a measured fact.

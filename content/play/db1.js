@@ -1,3 +1,4 @@
+// ==== db.joins ====
 // SQL joins: a guest list matched with meal cards. Which rows stay, which go missing, and which come out twice.
 (() => {
   const NAME = { 1: "Nora", 2: "Omar", 3: "Lea", 4: "Tomas", 5: "Kim" }, DISH = ["curry", "pasta", "pizza", "salad", "soup", "tacos"], NUMS = [1, 2, 3, 4, 5, 7];

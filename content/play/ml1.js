@@ -1,3 +1,4 @@
+// ==== ml.gd ====
 // Gradient descent: walk down a hill in thick fog by feeling which way the ground slopes under your feet.
 (() => {
   const LO = -2, HI = 8, STEPS = 12;

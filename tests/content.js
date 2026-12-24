@@ -6,11 +6,13 @@ const fs = require("fs"), path = require("path"), vm = require("vm");
 const root = path.join(__dirname, "..");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const files = [...html.matchAll(/<script src="(content\/[^"]+)"><\/script>/g)].map(m => m[1]);
+const playAt = vm.runInNewContext(fs.readFileSync(path.join(root, "content/play/list.js"), "utf8") + ";PLAY_AT"), playFiles = Object.keys(playAt).map(f => `content/play/${f}.js`);
+files.splice(files.indexOf("content/play/list.js"), 1, ...playFiles);   // fetched by the app when a lesson needs them
 const ctx = { console };
 vm.createContext(ctx);
 vm.runInContext(`var R=String.raw, PB=[], P=o=>{if(o.lang!=="js")PB.push(o)}, DES=[], D=o=>DES.push(o);
 var DOMS=[], DOM=o=>DOMS.push(o), CONS=[], CON=o=>CONS.push(o), VID={}, NOVID={}, WALK={}, PRACS={}, PRAC=(id,o)=>{PRACS[id]=Object.assign(PRACS[id]||{},o)}, LC={}, PATH=[], TRENDS=[], MOREQ=[], MORE=o=>MOREQ.push(o);
-var LESSON=()=>{}, LESSONS={}, PLAYED=[], PLAY=o=>PLAYED.push(o.id);`, ctx);
+var LESSON=()=>{}, LESSONS={}, PLAYED=[], PLAY=o=>PLAYED.push(o.id), PLAYER={layTree:()=>({}),copy:x=>x,say:x=>x};`, ctx);
 let fails = 0;
 const bad = m => { fails++; console.log("✗ " + m); };
 for (const f of files) {
@@ -42,11 +44,18 @@ const TOPICS = vm.runInContext("TOPICS", ctx);
   }
 }
 for (const id of ctx.PLAYED) if (!CONS.some(c => c.id === id)) bad(`content/play: ${id} is not a lesson`);
-if (ctx.PLAYED.length !== files.filter(f => f.startsWith("content/play/")).length) bad("content/play: a file has no PLAY({...})");
+{
+  const listed = Object.values(playAt).flat(), inFiles = new Set(ctx.PLAYED);
+  for (const id of listed) if (!inFiles.has(id)) bad(`content/play/list.js: ${id} isn't in the files (run python3 tools/play.py)`);
+  for (const id of ctx.PLAYED) if (!listed.includes(id)) bad(`content/play/list.js is missing ${id} (run python3 tools/play.py)`);
+  if (new Set(listed).size !== listed.length || inFiles.size !== ctx.PLAYED.length) bad("content/play: a lesson has two interactive parts");
+  for (const f of fs.readdirSync(path.join(root, "content/play"))) if (f.endsWith(".js") && f !== "list.js" && !playFiles.includes("content/play/" + f)) bad(`content/play/${f} isn't in list.js`);
+}
 const dom = new Set(DOMS.map(d => d.id)), ids = new Set(), pb = new Set(PB.map(p => p.id)), des = new Set(DES.map(d => d.id));
 // The offline app must cache every script the page loads.
 const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 for (const m of html.matchAll(/<script src="([^"]+)"><\/script>/g)) if (!sw.includes(`"${m[1]}"`)) bad(`sw.js SHELL_FILES is missing ${m[1]}`);
+for (const f of playFiles) if (!sw.includes(`"${f}"`)) bad(`sw.js SHELL_FILES is missing ${f} (run python3 tools/play.py)`);
 // Every problem has a written walkthrough (for people who can't watch videos): [start, idea, [steps], trap].
 for (const p of PB) if (!p.w && !WALK[p.id]) bad(`problem ${p.id} has no written walkthrough in content/walk-*.js`);
 for (const [k, w] of Object.entries(WALK)) {

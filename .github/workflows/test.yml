@@ -25,6 +25,23 @@ jobs:
       - name: Every solution passes and every starter fails (part ${{ matrix.part }} of 4)
         run: node tests/e2e.js --part=${{ matrix.part }}/4
 
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - name: Interactive lessons do what the code next to them does, and fit every screen (part ${{ matrix.part }} of 4)
+        run: node tests/play.js --part=${{ matrix.part }}/4
+
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -43,8 +60,6 @@ jobs:
         run: python3 tests/practice.py
       - name: Runner safety, editor, timer, saved progress, lessons, problem pages, phone layout
         run: npm run test:quick
-      - name: Interactive lessons do what the Python next to them does, and fit every screen
-        run: node tests/play.js
       - name: Settings apply and persist; guided lessons render
         run: node tests/settings.js
       - name: Progress sync (encryption, merging, sync server)

@@ -1,3 +1,5 @@
+// ==== lld.vending ====
+{
 // A snack machine as a state machine: the same button does different things in different states, and nothing moves until every check is fine.
 (() => {
   const P = ["crisps", "water", "nuts"], COINS = [100, 25, 10, 5], cap = w => w[0].toUpperCase() + w.slice(1);
@@ -150,3 +152,4 @@ class Vending:
     out: R => outOf(R.steps[R.steps.length - 1].s),
   });
 })();
+}

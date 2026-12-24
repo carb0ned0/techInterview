@@ -1,3 +1,5 @@
+// ==== net.dns ====
+{
 // DNS: a resolver that asks from the top down, keeps every answer for its TTL, and can be out of date.
 (() => {
   const DAY = 86400, SPOTS = { a: ["Park Road", "High Street", "Church Lane", "River Street", "Bridge Lane", "Hill Road"], b: ["Market Square"], c: ["Station Road", "School Lane", "Garden Street", "Harbour Road", "Castle Street", "Forest Road"] };
@@ -177,3 +179,4 @@ def ask(server, name):
     out: R => R.steps[R.steps.length - 1].s.log.map(o => [o.t, X[o.x].n, o.ip, o.src]),
   });
 })();
+}

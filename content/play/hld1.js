@@ -1,3 +1,5 @@
+// ==== hld.lb ====
+{
 // Load balancing: who is sent to which till, what happens behind a slow one, and what a health check is for.
 (() => {
   const T = ["A", "B", "C"], SLOW = 4;
@@ -214,3 +216,4 @@ class World:
     out: r => { const s = r.steps[r.steps.length - 1].s; return [s.went, s.srv.map(q => [q.q.length, q.served, q.lost])]; },
   });
 })();
+}

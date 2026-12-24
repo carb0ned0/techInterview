@@ -554,7 +554,7 @@ function openConcept(id, sub) {
   ${hookHTML(hk)}
   <div class="lgoal"><b>What you'll learn</b><ul>${objs.map(o => `<li>${o}</li>`).join("")}</ul>${pre ? `<p class="small">Builds on: ${stDot(conStatus(pre))} <a href="#c-${pre.id}">${esc(pre.n)}</a></p>` : ""}</div>
   <section id="learn" class="lsec">
-  ${typeof PLAYS !== "undefined" && PLAYS[c.id] ? PLAYER.html(PLAYS[c.id]) : ""}
+  ${typeof PLAYER !== "undefined" && PLAYER.has(c.id) ? PLAYER.slot(c.id) : ""}
   ${c.eli5 && !(hk && hk.from === "eli5") ? `<div class="cbody basic">${c.eli5}</div>` : ""}
   ${lead ? `<div class="cbody">${lead}</div>` : ""}
   ${c.body ? `<div class="cbody">${c.body}</div>` : ""}
@@ -587,7 +587,7 @@ function openConcept(id, sub) {
   <div id="c-fin">${doneHTML(c)}</div>
   <div class="cnav">${prev ? `<a class="btn" href="#c-${prev.id}">← ${esc(prev.n)}</a>` : "<span></span>"}${next ? `<a class="btn go" href="#c-${next.id}">${esc(next.n)} →</a>` : `<a class="btn" href="#course">Back to the course</a>`}</div>`;
   if (tryCode) C["con:" + c.id] = tryCode;
-  { const pz = $(".pz", el); if (pz) PLAYER.mount(pz, PLAYS[c.id]); }
+  if (typeof PLAYER !== "undefined") PLAYER.fill(el, c.id);
   // the lesson appears first; its code editors, the slowest part, follow a moment later, one at a time
   const later = [...$$("[data-scratch]", el).map(d => () => scratch(d))];
   $$("pre[data-c]", el).forEach(p => { const l = p.dataset.l || "py"; if (l === "py" || l === "js") codeBlock(p, C[p.dataset.c] || "", l); else { p.classList.add("plain"); p.textContent = C[p.dataset.c] || ""; addCopy(p); } });

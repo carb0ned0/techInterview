@@ -1,3 +1,4 @@
+// ==== llm.tokens ====
 // Byte-pair encoding: shorthand signs for the letter pairs that turn up most, then new text written with those signs.
 (() => {
   const START = { text: "fast fastest low lowest newest", k: 6, t: "slowest nicest" };
