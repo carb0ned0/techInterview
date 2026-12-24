@@ -86,9 +86,13 @@ def close(a, b, tol):
 out, cache = [], {}
 for j in json.load(sys.stdin):
     g, ran = {"SQL": j["sql"], "__name__": "play"}, []
+    seen = {}
     def tr(f, e, a):
         if f.f_code.co_filename != "<shown>": return None
-        if e == "line" and len(ran) < 200000: ran.append(f.f_lineno)
+        # Python 3.14 reports a line reached by a loop running out only as the function's return, not as a line
+        if (e == "line" or e == "return" and seen.get(f) != f.f_lineno) and len(ran) < 200000: ran.append(f.f_lineno)
+        if e == "return": seen.pop(f, None)
+        else: seen[f] = f.f_lineno
         return tr
     try:
         exec(j["pre"], g)
@@ -111,7 +115,7 @@ for j in json.load(sys.stdin):
     except Exception as e: out.append(f"{j['id']}: {j['where']}: Python error {type(e).__name__}: {e}")
 print(json.dumps(out))`;
 {
-  const r = spawnSync("python3", ["-c", PY], { input: JSON.stringify(jobs), maxBuffer: 1 << 28, encoding: "utf8" });
+  const r = spawnSync(process.env.PYTHON || "python3", ["-c", PY], { input: JSON.stringify(jobs), maxBuffer: 1 << 28, encoding: "utf8" });
   if (r.status !== 0) bad("Python: " + r.stderr.slice(-600)); else JSON.parse(r.stdout).forEach(bad);
 }
 console.log(`${L.length} interactive lessons · ${jobs.length} runs compared with Python${fails ? "" : " · all the same"}`);
