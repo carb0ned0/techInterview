@@ -111,7 +111,7 @@ vmore:[["Why Are Threads Needed On Single Core Processors (Core Dumped, video)",
 }
 {
 MORE({id:"os.concurrency",
-hook:{s:`<p>A web server written in Node.js runs on a single thread, yet it handles ten thousand open connections at once. Meanwhile your Python script that resizes 1,000 photos takes exactly as long with 8 threads as with 1, and only gets faster when you switch to 8 processes.</p>`,
+hook:{s:`<p>A web server written in Node.js runs on a single thread, yet it handles ten thousand open connections at once. Meanwhile your Python script that resizes 1,000 photos, pixel by pixel in plain Python, takes exactly as long with 8 threads as with 1, and only gets faster when you switch to 8 processes.</p>`,
  q:`How can one thread serve thousands of clients, while eight threads can't speed up the photo job?`,
  a:`concurrency (dealing with many things at once) is not the same as parallelism (doing many things at once). You'll learn when each helps, I/O-bound vs CPU-bound work, the ways to get concurrency (processes, threads, event loops, coroutines) and why Amdahl's law caps the speed-up.`},
 obj:["Define concurrency and parallelism and give an example of each","Choose processes, threads or an event loop for I/O-bound and CPU-bound work","Use Amdahl's law to estimate the best possible speed-up"],
@@ -483,7 +483,7 @@ vbest:{y:"N3o5yHYLviQ",t:"WHY IS THE STACK SO FAST?",c:"Core Dumped",m:"13:46"},
 vmore:[["WHY IS THE HEAP SO SLOW? (video)","https://www.youtube.com/watch?v=ioJkA7Mw2-U","the companion video on heap allocators"]]});
 
 MORE({id:"os.syscalls",
-hook:{s:`<p>You copy a 1 GB file with a loop that reads and writes one byte at a time. It takes minutes. Changing the buffer to 64 KB makes it finish in about a second, though the amount of data moved is exactly the same. <code>strace</code> shows the first version made two billion system calls.</p>`,
+hook:{s:`<p>You copy a 1 GB file with a loop that reads and writes one byte at a time. It takes many minutes. Changing the buffer to 64 KB makes it finish in about a second, though the amount of data moved is exactly the same. <code>strace</code> shows the first version made two billion system calls.</p>`,
  q:`What is a system call, and why does making many small ones cost so much?`,
  a:`system calls are the controlled doorway from a program into the kernel. You'll learn how a call traps into kernel mode and back, the main families of calls, file descriptors and errno, how to read strace output, and why buffering and batching matter.`},
 obj:["Explain how a system call switches from user mode to kernel mode and back","Name the main families of system calls and what a file descriptor and errno are","Use strace output and buffering to reason about syscall counts and costs"],
@@ -761,7 +761,7 @@ vbest:{y:"Y6pFtgRdUts",t:"How one thread listens to many sockets with select in 
 vmore:[["Program your own web server in C. (sockets) (video)","https://www.youtube.com/watch?v=esXw4bdaZkc","the blocking server this lesson's models improve on"],["IO uring gets Zero Copy network operations (Hussein Nasser, video)","https://www.youtube.com/watch?v=0UjIAcwkT8o","where io_uring is heading for networking"]]});
 
 MORE({id:"os.containers",
-hook:{s:`<p>You run <code>docker run -it ubuntu bash</code> on your laptop. Inside, <code>ps</code> shows just two processes, with bash as PID 1, <code>hostname</code> prints a random id, and you're root. Yet on the host, <code>ps</code> shows that same bash as an ordinary process with PID 48213, run by your own user, and it started in under a second, far faster than any virtual machine.</p>`,
+hook:{s:`<p>You run <code>docker run -it ubuntu bash</code> on your laptop. Inside, <code>ps</code> shows just two processes, with bash as PID 1, <code>hostname</code> prints a random id, and you're root. Yet on the host, <code>ps</code> shows that same bash as an ordinary process with PID 48213, and it started in under a second, far faster than any virtual machine.</p>`,
  q:`If a container isn't a virtual machine, what is it, and how is it kept apart from the host?`,
  a:`a container is an ordinary process the kernel restricts in two ways: namespaces limit what it can see, cgroups limit what it can use. You'll learn the namespace types, cgroup limits and the OOM killer, layered images with overlay file systems, and how containers differ from VMs in isolation and cost.`},
 obj:["Explain how namespaces (PID, mount, network, UTS, IPC, user) limit what a process sees","Explain how cgroups limit CPU, memory, I/O and PIDs, and what throttling and OOM kills look like","Describe layered images and overlay file systems, and compare containers with virtual machines"],

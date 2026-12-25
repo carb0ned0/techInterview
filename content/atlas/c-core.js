@@ -233,7 +233,7 @@ OS("stackheap",2,"Stack vs heap memory",
 
 OS("syscalls",3,"System calls",
 `A program can't open the safe (hardware) itself. It fills in a request slip (system call) and hands it to the guard (kernel), who does the job and returns the result.`,
-`<p>System calls are the interface from user programs to the kernel: open/read/write/close (files), fork/exec/wait (processes), mmap (memory), socket/connect/accept (network), and epoll/kqueue (I/O readiness). A syscall switches to kernel mode (costly compared to a function call). Tools like <code>strace</code> show them. Language runtimes wrap them (Python's <code>open</code> → open/read syscalls; asyncio → epoll).</p>`,
+`<p>System calls are the interface from user programs to the kernel: open/read/write/close (files), fork/exec/wait (processes), mmap (memory), socket/connect/accept (network), and epoll/kqueue (I/O readiness). A syscall switches to kernel mode (costly compared to a function call). Tools like <code>strace</code> show them. Language runtimes wrap them (Python's <code>open</code> → the <code>openat</code> syscall; asyncio → epoll).</p>`,
 ["Syscalls cross into kernel mode.","Batch I/O to reduce syscall overhead.","epoll/kqueue power event loops (asyncio, Node, Nginx)."],
 [{q:"How does an event loop like asyncio handle thousands of connections with one thread?",a:`<p>Sockets are non-blocking; the loop asks the kernel (epoll on Linux) which ones are ready, then runs the callbacks or coroutines waiting on those, so one thread multiplexes many connections without blocking on any single one.</p>`,f:[]}],
 ["os.intro","pydeep.async"]);
@@ -423,21 +423,21 @@ HW("cache",2,"CPU caches and locality",
 
 HW("memory",2,"Memory: RAM and the memory hierarchy",
 `RAM is the computer's workbench: everything being worked on right now sits there. It's fast but forgets everything when the power goes off.`,
-`<p><b>DRAM</b> stores bits as charge in capacitors that must be refreshed; it's volatile. <b>SRAM</b> (caches) is faster but bigger per bit. The hierarchy: registers → L1 → L2 → L3 → DRAM → SSD → HDD → network/cloud storage, each roughly 10× slower and bigger. Memory bandwidth and latency often limit performance more than CPU speed; GPUs use high-bandwidth memory (HBM) for AI.</p>`,
-["Volatile vs persistent storage.","Each hierarchy level ~10× slower.","Bandwidth often limits AI and data workloads."],
+`<p><b>DRAM</b> stores bits as charge in capacitors that must be refreshed; it's volatile. <b>SRAM</b> (caches) is faster but bigger per bit. The hierarchy: registers → L1 → L2 → L3 → DRAM → SSD → HDD → network/cloud storage, each bigger and slower than the one before: a few times slower between caches, hundreds of times from DRAM to an SSD. Memory bandwidth and latency often limit performance more than CPU speed; GPUs use high-bandwidth memory (HBM) for AI.</p>`,
+["Volatile vs persistent storage.","Each level is bigger and slower; the big jump is from memory to disk.","Bandwidth often limits AI and data workloads."],
 [{q:"Why is memory bandwidth so important for AI workloads?",a:`<p>Large models must stream billions of weights from memory for every generated token; the arithmetic is cheap compared with moving data, so inference speed is often bound by memory bandwidth, which is why accelerators use HBM and why quantisation (smaller weights) speeds things up.</p>`,f:[]}],
 ["hw.cache","hw.storage","llm.inference"]);
 
 HW("storage",2,"Storage: SSDs and HDDs",
 `A hard disk is a record player with a needle that must move to the right spot; an SSD is a wall of tiny electronic boxes you can open instantly.`,
-`<p><b>HDDs:</b> spinning platters and moving heads: cheap per TB, slow random access (~10 ms seeks), decent sequential speed. <b>SSDs:</b> NAND flash: no moving parts, ~100 µs random reads, very high throughput over NVMe. Flash wears out with writes and erases in large blocks (a controller handles wear levelling and garbage collection). Databases are designed around these characteristics (sequential logs, LSM trees, page sizes).</p>`,
+`<p><b>HDDs:</b> spinning platters and moving heads: cheap per TB, slow random access (~10 ms for each seek and rotation), decent sequential speed. <b>SSDs:</b> NAND flash: no moving parts, ~100 µs random reads, very high throughput over NVMe. Flash wears out with writes and erases in large blocks (a controller handles wear levelling and garbage collection). Databases are designed around these characteristics (sequential logs, LSM trees, page sizes).</p>`,
 ["HDD: seeks dominate; SSD: fast random access.","NVMe SSDs: GB/s throughput.","Sequential writes are friendlier to both."],
 [{q:"Why do databases care so much about sequential vs random I/O?",a:`<p>Random I/O is far slower than sequential, especially on HDDs (seeks), and even SSDs perform better with larger sequential writes. That's why databases use write-ahead logs (sequential appends), LSM trees and page caching.</p>`,f:[]}],
 ["os.fs","db.lsm"]);
 
 HW("gpu",2,"GPUs",
 `A CPU is a few brilliant professors solving hard problems one at a time. A GPU is thousands of students each doing simple sums at once, perfect when you have millions of identical sums.`,
-`<p>GPUs have thousands of simple cores running the same instruction over many data elements (SIMT), plus very high memory bandwidth. Designed for graphics (each pixel processed independently), they now dominate <b>AI</b> (matrix multiplications), scientific computing and video encoding. Programmed via CUDA (Nvidia), ROCm (AMD), Metal, or higher-level frameworks (PyTorch). Tensor cores accelerate low-precision matrix maths.</p>`,
+`<p>GPUs have thousands of simple cores, working in groups (often 32) that run the same instruction over many data elements (SIMT), plus very high memory bandwidth. Designed for graphics (each pixel processed independently), they now dominate <b>AI</b> (matrix multiplications), scientific computing and video encoding. Programmed via CUDA (Nvidia), ROCm (AMD), Metal, or higher-level frameworks (PyTorch). Tensor cores accelerate low-precision matrix maths.</p>`,
 ["Massive parallelism for data-parallel work.","AI = matrix multiplies → GPUs.","Memory bandwidth and interconnects (NVLink) matter."],
 [{q:"Why are GPUs better than CPUs for training neural networks?",a:`<p>Training is dominated by large matrix multiplications where the same operation applies to huge arrays independently. GPUs run thousands of these operations in parallel with specialised tensor cores and high-bandwidth memory, giving orders of magnitude more throughput than a CPU's few powerful cores.</p>`,f:[]}],
 ["gfx.cuda","hw.ai","gfx.pipeline"]);

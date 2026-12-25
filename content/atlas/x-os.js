@@ -18,7 +18,7 @@ q:[{q:"What's the difference between user mode and kernel mode?",a:`<p>The CPU r
  f:[["How does Linux get some microkernel flexibility?","Loadable kernel modules, and user-space drivers/file systems via FUSE and eBPF programs."]]}]});
 
 MORE({id:"os.process",
-deep:`<p><b>A process</b> has its own virtual address space (code, data, heap, stack), open file descriptors, environment, and at least one thread. The kernel tracks it in a process control block. <b>States:</b> new → ready → running → waiting (blocked on I/O) → ready … → terminated. <b>Creating processes on Unix:</b> <code>fork()</code> clones the caller (copy-on-write pages make this cheap), then <code>exec()</code> replaces the image with a new program; the parent <code>wait()</code>s to collect the exit status (otherwise the child becomes a zombie). <b>Threads</b> share the address space and file descriptors but each has its own stack, registers and program counter. <b>Context switch:</b> save registers of one, restore another; switching processes also switches page tables (TLB flush cost).</p>`,
+deep:`<p><b>A process</b> has its own virtual address space (code, data, heap, stack), open file descriptors, environment, and at least one thread. The kernel tracks it in a process control block. <b>States:</b> new → ready → running → waiting (blocked on I/O) → ready … → terminated. <b>Creating processes on Unix:</b> <code>fork()</code> clones the caller (copy-on-write pages make this cheap), then <code>exec()</code> replaces the image with a new program; the parent <code>wait()</code>s to collect the exit status (otherwise the child becomes a zombie). <b>Threads</b> share the address space and file descriptors but each has its own stack, registers and program counter. <b>Context switch:</b> save registers of one, restore another; switching processes also switches page tables (so TLB entries are lost, unless the CPU tags them per process).</p>`,
 ex:[{t:"A process state machine, simulated",code:R`TRANSITIONS = {("new", "admit"): "ready", ("ready", "dispatch"): "running", ("running", "timeout"): "ready",
                ("running", "wait_io"): "waiting", ("waiting", "io_done"): "ready", ("running", "exit"): "terminated"}
 class Process:
@@ -184,7 +184,7 @@ q:[{q:"What is Belady's anomaly?",a:`<p>With FIFO replacement, adding more frame
  f:[["What is a TLB miss?","The translation isn't cached, so the hardware walks the page table in memory, costing tens to hundreds of cycles."]]}]});
 
 MORE({id:"os.stackheap",
-deep:`<p><b>Stack:</b> per-thread, LIFO frames holding return addresses, saved registers, parameters and local variables; allocation is moving the stack pointer; size limited (typically 8 MB main thread on Linux, less for others), so deep recursion overflows. <b>Heap:</b> shared, dynamic, allocated by malloc/new (allocators like ptmalloc, jemalloc, tcmalloc manage free lists and size classes), freed manually or by GC; fragmentation is possible. Common bugs: returning a pointer to a stack variable, use-after-free, double free, leaks, buffer overflows smashing the stack.</p>`,
+deep:`<p><b>Stack:</b> per-thread, LIFO frames holding return addresses, saved registers, parameters and local variables; allocation is moving the stack pointer; size limited (typically 8 MB on Linux; often less for extra threads on other systems), so deep recursion overflows. <b>Heap:</b> shared, dynamic, allocated by malloc/new (allocators like ptmalloc, jemalloc, tcmalloc manage free lists and size classes), freed manually or by GC; fragmentation is possible. Common bugs: returning a pointer to a stack variable, use-after-free, double free, leaks, buffer overflows smashing the stack.</p>`,
 ex:[{t:"Watching the call stack grow and hitting the recursion limit",code:R`import sys, inspect
 def depth(n):
     if n == 0: return len(inspect.stack())          # frames currently on the stack
@@ -296,8 +296,8 @@ q:[{q:"How does a shell implement ls | grep txt?",a:`<p>The shell calls pipe() t
  f:[["Why can't you handle SIGKILL?","It's designed as an unconditional kill that the kernel performs without involving the process."]]},
  {q:"When is shared memory better than sockets, and what's the catch?",a:`<p>When processes on the same machine exchange large data at high rates (video frames, ML tensors, database buffer pools): no copying through the kernel. The catch: you must synchronise access yourself, handle crashes leaving data half-written, and it only works on one machine.</p>`,
  f:[["How does Python's multiprocessing pass data by default?","By pickling objects and sending them through pipes; shared_memory or Value/Array avoid copying."]]}],
-ex:[{t:"Pipes and signals, modelled: a producer, a consumer and graceful shutdown",code:R`import os, signal
-r, w = os.pipe()                                 # a real OS pipe (works in-process here)
+ex:[{t:"A real pipe and a modelled signal: a producer, a consumer and graceful shutdown",code:R`import os, signal
+r, w = os.pipe()                                 # a real OS pipe, with both ends in this process
 os.write(w, b"line 1\nline 2\nline 3\n"); os.close(w)
 with os.fdopen(r) as reader:
     for line in reader: print("consumer read:", line.strip())
