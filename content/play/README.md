@@ -64,7 +64,7 @@ Give things that move a stable `k`: the same `k` in the next step glides to its 
 - `bars`: `items: [{ n, v, show, cls, k }]`, `max`, `log: true` (say so in `cap`), `min` (for log: the smallest value)
 - `lines`: `items: [{ v, sub, cls, tap, k }]`, `num: true`, `prose: true`: a log, a file, printed output, sentences
 - `frames`: `items: [{ n, vars: [[name, value, cls]], cls, k }]`: the calls of a running program, newest on top
-- `scene`: `x: [min, max]`, `y`, `h`, `axes: true`, `down: true`, `shapes: [{ s: "poly", pts, open } | { s: "line" | "arrow", a, b, v } | { s: "circle", x, y, r, v } | { s: "dot", x, y, v } | { s: "text", x, y, v }]` with `cls`, `fill`, `line`, `k`; `tap: true` calls `tap("scene", …, [x, y])`
+- `scene`: `x: [min, max]`, `y`, `h`, `axes: true`, `down: true`, `shapes: [{ s: "poly", pts, open } | { s: "line" | "arrow", a, b, v } | { s: "circle", x, y, r, v } | { s: "dot", x, y, v } | { s: "text", x, y, v }]` with `cls`, `fill`, `line`, `k`; `tap: true` calls `tap("scene", …, [x, y])` Shapes and words without `tap` let a press through to what lies under them.
 - `pixels`: `rows: [["#rrggbb" or null]]`, `mark: [[x, y]]`, `tap: true` calls `tap("pixels", …, [x, y])`
 
 Edges of a `graph` can bend: `bend: 30` (two lines between the same two nodes: the same number on both keeps them apart), and

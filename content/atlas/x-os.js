@@ -401,7 +401,7 @@ q:[{q:"Roughly how long does loading a page take on a fresh connection 100 ms RT
  f:[["What does HTTP/3 save here?","QUIC merges the transport and TLS handshakes into one round trip (zero on resumption)."]]}]});
 
 MORE({id:"net.osi",
-deep:`<p><b>Layer by layer, with the unit of data and examples:</b> 7 Application (HTTP, DNS, SMTP), 6 Presentation (encoding, TLS is often placed here), 5 Session; in TCP/IP these merge into Application. 4 Transport: segments/datagrams (TCP, UDP, QUIC), ports. 3 Network: packets (IP, ICMP), routers. 2 Data link: frames (Ethernet, Wi-Fi), MAC addresses, switches. 1 Physical: bits on wire, fibre, radio. <b>Encapsulation:</b> each layer wraps the payload from above with its own header. Load balancers are described as L4 (TCP/UDP, IP and port) or L7 (HTTP-aware).</p>`,
+deep:`<p><b>Layer by layer, with the unit of data and examples:</b> 7 Application (HTTP, DNS, SMTP), 6 Presentation (encoding, TLS is often placed here), 5 Session; in TCP/IP these merge into Application. 4 Transport: segments/datagrams (TCP, UDP; QUIC runs on top of UDP), ports. 3 Network: packets (IP, ICMP), routers. 2 Data link: frames (Ethernet, Wi-Fi), MAC addresses, switches. 1 Physical: bits on wire, fibre, radio. <b>Encapsulation:</b> each layer wraps the payload from above with its own header. Load balancers are described as L4 (TCP/UDP, IP and port) or L7 (HTTP-aware).</p>`,
 ex:[{t:"Encapsulation: wrapping an HTTP request layer by layer",code:R`payload = "GET / HTTP/1.1\r\nHost: example.com\r\n\r\n"
 layers = [("TCP", {"src_port": 51514, "dst_port": 443, "seq": 1001, "flags": "PSH,ACK"}),
           ("IP", {"src": "192.168.1.20", "dst": "93.184.216.34", "ttl": 64, "proto": "TCP"}),
@@ -522,8 +522,8 @@ body:`<table><tr><th>Code</th><th>Meaning and when to use it</th></tr>
 <tr><td>429 Too Many Requests</td><td>Rate limited; send Retry-After.</td></tr>
 <tr><td>500</td><td>Unhandled server error.</td></tr><tr><td>502 Bad Gateway</td><td>A proxy got an invalid response from upstream (app crashed, refused).</td></tr>
 <tr><td>503 Service Unavailable</td><td>Overloaded or in maintenance; retry later.</td></tr><tr><td>504 Gateway Timeout</td><td>Upstream didn't respond in time.</td></tr></table>
-<p><b>Retry rules:</b> retry 429, 503, 504 and connection errors with exponential backoff and jitter; don't retry other 4xx (the request itself is wrong); only retry non-idempotent POSTs with an idempotency key.</p>`,
-keys:["2xx success, 3xx redirect, 4xx client error, 5xx server error.","401 = who are you? 403 = I know you, and no.","502/504 come from proxies: look upstream.","Retry 429/503/504 with backoff; not other 4xx."],
+<p><b>Retry rules:</b> retry 429, 502, 503, 504 and connection errors with exponential backoff and jitter; don't retry other 4xx (the request itself is wrong); only retry non-idempotent POSTs with an idempotency key.</p>`,
+keys:["2xx success, 3xx redirect, 4xx client error, 5xx server error.","401 = who are you? 403 = I know you, and no.","502/504 come from proxies: look upstream.","Retry 429/502/503/504 with backoff; not other 4xx."],
 q:[{q:"401 vs 403?",a:`<p>401 Unauthorized means the request lacks valid authentication: log in or send a valid token (the response should include WWW-Authenticate). 403 Forbidden means the server knows who you are but you don't have permission; re-authenticating won't help.</p>`,
  f:[["When might you return 404 instead of 403?","When revealing that the resource exists is itself a leak (another user's private document)."]]},
  {q:"Users see 502 errors from your load balancer. What could cause it and how do you investigate?",a:`<p>The load balancer couldn't get a valid response from a backend: the app crashed or restarted (deploys, OOM kills), refused the connection, closed keep-alive connections the balancer reused (idle-timeout mismatch: the app's keep-alive timeout should exceed the balancer's), or sent a malformed response. Check balancer logs for which targets fail, app logs and restarts, health checks and timeout settings.</p>`,
@@ -537,13 +537,14 @@ def call_with_retries(responses, max_tries=5, base=0.1, cap=2.0):
     for attempt in range(1, max_tries + 1):
         status = responses.pop(0)
         if status < 400: return f"attempt {attempt}: {status} success"
-        if status not in RETRYABLE: return f"attempt {attempt}: {status} -> don't retry, fix the request"
+        if status not in RETRYABLE: return f"attempt {attempt}: {status} -> don't retry, " + ("fix the request" if status < 500 else "report it: the server has a bug")
         delay = random.uniform(0, min(cap, base * 2 ** attempt))       # full jitter
         print(f"attempt {attempt}: {status} -> retry in {delay:.2f}s")
     return "gave up"
 print(call_with_retries([503, 503, 429, 200]))
 print(call_with_retries([400]))
-print(call_with_retries([504, 404]))`,run:true}],
+print(call_with_retries([504, 404]))
+print(call_with_retries([500]))`,run:true}],
 rel:{c:["net.http","web.rest","hld.api"]}});
 
 MORE({id:"net.http2",
@@ -556,8 +557,8 @@ h2 = setup + rtt                                  # all 12 requests multiplexed 
 h3 = rtt + rtt                                    # QUIC: transport+TLS in one RTT, then requests
 print(f"HTTP/1.1: {h1} ms | HTTP/2: {h2} ms | HTTP/3: {h3} ms")
 loss_h2 = h2 + rtt                                # one lost packet stalls every stream on the TCP connection
-loss_h3 = h3                                      # only the affected stream waits (approximately)
-print(f"with one lost packet -> HTTP/2 ~{loss_h2} ms (all streams wait), HTTP/3 ~{loss_h3} ms for unaffected streams")`,run:true}],
+loss_h3 = h3                                      # 11 files are on time; only the one that lost a packet waits
+print(f"with one lost packet -> HTTP/2 ~{loss_h2} ms (all streams wait), HTTP/3 ~{loss_h3} ms for 11 files, ~{h3 + rtt} ms for the one that lost it")`,run:true}],
 q:[{q:"With HTTP/2, should you still bundle JavaScript into one big file?",a:`<p>Less aggressively. Multiplexing makes many small requests cheap, and smaller files cache better (changing one module invalidates only its file). Bundling still helps compression and avoids deep import waterfalls, so modern builds produce a moderate number of chunks with code-splitting.</p>`,
  f:[["What HTTP/1.1-era tricks became harmful?","Domain sharding (extra connections and handshakes) and inlining everything (defeats caching)."]]}],
 fx:{0:[["What is connection migration?","QUIC identifies connections by an ID, not the IP/port tuple, so switching from Wi-Fi to mobile data keeps the connection alive."]]}});
@@ -612,9 +613,9 @@ def inbound(src, dst_port):
         if pub == dst_port and dst == src:
             print(f"in : {src} -> {PUBLIC_IP}:{dst_port}  becomes  -> {ip}:{port}"); return
     print(f"in : {src} -> {PUBLIC_IP}:{dst_port}  DROPPED (no mapping: unsolicited)")
-outbound("192.168.1.20", 51000, "142.250.1.1:443")
-outbound("192.168.1.31", 51000, "142.250.1.1:443")          # same private port, different public port
-inbound("142.250.1.1:443", 40001)
+outbound("192.168.1.20", 51000, "198.51.100.5:443")
+outbound("192.168.1.31", 51000, "198.51.100.5:443")          # same private port, different public port
+inbound("198.51.100.5:443", 40001)
 inbound("198.51.100.9:22", 40000)                           # a stranger trying to connect in`,run:true}],
 q:[{q:"How do video-call apps connect two users who are both behind NAT?",a:`<p>Using ICE: each side gathers candidates (local address, public address learned via STUN, relay address via TURN) and exchanges them through a signalling server; they try connecting with candidate pairs, using UDP hole punching. If direct paths fail (symmetric NAT, strict firewalls), traffic goes through a TURN relay.</p>`,
  f:[["Why is TURN a last resort?","All media flows through the relay server, adding latency and bandwidth costs."]]}],
@@ -679,7 +680,7 @@ q:[{q:"Your app works on localhost inside the container but you can't reach it f
  f:[["What does high TTFB with fast connect usually indicate?","Server processing time: slow queries, cold caches, overloaded workers or upstream calls."]]}],
 ex:[{t:"Diagnosing from symptoms: a decision helper",code:R`def diagnose(dns_ok, connect, tls_ok=True, http=None):
     if not dns_ok: return "DNS: name doesn't resolve -> check records, TTLs, resolver (dig +trace)"
-    if connect == "timeout": return "Network: packets dropped -> security group / firewall / route / wrong IP"
+    if connect == "timeout": return "Network: packets dropped -> security group / firewall / route / old or wrong IP (is it the address you expect?)"
     if connect == "refused": return "Host reached but nothing listening -> service down, wrong port, or bound to 127.0.0.1"
     if not tls_ok: return "TLS: expired cert, hostname mismatch or missing intermediate -> openssl s_client"
     if http in (502, 503): return "Proxy can't use upstream -> app crashed/overloaded, check targets and logs"

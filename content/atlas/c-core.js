@@ -22,7 +22,7 @@ def q(sql):
 
 // ---------- Databases ----------
 DB("intro",0,"What is a database?",
-`A database is a super-organised filing cabinet that many people can use at once, that never loses a page, and that can find any page in an instant.`,
+`A database is a super-organised filing cabinet that many people can use at once, that keeps its pages in order, and that can find a page quickly if it has a good index.`,
 `<p>A database stores data durably and lets many users read and change it safely. A <b>relational database</b> (PostgreSQL, MySQL, SQLite) organises data in <b>tables</b> (rows and columns) linked by <b>keys</b>: a <b>primary key</b> uniquely identifies a row; a <b>foreign key</b> points to a row in another table. You talk to it with <b>SQL</b>. The database engine handles storage, indexes, concurrency (transactions), crash recovery and query optimisation.</p>`,
 ["Tables, rows, columns, keys.","Primary key = unique id; foreign key = link.","SQL says what you want; the engine decides how.","Durability + concurrency + recovery are why you use a DB instead of files."],
 [{q:"Why use a database instead of saving data in files?",a:`<p>Databases give safe concurrent access (transactions, locking), durability and crash recovery, fast lookups via indexes, a query language for ad-hoc questions, integrity constraints (unique, foreign keys), and access control. Doing all that with files means rebuilding a database badly.</p>`,f:[["What's a primary key vs a unique key?","Both enforce uniqueness; a table has one primary key (non-null, the row's identity, often the clustered index) but can have many unique constraints."]]}],
@@ -70,7 +70,7 @@ DB("window",2,"Window functions",
 ["db.groupby","db.cte"],{code:SQL0+R`q("""SELECT name, dept_id, salary,
   DENSE_RANK() OVER (PARTITION BY dept_id ORDER BY salary DESC) AS r
   FROM emp WHERE dept_id IS NOT NULL""")
-q("SELECT name, hired, SUM(salary) OVER (ORDER BY hired) AS running FROM emp")`});
+q("SELECT name, hired, SUM(salary) OVER (ORDER BY hired, name) AS running FROM emp")`});
 
 DB("cte",2,"CTEs, subqueries and recursive queries",
 `A CTE is writing a helper list on a sticky note first (“high earners”), then asking your real question using that list.`,
@@ -286,7 +286,7 @@ NET("osi",1,"OSI and TCP/IP models",
 `Sending a letter: you write it (application), put it in an envelope (transport), add the street address (network), and the van carries it on roads (link/physical). Each layer only cares about its own job.`,
 `<table><tr><th>OSI</th><th>TCP/IP</th><th>Examples</th></tr>
 <tr><td>7 Application, 6 Presentation, 5 Session</td><td>Application</td><td>HTTP, DNS, TLS, SSH</td></tr>
-<tr><td>4 Transport</td><td>Transport</td><td>TCP, UDP, QUIC</td></tr>
+<tr><td>4 Transport</td><td>Transport</td><td>TCP, UDP (and QUIC, which runs on top of UDP)</td></tr>
 <tr><td>3 Network</td><td>Internet</td><td>IP, ICMP, routers</td></tr>
 <tr><td>2 Data link, 1 Physical</td><td>Link</td><td>Ethernet, Wi-Fi, switches, cables</td></tr></table>
 <p>Each layer adds a header (encapsulation) on the way down and strips it on the way up. “L4 vs L7 load balancer” refers to these layers.</p>`,
@@ -320,7 +320,7 @@ NET("tcpudp",1,"TCP vs UDP",
 NET("handshake",2,"TCP handshake and connection lifecycle",
 `Before talking on a walkie-talkie: “Can you hear me?” – “Yes, can you hear me?” – “Yes.” Now the conversation can start.`,
 `<p><b>3-way handshake:</b> SYN → SYN-ACK → ACK establishes sequence numbers on both sides (one round trip before data). <b>Teardown:</b> FIN/ACK from each side; the closer waits in TIME_WAIT. Implications: connection setup costs latency (so reuse connections via keep-alive and pools), and SYN floods attack the half-open state (mitigated by SYN cookies).</p>`,
-["SYN, SYN-ACK, ACK = 1 RTT.","Reuse connections: keep-alive and pools.","TIME_WAIT exists to absorb delayed packets."],
+["SYN, SYN-ACK, ACK = 1 RTT.","Reuse connections: keep-alive and pools.","TIME_WAIT absorbs delayed packets and can answer again if the last ACK was lost."],
 [{q:"Why do applications use connection pools for databases and HTTP?",a:`<p>Each new connection costs a TCP handshake, often a TLS handshake, and server-side setup (authentication, memory). Reusing open connections removes that latency and load, and caps concurrent connections to protect the server.</p>`,f:[]}],
 ["net.tcpudp","net.tls"]);
 
@@ -333,7 +333,7 @@ NET("http",1,"HTTP: methods, status codes, headers",
 ["net.http2","web.rest"]);
 
 NET("http2",3,"HTTP/1.1 vs HTTP/2 vs HTTP/3",
-`HTTP/1.1 is one checkout lane per conversation; HTTP/2 lets many orders share a lane in interleaved pieces; HTTP/3 moves onto a new road (QUIC) so one dropped parcel doesn't block the rest.`,
+`HTTP/1.1 is a checkout lane where the next order starts only when the last one is finished; HTTP/2 lets many orders share a lane in interleaved pieces; HTTP/3 moves onto a new road (QUIC) so one dropped parcel doesn't block the rest.`,
 `<p><b>HTTP/1.1:</b> text, one request at a time per connection (browsers open ~6 connections). <b>HTTP/2:</b> binary framing, <b>multiplexing</b> many streams over one TCP connection, header compression (HPACK), but TCP-level head-of-line blocking remains. <b>HTTP/3:</b> over <b>QUIC</b> (UDP): streams are independent at the transport level, faster handshakes (TLS 1.3 built in, 0-RTT resumption), and connection migration (Wi-Fi → mobile).</p>`,
 ["HTTP/2: multiplexing + header compression.","HTTP/3: QUIC over UDP, no TCP head-of-line blocking.","gRPC runs on HTTP/2."],
 [{q:"What problem does HTTP/3 solve that HTTP/2 doesn't?",a:`<p>HTTP/2 multiplexes streams over one TCP connection, so a single lost packet stalls all streams until it's retransmitted (TCP head-of-line blocking). HTTP/3 uses QUIC over UDP, where each stream is independent, so loss only affects that stream; it also has faster connection setup and survives network changes.</p>`,f:[]}],

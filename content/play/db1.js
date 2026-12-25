@@ -128,3 +128,868 @@ def joined(sql, kind, guests, meals, old=sqlite3.sqlite_version_info < (3, 39)):
     py: ({ join, guests, cards }) => `joined(SQL, "${join}", ${JSON.stringify(guests.map(g => [g, NAME[g]]))}, ${JSON.stringify(cards.map(c => c.slice()))})`,
   });
 })();
+// ==== db.intro ====
+// A tool shed with two linked lists: members, and loan slips that carry only a member's number. With rules, wrong entries are refused; without them, the lists slowly stop being true.
+(() => {
+  const TOOLS = ["drill", "saw", "ladder", "rake", "tent"], NEW = ["Kim", "Leo", "Mia", "Noa", "Pia", "Sam", "Tom", "Uma"], FIRST = ["lend2", "dup", "phone", "lend9", "ask"];
+  const and = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1], cap = w => w[0].toUpperCase() + w.slice(1), n1 = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  const own = (s, l) => s.members.filter(m => m.id === l.id), aim = s => s.members.find(m => m.id === 2) || s.members[0], free = s => { let n = 1; while (s.members.some(m => m.id === n)) n++; return n; };
+  const fresh = () => ({ members: [["Ana", 1], ["Ben", 2], ["Cleo", 3]].map(([name, id]) => ({ u: id, id, name, phone: "555-010" + id })), loans: [{ tool: "drill", id: 2, who: 2 }, { tool: "saw", id: 1, who: 1 }], made: 3, calls: 0, hotM: [], hotL: [], ans: null, msg: null, log: [], left: [], asked: [] });
+  const YES = { e: "Written down.", c: "OK", cls: "ok" }, UNIQUE = { e: "Rosa says no. Nothing was written.", c: "UNIQUE constraint failed: members.id", cls: "bad" }, FOREIGN = { e: "Rosa says no. Nothing was written.", c: "FOREIGN KEY constraint failed", cls: "bad" };
+
+  // one thing that happens at the desk. s.log keeps the number of the statement, its values and what came back
+  function desk(s, key, add, { keys }) {
+    s.hotM = []; s.hotL = []; s.ans = null; s.msg = YES;
+    const once = (k, q) => s.asked.includes(k) ? null : (s.asked.push(k), q), note = (n, vals, out) => s.log.push([n, vals, out]), told = (e, c) => { s.msg = { e: "Nothing to write.", c: "no statement needed", cls: "" }; add(null, s, e, c); };
+    if (key === "join" || key === "dup") {
+      const id = key === "join" ? free(s) : (aim(s) || { id: 1 }).id, has = s.members.filter(m => m.id === id), name = NEW[(s.made - 3) % NEW.length], u = s.made + 1;
+      if (s.members.length > 4) return told("The members list is full for this picture. Let somebody leave first.", "This picture shows five members at most. Delete one first.");
+      s.made++;
+      const q = has.length ? once("dup", { q: { e: `${name} wants to join and asks for the number ${id}. ${has[0].name} already has it. What happens?`, c: `A new row (${id}, '${name}') comes in, and id ${id} exists already. What happens?` }, opts: [{ e: `${name} gets it, and ${has[0].name} loses it`, c: `It replaces ${has[0].name}'s row` }, { e: "It is refused", c: "The database refuses the row" }, { e: "Both have the same number now", c: "Two rows have the same id" }], a: keys ? 1 : 2,
+        why: keys ? { e: "A number is only useful if it means exactly one person. Rosa looks it up before she writes.", c: "A primary key is unique. The database itself checks it, whichever program sends the row." } : { e: "Nobody looks. A piece of paper takes whatever is written on it.", c: "Without PRIMARY KEY, id is a column like any other. Nothing says that its values must differ." } }) : null;
+      if (has.length && keys) { note(7, [id, name, "555-01" + (20 + u)], "refused"); s.msg = UNIQUE; s.hotM = has.map(m => m.u);
+        return add([7, 2], s, `Number ${id} belongs to ${has[0].name}. If ${name} had it too, nobody could say whose slips those are. So ${name} must take another one.`, `<code>id</code> is the <b>primary key</b>: one value, one row. The <code>INSERT</code> fails and the table stays as it was.`, q); }
+      const m = { u, id, name, phone: "555-01" + (20 + u) }, old = s.loans.filter(l => l.id === id); s.members.push(m); s.hotM = [u]; note(7, [id, name, m.phone], "ok");
+      return has.length ? add([7], s, `Nobody checks, so now ${and(has.map(x => x.name).concat(name))} are ${has.length === 1 ? "both" : "all"} number ${id}. ${old.length ? "Follow the lines: a slip with this number leads to more than one person" : "From now on, a slip for " + id + " could mean any of them"}.`, `Accepted: without <code>PRIMARY KEY</code>, ${n1(has.length + 1, "row")} share <code>id = ${id}</code>. The number no longer identifies anybody.`, q)
+        : old.length ? add([7], s, `Number ${id} was free again, so ${name} gets it. But old slips still say ${id}: now it looks as if ${name} has the ${and(old.map(l => l.tool))}.`, `<code>id = ${id}</code> was free, but ${n1(old.length, "row")} of <code>loans</code> still ${old.length === 1 ? "has it, and now points" : "have it, and now point"} at the wrong person.`)
+          : add([7, ...(keys ? [2] : [])], s, `${name} joins with the number ${id}, which nobody has. From now on, ${id} is enough to say who is meant.`, `A new row in <code>members</code>. Its <code>id</code> is ${keys ? "checked and unique" : "unique by luck, because nothing checks it"}.`);
+    }
+    if (key.startsWith("lend")) {
+      const u = +key.slice(4), ghost = u === 9, m = s.members.find(x => x.u === u), tool = TOOLS.find(t => !s.loans.some(l => l.tool === t));
+      if (!ghost && !m) return told("This person isn't a member any more, so nobody lends them anything. Press somebody on the list.", "That row was deleted already. Press a member who is still in the table.");
+      if (!tool) return told("Every tool is out. Press a slip to bring one back first.", "All five tools are in <code>loans</code>. Press a loan to delete it first.");
+      const id = ghost ? 9 : m.id, q = ghost ? once("ghost", { q: { e: `Somebody writes a slip: the ${tool} goes to number 9. No member has the number 9. What happens?`, c: `A loan ('${tool}', 9) comes in, but members has no id 9. What happens?` }, opts: [{ e: "The slip is kept", c: "The row is stored" }, { e: "Number 9 becomes a member without a name", c: "A member 9 is created, with NULLs" }, { e: "The slip is refused", c: "The database refuses the row" }], a: keys ? 2 : 0,
+        why: keys ? { e: "A slip that leads to nobody is worthless: the tool would be gone. Rosa checks the list before she gives it away.", c: "A foreign key must point at a row that exists. The database looks in members before it stores the loan." } : { e: "Nobody compares it with the list. The mistake only shows when somebody needs the tool.", c: "Without REFERENCES, member_id is only a number. Nothing compares it with members." } }) : null;
+      if (ghost && keys) { note(8, [tool, 9], "refused"); s.msg = FOREIGN; return add([8, 6], s, `There's no 9 on the members list, so the ${tool} stays in the shed. The mistake is found now, not in three months.`, `<code>member_id</code> is a <b>foreign key</b>: it must match an <code>id</code> in <code>members</code>. There is no 9, so the <code>INSERT</code> fails.`, q); }
+      s.loans.push({ tool, id, who: ghost ? 0 : u }); s.hotL = [tool]; if (m) s.hotM = [u]; note(8, [tool, id], "ok"); const same = s.members.filter(x => x.id === id).length;
+      return ghost ? add([8], s, `The slip is on the pile, and it leads to nobody. The ${tool} has left the shed, and the lists can't say where it is.`, `Stored without a check. This row has no partner in <code>members</code>, so it points at nothing.`, q)
+        : add([8, ...(keys ? [6] : [])], s, `The ${tool} goes to ${m.name}. The slip says only "${id}", not the name or the phone${same > 1 ? ". But more than one person has that number" : ": those are on the members list already"}.`, `<code>loans</code> stores only <code>member_id = ${id}</code>. ${same > 1 ? `But ${same} rows have that <code>id</code>.` : "Name and phone stay in <code>members</code>, in one place."}`);
+    }
+    if (key.startsWith("ret:")) {
+      const tool = key.slice(4), l = s.loans.find(x => x.tool === tool);
+      if (!l) return told(`The ${tool} is back in the shed already. Press a slip that is still there.`, `There is no loan for <code>'${tool}'</code> any more. Press one that is still in the table.`);
+      s.loans = s.loans.filter(x => x !== l); note(10, [tool], "ok");
+      return add([10], s, `The ${tool} is back, so its slip goes into the bin. The members list doesn't change.`, `<code>DELETE</code> removes one row of <code>loans</code>. Nothing points at a loan, so nothing can break.`);
+    }
+    if (key === "ask") {
+      s.ans = s.loans.flatMap(l => own(s, l).map(m => [l.tool, m.name, m.phone])).sort((a, b) => a[0] + a[1] < b[0] + b[1] ? -1 : 1); note(12, [], s.ans.map(r => r.slice()));
+      const none = s.loans.filter(l => !own(s, l).length).map(l => l.tool), two = s.loans.filter(l => own(s, l).length > 1).map(l => l.tool), wrong = s.loans.filter(l => l.who && own(s, l).length === 1 && own(s, l)[0].u !== l.who).map(l => l.tool), N = s.loans.length;
+      if (!N) return add([12, 13, 14, 15], s, "Every tool is in the shed, so there's nobody to call.", "<code>loans</code> is empty, so the result has no rows.");
+      if (none.length || two.length || wrong.length) return add([12, 13, 14, 15], s, `${none.length ? `The ${and(none)} ${none.length > 1 ? "are" : "is"} out but missing here: ${none.length > 1 ? "those slips lead" : "that slip leads"} to nobody. ` : ""}${two.length ? `For the ${and(two)} there is more than one name, so you can't tell whom to call. ` : ""}${wrong.length ? `The ${and(wrong)} ${wrong.length > 1 ? "stand" : "stands"} next to somebody who never borrowed ${wrong.length > 1 ? "them" : "it"}.` : ""}`.trim(),
+        `No error, just a wrong answer. ${none.length ? `<code>JOIN</code> finds no member for ${n1(none.length, "loan")} and leaves ${none.length > 1 ? "them" : "it"} out. ` : ""}${two.length ? `${n1(two.length, "loan")} ${two.length > 1 ? "match" : "matches"} several rows. ` : ""}${wrong.length ? `${n1(wrong.length, "loan")} ${wrong.length > 1 ? "match" : "matches"} a new row with a reused <code>id</code>.` : ""}`.trim());
+      return add([12, 13, 14, 15], s, keys ? "Rosa follows every slip to the list and reads out name and phone. Each tool has exactly one name, and the phones are up to date." : "Every slip leads to exactly one person, and to the right one. That's good luck or good care, because nobody checks what is written.", `<code>JOIN</code> follows each <code>member_id</code> to its row in <code>members</code>. ${n1(N, "loan")}, ${n1(N, "row")}: ${keys ? "the keys make sure that each one has" : "each one happens to have"} exactly one partner.`);
+    }
+    const m = aim(s); if (!m) return told("Nobody is on the members list. Let somebody join first.", "<code>members</code> is empty. Insert somebody first.");
+    const all = s.members.filter(x => x.id === m.id), mine = s.loans.filter(l => l.id === m.id);
+    if (key === "phone") {
+      const phone = "555-01" + (50 + s.calls++ % 40), q = mine.length > 1 && mine.every(l => l.who === m.u) ? once("phone", { q: { e: `${m.name} has a new phone, and ${n1(mine.length, "tool")} at home. In how many places must Rosa write it?`.replace(" Rosa", keys ? " Rosa" : " somebody"), c: `${mine.length} loans point at member ${m.id}. How many rows must change when the phone does?` }, opts: [{ e: `${mine.length + 1}: on the list and on every slip`, c: `${mine.length + 1}: in both tables` }, { e: `${mine.length}: on every slip`, c: `${mine.length}: every loan` }, { e: `Only on the list`, c: `Only the rows of members with id ${m.id}` }], a: 2, why: { e: "The slips never had the phone on them, only the number. That's why the lists can't disagree about it.", c: "loans stores member_id, not the phone. A fact that is stored once can't disagree with itself." } }) : null;
+      all.forEach(x => { x.phone = phone; }); s.hotM = all.map(x => x.u); note(9, [phone, m.id], "ok");
+      return add([9], s, all.length > 1 ? `The note says "new phone for number ${m.id}". But ${and(all.map(x => x.name))} share that number, so the new phone is written next to ${all.length > 2 ? "all" : "both"} of them.` : `The new phone is written once, on the members list. ${mine.length ? "Every slip with a " + m.id + " leads there, so all of them are right at once." : "Later slips will lead there too."}`,
+        all.length > 1 ? `<code>WHERE id = ${m.id}</code> finds ${all.length} rows, so ${all.length > 2 ? "all of them get" : "both get"} the new phone. For only one of them is it right.` : `<code>UPDATE</code> changes one row. ${mine.length ? `The ${mine.length > 1 ? mine.length + " loans need" : "loan needs"} no change, because the phone was never copied there.` : "No loan has a copy of the phone."}`, q);
+    }
+    if (key === "leave") {
+      const q = mine.length && keys ? once("leave", { q: { e: `${m.name} wants to leave, but still has the ${and(mine.map(l => l.tool))}. What does Rosa do?`, c: `DELETE member ${m.id}, while ${n1(mine.length, "loan")} still ${mine.length > 1 ? "point" : "points"} there. What happens?` }, opts: [{ e: `She says no until ${mine.length > 1 ? "they are" : "it is"} back`, c: "It is refused" }, { e: `She crosses out ${m.name}, the slips stay`, c: "The member goes, the loans stay" }, { e: "She throws the slips away too", c: "The loans are deleted too" }], a: 0, why: { e: "Without the name on the list, the slips would lead to nobody. So the tools must come back first.", c: "REFERENCES protects both sides. Deleting the loans too is possible, but only if you ask for it with ON DELETE CASCADE." } }) : null;
+      if (mine.length && keys) { note(11, [m.id], "refused"); s.msg = FOREIGN; s.hotM = [m.u]; s.hotL = mine.map(l => l.tool); return add([11, 6], s, `${m.name} can't be crossed out while ${mine.length > 1 ? "slips still say" : "a slip still says"} ${m.id}. Press ${mine.length > 1 ? "those slips" : "that slip"} to bring the tools back, then try again.`.replace("the tools", mine.length > 1 ? "the tools" : "the tool"), `The foreign key works in this direction too: ${n1(mine.length, "loan")} would point at nothing. Delete ${mine.length > 1 ? "them" : "it"} first.`, q); }
+      s.members = s.members.filter(x => x.id !== m.id); s.left.push(...all.map(x => x.name)); note(11, [m.id], "ok");
+      return add([11], s, `${and(all.map(x => x.name))} ${all.length > 1 ? `are ${all.length > 2 ? "all" : "both"} crossed out, because they share`+" the number " + m.id : "is crossed out"}. ${mine.length ? `The ${and(mine.map(l => l.tool))} ${mine.length > 1 ? "are" : "is"} still out, and now nobody knows with whom.` : "No slip has the number " + m.id + ", so nothing is lost."}`,
+        `<code>WHERE id = ${m.id}</code> removes ${n1(all.length, "row")}. ${mine.length ? `${n1(mine.length, "loan")} now ${mine.length > 1 ? "point" : "points"} at nothing, and nothing stopped it.` : "No loan points there, so the database allows it."}`);
+    }
+  }
+  const redo = (inp, acts) => { const s = fresh(); for (const k of inp.first.concat(acts)) desk(s, k, () => {}, inp); return s; };
+  PLAY({
+    id: "db.intro",
+    lang: "sql",
+    name: { e: "Who has the drill? Two lists in a tool shed", c: "Tables, rows and keys" },
+    story: { e: "Neighbours share a shed full of tools. One list has the members, each with a number. A slip for a tool on loan has only that number on it. Rosa usually sits at the desk and checks everything before it is written down.", c: "<code>members</code> and <code>loans</code> are two tables. <code>loans.member_id</code> points at <code>members.id</code>. Rules can be part of the tables. Then the database checks them every time." },
+    start: { keys: 1, first: FIRST },
+    inputs: [{ k: "keys", n: { e: "At the desk", c: "Rules in the tables" }, t: "pick", num: true, opts: [[1, { e: "Rosa checks", c: "With keys" }], [0, { e: "Nobody checks", c: "Without keys" }]] }],
+    restart: true,
+    tries: [{ n: { e: "The same day, but nobody checks", c: "The same statements, no keys" }, inp: { keys: 0, first: FIRST } }, { n: { e: "Nobody checks, and Ben leaves", c: "No keys: delete, then insert" }, inp: { keys: 0, first: ["lend2", "leave", "ask", "join", "ask"] } }],
+    random(r) { const A = ["lend1", "lend2", "lend3", "dup", "phone", "lend9", "leave", "join", "phone", "ask"], n = 3 + Math.floor(r() * 3); return { keys: r() < .5 ? 1 : 0, first: Array.from({ length: n }, () => A[Math.floor(r() * A.length)]).concat("ask") }; },
+    hint: { e: "Press a member to lend them the next tool. Press a slip to bring the tool back. The buttons do the rest.", c: "Press a member to insert a loan. Press a loan to delete it. Each <code>?</code> is filled with a value when a statement runs." },
+    code: ({ keys }) => `CREATE TABLE members (
+  id INTEGER${keys ? " PRIMARY KEY" : ""},
+  name TEXT, phone TEXT);
+CREATE TABLE loans (
+${keys ? "  tool TEXT, member_id INTEGER\n    REFERENCES members(id)" : "  tool TEXT,\n  member_id INTEGER"});
+INSERT INTO members VALUES (?, ?, ?);
+INSERT INTO loans VALUES (?, ?);
+UPDATE members SET phone = ? WHERE id = ?;
+DELETE FROM loans WHERE tool = ?;
+DELETE FROM members WHERE id = ?;
+SELECT l.tool, m.name, m.phone
+FROM loans l
+JOIN members m ON m.id = l.member_id
+ORDER BY l.tool, m.name;`,
+    run(inp, add) {
+      const s = fresh();
+      add([1, 2, 3, 4, 5, 6], s, `Three members, two tools on loan. A line goes from each slip to the person with that number.${inp.keys ? "" : " Rosa is on holiday today: the lists lie open, and anybody can write in them."}`, inp.keys ? "Each row of <code>members</code> is one person, each column one fact. <code>PRIMARY KEY</code> and <code>REFERENCES</code> are the two rules." : "The same tables without <code>PRIMARY KEY</code> and <code>REFERENCES</code>. The database now takes every row it gets.");
+      inp.first.forEach((k, i) => desk(s, k, i < inp.first.length - 1 ? add : (l, st, e, c, q) => add(l, st, e + (inp.keys ? " Now it's your desk: press a name or a slip." : " Now try to put it right: press names and slips."), c + " Now press a row or a button.", q), inp));
+      return s.log.map(x => x[2]);
+    },
+    act(s, key, add, inp, o) { let E = o && o.skipped ? "The example was played to its end first. " : ""; desk(s, key, (l, st, e, c, q) => add(l, st, E + e, E + c, q), inp); },
+    acts(s, { code }) {
+      const m = aim(s), n = free(s), full = s.members.length > 4;
+      return [{ k: "join", n: { e: "Join as " + n, c: "Add id " + n }, ic: "plus", off: full }, { k: "dup", n: { e: `Join as ${m ? m.id : 1}`, c: `Add id ${m ? m.id : 1}` }, ic: "plus", off: full || !m }, { k: "lend9", n: { e: "Lend to 9", c: "Loan for 9" }, ic: "tool", off: s.loans.length > 4 },
+        { k: "phone", n: { e: `${m ? m.name : "?"}: new phone`, c: "UPDATE " + (m ? m.name : "") }, ic: "phone", off: !m }, { k: "leave", n: { e: `${m ? m.name : "?"} leaves`, c: "DELETE " + (m ? m.name : "") }, ic: "close", off: !m }, { k: "ask", n: { e: "Who has what?", c: "SELECT" }, ic: "search" }];
+    },
+    draw(s, { code }) {
+      const Y = i => 20 + i * 40, sep = code ? " | " : " · ", twin = m => s.members.filter(x => x.id === m.id).length > 1;
+      // the lines run between small dots at the inner sides of the boxes, so that they never cross another box
+      const dot = (k, x, y) => ({ k, x, y, r: 3.5, v: "" }), N = [], E = [];
+      s.members.forEach((m, i) => { N.push({ k: "m" + m.u, x: 82, y: Y(i), v: m.id + sep + m.name + sep + m.phone, box: true, bw: 160, tap: "lend" + m.u, lbl: `Number ${m.id}, ${m.name}, ${m.phone}: press to lend a tool`, cls: s.hotM.includes(m.u) ? "on" : twin(m) ? "bad" : "" }); if (s.loans.some(l => l.id === m.id)) N.push(dot("pm" + m.u, 162, Y(i))); });
+      s.loans.forEach((l, i) => { const M = own(s, l); N.push({ k: "l" + l.tool, x: 304, y: Y(i), v: l.tool + sep + l.id, box: true, bw: 106, tap: "ret:" + l.tool, lbl: `Slip: ${l.tool} for number ${l.id}. Press to bring it back`, cls: s.hotL.includes(l.tool) ? "on" : M.length ? "" : "bad" }); if (M.length) N.push(dot("pl" + l.tool, 251, Y(i)));
+        M.forEach(m => E.push({ a: "pl" + l.tool, b: "pm" + m.u, cls: s.hotM.includes(m.u) || s.hotL.includes(l.tool) ? "on" : M.length > 1 ? "bad" : "" })); });
+      return [
+        { t: "graph", h: 40 * Math.max(4, s.members.length, s.loans.length), mw: 460, cap: code ? "members (press to lend), loans (tool | member_id)" : "Members (press to lend a tool), and the slips", alt: "Members on the left, slips on the right, with a line from each slip to the member with that number", nodes: N, edges: E },
+        s.ans ? { t: "table", k: "ans", cap: code ? `Result: ${n1(s.ans.length, "row")}, for ${n1(s.loans.length, "loan")}` : `Who has what? ${n1(s.ans.length, "line")}, for ${n1(s.loans.length, "tool")} on loan`, cols: code ? ["tool", "name", "phone"] : ["Tool", "Name", "Phone"], empty: code ? "no rows" : "nobody", rows: s.ans.slice(0, 8).map(r => ({ k: r[0] + r[1], cells: r })).concat(s.ans.length > 8 ? { k: "more", cells: ["…", `${s.ans.length - 8} more`, ""] } : []) }
+          : { t: "text", k: "msg", cap: code ? "The database answers" : "At the desk", v: s.msg ? (code ? s.msg.c : s.msg.e) : code ? "Tables are ready" : "Nothing has happened yet today.", cls: s.msg ? s.msg.cls : "" },
+      ];
+    },
+    tap: k => ({ act: k }),
+    goals: [
+      { n: { e: "Rosa checks: let Ben leave the shed for good", c: "With keys: delete Ben's row" }, ok: x => !!x.inp.keys && x.s.left.includes("Ben"), by: { acts: ["ret:drill", "ret:ladder", "leave"] } },
+      { n: { e: "Rosa checks: one person has three tools. Ask who has what, and find the same phone three times", c: "With keys: get three rows with the same phone from SELECT" }, ok: x => !!x.inp.keys && !!x.s.ans && x.s.ans.some(r => x.s.ans.filter(q => q[2] === r[2]).length > 2), by: { acts: ["lend2", "ask"] } },
+      { n: { e: "Nobody checks: tidy up until 3 or more tools are out and each leads to the one who really has it", c: "Without keys: repair the data. 3 loans or more, each with its one true member, then SELECT" }, ok: x => !x.inp.keys && !!x.s.ans && x.s.loans.length > 2 && x.s.loans.every(l => own(x.s, l).length === 1 && own(x.s, l)[0].u === l.who) && x.acts.length > 0, by: { inp: { keys: 0, first: FIRST }, acts: ["ret:rake", "ret:drill", "ret:ladder", "lend1", "lend3", "ask"] } },
+    ],
+    think: ["For every fact ask: <b>where does it belong, once?</b> A phone belongs to a person, not to each thing they borrow.", "Give each thing a number that never changes and never repeats. Let others point at it with that number.", "Put the rules where the data is. Then no program and no tired person can forget them."],
+    life: ["A library card has a number. The loans are stored with that number, so moving house means changing one entry.", "Online shops link each order to a customer number and to product numbers.", "On your phone, a chat is linked to a contact. Change the name once, and it changes in every chat."],
+    map: [["The members list", "The table <code>members</code>"], ["One line on it", "A row"], ["The number of a member", "The primary key, <code>members.id</code>"], ["The number on a slip", "The foreign key, <code>loans.member_id</code>"], ["Rosa's checks", "Constraints"], ["\"Who has what?\"", "A query with <code>SELECT</code>"]],
+    limit: "This shows one part of what a database does. It also lets many people read and write at the same time, survives a crash in the middle of a change, and finds one row among millions quickly. A detail: SQLite checks <code>REFERENCES</code> only after <code>PRAGMA foreign_keys = ON</code>. The phone numbers are made up.",
+    pre: `import sqlite3
+def shed(sql, log):
+    db = sqlite3.connect(":memory:")
+    db.execute("PRAGMA foreign_keys = ON")
+    S = sql.split(";")
+    db.execute(S[0]); db.execute(S[1])
+    # the line of the code where each statement starts
+    AT = {7: S[2], 8: S[3], 9: S[4], 10: S[5], 11: S[6], 12: S[7]}
+    for n, vals in [(7, (1, "Ana", "555-0101")), (7, (2, "Ben", "555-0102")), (7, (3, "Cleo", "555-0103")), (8, ("drill", 2)), (8, ("saw", 1))]:
+        db.execute(AT[n], vals)
+    out = []
+    for n, vals in log:
+        try:
+            rows = db.execute(AT[n], vals).fetchall()
+            out.append(rows if n == 12 else "ok")
+        except sqlite3.IntegrityError:
+            out.append("refused")
+    return [out, sorted(db.execute("SELECT * FROM members")), sorted(db.execute("SELECT * FROM loans"))]`,
+    py: (inp, acts) => `shed(SQL, ${JSON.stringify(redo(inp, acts).log.map(x => [x[0], x[1]]))})`,
+    out: R => { const s = R.steps[R.steps.length - 1].s, by = (a, b) => a[0] === b[0] ? (a[1] < b[1] ? -1 : 1) : a[0] < b[0] ? -1 : 1; return [s.log.map(x => x[2]), s.members.map(m => [m.id, m.name, m.phone]).sort(by), s.loans.map(l => [l.tool, l.id]).sort(by)]; },
+  });
+})();
+// ==== db.sql ====
+// One SELECT on a stall at a school fair: every row is tested, cut down, sorted and counted off, in the order the database really works.
+(() => {
+  const NAMES = [["radio", "Omar"], ["helmet", "Lea"], ["lamp", "Kim"], ["book", "Ana"], ["kite", "Lea"], ["game", "Tom"]], STEPS = [4, 8, 12, 18, 25, 30, null];
+  const START = [30, 18, null, 4, 12, 25], and = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1], cap = w => w[0].toUpperCase() + w.slice(1);
+  const rows = n => n === 1 ? "1 row" : n + " rows", things = n => n === 1 ? "1 thing" : n + " things", p = v => v === null ? "NULL" : v;
+  const COND = { lt: m => `price < ${m}`, ge: m => `price >= ${m}`, null: () => "price IS NULL", eq: () => "price = NULL" };
+  const sql = ({ where, max, order, limit }) => ["SELECT name, price", "FROM things", ...(where === "all" ? [] : ["WHERE " + COND[where](max)]), ...(order === "none" ? [] : [`ORDER BY price${order === "desc" ? " DESC" : ""}, name`]), ...(limit ? ["LIMIT " + limit] : [])];
+  // true, false, or null when nobody can say
+  const test = (v, where, max) => where === "null" ? v === null : where === "eq" || v === null ? null : where === "lt" ? v < max : v >= max;
+  PLAY({
+    id: "db.sql",
+    lang: "sql",
+    name: { e: "Ask a stall: what is cheap enough, cheapest first?", c: "One SELECT, clause by clause" },
+    story: { e: "A stall at a school fair has six things. Each has a card with its name, its price and who brought it. You ask the helper one question, and they work through the cards. One card has lost its price.", c: "The table <code>things</code> has the columns <code>name</code>, <code>price</code> and <code>seller</code>. You write <code>SELECT</code> first, but the database doesn't start there. One price is <code>NULL</code>, which means unknown." },
+    start: { where: "lt", max: 20, order: "asc", limit: 2, prices: START },
+    inputs: [
+      { k: "where", n: { e: "Which ones?", c: "WHERE" }, t: "pick", opts: [["all", { e: "All", c: "(none)" }], ["lt", { e: "Under", c: "price <" }], ["ge", { e: "At least", c: "price >=" }], ["null", { e: "No price", c: "IS NULL" }], ["eq", { e: "Same as \"?\"", c: "= NULL" }]] },
+      { k: "max", n: { e: "Under / at least", c: "< or >= this" }, t: "range", min: 5, max: 40, step: 5 },
+      { k: "order", n: { e: "Sort", c: "ORDER BY" }, t: "pick", opts: [["none", { e: "Don't", c: "(none)" }], ["asc", { e: "Cheapest first", c: "price" }], ["desc", { e: "Priciest first", c: "price DESC" }]] },
+      { k: "limit", n: { e: "How many?", c: "LIMIT" }, t: "pick", num: true, opts: [[1, "1"], [2, "2"], [3, "3"], [0, { e: "All", c: "(none)" }]] },
+    ],
+    tries: [
+      { n: { e: "20 or more: is the lamp there?", c: "The other half: price >= 20" }, inp: { where: "ge", max: 20, order: "asc", limit: 0, prices: START } },
+      { n: { e: "Same price as \"?\"", c: "The = NULL trap" }, inp: { where: "eq", max: 20, order: "asc", limit: 0, prices: START } },
+      { n: { e: "Two things, not sorted", c: "LIMIT without ORDER BY" }, inp: { where: "lt", max: 20, order: "none", limit: 2, prices: START } },
+    ],
+    keep: true,
+    random(r) { const n = k => Math.floor(r() * k); return { where: ["all", "lt", "ge", "null", "eq", "lt", "ge"][n(7)], max: 5 + 5 * n(8), order: ["none", "asc", "desc"][n(3)], limit: n(4), prices: NAMES.map(() => STEPS[n(7)]) }; },
+    hint: { e: "Press a thing on the stall to change its price. After 30 comes a card with no price.", c: "Press a row of <code>things</code> to change its <code>price</code>. After 30 comes <code>NULL</code>." },
+    code: n => sql(n).join("\n") + ";",
+    run(inp, add) {
+      const { where, max, order, limit, prices } = inp, L = sql(inp), line = w => L.findIndex(x => x.startsWith(w)) + 1, W = where !== "all", C = W ? COND[where](max) : "", name = i => NAMES[i][0];
+      let left = NAMES.map((_, i) => i); const s = { at: "", rows: [], now: null, res: "", out: [], unk: [], short: false, n: {}, end: false };
+      const Q = { lt: `under ${max}`, ge: `${max} or more`, null: "with no price on the card", eq: "that costs the same as \"?\"" };
+      add(null, s, `You ask: "Name and price of ${W ? `everything ${Q[where]}` : "everything"}${order === "none" ? "" : order === "asc" ? ", cheapest first" : ", most expensive first"}${limit ? `, but only ${limit}` : ""}." The helper makes a small job of each part, but won't do them in the order you said them.`, `You write the parts in this order, and they say <b>what</b> you want. How to get it is up to the database, and it works the parts out in another order.`);
+      s.at = "FROM"; s.rows = left.slice(); s.n.FROM = 6;
+      add([line("FROM")], s, "The first job is to take every card. The helper can't pick or sort before they know which stall you mean.", "<code>FROM</code> is worked out first: it says where the rows come from. All six rows start the journey, with all their columns.",
+        { q: { e: "What must the helper do before anything else?", c: "Which part of the query is worked out first?" }, opts: [{ e: "Read out names and prices", c: "SELECT, because it is on the first line" }, { e: order === "none" ? "Count to a number" : "Sort the cards", c: order === "none" ? "LIMIT" : "ORDER BY" }, { e: "Get all the cards of this stall", c: "FROM" }], a: 2, why: { e: "Every other job needs the cards. We say the question in one order and do it in another.", c: "The written order and the working order differ. Without the rows there is nothing to choose, sort or count." } });
+      s.at = "WHERE";
+      if (W) for (let i = 0; i < 6; i++) {
+        const v = prices[i], ok = test(v, where, max), n = name(i), first = !s.unk.length;
+        const ask = v === null && first && where !== "null" ? where === "eq" ? { q: { e: `You ask for the same price as "?". The ${n}'s price is "?" too. Is it picked?`, c: `price is NULL in this row. Is NULL = NULL true?` }, opts: [{ e: "Yes, both are \"?\"", c: "Yes, both sides are NULL" }, { e: "No, because nobody can say if they are equal", c: "No, the result is unknown" }], a: 1, why: { e: "Two prices you don't know may be very different. To find cards without a price, ask for exactly that: \"no price\".", c: "NULL stands for a value nobody knows, and two unknown values may differ. To find them, write IS NULL." } }
+          : { q: { e: `The ${n}'s card has no price. Is the ${n} ${where === "lt" ? "under " + max : max + " or more"}?`, c: `price is NULL in this row. Does it pass ${C}?` }, opts: [where === "lt" ? { e: "Yes, no price means it's free", c: "Yes, NULL counts as 0" } : { e: "Yes, or somebody would have written a price", c: "Yes, NULL counts as very large" }, { e: "Nobody can say, so it isn't picked", c: "The answer is unknown, so the row is left out" }, { e: "The helper stops and asks you", c: "The query stops with an error" }], a: 1, why: { e: "No price isn't the same as zero. Only cards where the answer is a clear yes are kept.", c: "NULL isn't 0. A comparison with NULL is unknown, and WHERE keeps only rows where the test is true." } } : null;
+        s.now = i; s.res = ok ? "ok" : "bad"; if (ok === null) s.unk.push(i); if (!ok) { left = left.filter(x => x !== i); s.out.push(i); }
+        s.rows = NAMES.map((_, k) => k).filter(k => left.includes(k) || k === i); s.n.WHERE = left.length;
+        add([line("WHERE")], s, where === "eq" ? (v === null ? `The ${n} has no price either. Two unknown prices needn't be the same, so the answer isn't yes. The ${n} is left out.` : `Does ${v} equal a price that nobody knows? No one can say, so the ${n} is left out.`)
+          : where === "null" ? (ok ? `The ${n} has no price on its card. That's what you asked for.` : `The ${n} has a price, so it isn't one of these.`)
+            : ok === null ? `Nobody knows what the ${n} costs. Is it ${Q[where]}? The answer isn't yes, so it's left out, and nobody tells you.` : ok ? `The ${n} costs ${v}. That's ${where === "lt" ? "under " + max : `at least ${max}`}, so it stays.` : `The ${n} costs ${v}. That's not ${Q[where]}${v === max ? `: "under ${max}" doesn't include ${max} itself` : ""}, so it's left out.`,
+          where === "null" ? (ok ? `<code>IS NULL</code> is the right test for a missing value: it is true for <code>'${n}'</code>.` : `<code>${v} IS NULL</code> is false, so <code>'${n}'</code> is dropped.`)
+            : ok === null ? `<code>${p(v)} ${C.slice(6)}</code> is <b>unknown</b>. ${where === "eq" ? i ? `So <code>'${n}'</code> is dropped too.` : "This test is never true, whatever the price is, so it drops every row." : `<code>WHERE</code> keeps only true, so <code>'${n}'</code> is dropped without a warning.`}` : `<code>${v} ${C.slice(6)}</code> is ${ok}, so <code>'${n}'</code> ${ok ? "stays" : "is dropped"}.`, ask);
+      }
+      s.now = null; s.res = ""; s.rows = left.slice(); s.at = "SELECT"; s.short = true; s.n.SELECT = left.length;
+      add([line("SELECT")], s, left.length ? "Now only what you want to hear: the name and the price. Who brought it is left out of the answer, but it's still on the card." : "Nothing is left, so there's no name and no price to read out. An empty answer is an answer too.",
+        left.length ? "Only now does <code>SELECT</code> pick the columns, so <code>seller</code> goes. That's why a new name made here with <code>AS</code> doesn't exist yet in <code>WHERE</code>." : "No rows are left for <code>SELECT</code>. The result will be empty, which is not an error.");
+      if (order !== "none") {
+        const was = left.join(), dir = order === "asc" ? 1 : -1, cheap = order === "asc" ? "cheapest" : "most expensive", nul = left.filter(i => prices[i] === null).length, real = left.length - nul;
+        const askO = limit && limit < left.length && real > 1 ? { q: { e: `You want the ${limit === 1 ? cheap + " one" : `${limit} ${cheap}`}. What if the helper took ${limit === 1 ? "one card" : limit + " cards"} first and sorted after that?`, c: `What if LIMIT ${limit} ran before ORDER BY?` }, opts: [{ e: "The answer would be the same", c: "The same result, only faster" }, { e: `They might miss the ${cheap}`, c: `It could keep the wrong ${limit === 1 ? "row" : "rows"}` }, { e: "They would have to start again", c: "It would be an error" }], a: 1, why: { e: `You only know what is ${cheap} once all are compared. So sort first, then count.`, c: `Which rows are ${cheap} is only known after all are sorted. So ORDER BY comes first, then LIMIT.` } } : null;
+        left.sort((a, b) => { const x = prices[a], y = prices[b]; return x === y ? (name(a) < name(b) ? -1 : 1) : x === null ? -dir : y === null ? dir : (x - y) * dir; });
+        s.at = "ORDER BY"; s.rows = left.slice(); s.n["ORDER BY"] = left.length;
+        add([line("ORDER BY")], s, left.length < 2 ? `${left.length ? "With only one thing" : "With nothing left"} there's nothing to sort.` : nul && real ? `The cards are put in order, ${cheap} first. ${nul === 1 ? "The one" : "Those"} without a price can't be compared, so this helper lays ${nul === 1 ? "it" : "them"} ${order === "asc" ? "in front" : "at the end"}.` : `The cards are put in order, ${real ? cheap + " first" : "by name, because no price is known"}. ${left.join() === was ? "They were in this order already, but only now can you count on it." : "On the stall, nothing moves: only the answer is sorted."}`,
+          left.length < 2 ? `<code>ORDER BY</code> has nothing to do with ${left.length ? "one row" : "no rows"}.` : nul && real ? `<code>NULL</code> has no place among numbers. SQLite, used here, treats it as the smallest. PostgreSQL would put it at the other end.` : `Only the result is sorted, never the table. ${left.some((x, i) => i && prices[x] === prices[left[i - 1]]) ? "When two prices are equal, <code>name</code> decides." : "<code>name</code> would decide if two prices were equal."}`, askO);
+      }
+      if (limit) {
+        const cut = left.slice(limit), ask = order === "none" && cut.length ? { q: { e: `Nothing was sorted. Which ${limit === 1 ? "one do" : limit + " do"} you get?`, c: `There is no ORDER BY. Which ${rows(limit)} will LIMIT ${limit} return?` }, opts: [{ e: "The cheapest", c: "The cheapest" }, { e: "Whatever happens to come first", c: "Any, no order is promised" }, { e: "Always those that were put on the stall first", c: "Always the ones inserted first" }], a: 1, why: { e: "You didn't say what \"first\" means, so nobody promised you anything. Another day it could be other cards.", c: "Without ORDER BY the database may return rows in any order. It often looks like insertion order, until one day it doesn't." } } : null;
+        left = left.slice(0, limit); s.at = "LIMIT"; s.rows = left.slice(); s.n.LIMIT = left.length;
+        add([line("LIMIT")], s, cut.length ? `Last job: count off ${limit} and stop.${order === "none" ? (limit === 1 ? " This one just happened to lie in front. Nobody promised which one it would be." : " These just happened to lie in front. Nobody promised which ones they would be.") : ` The ${and(cut.map(name))} ${cut.length > 1 ? "come" : "comes"} too late in the order, so you don't hear about ${cut.length > 1 ? "them" : "it"}.`}` : `You allowed ${limit}, and there ${left.length === 1 ? "is" : "are"} ${left.length ? left.length : "none"}. It's a limit, not a wish: nothing is added to fill it up.`,
+          cut.length ? `<code>LIMIT ${limit}</code> cuts at the very end. ${order === "none" ? "Without <code>ORDER BY</code>, which rows you get is luck." : `${rows(cut.length)} got this far, but ${cut.length > 1 ? "are" : "is"} not in the result.`}` : `<code>LIMIT ${limit}</code> means "at most ${limit}". Here ${rows(left.length)} ${left.length === 1 ? "is" : "are"} left, so nothing is cut.`, ask);
+      }
+      s.at = ""; s.end = true;
+      const lost = where === "lt" || where === "ge" ? s.unk : [], T = left.map(name);
+      add(null, s, `${T.length ? `The answer: <b>${and(T)}</b>.` : "The answer is empty."} ${lost.length ? `The ${and(lost.map(name))} would be missing from "under ${max}" and also from "${max} or more".` : where === "eq" ? "\"Same as unknown\" never gives anything. Ask for \"no price\" instead." : "The stall itself hasn't changed."} Now press a thing to change its price.`,
+        `Result: <b>${rows(T.length)}</b>. ${lost.length ? `<code>${and(lost.map(name))}</code> passes neither <code>price &lt; ${max}</code> nor <code>price &gt;= ${max}</code>.` : where === "eq" ? "<code>= NULL</code> gives no error, just nothing. Write <code>IS NULL</code>." : "<code>SELECT</code> only reads: <code>things</code> is the same as before."} Press a row to change its price.`);
+      return left.map(i => [name(i), prices[i]]);
+    },
+    draw(s, { inp, code }) {
+      const O = [["FROM", "Take", true], ["WHERE", "Pick", inp.where !== "all"], ["SELECT", "Read", true], ["ORDER BY", "Sort", inp.order !== "none"], ["LIMIT", "Count", inp.limit > 0]], has = i => s.rows.includes(i), said = !s.at && !s.end;
+      if (said) O.unshift(...O.splice(2, 1)); // first as it is said, then in working order: the boxes glide to their new places
+      return [
+        { t: "cells", k: "job", cap: said ? (code ? "The parts, as you write them" : "The jobs, as you said them") : code ? "Worked out in this order (rows left)" : "The helper's jobs, in this order", items: O.map(([c, e, on]) => ({ k: c, v: code ? c : e, sub: !on ? "not used" : s.n[c] === undefined ? "…" : s.n[c] + " left", cls: !on ? "dim" : c === s.at ? "on" : s.n[c] === undefined ? "" : "seen" })) },
+        { t: "grid", k: "all", cap: code ? "things (press to change price)" : "On the stall (press to change a price)", cells: [0, 3].map(y => NAMES.slice(y, y + 3).map(([n], x) => { const i = y + x, v = inp.prices[i]; return { v: `${n} ${v === null ? (code ? "NULL" : "?") : v}`, tap: "t" + i, lbl: `${n}, ${v === null ? "no price" : v}: press for another price`, cls: i === s.now ? s.res : said ? "" : has(i) ? "seen" : "dim" }; })) },
+        { t: "table", k: "r", cap: s.end ? (code ? `Result: ${rows(s.rows.length)}` : `The answer: ${things(s.rows.length)}`) : code ? "Rows on their way to the result" : "Cards in the helper's hand", cols: (code ? ["name", "price", "seller"] : ["Thing", "Price", "Brought by"]).slice(0, s.short ? 2 : 3), empty: code ? "no rows" : "nothing",
+          rows: s.rows.map(i => ({ k: NAMES[i][0], cls: i === s.now ? s.res : "", cells: [NAMES[i][0], inp.prices[i] === null && !code ? "?" : inp.prices[i], NAMES[i][1]].slice(0, s.short ? 2 : 3) })) },
+      ];
+    },
+    tap(k, s, inp) { const i = +k.slice(1); inp.prices[i] = STEPS[(STEPS.indexOf(inp.prices[i]) + 1) % STEPS.length]; return { inp }; },
+    goals: [
+      { n: { e: "Get only the most expensive thing on the stall", c: "Return exactly one row: the highest price" }, ok: x => x.end && x.inp.order === "desc" && x.result.length === 1 && x.result[0][1] !== null && x.result[0][1] === Math.max(...x.inp.prices), by: { inp: { where: "all", max: 20, order: "desc", limit: 1, prices: START } } },
+      { n: { e: "Make two cards lose their price, then ask for exactly those two", c: "Set two prices to NULL and get exactly those two rows" }, ok: x => x.end && x.inp.where === "null" && x.result.length === 2 && x.inp.prices.filter(v => v === null).length === 2, by: { inp: { where: "null", max: 20, order: "asc", limit: 0, prices: [30, 18, null, null, 12, 25] } } },
+      { n: { e: "Ask for things \"under\" a price, and get all six in the answer", c: "Keep WHERE price < … and still get all 6 rows" }, ok: x => x.end && x.inp.where === "lt" && x.result.length === 6, by: { inp: { where: "lt", max: 35, order: "asc", limit: 0, prices: [30, 18, 4, 4, 12, 25] } } },
+    ],
+    think: ["Read a query in working order: <b>where from, which rows, which columns, in what order, how many</b>.", "For each column ask: <b>can the value be missing?</b> Then decide what should happen to those rows, and say it with <code>IS NULL</code> or <code>COALESCE</code>.", "Whenever you say \"first\", \"top\" or \"latest\", you need <code>ORDER BY</code>. Without it, nobody promises an order."],
+    life: ["The filters of an online shop: under a price, cheapest first, 20 on a page. That's WHERE, ORDER BY and LIMIT.", "Your messages: only the unread ones, newest first, and only as many as fit on the screen.", "A survey about favourite food: people who left the question empty are neither in \"likes pizza\" nor in \"doesn't like pizza\"."],
+    map: [["All cards of the stall", "<code>FROM things</code>"], ["\"Under 20\"", "<code>WHERE price &lt; 20</code>"], ["Only name and price", "<code>SELECT name, price</code>"], ["Cheapest first", "<code>ORDER BY price</code>"], ["\"Only 2\"", "<code>LIMIT 2</code>"], ["A card without a price", "<code>NULL</code>, tested with <code>IS NULL</code>"]],
+    limit: "This is the order that decides the result. Inside, a database may take shortcuts, for example an index that is already sorted, as long as the answer is the same. <code>GROUP BY</code> and <code>HAVING</code> would come between WHERE and SELECT. Not every database writes <code>LIMIT</code>: SQL Server uses <code>TOP</code>.",
+    pre: `import sqlite3
+def ask(sql, things):
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE things(name TEXT, price INTEGER, seller TEXT)")
+    db.executemany("INSERT INTO things VALUES (?, ?, ?)", things)
+    return db.execute(sql).fetchall()`,
+    py: ({ prices }) => `ask(SQL, [${NAMES.map(([n, w], i) => `("${n}", ${prices[i] === null ? "None" : prices[i]}, "${w}")`).join(", ")}])`,
+  });
+})();
+// ==== db.groupby ====
+// Receipts go into piles, and every pile becomes one line. The same limit before the sorting (WHERE) or after it (HAVING) gives another answer.
+(() => {
+  const R0 = [["Deli", "Ana"], ["Toys", "Max"], ["Bike", "Zoe"], ["Deli", "Zoe"], ["Toys", "Ana"], ["Deli", "Max"], ["Bike", "Ana"], ["Toys", "Max"]], STEPS = [5, 9, 12, 18, 25, 30, 40, null];
+  const START = [12, 40, 25, null, 9, 18, 30, 5], X = i => 62 + i * 118, r2 = v => v === null ? null : +v.toFixed(2);
+  const and = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1], rec = n => n === 1 ? "1 receipt" : n + " receipts", rows = n => n === 1 ? "1 row" : n + " rows";
+  const sql = ({ by, where, having }) => [`SELECT ${by}, COUNT(*),`, "       SUM(amount), AVG(amount)", "FROM receipts", ...(where ? ["WHERE amount >= " + where] : []), "GROUP BY " + by, ...(having ? ["HAVING SUM(amount) >= " + having] : []), "ORDER BY " + by];
+  PLAY({
+    id: "db.groupby",
+    lang: "sql",
+    name: { e: "Where did the money go? Make piles of receipts", c: "GROUP BY, aggregates, WHERE and HAVING" },
+    story: { e: "Ana, Max and Zoe share a home and throw all receipts into one box. Now they want one line for each shop: how many receipts, how much in total, and the average. On one receipt the amount can't be read.", c: "<code>GROUP BY</code> puts rows with the same value into one group. Aggregates turn every group into <b>one row</b>. One <code>amount</code> is <code>NULL</code>." },
+    start: { by: "shop", where: 0, having: 40, am: START },
+    inputs: [
+      { k: "by", n: { e: "One pile for each", c: "GROUP BY" }, t: "pick", opts: [["shop", { e: "Shop", c: "shop" }], ["buyer", { e: "Person", c: "buyer" }]] },
+      { k: "where", n: { e: "Receipts of at least", c: "WHERE >=" }, t: "range", min: 0, max: 40, step: 5, fmt: (v, c) => v ? v : c ? "none" : "any" },
+      { k: "having", n: { e: "Piles of at least", c: "HAVING SUM >=" }, t: "range", min: 0, max: 80, step: 5, fmt: (v, c) => v ? v : c ? "none" : "any" },
+    ],
+    tries: [
+      { n: { e: "The same 40, but for each receipt", c: "WHERE 40 instead of HAVING 40" }, inp: { by: "shop", where: 40, having: 0, am: START } },
+      { n: { e: "Who paid how much?", c: "GROUP BY buyer" }, inp: { by: "buyer", where: 0, having: 0, am: START } },
+      { n: { e: "Both limits", c: "WHERE and HAVING" }, inp: { by: "shop", where: 10, having: 50, am: START } },
+    ],
+    keep: true,
+    random(r) { const n = k => Math.floor(r() * k); return { by: r() < .6 ? "shop" : "buyer", where: r() < .5 ? 0 : 5 * n(9), having: r() < .4 ? 0 : 5 * n(17), am: R0.map(() => STEPS[n(8)]) }; },
+    hint: { e: "Press a receipt to change its amount. After 40 comes \"?\", an amount that nobody can read.", c: "Press a receipt to change its <code>amount</code>. After 40 comes <code>NULL</code>." },
+    code: n => sql(n).join("\n") + ";",
+    run({ by, where, having, am }, add) {
+      const L = sql({ by, where, having }), line = w => L.findIndex(x => x.startsWith(w)) + 1, key = i => R0[i][by === "shop" ? 0 : 1], K = [...new Set(R0.map((_, i) => key(i)))].sort(), one = by === "shop" ? "shop" : "person";
+      const s = { piles: {}, out: [], now: null, fresh: [], look: null, res: [], gone: [], sums: {}, judged: false, up: false, end: false }, plus = L => L.join(" + ");
+      add([line("FROM")], s, "All eight receipts lie on the table, with shop, person and amount. So far this is just a mess, and nobody can say how much went to which shop.".replace("to which shop", by === "shop" ? "to which shop" : "through whose hands"), "The table <code>receipts</code> has eight rows, one for each receipt. No single row can say what a whole <code>" + by + "</code> adds up to.");
+      if (where) {
+        s.out = am.map((_, i) => i).filter(i => am[i] === null || am[i] < where); const nul = s.out.some(i => am[i] === null), left = 8 - s.out.length;
+        add([line("WHERE")], s, `Before any sorting, every receipt under ${where} is put aside. ${nul ? "So is one without a readable amount: nobody can say it's big enough. " : ""}${left ? rec(left) + (left === 1 ? " is" : " are") + " left." : "Nothing is left."}`, `<code>WHERE</code> tests single rows, before there are groups. ${rows(left)} ${left === 1 ? "passes" : "pass"}.${nul ? ` <code>NULL >= ${where}</code> is unknown, so that row is dropped too.` : ""}`,
+          { q: { e: `A shop has two receipts of 25 and 30. You only allow receipts of at least 40. What is left of that shop?`, c: "A shop has two rows, 25 and 30. What does WHERE amount >= 40 leave of it?" }, opts: [{ e: "Both, because together they are 55", c: "Both rows, because their sum is 55" }, { e: "Nothing", c: "No rows" }, { e: "A pile with the total 0", c: "One group with the sum 0" }], a: 1, why: { e: "Each receipt is looked at alone, long before any total exists. Neither 25 nor 30 is enough.", c: "WHERE sees one row at a time and runs before grouping, so it can't know any sum." } });
+      }
+      const go = am.map((_, i) => i).filter(i => !s.out.includes(i));
+      const put = i => (s.piles[key(i)] = s.piles[key(i)] || []).push(i); let fresh = 0, again = 0;
+      go.slice(0, go.length > 5 ? 4 : 5).forEach((i, j) => {
+        const k = key(i), first = !s.piles[k]; put(i); s.now = i; if (first) fresh++; else again++;
+        add([line("GROUP BY")], s, !first ? again > 1 ? `${k} again, so it goes to the others from ${k}.` : `${k} has a pile already, so it goes there. The amount doesn't matter for that, only the ${one}.` : fresh === 1 ? `Take the first receipt. ${k} has no pile yet, so this receipt starts one.` : `This one is for ${k}, and there is no pile for ${k} yet. So it starts a new one.`,
+          !first ? `The same <code>${by}</code>, so the same group: <code>'${k}'</code> now has ${rows(s.piles[k].length)}.` : fresh === 1 ? `The value <code>'${k}'</code> is new, so a group begins. Groups come from the data: nobody lists them before.` : `<code>'${k}'</code> is another value of <code>${by}</code>, so it is another group.`);
+      });
+      const rest = go.slice(5 - (go.length > 5)); s.now = null;
+      if (rest.length) { rest.forEach(put); s.fresh = rest;
+        add([line("GROUP BY")], s, `The other ${rest.length} go the same way. Now every receipt${s.out.length ? " that is left" : ""} lies on exactly one pile.`, `The other ${rest.length} rows follow the same rule. Every row${s.out.length ? " that passed" : ""} belongs to exactly one group.`); s.fresh = []; }
+      const G = K.filter(k => s.piles[k]); let asked = false;
+      G.forEach((k, j) => {
+        const v = s.piles[k].map(i => am[i]), real = v.filter(x => x !== null), sum = real.length ? real.reduce((a, b) => a + b, 0) : null, avg = real.length ? sum / real.length : null, un = v.length - real.length;
+        const ask = un && real.length && !asked ? (asked = true, { q: { e: `The ${k} pile has ${rec(v.length)}, but one can't be read. How is the average worked out?`.replace("one can't", un > 1 ? un + " can't" : "one can't"), c: `Group '${k}' has the amounts ${v.map(x => x === null ? "NULL" : x).join(", ")}. What is AVG(amount)?` }, opts: [{ e: `${sum} shared by ${v.length}, all of them`, c: `${sum} / ${v.length} = ${r2(sum / v.length)}` }, { e: `${sum} shared by ${real.length}, the readable ${real.length === 1 ? "one" : "ones"}`, c: `${sum} / ${real.length} = ${r2(avg)}` }, { e: "There is no average then", c: "NULL" }], a: 1, why: { e: "An unreadable amount isn't zero. Counting it as zero would make the average too small.", c: "SUM and AVG skip NULL. So AVG is SUM(amount) / COUNT(amount), and not SUM(amount) / COUNT(*)." } })
+          : j === G.length - 1 && !asked && v.length > 1 && new Set(s.piles[k].map(i => R0[i][by === "shop" ? 1 : 0])).size > 1 ? { q: { e: `Someone wants a ${one === "shop" ? "person's" : "shop's"} name on the line for ${k} too. Why is that a problem?`, c: `What if you also SELECT ${by === "shop" ? "buyer" : "shop"}, without grouping by it?` }, opts: [{ e: "The line would get too long", c: "Nothing, it's a normal column" }, { e: `The pile has more than one, and there's room for one`, c: "The group has several values, and one row can show only one" }, { e: "Names can't be counted", c: "Text columns can't be used with GROUP BY" }], a: 1, why: { e: "One pile gives one line. Whose name should be on it? A total is clear, a single name isn't.", c: "Most databases refuse such a query. SQLite picks some row's value, which looks right and isn't." } } : null;
+        const many = !j && !ask && G.length > 1 && go.length > G.length ? { q: { e: `${rec(go.length)}, ${G.length} piles. How many lines will be written?`, c: `${rows(go.length)} in ${G.length} groups. How many rows will the aggregates give?` }, opts: [{ e: `${go.length}, one for each receipt`, c: `${go.length}, each with the sum of its group` }, { e: "1, with everything added up", c: "1, the sum of all rows" }, { e: `${G.length}, one for each pile`, c: `${G.length}, one for each group` }], a: 2, why: { e: `You wanted to know something about each ${one}. So each pile gets one line, however thick it is.`, c: "GROUP BY gives one row for each different value. Without GROUP BY, the aggregates would give a single row for the whole table." } } : null;
+        s.up = true; s.sums[k] = [sum]; s.look = k; s.res.push([k, v.length, sum, avg]);
+        add([line("GROUP BY"), 1, 2], s, sum === null ? `${v.length === 1 ? "There is 1 receipt" : `There are ${v.length} receipts`}, but not one amount can be read. So the total isn't 0: it's unknown.` : `${v.length === 1 ? "A pile can be a single receipt. It still gets a line" : j ? "One pile, one line again" : `The whole pile becomes one line, and the single receipts won't be in the answer`}. ${real.length > 1 ? `${plus(real)} makes ${sum}.` : v.length > 1 ? `The only amount that can be read is ${sum}.` : `Total and average are both ${sum}.`}${un ? ` It has ${v.length} receipts, but the total uses only ${real.length}.` : real.length > 1 ? ` Shared by ${real.length}, that's ${r2(avg)} each.` : ""}`,
+          sum === null ? `<code>COUNT(*)</code> counts rows, so it's ${v.length}. With only <code>NULL</code> amounts, <code>SUM</code> and <code>AVG</code> are <code>NULL</code>, not 0.` : `${v.length === 1 ? "A group of one row is fine too." : `${rows(v.length)} become one.`} ${un ? `<code>COUNT(*)</code> is ${v.length}, but <code>COUNT(amount)</code> would be ${real.length}: it skips <code>NULL</code>, just as <code>SUM</code> and <code>AVG</code> do.` : `<code>SUM</code> is ${sum}, and <code>AVG</code> is ${sum} / ${v.length}.`}`, ask || many);
+      });
+      s.look = null;
+      if (having && G.length) {
+        const bad = s.res.filter(x => x[2] === null || x[2] < having), big = bad.find(x => s.piles[x[0]].length > 1); s.judged = true; s.gone = bad.map(x => x[0]); s.res = s.res.filter(x => !bad.includes(x)); const n = s.gone.length;
+        const lone = bad.filter(x => x[2] === null);
+        add([line("HAVING")], s, n ? `Now whole piles are judged by their total. ${and(s.gone)} ${n > 1 ? "stay" : "stays"} under ${having}${lone.length ? " or can't be judged" : ""}, so the complete ${n > 1 ? "piles go" : "pile goes"}.` : `Now whole piles are judged by their total. Every one reaches ${having}, so all stay.`,
+          n ? `<code>HAVING</code> tests groups, after the sums exist. ${and(s.gone.map(k => `<code>'${k}'</code>`))} ${n > 1 ? "fail" : "fails"} <code>SUM(amount) >= ${having}</code>${lone.length ? " (<code>NULL</code> never passes)" : ""}.` : `<code>HAVING</code> tests groups, after the sums exist. <code>SUM(amount) >= ${having}</code> is true for all.`,
+          { q: { e: `Only piles of at least ${having} in total should stay. Why couldn't anyone throw them out before the sorting?`, c: `Could this condition also stand in WHERE, as WHERE SUM(amount) >= ${having}?` }, opts: [{ e: "Nobody had asked for it yet", c: "Yes, WHERE and HAVING mean the same" }, { e: "The totals weren't known yet", c: "No, WHERE runs before there is any sum" }, { e: "Eight receipts are too many to add up", c: "Yes, if GROUP BY is written first" }], a: 1, why: { e: "A total only exists once the pile is complete. A limit for single receipts comes before the sorting, a limit for totals after it.", c: "The order is WHERE, GROUP BY, HAVING. A condition on an aggregate belongs in HAVING, and in WHERE it's an error." } });
+      }
+      s.end = true; const none = K.filter(k => !s.piles[k]), T = s.res.map(x => x[0]);
+      add([1, 2, line("ORDER BY")], s, `${T.length ? `Eight receipts became ${T.length === 1 ? "1 line" : T.length + " lines"}.` : "No line is left."} ${none.length ? `${and(none)} ${none.length > 1 ? "have" : "has"} no line, not even with a 0: a pile needs at least one receipt. ` : having && !where ? `Now try the same ${having} for single receipts instead. Do you get the same lines? ` : ""}Press a receipt to change its amount.`,
+        `Result: <b>${rows(T.length)}</b>${T.length ? ", one for each group that is left" : ""}. ${none.length ? `${and(none.map(k => `<code>'${k}'</code>`))} ${none.length > 1 ? "have" : "has"} no rows after <code>WHERE</code>, so there's no group. To see zeros, start from a list of all ${by === "shop" ? "shops" : "buyers"} and use a <code>LEFT JOIN</code>.` : "Press a receipt to change its <code>amount</code>."}`);
+      return s.res;
+    },
+    draw(s, { inp: { by, am }, code }) {
+      const col = by === "shop" ? 0 : 1, K = [...new Set(R0.map(r => r[col]))].sort(), W = Object.keys(s.piles).length > 0, top = s.up ? 20 : 138, deep = Math.max(0, ...Object.values(s.piles).map(x => x.length)), low = top + 40 * (deep > 0) + deep * 38;
+      // once all are sorted, the piles move up and what was put aside lies below them
+      const N = R0.map((r, i) => {
+        const k = r[col], pos = s.piles[k] ? s.piles[k].indexOf(i) : -1, a = am[i] === null ? (code ? "NULL" : "?") : am[i], out = s.out.includes(i);
+        return { k: "r" + i, x: pos < 0 ? X(s.up ? s.out.indexOf(i) % 3 : i % 3) : X(K.indexOf(k)), y: pos < 0 ? s.up ? low + 14 + Math.floor(s.out.indexOf(i) / 3) * 38 : 20 + Math.floor(i / 3) * 38 : top + 40 + pos * 38, v: `${r[0]} ${r[1]} ${a}`, box: true, bw: 110, tap: "r" + i, lbl: `${r[0]}, ${r[1]}, ${am[i] === null ? "no amount" : am[i]}: press for another amount`, cls: i === s.now || s.fresh.includes(i) || k === s.look ? "on" : out || s.gone.includes(k) ? "dim" : pos >= 0 ? "seen" : "" };
+      });
+      // a pile's name appears together with its first receipt
+      const H = K.filter(k => s.piles[k]).map(k => { const d = s.sums[k]; return { k: "h" + k, x: X(K.indexOf(k)), y: top, v: d ? `${k}: ${d[0] === null ? (code ? "NULL" : "?") : d[0]}` : k, box: true, bw: 110, cls: s.gone.includes(k) ? "bad" : k === s.look ? "on" : d ? (s.judged ? "ok" : "seen") : "wait" }; });
+      const n = s.res.length;
+      return [
+        { t: "graph", h: s.up ? low + (s.out.length ? 14 + Math.ceil(s.out.length / 3) * 38 : 0) - 12 : 274, mw: 440, cap: code ? W ? "Groups of receipts" : "receipts (press one to change its amount)" : s.up ? "The piles" + (s.out.length ? ", and what was put aside" : "") : W ? "The receipts, and the piles below" : "The receipts (press one to change its amount)", alt: "Eight receipts and the piles they are sorted into", nodes: N.concat(H) },
+        { t: "table", k: "t", cap: s.end ? (code ? `Result: ${rows(n)}` : `The answer: ${n === 1 ? "1 line" : n + " lines"}`) : code ? "One row for each group" : "One line for each pile", cols: code ? [by, "COUNT(*)", "SUM", "AVG"] : [by === "shop" ? "Shop" : "Person", "Receipts", "Total", "Average"], empty: s.end ? (code ? "no rows" : "nothing") : code ? "no rows yet" : "nothing yet",
+          rows: s.res.map(r => ({ k: r[0], cls: r[0] === s.look ? "on" : "", cells: [r[0], r[1], r[2], r2(r[3])].map(v => v === null && !code ? "?" : v) })) },
+      ];
+    },
+    tap(k, s, inp) { const i = +k.slice(1); inp.am[i] = STEPS[(STEPS.indexOf(inp.am[i]) + 1) % STEPS.length]; return { inp }; },
+    goals: [
+      { n: { e: "End with a single line, but let all eight receipts into the piles", c: "Get a one-row result without using WHERE" }, ok: x => x.end && !x.inp.where && x.result.length === 1, by: { inp: { by: "shop", where: 0, having: 55, am: START } } },
+      { n: { e: "Allow piles of any size, and still make one pile disappear", c: "No HAVING, and still get fewer than 3 rows" }, ok: x => x.end && !x.inp.having && x.result.length > 0 && x.result.length < 3, by: { inp: { by: "shop", where: 35, having: 0, am: START } } },
+      { n: { e: "Get a line with receipts in it, but an unknown total", c: "Get a row where COUNT(*) is at least 1 and SUM is NULL" }, ok: x => x.end && x.result.some(r => r[2] === null), by: { inp: { by: "shop", where: 0, having: 0, am: [12, 40, null, null, 9, 18, null, 5] } } },
+    ],
+    think: ["Listen for \"<b>for each</b>\" or \"per\": per shop, per day, per person. That's what goes into GROUP BY.", "For every condition ask: <b>is it about one receipt or about the whole pile?</b> One receipt: WHERE. The pile: HAVING.", "Check with one group by hand. Then look for missing values, and for groups that are missing because they have no rows."],
+    life: ["A bank app that shows how much you spent on food, travel and clothes this month: one group for each kind.", "A school report with one average mark for each subject, made from many single marks.", "The stars of a product in a shop: many ratings, grouped by product, shown as one average and one count."],
+    map: [["One receipt", "A row of <code>receipts</code>"], ["A pile", "A group: <code>GROUP BY shop</code>"], ["The line written for a pile", "One row of the result"], ["Only receipts of at least 10", "<code>WHERE amount &gt;= 10</code>"], ["Only piles of at least 40 in total", "<code>HAVING SUM(amount) &gt;= 40</code>"], ["An amount nobody can read", "<code>NULL</code>"]],
+    limit: "The totals are worked out as soon as the groups are ready, because <code>HAVING</code> needs them. <code>SELECT</code> only writes them out at the end. A database doesn't really carry rows into piles. It often keeps only a running count and sum for each group, or sorts the rows first; the result is the same. Averages are shown with two decimals here. Some databases give a whole number for the <code>AVG</code> of whole numbers.",
+    pre: `import sqlite3
+def ask(sql, receipts):
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE receipts(shop TEXT, buyer TEXT, amount INTEGER)")
+    db.executemany("INSERT INTO receipts VALUES (?, ?, ?)", receipts)
+    return db.execute(sql).fetchall()`,
+    py: ({ am }) => `ask(SQL, [${R0.map(([p, w], i) => `("${p}", "${w}", ${am[i] === null ? "None" : am[i]})`).join(", ")}])`,
+  });
+})();
+// ==== db.er ====
+// Data modelling: a link between two things has to be written down somewhere. One box on a card holds one value, so "many" on both sides needs slips.
+(() => {
+  const S = { 1: "Ana", 2: "Ben", 3: "Cleo" }, K = { 1: "Music", 2: "Chess", 3: "Art" }, ID = [1, 2, 3], ALL = ID.flatMap(s => ID.map(k => "" + s + k));
+  const FIVE = ["11", "21", "13", "32", "22"], mark = p => "ABC"[(+p[0] * 2 + +p[1]) % 3], num = n => ["No", "One", "Two", "Three", "Four", "Five", "Six"][n] || String(n), links = n => num(n) + (n === 1 ? " link" : " links");
+  const T = { student: "students", class: "classes", slip: "enrolments" };
+  const code = ({ where, sm, cm }) => {
+    const u = m => m === "one" ? " UNIQUE" : "", card = (t, col, to, q) => R`CREATE TABLE ${t}(
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL` + (col ? R`,
+  ${col} INTEGER${q}
+    REFERENCES ${to}(id)` : "") + "\n);";
+    const st = card("students", where === "student" && "class_id", "classes", u(cm)), kl = card("classes", where === "class" && "student_id", "students", u(sm));
+    if (where !== "slip") return where === "student" ? kl + "\n" + st : st + "\n" + kl; // the table that is pointed at comes first
+    return st + "\n" + kl + R`
+CREATE TABLE enrolments(
+  student_id INTEGER NOT NULL${u(sm)}
+    REFERENCES students(id),
+  class_id INTEGER NOT NULL${u(cm)}
+    REFERENCES classes(id),
+  grade TEXT,
+  PRIMARY KEY (student_id, class_id)
+);`;
+  };
+  PLAY({
+    id: "db.er",
+    lang: "sql",
+    name: { e: "Who takes which class, and where do you write it?", c: "From an ER diagram to tables" },
+    story: { e: "Ana, Ben and Cleo sign up for evening classes. The office has one card for each student and one card for each class. You decide where a sign-up is written. Watch out: <b>one box holds one thing</b>.", c: "Two entities, <code>students</code> and <code>classes</code>, and a relationship between them. You choose which table gets the foreign key. A column holds <b>one</b> value in each row." },
+    start: { where: "student", sm: "many", cm: "many", links: FIVE },
+    inputs: [
+      { k: "where", n: { e: "Write it on", c: "Foreign key in" }, t: "pick", opts: [["student", { e: "Student's card", c: "students" }], ["class", { e: "Class's card", c: "classes" }], ["slip", { e: "Slips", c: "enrolments" }]] },
+      { k: "sm", n: { e: "A student takes", c: "Classes per student" }, t: "pick", opts: [["one", { e: "one class", c: "one" }], ["many", { e: "many classes", c: "many" }]] },
+      { k: "cm", n: { e: "A class has", c: "Students per class" }, t: "pick", opts: [["one", { e: "one student", c: "one" }], ["many", { e: "many students", c: "many" }]] },
+    ],
+    tries: [
+      { n: { e: "Everyone picks one class", c: "One-to-many" }, inp: { where: "student", sm: "one", cm: "many", links: ["11", "21", "32", "13"] } },
+      { n: { e: "Private lessons", c: "One-to-one" }, inp: { where: "class", sm: "one", cm: "one", links: ["11", "22", "21", "33"] } },
+      { n: { e: "Slips for everything", c: "Junction table" }, inp: { where: "slip", sm: "many", cm: "many", links: FIVE } },
+    ],
+    random(r) { const p = L => L[Math.floor(r() * L.length)], L = ALL.map(x => [r(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]); return { where: p(["student", "class", "slip"]), sm: p(["one", "many"]), cm: p(["one", "many"]), links: L.slice(0, 2 + Math.floor(r() * 4)) }; },
+    hint: { e: "In the picture, press <b>Students</b>, <b>Classes</b> or <b>slips</b> to write the sign-ups there. Press \"takes many\" or \"has many\" to change a rule. Press a square to add or cancel a sign-up.", c: "Press a table to put the foreign key there. Press \"takes many\" or \"has many\" to change the relationship. Press a square to add or remove a link." },
+    code,
+    run(inp, add) {
+      const { where, sm, cm } = inp, src = code(inp).split("\n"), at = (t, w) => { const a = src.findIndex(l => l.includes("TABLE " + t)); return a + 1 + src.slice(a).findIndex(l => l.includes(w)); };
+      const st = {}, kept = [], slip = where === "slip", tiny = where === "student" ? sm === "many" : where === "class" && cm === "many"; // tiny: the box is on a side that needs many
+      const fk = where === "student" ? [at("students", "class_id")] : where === "class" ? [at("classes", "student_id")] : [at("enrolments", "student_id"), at("enrolments", "class_id")];
+      const s = o => Object.assign({ st, kept, now: null, box: true, rule: true, marks: false }, o);
+      const one = where === "student" ? "student" : "class", colC = where === "student" ? "class_id" : "student_id";
+      add([at("students", "TABLE"), at("classes", "TABLE")].sort((a, b) => a - b), s({ box: false, rule: false }), "There are two kinds of things here, students and classes, so there are two piles of cards. What's still missing is the <b>link</b> between them: who takes what.", "The nouns become tables: <code>students</code> and <code>classes</code>. The verb \"takes\" is a <b>relationship</b>, and it has no place yet.");
+      add(null, s({ box: false }), `The rules first: a student takes ${sm === "many" ? "many classes" : "one class"}, and a class has ${cm === "many" ? "many students" : "one student"}. At the end of a line, a little fork means "many" and a short bar means "one".`,
+        `${sm === "many" ? cm === "many" ? "Many-to-many" : "One student to many classes" : cm === "many" ? "One class to many students" : "One-to-one"}. In an ER diagram this is drawn with crow's feet: the fork means "many", the bar means "one".`);
+      add(fk, s(), slip ? "You write each sign-up on a slip of its own. A slip has two boxes: one student and one class." : `You write the sign-up on the ${one}'s card. The card gets one new box: "${one === "student" ? "Class" : "Student"}".`,
+        slip ? "The link gets a table of its own, <code>enrolments</code>, with a foreign key to each side. That's a <b>junction table</b>." : `<code>${T[where]}</code> gets the foreign key <code>${colC}</code>. It holds the <code>id</code> of one row in <code>${where === "student" ? "classes" : "students"}</code>.`);
+      let asked = 0, asked2 = 0;
+      for (const p of inp.links) {
+        const a = S[p[0]], c = K[p[1]], hasS = kept.find(q => q[0] === p[0]), hasC = kept.find(q => q[1] === p[1]), box = where === "student" ? hasS : where === "class" ? hasC : null;
+        const why = sm === "one" && hasS ? "s" : cm === "one" && hasC ? "c" : box ? "lost" : "", who = where === "student" ? a : c, old = box && (where === "student" ? K[box[1]] : S[box[0]]), neu = where === "student" ? c : a;
+        const other1 = where === "student" ? cm === "one" && hasC : sm === "one" && hasS, q = box && !other1 && !asked++ ? { q: { e: `${who}'s card already says ${old}. Now ${a} signs up for ${c}. What happens?`, c: `${colC} of ${who} is already ${where === "student" ? box[1] : box[0]}. What happens with the ${where === "student" ? p[1] : p[0]}?` },
+          opts: [{ e: `The box now says "${old}, ${neu}"`, c: "The column holds both values" }, { e: `${neu} fits only if ${old} is rubbed out`, c: "It can only replace the old value" }, { e: `${who} gets a second box`, c: "The row gets another column" }], a: 1,
+          why: { e: "One box is for one thing. If you squeeze in a list, nobody can quickly find everyone who takes Chess.", c: "One column, one value. A text such as '1,3' can't be a foreign key, and it's hard to search or join." } }
+          : slip && hasS && !why && !asked2++ ? { q: { e: `${a} is on a slip already. Can ${a} sign up for ${c} too?`, c: `student_id ${p[0]} is in enrolments already. Can it be there again, with class_id ${p[1]}?` }, opts: [{ e: "No, each name only once", c: "No, student_id must be unique" }, { e: "Yes, on the same slip", c: "Yes, in the same row" }, { e: "Yes, on a new slip", c: "Yes, in a new row" }], a: 2, why: { e: "One slip is one pair. A second class is simply one more slip, so there's always room.", c: "The primary key is the pair (student_id, class_id). So the same student may come again with another class." } } : null;
+        if (!why) {
+          kept.push(p); st[p] = "ok";
+          add(fk, s({ now: p }), slip ? `A new slip: ${a}, ${c}. ${hasS || hasC ? "It doesn't matter how many slips there are with the same name." : "It needs no space on any card."}` : `${who}'s box was empty, so "${neu}" fits. ${where === "student" && hasC ? `Two cards may both say ${c}.` : where === "class" && hasS ? `Two cards may both say ${a}.` : "The link is stored."}`,
+            slip ? `A new row <code>(${p[0]}, ${p[1]})</code>. Each link is a row of its own, so no column ever needs to hold two ids.` : `<code>${colC}</code> of ${who} was <code>NULL</code> and is now ${where === "student" ? p[1] : p[0]}.${(where === "student" ? hasC : hasS) ? " Several rows may point at the same id." : ""}`, q);
+        } else if (why === "lost") {
+          st[p] = "lost"; add(fk, s({ now: p, bad: p }), `There's no room: to write "${neu}", you would have to rub out "${old}". The rule says many, but the card has one box. So <b>this sign-up is lost</b>.`, `<code>${colC}</code> can hold one id, and setting it again would wipe out the old one. The relationship says "many" here, so the foreign key is on the <b>wrong side</b>.`, q);
+        } else {
+          st[p] = "no"; const has = why === "s" ? `${a} already has ${K[hasS[1]]}, and here a student takes one class.` : `${c} already has ${S[hasC[0]]}, and here a class has one student.`, natural = why === "s" ? where === "student" : where === "class";
+          add(fk, s({ now: p }), `${has} So this one is <b>rightly refused</b>. ${natural ? "The single box keeps the rule all by itself." : `A note on the box says: no ${why === "s" ? "student" : "class"} twice.`}`, `${has} ${natural ? `One column holds one value, so <code>${colC}</code> keeps that rule by itself.` : `<code>${why === "s" ? "student_id" : "class_id"}</code> is <code>UNIQUE</code>, so the same id can't come twice.`}`, q);
+        }
+      }
+      const lost = inp.links.filter(p => st[p] === "lost").length, both = sm === "many" && cm === "many";
+      if (slip && kept.length) add([at("enrolments", "grade")], s({ marks: true }), "At the end of term there are marks. A mark belongs to one student <b>in one class</b>, so the slip is its place. (The marks here are made up.)", "<code>grade</code> is a fact about the link, not about a student or a class. So it's a column of the junction table, like a quantity on <code>order_items</code>.",
+        { q: { e: "Each student gets a mark in each of their classes. Where do you write it?", c: "Each student gets a grade in each of their classes. Which table gets the column?" }, opts: [{ e: "On the student's card", c: "students" }, { e: "On the class's card", c: "classes" }, { e: "On the slip", c: "enrolments" }], a: 2, why: { e: "On a student's card you couldn't tell which class the mark is for. On a class's card you couldn't tell whose it is.", c: "The grade depends on both ids together, and only a row of enrolments has both." } });
+      const other = where === "student" ? "class" : "student", O = { student: "Students", class: "Classes" }[other];
+      const q = lost && both ? { q: { e: "Where could you write the sign-ups so that none gets lost?", c: "Where does a many-to-many relationship belong?" }, opts: [{ e: `In a second box on each ${one}'s card`, c: `In a second column, ${colC}_2` }, { e: `On the ${other}'s card instead`, c: `As a foreign key in ${T[other]}` }, { e: "On slips, one for each pair", c: "In a third table, one row for each pair" }], a: 2, why: { e: "Two boxes are too few for three classes. And on the other card the same thing goes wrong, because that side has many too.", c: "A second column only moves the limit. The other side has the same problem, because it's \"many\" too." } } : null;
+      const E = lost ? `${lost === 1 ? "One sign-up is" : num(lost) + " sign-ups are"} lost, because the box is in the wrong place. ${both ? "Both sides say \"many\", so neither card has enough room. Press <b>+ slips</b> in the picture." : `Each ${other} has just one ${one}, so one box on the ${other}'s card is enough. Press <b>${O}</b>.`}`
+        : tiny ? `Nothing is lost so far, but that's luck. The rule allows many, and this card has one box. Press more squares and see.`
+        : slip ? both ? "Nothing is lost. When both sides say \"many\", each pair needs a slip of its own. Now press \"takes many\" to change a rule: do you still need the slips?" : `It works, but it's more paper than you need. ${sm === "one" ? "A student has one class, so one box on the student's card" : "A class has one student, so one box on the class's card"} would be enough. Press <b>${sm === "one" ? "Students" : "Classes"}</b>.`
+        : `Nothing is lost${kept.length < inp.links.length ? ", and what was refused broke a rule" : ""}. ${sm === cm ? "With \"one\" on both sides, one box is enough, and it could be on either card." : `Each ${one} has just one ${other}, so one box on that card is enough.`} Now press a rule or a square and see if the plan still works.`;
+      const C = lost ? `${links(lost)} couldn't be stored. ${both ? "Many-to-many never fits into one foreign key. Press <code>+ enrolments</code> to add a junction table." : `This is one-to-many: the foreign key belongs on the "many" side. Press <code>${T[other]}</code>.`}`
+        : tiny ? "Nothing is lost, but only by luck: the relationship allows more than this one column can hold. Model what is <b>allowed</b>, not only today's data."
+        : slip ? both ? "Many-to-many becomes a junction table with two foreign keys, and the pair is the primary key. Now press a rule: do you still need it?" : `Correct, but one table too many. A foreign key in <code>${sm === "one" ? "students" : "classes"}</code> can say the same. Press it.`
+        : sm === cm ? `One-to-one: a foreign key with <code>UNIQUE</code>. It could be in either table. Now press a rule or a square.` : `One-to-many: the foreign key is on the "many" side, in <code>${T[where]}</code>. Now press a rule or a square.`;
+      add(null, s({ end: true }), E, C, q);
+      return kept;
+    },
+    draw(s, { inp: { where, sm, cm, links: L }, code }) {
+      const slip = where === "slip", y = 66, mid = code ? "enrolments" : "slips", bw = slip ? (code ? 92 : 64) : code ? 104 : 72, l = 180 - bw / 2, r = 180 + bw / 2;
+      const P = {}, E = [], pt = (x, yy) => { const k = "p" + x + "_" + yy; P[k] = { k, x, y: yy, hide: true, v: "" }; return k; }, ln = (k, x1, y1, x2, y2) => E.push({ k, a: pt(x1, y1), b: pt(x2, y2), cls: slip ? "seen" : "" });
+      // the end of a line at x, coming from the side d: a fork for "many", a bar for "one"
+      const end = (k, x, d, many) => { if (!s.rule) return; if (many) { ln(k + "a", x + d * 13, y, x, y - 9); ln(k + "b", x + d * 13, y, x, y + 9); } else ln(k + "a", x + d * 9, y - 8, x + d * 9, y + 8); };
+      if (slip) { ln("m1", 88, y, l, y); ln("m2", r, y, 272, y); end("f1", 88, 1, false); end("f2", l, -1, sm === "many"); end("f3", r, 1, cm === "many"); end("f4", 272, -1, false); }
+      else { ln("m1", 88, y, l, y); ln("m2", r, y, 272, y); end("f1", 88, 1, cm === "many"); end("f4", 272, -1, sm === "many"); }
+      const box = (k, x, v, w) => ({ k, x, y, v, box: true, bw: w, tap: "w" + k, lbl: `Write the links here: ${v}`, cls: s.box && where === k ? "on" : k === "slip" && !slip ? "dim" : "", sub: s.box && where === k && k !== "slip" ? (code ? (k === "student" ? "class_id" : "student_id") : "+ 1 box") : undefined });
+      const rule = (k, yy, v, lbl) => ({ k, x: 180, y: yy, v, box: true, bw: 104, tap: k, lbl, cls: s.rule ? "seen" : "" });
+      const N = [box("student", 46, code ? "students" : "Students", 84), box("class", 314, code ? "classes" : "Classes", 84), box("slip", 180, slip ? mid : "+ " + mid, bw), rule("sm", 18, "takes " + sm, `A student takes ${sm}: press to change`), rule("cm", 114, "has " + cm, `A class has ${cm}: press to change`)];
+      const CL = { ok: ["yes", "ok"], lost: ["lost", "bad"], no: ["no", ""] };
+      const g = ID.map(a => ID.map(c => { const p = "" + a + c, on = L.includes(p), x = s.st[p]; return { v: !on ? "" : x ? CL[x][0] : "?", cls: !on ? "" : p === s.now && x === "ok" ? "on" : x ? CL[x][1] : "wait", tap: "l" + p, lbl: `${S[a]} and ${K[c]}: ${on ? "press to cancel" : "press to add"}` }; }));
+      const v = (id, M) => id ? (code ? id : M[id]) : code ? null : "", of = (i, j) => { const q = s.kept.find(q => q[i] === "" + j); return q && q[1 - i]; };
+      const rows = slip ? s.kept.map(p => ({ k: p, cls: p === s.now ? "on" : "", cells: [p[0], p[1], s.marks || s.end ? mark(p) : null] }))
+        : ID.map(j => { const i = where === "student" ? 0 : 1; return { k: j, cls: s.now && s.now[i] === "" + j ? (s.bad ? "bad" : s.st[s.now] === "ok" ? "on" : "seen") : "", cells: (code ? [j] : []).concat((i ? K : S)[j], s.box ? [v(of(i, j), i ? S : K)] : []) }; });
+      return [
+        { t: "graph", h: 134, mw: 460, alt: "Students and classes, and the rules between them", nodes: Object.values(P).concat(N), edges: E.concat([["student", "sm"], ["sm", "class"], ["class", "cm"], ["cm", "student"]].map(([a, b]) => ({ a, b, dir: b !== "sm" && b !== "cm" }))) },
+        { t: "grid", half: true, cap: code ? "The links to store (press)" : "Who wants what (press)", cols: ID.map(c => (code ? c + " " : "") + K[c] + "\u00a0"), rows: ID.map(a => code ? a + " " + S[a] : S[a]), cells: g },
+        slip && (!code || L.length > 5) ? { t: "cells", half: true, cap: code ? "enrolments: one card is one row (student_id, class_id)" : "The slips", items: s.kept.map(p => ({ k: p, v: code ? `(${p[0]}, ${p[1]})` : S[p[0]] + ", " + K[p[1]], sub: s.marks || s.end ? (code ? "grade " : "mark ") + mark(p) : code ? "grade NULL" : "no mark yet", cls: p === s.now ? "on" : "" })), empty: "none yet" }
+          : { t: "table", half: true, cap: code ? T[where] : { student: "The students' cards", class: "The classes' cards" }[where], cols: slip ? ["student_id", "class_id", "grade"] : (where === "student" ? (code ? ["id", "name", "class_id"] : ["Student", "Class"]) : code ? ["id", "name", "student_id"] : ["Class", "Student"]).slice(0, s.box ? 3 : code ? 2 : 1), rows, empty: "no rows yet" },
+      ];
+    },
+    tap(k, s, inp) {
+      if (k[0] === "w") inp.where = k.slice(1);
+      else if (k[0] === "l") { const p = k.slice(1); inp.links = inp.links.includes(p) ? inp.links.filter(x => x !== p) : inp.links.concat(p); }
+      else inp[k] = inp[k] === "one" ? "many" : "one";
+      return { inp };
+    },
+    check: n => n.links.length ? "" : "Keep at least one sign-up, or there's nothing to write down.",
+    goals: [
+      { n: { e: "Both rules stay \"many\". Store five sign-ups or more, and lose none", c: "Many-to-many: store five links or more, and lose none" }, ok: x => x.end && x.inp.sm === "many" && x.inp.cm === "many" && x.result.length >= 5 && x.result.length === x.inp.links.length, by: { inp: { where: "slip", sm: "many", cm: "many", links: FIVE } } },
+      { n: { e: "Without slips: one student takes all three classes, and nothing is lost", c: "Without a junction table: store all three classes for one student" }, ok: x => x.end && x.inp.where !== "slip" && x.result.length === x.inp.links.length && ID.some(a => x.result.filter(p => p[0] === "" + a).length === 3), by: { inp: { where: "class", sm: "many", cm: "one", links: ["11", "12", "13"] } } },
+      { n: { e: "Without slips: all three students are in one class, and nothing is lost", c: "Without a junction table: store all three students in one class" }, ok: x => x.end && x.inp.where !== "slip" && x.result.length === x.inp.links.length && ID.some(a => x.result.filter(p => p[1] === "" + a).length === 3), by: { inp: { where: "student", sm: "one", cm: "many", links: ["11", "21", "31"] } } },
+    ],
+    think: ["Ask the question <b>both ways</b>: how many classes can one student have? How many students can one class have?", "One side \"many\": write the link on the cards of the many, because each of them has just one partner. Both sides \"many\": give every pair its own row.", "Look for facts that belong to the pair, such as a mark, a date or an amount. They show you that the link needs a table of its own.", "Plan for what is allowed, not for what happens to be true today."],
+    life: ["A shop's order has many products, and a product is in many orders. Each line on the receipt is one pair, with its amount.", "Likes on a photo: one person likes many photos, and a photo has many likes. Each like is a small record of its own.", "A child's coat has the owner's name in it. Nobody writes a list of coats on the child: the name goes on the side of the many."],
+    map: [["A pile of cards of one kind", "An entity: a table"], ["One box on a card", "A column, with one value in each row"], ["The name of a class on a student's card", "The foreign key <code>class_id</code>"], ["A slip with one student and one class", "A row of the junction table <code>enrolments</code>"], ["\"No class twice\"", "<code>UNIQUE</code>"], ["The mark on the slip", "The column <code>grade</code>"]],
+    limit: "On paper, you could squeeze a second class into the box or write on the back. A column won't give you that room in a useful way: a list inside one text can't be a foreign key. Real plans also have many more kinds of things, and each link between two of them gets the same two questions.",
+    pre: `import sqlite3
+def store(sql, where, links):
+    db = sqlite3.connect(":memory:"); db.executescript(sql); db.execute("PRAGMA foreign_keys = ON")
+    db.executemany("INSERT INTO students(id, name) VALUES (?, ?)", [(1, "Ana"), (2, "Ben"), (3, "Cleo")])
+    db.executemany("INSERT INTO classes(id, name) VALUES (?, ?)", [(1, "Music"), (2, "Chess"), (3, "Art")])
+    kept = []
+    for s, c in links:
+        try:
+            if where == "student": n = db.execute("UPDATE students SET class_id = ? WHERE id = ? AND class_id IS NULL", (c, s)).rowcount
+            elif where == "class": n = db.execute("UPDATE classes SET student_id = ? WHERE id = ? AND student_id IS NULL", (s, c)).rowcount
+            else: n = db.execute("INSERT INTO enrolments(student_id, class_id) VALUES (?, ?)", (s, c)).rowcount
+        except sqlite3.IntegrityError: n = 0
+        if n: kept.append(f"{s}{c}")
+    q = {"student": "SELECT id, class_id FROM students WHERE class_id IS NOT NULL", "class": "SELECT student_id, id FROM classes WHERE student_id IS NOT NULL", "slip": "SELECT student_id, class_id FROM enrolments"}[where]
+    assert sorted(kept) == sorted(f"{a}{b}" for a, b in db.execute(q))
+    return kept`,
+    py: ({ where, links: L }) => `store(SQL, "${where}", ${JSON.stringify(L.map(p => [+p[0], +p[1]]))})`,
+  });
+})();
+// ==== db.keys ====
+// Keys and constraints: the same eight attempts on the loan list of a school library. Switch rules on and off and see what gets through.
+(() => {
+  const NAME = { 1: "Ana", 2: "Ben", 3: "Cleo" }, DEL = ["restrict", "cascade", "setnull"], SQLDEL = { restrict: "RESTRICT", cascade: "CASCADE", setnull: "SET NULL" };
+  const has = (inp, r) => inp.rules.includes(r), and = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1];
+  const RULE = { fk: ["Card must exist", "FOREIGN KEY"], uq: ["Each book once", "UNIQUE"], ck: ["Days above 0", "CHECK"], nn: ["Card filled in", "NOT NULL"] };
+  const ins = (c, b, d) => `INSERT INTO loans\n  (student_id, book, days)\nVALUES (${c === null ? "NULL" : c}, '${b}', ${d})`;
+  PLAY({
+    id: "db.keys",
+    lang: "sql",
+    name: { e: "Which nonsense does the loan list let in?", c: "PRIMARY KEY, FOREIGN KEY, UNIQUE, CHECK, NOT NULL" },
+    story: { e: "A school library writes every loan in one list. Many people write in it, in a hurry, and some of what they write makes no sense. The <b>rules</b> belong to the list itself, so nobody can get around them. You decide which rules are on.", c: "Every <code>INSERT</code> and <code>DELETE</code> is checked by the constraints of the table, whichever program sends it. Switch a constraint off, and the same statement gets through." },
+    start: { rules: ["fk", "uq", "ck"], del: "restrict" },
+    inputs: [{ k: "del", n: { e: "A student with loans leaves:", c: "ON DELETE" }, t: "pick", opts: [["restrict", { e: "not allowed", c: "RESTRICT" }], ["cascade", { e: "loans go too", c: "CASCADE" }], ["setnull", { e: "blank the card", c: "SET NULL" }]] }],
+    check: n => n.no || "",
+    tries: [
+      { n: { e: "No rules at all", c: "No constraints" }, inp: { rules: [], del: "restrict" } },
+      { n: { e: "All rules on", c: "All constraints" }, inp: { rules: ["fk", "uq", "ck", "nn"], del: "restrict" } },
+      { n: { e: "Loans go with the student", c: "ON DELETE CASCADE" }, inp: { rules: ["fk", "uq", "ck", "nn"], del: "cascade" } },
+    ],
+    keep: true,
+    random(r) { return { rules: Object.keys(RULE).filter(() => r() < .6), del: DEL[Math.floor(r() * 3)] }; },
+    hint: { e: "Press a rule in the picture to switch it on or off. You stay at the same step, so you see at once what the rule was good for.", c: "Press a constraint to add or remove it. You stay at the same step and see what the same statement does now." },
+    code: inp => R`PRAGMA foreign_keys = ON;
+CREATE TABLE students(
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL
+);
+CREATE TABLE loans(
+  id INTEGER PRIMARY KEY,
+  student_id INTEGER` + (has(inp, "nn") ? " NOT NULL" : "") + (has(inp, "fk") ? `\n    REFERENCES students(id)\n    ON DELETE ${SQLDEL[inp.del]},` : ",\n    -- no foreign key") + `
+  book TEXT` + (has(inp, "uq") ? " UNIQUE" : "") + `,
+  days INTEGER` + (has(inp, "ck") ? " CHECK (days > 0)" : "") + `
+);`,
+    run(inp, add) {
+      const on = r => has(inp, r), st = [1, 2, 3], loans = [], said = []; let n = 1;
+      const F = on("fk") ? 1 : 0, s = o => Object.assign({ st, loans, tryE: "", tryC: "", how: "", good: true, hit: null, now: null }, o);
+      const lend = (c, b, d) => { loans.push({ k: n++, c, b, d }); said.push(true); return n - 1; }, no = () => { said.push(false); return null; };
+      add([2, 6], s(), "Each student has a card with a number. Each line in the loan list will name a card, a book and a number of days. Press a rule now if you want to switch it, then see what people write.", "<code>loans.student_id</code> is meant to point at <code>students.id</code>. Most of the statements that come now are bad. Press a constraint to switch it, and watch which one stops what.");
+      no();
+      add([3], s({ tryE: "New card: number 2, for Dan", tryC: "INSERT INTO students(id, name)\nVALUES (2, 'Dan')", how: "refused", hit: "pk" }), "Number 2 already belongs to Ben. If two people had it, nobody could say who borrowed a book. So a card number exists <b>only once</b>.", "<code>id</code> is the <b>primary key</b>: unique and never empty. It's a surrogate key, a number without meaning, so it never has to change.");
+      add(null, s({ tryE: "Two desks look: is the Atlas free?", tryC: "SELECT COUNT(*) FROM loans\nWHERE book = 'Atlas'", how: "both see it free", howC: "both get 0" }), "Two people want the only Atlas, at two desks, at the same moment. Both desks look in the list first, and both see that it's free.", "Two requests check first, as careful programs do. Both get 0 rows, because neither has written anything yet.");
+      const a = lend(2, "Atlas", 14);
+      add([10 + F], s({ tryE: "Desk 1: lend the Atlas to card 2, 14 days", tryC: ins(2, "Atlas", 14), how: "accepted", now: a }), "Desk 1 is a little faster. Card 2 exists, the Atlas is free, and 14 days is fine.", "Every constraint is satisfied, so the row goes in. The second request doesn't know about it.");
+      const q1 = { q: { e: "Desk 2 looked, too, and saw that the Atlas was free. What happens to its loan?", c: "Request 2 has checked as well, and saw 0 rows. What happens to its INSERT?" }, opts: [{ e: "The list takes it, since desk 2 looked first", c: "It goes in, because the check passed" }, { e: "The list refuses it, whatever desk 2 saw", c: "The database refuses it" }, { e: "The list crosses out the loan of desk 1", c: "It replaces the first row" }], a: on("uq") ? 1 : 0, why: on("uq") ? { e: "What desk 2 saw is out of date by now. The rule looks at the moment of writing.", c: "UNIQUE is checked at the moment of the write. A SELECT before it can be out of date." } : { e: "Without the rule, the list trusts whoever writes in it. What desk 2 saw was already out of date.", c: "Without UNIQUE, nothing compares the new row with the others. This is a race condition." } };
+      const b = on("uq") ? no() : lend(1, "Atlas", 14);
+      add([10 + F], s({ tryE: "Desk 2: lend the Atlas to card 1, 14 days", tryC: ins(1, "Atlas", 14), how: on("uq") ? "refused" : "accepted", hit: on("uq") ? "uq" : null, now: b, good: on("uq") }), on("uq") ? "The Atlas is in the list already, so the second loan is refused. Looking first wasn't enough. The <b>rule in the list</b> was." : "Now the only Atlas is lent out twice. Both desks were careful, and it still went wrong, because they looked at the same moment.",
+        on("uq") ? "<code>book</code> is <code>UNIQUE</code>. The second insert fails every time, even when both checks said yes." : "Two rows share one copy. Checking in the program can't prevent this: only a <code>UNIQUE</code> constraint can.", q1);
+      const c = on("fk") ? no() : lend(9, "Comics", 14);
+      add([9], s({ tryE: "Lend the Comics to card 9, 14 days", tryC: ins(9, "Comics", 14), how: on("fk") ? "refused" : "accepted", hit: on("fk") ? "fk" : null, now: c, good: on("fk") }), on("fk") ? "There's no card 9, perhaps a slip of the finger. The list checks the cards and refuses, so every loan really belongs to someone." : "There's no card 9, but nobody checked. The Comics are gone, and nobody knows who to ask.",
+        on("fk") ? "The <b>foreign key</b> says that <code>student_id</code> must exist in <code>students.id</code>. There is no 9." : "The row points at nothing. It's called an <b>orphan row</b>, and a join with <code>students</code> will silently leave it out.");
+      const d = on("ck") ? no() : lend(1, "Poems", -3);
+      add([11 + F], s({ tryE: "Lend the Poems to card 1, -3 days", tryC: ins(1, "Poems", -3), how: on("ck") ? "refused" : "accepted", hit: on("ck") ? "ck" : null, now: d, good: on("ck") }), on("ck") ? "You can't borrow a book for -3 days. This rule looks only at the line itself: the days must be more than 0." : "A loan of -3 days is over before it begins. The list took it, because nobody told it that days must be more than 0.",
+        on("ck") ? "<code>CHECK (days &gt; 0)</code> is false for -3, so the row is refused. A check looks at one row at a time." : "Without a <code>CHECK</code>, <code>-3</code> is a whole number like any other.");
+      const q2 = on("fk") && !on("nn") ? { q: { e: "Someone leaves the card number blank. The rule \"card must exist\" is on. Does it stop this?", c: "student_id is NULL, and there is a foreign key. Is the row refused?" }, opts: [{ e: "Yes, a blank isn't an existing card", c: "Yes, no student has the id NULL" }, { e: "No, a blank gets past that rule", c: "No, a foreign key lets NULL through" }], a: 1, why: { e: "The rule checks a number that is written down. When nothing is written, there's nothing to look up.", c: "NULL means \"unknown\", so a foreign key doesn't check it. CHECK and UNIQUE let it pass as well." } } : null;
+      const e = on("nn") ? no() : lend(null, "Maps", 14);
+      add([8], s({ tryE: "Lend the Maps to card (blank), 14 days", tryC: ins(null, "Maps", 14), how: on("nn") ? "refused" : "accepted", hit: on("nn") ? "nn" : null, now: e, good: on("nn") }), on("nn") ? "Someone forgot the card number. \"Card must exist\" would let a blank pass, so it takes this extra rule: it must be <b>filled in</b>." : `The Maps are gone, and the line doesn't say who has them. ${on("fk") ? "\"Card must exist\" checks only numbers that are written down. " : ""}It takes a rule of its own: the card must be filled in.`,
+        on("nn") ? "<code>NOT NULL</code> refuses it. The foreign key alone would accept <code>NULL</code>." : `${on("fk") ? "A <code>NULL</code> passes the foreign key." : "Nothing here stops a <code>NULL</code>."} If a value is required, add <code>NOT NULL</code>.`, q2);
+      // Ben leaves. Ben has the Atlas
+      const D = inp.del, fk = on("fk"), way = !fk ? "orphan" : D === "restrict" || (D === "setnull" && on("nn")) ? "no" : D, base = { tryE: "Ben leaves: throw away card 2", tryC: "DELETE FROM students\nWHERE id = 2" };
+      const q3 = { q: { e: "Ben moves away, but Ben still has the Atlas. What happens when you throw away card 2?", c: "Ben's row is deleted, and a loan still points at it. What happens?" }, opts: [{ e: "The list refuses: Ben has a loan", c: "The DELETE is refused" }, { e: "The card goes, and Ben's loan goes too", c: "The loan is deleted as well" }, { e: "The card goes, and the loan gets a blank", c: "student_id becomes NULL" }, { e: "The card goes, and the loan still says 2", c: "The loan keeps student_id 2" }], a: { no: 0, cascade: 1, setnull: 2, orphan: 3 }[way],
+        why: way === "orphan" ? { e: "No rule connects the loans with the cards, so nobody notices that number 2 is gone.", c: "Without a foreign key, the database doesn't know that the two tables belong together." } : way === "no" ? D === "restrict" ? { e: "You chose \"not allowed\" for students who still have a loan.", c: "RESTRICT blocks the delete while a row points at it." } : { e: "The list wants to blank the card number, but another rule says that it must be filled in.", c: "SET NULL would write a NULL, and NOT NULL forbids it. So the whole DELETE fails." } : way === "cascade" ? { e: "You chose that a student's loans go too.", c: "CASCADE deletes every row that points at the deleted one." } : { e: "You chose a blank, and no rule forbids a blank card number.", c: "SET NULL empties the foreign key, and the column allows NULL." } };
+      said.push(way !== "no"); let gone = false;
+      if (way !== "no") st.splice(st.indexOf(2), 1);
+      if (way === "cascade") { loans.splice(loans.findIndex(l => l.c === 2), 1); gone = on("uq"); }
+      const hid = way === "cascade" && !on("uq");
+      if (way === "setnull") { const l = loans.find(l => l.c === 2); l.c = null; l.ok = true; }
+      add([way === "no" && D === "setnull" ? 8 : 9 + F], s({ ...base, how: way === "no" ? "refused" : "accepted", hit: way === "no" ? (D === "setnull" ? "nn" : "del") : fk ? "del" : null, good: way !== "orphan", now: way === "orphan" || way === "setnull" ? a : null }),
+        way === "orphan" ? "The card is gone, but the loan still says 2. If a new student ever gets number 2, <b>they</b> will be asked for the Atlas." : way === "cascade" ? "Ben's card is gone, and Ben's loan went with it. The list is tidy, but the Atlas is still at Ben's home, and no line says so any more." : way === "setnull" ? "The card is gone, and the loan is still there with a blank. You know that the Atlas is out, but no longer who has it." : D === "restrict" ? "Refused, because Ben still has the Atlas. First the book comes back, then the card can go." : "Refused: the loan would need a blank card number, and your other rule forbids blanks. Two rules can get in each other's way.",
+        way === "orphan" ? "Nothing refers to <code>students</code>, so the loan becomes an <b>orphan</b>: <code>student_id</code> 2 exists nowhere." : way === "cascade" ? "<code>CASCADE</code> deletes the children too. That's right for the lines of an order, and dangerous for things you still need to know." : way === "setnull" ? "<code>SET NULL</code> keeps the row and empties <code>student_id</code>. That works only without <code>NOT NULL</code>." : D === "restrict" ? "<code>RESTRICT</code> blocks the delete while a loan points at it. The program has to deal with the loan first." : "<code>SET NULL</code> and <code>NOT NULL</code> contradict each other, so the <code>DELETE</code> fails.", q3);
+      const odd = []; loans.forEach((l, i) => { l.bad = l.c === null && !l.ok ? (["no name", "NULL"]) : l.c !== null && !st.includes(l.c) ? [`no card ${l.c}`, "orphan"] : l.d <= 0 ? ["odd days", "days"] : loans.findIndex(m => m.b === l.b) < i ? ["lent twice", "double"] : null; if (l.bad) odd.push(l.b); });
+      const off = Object.keys(RULE).filter(r => !on(r));
+      add(null, s({ end: true }), odd.length ? `The final check: ${odd.length === 1 ? "one line makes" : odd.length + " lines make"} no sense (${and([...new Set(odd)])}). ${off.length ? "Press a rule that is off, and see which line disappears." : ""}` : gone ? "The final check: no nonsense got in. But the list is empty now, although the Atlas is still out. Press <b>Student leaves</b> to choose something else." : hid ? "The final check finds nothing wrong, but only because Ben's line is gone: the Atlas was lent twice. Press <b>Each book once</b> to switch that rule on." : `The final check: every line makes sense${way === "setnull" ? ", even the one with a blank: you decided that" : ""}. Now press a rule to switch it off. What gets in?`,
+        odd.length ? `${odd.length === 1 ? "One bad row" : odd.length + " bad rows"} in <code>loans</code> (${and([...new Set(odd)])}). ${off.length ? `Missing: ${and(off.map(r => `<code>${RULE[r][1]}</code>`))}. Press ${off.length > 1 ? "one" : "it"} to add it.` : ""}` : hid ? "No bad row is left, but only because <code>CASCADE</code> removed one of the two Atlas loans. <code>UNIQUE</code> would have refused the second one." : `No bad row got in, whichever program wrote it. ${gone ? "But <code>CASCADE</code> removed a loan that you may still need. " : ""}Press a constraint to remove it, and see what gets in.`);
+      return [said, st, loans.map(l => [l.c, l.b, l.d])];
+    },
+    draw(s, { inp, code }) {
+      const r = k => ({ k, v: RULE[k][code ? 1 : 0], sub: has(inp, k) ? "on" : "off", tap: k, lbl: `${RULE[k][code ? 1 : 0]}, ${has(inp, k) ? "on: press to switch off" : "off: press to switch on"}`, cls: s.hit === k ? "on" : has(inp, k) ? "seen" : "" }), fk = has(inp, "fk");
+      const del = !fk ? "no rule" : code ? SQLDEL[inp.del] : { restrict: "not allowed", cascade: "loans go too", setnull: "blank the card" }[inp.del];
+      return [
+        { t: "cells", cap: code ? "Constraints (press one)" : "The rules of the list (press one)", items: [{ k: "pk", v: code ? "PRIMARY KEY" : "Own number", sub: "always on", tap: "pk", cls: s.hit === "pk" ? "on" : "seen", lbl: "Always on" }, r("fk"), r("uq"), r("ck"), r("nn"), { k: "del", v: code ? "ON DELETE" : "Student leaves", sub: del, tap: "del", lbl: `When a student with loans leaves: ${del}. Press to change`, cls: s.hit === "del" ? "on" : fk ? "seen" : "" }] },
+        !s.end && { t: "text", cap: s.how ? (code ? "The statement: " : "Someone writes: ") + (code && s.howC || s.how) + (s.how === "accepted" && !s.good ? ", with a problem" : "") : code ? "The statement" : "Someone writes", v: (code ? s.tryC : s.tryE) || "(nothing yet)", cls: s.how === "accepted" ? (s.good ? "ok" : "bad") : "" },
+        { t: "cells", half: true, cap: code ? "students (id, name)" : "The cards", items: [1, 2, 3].map(i => ({ k: "s" + i, v: i + " " + NAME[i], cls: s.st.includes(i) ? "" : "dim" })) },
+        { t: "table", half: true, cap: code ? "loans" : "The loan list", empty: code ? "no rows" : "no loans", cols: (code ? ["student_id", "book", "days"] : ["Card", "Book", "Days"]).concat(s.end && s.loans.some(l => l.bad) ? [code ? "problem" : "Problem"] : []), rows: s.loans.map(l => ({ k: l.k, cls: s.end ? (l.bad ? "bad" : "") : s.now === l.k ? (s.good ? "on" : "bad") : "", cells: [l.c === null && !code ? "(blank)" : l.c, l.b, l.d].concat(s.end && s.loans.some(x => x.bad) ? [l.bad ? l.bad[code ? 1 : 0] : ""] : []) })) },
+      ].filter(Boolean);
+    },
+    tap(k, s, inp) {
+      if (k === "pk") inp.no = "This one stays on: without its own number, nobody can tell which card or loan is meant.";
+      else if (k === "del") { if (has(inp, "fk")) inp.del = DEL[(DEL.indexOf(inp.del) + 1) % 3]; else inp.no = "This belongs to the rule that ties loans to cards. Switch that one on first: it's the second in the list."; }
+      else inp.rules = Object.keys(RULE).filter(r => r === k ? !inp.rules.includes(k) : inp.rules.includes(r));
+      return { inp };
+    },
+    goals: [
+      { n: { e: "Refuse every bad loan, and still let Ben's card be thrown away", c: "Refuse every bad INSERT, and still let Ben be deleted" }, ok: x => x.end && !x.s.st.includes(2) && !x.result[0].slice(2, 6).includes(true), by: { inp: { rules: ["fk", "uq", "ck", "nn"], del: "cascade" } } },
+      { n: { e: "Leave out one single rule, so that two loans name a card that doesn't exist", c: "Leave out one single constraint and get exactly two orphan rows" }, ok: x => x.end && x.inp.rules.length === 3 && x.s.loans.filter(l => l.c !== null && !x.s.st.includes(l.c)).length === 2, by: { inp: { rules: ["uq", "ck", "nn"], del: "restrict" } } },
+      { n: { e: "Ben's card goes, and the list still remembers that the Atlas is out, without a wrong number", c: "Delete Ben and keep the Atlas loan, with student_id NULL" }, ok: x => x.end && !x.s.st.includes(2) && x.s.loans.some(l => l.b === "Atlas" && l.c === null), by: { inp: { rules: ["fk", "uq", "ck"], del: "setnull" } } },
+    ],
+    think: ["For each column, ask four things. May it be empty? May it repeat? Must it exist somewhere else? Which values make no sense?", "If a rule must <b>always</b> hold, put it in the table. A check in the program can be forgotten, skipped, or out of date a moment later.", "Before you delete something, ask who points at it. Then choose: refuse, delete those too, or leave a blank.", "Give each thing a number without meaning as its key. An email or a phone number can change, and then everything that points at it breaks."],
+    life: ["Signing up twice with one email address: a unique rule on the address makes the second sign-up fail.", "Seats in a cinema: \"one ticket for one seat at one show\" is a unique rule over two columns together.", "An online form with fields you must fill in: often there is a <code>NOT NULL</code> behind it."],
+    map: [["The number on a student's card", "The primary key <code>students.id</code>"], ["\"Card must exist\"", "The foreign key: <code>REFERENCES students(id)</code>"], ["\"Each book once\"", "<code>UNIQUE</code>"], ["\"Days above 0\"", "<code>CHECK (days &gt; 0)</code>"], ["\"Card filled in\"", "<code>NOT NULL</code>"], ["What happens when a student leaves", "<code>ON DELETE</code>: <code>RESTRICT</code>, <code>CASCADE</code> or <code>SET NULL</code>"]],
+    limit: "Each book here is a single copy, and a loan is taken out of the list when it comes back. If it kept old loans, \"each book once\" would need more thought. The two desks are played one after the other here, which is how a database sorts them out too. SQLite checks foreign keys only after <code>PRAGMA foreign_keys = ON</code>.",
+    pre: `import sqlite3
+def attempts(sql):
+    db = sqlite3.connect(":memory:", isolation_level=None); db.executescript(sql)
+    db.executemany("INSERT INTO students VALUES (?, ?)", [(1, "Ana"), (2, "Ben"), (3, "Cleo")])
+    new = "INSERT INTO loans(student_id, book, days) VALUES (?, ?, ?)"
+    said = []
+    for q, v in [("INSERT INTO students VALUES (?, ?)", (2, "Dan")), (new, (2, "Atlas", 14)), (new, (1, "Atlas", 14)), (new, (9, "Comics", 14)), (new, (1, "Poems", -3)), (new, (None, "Maps", 14)), ("DELETE FROM students WHERE id = ?", (2,))]:
+        try: db.execute(q, v); said.append(True)
+        except sqlite3.IntegrityError: said.append(False)
+    return [said, [r[0] for r in db.execute("SELECT id FROM students ORDER BY id")], db.execute("SELECT student_id, book, days FROM loans ORDER BY id").fetchall()]`,
+    py: () => "attempts(SQL)",
+  });
+})();
+// ==== db.window ====
+// Window functions: every runner keeps their own line and gets a number that comes from the runners around them.
+(() => {
+  const N = ["Ana", "Ben", "Cleo", "Dan", "Eva", "Finn", "Gia"], T0 = { Ana: "Red", Ben: "Blue", Cleo: "Red", Dan: "Red", Eva: "Blue", Finn: "Blue", Gia: "Blue" }, L0 = { Ana: 8, Ben: 5, Cleo: 8, Dan: 6, Eva: 7, Finn: 7, Gia: 9 };
+  const laps = n => n === 1 ? "1 lap" : n + " laps", START = { fn: "rank", part: "team", ord: "desc", team: T0, laps: L0 };
+  const code = ({ fn, part, ord }) => {
+    const P = part === "team", O = ord === "desc" ? "laps DESC" : "laps", last = `ORDER BY ${P ? "team, " : ""}${O}, name;`, win = (o, d) => (P ? `${d}PARTITION BY team\n` : "") + `${d}ORDER BY ${o}`;
+    if (fn === "rank") return `SELECT name, team, laps,
+  ROW_NUMBER() OVER (
+${win(O + ", name", "    ")}
+  ) AS rn,
+  RANK() OVER w AS rk,
+  DENSE_RANK() OVER w AS dr
+FROM runners
+WINDOW w AS (
+${win(O, "  ")}
+)
+${last}`;
+    if (fn === "sum") return `SELECT name, team, laps,
+  SUM(laps) OVER (
+${win(O + ", name", "    ")}
+    ROWS BETWEEN UNBOUNDED PRECEDING
+             AND CURRENT ROW
+  ) AS so_far
+FROM runners
+${last}`;
+    return `SELECT name, team, laps,
+  LAG(laps) OVER w AS prev,
+  laps - LAG(laps) OVER w AS diff
+FROM runners
+WINDOW w AS (
+${win(O + ", name", "  ")}
+)
+${last}`;
+  };
+  const word = n => ["No", "One", "Two", "Three", "Four", "Five", "Six"][n], num = L => { return [...new Set(L)].sort((a, b) => a - b).map(String); };
+  PLAY({
+    id: "db.window",
+    lang: "sql",
+    name: { e: "What place did I get, and in which group?", c: "Window functions: OVER, PARTITION BY, ORDER BY" },
+    story: { e: "Seven runners ran laps for two teams. Everyone wants to find <b>their own line</b> on the results sheet, with something extra next to it: their place in the team, for example.", c: "A window function computes a value for each row from related rows, its <b>window</b>. <code>PARTITION BY</code> says which rows belong together, <code>ORDER BY</code> in which order. No row disappears." },
+    start: START,
+    inputs: [
+      { k: "fn", n: { e: "New column", c: "Function" }, t: "pick", opts: [["rank", { e: "Places", c: "Ranks" }], ["sum", { e: "Total so far", c: "SUM" }], ["lag", { e: "Line above", c: "LAG" }]] },
+      { k: "part", n: { e: "Compare within", c: "PARTITION BY" }, t: "pick", opts: [["team", { e: "each team", c: "team" }], ["all", { e: "everyone", c: "(none)" }]] },
+      { k: "ord", n: { e: "Order", c: "ORDER BY" }, t: "pick", opts: [["desc", { e: "most laps first", c: "laps DESC" }], ["asc", { e: "fewest first", c: "laps" }]] },
+    ],
+    tries: [
+      { n: { e: "Everyone in one group", c: "No PARTITION BY" }, inp: { ...START, part: "all" } },
+      { n: { e: "Add up the laps", c: "Running total" }, inp: { ...START, fn: "sum" } },
+      { n: { e: "Look at the line above", c: "LAG" }, inp: { ...START, fn: "lag" } },
+    ],
+    keep: true,
+    random(r) { const p = L => L[Math.floor(r() * L.length)]; return { fn: p(["rank", "rank", "sum", "lag"]), part: r() < .7 ? "team" : "all", ord: r() < .7 ? "desc" : "asc", team: Object.fromEntries(N.map(n => [n, p(["Red", "Blue"])])), laps: Object.fromEntries(N.map(n => [n, 4 + Math.floor(r() * 6)])) }; },
+    hint: { e: "In the picture, press a number of laps to add one lap (after 9 it goes back to 4). Press a team to move the runner to the other team.", c: "Press a value of <code>laps</code> to add 1 (after 9 it goes back to 4), or a <code>team</code> to change it. The query runs again at once." },
+    code,
+    run(inp, add) {
+      const { fn, part, ord, team, laps: L } = inp, src = code(inp).split("\n"), at = w => src.map((l, i) => l.includes(w) ? i + 1 : 0).filter(Boolean), P = part === "team", desc = ord === "desc";
+      const less = (a, b) => (desc ? L[b] - L[a] : L[a] - L[b]) || (a < b ? -1 : 1), gs = P ? ["Blue", "Red"].map(t => N.filter(n => team[n] === t)).filter(g => g.length) : [N.slice()], teams = new Set(Object.values(team)).size;
+      const out = {}, s = o => Object.assign({ rows, out, now: null, win: null, mark: [], show: null }, o); let rows = N.slice(), q;
+      const W = { rank: ["places", "ranks"], sum: ["a total", "a running total"], lag: ["the number from the line above", "the value of the row before"] }[fn], more = desc ? "more" : "fewer";
+      add([1], s(), `Here is the sheet, in order of names. Next to each runner you want to write ${W[0]}. For that, you have to look at other runners too, not only at one line.`, `The table <code>runners</code>. The new column needs ${W[1]}, so each row has to look at <b>other rows</b>. A plain column sees only its own row.`);
+      rows = gs.flat();
+      add(P ? at("PARTITION BY") : at("OVER"), s({ groups: true }), P ? `First, the teams are separated${teams === 1 ? " (here, everyone is in one team)" : ""}. ${fn === "rank" ? "Each runner will be compared only with their own team." : "Each team will be worked out on its own."} But they all stay on the sheet.` : "You didn't ask for teams, so all seven runners belong to one group. The team is just a word on their line.",
+        P ? "<code>PARTITION BY team</code> makes one window for each team. Unlike <code>GROUP BY</code>, it doesn't squash the rows together." : "Without <code>PARTITION BY</code>, the whole result is one window.",
+        { q: { e: `There ${teams === 1 ? "is 1 team" : "are 2 teams"} and 7 runners. How many lines will the finished sheet have?`, c: `7 rows, ${teams === 1 ? "1 team" : "2 teams"}. How many rows does the query return?` }, opts: [{ e: teams === 1 ? "1, for the team" : "2, one for each team", c: teams === 1 ? "1, one per team" : "2, one per team" }, { e: "7, one for each runner", c: "7, one per runner" }, { e: `${7 + teams}, with an extra line for each team`, c: `${7 + teams}, one more per team` }], a: 1, why: { e: "Nobody loses their line. They only get something extra next to it.", c: "GROUP BY team would return one row per team. A window function keeps every row and adds a column." } });
+      gs.forEach(g => g.sort(less)); rows = gs.flat();
+      add(at("ORDER BY").filter(l => l < src.length), s({ groups: true }), `Now they stand in order, ${desc ? "most" : "fewest"} laps first${P ? ", in each team" : ""}. ${fn === "rank" ? "\"Line\" will simply count down the list. \"Place\" and \"Level\" will treat equal laps alike, each in its own way." : `"${fn === "sum" ? "So far" : "The line above"}" means something only when there is an order.`}`,
+        `<code>ORDER BY</code> inside <code>OVER</code> puts the rows of each window in order. ${fn === "rank" ? "For <code>ROW_NUMBER</code>, <code>name</code> breaks ties, so that the result is always the same." : "Adding <code>name</code> breaks ties. Without a clear order, the result could change from run to run."}`);
+      const asked = {}, once = (k, x) => asked[k] ? null : (asked[k] = 1, x);
+      gs.forEach((g, gi) => g.forEach((n, i) => {
+        const tie = i > 0 && L[g[i - 1]] === L[n], prev = g[i - 1], ahead = g.slice(0, i).filter(m => L[m] !== L[n]), diff = new Set(ahead.map(m => L[m])).size, rn = i + 1, rk = ahead.length + 1, dr = diff + 1, first = !i && gi > 0; q = null;
+        if (fn === "rank") {
+          out[n] = [rn, rk, dr];
+          if (tie) { const o = num([rn, rk]); q = once("tie", { q: { e: `${n} and ${prev} have the same number of laps. What does the column "Place" say for ${n}?`, c: `${n} has the same laps as ${prev}. What is RANK() for ${n}?` }, opts: o, a: o.indexOf(String(rk)), why: { e: `${ahead.length ? `Just as many runners are ahead of ${n} as of ${prev}` : `Nobody is ahead of ${prev}, and nobody is ahead of ${n}`}. So they share the place.`, c: "RANK is 1 plus the number of rows that are strictly ahead. A row with the same value doesn't count." } }); }
+          else if (rk !== dr) q = once("gap", { q: { e: `After runners who share a place, ${n} is next. Which place does ${n} get?`, c: `After a tie comes ${n}. What is RANK() for ${n}?` }, opts: [dr - 1, dr, rk].map(String), a: 2, why: { e: `${word(ahead.length)} runners are ahead of ${n}, so ${n} is number ${rk}. Shared places use up the ones after them.`, c: `${word(ahead.length)} rows are ahead, so RANK is ${rk}. DENSE_RANK counts different values and says ${dr}.` } });
+          else if (first) { const o = num([gs[0].length + 1, 1]); q = once("new", { q: { e: `${n} is the first in the next team. Which place does ${n} get?`, c: `${n} is the first row of a new partition. What is ROW_NUMBER()?` }, opts: o, a: 0, why: { e: "Each team counts for itself, so it starts again at 1.", c: "PARTITION BY starts the count again for every team." } }); }
+          const E = tie ? `${n} has as many laps as ${prev}. "Line" needs different numbers, so the names decide. "Place" and "Level" let them <b>share</b>.` : !i ? `Nobody ${P ? "in the team " : ""}is ahead of ${n}, so all three numbers are 1.${first ? " The other team doesn't count here." : ""}` : rk !== dr ? `${word(rk - 1)} runners have ${more} laps, so ${n} gets <b>place ${rk}</b>. "Level" doesn't skip: it counts results, not runners. Only ${diff === 1 ? "one other result" : diff + " other results"} came before, so it says ${dr}.` : `${rk === 2 ? `One runner has ${more} laps` : `${word(rk - 1)} runners have ${more} laps, all with different results`}. So all three columns say ${rk}.`;
+          const C = tie ? `A tie. <code>ROW_NUMBER</code> goes on to ${rn}, using <code>name</code>. <code>RANK</code> stays ${rk} and <code>DENSE_RANK</code> stays ${dr}.` : !i ? `The first row of the window: nothing is ahead, so all three functions give 1.${first ? " The rows of the other team are in another window." : ""}` : rk !== dr ? `<code>RANK</code> = rows ahead + 1 = ${rk}, so there's a gap after the tie. <code>DENSE_RANK</code> = different values ahead + 1 = ${dr}, without a gap.` : `No tie so far in this window, so <code>ROW_NUMBER</code>, <code>RANK</code> and <code>DENSE_RANK</code> are all ${rk}.`;
+          add([...at("ROW_NUMBER"), ...at("RANK()")], s({ now: n, win: g, mark: ahead, show: [["Line", "rn", i, "above", i === 1 ? "row before" : "rows before"], ["Place", "rk", ahead.length, "with " + more, ahead.length === 1 ? "row ahead" : "rows ahead"], ["Level", "dr", diff, diff === 1 ? "other result" : "other results", diff === 1 ? "value ahead" : "values ahead"]] }), E, C, q);
+        } else if (fn === "sum") {
+          const add1 = g.slice(0, i + 1).map(m => L[m]), t = add1.reduce((a, b) => a + b, 0), all = g.reduce((a, m) => a + L[m], 0), before = rows.slice(0, rows.indexOf(n) + 1).reduce((a, m) => a + L[m], 0); out[n] = [t];
+          if (i === 1 && g.length > 2) { const o = num([L[n], all, t]); q = once("sum", { q: { e: `What does "so far" say on ${n}'s line?`, c: `What is so_far in ${n}'s row?` }, opts: o, a: 1, why: { e: `Only the lines down to ${n} are added. The runners below come later.`, c: "The frame goes from the first row of the window to the current row, not to the end." } }); }
+          else if (first) q = once("new", { q: { e: `${n} is the first in the next team. What does "so far" say?`, c: `${n} is the first row of a new partition. What is so_far?` }, opts: num([before, t]), a: 0, why: { e: "The total belongs to one team, so it starts again with the next one.", c: "The frame can't reach beyond its partition." } });
+          add([...at("SUM"), ...at("ROWS"), ...at("CURRENT")], s({ now: n, win: g, mark: g.slice(0, i), calc: add1.join(" + ") + " = " + t }), !i ? `${n} is the first, so the total so far is simply ${laps(L[n])}.${first ? " The laps of the other team don't belong here." : ""}` : `${n}'s ${L[n]} is added to what was there. ${i === g.length - 1 ? `This is the last line${P ? " of the team" : ""}, so it shows the total of the whole ${P ? "team" : "sheet"}.` : "The ones below don't count yet."}`,
+            !i ? `The frame begins at the first row of the window, so it holds only this row.${first ? " It never reaches into another partition." : ""}` : `The frame has grown by one row: from <code>UNBOUNDED PRECEDING</code> to <code>CURRENT ROW</code>. ${i === g.length - 1 ? "In the last row it covers the whole window." : "Rows further down aren't in it."}`, q);
+        } else {
+          const d = i ? L[n] - L[prev] : null; out[n] = i ? [L[prev], d] : [null, null]; const up = rows[rows.indexOf(n) - 1];
+          if (first) q = once("new", { q: { e: `${n} is the first in the next team. The line above belongs to ${up}. Does it count?`, c: `${n} is the first row of a new partition. Does LAG see the row of ${up}?` }, opts: [{ e: `Yes, it says ${L[up]}`, c: `Yes, prev is ${L[up]}` }, { e: "No, it stays blank", c: "No, prev is NULL" }], a: 1, why: { e: "You compare within a team, and there's nobody before them in their team.", c: "LAG looks only inside the partition. Outside it, there is no previous row." } });
+          else if (!i) q = once("none", { q: { e: `Nobody stands above ${n}. What goes into the new column?`, c: `${n} is the first row. What does LAG(laps) return?` }, opts: ["0", { e: "A blank", c: "NULL" }, { e: `${n}'s own ${L[n]}`, c: `Its own value, ${L[n]}` }], a: 1, why: { e: "0 would mean that somebody ran 0 laps. There is nobody, so it stays blank.", c: "There is no previous row, so LAG gives NULL. LAG(laps, 1, 0) would give 0 instead." } });
+          add(i ? at("LAG") : at("LAG").slice(0, 1), s({ now: n, win: g, mark: i ? [prev] : [], calc: i ? `${L[n]} - ${L[prev]} = ${d}` : "" }), !i ? `${n} is the first${P ? " of the team" : ""}, so there is no line above to look at. Both boxes stay blank.` : `Look one line up: ${prev} ran ${L[prev]}. ${d ? `So ${n} ran ${laps(Math.abs(d))} ${d < 0 ? "fewer" : "more"}.` : "That's the same, so the difference is 0."}`,
+            !i ? "No previous row in the window: <code>LAG(laps)</code> is <code>NULL</code>, and a calculation with <code>NULL</code> gives <code>NULL</code> too." : `<code>LAG(laps)</code> brings ${L[prev]} into this row, so you can subtract. Without it, you would have to join the table with itself.`, q);
+        }
+      }));
+      const ties = gs.some(g => g.some((n, i) => i && L[n] === L[g[i - 1]])), again = "Now press a number of laps or a team.";
+      add([src.length], s({ end: true }), fn === "rank" ? ties ? `All seven are still there. When runners tie, "Line" lets the names decide, "Place" shares and then skips, and "Level" shares without skipping. ${again}` : `All seven are still there. Nobody ties${P ? " within a team" : ""}, so the three columns say the same. Press a number of laps to make a tie.` : `All seven lines are still there, each with something extra. ${again}`,
+        fn === "rank" ? ties ? `Seven rows in, seven rows out. The three functions differ <b>only on ties</b>: use <code>RANK</code> or <code>DENSE_RANK</code> when equal values should share. ${again}` : "Seven rows in, seven rows out. Without ties, all three functions give the same. Press a value of <code>laps</code> to make a tie." : `Seven rows in, seven rows out. The last <code>ORDER BY</code> sorts the result, and the one inside <code>OVER</code> only sorts the window. ${again}`);
+      return rows.map(n => [n, team[n], L[n], ...out[n]]);
+    },
+    draw(s, { inp: { fn, team, laps: L, part }, code }) {
+      const cols = { rank: [["Line", "rn"], ["Place", "rk"], ["Level", "dr"]], sum: [["So far", "so_far"]], lag: [["Above", "prev"], ["Change", "diff"]] }[fn], gone = n => s.win && !s.win.includes(n);
+      const cl = n => n === s.now ? "on" : s.mark.includes(n) ? "seen" : gone(n) ? "dim" : "", v = x => x === null ? (code ? "NULL" : "–") : x === undefined ? "" : x;
+      return [
+        { t: "grid", half: true, cap: code ? "runners (press team or laps)" : "The results sheet (press team or laps)", cols: (code ? ["team", "laps"] : ["Team", "Laps"]).concat(cols.map(c => c[code ? 1 : 0])), rows: s.rows,
+          cells: s.rows.map(n => [{ v: team[n], tap: "t" + n, lbl: `${n}, team ${team[n]}: press to change the team`, cls: cl(n) }, { v: L[n], tap: "l" + n, lbl: `${n}, ${laps(L[n])}: press to add one`, cls: cl(n) }].concat(cols.map((c, j) => ({ v: s.out[n] ? v(s.out[n][j]) : "", cls: cl(n) })))) },
+        s.show ? { t: "vars", half: true, cap: `${s.now}: count, then add 1`, items: s.show.map(x => [x[code ? 1 : 0], `${x[2]} ${x[code ? 4 : 3]} + 1`]) }
+          : { t: "text", half: true, cap: s.now ? (code && fn === "sum" ? `The frame of ${s.now}` : `Worked out for ${s.now}`) : code ? "The windows" : "Who is compared with whom", v: s.calc || (s.now ? (code ? "no previous row" : "nobody above") : !s.groups && !s.end ? (code ? "not decided yet" : "nobody yet") : part === "all" ? "all 7 together" : ["Blue", "Red"].map(t => [t, N.filter(n => team[n] === t).length]).filter(x => x[1]).map(x => `${x[0]}: ${x[1]}`).join(", ")) },
+      ];
+    },
+    tap(k, s, inp) { const n = k.slice(1); if (k[0] === "t") inp.team[n] = inp.team[n] === "Red" ? "Blue" : "Red"; else inp.laps[n] = inp.laps[n] >= 9 ? 4 : inp.laps[n] + 1; return { inp }; },
+    goals: [
+      { n: { e: "Make someone's line say Place 4 and Level 2", c: "Get a row with RANK 4 and DENSE_RANK 2" }, ok: x => x.end && x.inp.fn === "rank" && x.result.some(r => r[4] === 4 && r[5] === 2), by: { inp: { ...START, laps: { ...L0, Eva: 9, Finn: 9 } } } },
+      { n: { e: "Within the teams, make Line, Place and Level agree for all seven", c: "With PARTITION BY team, make all three ranks equal in every row" }, ok: x => x.end && x.inp.fn === "rank" && x.inp.part === "team" && new Set(Object.values(x.inp.team)).size === 2 && x.result.every(r => r[3] === r[4] && r[4] === r[5]), by: { inp: { ...START, laps: { ...L0, Ana: 9, Finn: 8 } } } },
+      { n: { e: "Make the last line of the sheet show the laps of all seven together", c: "Make so_far in the last row the total of all seven rows" }, ok: x => x.end && x.inp.fn === "sum" && x.result[6][3] === Object.values(x.inp.laps).reduce((a, b) => a + b, 0), by: { inp: { ...START, fn: "sum", part: "all" } } },
+    ],
+    think: ["Should everyone <b>keep their own line</b>? Then it's a window function. One line per group is <code>GROUP BY</code>.", "Then ask two things: compared with <b>whom</b> (<code>PARTITION BY</code>), and in <b>which order</b> (<code>ORDER BY</code>)?", "Before you choose a ranking, ask what should happen with a tie: different numbers, a gap, or no gap.", "\"The best two of each team\": rank first, then filter in an outer query. <code>WHERE</code> runs before the window, so it can't see the rank."],
+    life: ["A race sheet that says \"3rd in the age group\" next to every name.", "A bank statement: each payment is a line, with the balance so far next to it.", "\"2 degrees warmer than yesterday\" in the weather report: each day looks at the line before."],
+    map: [["The runners you are compared with", "The window: <code>PARTITION BY team</code>"], ["Most laps first", "<code>ORDER BY laps DESC</code>"], ["\"Line\": everyone gets a different number", "<code>ROW_NUMBER()</code>"], ["\"Place\": shared, then skipped", "<code>RANK()</code>"], ["\"Level\": shared, nothing skipped", "<code>DENSE_RANK()</code>"], ["The laps so far", "<code>SUM(laps) OVER (…)</code>"], ["A look at the line above", "<code>LAG(laps)</code>"]],
+    limit: "On paper you would walk down the sheet line by line. A database may work it out in another way, as long as the numbers are the same. Sports have their own rules for ties, too: some give a shared place, others look at a second result.",
+    pre: `import sqlite3
+def ask(sql, rows):
+    db = sqlite3.connect(":memory:"); db.execute("CREATE TABLE runners(name TEXT, team TEXT, laps INTEGER)")
+    db.executemany("INSERT INTO runners VALUES (?, ?, ?)", rows)
+    return db.execute(sql).fetchall()`,
+    py: ({ team, laps: L }) => `ask(SQL, ${JSON.stringify(N.map(n => [n, team[n], L[n]]))})`,
+  });
+})();
+// ==== db.cte ====
+// A recursive CTE as a phone chain: each round only the people reached in the last round look for the ones they have to call.
+(() => {
+  const N = ["Asha", "Ben", "Chen", "Dara", "Eli", "Fay", "Gus"], DAY = { Asha: "", Ben: "Asha", Chen: "Asha", Dara: "", Eli: "Ben", Fay: "Chen", Gus: "Eli" };
+  const plan = o => Object.assign({}, DAY, o), team = (boss, n) => N.filter(x => boss[x] === n);
+  const list = (L, w = "and") => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + ` ${w} ` + L[L.length - 1], codes = L => list(L.map(n => `<code>${n}</code>`)), rounds = n => n === 1 ? "1 round" : n + " rounds";
+  // the people in the circle that n is part of, or nothing
+  const circle = (boss, n) => { const L = [n]; for (let x = boss[n]; x && !L.includes(x); x = boss[x]) L.push(x); return boss[L[L.length - 1]] === n ? L : []; };
+  const watch = ring => ring.length ? ring.length + 1 : 9;   // a circle never ends, so this page stops watching soon after the news came back
+  // where everybody stands: one tree for the start, then the others. The line that closes a circle runs round the left side
+  function layout(boss, from) {
+    const deep = {}, X = {}, back = []; let n = 0;
+    const go = (k, d) => { deep[k] = d; const xs = team(boss, k).filter(c => c in deep ? (back.push(c), false) : true).map(c => go(c, d + 1)); return X[k] = xs.length ? (xs[0] + xs[xs.length - 1]) / 2 : n++; };
+    for (const r of [from].concat(N.filter(k => !boss[k]), N)) if (!(r in deep)) go(r, 0);
+    const m = back.length ? 24 + 7 * back.length : 0, gap = Math.min(76, (306 - m) / Math.max(1, n - 1)), left = Math.max(27 + m, (360 - gap * (n - 1)) / 2), top = m ? 42 : 26, deepest = Math.max(...Object.values(deep)), dy = deepest > 4 ? 50 : 56;
+    return { at: Object.fromEntries(N.map(k => [k, [left + X[k] * gap, top + deep[k] * dy]])), back, edge: left - 32, h: top + (m ? 38 : 26) + deepest * dy, r: deepest > 4 ? 19 : 21 };
+  }
+  PLAY({
+    id: "db.cte",
+    lang: "sql",
+    name: { e: "Snow day: who gets the phone call?", c: "A recursive CTE walks down a tree" },
+    story: { e: "The school is closed today, and one person hears it first. Everybody has a card that says who will phone them. Nobody has a list of the whole chain. So who hears the news in the end?", c: "Each row of <code>emp</code> knows only its own manager. A join goes down one level. A recursive CTE repeats that join, until a round finds no new rows." },
+    start: { from: "Asha", cap: "no", boss: plan(), sel: "" },
+    inputs: [
+      { k: "from", n: { e: "Hears it first", c: "Start under" }, t: "pick", opts: ["Asha", "Ben", "Dara"].map(n => [n, n]) },
+      { k: "cap", n: { e: "Rule for stopping", c: "Depth limit" }, t: "pick", opts: [["no", { e: "None", c: "None" }], ["3", { e: "After round 3", c: "r.depth < 3" }]] },
+    ],
+    tries: [
+      { n: { e: "The calls go in a circle", c: "A cycle in the data" }, inp: { from: "Asha", cap: "no", boss: plan({ Asha: "Gus" }), sel: "" } },
+      { n: { e: "Asha phones everybody", c: "Only one level" }, inp: { from: "Asha", cap: "no", boss: Object.fromEntries(N.map(n => [n, n === "Asha" ? "" : "Asha"])), sel: "" } },
+      { n: { e: "Start with Dara", c: "Dara has no reports" }, inp: { from: "Dara", cap: "no", boss: plan(), sel: "" } },
+    ],
+    random(r) { const boss = {}; N.forEach((n, i) => { const k = r() < .12 ? Math.floor(r() * 7) : Math.floor(r() * i); boss[n] = r() < .85 && k !== i ? N[k] || "" : ""; }); return { from: ["Asha", "Asha", "Ben", "Dara"][Math.floor(r() * 4)], cap: r() < .8 ? "no" : "3", boss, sel: "" }; },
+    keep: true,
+    hint: { e: "Press a person, then press who should phone them. Press the same person twice, and nobody phones them.", c: "Press a person, then their new manager. Press the same person twice to set <code>manager</code> to <code>NULL</code>." },
+    code: ({ from, cap }) => R`WITH RECURSIVE reports(name, depth) AS (
+  SELECT name, 1 FROM emp
+  WHERE manager = '${from}'
+  UNION ALL
+  SELECT e.name, r.depth + 1
+  FROM emp e
+  JOIN reports r ON e.manager = r.name`.replace("${from}", from) + (cap === "3" ? "\n  WHERE r.depth < 3" : "") + "\n)\nSELECT name, depth FROM reports;",
+    run({ from, cap, boss }, add) {
+      const out = [], lim = cap === "3", STEP = lim ? [5, 6, 7, 8] : [5, 6, 7], END = lim ? 10 : 9, ring = circle(boss, from), loops = ring.length > 0 && !lim;
+      const s = o => Object.assign({ who: [], fresh: [], out, round: 0, end: false, loop: false }, o);
+      const finish = (e, c, loop) => { add(loop ? STEP : [END], s({ end: true, loop, who: loop ? last : [], round: loop ? 9 : 0 }), e, c); return out; };
+      let last = team(boss, from);
+      add([1], s(), `${from} has just heard that the school is closed. ${from} knows only this: phone everyone whose card says "${from}". The list of people who were phoned is still empty.`,
+        `<code>emp</code> has two columns, <code>name</code> and <code>manager</code>. An arrow goes from a manager to a direct report. We want everybody below ${from}, at any depth.`);
+      last.forEach(n => out.push([n, 1]));
+      add([2, 3], s({ who: [from], fresh: last.slice(), round: 1 }), last.length ? `Round 1: ${from} phones ${list(last)}. No other card says "${from}", so ${from} is finished.` : `Round 1: no card says "${from}", so ${from} has nobody to phone.`,
+        last.length ? `The first query, the <b>anchor</b>, runs once. It finds the direct reports of ${from}, with depth 1. Without the second part, the query would end here.` : `The <b>anchor</b> finds no row with <code>manager = '${from}'</code>. So the second query has nothing to start from.`);
+      let asked = 0, back = false;
+      for (let d = 1; last.length; d++) {
+        const who = last, again = who.includes(from), idle = d > 3 ? [] : N.filter(n => n === from || out.some(r => r[0] === n)).filter(n => !who.includes(n)), stopped = lim && d >= 3;
+        if (loops && d >= watch(ring)) return finish(`${rounds(d)} and the phones still ring. The calls go round between ${list(ring)}, so this <b>never ends</b>. This page stopped watching, but the chain would not stop.`,
+          `Every round finds rows, so the CTE <b>never ends</b>. A real server runs until a time limit or its memory stops it. Limit <code>depth</code>, or remember the path.`, true);
+        const every = [...new Set([from].concat(out.map(r => r[0])))];
+        const ask = d === 2 && !again && every.length > who.length ? { q: { e: "Round 3 starts. Who has to look at the cards now?", c: "The join runs again. Which rows does it see as r?" },
+          opts: [{ e: `Everyone who knows it: ${list(every)}`, c: "All rows found so far" }, { e: `Only ${list(who)}`, c: `Only the rows of the last round: ${list(who)}` }, { e: `${from} again, from the top`, c: "The rows of the anchor again" }], a: 1,
+          why: { e: "The others have made their calls already. If they did it again, people would be phoned twice.", c: "Inside the recursive part, reports means the rows of the last round, not the whole result. Older rows have had their turn." } } : null;
+        const askBack = again && !back ? { q: { e: `${ring.length > 1 ? ring[1] : from} has just phoned ${from}, who knew it first. What does ${from} do?`, c: `${from} is now a row in reports. What does the next round do?` },
+          opts: [{ e: "Stops, because the news is old", c: "It sees the repetition and stops" }, { e: "Phones the same people again", c: `It finds the reports of ${from} again` }], a: 1,
+          why: { e: "The rule only says: when you get a call, phone the people whose card has your name. It doesn't say: only the first time.", c: "UNION ALL never compares a new row with older ones. The depth is different too, so even UNION wouldn't see a repeat." } } : null;
+        if (again) back = true;
+        add(STEP, s({ who, round: d + 1 }), stopped ? `Three rounds are over, and the rule says stop. ${list(who)} ${who.length > 1 ? "make" : "makes"} no more calls, even if somebody is still waiting for one.` : again && who.length === 1 ? `${from} gets the news back and follows the same rule again. Nobody looks at who knows it already.` : `Round ${d + 1}: now ${list(who)} ${who.length > 1 ? "look" : "looks"} for cards with ${who.length > 1 ? "their names" : "their name"}. ${idle.length ? `${list(idle)} already did that.` : ""}`.trim(),
+          stopped ? `Every row of the last round has <code>depth = 3</code>, so <code>r.depth &lt; 3</code> is false. The round gives no rows.` : `The recursive part runs with ${who.length > 1 ? "the last round's rows" : "the last round's row"} as <code>r</code>: ${codes(who)}. It looks for rows of <code>emp</code> with ${who.length > 1 ? "one of them" : "that name"} as <code>manager</code>.`, ask || askBack);
+        if (stopped) { last = []; const cut = [...new Set(who.flatMap(n => team(boss, n)))]; 
+          return finish(`The list ends with ${out.length} ${out.length === 1 ? "call" : "calls"}. ${cut.length ? `${list(cut)} would have been next. ` : ""}A limit always ends the calls, but it can also leave someone out.`, `${out.length} ${out.length === 1 ? "row" : "rows"}. ${cut.length ? `The next would have been ${codes(cut)}. ` : ""}A depth limit makes any recursion end, but it cuts off deeper levels too.`, false); }
+        const next = who.flatMap(n => team(boss, n)); next.forEach(n => out.push([n, d + 1]));
+        const askEnd = !next.length && !asked++ ? { q: { e: `No card says ${list(who.map(n => `"${n}"`), "or")}. What happens now?`, c: `This round gives 0 rows. What does the database do?` },
+          opts: [{ e: "The person before looks once more", c: "It goes back one level and tries again" }, { e: `The next card in the pile gets a call`, c: "It takes the next row of emp" }, { e: "Nobody was phoned, so it's over", c: "It stops, and the CTE is complete" }], a: 2,
+          why: { e: "Only people who just got a call can make new ones. If nobody got one, there is nobody left to go on.", c: "The next round would work on 0 rows and find nothing. No new rows is the only way it ends by itself." } } : null;
+        const pairs = who.filter(n => team(boss, n).length).map(n => `${n} phones ${list(team(boss, n))}`), none = who.filter(n => !team(boss, n).length);
+        add(next.length ? [4, ...STEP] : [4], s({ who, fresh: next, round: d + 1 }), next.length ? `${pairs.join(". ")}.${none.length ? ` No card says ${list(none.map(n => `"${n}"`), "or")}.` : ""} ${next.length > 1 ? "The new names go" : "The new name goes"} on the list, and the next round belongs to ${next.length > 1 ? "them" : next[0]}.` : `Nobody has to be phoned in this round. So nobody gets the news, and nobody passes it on. That's how the chain ends.`,
+          next.length ? `<code>UNION ALL</code> adds ${codes(next)} with depth ${d + 1}. ${next.length > 1 ? "These rows are" : "This row is"} also <code>r</code> in the next round.` : `The join finds <b>0 rows</b>, so there is nothing to add and nothing to go on with. The recursion ends.`, askEnd);
+        last = next;
+      }
+      const miss = N.filter(n => n !== from && !out.some(r => r[0] === n)), deepest = out.length ? out[out.length - 1][1] : 0;
+      return finish(out.length ? `The list is complete after ${rounds(deepest)} of calls.${miss.length ? ` ${list(miss)} got no call: no chain leads there from ${from}.` : " Everybody knows it."} Now change the plan: press ${miss[0] || out[0][0]}, then who should phone them.` : `Nobody got a call, so the list stays empty. Change that: press Gus, then ${from}.`,
+        out.length ? `${out.length} ${out.length === 1 ? "row" : "rows"}, down to depth ${deepest}, and the query never said how deep to go.${miss.length ? ` ${list(miss)} ${miss.length > 1 ? "are" : "is"} not below ${from}.` : ""} Press ${miss[0] || out[0][0]}, then a new manager for them.` : `The result is empty, which is not an error. Press Gus, then ${from}, to give ${from} a report.`, false);
+    },
+    draw(s, { inp: { boss, from, sel }, code }) {
+      const L = layout(boss, from), P = L.at, bend = [], tone = k => s.who.includes(boss[k]) && s.fresh.includes(k) ? "on" : s.end && !know.has(boss[k]) ? "dim" : "", know = new Set([from].concat(s.out.map(r => r[0])));
+      return [
+        { t: "graph", h: L.h, mw: 440, alt: "Seven people, with an arrow from each one to the people they call", cap: sel ? (code ? `New manager of ${sel}? (${sel} again: NULL)` : `Who phones ${sel}? (${sel} again: nobody)`) : code ? "emp: manager → direct report" : "Who phones whom",
+          nodes: N.map(k => ({ k, x: P[k][0], y: P[k][1], v: k, r: L.r, tap: k, lbl: sel ? (sel === k ? `${k} again: nobody phones ${k}` : `${k} should phone ${sel}`) : `Change who phones ${k}`, cls: k === sel ? "wait" : s.fresh.includes(k) ? "wait" : s.who.includes(k) ? "on" : know.has(k) ? "seen" : s.end ? "dim" : "" })).concat(L.back.flatMap((k, j) => { const [x, y] = P[boss[k]], e = L.edge - 7 * j, q = [[x, y + 29], [e, y + 29], [e, 5], [P[k][0], 5]].map(([x, y], i) => ({ k: k + i, x, y, v: "", hide: true }));
+            bend.push({ a: boss[k], b: k + 0 }, { a: k + 0, b: k + 1 }, { a: k + 1, b: k + 2 }, { a: k + 2, b: k + 3 }, { a: k + 3, b: k, dir: true }); bend.slice(-5).forEach(z => { z.cls = tone(k); }); return q; })),
+          edges: N.filter(k => boss[k] && !L.back.includes(k)).map(k => ({ a: boss[k], b: k, dir: true, cls: tone(k) })).concat(bend) },
+        { t: "list", kind: "plain", half: true, cap: code ? "r: rows of the last round" : "Their turn to phone", items: s.end && !s.loop || !s.round || code && s.round === 1 ? [] : s.who.map(n => ({ v: n, cls: "on" })), empty: code ? (s.round === 1 ? "not used yet" : "no rows") : "nobody" },
+        { t: "list", kind: "plain", half: true, cap: code ? `reports: name and depth (${s.out.length})` : `Got a call, and in which round (${s.out.length})`, items: s.out.map(([n, d], i) => ({ v: n, sub: d, k: i, cls: i >= s.out.length - s.fresh.length ? "wait" : "" })), empty: code ? "no rows" : "nobody" },
+      ];
+    },
+    tap(k, s, inp) {
+      if (!inp.sel) inp.sel = k;
+      else { inp.boss[inp.sel] = inp.sel === k ? "" : k; inp.sel = ""; }
+      return { inp };
+    },
+    goals: [
+      { n: { e: "Reach all six others in 2 rounds, and nobody phones more than 2 people", c: "All six others at depth 2 or less, with at most 2 direct reports each" }, ok: x => x.end && !x.s.loop && new Set(x.result.map(r => r[0])).size === 6 && x.result.length === 6 && x.result.every(r => r[1] < 3) && N.every(n => team(x.inp.boss, n).length < 3), by: { inp: { from: "Asha", cap: "no", boss: { Asha: "", Ben: "Asha", Chen: "Asha", Dara: "Ben", Eli: "Ben", Fay: "Chen", Gus: "Chen" }, sel: "" } } },
+      { n: { e: "Make a circle of exactly 3 people, so that the calls never end", c: "Make a cycle of exactly 3 rows, so that the recursion never ends" }, ok: x => x.end && x.s.loop && circle(x.inp.boss, x.inp.from).length === 3, by: { inp: { from: "Asha", cap: "no", boss: plan({ Asha: "Eli" }), sel: "" } } },
+      { n: { e: "Keep a circle in the plan, but make the calls stop, with at least 6 calls made", c: "Keep the cycle, but make the query end, with at least 6 rows" }, ok: x => x.end && !x.s.loop && x.result.length > 5 && circle(x.inp.boss, x.inp.from).length > 0, by: { inp: { from: "Asha", cap: "3", boss: plan({ Asha: "Ben" }), sel: "" } } },
+    ],
+    think: ["Everything under, above or connected to something, and <b>you don't know how many levels</b>? That is a job for a recursive CTE.", "Write two small queries: <b>where do I start</b>, and <b>how do I get from one round to the next</b>.", "Then ask: <b>what makes it stop?</b> A tree ends by itself. A circle or a counter needs a limit.", "The same trick makes rows out of nothing: start with one date and add a day each round, until a <code>WHERE</code> ends it."],
+    life: ["\"Everyone in a director's part of the company\": the team, their teams, and so on down.", "Categories in an online shop: electronics, computers, laptops, gaming laptops.", "Comments with replies to replies, shown as one thread.", "The parts list of a bicycle: a wheel is made of parts, and some of those are made of parts again."],
+    map: [["A card: who will phone me", "A row of <code>emp</code> with its <code>manager</code>"], ["The first person's calls", "The anchor query"], ["Look for cards with your name", "<code>JOIN reports r ON e.manager = r.name</code>"], ["The people whose turn it is", "The rows of the last round, <code>r</code>"], ["The list of people who were phoned", "The result of <code>reports</code>"], ["Nobody was phoned in this round", "0 new rows: the recursion ends"]],
+    limit: "Real people don't wait for a round to be over, and they would notice a circle. A real table would link people by <code>id</code> and <code>manager_id</code>, because two people can have the same name. The order of the rows isn't promised without <code>ORDER BY</code>. SQL Server writes only <code>WITH</code>, without <code>RECURSIVE</code>, and by default it stops with an error after 100 rounds.",
+    pre: `import sqlite3
+def chain(sql, emp, limit):
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE emp(name TEXT, manager TEXT)")
+    db.executemany("INSERT INTO emp VALUES (?, ?)", emp)
+    return db.execute(sql.rstrip(";") + (f" LIMIT {limit}" if limit else "")).fetchall()`,
+    out: R => R.result,
+    py({ from, cap, boss }) {
+      let limit = 0; if (cap === "no" && circle(boss, from).length) for (let L = team(boss, from), d = 1; d <= watch(circle(boss, from)); d++) { limit += L.length; L = L.flatMap(n => team(boss, n)); }
+      return `chain(SQL, [${N.map(n => `("${n}", ${boss[n] ? `"${boss[n]}"` : "None"})`).join(", ")}], ${limit})`;
+    },
+  });
+})();

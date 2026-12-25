@@ -81,7 +81,7 @@ q:[{q:"How do you count rows per category including categories with zero rows?",
 MORE({id:"db.window",
 obj:["Compute a value per row from related rows without collapsing them (OVER, PARTITION BY, ORDER BY)","Rank with ROW_NUMBER, RANK and DENSE_RANK","Use running totals and LAG / LEAD to compare a row with its neighbours"],
 lead:`<p>GROUP BY squashes each group into one row. A <b>window function</b> keeps every row and adds a column computed over a "window" of related rows. <code>RANK() OVER (PARTITION BY dept ORDER BY salary DESC)</code> gives each employee their rank inside their own department, and you still see every employee.</p>
-<p>Picture a race results sheet: each runner keeps their own line, but a new column says "3rd in age group". Other favourites: <code>SUM(amount) OVER (ORDER BY day)</code> for a running total, and <code>LAG(temp) OVER (ORDER BY day)</code> to look at yesterday's row.</p>`,
+<p>Picture a race results sheet: each runner keeps their own line, but a new column says "3rd in age group". Other favourites: <code>SUM(amount) OVER (ORDER BY day)</code> for a running total (if two rows share a day, add a tie-breaker such as <code>ORDER BY day, id</code>, or both get the same total), and <code>LAG(temp) OVER (ORDER BY day)</code> to look at yesterday's row.</p>`,
 ex0:[{t:"ROW_NUMBER, RANK and DENSE_RANK on a tie",h:`${tr(["name","salary","ROW_NUMBER","RANK","DENSE_RANK"],[["Zoe","200","1","1","1"],["Xi","160","2","2","2"],["Yan","150","3","3","3"],["Tom","150","4","3","3"],["Sam","100","5","5","4"]])}`,code:R`import sqlite3
 
 con = sqlite3.connect(":memory:")
@@ -125,23 +125,23 @@ MORE({id:"db.er",
 obj:["Turn a feature description into entities, attributes and relationships","Model one-to-many with a foreign key and many-to-many with a join table","Draw and read an ER diagram's crow's-foot notation"],
 lead:`<p>Data modelling is deciding what tables you need before writing any SQL. Read the feature description and underline the nouns: <b>entities</b> become tables (customer, order, product), their facts become columns, and the verbs between them are <b>relationships</b>.</p>
 <p>The relationship decides the shape. One customer has many orders: put <code>customer_id</code> on orders (<b>one-to-many</b>). An order has many products and a product is in many orders: you need a third <b>join table</b>, order_items(order_id, product_id, quantity) (<b>many-to-many</b>).</p>`,
-ex0:[{t:"From a sentence to tables",h:`<p>"Students enrol in courses; a course has many students."</p>${tr(["Noun or verb","Becomes"],[["student","students(id, name)"],["course","courses(id, title)"],["enrols in (many-to-many)","enrollments(student_id, course_id, enrolled_on)"]])}`,code:R`import sqlite3
+ex0:[{t:"From a sentence to tables",h:`<p>"Students enrol in courses; a course has many students."</p>${tr(["Noun or verb","Becomes"],[["student","students(id, name)"],["course","courses(id, title)"],["enrols in (many-to-many)","enrolments(student_id, course_id, enrolled_on)"]])}`,code:R`import sqlite3
 
 con = sqlite3.connect(":memory:")
 con.executescript("""
 CREATE TABLE students(id INTEGER PRIMARY KEY, name TEXT);
 CREATE TABLE courses(id INTEGER PRIMARY KEY, title TEXT);
-CREATE TABLE enrollments(student_id INTEGER REFERENCES students(id),
+CREATE TABLE enrolments(student_id INTEGER REFERENCES students(id),
                          course_id INTEGER REFERENCES courses(id),
                          PRIMARY KEY (student_id, course_id));
 INSERT INTO students VALUES (1, 'Ali'), (2, 'Bea');
 INSERT INTO courses VALUES (1, 'SQL'), (2, 'Python');
-INSERT INTO enrollments VALUES (1, 1), (1, 2), (2, 1);
+INSERT INTO enrolments VALUES (1, 1), (1, 2), (2, 1);
 """)
-q = """SELECT c.title, COUNT(*) FROM courses c JOIN enrollments e ON e.course_id = c.id
+q = """SELECT c.title, COUNT(*) FROM courses c JOIN enrolments e ON e.course_id = c.id
        GROUP BY c.title ORDER BY c.title"""
 print(con.execute(q).fetchall())   # [('Python', 1), ('SQL', 2)]`,run:true}],
-pit:["Putting a many-to-many in comma-separated columns instead of a join table.","Forgetting attributes that belong to the relationship itself (quantity on order_items, the date on enrollments).","Copying values that change (a product's current price) instead of storing what was true at the time."],
+pit:["Putting a many-to-many in comma-separated columns instead of a join table.","Forgetting attributes that belong to the relationship itself (quantity on order_items, the date on enrolments).","Copying values that change (a product's current price) instead of storing what was true at the time."],
 chk:[{k:"pick",q:"A user can belong to many teams and a team has many users. How many tables?",o:["2: users and teams with a team_id on users","3: users, teams and a memberships join table","1: users with a teams column"],a:1,why:"Many-to-many needs a join table."},
 {k:"pick",q:"Where does the foreign key go for \"one customer has many orders\"?",o:["customer_id on orders","order_id on customers","In both tables"],a:0,why:"The many side points to the one side."}],
 q:[{q:"How do you model a comment that can belong to either a post or a photo?",a:"Options: two nullable foreign keys (post_id, photo_id) with a CHECK that exactly one is set (keeps referential integrity); separate post_comments and photo_comments tables; or a polymorphic (commentable_type, commentable_id) pair, which is flexible but loses foreign-key checks."}]});
@@ -164,7 +164,7 @@ print(holds(rows, 1, 2))   # True:  customer_id -> city, so city belongs in cust
 print(holds(rows, 2, 3))   # False: city doesn't determine amount`,run:true}],
 pit:["Normalising so far that every page needs eight joins: stop at 3NF unless you have a reason.","Denormalising before measuring a real read problem.","Thinking a dependency holds because today's sample data agrees; it's a rule about all possible data."],
 chk:[{k:"pick",q:"A table repeats the customer's email on every order. What goes wrong when the customer changes email?",o:["Insert anomaly","Update anomaly","Nothing"],a:1,why:"Some rows may keep the old email, so the data contradicts itself."},
-{k:"pick",q:"order_items(order_id, product_id, product_name, qty) with key (order_id, product_id). Which column breaks 2NF?",o:["qty","product_name","order_id"],a:1,why:"product_name depends on product_id alone, only part of the key."}],
+{k:"pick",q:"order_items(order_id, product_id, product_name, quantity) with key (order_id, product_id). Which column breaks 2NF?",o:["quantity","product_name","order_id"],a:1,why:"product_name depends on product_id alone, only part of the key."}],
 q:[{q:"Give an example where you would deliberately denormalise.",a:"A feed showing posts with author names and like counts: store author_name and like_count on the post row (or in a read model) so each page is one query, and update them with a trigger, an event consumer or a periodic job. Analytics star schemas also denormalise dimensions on purpose for fast scans."},
 {q:"What is BCNF and how does it differ from 3NF?",a:"Boyce–Codd normal form requires every determinant (the left side of any functional dependency) to be a candidate key. 3NF allows an exception when the dependent column is part of some candidate key. BCNF removes slightly more redundancy but can make some dependencies impossible to enforce without a join."}]});
 
@@ -351,7 +351,7 @@ q:[{q:"UUID or auto-increment integer as a primary key?",a:"Auto-increment: smal
 
 MORE({id:"db.sqlinterview",
 obj:["Recognise the classic SQL interview patterns: top-N per group, gaps and islands, consecutive rows, running totals, de-duplication","Plan a query in steps with CTEs before writing it","Test your query on edge cases: ties, NULLs, empty groups"],
-lead:`<p>SQL interview questions repeat a small set of patterns. <b>Top N per group</b>: rank with a window function, then filter. <b>Compare with the previous row</b>: LAG or a self join. <b>Consecutive runs</b> (gaps and islands): row number minus the date is constant within a run. <b>Duplicates</b>: GROUP BY … HAVING COUNT(*) > 1, or ROW_NUMBER to keep one.</p>
+lead:`<p>SQL interview questions repeat a small set of patterns. <b>Top N per group</b>: rank with a window function, then filter. <b>Compare with the previous row</b>: LAG or a self join. <b>Consecutive runs</b> (gaps and islands): the date minus the row number is constant within a run. <b>Duplicates</b>: GROUP BY … HAVING COUNT(*) > 1, or ROW_NUMBER to keep one.</p>
 <p>The habit that matters most: say the steps out loud first ("first get each user's daily logins, then number them, then group by date minus number"), write each step as a CTE, and test on the awkward cases: ties, NULLs and a group with no rows.</p>`,
 ex0:[{t:"Gaps and islands: date minus row number",h:`<p>One user's login days. Within a run of consecutive days, day − row_number stays the same.</p>${tr(["day","row_number","day − row_number","run"],[["1","1","0","A"],["2","2","0","A"],["3","3","0","A"],["5","4","1","B"],["6","5","1","B"]])}<p>Run A has 3 days: the user logged in 3 days in a row.</p>`,code:R`import sqlite3
 

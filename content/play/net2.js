@@ -1,0 +1,1464 @@
+// ==== net.handshake ====
+{
+// A TCP connection from the first SYN to the end of TIME_WAIT: two state machines and a network that loses what the learner presses.
+(() => {
+  // (my state, what arrives) -> (new state, answers). The first nine are shown in the code, the rest is REPEATS
+  const RULES = {
+    "LISTEN SYN": ["SYN_RCVD", ["SYN+ACK"]], "SYN_SENT SYN+ACK": ["ESTABLISHED", ["ACK", "data"]], "SYN_RCVD ACK": ["ESTABLISHED", []],
+    "ESTABLISHED data": ["ESTABLISHED", ["ACK"]], "ESTABLISHED ACK": ["ESTABLISHED", ["FIN"]], "ESTABLISHED FIN": ["CLOSE_WAIT", ["ACK", "FIN"]],
+    "FIN_WAIT_1 ACK": ["FIN_WAIT_2", []], "FIN_WAIT_2 FIN": ["TIME_WAIT", ["ACK"]], "LAST_ACK ACK": ["CLOSED", []],
+    "SYN_RCVD SYN": ["SYN_RCVD", ["SYN+ACK"]], "SYN_RCVD data": ["ESTABLISHED", ["ACK"]], "ESTABLISHED SYN+ACK": ["ESTABLISHED", ["ACK"]],
+    "FIN_WAIT_1 FIN": ["TIME_WAIT", ["ACK"]], "TIME_WAIT FIN": ["TIME_WAIT", ["ACK"]], "LAST_ACK FIN": ["LAST_ACK", ["ACK"]],
+    "CLOSED SYN": ["CLOSED", ["RST"]], "CLOSED FIN": ["CLOSED", ["RST"]], "SYN_SENT RST": ["CLOSED", []], "LAST_ACK RST": ["CLOSED", []],
+  };
+  const OTHER = { client: "server", server: "client" };
+  // plays the whole conversation; every segment sent becomes one event
+  function talk({ lost, home, stay }) {
+    const st = { client: "SYN_SENT", server: home ? "LISTEN" : "CLOSED" }, timer = {}, last = {}, tries = { client: 0, server: 0 }, ev = [];
+    let wire = [["client", "SYN"]], order = [], gave = null;
+    while (ev.length < 40) {
+      let again = false;
+      if (!wire.length) { const who = order[0]; if (!who) break; if (tries[who] === 3) { gave = who; break; } again = true; wire.push([who, timer[who]]); }
+      const [who, seg] = wire.shift(), to = OTHER[who], had = ev.some(x => x.who === who && x.seg === seg && !x.lost);
+      if (seg === "FIN") st[who] = { ESTABLISHED: "FIN_WAIT_1", CLOSE_WAIT: "LAST_ACK" }[st[who]] || st[who];
+      if (seg !== "ACK" && seg !== "RST") { tries[who] = last[who] === seg ? tries[who] + 1 : 1; last[who] = timer[who] = seg; order = order.filter(x => x !== who).concat(who); }
+      const from = st[who], x = { who, to, seg, again, had, lost: lost.includes(ev.length + 1), before: st[to], n: 0 };
+      if (seg === "ACK" && !stay && st[who] === "TIME_WAIT") st[who] = "CLOSED";
+      x.from = from;
+      if (!x.lost) { const [nw, ans] = RULES[st[to] + " " + seg]; x.n = ans.length; if (nw !== st[to]) order = order.filter(z => z !== to); st[to] = nw; wire = wire.concat(ans.map(a => [to, a])); }
+      x.st = { ...st }; ev.push(x);
+    }
+    return { ev, gave, st };
+  }
+  const code = t => `<code>${t}</code>`, WHO = { client: "Ana", server: "Ben" };
+  const SEG = { SYN: "Can you hear me?", "SYN+ACK": "Yes. Hear me?", ACK: "Yes, I heard you", data: "Soup is at six", FIN: "Bye from me", RST: "What talk?" };
+  const STATE = { LISTEN: "radio on", SYN_SENT: "calls Ben", SYN_RCVD: "heard a call", ESTABLISHED: "ready to talk", FIN_WAIT_1: "said goodbye", FIN_WAIT_2: "Ben may still talk", CLOSE_WAIT: "Ana is done", LAST_ACK: "said goodbye", TIME_WAIT: "still listening", CLOSED: "radio off" };
+  const word = (x) => x.seg === "ACK" ? (x.from === "ESTABLISHED" && x.who === "client" ? "Yes, I can" : x.before === "ESTABLISHED" ? "Got it" : "OK, bye") : x.seg === "RST" && x.who === "server" ? "No Ben here" : SEG[x.seg];
+  // what an arriving message means: [everyday, code]
+  const MEAN = {
+    "LISTEN SYN": ["Ben hears Ana. So her voice reaches him, but she can't know that yet.", "The SYN brings the client's first <b>sequence number</b>, from which its bytes are counted. The server notes it and answers with its own."],
+    "SYN_SENT SYN+ACK": ["Now Ana knows two things: Ben hears her, and she hears him. Ben still doesn't know whether his own voice arrives.", "The ACK half confirms the client's number, the SYN half brings the server's. After one round trip the client is <code>ESTABLISHED</code>."],
+    "SYN_RCVD ACK": ["Now Ben knows it too. That is what the third message is for: both directions have been tested.", "The server's number is confirmed as well, so it is <code>ESTABLISHED</code> too. That is the three-way handshake."],
+    "ESTABLISHED data": ["The first real words. Before them came a whole \"there and back\" of testing.", "The first data, after one round trip of waiting. For a tiny request that is most of the time, so programs keep connections open and reuse them."],
+    "SYN_RCVD data": ["Ana already talks about soup, so she must have heard his question. The \"Yes\" that got lost isn't needed any more.", "Every segment after the SYN carries an ACK, this one too. So it confirms the server's number, and the lost ACK is never repeated."],
+    "ESTABLISHED ACK": ["Ana knows that the words arrived and can stop worrying. She has nothing more to say.", "The data is confirmed, so its timer stops. The client's program has nothing more to send and calls <code>close()</code>."],
+    "ESTABLISHED FIN": ["Ben hears that Ana has nothing more to say. He confirms it at once, so that she needn't say it again.", "The server confirms at once, even if its own program isn't ready to close. Until it is, the state is <code>CLOSE_WAIT</code>."],
+    "FIN_WAIT_1 ACK": ["Ana's goodbye has arrived. She keeps listening, because Ben hasn't said his.", "The client's FIN is confirmed. In <code>FIN_WAIT_2</code> it can still receive data."],
+    "FIN_WAIT_2 FIN": ["Ben is done too. Ana will confirm it, and then all that can be said has been said.", "The other direction closes too. The client confirms and goes to <code>TIME_WAIT</code>, because it was the first to close."],
+    "FIN_WAIT_1 FIN": ["Ben says goodbye, so he must have heard hers. The \"OK, bye\" that got lost isn't needed any more.", "This FIN carries an ACK as well, so it also confirms the client's FIN. <code>FIN_WAIT_2</code> is skipped."],
+    "LAST_ACK ACK": ["Ben has his answer and switches off at once. Ana was the first to say goodbye, so she is the one who stays on.", "The server is <code>CLOSED</code> and forgets the connection. Only the side that closed first has to wait."],
+    "SYN_RCVD SYN": ["Now Ben can tell that his answer got lost, so he gives it once more.", "So the server's answer was lost. It answers again and stays in <code>SYN_RCVD</code>."],
+    "ESTABLISHED SYN+ACK": ["So he never heard Ana's \"Yes\", and she says it once more.", "It never got the ACK, so the client confirms again and stays <code>ESTABLISHED</code>."],
+    "TIME_WAIT FIN": ["Good that Ana's radio is still on! Ben missed her \"OK, bye\", and now she can say it again.", "This is what <code>TIME_WAIT</code> is for. The last ACK was lost, and the client is still there to send it again."],
+    "LAST_ACK FIN": ["So she never heard Ben's answer, and he gives it once more.", "So the server's ACK was lost, and the server sends it once more."],
+    "CLOSED SYN": ["Someone does pick up, but it isn't Ben. That's a clear answer, so Ana won't have to guess.", "The machine is there, but no program listens on this port. Its answer is a RST."],
+    "SYN_SENT RST": ["Ana knows at once that she can stop. A clear \"no\" is quicker than silence.", "A RST ends it at once. The program sees <b>connection refused</b>: the machine is up, but nobody listens on that port."],
+    "CLOSED FIN": ["But Ana has already forgotten the talk and can't make sense of it.", "The client went to <code>CLOSED</code> without waiting. It knows nothing of this connection, so it answers with a RST."],
+    "LAST_ACK RST": ["Ben is confused: did Ana get everything or not? It ended badly, although all the words had arrived.", "The server's connection ends with an error (<b>connection reset</b>), although all the data had arrived."],
+  };
+  const LOST = {
+    SYN: ["Only crackling. Ben has no idea that someone called.", "The SYN is lost. The server knows nothing about it, and the client gets no error."],
+    "SYN+ACK": ["Ana hears only crackling. For her it's the same as if Ben had never answered.", "The SYN+ACK is lost. To the client that looks just like a lost SYN."],
+    data: ["The words about the soup are gone. Ben can't miss what he never knew about.", "The data is lost. The server can't ask for it: it doesn't know that it was sent."],
+    FIN: ["The goodbye is lost. The other one still thinks that the talk goes on.", "The FIN is lost. The other side stays in its old state."],
+    RST: ["The answer is lost in the noise. The caller still hears nothing.", "The RST is lost, so the other side keeps waiting."],
+    ack1: ["The \"Yes\" is lost. Ana doesn't notice, because she doesn't wait for an answer to it. She just goes on.", "The ACK is lost. Nobody confirms an ACK, so the client doesn't notice. It is <code>ESTABLISHED</code> and goes on."],
+    ack2: ["Ben did hear the words, but Ana can't know that. Lost words and a lost \"Got it\" sound the same to her: silence.", "The data did arrive, but its ACK is lost. To the client, lost data and a lost ACK look the same."],
+    ack3: ["Ben did hear the goodbye, but his answer is lost.", "The FIN did arrive, but its ACK is lost."],
+    ack4: ["The very last answer is lost. Ben can't know whether Ana heard his goodbye.", "The last ACK is lost. The server is left in <code>LAST_ACK</code>, and its timer runs."],
+  };
+  const lines = x => { const L = x.again ? [23, 25] : []; if (x.lost) return L; const nw = x.st[x.to] !== x.before; L.push(15, 16); if (nw) L.push(17); L.push(18, 19); for (let i = 0; i < x.n; i++) L.push(20, 19); return L; };
+
+  PLAY({
+    id: "net.handshake",
+    name: { e: "Two radios and a lot of noise", c: "A TCP connection, from SYN to TIME_WAIT" },
+    story: { e: "Ana is on a hill and wants to tell Ben one thing by walkie-talkie. The line crackles, so either of them can only trust what the other one answers.", c: "Two machines open a connection, send one piece of data and close it. Each knows only its own <b>state</b> and what arrives." },
+    start: { lost: [2], home: 1, stay: 1 }, keep: true,
+    inputs: [
+      { k: "home", n: { e: "At the other radio", c: "Server port" }, t: "pick", num: true, opts: [[1, { e: "Ben", c: "A program listens" }], [0, { e: "Somebody else", c: "Nobody listens" }]] },
+      { k: "stay", n: { e: "After the goodbye, Ana", c: "After the last ACK" }, t: "pick", num: true, opts: [[1, { e: "listens a bit longer", c: "TIME_WAIT" }], [0, { e: "leaves at once", c: "Close at once" }]] },
+    ],
+    tries: [
+      { n: { e: "A clear line", c: "Nothing lost" }, inp: { lost: [], home: 1, stay: 1 } },
+      { n: { e: "The last \"OK\" gets lost", c: "Last ACK lost" }, inp: { lost: [9], home: 1, stay: 1 } },
+      { n: { e: "Somebody else answers", c: "Connection refused" }, inp: { lost: [], home: 0, stay: 1 } },
+    ],
+    random(r) { const lost = []; for (let i = 0; i < 1 + Math.floor(r() * 3); i++) { const k = 1 + Math.floor(r() * 9); if (!lost.includes(k)) lost.push(k); } return { lost: lost.sort((a, b) => a - b), home: r() < .85 ? 1 : 0, stay: r() < .7 ? 1 : 0 }; },
+    hint: { e: "Press a message to lose it in the noise, and again to let it through. Press Ben to put somebody else there.", c: "Press a segment to drop it, and again to deliver it. Press the server to stop its program." },
+    code: R`RULES = {  # (my state, what arrives): (new state, answers)
+    ("LISTEN", "SYN"): ("SYN_RCVD", ["SYN+ACK"]),
+    ("SYN_SENT", "SYN+ACK"): ("ESTABLISHED", ["ACK", "data"]),
+    ("SYN_RCVD", "ACK"): ("ESTABLISHED", []),
+    ("ESTABLISHED", "data"): ("ESTABLISHED", ["ACK"]),
+    ("ESTABLISHED", "ACK"): ("ESTABLISHED", ["FIN"]),
+    ("ESTABLISHED", "FIN"): ("CLOSE_WAIT", ["ACK", "FIN"]),
+    ("FIN_WAIT_1", "ACK"): ("FIN_WAIT_2", []),
+    ("FIN_WAIT_2", "FIN"): ("TIME_WAIT", ["ACK"]),
+    ("LAST_ACK", "ACK"): ("CLOSED", []),
+    **REPEATS,  # copies are answered again, RST ends it
+}
+
+def receive(me, seg):
+    new, answers = RULES[me.state, seg]
+    if new != me.state:
+        me.timer = None    # progress: stop the clock
+    me.state = new
+    for answer in answers:
+        send(me, answer)
+
+def timer_rings(me):
+    if me.tries == 3:
+        return give_up(me)
+    send(me, me.timer)`,
+    run(inp, add) {
+      const T = talk(inp), s = { msgs: [], st: { client: "CLOSED", server: inp.home ? "LISTEN" : "CLOSED" }, end: "" }, asked = {};
+      const once = (k, q) => asked[k] ? null : (asked[k] = 1, q);
+      add(null, s, inp.home ? "Ben has his radio on. Ana can't see him, so first she has to find out whether they can hear each other. Press any message as soon as it appears, and it gets lost." : "This time Ben has lent his radio to somebody else. Ana doesn't know that.", inp.home ? "The server's program listens on its port. The client knows nothing yet, except the server's address. Press any segment as soon as it appears, and it gets dropped." : "The server's machine is on, but no program listens on this port.");
+      T.ev.forEach((x, i) => {
+        const pure = x.seg === "ACK", kind = !pure ? x.seg : x.who === "client" ? (x.from === "ESTABLISHED" ? "ack1" : "ack4") : x.before === "ESTABLISHED" ? "ack2" : "ack3", W = WHO[x.who], prev = T.ev[i - 1];
+        let [e, c] = x.lost ? LOST[kind] : MEAN[x.before + " " + x.seg];
+        if (!x.lost && x.seg === "data" && x.had) { e = "Ben knows about the soup already. He doesn't cook twice, but says \"Got it\" again, because Ana clearly missed it."; c = "The sequence number shows that this is a copy. The server throws it away, but confirms it again."; }
+        if (x.lost && x.seg === "FIN") e = `${W}'s goodbye is lost. ${WHO[x.to]} can't know that ${W} is done.`;
+        if (!inp.stay && !x.lost && x.seg === "FIN" && x.to === "client" && x.before !== "CLOSED") { e = "Ben is done too. Ana gives her last answer and forgets the whole talk in the same moment."; c = "The other direction closes too. The client sends its last ACK and is <code>CLOSED</code> at once, without <code>TIME_WAIT</code>."; }
+        if (!inp.stay && kind === "ack4" && !x.lost) { e = "Ben has his answer and switches off. This time it got through, so nobody misses Ana."; c = "The ACK arrived, so the server is <code>CLOSED</code> too. Nobody needed the client any more."; }
+        if (x.again) { e = `Silence for too long, so ${W} says it again. ` + e; c = `The ${x.who}'s timer rings, so it sends ${code(x.seg)} again. ` + c; }
+        let q = null;
+        if (x.again && prev && prev.lost) q = once("lost", { q: { e: "Something got lost. How does the talk go on?", c: "A segment was lost. How does the connection go on?" }, opts: [{ e: `${WHO[x.to]} says that something is missing`, c: `The ${x.to} reports the missing segment` }, { e: `${W} hears no answer and tries again`, c: `The ${x.who}'s timer rings and it sends again` }, { e: "The radio beeps to warn them", c: "The network returns an error" }], a: 1, why: { e: "Only the one who waits for an answer can notice the silence. Nobody else knows that anything is missing.", c: "A dropped packet leaves no trace. Only the side that waits for an ACK can notice, by its timer." } });
+        else if (kind === "ack1") q = once("ack", { q: { e: "Ana has heard Ben's answer. Why does she have to say one more thing?", c: "The client is ESTABLISHED. Why does it send a third segment?" }, opts: [{ e: "To say who starts talking", c: "To say how much data will come" }, { e: "To check that Ben is still there", c: "To check that the server is still up" }, { e: "Ben doesn't know yet that she hears him", c: "The server's own number isn't confirmed yet" }], a: 2, why: { e: "Ben asked a question too. Until she answers, he only knows that he can hear her.", c: "Both sides send a SYN, and each SYN needs its ACK. The middle two travel together, so it's three and not four." } });
+        else if (kind === "ack3") q = once("fin", { q: { e: "Ana has said goodbye. May Ben still tell her something?", c: "The client has sent its FIN. May the server still send data?" }, opts: [{ e: "Yes, Ana only stops talking herself", c: "Yes, a FIN closes one direction" }, { e: "No, a goodbye ends the talk for both", c: "No, a FIN closes the connection" }], a: 0, why: { e: "Her goodbye means \"I'm done\", not \"I'm gone\". That's why each of them says goodbye.", c: "Each direction is closed by its own FIN. That's why closing takes four segments." } });
+        else if (kind === "ack4" && inp.stay) q = once("tw", { q: { e: "Ana now says her last \"OK, bye\". May she switch off right after it?", c: "The client sends the last ACK. May it forget the connection right after it?" }, opts: [{ e: "Yes, everything has been said", c: "Yes, both FINs have arrived" }, { e: "No, Ben has to answer it first", c: "No, that ACK needs an ACK too" }, { e: "No, this one could get lost", c: "No, the ACK could get lost" }], a: 2, why: { e: "If it gets lost, Ben says goodbye again, and somebody has to be there to answer.", c: "Nothing confirms the last ACK. If it is lost, the FIN comes again, and someone must still know what it means." } });
+        s.st = x.st; s.msgs = s.msgs.concat({ who: x.who, seg: x.seg, w: word(x), lost: x.lost, again: x.again });
+        const L = lines(x); add(L.length ? L : null, s, e, c, q);
+      });
+      const n = T.ev.length, lastE = T.ev[n - 1]; let res;
+      if (T.gave) {
+        const who = T.gave, o = OTHER[who], os = T.st[o]; s.st = { ...T.st, [who]: "CLOSED" }; s.end = res = "timed out";
+        const left = who === "client" ? (os === "LISTEN" || os === "CLOSED" ? ["", ""] : os === "SYN_RCVD" ? [" Ben heard a call and still waits for her \"Yes\".", " The server is half open: still in <code>SYN_RCVD</code>, with memory set aside."] : os === "LAST_ACK" ? [" Ben has said goodbye too, and he still waits for an answer.", " The server is still in <code>LAST_ACK</code> and waits for an answer that won't come."] : [" Ben still thinks that they are talking. He can't see that she is gone.", ` The server is still in ${code(os)}: nobody told it. Regular "keepalive" checks find such dead connections.`]) : os === "CLOSED" || os === "TIME_WAIT" ? [" Ana had heard everything, but he will never know.", ""] : ["", ""];
+        add([23, 24], s, `Three times, and never an answer. ${WHO[who]} gives up, without knowing why it stayed silent.${left[0]} Press a message to let it through.`, `Three tries without an answer: <b>timed out</b>. Unlike "refused", this doesn't say why: the machine may be off, or a firewall drops everything.${left[1]}`);
+      } else if (lastE.seg === "RST") {
+        res = lastE.before === "SYN_SENT" ? "refused" : "reset"; s.end = res;
+        add(null, s, res === "refused" ? `${n} messages and it's over. Lose the answer and see how much longer Ana needs without it.` : "Ana saved a little time, and Ben pays for it. Let her listen longer and watch the same lost message do no harm.", res === "refused" ? "Refused takes one round trip. Drop the RST and see how a timeout differs: no answer, and a long wait." : "Without <code>TIME_WAIT</code> one lost ACK turned a clean end into an error. Switch it on again and compare.");
+      } else {
+        res = "closed"; s.st = { client: "CLOSED", server: "CLOSED" }; s.end = res;
+        add(null, s, inp.stay ? `Ana hears nothing more for a while, so she switches off. ${n} messages for one thing about soup! Press any message to lose it.` : "Ana left right after her last word, and this time it did no harm. Now press the last message to lose it.", inp.stay ? `After ${code("2 * MSL")}, about a minute on Linux, no old packet can still turn up. ${n} segments for one piece of data: press any of them to drop it.` : "No <code>TIME_WAIT</code>, and this time nothing went wrong. Now press the last ACK to drop it.");
+      }
+      return [res, T.ev.map(x => `${x.who} ${x.seg}`)];
+    },
+    draw(s, { inp, code: C }) {
+      const M = s.msgs, rh = M.length > 11 ? 25 : 29, y0 = 74, H = y0 + Math.max(9, M.length) * rh + 8, N = [], E = [];
+      const side = w => ({ k: w, x: w === "client" ? 66 : 294, y: 19, box: true, bw: 108, v: C ? w : w === "client" ? "Ana" : inp.home ? "Ben" : "Not Ben", sub: C ? s.st[w] : w === "server" && !inp.home ? "somebody else" : s.st[w] === "CLOSED" && !M.length ? "wants to call" : STATE[s.st[w]], cls: s.end ? (s.end === "closed" ? "ok" : "bad") : M.length && M[M.length - 1].who === w ? "on" : "", ...(w === "server" ? { tap: "home", lbl: C ? "Start or stop the server's program" : "Give the radio to somebody else, or back to Ben" } : {}) });
+      N.push(side("client"), side("server"));
+      for (const [k, x] of [["L", 40], ["R", 320]]) { N.push({ k: k + "0", x, y: 58, hide: true }, { k: k + "9", x, y: H, hide: true }); E.push({ a: k + "0", b: k + "9", k: k + "l", cls: "dim" }); }
+      M.forEach((m, i) => { const y = y0 + i * rh, a = m.who === "client", A = a ? 42 : 318, Z = m.lost ? (a ? 278 : 82) : a ? 318 : 42, t = C ? m.seg : m.w; N.push({ k: "a" + i, x: A, y: y, hide: true }, { k: "b" + i, x: Z, y: y + 9, hide: true, v: "" });
+        E.push({ a: "a" + i, b: "b" + i, k: "m" + i, dir: true, v: t + (m.lost ? " (lost)" : m.again ? " (again)" : ""), cls: m.lost ? "bad" : i === M.length - 1 ? "on" : "seen", tap: "m" + (i + 1), lbl: `Message ${i + 1}, ${t}: ${m.lost ? "lost, press to let it through" : "arrived, press to lose it"}` }); });
+      return [{ t: "graph", h: H, mw: 480, alt: C ? "Segments between client and server, in time from top to bottom" : "What Ana and Ben say, from top to bottom", nodes: N, edges: E }];
+    },
+    tap(k, s, inp) {
+      if (k === "home") inp.home = inp.home ? 0 : 1;
+      else { const n = +k.slice(1); inp.lost = inp.lost.includes(n) ? inp.lost.filter(x => x !== n) : inp.lost.concat(n).sort((a, b) => a - b); }
+      const n = talk(inp).ev.length; inp.lost = inp.lost.filter(x => x <= n);   // forget losses that no longer happen
+      return { inp };
+    },
+    goals: [
+      { n: { e: "Lose exactly one message, so that still nobody has to say anything twice", c: "Drop exactly one segment without causing any retransmission" }, ok: x => x.end && x.inp.home && x.inp.lost.length === 1 && x.result[0] === "closed" && x.s.msgs.filter(m => m.lost).length === 1 && !x.s.msgs.some(m => m.again), by: { inp: { lost: [3], home: 1, stay: 1 } } },
+      { n: { e: "Make Ana give up before she can say anything about soup", c: "Make the client time out while it is still in SYN_SENT" }, ok: x => x.end && x.result[0] === "timed out" && !x.s.msgs.some(m => m.seg === "data"), by: { inp: { lost: [1, 2, 3], home: 1, stay: 1 } } },
+      { n: { e: "Let the talk end badly for Ben, although all the words about soup arrived", c: "End the server's side with a RST although the data arrived" }, ok: x => x.end && x.result[0] === "reset", by: { inp: { lost: [9], home: 1, stay: 0 } } },
+    ],
+    think: ["For each side ask: <b>what does it know for sure?</b> Only what an answer has shown it. The third message exists because the server needs its proof too.", "Silence has many causes: a lost question, a lost answer, nobody there. The only thing to do is ask again, so a repeated message must do no harm.", "Count the round trips before the first useful byte. If that is most of the time, keep the connection open and use it again."],
+    life: ["\"Connection refused\" means that a machine did answer, but no program was listening. \"Connection timed out\" means that no answer came at all.", "Browsers and apps keep connections to a server open for a while, so that the next request can skip the handshake.", "A busy program that opens a new connection for every request can run out of free ports: many are still in <code>TIME_WAIT</code>."],
+    map: [["Ana calls first", "The client sends <code>SYN</code>"], ["\"Yes. Hear me?\"", "<code>SYN+ACK</code>: an answer and a question in one"], ["\"Yes, I can\"", "The third step, <code>ACK</code>"], ["\"Bye from me\"", "<code>FIN</code>, one for each direction"], ["Ana keeps her radio on for a while", "<code>TIME_WAIT</code>"], ["\"No Ben here\"", "<code>RST</code>: connection refused"], ["Saying it again after a silence", "The timer sends the segment again"]],
+    limit: "Real TCP sends many segments at once and counts every byte; here one message is on its way at a time. It also tries a SYN more often than three times and waits longer each time. TIME_WAIT has a second job that isn't shown: old packets that arrive late must not end up in a new connection with the same addresses and ports.",
+    pre: R`OTHER = {"client": "server", "server": "client"}
+REPEATS = {("SYN_RCVD", "SYN"): ("SYN_RCVD", ["SYN+ACK"]), ("SYN_RCVD", "data"): ("ESTABLISHED", ["ACK"]), ("ESTABLISHED", "SYN+ACK"): ("ESTABLISHED", ["ACK"]),
+ ("FIN_WAIT_1", "FIN"): ("TIME_WAIT", ["ACK"]), ("TIME_WAIT", "FIN"): ("TIME_WAIT", ["ACK"]), ("LAST_ACK", "FIN"): ("LAST_ACK", ["ACK"]),
+ ("CLOSED", "SYN"): ("CLOSED", ["RST"]), ("CLOSED", "FIN"): ("CLOSED", ["RST"]), ("SYN_SENT", "RST"): ("CLOSED", []), ("LAST_ACK", "RST"): ("CLOSED", [])}
+class Side:
+    def __init__(self, name, state):
+        self.name, self.state, self.timer, self.tries, self.last, self.since = name, state, None, 0, None, 0
+def send(me, seg): wire.append((me.name, seg))
+def give_up(me):
+    me.state = "CLOSED"
+    return "timed out"
+def talk(lost, home, stay):
+    global wire
+    side = {"client": Side("client", "SYN_SENT"), "server": Side("server", "LISTEN" if home else "CLOSED")}
+    wire, log, end = [("client", "SYN")], [], "closed"
+    while True:
+        if not wire:
+            waiting = sorted((x for x in side.values() if x.timer), key=lambda x: x.since)
+            if not waiting: break
+            if timer_rings(waiting[0]): return ["timed out", log]
+        who, seg = wire.pop(0)
+        me, to = side[who], side[OTHER[who]]
+        log.append(who + " " + seg)
+        if seg == "FIN": me.state = {"ESTABLISHED": "FIN_WAIT_1", "CLOSE_WAIT": "LAST_ACK"}.get(me.state, me.state)
+        if seg not in ("ACK", "RST"):
+            me.tries = me.tries + 1 if me.last == seg else 1
+            me.timer = me.last = seg
+            me.since = len(log)
+        if seg == "ACK" and not stay and me.state == "TIME_WAIT": me.state = "CLOSED"
+        if len(log) in lost: continue
+        if seg == "RST": end = "refused" if to.state == "SYN_SENT" else "reset"
+        receive(to, seg)
+    return [end, log]`,
+    py: ({ lost, home, stay }) => `talk(${JSON.stringify(lost)}, ${home ? "True" : "False"}, ${stay ? "True" : "False"})`,
+  });
+})();
+}
+// ==== net.tls ====
+// TLS in small numbers: a key exchange that may be watched, and a certificate check that stops the one who swaps it.
+(() => {
+  const P = 23, G = 5, MID = 13, Y = [246, 205, 72], LETTER = "PAY LEA";
+  const COL = { 6: ["red", [214, 60, 60]], 9: ["pink", [236, 128, 178]], 4: ["brown", [128, 84, 50]], 15: ["blue", [40, 130, 220]], 7: ["green", [52, 150, 84]], 10: ["purple", [128, 72, 188]], 13: ["grey", [96, 100, 108]] };
+  const pow = (b, e) => { let v = 1; for (let i = 0; i < e; i++) v = v * b % P; return v; };
+  const mix = (...k) => "#" + [0, 1, 2].map(i => Math.round(k.reduce((s, x) => s * COL[x][1][i], Y[i]) ** (1 / (k.length + 1))).toString(16).padStart(2, "0")).join("");   // yellow and the secret colours in equal parts
+  const pure = k => "#" + COL[k][1].map(v => v.toString(16).padStart(2, "0")).join("");
+  const shift = (t, k) => t.replace(/[A-Z]/g, c => String.fromCharCode(65 + (c.charCodeAt(0) - 65 + k + 26) % 26));   // the toy cipher
+  const code = t => `<code>${t}</code>`, name = k => COL[k][0];
+  const REAL = { name: ["Bank", "bank.example.com"], ca: ["city office", "Trust CA"] };
+  const ID = {
+    name: { name: ["Max's Café", "cafe.example.com"], ca: REAL.ca, fail: 0, why: "wrong name" },
+    ca: { name: REAL.name, ca: ["home-made", "Café CA"], fail: 1, why: "unknown issuer" },
+    copy: { name: REAL.name, ca: REAL.ca, fail: 2, why: "no proof" },
+  };
+
+  PLAY({
+    id: "net.tls",
+    name: { e: "A secret, agreed in front of everybody", c: "TLS: key exchange plus certificate" },
+    story: { e: "Ana sits in a café and wants to write to her bank. All post goes through the hands of Max, who runs the café. He can look at everything, and swap it too.", c: "A browser talks to <code>bank.example.com</code> through a café's Wi-Fi. Whoever runs it can read every packet and change it." },
+    start: { wire: "look", check: 1, card: "copy", a: 6, b: 15 }, restart: true,
+    inputs: [
+      { k: "wire", n: { e: "Max", c: "On the way" }, t: "pick", opts: [["look", { e: "only looks", c: "Only listens" }], ["swap", { e: "swaps the pots", c: "Swaps the key shares" }]] },
+      { k: "card", n: { e: "The ID Max shows", c: "Fake certificate" }, t: "pick", opts: [["name", { e: "His own", c: "Wrong name" }], ["ca", { e: "Home-made", c: "Unknown issuer" }], ["copy", { e: "Copy of the bank's", c: "Copied" }]] },
+      { k: "check", n: { e: "Ana checks the ID", c: "check" }, t: "pick", num: true, opts: [[1, { e: "Yes", c: "True" }], [0, { e: "No", c: "False" }]] },
+      { k: "a", n: { e: "Ana's secret colour", c: "Browser's secret a" }, t: "pick", num: true, opts: [6, 9, 4].map(k => [k, { e: name(k), c: String(k) }]) },
+      { k: "b", n: { e: "The bank's secret colour", c: "Bank's secret b" }, t: "pick", num: true, opts: [15, 7, 10].map(k => [k, { e: name(k), c: String(k) }]) },
+    ],
+    fix(inp, k) { if (k === "card") inp.wire = "swap"; return inp; },
+    tries: [
+      { n: { e: "Max shows a copied ID", c: "Copied certificate" }, inp: { wire: "swap", check: 1, card: "copy", a: 6, b: 15 } },
+      { n: { e: "Ana doesn't check", c: "Check switched off" }, inp: { wire: "swap", check: 0, card: "ca", a: 6, b: 15 } },
+    ],
+    random(r) { const one = L => L[Math.floor(r() * L.length)]; return { wire: r() < .3 ? "look" : "swap", check: r() < .65 ? 1 : 0, card: one(["name", "ca", "copy"]), a: one([6, 9, 4]), b: one([15, 7, 10]) }; },
+    hint: { e: "Press Max to let him swap the pots. Press a line of the ID to let him fake that line.", c: "Press the café to let it swap the key shares. Press a line of the certificate to fake that line." },
+    code: R`P, G = 23, 5     # public, and far too small for real use
+TRUSTED = {"Trust CA"}
+
+def find_problem(cert, sig, seen):
+    if cert["name"] != "bank.example.com":
+        return "wrong name"
+    if cert["signed_by"] not in TRUSTED:
+        return "unknown issuer"
+    if not verify(cert["public_key"], sig, seen):
+        return "no proof"
+
+def connect(a, net, check=True):
+    A = pow(G, a, P)
+    B, cert, sig = net(A)
+    if check:
+        problem = find_problem(cert, sig, (A, B))
+        if problem:
+            return "closed: " + problem
+    key = pow(B, a, P)
+    return key
+
+def server(b, A):
+    B = pow(G, b, P)
+    sig = sign(BANK_KEY, (A, B))
+    session["key"] = pow(A, b, P)
+    return B, CERT, sig`,
+    run({ wire, check, card, a, b }, add) {
+      const swap = wire === "swap", m = MID, A = pow(G, a), B = pow(G, b), M = pow(G, m), F = ID[card], id = swap ? F : REAL;
+      const s = { A: 0, B: 0, M: 0, kb: 0, ka: 0, seen: 0, id: null, chk: ["", "", ""], arr: [], let: null, end: "" };
+      const got = swap ? M : B, bankGot = swap ? M : A, ka = pow(got, a), kb = pow(bankGot, b);
+      const col = name(a);
+      add(null, s, `Ana and the bank have never met, so they have no secret yet. Each picks a colour that nobody else gets to see. Press Max at any time if he should cheat.`, `They share no secret yet. The browser picks ${code(`a = ${a}`)}, the bank ${code(`b = ${b}`)}, and neither ever sends it. Press the café at any time if it should cheat.`);
+      s.A = 1; s.arr = [["a", "m", 0]];
+      add([13], s, `Ana mixes ${col} into yellow and sends the pot. Anyone may see it: mixing is easy, but nobody can take the ${col} out again.`, `${code(`A = ${G} ** ${a} % ${P} = ${A}`)} goes out in the open. With real, huge numbers nobody can get from ${code("A")} back to ${code("a")}.`);
+      s.seen = 1; s.B = 1; if (swap) s.M = 1; s.arr = [["m", "b", 0]];
+      if (swap) add([14, 23], s, `Max keeps Ana's pot and passes on one of his own: yellow with ${name(m)}. The bank can't tell, and mixes a pot for its answer.`, `The café keeps ${code(`A = ${A}`)} and sends its own ${code(`M = ${M}`)} on. The bank believes that it came from the browser and works out ${code(`B = ${B}`)}.`);
+      else add([14, 23], s, `Max looks into the pot, learns nothing useful and passes it on. The bank mixes its own ${name(b)} into yellow for the answer.`, `The café copies ${code(`A = ${A}`)} and passes it on. The bank works out ${code(`B = ${G} ** ${b} % ${P} = ${B}`)}.`);
+      s.kb = 1; s.arr = [["b", "m", 0]]; s.seen = 2;
+      add([24, 25, 26], s, `The bank stirs ${name(b)} into the pot it got: that is its secret mix, and it stays there. It sends its own pot, with its ID and its signature on the pot.`, `The bank keeps ${code(`key = ${bankGot} ** ${b} % ${P} = ${kb}`)}. It sends ${code("B")}, its certificate and a signature over both numbers it has seen.`);
+      s.id = { name: id.name, ca: id.ca }; s.arr = [["m", "a", swap ? 1 : 0]];
+      const sent = { name: "He adds his own ID, with a real stamp from the city office.", ca: "He adds an ID for \"Bank\" that he made at home.", copy: "He adds a perfect copy of the bank's ID, and signs the pot himself." }[card], sentC = { name: "It adds a real certificate, but for its own name.", ca: "It adds a certificate for the bank's name that it signed itself.", copy: "It adds a copy of the bank's real certificate. Certificates are public, but the private key stays at the bank." }[card];
+      if (swap) add(null, s, `Max keeps the bank's pot and gives Ana his own. ${sent}`, `The café keeps ${code("B")} and answers with its own ${code(`M = ${M}`)}. ${sentC}`);
+      else add(null, s, `Max has now looked into both pots. He passes the second one on too, with the bank's ID.`, `The café has copied both ${code("A")} and ${code("B")}. The browser gets ${code("B")}, the certificate and the signature.`);
+      let stop = "";
+      if (!check) { s.chk = ["skipped", "skipped", "skipped"]; add([15], s, `Ana finds the ID a nuisance and doesn't look at it. She takes it that the pot comes from the bank.`, `${code("check=False")}: the certificate isn't looked at. Whoever sent this key share is taken for the bank.`); }
+      else {
+        const OK = [["The name is the bank's. But anyone can write a name on a card.", `The certificate is for ${code("bank.example.com")}. That alone proves nothing: anyone can write that name.`], ["The stamp is the city office's, and Ana trusts that office. So the card itself is real.", `${code("Trust CA")} is in ${code("TRUSTED")}, the list that came with the browser. So the certificate is real.`], ["The signature on this pot matches the one on the card. Only the bank can sign like that, so the pot is the bank's.", `The signature fits the public key in the certificate and both numbers. Only the owner of the private key can make it, so ${code("B")} is the bank's.`]];
+        const BAD = [["A real ID, but it says \"Max's Café\". Ana wanted the bank, so she stops here.", "A valid certificate, but for another name. It proves who sent it: not the bank."], ["The name is right, but the stamp is home-made. Ana doesn't know that office, so the name on the card is worth nothing.", `The name is right, but ${code("Café CA")} isn't in ${code("TRUSTED")}. Anyone can sign a certificate for any name.`], ["The card is the bank's, but the signature on the pot isn't. Max can copy a card, but he can't sign like the bank.", "The certificate is real, but the signature doesn't fit its public key. The café has no private key to sign with."]];
+        const Q = [{ q: { e: "This ID has a real stamp from the city office. Is that enough for Ana?", c: "This certificate is signed by a trusted CA. Is that enough?" }, opts: [{ e: "Yes, a real stamp makes it a real ID", c: "Yes, a trusted CA has signed it" }, { e: "No, the name must be right too", c: "No, the name must match too" }], a: 1, why: { e: "The stamp only says that the card is real. The card can still be somebody else's.", c: "A CA signs certificates for anyone, each for their own name. The name must be the one you wanted." } },
+          { q: { e: "The name is right. Can Ana trust this ID?", c: "The name matches. Can the browser trust this certificate?" }, opts: [{ e: "No, first see who stamped it", c: "No, first see who signed it" }, { e: "Yes, it says \"Bank\"", c: "Yes, it says bank.example.com" }], a: 0, why: { e: "Max can write any name he likes. It only counts if somebody she trusts has checked it.", c: "The name is just text. It counts only when a CA that the browser trusts vouches for it." } },
+          { q: { e: "Name and stamp are right: it's an exact copy of the bank's ID. Does Max get away with it?", c: "Name and issuer are right: it's the bank's real certificate, copied. Does the café get away with it?" }, opts: [{ e: "Yes, the ID is in order", c: "Yes, the certificate is valid" }, { e: "No, he can't sign the pot like the bank", c: "No, it can't sign the numbers" }, { e: "No, copies look different", c: "No, a certificate can't be copied" }], a: 1, why: { e: "An ID may be seen by anyone, so it can be copied. The signature has to be made fresh on this very pot.", c: "The bank sends its certificate to everybody. What proves it is the bank is a fresh signature, made with the private key." } }];
+        for (let i = 0; i < 3 && !stop; i++) {
+          const bad = swap && F.fail === i; s.chk[i] = bad ? "wrong" : "fits"; if (bad) stop = F.why; s.arr = [];
+          const L = [[15, 16, 5], [7], [9]][i].concat(bad ? [[6], [8], [10]][i].concat(17, 18) : i === 2 ? [17] : []);
+          if (bad) s.end = "closed";
+          const [e, c] = (bad ? BAD : OK)[i];
+          add(L, s, e, c + (bad ? ` ${code("connect")} stops.` : ""), bad ? Q[i] : null);
+        }
+      }
+      if (stop) {
+        add(null, s, `No letter was written, so Max has nothing to read. ${card === "copy" ? "Press \"Name\" or \"Stamp\"" : "Press \"Signature\""} to let him try another trick.`, `Nothing private was sent: the check comes before the first real data. A browser shows an error page now instead of the site. Press another line of the certificate.`);
+        return ["closed: " + stop, kb];
+      }
+      s.ka = 1; s.arr = [];
+      if (swap) add([19, 20], s, `Ana stirs her ${col} into the pot she got, which was Max's. So she has the same mix as Max. The bank has another one, and also shares it with Max.`, `${code(`key = ${got} ** ${a} % ${P} = ${ka}`)}. The café gets the same from ${code(`${A} ** ${m} % ${P}`)}. With the bank it shares another key, ${kb}.`, { q: { e: "Ana is about to stir up her secret mix. Who will have the same one?", c: "The browser works out its key. Who will have the same one?" }, opts: [{ e: "The bank", c: "The bank" }, { e: "Max", c: "The café" }, { e: "Nobody", c: "Nobody" }], a: 1, why: { e: "She stirs her colour into Max's pot. A secret mix is shared with whoever made the pot.", c: "The key is shared with whoever made the key share. The exchange itself doesn't say who that is." } });
+      else add([19, 20], s, `Ana stirs her ${col} into the bank's pot. Yellow, ${name(b)}, ${col}: the bank has the same three in its pot, only stirred in another order.`, `${code(`key = ${got} ** ${a} % ${P} = ${ka}`)}, the bank's number too. Both are ${code(`${G} ** (${a} * ${b}) % ${P}`)}, and the key itself was never sent.`, { q: { e: `Ana stirs her ${col} into the bank's pot. What does she get?`, c: "The browser works out B ** a % P. What does it get?" }, opts: [{ e: "Another mix: she and the bank used different secrets", c: "Another number: a and b are different" }, { e: "The bank's secret colour", c: "The bank's secret b" }, { e: "The same mix as the bank", c: "The same key as the bank" }], a: 2, why: { e: "It doesn't matter in which order you stir. Both pots end up with yellow and both secret colours.", c: "(G ** b) ** a and (G ** a) ** b are the same number, because a * b = b * a." } });
+      const c1 = shift(LETTER, ka), c2 = shift(LETTER, kb); s.let = { a: LETTER, m: swap ? LETTER : c1, b: LETTER, w1: c1, w2: c2 }; s.arr = swap ? [["a", "m", 1], ["m", "b", 1]] : [["a", "b", 1]];
+      if (swap) add(null, s, `Ana's letter is safe from everybody except Max. He reads it, writes it again for the bank, and neither of them notices.`, `The browser encrypts with ${ka}, the café decrypts, reads, and encrypts again with ${kb}. Both ends see a working connection.`);
+      else add(null, s, `Now they write to each other in their secret colour. Only someone with the same mix can read it, so Max sees nonsense.`, `From here on both use the key for fast encryption. The café sees only ${code(c1)}. Real TLS also notices if one letter was changed on the way.`, { q: { e: "Max has seen both pots, and he has yellow too. Can he read the letter?", c: "The café knows P, G, A and B. Can it work out the key?" }, opts: [{ e: "Yes, he stirs the two pots together", c: "Yes, it multiplies A and B" }, { e: "No, he lacks a secret colour", c: "No, it needs a or b" }], a: 1, why: { e: "Both pots together contain yellow twice, and that's another colour. He would need the pure secret of one of them.", c: "A * B is G ** (a + b), not G ** (a * b). It needs a or b. With 23 it could simply try them all, with real sizes it can't." } });
+      s.end = swap ? "read" : "safe"; s.arr = [];
+      add(null, s, swap ? "A secret is worth nothing if it's shared with the wrong one. Set \"Ana checks the ID\" to Yes and see where Max gets stuck." : check ? "Max only looked, and that didn't help him. Now press Max and let him swap the pots." : "It works without checking too, and that's the trap: nothing looks different. Now press Max and let him swap the pots.", swap ? `This is what ${code("verify=False")} allows: encrypted, but to the wrong one. Set ${code("check")} to True again.` : check ? "Listening isn't enough to get the key. Now press the café and let it swap the key shares." : `With ${code("check=False")} everything still works, so nobody notices the hole. Now press the café and let it swap the key shares.`);
+      return [ka, kb];
+    },
+    draw(s, { inp, code: C }) {
+      const swap = inp.wire === "swap", { a, b } = inp, m = MID, X = { a: 56, m: 173, b: 290 }, S = [], v = (e, c) => C ? c : e;
+      const box = (k, t, w, cls, tap, lbl) => { const x = X[k]; S.push({ s: "poly", k: "box" + k, pts: [[x - w / 2, -4], [x + w / 2, -4], [x + w / 2, 32], [x - w / 2, 32]], cls, tap, lbl, v: t }, { s: "text", k: "t" + k, x, y: 14, v: t }); };
+      const pot = (k, x, y, fill, t, cls) => S.push({ s: "circle", k, x, y, r: 12, fill, v: t, cls: cls || "" });
+      for (const [k, x] of [["a", X.a], ["b", X.b]]) S.push({ s: "line", k: "l" + k, a: [x, 30], b: [x, 34], cls: "dim" });
+      box("a", v("Ana", "browser"), 76, s.end === "read" ? "bad" : s.end ? "ok" : ""); box("b", v("Bank", "bank"), 76, ""); box("m", v(swap ? "Max swaps" : "Max looks", swap ? "café swaps" : "café listens"), 100, "on", "mid", v(swap ? "Max swaps the pots. Press to let him only look" : "Max only looks. Press to let him swap the pots", swap ? "The café swaps the key shares. Press to let it only listen" : "The café only listens. Press to let it swap the key shares"));
+      pot("pa", X.a, 74, pure(a), v("secret: " + name(a), "a = " + a)); pot("pb", X.b, 74, pure(b), v("secret: " + name(b), "b = " + b));
+      if (swap) pot("pm", X.m, 80, pure(m), v("own", "m=" + m));
+      if (s.seen > 0) pot("sa", X.m - 43, 80, mix(a), v("Ana's", "A=" + pow(G, a)));
+      if (s.seen > 1) pot("sb", X.m + 43, 80, mix(b), v("bank's", "B=" + pow(G, b)));
+      if (!s.A) pot("y", X.m, 128, mix(), v("yellow for all", "P = 23, G = 5"));
+      if (s.A) pot("A", X.a, 128, mix(a), v("sent", "A = " + pow(G, a)));
+      if (s.B) pot("B", X.b, 128, mix(b), v("sent", "B = " + pow(G, b)));
+      if (s.M) pot("M", X.m, 128, mix(m), v("sent", "M = " + pow(G, m)));
+      const kA = pow(pow(G, a), swap ? m : b), kB = pow(pow(G, b), swap ? m : a);
+      if (s.ka) pot("ka", X.a, 182, swap ? mix(a, m) : mix(a, b), v("secret mix", "key = " + kA));
+      if (s.kb) pot("kb", X.b, 182, swap ? mix(b, m) : mix(a, b), v("secret mix", "key = " + kB));
+      if (swap && s.ka) { pot("k1", X.m - 26, 182, mix(a, m), v("Ana's", "" + kA)); pot("k2", X.m + 26, 182, mix(b, m), v("bank's", "" + kB)); }
+      if (!swap && s.ka) S.push({ s: "text", k: "no", x: X.m, y: 182, v: v("can't mix it", "no key") });
+      for (const [f, t, w] of s.arr) { const d = X[t] > X[f] ? 1 : -1, y = s.let ? 216 : 128, off = s.let ? 0 : 1, g = k => k === "m" ? (s.M && off ? 18 : 6) : off ? 18 : 6; S.push({ s: "arrow", k: "ar" + f + t + y, a: [X[f] + d * g(f), y], b: [X[t] - d * g(t), y], v: s.let ? (f === "m" ? s.let.w2 : s.let.w1) : undefined, cls: w && swap ? "bad" : "on" }); }
+      const T = ["name", "ca", "sig"], say = { fits: v("checked: right", "ok"), wrong: v("checked: wrong!", "fails!"), skipped: v("not checked", "not checked"), "": s.id ? v("not checked yet", "not checked yet") : v("on its way", "not here yet") };
+      const val = i => i === 2 ? "" : ": " + (s.id ? s.id[T[i]][C ? 1 : 0] : "?"), nm = [v("Name", "name"), v("Stamp", "signed_by"), v("Signature on the pot", "signature over A and B")];
+      return [
+        { t: "scene", h: 236, x: [0, 346], y: [0, 222], down: true, mw: 470, alt: v("Ana, Max and the bank with their paint pots", "Browser, café and bank with the numbers each one has"), shapes: S },
+        s.let ? { t: "vars", k: "let", items: [[v("Ana writes", "browser sends"), s.let.a], [v("Max sees", "café sees"), s.let.m, swap ? "bad" : "ok"], [v("Bank reads", "bank reads"), s.let.b]] }
+          : { t: "lines", k: "id", prose: !C, cap: v("The ID that comes with the pot", "Certificate and signature"), items: T.map((k, i) => ({ k, v: nm[i] + val(i), sub: say[s.chk[i]], cls: s.chk[i] === "fits" ? "ok" : s.chk[i] === "wrong" ? "bad" : s.chk[i] === "skipped" ? "dim" : "", tap: "f" + ["name", "ca", "copy"][i], lbl: `${nm[i]}${val(i)}, ${say[s.chk[i]]}. ${v("Press to let Max cheat here", "Press to let the café cheat here")}` })) },
+      ];
+    },
+    tap(k, s, inp) { if (k === "mid") inp.wire = inp.wire === "swap" ? "look" : "swap"; else { inp.wire = "swap"; inp.card = k.slice(1); } return { inp }; },
+    goals: [
+      { n: { e: "Let Max read the letter, without Ana or the bank noticing", c: "Let the café read the message while both ends see a working connection" }, ok: x => x.end && x.s.end === "read", by: { inp: { wire: "swap", check: 0, card: "ca", a: 6, b: 15 } } },
+      { n: { e: "Max shows an ID with the right name and a real stamp. Catch him all the same", c: "Name and issuer are right. Make the connection close all the same" }, ok: x => x.end && x.result[0] === "closed: no proof", by: { inp: { wire: "swap", check: 1, card: "copy", a: 6, b: 15 } } },
+      { n: { e: "Ana doesn't check, and still nobody else can read the letter", c: "Switch the check off and still keep the message private" }, ok: x => x.end && !x.inp.check && x.s.end === "safe", by: { inp: { wire: "look", check: 0, card: "copy", a: 6, b: 15 } } },
+    ],
+    think: ["Ask two questions about every protected line: <b>can anyone read it</b>, and <b>who is at the other end</b>? A good answer to the first says nothing about the second.", "Expect that everything on the way is seen and copied. A proof must be something that can't be reused, such as a fresh signature on this one message.", "Try what happens when someone cheats, not only when all goes well. A check that is switched off looks fine on every normal day."],
+    life: ["The <code>https</code> in a web address: your browser does this before it sends anything you type.", "A full-page warning about a certificate means that one of these checks failed: often a wrong name, an unknown issuer or a date that has passed.", "A web address you never meant to visit can have a valid certificate too. It proves the name in the address, not that the people behind it are honest."],
+    map: [["Yellow, which everybody has", "The public numbers <code>P</code> and <code>G</code>"], ["A secret colour", "A private number: <code>a</code> or <code>b</code>, new for every connection"], ["The pot that is sent", "A key share: <code>A</code> or <code>B</code>"], ["The secret mix", "The session key, the same at both ends"], ["Max", "Whoever controls the network in between"], ["The ID with its stamp", "The certificate, signed by a CA"], ["The signature on the pot", "Proof of the private key (CertificateVerify)"]],
+    limit: "The numbers are tiny so that you can follow them: with 23 anyone can try every secret. The signature is only a stand-in here, and the letters are just shifted along the alphabet by the key. Real TLS also checks dates and chains of certificates, signs the whole exchange, and hides the certificate once the keys are ready.",
+    pre: R`BANK_KEY, CAFE_KEY, session = "bank-private", "cafe-private", {}
+PAIR = {"bank-public": BANK_KEY, "cafe-public": CAFE_KEY}
+def sign(private, data): return (private, data)
+def verify(public, sig, data): return sig == (PAIR[public], data)
+CERT = {"name": "bank.example.com", "signed_by": "Trust CA", "public_key": "bank-public"}
+FAKE = {"name": {"name": "cafe.example.com", "signed_by": "Trust CA", "public_key": "cafe-public"},
+        "ca": {"name": "bank.example.com", "signed_by": "Café CA", "public_key": "cafe-public"}, "copy": CERT}
+def look(b): return lambda A: server(b, A)
+def swap(b, card):
+    def net(A):
+        M = pow(G, 13, P)
+        server(b, M)
+        return M, FAKE[card], sign(CAFE_KEY, (A, M))
+    return net`,
+    py: ({ wire, check, card, a, b }) => `got = connect(${a}, ${wire === "swap" ? `swap(${b}, "${card}")` : `look(${b})`}, ${check ? "True" : "False"})\nRESULT = [got, session["key"]]`,
+  });
+})();
+// ==== net.proxy ====
+{
+// Proxies: one helper on the clients' side, one on the servers' side. Who is hidden, who chooses, and who sees whom.
+(() => {
+  const N = { ana: ["Ana", "ana"], ben: ["Ben", "ben"], fwd: ["Camp office", "fwd-proxy"], rev: ["Front desk", "rev-proxy"], w0: ["Kim", "app-1"], w1: ["Lou", "app-2"], out: ["Sweet shop", "games site"] };
+  const ITEM = { list: ["price list", "/prices", "the price list", "list"], order: ["toy order", "/order", "the toy", "toy"], sweets: ["sweets order", "/play", "sweets"] };
+  const the = k => ({ fwd: "the camp office", rev: "the front desk", out: "the sweet shop" }[k] || N[k][0]), Up = t => t[0].toUpperCase() + t.slice(1), code = t => `<code>${t}</code>`, cn = k => code(N[k][1]);
+  const XF = code("X-Forwarded-For");
+  const hasF = p => p === "both" || p === "fwd", hasR = p => p === "both" || p === "rev";
+
+  function send(s, me, item, { place }, add) {
+    const f = hasF(place), r = hasR(place), W = N[me][0], [ie, ic, got] = ITEM[item], nth = ++s.n, once = (k, q) => s.asked[k] ? null : (s.asked[k] = 1, q);
+    const go = (a, b, e, c, cls) => { s.msg = { k: ++s.sent, a, b, e, c, cls }; s.at = b; };
+    const shop = item !== "sweets", lt = { from: me, to: shop ? "shop" : "out", item, note: null }; s.letter = lt;
+    const askS = shop ? null : once("sweets", { q: { e: "Ana writes to the sweet shop. Where does this letter end up?", c: "ana asks for a page on games.example.com. Where does the request end up?" }, opts: [{ e: "At the sweet shop", c: "At the games site" }, { e: "Back with Ana, unsent", c: "Nowhere: it's refused on the way" }, { e: "At the front desk of the toy shop", c: "At the reverse proxy" }], a: f ? 1 : 0, why: f ? { e: "The camp office sees where a letter is going before it leaves the camp, and the camp allows no sweets.", c: "All of ana's traffic leaves through the forward proxy, so that is where rules for clients can be applied." } : { e: "Without the camp office, nobody looks at letters that leave the camp. The front desk only knows letters to the toy shop.", c: "No forward proxy, no filter for clients. A reverse proxy only sees requests for its own servers." } });
+    // who reads the letter, and what is written on it by then
+    const askW = w => once("who", { q: { e: `${W}'s letter is about to reach ${N[w][0]}. Who is the sender on it by now?`, c: `The request is about to reach ${N[w][1]}. What is request.sender by now?` }, opts: ["ana", "fwd", "rev"].map(k => ({ e: N[k][0], c: N[k][1] })), a: r ? 2 : f ? 1 : 0, why: r ? { e: "Each helper writes a new letter in its own name. A worker only ever sees the last one who wrote.", c: "A proxy opens a connection of its own, so the server sees the address of the nearest proxy." } : f ? { e: "The camp office writes every letter again in its own name. So nobody outside the camp sees who asked.", c: "The forward proxy opens its own connection, so the server sees the proxy and not the client." } : { e: "Nobody stands in between, so the letter arrives as Ana wrote it.", c: "There's no proxy, so the server sees the client directly." } });
+    let from = me;
+    const back = (last, e, c, lines, cls = "ok", ask = null) => { go(f ? "fwd" : last, me, e[0], c[0], cls); add(lines, s, e[1], c[1], ask); };
+    if (f) {
+      go(me, "fwd", ie, ic); add([4], s, nth === 1 ? `${W} asks for the price list. The letter goes to the camp office first, like everything that leaves the camp.` : shop ? `${W} ${item === "list" ? "asks for the price list" : "orders a toy"}. The camp office reads where the letter is going: the toy shop is allowed.` : `Now ${W} wants sweets. This letter goes to the camp office first, like all the others.`, `${code(me)} is set up to use the forward proxy. ${nth === 1 ? `It gets the request and looks at ${code("request.host")}.` : `${code("request.host")} is ${code(shop ? "shop.example.com" : "games.example.com")}: is it in ${code("BLOCKED")}?`}`);
+      if (!shop) { back("fwd", ["not allowed", `The camp's rule: no sweets. ${W} gets the letter back, and the sweet shop never hears of it.`], ["403", `${code("games.example.com")} is in ${code("BLOCKED")}, so the answer is 403. The site itself is never contacted.`], [5], "bad", askS); return; }
+      from = lt.from = "fwd";
+    }
+    if (!shop) {
+      go(me, "out", ie, ic); add(null, s, `${W}'s letter goes straight to the sweet shop. Nobody at the camp looks at it.`, `${code("games.example.com")} gets the request directly, sent by ${code(me)}. No forward proxy, no filter.`, askS);
+      return back("out", ["sweets", `The sweet shop answers ${W} directly. It also knows now where ${W} lives.`], ["200", `The site answers and knows the address of ${code(me)}.`], null);
+    }
+    if (!r) {
+      const q = askW("w0"), ok = s.up[0]; go(from, "w0", ie, ic, ok ? "" : "bad");
+      if (ok) s.book.push(["w0", item, from, null]);
+      if (!ok) { s.lost++; return add(f ? [6, 7] : null, s, `Kim is the only one of the shop with a known address, and Kim is ill. The letter lies there, and ${W} waits for nothing.${s.up[1] ? " Lou would have had time." : ""}`, `Clients only know the address of ${code("app-1")}, and it's down. ${s.up[1] ? `${code("app-2")} is up, but nobody sends anything there.` : ""} The result: "no answer".`); }
+      add(f ? [6, 7] : null, s, nth === 1 ? `${f ? "The camp office writes the letter again, in its own name. It" : "The letter"} goes to Kim, the one address everybody knows. ${f ? `Kim never learns who ${W} is.` : `Kim sees that it's from ${W}.`}` : nth === 2 ? `Kim again. ${f ? "The sender is the camp office again, so Kim can't tell that this is somebody else." : `Kim knows that this one is from ${W}.`} Lou has nothing to do, because nobody knows their address.` : `Kim gets this one, too. ${f ? `To Kim, it's one more letter from the camp office.` : `With nobody in between, Kim sees that it's from ${W}.`}`, `${f ? `The forward proxy sends a request of its own, so the sender is now ${code("fwd-proxy")}.` : `No proxy: ${code("app-1")} sees ${code(me)} as the sender.`} ${nth === 2 ? `${code("app-2")} is idle: clients only know ${code("app-1")}.` : nth === 1 ? "Clients must know the address of a server." : "Nothing spreads the requests."}`, q);
+      return back(f ? "fwd" : "w0", [got.replace("the ", ""), f ? `Kim answers the camp office, and the office passes ${got} on to ${W}.` : `Kim sends ${got} to ${W} directly. Both know exactly who they are dealing with.`], ["200", f ? `The answer goes to the proxy, which hands it to ${code(me)}.` : `${code("app-1")} answers ${code(me)} directly. Each knows the other's address.`], null);
+    }
+    go(from, "rev", ie, ic); const hit = item === "list" && s.cache, know = nth > 1 && !hit && item === "order";
+    add(f ? [6, 7, 13] : [13], s, know ? `${f ? "The camp office writes it again in its own name. " : ""}The front desk opens the order. There's no copy that could help here: every order is different.` : hit ? `${f ? `To the front desk, this letter looks the same as any other from the camp office.` : `The front desk opens the letter. Somebody has asked this before.`}` : f ? `The camp office writes the letter again, in its own name, and sends it to the shop. The front desk opens it and never learns about ${W}.` : `The letter goes to the toy shop. The front desk opens everything that arrives there. ${W} thinks that this is the shop.`, know ? `${f ? `The sender is ${code("fwd-proxy")} again. ` : ""}${code("/order")} isn't in ${code("cache")}: an answer to one order is no use to anybody else.` : hit ? `${f ? `The sender is ${code("fwd-proxy")}, whoever asked. ` : ""}Is ${code("/prices")} in ${code("cache")}?` : f ? `The sender is now ${code("fwd-proxy")}. The shop's address belongs to the reverse proxy, which looks in its ${code("cache")} first.` : `The shop's public address belongs to the reverse proxy. It looks in its ${code("cache")} for ${code(ic)} first.`);
+    const lead = f ? "fwd" : "rev";
+    if (hit) {
+      const dead = !s.up[0] && !s.up[1]; if (dead) s.saved++;
+      const q = once("hit", { q: { e: `${W} wants the price list too. Who has to work on this letter now?`, c: `${me} asks for /prices as well. Which server builds the answer?` }, opts: [{ e: "Kim", c: "app-1" }, { e: "Lou", c: "app-2" }, { e: "Neither of them", c: "Neither" }], a: 2, why: { e: "The price list is the same for everybody, so the front desk kept a copy from the first time.", c: "/prices is in the reverse proxy's cache, so no server is asked." } });
+      go(lead, me, ie, "200", "ok");
+      return add([14], s, `The front desk still has a copy of the price list and sends that. ${dead ? "Both workers are ill, and nobody outside notices." : "No worker has to do anything."}`, `${code("/prices")} is in ${code("cache")}, so the answer comes from there. ${dead ? "Both servers are down, and the client doesn't notice." : "The servers have less to do."}`, q);
+    }
+    const up = [0, 1].filter(i => s.up[i]);
+    if (!up.length) { s.lost++; return back("rev", ["sorry", `Both workers are ill, and an order can't be answered from a copy. The front desk can only say sorry.`], ["503", `${code("up")} is empty and ${code(ic)} isn't cached. All the reverse proxy can do is answer 503.`], [15, 16, 17], "bad"); }
+    const i = up[s.turn % up.length], w = "w" + i, q = askW(w), sender = lt.from; s.turn++;
+    lt.note = sender; lt.from = "rev"; go("rev", w, ie, ic); s.book.push([w, item, "rev", sender]);
+    add([15, 16, 18, 19, 20, 21, 22], s, `The front desk picks ${N[w][0]}${up.length < 2 ? `, because ${N["w" + (1 - i)][0]} is ill` : s.turn > 1 ? ": they take turns" : ""}. It writes a new letter in its own name, with a note: "came from ${the(sender)}".`, `${code("up")} has ${up.length} server${up.length > 1 ? "s" : ""}, and it's the turn of ${cn(w)}. The sender becomes ${code("rev-proxy")}, and the old one, ${cn(sender)}, goes into ${XF}.`, q);
+    if (item === "list") s.cache = true;
+    back("rev", [got.replace("the ", ""), `${N[w][0]} gives ${got} to the front desk${item === "list" ? ", which keeps a copy" : ""}. ${f ? `Through the camp office it reaches ${W}, who has never heard of ${N[w][0]}.` : `${W} gets it from "the shop" and never hears of ${N[w][0]}.`}`], ["200", `${cn(w)} answers the reverse proxy${item === "list" ? `, which puts ${code("/prices")} into ${code("cache")}` : ""}. ${code(me)} only sees ${f ? "its own proxy" : "the address of the reverse proxy"}, never ${cn(w)}.`], item === "list" ? [23, 24, 25] : [23, 25]);
+  }
+
+  PLAY({
+    id: "net.proxy",
+    name: { e: "Who opens your letter before it arrives?", c: "Forward proxy and reverse proxy" },
+    story: { e: "Ana and Ben are at a holiday camp and write to a toy shop. The camp office can handle their letters, and a front desk can handle the shop's. Send a helper away and see what changes.", c: "A <b>forward proxy</b> works for the clients, a <b>reverse proxy</b> for the servers. Both stand in between, but they hide different people. Take one out and compare." },
+    start: { place: "both" },
+    inputs: [{ k: "place", n: { e: "Helpers", c: "Proxies" }, t: "pick", opts: [["both", { e: "Both", c: "Both" }], ["fwd", { e: "Camp office", c: "Forward" }], ["rev", { e: "Front desk", c: "Reverse" }], ["none", { e: "None", c: "None" }]] }],
+    tries: [
+      { n: { e: "Only the camp office", c: "Only the forward proxy" }, inp: { place: "fwd" } },
+      { n: { e: "Only the front desk", c: "Only the reverse proxy" }, inp: { place: "rev" } },
+      { n: { e: "No helpers at all", c: "No proxy at all" }, inp: { place: "none" } },
+    ],
+    random: r => ({ place: ["both", "fwd", "rev", "none"][Math.floor(r() * 4)] }),
+    hint: { e: "Press the camp office or the front desk to send it away or bring it back: the same letters are sent again. Press Kim or Lou to make them ill. Press Ana or Ben to order a toy.", c: "Press a proxy to take it out or put it back: the same requests run again. Press a server to stop or start it. Press ana or ben to send an order." },
+    code: R`# request: sender, host, path, headers
+class ForwardProxy:  # works for the clients
+    def handle(self, request):
+        if request.host in BLOCKED:
+            return "403 blocked"
+        request.sender = "fwd-proxy"
+        return route(request).handle(request)
+
+class ReverseProxy:  # works for the servers
+    def __init__(self, servers):
+        self.servers, self.turn, self.cache = servers, 0, {}
+    def handle(self, request):
+        if request.path in self.cache:
+            return self.cache[request.path]
+        up = [s for s in self.servers if s.is_up()]
+        if not up:
+            return "503 no server"
+        server = up[self.turn % len(up)]
+        self.turn += 1
+        request.headers["X-Forwarded-For"] = request.sender
+        request.sender = "rev-proxy"
+        answer = server.handle(request)
+        if request.path == "/prices":  # same for all
+            self.cache[request.path] = answer
+        return answer`,
+    run(inp, add) {
+      const s = { up: [true, true], turn: 0, cache: false, book: [], letter: null, msg: null, sent: 0, at: null, asked: {}, lost: 0, saved: 0, n: 0 }, p = inp.place;
+      add(null, s, { both: "Two helpers: the camp office works for Ana and Ben, the front desk works for the toy shop. Who will know about whom?", fwd: "Only the camp office is there. It works for Ana and Ben. At the shop, letters go straight to a worker.", rev: "Only the front desk is there. It works for the toy shop. Ana and Ben post their letters themselves.", none: "Nobody stands in between. Ana and Ben write to a worker of the shop, and the worker writes back." }[p],
+        { both: "Two proxies: the forward proxy acts for the clients, the reverse proxy for the servers. Watch the sender of each request.", fwd: "Only the forward proxy, on the clients' side. The servers are open to the outside.", rev: "Only the reverse proxy, on the servers' side. The clients connect to the outside directly.", none: "No proxy. Clients talk to a server directly." }[p]);
+      send(s, "ana", "list", inp, add); send(s, "ben", "list", inp, add); send(s, "ana", "order", inp, add); send(s, "ana", "sweets", inp, add);
+      s.msg = null; s.at = null; s.letter = null;
+      add(null, s, { both: "The camp office hides Ana and Ben, the front desk hides Kim and Lou. Now press one of the helpers to send it away, and compare the workers' book.", fwd: "The shop only knows the camp office, but Ana and Ben know Kim's address. Press Kim to make them ill, then order a toy.", rev: "The shop knows who wrote, but Ana and Ben have never heard of Kim and Lou. Press Kim to make them ill, then order a toy.", none: "Everyone sees everyone. Press Kim to make them ill and order a toy, or press a helper to bring it in." }[p],
+        { both: "The forward proxy hides the clients, the reverse proxy hides the servers. Press one of them to take it out, and compare the servers' log.", fwd: `The log only shows ${code("fwd-proxy")}, but clients need the address of ${code("app-1")}. Press it to stop it, then send an order.`, rev: `Thanks to ${XF}, the servers know the client. Press ${code("app-1")} to stop it, then send an order.`, none: `The log shows every client, and clients depend on one server. Stop ${code("app-1")} and send an order, or press a proxy to add it.` }[p]);
+      return s.book;
+    },
+    acts: s => [
+      { k: "ana:list", n: { e: "Ana: price list", c: "ana: /prices" }, ic: "fwd" },
+      { k: "ana:order", n: { e: "Ana: a toy", c: "ana: /order" }, ic: "fwd" },
+      { k: "ben:order", n: { e: "Ben: a toy", c: "ben: /order" }, ic: "fwd" },
+      { k: "ana:sweets", n: { e: "Ana: sweets", c: "ana: games" }, ic: "fwd" },
+      { k: "w0", n: s.up[0] ? { e: "Kim gets ill", c: "Stop app-1" } : { e: "Kim is well", c: "Start app-1" }, ic: s.up[0] ? "close" : "check" },
+      { k: "w1", n: s.up[1] ? { e: "Lou gets ill", c: "Stop app-2" } : { e: "Lou is well", c: "Start app-2" }, ic: s.up[1] ? "close" : "check" },
+    ],
+    act(s, key, add, inp) {
+      if (key.includes(":")) { const [me, item] = key.split(":"); return send(s, me, item, inp, add); }
+      const i = +key[1], r = hasR(inp.place), n = N[key][0], c = N[key][1]; s.up[i] = !s.up[i]; s.msg = null; s.letter = null; s.at = null;
+      if (s.up[i]) return add(null, s, `${n} is well again. ${r ? "The front desk notices at once and gives them letters again." : i ? "But letters only ever go to Kim." : "Letters to the shop are answered again."}`, `${code(c)} is up again. ${r ? `${code("is_up()")} is True, so it gets requests again.` : i ? `Clients still only know ${code("app-1")}.` : "Clients can reach it again."}`);
+      add(null, s, `${n} is ill today. ${r ? "The front desk knows, because it works in the same house. Nobody outside is told. Send an order and see." : i ? "Without a front desk, all letters go to Kim anyway." : "Ana and Ben don't know that, and Kim's address is the only one they have. Order a toy and see."}`, `${code(c)} is down. ${r ? `The reverse proxy asks ${code("is_up()")} before it picks a server. Clients aren't told. Send an order and see.` : i ? `No client uses it: they only know ${code("app-1")}.` : `The clients don't know, and it's the only address they have. Send an order and see.`}`);
+    },
+    tap(k, s, inp) {
+      if (k === "fwd" || k === "rev") { const f = hasF(inp.place) !== (k === "fwd"), r = hasR(inp.place) !== (k === "rev"); inp.place = f && r ? "both" : f ? "fwd" : r ? "rev" : "none"; return { inp }; }
+      return { act: k[0] === "w" ? k : k + ":order" };
+    },
+    draw(s, { inp, code: c }) {
+      const f = hasF(inp.place), r = hasR(inp.place), x = c ? 1 : 0, n = k => N[k][x], m = s.msg, L = s.letter, S = k => k === "shop" ? (c ? "shop" : "Toy shop") : n(k);
+      const node = (k, px, y, o) => ({ k, x: px, y, box: true, v: n(k), cls: m && s.at === k ? (m.cls === "bad" ? "bad" : m.cls === "ok" ? "ok" : "on") : "", ...o });
+      const P = [node("ana", 110, 24, { tap: "ana", lbl: `${n("ana")}: send an order` }), node("ben", 250, 24, { tap: "ben", lbl: `${n("ben")}: send an order` }),
+        node("fwd", f ? 180 : 52, 92, { tap: "fwd", bw: 96, lbl: f ? `${n("fwd")}: take it out` : `${n("fwd")}: bring it in`, sub: f ? "" : c ? "not used" : "not there", ...(f ? {} : { cls: "dim" }) }),
+        node("rev", r ? 164 : 306, 166, { tap: "rev", bw: 96, lbl: r ? `${n("rev")}: take it out` : `${n("rev")}: bring it in`, sub: r ? "" : c ? "not used" : "not there", ...(r ? {} : { cls: "dim" }) }),
+        ...[["f1", 293, 92], ["f2", 295, 92], ["r1", 53, 166], ["r2", 55, 166]].map(([k, x, y]) => ({ k, x, y, hide: true, v: "" })),
+        ...[0, 1].map(i => node("w" + i, i ? 190 : 90, 240, { tap: "w" + i, lbl: `${n("w" + i)}: ${s.up[i] ? "make unavailable" : "bring back"}`, sub: s.up[i] ? "" : c ? "down" : "ill", ...(s.up[i] ? {} : { cls: "bad" }) })),
+        node("out", 304, 240, { bw: 92 })];
+      const E = [], hot = (a, b) => m && (m.a === a && m.b === b || m.a === b && m.b === a) ? "on" : "", line = (a, b) => E.push({ a, b, cls: hot(a, b) }), src = f ? ["fwd"] : ["ana", "ben"];
+      if (f) { line("ana", "fwd"); line("ben", "fwd"); } for (const a of src) { line(a, r ? "rev" : "w0"); if (!f && a === "ben") continue; line(a, "out"); } if (r) { line("rev", "w0"); line("rev", "w1"); }
+      // a very short line only to carry its label: who each helper works for
+      if (f) E.push({ a: "f1", b: "f2", v: c ? "for clients" : "for Ana and Ben" }); if (r) E.push({ a: "r1", b: "r2", v: c ? "for servers" : "for the shop" });
+      const names = { from: c ? "sender" : "Sender", to: c ? "host" : "To", note: c ? "X-Forwarded-For" : "Note: came from" };
+      return [
+        { t: "graph", h: 266, mw: 480, alt: c ? "Clients, proxies and servers" : "Ana and Ben, the helpers and the shop", nodes: P, edges: E, msgs: m ? [{ k: m.k, a: m.a, b: m.b, v: c ? m.c : m.e, cls: m.cls, stop: .55 }] : [] },
+        { t: "vars", items: L ? [[names.from, n(L.from), "on"], [names.to, S(L.to)], [names.note, L.note ? n(L.note) : c ? "none" : "no note"]] : [[c ? "request" : "Letter", c ? "none" : "none on the way"]] },
+        { t: "table", cap: c ? "The servers' log (XFF: X-Forwarded-For)" : "The workers' book: what they know", cols: c ? ["server", "path", "sender", "XFF"] : ["Who", "What", "Sender", "Came from"], rows: s.book.slice(-4).map((b, i) => ({ k: Math.max(0, s.book.length - 4) + i, cells: [n(b[0]), ITEM[b[1]][c ? 1 : 3], n(b[2]), b[3] ? n(b[3]) : "-"], cls: i === Math.min(4, s.book.length) - 1 && m && m.b === b[0] && m.cls !== "bad" ? "seen" : "" })), empty: c ? "no requests yet" : "no letters yet" },
+      ];
+    },
+    goals: [
+      { n: { e: "Keep the front desk, but let the workers learn that it was Ana who wrote", c: "Keep the reverse proxy, but get ana into X-Forwarded-For" }, ok: x => x.s.book.some(b => b[2] === "rev" && b[3] === "ana"), by: { inp: { place: "rev" } } },
+      { n: { e: "Kim is ill, Lou is well: lose a letter all the same", c: "app-1 is down, app-2 is up: lose a request all the same" }, ok: x => x.s.lost > 0 && !x.s.up[0] && x.s.up[1], by: { inp: { place: "fwd" }, acts: ["w0", "ana:order"] } },
+      { n: { e: "Both workers are ill, and Ana still gets what they asked for", c: "Both servers are down, and ana still gets a good answer" }, ok: x => x.s.saved > 0, by: { acts: ["w0", "w1", "ana:list"] } },
+    ],
+    think: ["Don't ask where the helper stands, ask <b>who it works for</b>. For the one who asks: forward. For the one who answers: reverse.", "At every stop, ask what the next one can see. Only the last sender is certain, everything else is a note that someone wrote.", "One address in front of many workers means that the workers can change without anyone outside noticing."],
+    life: ["Companies and schools often send all web traffic through one forward proxy, which blocks some sites.", "Big websites put a reverse proxy in front of their servers. nginx, HAProxy and Envoy are well-known ones.", "An API gateway is a reverse proxy that also checks who is asking, and how often.", "At a doctor's practice you ring one number. The person at the desk decides who can see you."],
+    map: [["The camp office", "The forward proxy"], ["The front desk", "The reverse proxy"], ["Kim and Lou", "The servers behind it"], ["The sender on the letter", "The address that the next one sees"], ["The note \"came from\"", "The <code>X-Forwarded-For</code> header"], ["The copy of the price list", "The proxy's <code>cache</code>"], ["No sweets", "The <code>BLOCKED</code> list"], ["Taking turns, and not to someone ill", "Load balancing with a health check"]],
+    limit: "Anyone can write a false note. So a server should only trust what its own proxies wrote into X-Forwarded-For, and not what was there before. Real proxies add the address to a list, both kinds can keep copies, and a reverse proxy often handles encryption, too. When traffic is encrypted, a forward proxy usually sees only which site it goes to. With several proxies, one that breaks doesn't stop everything.",
+    pre: `BLOCKED, BOOK = {"games.example.com"}, []
+class Request:
+    def __init__(self, sender, host, path): self.sender, self.host, self.path, self.headers = sender, host, path, {}
+class Server:
+    def __init__(self, name): self.name, self.up = name, True
+    def is_up(self): return self.up
+    def handle(self, q):
+        if not self.up: return "no answer"
+        BOOK.append([self.name, q.path, q.sender, q.headers.get("X-Forwarded-For")])
+        return "ok " + q.path
+A, B, GAMES = Server("app-1"), Server("app-2"), Server("games")
+REV = None
+def route(q): return GAMES if q.host != "shop.example.com" else REV or A`,
+    py({ place }, acts) {
+      const L = [`REV = ${hasR(place) ? "ReverseProxy([A, B])" : "None"}`, "GOT = []"];
+      for (const a of ["ana:list", "ben:list", "ana:order", "ana:sweets", ...acts]) { const [me, item] = a.split(":"); L.push(item ? `q = Request("${me}", "${item === "sweets" ? "games" : "shop"}.example.com", "${ITEM[item][1]}"); GOT.append(${hasF(place) ? "ForwardProxy()" : "route(q)"}.handle(q))` : `${me === "w0" ? "A" : "B"}.up = not ${me === "w0" ? "A" : "B"}.up`); }
+      return L.concat(`RESULT = [[b for b in BOOK if b[0] != "games"], sum(g in ("no answer", "503 no server") for g in GOT)]`).join("\n");
+    },
+    out: R => { const s = R.steps[R.steps.length - 1].s; return [s.book.map(b => [N[b[0]][1], ITEM[b[1]][1], N[b[2]][1], b[3] ? N[b[3]][1] : null]), s.lost]; },
+  });
+})();
+}
+// ==== net.troubleshoot ====
+{
+// Troubleshooting: every test reaches a certain depth. What it passes is proven fine, what it can't pass is suspect.
+(() => {
+  const RIGHT = ["0142", "192.0.2.10"], OLD = ["0107", "198.51.100.7"], H = "shop.example.com";
+  // the parts of the way, in order
+  const PART = [["Number", "DNS"], ["Line", "Network"], ["Cake desk", "Port 443"], ["Licence", "TLS"], ["Kitchen", "App"]];
+  const FULL = [["the number in the book", "DNS"], ["the line to the bakery", "the network"], ["the cake desk", "the port"], ["the shop licence", "the certificate"], ["the kitchen", "the app behind the web server"]];
+  // what can be broken: which part, name, what it was
+  const FAULT = {
+    none: [0, "No number", "No DNS record", "the book has no number for the bakery", "the name has no DNS record"],
+    old: [0, "Old number", "Old DNS record", "the book has an old number", "DNS gives an old address"],
+    drop: [1, "Dead line", "Packets dropped", "the line to the bakery is dead", "a firewall drops the packets"],
+    closed: [2, "Empty desk", "Nothing listens", "nobody sits at the cake desk", "nothing listens on port 443"],
+    cert: [3, "Expired licence", "Cert expired", "the shop licence ran out yesterday", "the certificate expired yesterday"],
+    app: [4, "Kitchen is out", "App crashed", "the kitchen doesn't answer the desk", "the web server gets no answer from the app"],
+  };
+  const KEYS = Object.keys(FAULT), DEAL = ["closed", "old", "app", "drop", "cert", "none"];
+  const TOOL = {
+    dig: ["Look in the book", `dig +short $H`, 0], ping: ["Test ring", `ping $H`, 1], nc: ["Ring the cake desk", `nc -vz $H 443`, 2],
+    tls: ["Ask for the licence", `openssl s_client ...`, 3], curl: ["Order a cake", `curl -v https://$H`, 4],
+  };
+  const code = t => `<code>${t}</code>`, plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+  // one test in a world: how far it gets, whether that was all fine, and what one hears. Worked out from what is broken
+  function probe(tool, w) {
+    const part = FAULT[w.fault][0], deep = TOOL[tool][2];
+    if (tool === "dig") return w.fault === "none" ? { ok: false, at: 0, id: "none", e: "The bakery isn't in the book.", c: "(prints nothing)" } : w.fault === "old" ? { ok: false, at: 0, id: "old", e: `The book says ${OLD[0]}.`, c: OLD[1] } : { ok: true, at: 0, id: "right", e: `The book says ${RIGHT[0]}.`, c: RIGHT[1] };
+    if (w.fault === "none") return { ok: false, at: 0, id: "nonum", e: "You have no number to ring.", c: "could not resolve host" };
+    if (w.fault === "old" || w.fault === "drop") return { ok: false, at: 1, id: "silent", e: "It rings and rings. Nothing.", c: tool === "ping" ? "100% packet loss" : "connection timed out" };
+    if (tool === "ping") return w.ping ? { ok: true, at: 1, id: "ring", e: "A machine says: \"Line works.\"", c: "64 bytes from " + RIGHT[1] } : { ok: false, at: 1, id: "silent", e: "It rings and rings. Nothing.", c: "100% packet loss" };
+    if (part <= deep) return { ok: false, at: part, id: w.fault, ...{ 2: { e: "A voice: \"Nobody works at that desk.\"", c: "connection refused" }, 3: { e: "\"Our licence? It ran out yesterday.\"", c: "certificate has expired" }, 4: { e: "The desk: \"The kitchen doesn't answer me.\"", c: "HTTP/1.1 502 Bad Gateway" } }[part] };
+    return { ok: true, at: deep, id: "fine", ...{ nc: { e: "\"Cake desk, hello!\"", c: "port 443 open" }, tls: { e: "\"Valid until next year.\"", c: "Verify return code: 0 (ok)" }, curl: { e: "\"One cake, coming up.\"", c: "HTTP/1.1 200 OK" } }[tool] };
+  }
+  const worlds = KEYS.flatMap(fault => [true, false].map(ping => ({ fault, ping })));
+  // which faults fit everything heard so far, and which parts are proven to work
+  const suspects = log => [...new Set(worlds.filter(w => log.every(l => probe(l.tool, w).id === l.id)).map(w => w.fault))];
+  const proven = log => { let n = 0; for (const l of log) n = Math.max(n, l.ok ? l.at + 1 : l.tool !== "dig" && !["silent", "nonum"].includes(l.id) ? l.at : 0); return n; };
+  const partsOf = F => [...new Set(F.map(f => FAULT[f][0]))];
+
+  function test(s, tool, add, ask, lines = null) {
+    const p = probe(tool, s.w), was = suspects(s.log).length; s.log = s.log.filter(l => l.tool !== tool).concat({ tool, id: p.id, ok: p.ok, at: p.at }); s.n++; s.used++;
+    s.msg = { k: ++s.sent, to: p.at, ok: p.ok, tool, id: p.id };
+    const S = suspects(s.log), P = proven(s.log), left = partsOf(S), only = left.length === 1, listen = s.hid && !s.solved;
+    const T = {
+      right: [`The bakery's van has the same number on it. So the book is right, and you look further along.`, `That's the server's real address, so DNS is fine. Next part.`],
+      old: [`But the bakery's van says ${RIGHT[0]}. The book is out of date, so every call goes to an empty house.`, `The server is at ${RIGHT[1]}. An old record sends everybody to a machine that is gone.`],
+      none: ["Without a number, no other test can even start. That's why you look here first.", "The name has no address, so no other tool can even start. Without +short, dig would say NXDOMAIN: no such name."],
+      nonum: ["So nothing after that can even be tested. The trouble is right at the start.", "The tool never got as far as sending a packet: the name has no address."],
+      ring: ["Somebody's machine answered, so the number and the line are both fine.", "The host answers, so DNS and the network are fine. It says nothing about port 443."],
+      silent: tool === "ping" ? [P > 1 ? "The line can't be dead: another test got through. This place simply doesn't answer test rings." : "This proves nothing yet: many places don't answer test rings. Ring the desk itself.", P > 1 ? "The network is fine, another test got through. This host just doesn't answer ping." : "This proves nothing yet: many networks block ping. Test the port itself."] : [S.length > 1 ? "Not even a \"no\". Either the line is dead, or you rang an old number. Look in the book." : S[0] === "old" ? "No wonder: you rang the old number." : "Not even a \"no\". The number is right, so the line must be dead.", S.length > 1 ? "Not even a refusal: packets vanish. A firewall may drop them, or DNS gave an old address. Check with dig." : S[0] === "old" ? "No wonder: the packets went to the old address." : "Not even a refusal: packets vanish. The address is right, so a firewall or the route drops them."],
+      closed: ["Somebody picked up, so the number and the line are fine. Only the desk is empty.", "\"Refused\" is an answer: the host is there, but nothing listens on this port."],
+      cert: ["You got through to the desk. But with an expired licence you can't be sure who that is, so you don't order.", "The connection works, but the certificate expired. A browser stops here with a warning."],
+      app: ["The desk itself talks to you, so everything up to it works. The trouble is behind it.", "The web server answered, so DNS, network, port and TLS all work. The app behind it doesn't."],
+      fine: [tool === "nc" ? "Somebody picks up, so number, line and desk are all fine. One call has cleared three parts." : "That works too, and so does everything on the way to it.", tool === "nc" ? "The connection opens, so DNS, network and port are all fine: one test, three parts." : "The certificate is good. Whatever is wrong comes after it."],
+    }[p.id];
+    const e = T[0], c = T[1];
+    add(lines, s, `${p.e} ${e}${listen && only && p.id !== "silent" ? " Now press the broken part." : ""}`, `Output: ${code(p.c)}. ${c}${listen && only && p.id !== "silent" ? " Now press the broken part." : ""}`, ask);
+    return { p, was };
+  }
+  const LN = { dig: [2, 3], nc: [5, 6], tls: [10], curl: [12, 13], ans: { 0: [4], 1: [7], 2: [8, 9], 3: [11], 4: [14] } };
+  const path = f => { const k = FAULT[f][0], L = [...LN.dig]; if (k > 0) L.push(...LN.nc); if (k > 2) L.push(8, ...LN.tls); if (k > 3) L.push(...LN.curl); return L.concat(LN.ans[k]); };
+
+  PLAY({
+    id: "net.troubleshoot",
+    name: { e: "The bakery can't be reached. What is broken?", c: "Finding the broken layer" },
+    story: { e: "You want to order a cake by phone, and it doesn't work. Five things have to be right, one after the other. Break one and watch how a careful caller finds it. Then solve a mystery yourself.", c: `"The site is down." Between you and the app are five layers. Break one and watch <b>diagnose</b> find it from the bottom up. Then take a mystery and choose the tools yourself.` },
+    start: { fault: "app", deal: 0 },
+    inputs: [{ k: "fault", n: { e: "Break this", c: "Break this" }, t: "pick", opts: KEYS.map(k => [k, { e: FAULT[k][1], c: FAULT[k][2] }]) }],
+    tries: [
+      { n: { e: "The old number", c: "The old DNS record" }, inp: { fault: "old", deal: 0 } },
+      { n: { e: "Dead line", c: "Packets dropped" }, inp: { fault: "drop", deal: 0 } },
+      { n: { e: "Empty desk", c: "Nothing listens" }, inp: { fault: "closed", deal: 0 } },
+    ],
+    random: r => ({ fault: KEYS[Math.floor(r() * 6)], deal: Math.floor(r() * 6) }),
+    hint: { e: "Press a numbered part to break it. In a mystery, choose tests, then press the part that you think is broken.", c: "Press a layer to break it. In a mystery, run tools, then press the layer that you think is broken." },
+    code: R`def diagnose(net, host, right_ip):
+    ip = net.dig(host)
+    if ip != right_ip:
+        return "DNS"  # no record, or an old one
+    port = net.nc(host, 443)
+    if port == "timed out":
+        return "Network"  # packets dropped on the way
+    if port == "refused":
+        return "Port 443"  # nothing listens there
+    if net.openssl(host) != "ok":
+        return "TLS"  # certificate expired
+    status = net.curl(host)
+    if status in (502, 503):
+        return "App"  # web server can't reach it
+    return "all fine"`,
+    run({ fault, deal }, add) {
+      const s = { w: { fault, ping: false }, hid: false, solved: false, named: null, log: [], out: [], n: 0, used: 0, cases: 0, deal, wins: [], wrong: 0, sent: 0, msg: null }, k = FAULT[fault][0];
+      add(null, s, `You broke this: ${FAULT[fault][3]}. The caller doesn't know that. They only hear "it doesn't work", and start with the first part.`, `The fault: ${FAULT[fault][4]}. ${code("diagnose")} doesn't know that, and starts at the bottom, with DNS.`);
+      test(s, "dig", add, null, k ? LN.dig : LN.dig.concat(4));
+      if (k) {
+        test(s, "ping", add, { q: { e: "Next, a test ring. If nobody answers it, what do you know?", c: "Next, ping. If no reply comes back, what do you know?" }, opts: [{ e: "The line is dead", c: "The host is down" }, { e: "Nothing for sure", c: "Nothing for sure" }, { e: "The number is wrong", c: "DNS is wrong" }], a: 1, why: { e: "Many places ignore test rings on purpose. Only an answer tells you something, silence doesn't.", c: "Many networks block ping (ICMP). A reply proves something, silence doesn't. That's why diagnose doesn't use it." } });
+        const N = { q: { e: "Now you ring the cake desk. You hear nothing at all, or a voice says \"nobody works at that desk\". Which one means that the line works?", c: "Now nc tries port 443. It can say \"timed out\" or \"refused\". Which one means that the host was reached?" }, opts: [{ e: "Hearing nothing", c: "Timed out" }, { e: "The voice", c: "Refused" }, { e: "Neither", c: "Neither" }], a: 1, why: { e: "A \"no\" is an answer too. Somebody at the other end must be there to say it.", c: "A refusal is a packet that came back. A timeout means that nothing came back." } };
+        test(s, "nc", add, N, k === 1 ? LN.nc.concat(7) : k === 2 ? LN.nc.concat(8, 9) : LN.nc);
+        if (k > 2) test(s, "tls", add, null, k === 3 ? [8, 10, 11] : [8, 10]);
+        if (k > 3) test(s, "curl", add, { q: { e: "Now you order. The kitchen doesn't answer anybody. Who can tell you that?", c: "Port and certificate are fine. curl will now say 502. Who writes that answer?" }, opts: [{ e: "The kitchen", c: "The crashed app" }, { e: "The person at the desk", c: "The web server in front of the app" }, { e: "Nobody, you hear nothing", c: "The firewall" }], a: 1, why: { e: "The kitchen can't say anything. If the desk tells you about it, then the desk and everything before it must work.", c: "A crashed app can't write anything. A 502 comes from the server or proxy in front, which got no good answer from it." } }, [12, 13, 14]);
+      }
+      const askD = k ? null : { q: { e: "What if you hadn't looked in the book, and rung the cake desk at once. What would you hear?", c: "What if you had skipped dig and run nc at once. What would it print?" }, opts: [{ e: "\"Nobody works at that desk\"", c: "connection refused" }, { e: "It rings and nobody picks up", c: "connection timed out" }, { e: "Nothing: there's no number to ring", c: "could not resolve host" }], a: fault === "old" ? 1 : 2, why: fault === "old" ? { e: "The old number rings in an empty house. That sounds just like a dead line, so it's good that you looked in the book first.", c: "The old address doesn't answer. That looks just like dropped packets, so checking the address first saves a long search." } : { e: "You can't ring without a number. No other test can tell you anything here.", c: "Without an address no packet is ever sent. This message always points to DNS." } };
+      s.solved = true; s.named = k;
+      add(null, s, `Found: ${FULL[k][0]}. ${k > 1 ? "Everything before it was checked, so there's no guessing." : k ? "The book was right, and the desk couldn't be reached." : "No need to look further before this is repaired."} Now break another part, or press Mystery and find one yourself.`, `${code("diagnose")} returns ${code(`"${PART[k][1]}"`)}. ${k > 0 ? "Every layer before it was tested, so this is no guess." : "Every later test needs the right address, so repair this first."} Break another layer, or press Mystery and choose the tools yourself.`, askD);
+      return PART[k][1];
+    },
+    acts: () => [
+      { k: "next", n: { e: "Mystery", c: "Mystery" }, ic: "search" },
+      { k: "dig", n: { e: "Look in book", c: "dig" }, ic: "lesson" },
+      { k: "ping", n: { e: "Test ring", c: "ping" }, ic: "alarm" },
+      { k: "nc", n: { e: "Ring the desk", c: "nc" }, ic: "phone" },
+      { k: "tls", n: { e: "Ask for licence", c: "openssl" }, ic: "lock" },
+      { k: "curl", n: { e: "Order a cake", c: "curl" }, ic: "speak" },
+    ],
+    act(s, key, add) {
+      if (key === "next") {
+        const open = s.hid && !s.solved, i = s.deal + s.cases, was = s.w.fault; s.cases++;
+        Object.assign(s, { w: { fault: DEAL[i % 6], ping: i % 2 === 1 }, hid: true, solved: false, named: null, log: [], out: [], used: 0, wrong: 0, msg: null });
+        return add(null, s, `${open ? `The last one stays unsolved: ${FAULT[was][3]}. ` : ""}Mystery ${s.cases}: again you can't get your cake, and exactly one part is broken. Which test tells you the most?`, `${open ? `The last one was: ${FAULT[was][4]}. ` : ""}Mystery ${s.cases}: "the site is down", and exactly one layer is broken. Which tool tells you the most?`);
+      }
+      if (TOOL[key]) return void test(s, key, add, null);
+      const k = +key.slice(4), S = suspects(s.log), P = proven(s.log), left = partsOf(S), real = FAULT[s.w.fault][0], up = t => t[0].toUpperCase() + t.slice(1); s.msg = null;
+      if (s.solved || !s.hid) return add(null, s, "This one is solved already. Press Mystery for a new one.", "This one is solved already. Press Mystery for a new one.");
+      if (k === real) {
+        const sure = left.length === 1, other = left.find(x => x !== real && !s.out.includes(x)); s.solved = true; s.named = k; s.wins.push({ used: s.used, sure, wrong: s.wrong, quiet: s.log.some(l => l.tool === "ping" && l.id === "silent") && P > 1, part: k }); s.wrong = 0;
+        return add(path(s.w.fault), s, `Right: ${FAULT[s.w.fault][3]}. ${sure ? `You could prove it, with ${plural(s.used, "test")}.` : other === undefined ? "But a wrong guess had to help. One more test would have told you the same." : `But that was luck: ${FULL[other][0]} would have fitted just as well.`} Press Mystery for the next one.`, `Right: ${FAULT[s.w.fault][4]}. ${sure ? `Proven with ${plural(s.used, "test")}.` : other === undefined ? "But a wrong guess had to help. One more tool would have told you the same." : `But you guessed: with these results, it could also have been ${FULL[other][1]}.`} ${code("diagnose")} takes the marked lines to the same answer.`);
+      }
+      s.wrong++; s.out = s.out.concat(k);
+      add(null, s, k < P ? `${up(FULL[k][0])} can't be it: one of your tests got past that already. Look at the parts without a tick.` : !left.includes(k) ? `${up(FULL[k][0])}? What you heard doesn't fit that. Look at the parts with a "?".` : `No, ${FULL[k][0]} is fine. It was possible, but not proven. Do one more test before you point at something.`, k < P ? `${up(FULL[k][1])} can't be it: one of your tests got past that layer. Look at the layers without a tick.` : !left.includes(k) ? `${up(FULL[k][1])}? The output doesn't fit that. Look at the layers with a "?".` : `No, ${FULL[k][1]} is fine. It was possible, but not proven. Run one more tool before you decide.`);
+    },
+    tap(k, s, inp) {
+      const i = +k[1]; if (s.hid) return { act: "name" + i };
+      inp.fault = i ? KEYS[i + 1] : inp.fault === "none" ? "old" : "none"; return { inp };
+    },
+    draw(s, { code: c }) {
+      const x = c ? 1 : 0, S = partsOf(suspects(s.log)).filter(i => !s.out.includes(i)), P = proven(s.log), X = [152, 88, 160, 238, 316], m = s.msg, open = s.hid && !s.solved;
+      const nodes = PART.map((p, i) => {
+        const bad = s.named === i || !s.hid && S.length === 1 && S[0] === i && s.log.length > 0 && !s.log[s.log.length - 1].ok, ok = i < P || (i === 0 && s.log.some(l => l.id === "right")), may = !ok && s.log.length > 0 && S.includes(i);
+        return { k: "p" + i, x: X[i], y: i ? 128 : 36, r: 21, v: i + 1, cls: bad ? "bad" : ok ? "ok" : may ? "wait" : "", sub: p[x] + (bad ? "" : !ok && may ? "?" : ""), tap: "p" + i, lbl: open ? `${p[x]}: say that this is broken` : s.hid ? `${p[x]}: solved, press Mystery for a new one` : `${p[x]}: break this` };
+      });
+      for (const i of [1, 2, 3, 4]) nodes.push({ k: "a" + i, x: 26, y: 90, hide: true, v: "" }, { k: "b" + i, x: X[i] + 13, y: 90, hide: true, v: "" });
+      nodes.push({ k: "you", x: 26, y: 128, r: 19, v: c ? "you" : "You", cls: "on" });
+      const chain = ["you", "p1", "p2", "p3", "p4"], to = m ? m.to : -1, short = m && (m.ok ? "ok" : m.id === "silent" ? (c ? "timeout" : "silence") : m.id === "nonum" || m.id === "none" ? (c ? "no IP" : "no number") : m.id === "old" ? (c ? "old IP" : "old") : m.id === "closed" ? (c ? "refused" : "\"nobody\"") : m.id === "cert" ? "expired" : c ? "502" : "no kitchen");
+      const E = [{ a: "you", b: "p0", cls: to === 0 ? "on" : "" }, ...chain.slice(1).map((k, i) => ({ a: chain[i], b: k, cls: to > i ? "on" : "" }))];
+      const L = s.log.map(l => { const o = probe(l.tool, s.w); return { k: l.tool, v: c ? "$ " + TOOL[l.tool][1] : TOOL[l.tool][0] + ": " + o.e, ...(c ? { sub: o.c } : {}), cls: m && m.tool === l.tool ? "on" : "" }; });
+      const names = S.map(i => PART[i][x]).join(", ");
+      return [
+        { t: "graph", h: 186, mw: 520, alt: c ? "You, DNS, and the layers up to the app" : "You, the phone book, and the way to the kitchen", nodes, edges: E, msgs: m ? [{ k: m.k, a: "you", b: "p" + to, v: short, cls: m.ok ? "ok" : "bad", stop: .5 }].map(q => to ? { ...q, a: "a" + to, b: "b" + to, stop: undefined } : q) : [] },
+        { t: "vars", items: [...(s.hid ? [] : [[c ? "fault" : "Broken", FAULT[s.w.fault][x + 1]]]), [c ? "server is at" : "On the van", c ? RIGHT[1] : RIGHT[0]], [c ? "tools used" : "Tests", s.used], ...(open ? [[c ? "could be" : "Could be", s.log.length || s.out.length ? names : c ? "any layer" : "anything", "wait"]] : [])] },
+        { t: "lines", cap: c ? `Terminal, with H=${H}` : "What you tried, and what you heard", prose: !c, items: L, empty: c ? "nothing run yet" : "nothing yet" },
+      ];
+    },
+    goals: [
+      { n: { e: "Solve a mystery with proof, and with only 1 test", c: "Solve a mystery with proof, using only 1 tool" }, ok: x => x.s.wins.some(w => w.sure && !w.wrong && w.used === 1), by: { acts: ["next", "curl", "name2"] } },
+      { n: { e: "Hear nothing at a test ring, prove that the line is fine all the same, and solve it", c: "Get no reply to ping, prove that the network is fine all the same, and solve it" }, ok: x => x.s.wins.some(w => w.quiet), by: { acts: ["next", "ping", "nc", "name2"] } },
+      { n: { e: "Solve 3 mysteries with proof, without one wrong guess", c: "Solve 3 mysteries with proof, without one wrong guess" }, ok: x => { const L = x.s.wins; return L.some((_, i) => i > 1 && L.slice(i - 2, i + 1).every(w => w.sure && !w.wrong)); }, by: { acts: ["next", "curl", "name2", "next", "nc", "dig", "name0", "next", "curl", "name4"] } },
+    ],
+    think: ["Ask of every test: <b>if it works, what does that clear? If it fails, what's still possible?</b> A good test clears a lot, whatever it says.", "Silence and \"no\" are different clues. A \"no\" comes from somebody, so the way there works.", "Point at something only when nothing else fits. Then change one thing at a time, and test again."],
+    life: ["\"The website is down\": people who run websites go through these same layers, with these same tools.", "A lamp stays dark: try another lamp in the same socket. One test tells you if it's the lamp or the power.", "A doctor asks and tests until one cause is left, instead of treating the first guess."],
+    map: [["The number in the book", "The DNS record, checked with <code>dig</code>"], ["A test ring", "<code>ping</code>"], ["Ringing the cake desk", "<code>nc -vz host 443</code>"], ["It rings for ever", "A timeout: packets are dropped"], ["\"Nobody works at that desk\"", "Connection refused"], ["The shop licence", "The TLS certificate, checked with <code>openssl s_client</code>"], ["\"The kitchen doesn't answer me\"", "502 Bad Gateway"]],
+    limit: "This is a model with six possible faults, and exactly one at a time. The output is shortened. In real life two things can be broken at once, an old answer can still sit in a cache, a firewall can also refuse, and the result may depend on where you test from.",
+    pre: `RIGHT, OLD = "${RIGHT[1]}", "${OLD[1]}"
+class Net:
+    def __init__(self, fault): self.f = fault
+    def dig(self, host): return {"none": None, "old": OLD}.get(self.f, RIGHT)
+    def nc(self, host, port): return "timed out" if self.f in ("old", "drop") else "refused" if self.f == "closed" else "open"
+    def openssl(self, host): return "expired" if self.f == "cert" else "ok"
+    def curl(self, host): return 502 if self.f == "app" else 200`,
+    py({ fault, deal }, acts) {
+      // the learner's own right answers are compared with what diagnose says about the same fault
+      const L = ["RESULT = []"], go = f => L.push(`RESULT.append(diagnose(Net("${f}"), "${H}", RIGHT))`); go(fault);
+      let n = 0, open = null; for (const a of acts) { if (a === "next") open = DEAL[(deal + n++) % 6]; else if (a.startsWith("name") && open && FAULT[open][0] === +a.slice(4)) { go(open); open = null; } }
+      return L.join("\n");
+    },
+    out: R => [R.result, ...R.steps[R.steps.length - 1].s.wins.map(w => PART[w.part][1])],
+  });
+})();
+}
+// ==== net.http2 ====
+{
+// HTTP versions: one numbered list for all packets (TCP) or a list for each file (QUIC), and what one lost packet holds up.
+(() => {
+  const RTT = 4, SIZE = { a: 2, b: 4, c: 2, d: 3 }, F = Object.keys(SIZE), WHO = { a: "Ana", b: "Ben", c: "Cleo", d: "Dev" }, FILE = { a: "css", b: "app", c: "logo", d: "photo" };
+  const ALL = F.flatMap(f => Array.from({ length: SIZE[f] }, (_, i) => f + (i + 1)));
+  const VN = { 1: { e: "Order by order", c: "HTTP/1.1" }, 2: { e: "Mixed, one list", c: "HTTP/2" }, 3: { e: "Mixed, own lists", c: "HTTP/3" } };
+  const and = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1], code = t => `<code>${t}</code>`;
+  const box = k => `${WHO[k[0]]}'s box ${k[1]}`, pk = k => `${FILE[k[0]]} ${k[1]}`, min = n => `${n} minute${n === 1 ? "" : "s"}`, boxes = n => `${n} box${n === 1 ? "" : "es"}`;
+  // the order things are sent in when these files are asked for together: a piece of each in turn
+  const mixed = g => { const o = []; for (let i = 1; i <= 4; i++) for (const f of g) if (i <= SIZE[f]) o.push(f + i); return o; };
+  const groups = v => v === 1 ? F.map(f => [f]) : [F];
+  const place = v => Object.fromEntries(groups(v).flatMap(g => mixed(g).map((k, i) => [k, v === 3 ? +k[1] : i + 1])));   // the number the counter goes by
+  const laneOf = (v, k) => v === 3 ? k[0] : "tcp";
+
+  // what comes off the belt, minute by minute, and what the counter does with it
+  function sim(v, lost) {
+    const ev = [], done = {}, no = place(v), held0 = []; let now = 0;
+    for (const g of groups(v)) {
+      const todo = mixed(g), again = [], held = new Set(), next = {}; let t = now + RTT; ev.push({ t: now, ask: g });
+      while (todo.length || again.length) {
+        const re = again.length && again[0][0] <= t, k = re ? again.shift()[1] : todo.shift();
+        if (!k) { t++; continue; }
+        if (!re && lost.includes(k)) { again.push([t + RTT, k]); ev.push({ t: t++, k, lost: true }); continue; }
+        const L = laneOf(v, k), out = []; held.add(L + no[k]); let n = next[L] || 1;
+        while (held.has(L + n)) { held.delete(L + n); out.push(mixed(g).find(x => laneOf(v, x) === L && no[x] === n)); n++; }
+        next[L] = n; if (!out.length) held0.push(k);
+        for (const x of out) if (+x[1] === SIZE[x[0]]) done[x[0]] = t;
+        ev.push({ t, k, re, out, miss: out.length ? null : n }); now = t++;
+      }
+    }
+    return { ev, done, held: held0, total: Math.max(...Object.values(done)) };
+  }
+  const setup = v => v === 3 ? RTT : 2 * RTT;
+
+  PLAY({
+    id: "net.http2",
+    name: { e: "One box fell off the belt. Who has to wait?", c: "HTTP/1.1, HTTP/2 and HTTP/3 with a lost packet" },
+    story: { e: "Four friends ordered furniture in boxes. The boxes come on one belt to a counter, and the counter hands them out strictly by number. Press a box to lose it, and see who is stuck.", c: "Four files travel in packets. <b>HTTP/1.1</b> asks for one after another, <b>HTTP/2</b> mixes them on one TCP connection, <b>HTTP/3</b> gives every file its own numbered stream. Press a packet to lose it, and compare." },
+    start: { v: 2, lost: ["a2"] },
+    inputs: [{ k: "v", n: { e: "How it works", c: "Version" }, t: "pick", num: true, opts: [[1, VN[1]], [2, VN[2]], [3, VN[3]]] }],
+    tries: [
+      { n: { e: "Same loss, own lists", c: "Same loss, HTTP/3" }, inp: { v: 3, lost: ["a2"] } },
+      { n: { e: "Order by order, nothing lost", c: "HTTP/1.1, nothing lost" }, inp: { v: 1, lost: [] } },
+      { n: { e: "Lose two boxes", c: "Lose two packets" }, inp: { v: 2, lost: ["a2", "b3"] } },
+    ],
+    random: r => ({ v: 1 + Math.floor(r() * 3), lost: ALL.filter(() => r() < .14).slice(0, 3) }),
+    check: ({ lost }) => lost.length > 3 ? "Three lost ones are enough. Press a lost one to bring it back." : "",
+    hint: { e: "Press a box in the table to let it fall off the belt, and press it again to save it.", c: "Press a packet in the table to lose it, and press it again to let it through." },
+    code: R`# net.send(files) gives the packets in the order they arrive:
+# time, name, part (of this file), seq (of everything sent)
+
+def requests(http, files):
+    if http == 1:
+        return [[f] for f in files]  # one after another
+    return [files]  # all at once
+
+def receive(http, packets):
+    held, expected, ready = {}, {}, []
+    for time, name, part, seq in packets:
+        lane, no = (name, part) if http == 3 else ("tcp", seq)
+        held[lane, no] = (name, part)
+        n = expected.get(lane, 1)
+        while (lane, n) in held:
+            ready.append((time, held.pop((lane, n))))
+            n += 1
+        expected[lane] = n
+    return ready
+
+def load(http, files, net):
+    ready = []
+    for group in requests(http, files):
+        ready += receive(http, net.send(group))
+    return ready`,
+    run({ v, lost }, add) {
+      const S = sim(v, lost), no = place(v), s = { t: 0, no, st: {}, at: {}, rel: {}, fell: {}, done: {}, now: null, fresh: [], end: false }, once = {}, ready = [];
+      const E = { 1: "One belt, and one order at a time: the next one is phoned in when the last is complete.", 2: "All boxes share one belt and one list of numbers, 1 to 11. The counter never skips a number.", 3: "All boxes share one belt, but every friend has a list of their own. The counter only looks at that friend's numbers." };
+      const C = { 1: `One request at a time on a TCP connection: ${code("requests")} gives four groups of one file.`, 2: `One TCP connection for everything. ${code("seq")} numbers all 11 packets, and TCP hands them over in that order only.`, 3: `QUIC runs over UDP. Every file is a stream with its own numbers, so the ${code("lane")} is the file's ${code("name")}.` };
+      add([22].concat(v === 1 ? [23, 5, 6] : [23, 5, 7]), s, E[v], C[v]);
+      const arr = S.ev.filter(e => e.k); let seen = 0, gapQ = false, fullQ = false;
+      for (const e of S.ev) {
+        s.t = e.t; s.fresh = []; s.now = e.k || null;
+        if (e.ask) {
+          const f = e.ask[0], prev = v === 1 && f !== "a" ? F[F.indexOf(f) - 1] : null;
+          const ask = prev && !once.idle ? (once.idle = 1, { q: { e: `${WHO[prev]}'s order is complete. What comes off the belt in the next minute?`, c: `${FILE[prev]} is complete. What arrives in the next unit of time?` }, opts: [{ e: `${WHO[f]}'s box 1`, c: pk(f + 1) }, { e: "Nothing", c: "Nothing" }, { e: "One box for each friend", c: "One packet of every file" }], a: 1, why: { e: `${WHO[f]}'s order is only phoned in now. The call and the trip take ${RTT} minutes, and the belt runs empty.`, c: `The request for ${FILE[f]} is only sent now. A whole round trip goes by with nothing on the line.` } }) : null;
+          add([24], s, v === 1 ? `${prev ? "Only now is" : "First,"} ${WHO[f]}'s order ${prev ? "" : "is "}phoned in. The belt stays empty for ${RTT} minutes until the first box is here.` : `All four orders are phoned in with one call. After ${RTT} minutes the first box is here.`, v === 1 ? `Request for ${code(FILE[f])}. A round trip of ${RTT} passes before its first packet arrives, and nothing else may use the connection.` : `Four requests at once, on one connection. They share a single round trip of ${RTT}.`, ask);
+          continue;
+        }
+        const { k } = e, W = WHO[k[0]], N = no[k], last = +k[1] === SIZE[k[0]]; seen++; s.at[k] = e.t;
+        const mixQ = seen === 2 && v !== 1 && !lost.includes("a1") ? { q: { e: "Ana's box 1 is out. What comes off the belt next?", c: "css 1 has arrived. Which packet comes next?" }, opts: [{ e: "Ana's box 2", c: "css 2" }, { e: "Ben's box 1", c: "app 1" }, { e: `Nothing for ${RTT} minutes`, c: "Nothing for one round trip" }], a: 1, why: { e: "The orders take turns on the belt, so a small one doesn't wait behind a big one.", c: "Packets of all streams are mixed on one connection. That's multiplexing." } } : null;
+        if (e.lost) {
+          s.st[k] = "lost"; s.fell[k] = e.t;
+          add(null, s, `${box(k)} falls off the belt. The depot has to send it again, and that takes ${RTT} minutes.`, `Packet ${code(pk(k))} is lost on the way. It's sent again and arrives about one round trip later.`, mixQ); continue;
+        }
+        const pre = [11, 12, 13, 14], ls = pre.concat(e.out.flatMap(() => [15, 16, 17]), e.out.length ? [] : [15], [18]);
+        if (!e.out.length) {
+          s.st[k] = "held"; const missing = arr.find(x => x.lost && laneOf(v, x.k) === laneOf(v, k) && no[x.k] === e.miss && (v !== 1 || x.k[0] === k[0])).k, same = missing[0] === k[0];
+          const ask = !gapQ ? (gapQ = true, { q: { e: `${box(k)} comes off the belt in one piece. Does ${W} get it now?`, c: `${pk(k)} arrives undamaged. Can the browser use it now?` }, opts: [{ e: "Yes, it's their box", c: "Yes, it's complete" }, { e: `No, it stays behind the counter`, c: "No, it's held back" }, { e: "No, it goes back to the depot", c: "No, it must be sent again" }], a: 1, why: same ? { e: "It's the same friend's list, and a number is missing there. The counter waits for it.", c: "An earlier packet of the same file is missing, and a file must come in order." } : { e: `Number ${e.miss} is missing on the shared list. The counter doesn't look whose box that is.`, c: `TCP only knows one row of numbers, and ${e.miss} is missing. It can't tell that this is another file.` } }) : null;
+          add(ls, s, `${box(k)} is number ${N}, but number ${e.miss} is still missing${same ? "" : `, and that's ${WHO[missing[0]]}'s`}. ${last && !same ? `${W}'s last box lies there, in plain sight, and stays behind the counter.` : "So it stays behind the counter."}`,
+            `${code(pk(k))} goes into ${code("held")}: ${v === 3 ? "its stream" : "TCP"} still expects number ${e.miss}. ${same ? "Later parts of a file can't be used before earlier ones." : `The missing packet belongs to ${code(FILE[missing[0]])}, yet ${code(FILE[k[0]])} has to wait.`}`, ask || mixQ); continue;
+        }
+        for (const x of e.out) { s.st[x] = "ok"; s.rel[x] = e.t; ready.push([e.t, FILE[x[0]], +x[1]]); if (+x[1] === SIZE[x[0]]) s.done[x[0]] = e.t; }
+        s.fresh = e.out; const more = e.out.slice(1), full = e.out.filter(x => +x[1] === SIZE[x[0]]);
+        if (e.re) {
+          const stuck = F.flatMap(f => ALL.filter(x => x[0] === f && s.st[x] === "held" && laneOf(v, x) === laneOf(v, k)));
+          const ask = more.length && !fullQ ? (fullQ = true, { q: { e: `The lost box is here at last. How many boxes go over the counter now?`, c: `The missing packet arrives. How many packets does the while loop hand over?` }, opts: ["Only 1", String(e.out.length), "None yet"], a: 1, why: { e: `This one, and then the ${more.length === 1 ? "one that was" : more.length + " that were"} only waiting for it.`, c: `The gap is closed, so the loop goes on through everything in held that follows it.` } }) : null;
+          add(ls, s, `${box(k)} arrives after all. ${more.length ? `The gap is closed, so ${and(more.map(box))} ${more.length > 1 ? "go" : "goes"} out with it.` : stuck.length ? `But number ${no[e.out[0]] + 1} is missing, too, so ${boxes(stuck.length)} must go on waiting.` : v === 3 ? `Nobody but ${W} had to wait for it.` : "No other box was waiting behind it."}`, `The new copy of ${code(pk(k))} arrives. ${more.length ? `The ${code("while")} loop now also hands over ${and(more.map(x => code(pk(x))))}.` : stuck.length ? `But ${code("expected")} is now ${no[e.out[0]] + 1}, and that one is missing, too. The rest stays in ${code("held")}.` : v === 3 ? `Only the ${code(FILE[k[0]])} stream had to wait.` : "Nothing was held behind it."}`, ask); continue;
+        }
+        const other = v === 3 && Object.values(s.st).includes("lost"), once1 = q => once[q] ? false : (once[q] = 1);
+        const askO = other && !gapQ ? (gapQ = true, { q: { e: `${box(k)} comes off the belt in one piece. Does ${W} get it now?`, c: `${pk(k)} arrives undamaged. Can the browser use it now?` }, opts: [{ e: "No, a box is missing", c: "No, a packet is missing" }, { e: "Yes, at once", c: "Yes, at once" }, { e: "Only when their order is complete", c: "Only when the file is complete" }], a: 1, why: { e: `The missing box is on somebody else's list. On ${W}'s list, number ${N} is the next one.`, c: `The gap is in another stream. In this one, ${N} is exactly what is expected.` } }) : null;
+        add(ls, s, full.length ? `${W}'s last box, handed over at once. ${W} can go home and start building.` : other ? `A box is missing, but not on ${W}'s list. So ${W} gets theirs without waiting.` : once1("n1") ? `Number ${N}${v === 3 ? ` on ${W}'s list` : ""} is the next one the counter expects, so ${W} gets the box at once.` : once1("n2") ? (v === 1 ? `Only ${W}'s boxes are on the belt. Nobody else's order is under way at the moment.` : `Now a box for ${W}. The friends take turns on the belt, so everybody's order gets going.`) : `No gap${v === 3 ? ` on ${W}'s list` : ""}, no wait: ${W} gets box ${k[1]}.`,
+          full.length ? `The last packet of ${code(FILE[k[0]])}: the browser can use the whole file at time ${e.t}.` : other ? `Another stream has a gap, but ${code("expected")} for ${code(FILE[k[0]])} is ${N}. It's handed over at once.` : once.c1 ? (v === 1 ? `Number ${N}, as expected. The other files wait for their turn on the connection.` : `Number ${N} is expected ${v === 3 ? `in stream ${code(FILE[k[0]])}` : "on the connection"}, so ${code("ready")} grows by one.`) : (once.c1 = 1, `${code(pk(k))} has number ${N}, and ${code("expected")} says ${N}. It goes straight to ${code("ready")}.`), askO || mixQ);
+      }
+      const T = Object.fromEntries([1, 2, 3].map(x => [x, sim(x, lost)])), h = S.held, wh = F.filter(f => h.some(k => k[0] === f));
+      s.now = null; s.fresh = []; s.end = true; s.cmp = T;
+      add([25], s, v === 1 ? `Everything is here. Much of the time the belt ran empty, waiting for the next call. Below: the three ways with the same luck. Now press a box, or choose another way.` : h.length ? `${boxes(h.length)} had to wait behind a gap, for ${and(wh.map(f => WHO[f]))}. ${v === 2 ? "Try the same loss with own lists, or press another box." : "Only the owner of the lost box ever waits. Press another box and see."}` : lost.length ? "Nobody else had to wait. Press a different box in the table, or change how it works, and see if that stays true." : "Nothing was lost, so nobody waited. Now press a box in the table and let it fall.",
+        v === 1 ? `Every file costs its own round trip. Below: the total for each version with the same losses. Lose a packet, or switch the version.` : h.length ? `${h.length} packet${h.length > 1 ? "s" : ""} sat in ${code("held")}${v === 2 ? ": head-of-line blocking in TCP. HTTP/2 can't avoid it, because it happens one layer below. Try HTTP/3." : ", but only from the file that had the gap. Lose another packet and compare."}` : lost.length ? `Nothing was held up behind the loss. Lose another packet, or switch the version, and compare.` : `Without a loss, ${code("held")} is always emptied at once. Press a packet to lose it.`);
+      return { ready, held: h, done: S.done };
+    },
+    draw(s, { inp, code: c }) {
+      const nm = f => c ? FILE[f] : WHO[f], cls = { ok: "ok", lost: "bad", held: "wait" }, far = sim(inp.v, inp.lost).total + 1;
+      return [
+        { t: "grid", cap: c ? `Packets, with the number ${inp.v === 3 ? "in their stream" : inp.v === 2 ? "on the TCP connection" : "in this request"}` : `Boxes, with their number on ${inp.v === 3 ? "their own list" : inp.v === 2 ? "the shared list" : "this order's list"}`, rows: F.map(nm), cols: ["1", "2", "3", "4", c ? "done" : "all at"],
+          cells: F.map(f => [1, 2, 3, 4].map(i => { const k = f + i, st = s.st[k], L = inp.lost.includes(k); return i > SIZE[f] ? { v: "", cls: "dim" } : { v: st === "held" ? s.no[k] + " held" : st === "lost" ? s.no[k] + " lost" : L && !st ? s.no[k] + (c ? " drops" : " falls") : s.no[k], cls: cls[st] || (k === s.now ? "on" : ""), tap: k, lbl: `${c ? pk(k) : box(k)}: ${L ? "will be lost, press to save it" : "press to lose it"}` }; }).concat([{ v: s.done[f] === undefined ? "" : s.done[f], cls: s.done[f] === undefined ? "dim" : "seen" }])) },
+        { t: "time", cap: c ? "When packets arrive (held ones are longer)" : "Minutes on the clock (held boxes are longer)", max: far, tick: 5, left: 44, rh: 25, mw: 520, now: s.t + (s.now || s.end ? 1 : 0),
+          lanes: F.map(f => ({ n: nm(f), bars: ALL.filter(k => k[0] === f).flatMap(k => { const L = []; if (s.st[k] === undefined) return L; const t = s.at[k], first = inp.lost.includes(k);
+            if (first && s.st[k] === "lost") L.push({ k: k + "x", a: t, b: t + 1, v: "x", cls: "bad" });
+            else { if (first) L.push({ k: k + "x", a: s.fell[k], b: s.fell[k] + 1, v: "x", cls: "bad" }); const next = ALL.filter(q => q[0] === f).flatMap(q => [s.at[q], s.fell[q]]).filter(z => z > t); L.push({ k, a: t, b: Math.max(t + 1, Math.min(s.rel[k] === undefined ? s.t + 1 : s.rel[k], ...next)), v: k[1], cls: s.st[k] === "held" ? "wait" : s.rel[k] > t ? "wait" : "seen" }); }
+            return L; }) })) },
+        s.end ? { t: "bars", k: "sum", cap: c ? `Total time: connecting + files, and packets held` : `Minutes: saying hello + boxes, and boxes held back`, items: [1, 2, 3].map(v => ({ k: v, n: c ? VN[v].c : VN[v].e, v: s.cmp[v].total + setup(v), show: `${setup(v)} + ${s.cmp[v].total}, ${s.cmp[v].held.length} held`, cls: v === inp.v ? "on" : "" })) }
+          : { t: "vars", k: "sum", items: [[c ? "time" : "Minute", s.t], [c ? "held" : "Held back now", Object.values(s.st).filter(x => x === "held").length], [c ? "handed over" : "Handed over", `${Object.values(s.st).filter(x => x === "ok").length} of ${ALL.length}`]] },
+      ];
+    },
+    tap(k, s, inp) { inp.lost = inp.lost.includes(k) ? inp.lost.filter(x => x !== k) : ALL.filter(x => x === k || inp.lost.includes(x)); return { inp }; },
+    goals: [
+      { n: { e: "Lose Ana's box 2 again, but this time nobody else may wait for it", c: "Lose css 2 again, but without holding up any other file" }, ok: x => x.end && x.inp.lost.includes("a2") && !x.result.held.length, by: { inp: { v: 3, lost: ["a2"] } } },
+      { n: { e: "One shared list: find the one box you can lose without holding up any other", c: "HTTP/2: find the one packet you can lose without holding up any other" }, ok: x => x.end && x.inp.v === 2 && x.inp.lost.length === 1 && !x.result.held.length, by: { inp: { v: 2, lost: ["b4"] } } },
+      { n: { e: "Own lists: lose one box so that another box is held back all the same", c: "HTTP/3: lose one packet so that another one is held all the same" }, ok: x => x.end && x.inp.v === 3 && x.inp.lost.length === 1 && x.result.held.length > 0, by: { inp: { v: 3, lost: ["b3"] } } },
+    ],
+    think: ["When something is slow, ask <b>what is waiting for what</b>. A thing can be here already and still be stuck behind something it has nothing to do with.", "Strict order is only needed inside one thing. If jobs have nothing to do with each other, don't put them in one numbered row.", "Look one layer down. HTTP/2 stopped requests from waiting for each other, but TCP below it still made them wait."],
+    life: ["Web pages with many small files: over HTTP/2 the browser asks for them together instead of one by one.", "On a shaky mobile connection packets get lost more often. That is where HTTP/3 helps most.", "One slow customer at the only till holds up everyone behind them, whatever they came to buy."],
+    map: [["A friend's order", "A file, sent as one stream"], ["A box", "A packet"], ["The belt", "The connection"], ["The counter that never skips a number", "TCP's in-order delivery"], ["One shared list", "HTTP/2: one TCP connection for all streams"], ["A list for each friend", "HTTP/3: QUIC streams"], ["Phoning in one order at a time", "HTTP/1.1: one request per connection at a time"], ["Everybody waits for one box", "Head-of-line blocking"]],
+    limit: "This is a small model: one packet per unit of time, a round trip of 4 units, and exactly one packet per box. Connecting takes two round trips with TCP and TLS 1.3, and one with QUIC. The times show the pattern and are no measurements. Browsers also open about six HTTP/1.1 connections at once, so there a loss only stops one of them. Real connections slow down after a loss, too.",
+    pre: `RTT = ${RTT}
+class Network:
+    def __init__(self, sizes, lost): self.sizes, self.lost, self.now = sizes, lost, 0
+    def send(self, files):
+        order = [(f, i) for i in range(1, 9) for f in files if i <= self.sizes[f]]
+        todo, again, t = list(enumerate(order, 1)), [], self.now + RTT
+        got = []
+        while todo or again:
+            if again and again[0][0] <= t: seq, p = again.pop(0)[1]
+            elif todo:
+                seq, p = todo.pop(0)
+                if p in self.lost:
+                    again.append((t + RTT, (seq, p))); t += 1; continue
+            else: t += 1; continue
+            got.append((t, p[0], p[1], seq)); self.now = t; t += 1
+        return got`,
+    py: ({ v, lost }) => `load(${v}, ["css", "app", "logo", "photo"], Network({"css": 2, "app": 4, "logo": 2, "photo": 3}, {${lost.map(k => `("${FILE[k[0]]}", ${k[1]})`).join(", ") || "0"}}))`,
+    out: r => r.result.ready.map(([t, f, p]) => [t, [f, p]]),
+  });
+})();
+}
+// ==== net.sockets ====
+{
+// Sockets: one main number, a line of its own for every caller, and what happens to the others while somebody waits for one of them.
+(() => {
+  const WHO = { ana: { n: "Ana", y: 84, w: ["tea", "cake"] }, ben: { n: "Ben", y: 142, w: ["butter", "milk"] }, cho: { n: "Cho", y: 200, w: ["corn", "bread"] } };
+  const code = t => `<code>${t}</code>`, b = t => code(`b"${t}"`), FULL = 4;
+  const OPEN = R`def start(port):
+    server = socket.socket()
+    server.bind(("", port))
+    server.listen()
+    return server
+
+`, TALK = R`def talk(conn):
+    while True:
+        data = conn.recv(1024)  # waits for bytes
+        if not data:  # b"": they hung up
+            break
+        conn.sendall(b"ok " + data)
+    conn.close()
+
+`;
+  const SRC = {
+    one: OPEN + TALK + R`def serve(server):
+    while True:
+        conn, addr = server.accept()  # waits
+        talk(conn)`,
+    threads: OPEN + TALK + R`def serve(server):
+    while True:
+        conn, addr = server.accept()  # waits
+        Thread(target=talk, args=[conn]).start()`,
+    loop: OPEN + R`def serve(server):
+    socks = [server]
+    while True:
+        ready, _, _ = select(socks, [], [])  # waits
+        for sock in ready:
+            if sock is server:
+                conn, addr = server.accept()
+                socks.append(conn)
+                continue
+            data = sock.recv(1024)
+            if data:
+                sock.sendall(b"ok " + data)
+            else:  # b"": hung up
+                socks.remove(sock)
+                sock.close()`,
+  };
+  const ln = (m, ...L) => L.map(t => SRC[m].split("\n").findIndex(l => l.includes(t)) + 1);
+  const once = (s, k, q) => s.asked[k] ? null : (s.asked[k] = 1, q);
+  const cur = (s, who) => s.conns.find(c => c.who === who && !c.closed), get = (s, id) => s.conns.find(c => c.id === id);
+  const and = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1];
+  // where the caller's words go: to their own line, or on the tape of a call that nobody has taken yet
+  const send = (s, who, v, cls) => { s.msg = { k: ++s.sent, who, v, cls }; };
+
+  // the shop goes on until there is nothing left to do but wait
+  function serve(s, m, add) {
+    for (let guard = 0; guard < 30; guard++) {
+      const c = m === "one" && s.on ? get(s, s.on) : s.conns.find(x => !x.closed && x.line && (x.buf || x.hung)), free = m !== "one" || !s.on;
+      if (free && s.queue.length) {                                      // accept()
+        const x = get(s, s.queue.shift()), N = WHO[x.who].n; x.line = ++s.lines; s.msg = null; s.hot = x.id; if (m === "one") s.on = x.id;
+        const q = once(s, "accept", { q: { e: `Kim picks up ${N}'s call on the main number. What happens to the main number?`, c: `accept() takes ${N}'s connection. What does it return?` }, opts: [{ e: `It's busy until ${N} hangs up`, c: `The same socket, now tied to ${N}` }, { e: `${N}'s call moves to another line, so it's free again`, c: `A new socket, only for ${N}` }, { e: `Everyone who calls now joins ${N}'s call`, c: `${N}'s first message` }], a: 1, why: { e: "The main number only takes calls, nobody talks on it. That's why the next caller can get through.", c: "The listening socket stays as it is and only accepts. Talking happens on a new socket, one for each client." } })
+          || (m === "threads" ? once(s, "helper", { q: { e: `Ana is still on the line. Who talks to ${N}?`, c: `The first thread is still waiting in recv(). Who serves ${N}?` }, opts: [{ e: `Kim, so Ana has to wait`, c: "The main thread, so it stops accepting" }, { e: `Nobody, until Ana hangs up`, c: "Nobody, until Ana closes" }, { e: "A second helper", c: "A second thread" }], a: 2, why: { e: "Every caller gets their own helper. A silent caller only holds up one of them.", c: "talk() runs in its own thread for each client. If one recv() waits, only that thread waits." } })
+            : m === "loop" ? once(s, "lights", { q: { e: `Ana is on the line and silent. Does ${N} have to wait?`, c: `Ana's socket is open, but no bytes have come. Does ${N} have to wait?` }, opts: [{ e: `Yes, until Ana says something`, c: "Yes, recv() waits for Ana" }, { e: `No, Ana's light is off, so Kim has time`, c: "No, only sockets that are ready are touched" }, { e: `Yes, until Ana hangs up`, c: "Yes, until Ana's socket is closed" }], a: 1, why: { e: "Kim never sits and listens to silence. They only pick up a line when its light is on.", c: "select() waits for all sockets at once. recv() is only called on one that already has bytes, so it never waits." } }) : null);
+        const left = x.hung && !x.buf, late = x.buf ? ` ${N} has already spoken while nobody listened, and that is on the tape.` : "", latec = x.buf ? ` ${b(x.buf)} is already in its buffer.` : "";
+        add(m === "loop" ? ln(m, "ready, _", "if sock is server", "server.accept()", "append(conn)") : m === "threads" ? ln(m, "server.accept()", "Thread(") : ln(m, "server.accept()", "        talk(conn)"), s,
+          (m === "one" ? x.buf ? `At last, Kim moves ${N} to line ${x.line}.` : left ? `Kim moves ${N} to line ${x.line}. But ${N} got tired of waiting and has already hung up.` : `Kim moves ${N} to line ${x.line} and stays on it, waiting for ${N} to speak.` : m === "threads" ? `Kim moves ${N} to line ${x.line} and gives it to a new helper. Then Kim goes straight back to the main number.` : `The main number's light was on, so Kim moves ${N} to line ${x.line}. Kim doesn't stay on it: they look at all the lights again.`) + late,
+          (m === "one" ? `${code("accept")} returns a new socket, conn ${x.line}. ${code("talk(conn)")} starts${x.buf ? "." : left ? `, although ${N} has already closed.` : ", "}${x.buf || left ? "" : `and its ${code("recv")} waits for bytes from ${N}.`}` : m === "threads" ? `${code("accept")} returns conn ${x.line}, and a new thread runs ${code("talk(conn)")}. The main thread is back in ${code("accept")} at once.` : `${code("select")} says the listening socket is ready, so ${code("accept")} won't wait. conn ${x.line} joins ${code("socks")}.`) + latec, q);
+      } else if (c && c.buf) {                                           // recv() returns bytes
+        const N = WHO[c.who].n, w = c.buf, glued = c.n > 1, T = c.words, who = m === "threads" ? `Helper ${c.line}` : "Kim"; c.buf = ""; c.n = 0; c.words = []; c.heard++; s.heard[c.who].push(w); s.log.push([c.who, w]); s.msg = null; s.hot = c.id;
+        const q = glued ? once(s, "glue", { q: { e: `${N} said "${T[0]}" and then "${T[1]}". What does ${who} hear on the tape?`, c: `${N} sent b"${T[0]}" and then b"${T[1]}". What does recv(1024) return?` }, opts: [{ e: `Only "${T[0]}"`, c: `b"${T[0]}"` }, { e: `"${T[0]}", a pause, "${T[1]}"`, c: `Two messages, one after the other` }, { e: `"${w}"`, c: `b"${w}"` }], a: 2, why: { e: "The tape keeps the words in order, but no pauses. Where one order ends and the next begins is lost.", c: "TCP carries a stream of bytes, not messages. recv() returns what is there, however many sends it came from." } }) : null;
+        add(m === "loop" ? ln(m, "ready, _", "data = sock.recv", "sock.sendall") : ln(m, "data = conn.recv", "conn.sendall"), s,
+          glued ? `${who} hears "${w}" and writes down one order. ${N} wanted ${T.length} things${T.length === 2 ? `: ${T.join(" and ")}` : ""}. They should have agreed on a word that ends each order.` : `${who} hears "${w}" and writes it down. ${m === "one" ? `Then they listen to line ${c.line} again, and to nothing else.` : m === "threads" ? "Each helper has one line, so nobody else is held up." : "Then they look at all the lights again."}`,
+          glued ? `One ${code("recv")} returns ${b(w)}, but it was ${T.length} sends. Real protocols mark where a message ends, with a newline or a length in front.` : `${code("recv")} returns ${b(w)}, and ${code("sendall")} answers. ${m === "one" ? `The loop goes back to ${code("recv")} on conn ${c.line}, not to ${code("accept")}.` : m === "threads" ? "Only this thread was woken up." : `${code("select")} had said that bytes were there, so this ${code("recv")} didn't wait.`}`, q);
+      } else if (c && c.hung) {                                          // recv() returns b""
+        const N = WHO[c.who].n, who = m === "threads" ? `Helper ${c.line}` : "Kim"; c.closed = true; s.log.push([c.who, ""]); s.hot = null; s.msg = null; if (m === "one") s.on = null;
+        const q = once(s, "bye", { q: { e: `${N} has hung up. How does ${who} find out?`, c: `${N} has closed the connection. What does recv() do now?` }, opts: [{ e: "Not at all, and waits on", c: "It waits for ever" }, { e: "The line goes dead", c: "It returns b\"\", an empty result" }, { e: `${N} has to say goodbye first`, c: "It returns the text \"bye\"" }], a: 1, why: { e: "A dead line isn't the same as a silent one. The phone can tell the two apart.", c: "Empty bytes mean that the other side has closed. If there's just no data yet, recv() waits instead." } });
+        add(m === "loop" ? ln(m, "ready, _", "data = sock.recv", "socks.remove", "sock.close") : ln(m, "data = conn.recv", "            break", "conn.close"), s,
+          `The line is dead, so ${who} puts line ${c.line} down. ${m === "one" ? s.queue.length ? "Now Kim can look at the main number again." : "Kim goes back to the main number." : m === "threads" ? "This helper is done." : "There's one light less to watch."}`,
+          `${code("recv")} returns ${code('b""')}: the other side has closed. ${m === "one" ? `${code("talk")} closes conn ${c.line} and returns, and only now does ${code("serve")} reach ${code("accept")} again.` : m === "threads" ? `The thread closes conn ${c.line} and ends.` : `conn ${c.line} leaves ${code("socks")} and is closed.`}`, q);
+      } else return;
+    }
+  }
+  function press(s, k, m, add) {
+    const two = k === "ana2", bye = k[0] === "x", who = bye ? k.slice(1) : two ? "ana" : k, P = WHO[who], N = P.n; let c = cur(s, who);
+    s.msg = null; s.hot = null; const busy = s.on ? WHO[get(s, s.on).who].n : "";
+    if (!c && (bye || two)) return add(null, s, `${N} isn't on the phone. Let ${N} call first.`, `${N} has no connection. ${N} has to connect first.`);
+    if (!c) {
+      c = { id: s.conns.length + 1, who, buf: "", n: 0, words: [], hung: false, closed: false, line: 0, heard: 0 }; s.conns.push(c); s.queue.push(c.id); send(s, who, ["ring", "connect"]); s.hot = c.id;
+      const q = m === "one" && busy ? once(s, "wait", { q: { e: `${busy} is on the line and says nothing. Now ${N} calls. What does ${N} get?`, c: `The server waits in recv() for ${busy}. Now ${N} calls connect(). What happens?` }, opts: [{ e: "A busy tone", c: "It fails: connection refused" }, { e: `Kim leaves ${busy} and picks up`, c: `accept() interrupts recv()` }, { e: "The call goes through, but nobody talks", c: "It works, but nobody serves it" }], a: 2, why: { e: "The phone system takes the call and lets it wait. From outside, all looks well, but Kim is still listening to someone else.", c: "The operating system completes the connection and puts it in the backlog. The program only sees it at the next accept()." } }) : null;
+      add(null, s, m === "one" && busy ? `${N}'s call goes through and waits at the main number. Kim can't take it: they are listening to ${busy}, who says nothing.` : `${N} dials the main number, the only one that people outside know.`, m === "one" && busy ? `${code("connect")} succeeds, because the system answers for the program. The connection waits in the backlog until ${code("accept")} is called.` : `${N}'s program makes a socket and calls ${code("connect")} with the server's address and port 8000.`, q);
+    } else if (c.hung) return add(null, s, `${N} has just hung up, but Kim hasn't noticed yet: they are busy with ${busy}. Let ${busy} hang up first.`, `${N}'s socket is closed, but the server hasn't read that yet: it waits for ${busy}. Close ${busy}'s connection first.`);
+    else if (bye) { c.hung = true; send(s, who, ["hangs up", "close"], "bad"); s.hot = c.id; add(null, s, `${N} hangs up${m === "one" && s.on !== c.id ? "" : " without another word"}.${m === "one" && s.on !== c.id ? ` Kim doesn't notice: they are listening to ${busy}.` : ""}`, `${N}'s program calls ${code("close")}, which tells the other side that no more bytes will come.${m === "one" && s.on !== c.id ? ` The server is waiting for ${busy} and reads that later.` : ""}`); }
+    else {
+      if (c.n >= FULL - (two ? 1 : 0)) return add(null, s, `The tape of ${N}'s call is full, because nobody has listened to it. Let ${busy} hang up, so that Kim gets to it.`, `${N}'s buffer is full in this model. In a real system, ${code("send")} itself would start to wait. Close ${busy}'s connection first.`);
+      const W = two ? P.w : [P.w[s.said[who]++ % 2]]; for (const w of W) { c.buf += w; c.n++; c.words.push(w); } send(s, who, two ? ["tea, cake", "2 sends"] : [W[0], W[0]]); s.hot = c.id;
+      const lost = m === "one" && s.on !== c.id;
+      add(null, s, lost ? two ? `Ana says "tea" and "cake", but nobody listens. The phone system records both on the tape of this call.` : c.n > 1 ? `${N} goes on: "${W[0]}". The tape has room, so ${N} notices nothing. Only an answer never comes.` : `${N} says "${W[0]}", but nobody listens. The phone system records it on the tape of this call.` : two ? `Ana says "tea" and "cake" very quickly, before anyone can listen to the first word.` : `${N} says "${W[0]}".`,
+        lost ? two ? `Ana sends ${b("tea")} and ${b("cake")}. The program doesn't call ${code("recv")}, so the bytes wait in a buffer of the operating system.` : c.n > 1 ? `${N} sends ${b(W[0])} too. ${code("send")} works: the bytes wait in the receive buffer of this connection.` : `${N} sends ${b(W[0])}. The program doesn't call ${code("recv")}, so the bytes wait in a buffer of the operating system.` : two ? `Two calls of ${code("send")}, right after each other. Both arrive before the server reads.` : `${N}'s program calls ${code(`send(b"${W[0]}")`)}. The bytes arrive in the buffer of conn ${c.line}.`);
+    }
+    serve(s, m, add);
+  }
+
+  PLAY({
+    id: "net.sockets",
+    name: { e: "One phone number, three callers: who gets heard?", c: "A socket server and its clients" },
+    story: { e: "Kim takes orders for a small cafe by phone. Everyone calls the same main number, and Kim moves each call to a line of its own. Press Ana, Ben or Cho: they call, then they speak.", c: "The main number is the <b>listening socket</b>, and <code>accept()</code> returns a new socket for each client. Press a client to connect, and press again to send bytes." },
+    start: { mode: "one" }, restart: true,
+    inputs: [{ k: "mode", n: { e: "How the cafe works", c: "Server" }, t: "pick", opts: [["one", { e: "One call at a time", c: "One thread" }], ["threads", { e: "A helper per call", c: "Thread per client" }], ["loop", { e: "Kim watches lights", c: "Event loop" }]] }],
+    tries: [{ n: { e: "A helper for every call", c: "Thread per client" }, inp: { mode: "threads" } }, { n: { e: "Kim alone, with lights", c: "Event loop with select" }, inp: { mode: "loop" } }],
+    random: r => ({ mode: ["one", "threads", "loop"][Math.floor(r() * 3)] }),
+    hint: { e: "Press a caller in the picture: the first press calls, every other one says a word. Change how the cafe works, and the same calls come again.", c: "Press a client in the picture: the first press connects, every other one sends. A new server gets the same clients again." },
+    code: ({ mode }) => SRC[mode],
+    run({ mode: m }, add) {
+      const s = { conns: [], queue: [], on: null, lines: 0, heard: { ana: [], ben: [], cho: [] }, said: { ana: 0, ben: 0, cho: 0 }, log: [], asked: {}, sent: 0, msg: null, hot: null, up: 0 };
+      add(ln(m, "socket.socket()", "server.bind"), s, "The cafe gets a phone with a number. Without a fixed number, nobody would know where to call.", `${code("socket")} makes the endpoint, ${code("bind")} gives it port 8000. Clients need a fixed port, because they have to know it before they connect.`);
+      s.up = 1;
+      add(ln(m, "server.listen()").concat(ln(m, m === "loop" ? "ready, _" : "server.accept()")), s, m === "loop" ? "Kim switches the phone on. Every line has a light that goes on when something happens there, and Kim waits for any of them." : "Kim switches the phone on, and calls can come in. Kim waits at the main number.", m === "loop" ? `${code("listen")} lets clients in. ${code("select")} waits for all sockets together. So far there is only one.` : `${code("listen")} lets clients in. ${code("accept")} waits until one is there, and this thread does nothing else.`);
+      for (const k of ["ana", "ana", "ben", "ben", "ben", "xana"]) press(s, k, m, add);
+      const last = m === "one" ? ["Ben waited until Ana hung up, although Ana was silent. Now change how the cafe works below, or press a caller.", `Ben waited for Ana's ${code("close")}, not for work. Now try another server below, or press a client.`] : m === "threads" ? ["Nobody waited this time. The price: one helper for every call, and most of them listen to silence. Press a caller to go on.", "Nobody waited. The price is a thread with its own memory for each client, and most of them only wait. Press a client to go on."] : ["Nobody waited, and Kim did it all alone. That works as long as each order is quick. Press a caller to go on.", "Nobody waited, with a single thread. That works as long as the work for each message is short. Press a client to go on."];
+      s.msg = null; s.hot = null; add(null, s, ...last);
+      return s.log;
+    },
+    acts: s => {
+      const on = k => { const c = cur(s, k); return c && !c.hung; }, L = Object.keys(WHO).map(k => ({ k, n: on(k) ? { e: `${WHO[k].n}: "${WHO[k].w[s.said[k] % 2]}"`, c: `${WHO[k].n}: ${WHO[k].w[s.said[k] % 2]}` } : { e: WHO[k].n + " calls", c: WHO[k].n + " connects" }, ic: on(k) ? "speak" : "phone" }));
+      if (on("ana")) L.push({ k: "ana2", n: { e: "Ana: tea, cake", c: "Ana: 2 sends" }, ic: "quick" });
+      return L.concat(Object.keys(WHO).filter(on).map(k => ({ k: "x" + k, n: { e: WHO[k].n + " hangs up", c: WHO[k].n + " closes" }, ic: "close" })));
+    },
+    act(s, k, put, { mode }, o) {
+      let pre = o && o.skipped;   // pressed while something was still playing
+      press(s, k, mode, (l, st, e, c, q) => { put(l, st, (pre ? "The calls before this were finished first. " : "") + e, (pre ? "The steps before this were finished first. " : "") + c, q); pre = false; });
+    },
+    tap: k => ({ act: k }),
+    draw(s, { inp, code: C }) {
+      const m = inp.mode, N = [{ k: "main", x: 172, y: 24, box: true, v: C ? "server" : "Main number", sub: s.queue.length ? (C ? "backlog: " : "on hold: ") + s.queue.map(i => WHO[get(s, i).who].n).join(", ") : C ? (s.up ? "port 8000" : "bound, no calls yet") : s.up ? "" : "still switched off", cls: s.queue.length ? "wait" : "" }, { k: "in", x: 100, y: 24, v: "", hide: true }], E = s.queue.length ? [{ a: "in", b: "main", cls: "wait" }] : [];
+      const kim = { k: "kim", x: 308, box: true, v: C ? "thread" : "Kim", y: m === "threads" ? 24 : 112 }, at = s.on ? get(s, s.on) : null; N.push(kim);
+      kim.cls = s.hot && get(s, s.hot).line && !get(s, s.hot).buf ? "on" : "";
+      kim.sub = !s.up ? "" : m === "one" ? (at ? `${C ? "recv:" : "listens to"} ${WHO[at.who].n}` : C ? "in accept()" : "waits for calls") : m === "loop" ? (C ? "in select()" : "watches lights") : C ? "in accept()" : "takes calls";
+      if (s.up && !at) E.push({ a: "kim", b: "main", cls: "seen" });
+      for (const [k, p] of Object.entries(WHO)) {
+        const c = cur(s, k), wait = c && !c.line;
+        N.push({ k, x: 34, y: p.y, r: 21, v: p.n, tap: k, lbl: !c ? `${p.n}: ${C ? "connect" : "call the cafe"}` : `${p.n}: ${C ? "send" : "say"} ${p.w[s.said[k] % 2]}`, cls: wait ? "wait" : c ? "seen" : "" });
+        if (wait) E.push({ a: k, b: "in", cls: "wait" });
+        if (c && c.line) {
+          N.push({ k: "l" + c.id, x: 172, y: p.y, box: true, v: (C ? "conn " : "Line ") + c.line, cls: s.hot === c.id ? "on" : "seen", sub: "" });
+          E.push({ a: k, b: "l" + c.id, cls: s.msg && s.msg.who === k ? "on" : "" });
+          if (m === "threads") { N.push({ k: "h" + c.id, x: 308, y: p.y, box: true, v: (C ? "thread " : "Helper ") + c.line, cls: s.hot === c.id && !c.buf ? "on" : "" }); E.push({ a: "h" + c.id, b: "l" + c.id, cls: "seen" }); }
+          else if (m === "loop" || s.on === c.id) E.push({ a: "kim", b: "l" + c.id, cls: "seen" });
+        }
+      }
+      const M = s.msg && cur(s, s.msg.who), to = M ? M.line ? "l" + M.id : "in" : null;
+      return [
+        { t: "graph", h: 236, mw: 500, alt: C ? "Clients, sockets and threads" : "Callers, phone lines and the people in the cafe", nodes: N, edges: E, msgs: to ? [{ k: s.msg.k, a: s.msg.who, b: to, v: s.msg.v[C ? 1 : 0], cls: s.msg.cls, stop: to === "in" ? .8 : .55 }] : [] },
+        { t: "table", cols: C ? ["client", "unread bytes", "returned by recv()"] : ["Caller", "On the tape", "Written down"], rows: Object.entries(WHO).map(([k, p]) => { const c = cur(s, k), h = s.heard[k], q = v => C ? `b"${v}"` : v; return { k, cells: [p.n, c && c.buf ? q(c.buf) : "", (h.length > 2 ? "... " : "") + h.slice(-2).map(q).join(", ")], cls: c && s.hot === c.id ? "seen" : "" }; }) },
+      ];
+    },
+    goals: [
+      { n: { e: "One call at a time: let two callers wait on hold, both with an order on the tape", c: "One thread: two clients in the backlog, both with unread bytes" }, ok: x => x.inp.mode === "one" && x.s.queue.length > 1 && x.s.queue.every(i => get(x.s, i).buf), by: { acts: ["cho", "cho", "ana", "ana"] } },
+      { n: { e: "Without helpers: all three on a line at once, and each of them heard", c: "Only one thread: three open connections, and bytes read from each" }, ok: x => x.inp.mode !== "threads" && x.s.conns.filter(c => !c.closed && c.line && c.heard).length === 3, by: { inp: { mode: "loop" }, acts: ["ana", "ana", "cho", "cho"] } },
+      { n: { e: "A helper for each call, and still two orders become one word", c: "Thread per client, and still one recv() returns two sends" }, ok: x => x.inp.mode === "threads" && x.s.heard.ana.includes("teacake"), by: { inp: { mode: "threads" }, acts: ["ana", "ana2"] } },
+    ],
+    think: ["When something is slow, ask: <b>is it working, or only waiting?</b> Waiting can be shared, work can't.", "Keep the door apart from the talk: one place that only lets people in, and one place for each of them.", "Whenever data comes as a stream, ask <b>how the reader knows where a message ends</b>. If nobody agreed on that, it's a bug waiting to happen."],
+    life: ["Every web server does this: it listens on one port and gets a new socket for each connection.", "nginx and Node.js use event loops, so a few threads look after thousands of connections.", "WebSockets, used for chats and live scores, run on top of a normal TCP socket."],
+    map: [["The main number", "The listening socket: <code>bind</code>, <code>listen</code>"], ["Calling", "<code>connect</code>"], ["Picking up and moving to a line", "<code>accept</code>, which returns a new socket"], ["Callers on hold", "The backlog"], ["The tape of a line", "The receive buffer"], ["A helper for each call", "One thread for each client"], ["Watching the lights", "<code>select</code> or <code>epoll</code>"], ["The dead line", "<code>recv</code> returns <code>b\"\"</code>"]],
+    limit: "Here every word arrives whole and at once. A real network may also cut one message into pieces, even when the server is quick, so every program has to mark where messages end. Big servers use epoll instead of select, because select gets slow with thousands of sockets.",
+    // a pretend network: when every thread waits, the next thing a client does happens
+    pre: R`import sys, threading
+WORDS = {"ana": ["tea", "cake"], "ben": ["butter", "milk"], "cho": ["corn", "bread"]}
+class Over(BaseException): pass
+class Net:
+    def __init__(self, keys):
+        self.keys, self.cur, self.said, self.log, self.backlog = keys, {}, {}, [], []
+        self.tasks, self.over = [[threading.Event(), None]], False
+        self.now = self.tasks[0]
+    def press(self, k):
+        two, bye = k == "ana2", k[0] == "x"
+        who = k[1:] if bye else "ana" if two else k
+        c = self.cur.get(who)
+        if c is None or c.closed:
+            if not (two or bye): self.cur[who] = c = Conn(who); self.backlog.append(c)
+        elif c.hung: pass
+        elif bye: c.hung = True
+        elif c.n + two < 4:
+            i = self.said.get(who, 0)
+            if two: c.buf += "teacake"; c.n += 2
+            else: c.buf += WORDS[who][i % 2]; c.n += 1; self.said[who] = i + 1
+    def switch(self, t):
+        me = self.now
+        if t is me: return
+        self.now = t; me[0].clear(); t[0].set()
+        if me in self.tasks: me[0].wait()
+        if self.over: raise Over
+    def wait(self, ready):
+        self.now[1] = ready
+        while True:
+            t = next((t for t in self.tasks if t[1]()), None)
+            if t: self.switch(t); return
+            if not self.keys:
+                self.over = True
+                for t in self.tasks[1:]: t[0].set()
+                if self.now is not self.tasks[0]: self.tasks[0][0].set()
+                raise Over
+            self.press(self.keys.pop(0))
+class Conn:
+    def __init__(self, who): self.who, self.buf, self.n, self.hung, self.closed = who, "", 0, False, False
+    def ready(self): return bool(self.buf or self.hung)
+    def take(self):
+        net.wait(self.ready); w, self.buf, self.n = self.buf, "", 0
+        net.log.append([self.who, w]); return w.encode()
+    def sendall(self, data): pass
+    def close(self): self.closed = True
+class Server:
+    def bind(self, a): self.a = a
+    def listen(self): pass
+    def ready(self): return bool(net.backlog)
+    def take(self): net.wait(self.ready); return net.backlog.pop(0), None
+def choose(socks): net.wait(lambda: any(s.ready() for s in socks)); return [s for s in socks if s.ready()], [], []
+class socket: socket = Server
+class Thread:
+    def __init__(self, target, args): self.f, self.args = target, args
+    def start(self):
+        me, trace = [threading.Event(), lambda: True], sys.gettrace(); net.tasks.append(me)
+        def go():
+            me[0].wait()
+            if net.over: return
+            sys.settrace(trace)
+            try: self.f(*self.args)
+            except Over: return
+            finally: sys.settrace(None)
+            net.tasks.remove(me)
+            try: net.wait(lambda: False)
+            except Over: pass
+        threading.Thread(target=go, daemon=True).start()
+# as if part of the program, so that the line that made the call is reported again when the call comes back
+exec(compile("\n" * 900 + """def recv(self, n): return self.take()
+def accept(self): return self.take()
+def select(r, w, x): return choose(r)""", "<shown>", "exec"), globals())
+Conn.recv, Server.accept = recv, accept
+def play(serve, start, keys):
+    global net
+    net = Net(keys)
+    try: serve(start(8000))
+    except Over: pass
+    return net.log`,
+    py: (_, acts) => `play(serve, start, ${JSON.stringify(["ana", "ana", "ben", "ben", "ben", "xana", ...acts])})`,
+    out: R => R.steps[R.steps.length - 1].s.log,
+  });
+})();
+}
+// ==== net.nat ====
+// NAT: a camp with one postal address. The office rewrites the sender on every letter out and looks the box up for every letter in.
+(() => {
+  const PEOPLE = {
+    ana: { n: ["Ana", "laptop"], at: ["Hut 1", "192.168.1.20:51000"], sub: ["Hut 1", "…1.20:51000"], to: "gran", y: 28 },
+    ben: { n: ["Ben", "phone"], at: ["Hut 2", "192.168.1.31:51000"], sub: ["Hut 2", "…1.31:51000"], to: "gran", y: 90 },
+    cho: { n: ["Cho", "console"], at: ["Hut 3", "192.168.1.42:51000"], sub: ["Hut 3", "…1.42:51000"], to: "club", y: 152 },
+  };
+  const OUT = {
+    gran: { n: ["Gran", "web"], at: ["Gran", "198.51.100.5:443"], the: ["Gran", "the web server"], y: 28 },
+    club: { n: ["Chess club", "game"], at: ["Chess club", "198.51.100.77:443"], the: ["the chess club", "the game server"], y: 90 },
+    odd: { n: ["Stranger", "stranger"], at: ["Stranger", "192.0.2.66:9000"], the: ["a stranger", "a stranger"], y: 152 },
+  };
+  const BASE = 40000, FIX = 8080, TICK = 60, code = t => `<code>${t}</code>`, big = t => t[0].toUpperCase() + t.slice(1), days = n => n + (n === 1 ? " day" : " days");
+  const box = p => p === FIX ? "Box 80" : "Box " + (p - BASE + 1), pub = p => "203.0.113.7:" + p, camp = p => "Pine Camp, " + box(p);
+  const SRC = R`PUBLIC_IP = "203.0.113.7"
+table = {}      # (device, server): public port
+used = {}       # the same key: when it was last used
+forwards = {}   # rules made by hand, port: device
+free_port = count(40000)
+
+def outbound(device, server, now):
+    key = (device, server)
+    if key not in table:
+        table[key] = next(free_port)
+    used[key] = now
+    return PUBLIC_IP, table[key]  # new sender
+
+def inbound(sender, port, now):
+    for (device, server), public in table.items():
+        if public == port and server == sender:
+            used[device, server] = now
+            return device
+    return forwards.get(port)  # None: drop
+
+def expire(now):
+    for key in list(table):
+        if now - used[key] >= TIMEOUT:
+            del table[key]`;
+  const ln = (...L) => L.map(t => SRC.split("\n").findIndex(l => l.includes(t)) + 1);
+  const once = (s, k, q) => s.asked[k] ? null : (s.asked[k] = 1, q);
+  const clear = s => Object.assign(s, { msg: null, env: null, on: null, hot: null, end: null });
+  const move = (s, a, b, v, cls, stop) => { s.msg = { k: ++s.sent, a, b, v, cls, stop }; };
+
+  function send(s, who, add) {
+    const P = PEOPLE[who], o = P.to, W = P.n[0], T = OUT[o], old = s.table.find(r => r.who === who);
+    clear(s); s.on = who; s.env = { from: P.at, to: T.at }; move(s, who, "nat", ["letter", "packet"]);
+    add(ln("key = (device"), s, s.asked.first ? `${W} writes to ${T.the[0]}. The sender on it is ${P.at[0]}, which means nothing outside the camp, so the office can't send it on like this.` : `${W} writes to ${T.the[0]}. The letter goes to the camp office, and the sender on it is ${P.at[0]}. No postman outside could find that: thousands of camps have a ${P.at[0]}.`, s.asked.first ? `The ${P.n[1]} sends a packet to ${code(T.at[1])}. Every device may use port 51000 on its own address, so that number alone can't tell them apart.` : `The ${P.n[1]} sends a packet to ${code(T.at[1])}. Its own address is private: millions of homes use the same ones, so no reply could find it.`);
+    s.asked.first = 1;
+    const other = s.table.find(r => r.to === o && r.who !== who), port = old ? old.port : s.next;
+    const q = !old && !s.table.length ? once(s, "sender", { q: { e: `The office sends the letter on. Which sender will ${T.the[0]} see on it?`, c: "The router sends the packet on. Which source address will the server see?" }, opts: [{ e: P.at[0], c: P.at[1] }, { e: "No sender at all", c: "No source address" }, { e: camp(port), c: pub(port) }], a: 2, why: { e: "The office crosses out the hut and writes the camp's address with a box number. An answer can find that.", c: "The router replaces the private source with its public address and a port it has picked. A reply can reach that." } })
+      : !old && other ? once(s, "same", { q: { e: `${PEOPLE[other.who].n[0]} already has ${box(other.port)} for letters to ${T.the[0]}. Which sender goes on ${W}'s letter?`, c: `The ${PEOPLE[other.who].n[1]} already uses port ${other.port} to this server. Which source does the ${P.n[1]} get?` }, opts: [{ e: camp(other.port) + " too", c: pub(other.port) + " too" }, { e: `Pine Camp, ${W}`, c: "203.0.113.7:51000, its own port" }, { e: camp(port), c: pub(port) }], a: 2, why: { e: "With the same box for both, the office couldn't tell whose answer it is. So everyone gets their own box.", c: "The public port is the only thing that tells two devices apart when the replies come back. So each entry gets its own." } })
+      : old ? once(s, "again", { q: { e: `${W} has written to ${T.the[0]} before. What does the office do now?`, c: `The ${P.n[1]} has already sent to this server. What happens in the table?` }, opts: [{ e: "Gives a new box", c: "A new entry with a new port" }, { e: `Uses ${box(port)} again`, c: `The entry with port ${port} is used again` }], a: 1, why: { e: "The same two people keep the same box, and its time starts again.", c: "The key is already in the table. Only its last-used time changes." } }) : null;
+    if (old) old.last = s.now; else { s.table.push({ who, to: o, port, last: s.now }); s.next++; }
+    s.env = { from: [camp(port), pub(port)], to: T.at, hot: "from" }; s.on = "nat"; s.hot = port; s.mail[o].push({ port, done: false }); s.log.push(["out", port]); move(s, "nat", o, [box(port), ":" + port], "ok");
+    add(old ? ln("used[key] = now", "return PUBLIC_IP") : ln("table[key] = next", "used[key] = now", "return PUBLIC_IP"), s, old ? `${W} already has ${box(port)}, so the office uses it again. Its time starts from the beginning: ${days(s.keep)}.` : other ? `${box(port)} goes on the envelope and into the book. From outside, both letters come from the same camp. Only the box number keeps the answers apart.` : `The office writes the camp's address and ${box(port)} on it, and notes in its book: ${box(port)} is ${W}, for answers from ${T.the[0]}.`,
+      old ? `The key is known, so port ${code(port)} is used again. Every packet starts the timeout again: ${code(`used = ${s.now * TICK}`)}.` : other ? `Same server, but another device, so it's a new key with a new port: ${code(pub(port))}. The server sees one address with two ports.` : `New key, new port: the source becomes ${code(pub(port))}. The table remembers who that is, because the packet itself no longer says so.`, q);
+  }
+  function answer(s, o, add, last) {
+    const T = OUT[o], L = s.mail[o]; clear(s);
+    if (o !== "odd" && !L.length) return add(null, s, `${big(T.the[0])} has had no letter from the camp yet, so there's no address to answer to. Press someone in the camp first.`, `${big(T.the[1])} has seen no packet yet, so it knows no address to reply to. Press a device first.`);
+    const m = L.find(x => !x.done) || L[L.length - 1];
+    const port = o === "odd" ? (s.fixed ? FIX : s.table.length ? s.table[0].port : BASE) : m.port;
+    if (m) m.done = true;
+    const row = s.table.find(r => r.port === port), hit = row && row.to === o ? row.who : port === FIX && s.fixed ? "cho" : null;
+    s.on = o; s.env = { from: T.at, to: [camp(port), pub(port)] }; move(s, o, "nat", [box(port), ":" + port]);
+    add(ln("in table.items()"), s, o === "odd" ? `Someone nobody has written to sends a letter to ${camp(port)}. ${s.fixed ? "That box number hangs on the notice board, for everyone to read." : "Box numbers are easy to guess."}` : `${big(T.the[0])} answers. On the envelope is the only address ${T.the[0]} has seen: ${camp(port)}. The office looks into its book.`,
+      o === "odd" ? `An uninvited packet for port ${code(port)}. ${s.fixed ? "That port was opened by hand." : "Anyone can try port numbers."} The router goes through its table.` : `${big(T.the[1])} replies to the source address it saw: ${code(pub(port))}. The router looks for that port in its table.`);
+    let q = null;
+    if (o === "odd" && !s.fixed && row) q = once(s, "stranger", { q: { e: `${box(port)} is in the book, and it belongs to ${PEOPLE[row.who].n[0]}. What does the office do with the stranger's letter?`, c: `Port ${port} is in the table, and it belongs to the ${PEOPLE[row.who].n[1]}. What happens to the stranger's packet?` }, opts: [{ e: `Takes it to ${PEOPLE[row.who].at[0]}`, c: `It goes to the ${PEOPLE[row.who].n[1]}` }, { e: "Throws it away", c: "It is dropped" }, { e: "Sends it to everyone", c: "It goes to every device" }], a: 1, why: { e: `The book says: ${box(port)} is for answers from ${OUT[row.to].the[0]}. This letter is from someone else.`, c: `The entry only matches replies from ${OUT[row.to].the[1]}. This sender is another one, so nothing matches.` } });
+    else if (o !== "odd" && !hit) q = once(s, "late", { q: { e: `The answer is for ${box(port)}, but that page of the book is gone. Where does the letter go?`, c: `The reply is for port ${port}, but that entry has expired. Where does it go?` }, opts: [{ e: "To the hut that had the box last", c: "To the device that had it last" }, { e: `Back to ${T.the[0]}`, c: `Back to ${T.the[1]}` }, { e: "Into the bin", c: "Nowhere: it is dropped" }], a: 2, why: { e: "Without the note, nobody in the office knows whose box it was. Not even a real answer gets through.", c: "Without the entry, the router can't tell which device it was. Neither side is told, which is why idle connections die silently." } });
+    else if (hit && o !== "odd" && s.table.length > 1) q = once(s, "who", { q: { e: `The envelope says ${box(port)}. Who gets the letter?`, c: `The reply is for port ${port}. Which device gets it?` }, opts: Object.values(PEOPLE).map(p => ({ e: p.n[0], c: "The " + p.n[1] })), a: Object.keys(PEOPLE).indexOf(hit), why: { e: `The book says so: ${box(port)} was given out for a letter from ${PEOPLE[hit].n[0]}. ${big(T.the[0])} can't know the hut.`, c: `The table maps ${port} back to ${PEOPLE[hit].at[1]}. The server never saw that address.` } });
+    s.log.push(["in", hit]); s.hot = hit ? port : null; s.on = "nat"; s.last = { o, port, hit };
+    if (hit) {
+      const P = PEOPLE[hit], rule = port === FIX;
+      if (row) row.last = s.now;
+      s.env = { from: T.at, to: rule ? [P.at[0], "192.168.1.42:51000"] : P.at, hot: "to" }; s.end = hit; move(s, "nat", hit, [P.at[0], P.sub[1]], "ok");
+      return add(rule ? ln("forwards.get") : ln("if public ==", "used[device, server]", "return device"), s, rule ? `The notice board says: everything for Box 80 goes to Cho. So even a stranger's letter gets in. That's good for a chess club, and a risk too.` : `The office finds ${box(port)}, writes ${P.at[0]} on the envelope and takes it there. ${P.n[0]} never notices that the address was changed twice.`,
+        rule ? `No entry matches, but ${code(`forwards[${FIX}]`)} exists: <b>port forwarding</b>. The packet goes to the console, whoever sent it.` : `Port and sender both match, so the destination is changed back to ${code(P.at[1])}. The ${P.n[1]} never notices any of it.`, q);
+    }
+    s.env = null; s.end = "lost"; move(s, o, "nat", [box(port), ":" + port], "bad");
+    add(ln("forwards.get"), s, o === "odd" ? row ? `${box(port)} is only for answers from ${OUT[row.to].the[0]}, so the letter is thrown away. Nobody in the camp ever hears of it.${last ? " Now it's your turn: press anyone." : ""}` : `There is no ${box(port)} in the book, so nobody can say whose letter this is. It is thrown away.` : `The office wiped that page, because nobody used ${box(port)} for ${days(s.keep)}. So the letter is thrown away, and ${T.the[0]} never hears why.`,
+      o === "odd" ? row ? `Port ${code(port)} exists, but its entry is for another sender. No rule either, so ${code("forwards.get")} returns None: dropped.${last ? " Now press any device or server." : ""}` : `No entry and no rule for port ${code(port)}, so ${code("forwards.get")} returns None: dropped.` : `The entry was idle for ${s.keep * TICK} s or more and is gone. A true reply gets the same treatment as an uninvited packet: None, dropped.`, q);
+  }
+
+  PLAY({
+    id: "net.nat",
+    name: { e: "One address for a whole camp: who gets the letter?", c: "A NAT table with ports and timeouts" },
+    story: { e: "Three friends are at Pine Camp. The world only knows one address for the camp, so the office changes the sender on every letter and keeps a book. Press anyone to make them write.", c: "Three devices share the public address <code>203.0.113.7</code>. The router rewrites source address and port on the way out and looks the port up on the way in. Press any device or server to send a packet." },
+    start: { keep: 2 },
+    inputs: [{ k: "keep", n: { e: "A box is wiped if unused for", c: "TIMEOUT" }, t: "range", min: 1, max: 4, fmt: (v, c) => c ? v * TICK + " s" : days(v) }],
+    tries: [
+      { n: { e: "Boxes wiped after 1 day", c: "TIMEOUT = 60" }, inp: { keep: 1 } },
+      { n: { e: "Boxes kept for 4 days", c: "TIMEOUT = 240" }, inp: { keep: 4 } },
+    ],
+    random: r => ({ keep: 1 + Math.floor(r() * 4) }),
+    hint: { e: "Press a person: those in the camp write a new letter, Gran and the chess club answer the ones they got.", c: "Press a device to send a packet out. Press a server to make it reply to a packet it got." },
+    code: SRC,
+    run({ keep }, add) {
+      const s = { now: 0, keep, table: [], next: BASE, mail: { gran: [], club: [], odd: [] }, fixed: false, log: [], sent: 0, asked: {}, last: null, msg: null, env: null, on: null, hot: null, end: null };
+      add(null, s, "The camp has three huts but only one address: Pine Camp. The office stands between the huts and the world, and its book is still empty.", `The router has a private side and one public address. ${code("table")} is empty: nobody has sent anything yet.`);
+      send(s, "ana", add); send(s, "ben", add); s.mail.gran.reverse(); answer(s, "gran", add); answer(s, "odd", add, true);
+      return s.log;
+    },
+    acts: s => [
+      { k: "ana", n: { e: "Ana writes", c: "Laptop sends" }, ic: "write" },
+      { k: "gran", n: { e: "Gran answers", c: "Web replies" }, ic: "reply" },
+      { k: "odd", n: { e: "Stranger writes", c: "Stranger sends" }, ic: "speak" },
+      { k: "day", n: { e: "1 day passes", c: "Wait 60 s" }, ic: "clock" },
+      { k: "fix", n: s.fixed ? { e: "Close Box 80", c: "Close 8080" } : { e: "Box 80 for Cho", c: "Forward 8080" }, ic: s.fixed ? "lock" : "pin" },
+    ],
+    act(s, k, put, inp, o) {
+      let pre = o && o.skipped;   // pressed while something was still playing
+      const add = (l, st, e, c, q) => { put(l, st, (pre ? "The letters before this were finished first. " : "") + e, (pre ? "The packets before this were handled first. " : "") + c, q); pre = false; };
+      if (PEOPLE[k]) return send(s, k, add);
+      if (OUT[k]) return answer(s, k, add);
+      clear(s);
+      if (k === "fix") {
+        s.fixed = !s.fixed; s.hot = s.fixed ? FIX : null;
+        return add(null, s, s.fixed ? "Cho wants to play chess by post with anyone. So the office puts up a notice that never runs out: letters for Box 80 go to Cho, whoever wrote them." : "The notice comes down. From now on only answers get in again.", s.fixed ? `A rule made by hand: ${code(`forwards[${FIX}]`)} is the console. It never expires and doesn't check the sender. That's how people reach a server at home.` : `${code(`forwards[${FIX}]`)} is deleted. Only replies that match an entry get in.`);
+      }
+      s.now++;
+      const gone = s.table.filter(r => s.now - r.last >= s.keep); s.table = s.table.filter(r => !gone.includes(r));
+      const names = gone.map(r => box(r.port)).join(" and ");
+      add(gone.length ? ln("for key in list", "if now - used", "del table") : s.table.length ? ln("for key in list", "if now - used") : ln("for key in list"), s, gone.length ? `A day passes. Nobody used ${names} for ${days(s.keep)}, so the office wipes ${gone.length > 1 ? "them" : "it"}. A late answer would find nothing.` : s.table.length ? "A day passes. Every box in the book was used recently enough, so all of them stay." : "A day passes. There was no box in the book that could run out.",
+        gone.length ? `${code(`now = ${s.now * TICK}`)}. Idle for ${s.keep * TICK} s or more: port${gone.length > 1 ? "s" : ""} ${gone.map(r => code(r.port)).join(", ")}. ${gone.length > 1 ? "The entries are" : "The entry is"} deleted, and no device is told.` : s.table.length ? `${code(`now = ${s.now * TICK}`)}. No entry has been idle for ${s.keep * TICK} s, so nothing is deleted.` : `${code(`now = ${s.now * TICK}`)}. The table is empty already.`);
+    },
+    tap: k => ({ act: k }),
+    draw(s, { code: C }) {
+      const c = C ? 1 : 0, N = [{ k: "nat", x: 172, y: 90, box: true, v: C ? "router" : "Office", sub: C ? "203.0.113.7" : "Pine Camp", cls: s.on === "nat" ? "on" : "" }];
+      for (const [k, p] of Object.entries(PEOPLE)) N.push({ k, x: 44, y: p.y, box: true, v: p.n[c], sub: p.sub[c], tap: k, lbl: C ? `Send a packet from the ${p.n[1]}` : `${p.n[0]} writes to ${OUT[p.to].the[0]}`, cls: s.end === k ? "ok" : s.on === k ? "on" : "" });
+      for (const [k, p] of Object.entries(OUT)) N.push({ k, x: 312, y: p.y, box: true, bw: C ? 72 : 88, v: p.n[c], sub: C ? ["…100.5:443", "…100.77:443", "…2.66:9000"][Object.keys(OUT).indexOf(k)] : "", tap: k, lbl: C ? `Send a packet from ${p.the[1]}` : `Letter from ${p.the[0]}`, cls: s.on === k ? "on" : "" });
+      const E = s.env, m = s.msg, left = r => s.keep - (s.now - r.last);
+      return [
+        { t: "graph", h: 190, mw: 500, alt: C ? "Private devices, the router and the outside" : "The camp, its office and the world outside", nodes: N, edges: [...Object.keys(PEOPLE), ...Object.keys(OUT)].map(k => ({ a: k, b: "nat", cls: m && (m.a === k || m.b === k) ? (m.cls === "bad" ? "bad" : "on") : "" })), msgs: m ? [{ k: m.k, a: m.a, b: m.b, v: m.v[c], cls: m.cls, stop: m.b === "nat" ? .6 : .4 }] : [] },
+        { t: "vars", cap: C ? "Packet header" : "On the envelope", items: E ? [[C ? "source" : "From", E.from[c], E.hot === "from" ? "on" : ""], [C ? "destination" : "To", E.to[c], E.hot === "to" ? "on" : ""]] : [[C ? "packet" : "Letter", s.end === "lost" ? (C ? "dropped" : "in the bin") : "none right now"]] },
+        { t: "table", cap: C ? `table, now = ${s.now * TICK}` : `The office's book, day ${s.now + 1}`, cols: C ? ["port", "device", "only from", "left"] : ["Box", "Goes to", "Only from", "Time left"],
+          rows: s.table.map(r => ({ k: r.port, cells: [C ? r.port : box(r.port), PEOPLE[r.who].n[c], OUT[r.to].n[c], C ? left(r) * TICK + " s" : days(left(r))], cls: r.port === s.hot ? "on" : "" })).concat(s.fixed ? [{ k: FIX, cells: [C ? FIX : "Box 80", PEOPLE.cho.n[c], "anyone", C ? "fixed" : "for good"], cls: s.hot === FIX ? "on" : "seen" }] : []), empty: C ? "no entries" : "nothing noted yet" },
+      ];
+    },
+    goals: [
+      { n: { e: "Make a true answer from Gran end up in the bin", c: "Get a genuine reply from the web server dropped" }, ok: x => !!x.s.last && x.s.last.o === "gran" && !x.s.last.hit, by: { acts: ["day", "day", "gran"] } },
+      { n: { e: "Let the stranger's letter reach someone in the camp", c: "Let the stranger's packet reach a device" }, ok: x => !!x.s.last && x.s.last.o === "odd" && !!x.s.last.hit, by: { acts: ["fix", "odd"] } },
+      { n: { e: "Boxes wiped after 2 days: keep Box 1 in the book until day 5, then let Ana get an answer to it", c: "TIMEOUT 120: keep port 40000 alive until now = 240, then get a reply to the laptop through it" }, ok: x => x.inp.keep === 2 && x.s.now >= 4 && !!x.s.last && x.s.last.hit === "ana" && x.s.last.port === BASE && x.s.end === "ana", by: { acts: ["day", "ana", "day", "ana", "day", "ana", "day", "gran"] } },
+    ],
+    think: ["When many share one address, ask: <b>what tells their answers apart?</b> Here it's a number that someone has to write down.", "Every note takes space, so notes get wiped. Ask <b>what happens to a late answer</b>, and send a small sign of life in time.", "Is a door closed on purpose, or only because nobody wrote a rule? Only the first is a protection you can count on."],
+    life: ["At home, your laptop, phone and TV share one public address. The box from your internet provider does this for every packet.", "People who run a game server at home set up port forwarding, so that friends can connect.", "Chat apps send a tiny packet now and then only to keep the entry alive.", "Many mobile networks put lots of customers behind one address. Blocking that address blocks all of them."],
+    map: [["A hut", "A private address and port"], ["Pine Camp", "The public IP address"], ["The office", "The NAT router"], ["A box number", "The public port"], ["The office's book", "The translation <code>table</code>"], ["A box wiped after some days", "<code>TIMEOUT</code> for idle entries"], ["The notice for Box 80", "Port forwarding, <code>forwards</code>"]],
+    limit: "The times are made up: real routers wait from some seconds to hours, depending on the kind of traffic. Some routers accept packets for an open port from any sender, and calls between two homes use that (hole punching). When it fails, a relay in the middle helps (TURN). NAT isn't a firewall, and IPv6 mostly works without it.",
+    pre: "from itertools import count",
+    py({ keep }, acts) {
+      const L = [`TIMEOUT = ${keep * TICK}`, "now, RESULT = 0, []", `def S(o, *a): RESULT.append(["out", outbound(*a, now)[1]]); mail[o].append([RESULT[-1][1], 0])
+def A(o, port): RESULT.append(["in", inbound(o, port, now)])
+def G(o):
+    if mail[o]:
+        m = next((m for m in mail[o] if not m[1]), mail[o][-1]); m[1] = 1; A(o, m[0])
+def X(): A("odd", 8080 if forwards else next(iter(table.values()), 40000))
+mail = {"gran": [], "club": []}`];
+      const one = k => PEOPLE[k] ? `S("${PEOPLE[k].to}", "${k}", "${PEOPLE[k].to}")` : k === "odd" ? "X()" : OUT[k] ? `G("${k}")` : k === "day" ? "now += 60; expire(now)" : `forwards.pop(${FIX}) if forwards else forwards.update({${FIX}: "cho"})`;
+      return L.concat(["ana", "ben"].map(one), "mail['gran'].reverse()", ["gran", "odd", ...acts].map(one)).join("\n");
+    },
+    out: R => R.steps[R.steps.length - 1].s.log,
+  });
+})();
+// ==== net.routing ====
+// Routing: a parcel finds its way with nothing but the signs at each crossing. The most exact sign wins, and road times decide what the signs say.
+(() => {
+  const POS = { A: [34, 104], B: [128, 42], C: [128, 166], D: [234, 42], E: [234, 166], F: [328, 104] };
+  const ROADS = { "A-B": 2, "A-C": 1, "B-C": 2, "B-D": 5, "C-E": 3, "D-E": 1, "D-F": 2, "E-F": 4 }, SLOW = 5;
+  // the signs: who stands at the end of each, and what they say. Same order as in the program
+  const NETS = [
+    { k: "0", net: "0.0.0.0/0", len: 0, at: "E", e: "All other places" },
+    { k: "8", net: "10.0.0.0/8", len: 8, at: "B", e: "North county" },
+    { k: "16", net: "10.1.0.0/16", len: 16, at: "D", e: "Milltown" },
+    { k: "24", net: "10.1.2.0/24", len: 24, at: "F", e: "Oak Street, Milltown" },
+  ];
+  const DEST = {
+    oak: { ip: "10.1.2.9", n: "24", e: "5 Oak Street, Milltown, North county", s: "Oak Street" },
+    elm: { ip: "10.1.7.1", n: "16", e: "9 Elm Street, Milltown, North county", s: "Elm Street" },
+    farm: { ip: "10.9.9.9", n: "8", e: "Hill Farm, North county", s: "Hill Farm" },
+    far: { ip: "8.8.8.8", n: "0", e: "a town in another country", s: "Another country" },
+  };
+  const N = Object.fromEntries(NETS.map(n => [n.k, n])), code = t => `<code>${t}</code>`, and = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1];
+  const fitsNet = (d, n) => n.len <= N[DEST[d].n].len;   // the four nets lie inside each other, so an address fits its own net and every wider one
+  const cost = (roads, e) => ROADS[e] + (roads[e] === 1 ? SLOW : 0);
+  const near = (roads, at) => Object.keys(ROADS).filter(e => roads[e] !== 2 && e.includes(at)).map(e => [e[0] === at ? e[2] : e[0], cost(roads, e)]);
+  // Dijkstra, as in first_hops(): for every crossing that can be reached, the first step of the quickest way
+  function firstHops(roads, start) {
+    const hops = {}, far = {}, heap = [[0, start, start]];
+    while (heap.length) {
+      heap.sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : a[2] < b[2] ? -1 : 1));
+      const [c, node, hop] = heap.shift(); if (node in hops) continue;
+      hops[node] = hop; far[node] = c;
+      for (const [f, p] of near(roads, node)) heap.push([c + p, f, node === start ? f : hop]);
+    }
+    return { hops, far };
+  }
+  const OPEN = Object.fromEntries(Object.keys(ROADS).map(e => [e, 0]));
+  const start = (to, down, roads) => ({ to, down: down || [], roads: { ...OPEN, ...roads } });
+  const SRC = R`# owner[net]: the router at the end of a route
+# first_hops: Dijkstra on graph (link costs)
+def routing_table(router):
+    hops = first_hops(graph, router)
+    table = {}
+    for net, target in owner.items():
+        if target in hops:
+            table[net] = hops[target]
+    return table
+
+def next_hop(table, ip):
+    fits = [net for net in table if ip in net]
+    if not fits:
+        return None  # no route: drop it
+    best = max(fits, key=lambda net: net.prefixlen)
+    return table[best]
+
+def send(ip, at):
+    path = [at]
+    while True:
+        hop = next_hop(routing_table(at), ip)
+        if hop in (None, at):
+            return path
+        path.append(hop)
+        at = hop`;
+  const ln = (...L) => L.map(t => SRC.split("\n").findIndex(l => l.includes(t)) + 1);
+  PLAY({
+    id: "net.routing",
+    name: { e: "How does a parcel arrive when nobody knows the way?", c: "Longest-prefix match, hop by hop" },
+    story: { e: "Ravi drives a parcel and has no map. The signs at each crossing only name the next crossing. Press a road to slow it down or close it, or take a sign away with its cross.", c: "Crossings are <b>routers</b>, signs are rows of a <b>routing table</b>. Each router picks the next hop on its own: the longest matching prefix wins. Shortest paths (Dijkstra, as in OSPF) fill the tables." },
+    start: start("oak"),
+    inputs: [{ k: "to", n: { e: "Send it to", c: "Destination" }, t: "pick", opts: Object.keys(DEST).map(k => [k, { e: DEST[k].s, c: DEST[k].ip }]) }],
+    tries: [
+      { n: { e: "Oak Street's sign is gone", c: "The /24 route is withdrawn" }, inp: start("oak", ["24"]) },
+      { n: { e: "Road from C to E closed", c: "Link C-E down" }, inp: start("oak", [], { "C-E": 2 }) },
+      { n: { e: "Another country", c: "Only the default route fits" }, inp: start("far") },
+    ],
+    random(r) { const roads = {}; for (const e in ROADS) { const x = r(); roads[e] = x < .6 ? 0 : x < .8 ? 1 : 2; } return start(Object.keys(DEST)[Math.floor(r() * 4)], NETS.filter(() => r() < .15).map(n => n.k), roads); },
+    hint: { e: "Press a road for a traffic jam, again to close it, and once more to open it. The cross in the list takes a sign down everywhere.", c: `Press a link to add ${SLOW} to its cost, again to cut it, and once more to restore it. The cross withdraws a route everywhere.` },
+    code: SRC,
+    run({ to, down, roads }, add) {
+      const D = DEST[to], path = ["A"], s = { at: "A", path, rows: null, best: null, end: null, next: null }, asked = {}, home = N[D.n];
+      const once = (k, q) => asked[k] ? null : (asked[k] = 1, q);
+      add(ln("path = [at]"), s, `The parcel is for ${D.e}. Ravi stands at crossing A and has no map. All they can do is read the signs.`, `A packet for ${code(D.ip)} is at router A. No router stores the whole path. Each one only answers one question: who gets it next?`);
+      for (let n = 0; n < 9; n++) {
+        const at = s.at, { hops, far } = firstHops(roads, at), T = NETS.filter(x => !down.includes(x.k) && x.at in hops), fits = T.filter(x => fitsNet(to, x)), best = fits.length ? fits.reduce((a, b) => b.len > a.len ? b : a) : null;
+        s.rows = NETS.map(x => ({ k: x.k, hop: T.includes(x) ? hops[x.at] : null, fit: fits.includes(x) })); s.best = null; s.next = null;
+        let ask = null;
+        if (best && hops[best.at] !== at && n) {
+          const hop = hops[best.at], direct = near(roads, at).find(([f]) => f === best.at), opts = near(roads, at).map(x => x[0]).sort();
+          if (direct && direct[1] > far[best.at] && opts.length > 1) ask = once("way", { q: { e: `There is a road from ${at} straight to ${best.at}. Where will the sign for "${best.e}" point?`, c: `${at} has a direct link to ${best.at}. Which next hop is in the row for ${best.net}?` }, opts: opts.slice(0, 5).map(x => "To " + x), a: opts.indexOf(hop), why: { e: `Straight to ${best.at} takes ${direct[1]} minutes, over ${hop} only ${far[best.at]}. Signs show the quickest way, not the one with the fewest crossings.`, c: `The direct link costs ${direct[1]}, the way over ${hop} costs ${far[best.at]}. Dijkstra adds up costs, it doesn't count hops.` } });
+        }
+        const why = { oak: "Oak Street is in Milltown, and Milltown is in North county.", elm: "Elm Street is in Milltown, and Milltown is in North county.", farm: "The farm is in North county, and \"all other places\" fits anything.", far: "" }[to];
+        add(ln("hops = first", "table = {}", "return table", "fits = ["), s, n ? [`Crossing ${at} has its own signs, and Ravi starts reading again. How the parcel got here doesn't matter.`, `The names on the signs are the same at every crossing, but at ${at} they point to other roads. Each crossing works out its signs from where it stands.`, `Nobody told crossing ${at} that a parcel was coming. It doesn't have to know: its signs are the same for everyone.`, `One more crossing, ${at}, and the same question again: which sign says the most about this address?`][Math.min(n, 4) - 1]
+          : !T.length ? "No sign at A leads anywhere now. Ravi looks around and finds nothing to follow." : fits.length > 1 ? `${fits.length} signs at A fit this address, and ${fits.length === 2 ? "both" : "all"} of them are true. ${why}` : !fits.length ? "The signs at A still lead somewhere, but this address isn't in any of those places." : T.length > 1 ? "Only 1 sign at A fits this address. The rest is for places that it isn't in." : "Only 1 sign at A still leads somewhere, and it fits this address.",
+          `${n ? `Router ${at} uses its own table` : `${code("first_hops")} finds the cheapest way from A to every router, and only its first step goes into ${code("table")}`}. ${fits.length} of ${T.length} ${T.length === 1 ? "prefix" : "prefixes"} ${fits.length === 1 ? "contains" : "contain"} ${code(D.ip)}.${n === 1 ? " The path so far plays no part." : n === 2 ? " Same prefixes, but its own next hops." : ""}`, ask);
+        s.best = best ? best.k : "none";
+        if (!best) {
+          s.end = "lost";
+          add(ln("if not fits", "return None", "if hop in", "return path"), s, `No sign fits, so Ravi can't go on. The parcel stays here. ${down.length ? "Put a sign back" : "Open a road"} and send it again.`, `No prefix matches, not even a default route. The router drops the packet and usually sends back "destination unreachable". ${down.length ? "Restore a route" : "Restore a link"} and try again.`);
+          break;
+        }
+        const hop = hops[best.at], here = hop === at;
+        // questions: which sign wins, does the direct road win, does the wider sign stop it
+        let q = null;
+        if (here) {
+          if (best.k !== D.n) q = once("wrong", { q: { e: `The best sign says "${best.e}: here". The sign for ${home.e} is missing. What happens?`, c: `The best match is ${best.net}, and it's attached to ${at}. The route for ${home.net} is missing. What happens?` }, opts: [{ e: "Ravi asks the last crossing for help", c: "The last router tries another way" }, { e: `It ends at ${at}, in the wrong place`, c: `It ends at ${at}, in the wrong network` }, { e: "Ravi turns round and drives home", c: "It goes back to A" }], a: 1, why: { e: "A wider sign still fits, so the parcel follows it without any warning. Nobody notices until the end.", c: "The next longest prefix still matches, so the packet goes there. A missing route is not an error for the router." } });
+        } else if (n === 0 && fits.length > 1) {
+          const L = fits.slice();
+          q = once("best", { q: { e: `${L.length} signs fit. Which one does Ravi follow?`, c: `${L.length} prefixes match ${D.ip}. Which row is used?` }, opts: L.map(x => ({ e: x.e, c: x.net })), a: L.indexOf(best), why: { e: "The sign that says the most about the address wins. The others are true too, but they say less.", c: `The longest prefix wins: /${best.len} fixes ${best.len} bits of the address. The order of the rows doesn't matter.` } });
+        }
+        if (!q && !here && n && fits.some(x => x !== best && x.at === at)) {
+          const w = fits.find(x => x !== best && x.at === at);
+          q = once("inside", { q: { e: `One sign at ${at} says "${w.e}: here". Another says "${best.e}: ${hop}". What does Ravi do?`, c: `At ${at}, ${w.net} is attached right here, and ${best.net} goes to ${hop}. Which one wins?` }, opts: [{ e: "Stops, the parcel is there", c: `${w.net}: deliver it here` }, { e: `Drives on to ${hop}`, c: `${best.net}: forward it to ${hop}` }, { e: "Either, both signs are true", c: "Either, both match" }], a: 1, why: { e: `"${best.e}" says more about the address than "${w.e}". Being close by doesn't count.`, c: `/${best.len} is longer than /${w.len}, so it wins. It doesn't matter that the other network is directly attached.` } });
+        }
+        s.next = here ? null : hop;
+        if (here) s.end = best.k === D.n ? "ok" : "wrong"; else { s.at = hop; path.push(hop); }
+        if (here) {
+          const ok = s.end === "ok";
+          add(ln("best = max", "return table[best]", "if hop in", "return path"), s, ok && to === "far" ? `The sign says "here": the motorway starts at ${at}, and other people's signs take over from there. Now press a road or take a sign down, and send it again.` : ok ? `The best sign says "here", so the parcel has arrived. It took ${path.length} ${path.length === 1 ? "crossing" : "crossings"}, and each one only knew the next step. Now press a road or take a sign down, and send it again.` : `"${best.e}" is the best sign that is left, and it says "here". But ${D.s} isn't in this place, so the parcel is lost. ${down.includes(D.n) ? "Put the sign back and try again." : "Open a road and try again."}`,
+            ok && to === "far" ? `The default route ends at ${at}, the edge of this network. The provider's routers go on from there, with their own tables. Now press a link or withdraw a route.` : ok ? `${code(best.net)} is attached to ${at}: delivered. The path ${code(path.join(", "))} was never stored anywhere before. Now press a link or withdraw a route.` : `${code(best.net)} is the longest match left, and it ends at ${at}. ${code(D.ip)} isn't in this network, so nobody answers. ${down.includes(D.n) ? "Its route was withdrawn." : "Its router can't be reached."}`, q);
+          break;
+        }
+        const lens = fits.length > 1;
+        add(ln("best = max", "return table[best]", "path.append", "at = hop"), s, `${lens ? n ? `Again "${best.e}" is the most exact sign.` : `"${best.e}" says the most about this address, so it wins.` : n ? "Again only one sign fits." : `Only "${best.e}" fits.`} ${hop === best.at ? `It points to ${hop}, and that is where this sign ends.` : `It points to ${hop}: from ${at} that is the start of the quickest way, ${far[best.at]} minutes in all.`}`, `${lens ? `${code("/" + best.len)} is the longest match.` : `Only ${code(best.net)} matches.`} Its next hop is ${code(hop)}${hop === best.at ? ", where that network is attached." : `, the first step of the cheapest way to ${best.at} (cost ${far[best.at]}).`}`, q);
+      }
+      return path.slice();
+    },
+    draw(s, { inp, code: C }) {
+      const D = DEST[inp.to], on = new Set(s.path.slice(1).map((x, i) => [s.path[i], x].sort().join("-"))), last = s.next && s.path.length > 1 ? s.path.slice(-2).sort().join("-") : "";
+      const [px, py] = POS[s.at], S = { B: ["Hill Farm", "10/8"], D: ["Milltown", "10.1/16"], F: ["Oak Street", "10.1.2/24"], E: ["motorway", "0/0"], A: ["start", "start"] };
+      const UP = ["B", "D"];   // their names stand above, because a road runs below
+      const reader = s.next && s.rows ? s.path[s.path.length - 2] : s.at;
+      return [
+        { t: "graph", h: 208, mw: 480, cap: C ? "Routers and link costs" : "Crossings, and minutes for each road", alt: C ? "Six routers and their links" : "Six crossings and their roads",
+          nodes: Object.entries(POS).map(([k, [x, y]]) => ({ k, x, y, v: k, r: 20, sub: S[k] && !UP.includes(k) ? S[k][C ? 1 : 0] : undefined, cls: k === s.at ? (s.end === "ok" ? "ok" : s.end ? "bad" : "on") : s.path.includes(k) ? "seen" : "" })).concat(UP.flatMap(k => [-1, 1].map(d => ({ k: k + d, x: POS[k][0] + d, y: POS[k][1] - 32, v: "", hide: true })))),
+          edges: UP.map(k => ({ a: k + -1, b: k + 1, k: "up" + k, v: S[k][C ? 1 : 0] })).concat(Object.keys(ROADS).map(e => { const z = inp.roads[e], n = z === 2 ? "closed" : z === 1 ? "slow" : "open"; return { a: e[0], b: e[2], v: z === 2 ? "closed" : cost(inp.roads, e), tap: "r" + e, lbl: `${C ? "Link" : "Road"} ${e[0]} to ${e[2]}, ${n}. Press to ${z === 0 ? "slow it down" : z === 1 ? "close it" : "open it"}`, cls: z === 2 ? "dim" : e === last ? "on" : on.has(e) ? "seen" : z === 1 ? "wait" : "" }; })) },
+        { t: "vars", items: [[C ? "destination" : "For", C ? D.ip : D.e.replace(", North county", "").replace("a town in a", "a")], [C ? "path" : "Path", s.path.join(" ")]] },
+        { t: "table", cap: C ? `Routing table of ${reader}` : `Signs at crossing ${reader}`, cols: C ? ["prefix", "next hop", "match"] : ["Sign says", "Go to", "Fits?"],
+          rows: NETS.map((x, i) => { const off = inp.down.includes(x.k), r = s.rows && s.rows[i], b = s.best === x.k; return { k: x.k, cells: [C ? x.net : x.e, off ? (C ? "withdrawn" : "taken down") : !r ? "" : !r.hop ? (C ? "no way" : "no road") : r.hop === reader ? "here" : r.hop, off || !r || !r.hop ? "" : !r.fit ? "no" : b ? (C ? "longest" : "best") : "yes"], cls: off ? "dim" : b ? "on" : r && r.fit ? "seen" : "", tap: "s" + x.k, ic: off ? "plus" : "close", lbl: `${off ? "Put back" : "Take down"}: ${C ? x.net : x.e}` }; }) },
+      ];
+    },
+    tap(k, s, inp) {
+      const x = k.slice(1);
+      if (k[0] === "r") inp.roads[x] = (inp.roads[x] + 1) % 3;
+      else inp.down = inp.down.includes(x) ? inp.down.filter(y => y !== x) : NETS.map(n => n.k).filter(y => y === x || inp.down.includes(y));
+      return { inp };
+    },
+    goals: [
+      { n: { e: "With every road open and quick, make the Oak Street parcel end in the wrong place", c: "Without touching a link, make 10.1.2.9 end in the wrong network" }, ok: x => x.end && x.inp.to === "oak" && x.s.end === "wrong" && Object.values(x.inp.roads).every(v => !v), by: { inp: start("oak", ["24"]) } },
+      { n: { e: "Get the Oak Street parcel to F over B, with no road closed", c: "Get 10.1.2.9 to F over B by changing costs only, no link down" }, ok: x => x.end && x.inp.to === "oak" && x.s.end === "ok" && x.result.includes("B") && !x.inp.down.length && Object.values(x.inp.roads).every(v => v < 2), by: { inp: start("oak", [], { "C-E": 1 }) } },
+      { n: { e: "Leave Ravi at A without any sign that fits", c: "Make router A drop a packet: no route" }, ok: x => x.end && x.result.length === 1 && x.s.end === "lost", by: { inp: start("far", ["0"]) } },
+    ],
+    think: ["When a way is too long for one plan, ask: <b>what does each point need to know?</b> Often only the next step.", "When several rules fit, let the <b>most exact</b> one win. Then one wide rule can cover everything, and small ones handle the exceptions.", "Ask who fills in the signs, and what happens when one is missing. Often there is no alarm: things just end up somewhere else."],
+    life: ["Your packets cross routers of several companies on the way to a website. <code>traceroute</code> lists the hops it can see.", "Your home router usually has one row for your own network and a default route to the provider for everything else.", "In 2021 a large company's routes disappeared from the internet by mistake, and its services were gone within minutes."],
+    map: [["A crossing", "A router"], ["The signs at a crossing", "Its routing table"], ["What a sign says", "A prefix, such as <code>10.1.2.0/24</code>"], ["The most exact sign", "The longest matching prefix"], ["\"All other places\"", "The default route <code>0.0.0.0/0</code>"], ["Minutes for a road", "The cost of a link"], ["Taking a sign down everywhere", "Withdrawing a route"]],
+    limit: "This is one network that follows the lowest cost. Between companies, BGP follows business rules, not the shortest way. Real routers also don't run Dijkstra for each packet: they work the table out when a link changes, which takes a moment, and they count down a TTL so that nothing circles for ever.",
+    pre: R`from heapq import heappush, heappop
+from ipaddress import ip_address, ip_network
+def first_hops(graph, start):
+    hops, heap = {}, [(0, start, start)]
+    while heap:
+        cost, node, hop = heappop(heap)
+        if node in hops: continue
+        hops[node] = hop
+        for near, price in graph[node].items():
+            heappush(heap, (cost + price, near, near if node == start else hop))
+    return hops`,
+    py({ to, down, roads }) {
+      const g = Object.fromEntries(Object.keys(POS).map(k => [k, Object.fromEntries(near(roads, k))]));
+      return `graph = ${JSON.stringify(g)}\nowner = {${NETS.filter(n => !down.includes(n.k)).map(n => `ip_network("${n.net}"): "${n.at}"`).join(", ")}}\nRESULT = send(ip_address("${DEST[to].ip}"), "A")`;
+    },
+  });
+})();

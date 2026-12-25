@@ -186,6 +186,12 @@ console.log(`${L.length} interactive lessons · ${jobs.length} runs compared wit
             q("[data-try='0r']").click();
             for (let r = 0; r < 12; r++) { const A = [...z.querySelectorAll(".pz-acts button:not(:disabled),.pz-stage [data-tap],.pz-stage [data-plot],.pz-in [data-pick],.pz-in [data-many],.pz-in [data-inc],.pz-in [data-dec]")]; if (!A.length) break; const e = A[(r * 7 + 3) % A.length]; { const b = e.getBoundingClientRect(); e.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: b.left + b.width * ((r * 37 % 100) / 100), clientY: b.top + b.height / 2 })); } await wait(20); }
             await land(); fit(v + " after pressing things"); q("[data-try='0r']").click();
+            // what a real finger meets: nothing may lie on top of a thing that can be pressed
+            await land(); { const covered = new Set(); for (const e of z.querySelectorAll(".pz-stage [data-tap],.pz-stage [data-plot]")) { e.scrollIntoView({ block: "center" }); const b = e.getBoundingClientRect(), all = e.dataset.plot !== undefined, N = all ? 12 : 1;
+              for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) { const X = b.left + b.width * (x + .5) / N, Y = b.top + b.height * (y + .5) / N, h = document.elementFromPoint(X, Y); if (h && q(".pz-stage").contains(h) && !h.closest("[data-tap],[data-plot]")) covered.add((e.ariaLabel || e.textContent || "drawing").trim().slice(0, 30)); } }
+              if (covered.size) out.push(`${v}: something lies on top of ${[...covered].slice(0, 3).join(", ")}, so a press there does nothing`); }
+            // a press that check() refuses must say why, where it can be seen
+            { const P = PLAYS[id], tap = P.tap, check = P.check; if (tap) { let r; P.tap = (...a) => r = tap(...a); P.check = () => "Not allowed (test)."; for (const e of [...z.querySelectorAll(".pz-stage [data-tap]")].slice(0, 12)) { r = null; e.dispatchEvent(new MouseEvent("click", { bubbles: true })); if (r && r.act !== undefined) break; if (r) { const m = q(".pz-ask .no"); if (!m || !m.getBoundingClientRect().height) out.push(`${v}: a refused press shows no reason`); break; } } P.tap = tap; P.check = check; } q("[data-try='0r']").click(); }
             for (const g of [...z.querySelectorAll("[data-goal]")].map(x => x.dataset.goal)) { const b = q(`[data-goal="${g}"]`); if (b) b.click(); await wait(20); }
           }
           q("[data-try='0r']").click(); q("[data-p=play]").click(); await wait(50); if (q("[data-p=play]").getAttribute("aria-label") === "Pause") q("[data-p=play]").click();
