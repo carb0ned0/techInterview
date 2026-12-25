@@ -1414,3 +1414,5 @@ a.chip:hover{background:var(--acsoft);color:var(--actext)}a.chip:hover .ic{color
  body.on-solve.sb-open aside.side{transform:none;visibility:visible;transition:transform var(--dur-l) var(--ease-dec),visibility 0s}
  body.on-solve.sb-open:not(.edge-peek) .scrim{opacity:1;pointer-events:auto}
 }
+/* small phones: tables and grids in a picture get tighter, so that nothing is cut off at the side */
+@media (max-width:400px){.pz-t th,.pz-t td{padding:6px 5px}.pz-t th{font-size:12.5px}.pz-t td{font-size:13px}.pz-t .pz-tt button{min-width:32px}.pz-grid{gap:3px 1px}.pz-grid>i.r{padding-right:4px}.pz-scroll{padding-right:6px}}

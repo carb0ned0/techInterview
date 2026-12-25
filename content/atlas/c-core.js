@@ -136,7 +136,7 @@ DB("isolation",3,"Isolation levels and anomalies",
 `<table><tr><th>Level</th><th>Prevents</th><th>Still allows</th></tr>
 <tr><td>Read uncommitted</td><td>-</td><td>Dirty reads</td></tr>
 <tr><td>Read committed (Postgres default)</td><td>Dirty reads</td><td>Non-repeatable reads, phantoms, lost updates</td></tr>
-<tr><td>Repeatable read (MySQL default; snapshot in PG)</td><td>+ non-repeatable reads</td><td>Write skew (phantoms in some engines)</td></tr>
+<tr><td>Repeatable read (MySQL default; snapshot in PG)</td><td>+ non-repeatable reads</td><td>Write skew (phantoms in some engines; in MySQL also a lost update, if you read with a plain SELECT and then write)</td></tr>
 <tr><td>Serializable</td><td>Everything</td><td>Throughput cost, retries</td></tr></table>
 <p><b>Lost update:</b> two read-modify-writes overwrite each other; fix with <code>SELECT … FOR UPDATE</code>, atomic <code>UPDATE x = x + 1</code>, or optimistic versioning. <b>Write skew:</b> two transactions each check a condition and write different rows, breaking an invariant (two doctors both leave on-call).</p>`,
 ["Know dirty read, non-repeatable read, phantom, lost update, write skew.","Atomic updates or SELECT FOR UPDATE prevent lost updates.","Serializable is safest; be ready to retry."],

@@ -9,7 +9,7 @@ const CS = (id, lv, n, eli5, intro, s, keys, q, c, extra) => CON(Object.assign({
 H("intro",1,"System design interviews: the framework",
 `System design is planning a city before building it: how many people, where the roads go, where water is stored, what happens when a bridge breaks.`,
 `<p>HLD rounds give a vague prompt (“design Instagram”) and 45–60 minutes. They test whether you can drive an ambiguous discussion, make reasonable trade-offs and go deep where it matters. There's no single right answer. Follow a fixed structure so you never wander:</p>
-<ol><li><b>Requirements (5 min):</b> functional (the 3–4 core features) and non-functional (scale, latency, availability vs consistency, durability).</li>
+<ol><li><b>Requirements (5–8 min):</b> functional (the 3–4 core features) and non-functional (scale, latency, availability vs consistency, durability).</li>
 <li><b>Estimates (2–3 min):</b> users, QPS, storage, bandwidth, only to drive decisions.</li>
 <li><b>API (3 min):</b> the main endpoints.</li>
 <li><b>Data model (3 min):</b> entities, access patterns, SQL vs NoSQL.</li>
@@ -24,7 +24,7 @@ H("intro",1,"System design interviews: the framework",
 
 H("estimation",2,"Back-of-the-envelope estimation",
 `Before building a bridge, engineers roughly work out how many cars will cross. Not to the exact car, just to know whether it's a footbridge or a motorway.`,
-`<p>Useful numbers: 1 day ≈ 86,400 s ≈ 10⁵ s. 1 million requests/day ≈ 12 QPS. 1 billion/day ≈ 12,000 QPS. Peak ≈ 2–10× average.</p>
+`<p>Useful numbers: 1 day ≈ 86,400 s ≈ 10⁵ s. 1 million requests/day ≈ 12 QPS. 1 billion/day ≈ 12,000 QPS. Peak ≈ 2–5× average (more for big events).</p>
 <p>Recipe: DAU × actions per user per day ÷ 10⁵ = average QPS; × peak factor. Storage = items per day × size × retention. Bandwidth = QPS × payload size.</p>
 <table><tr><th>Latency</th><th>Roughly</th></tr><tr><td>L1 cache / RAM read</td><td>1 ns / 100 ns</td></tr><tr><td>SSD random read</td><td>~100 µs</td></tr><tr><td>Round trip in a datacentre</td><td>~0.5 ms</td></tr><tr><td>Disk seek (HDD)</td><td>~10 ms</td></tr><tr><td>Cross-continent round trip</td><td>~150 ms</td></tr></table>
 <p>Capacity: one modern server handles ~thousands of simple QPS; one database instance ~a few thousand writes per second; Redis ~100k ops/s.</p>`,

@@ -111,7 +111,7 @@ def update(uid, name):
 print(get(42), get(42), db_calls[0])   # Ann Ann 1
 update(42, "Bo")
 print(get(42), db_calls[0])            # Bo 3`,run:true}],
-pit:["Writing the new value into the cache on update: a race can leave the old value there forever.","No TTL, so a missed invalidation means stale data forever.","Many requests missing the same hot key at once and all hitting the database (a stampede)."],
+pit:["Writing the new value into the cache on update: a race can leave the old value there until it expires, or forever without a TTL.","No TTL, so a missed invalidation means stale data forever.","Many requests missing the same hot key at once and all hitting the database (a stampede)."],
 chk:[{k:"pick",q:"On an update, cache-aside usually…",o:["Updates the cache first","Deletes the cache entry after writing the database","Leaves the cache alone"],a:1,why:"Deleting avoids races that leave stale values cached."},
 {k:"val",q:"90% of reads hit the cache. What fraction reach the database? (as a decimal)",a:"0.1",why:"Only misses reach the database."}],
 q:[{q:"How do you prevent a cache stampede on a hot key?",a:"Let one request recompute while others wait or get the stale value (a lock or request coalescing), refresh popular keys before they expire, and add random jitter to TTLs so many keys don't expire together."}]});
@@ -141,7 +141,7 @@ q:[{q:"What is origin shielding?",a:"Edges in a region fetch through one designa
 MORE({id:"hld.sqlnosql",
 obj:["Pick a relational database when you need joins, constraints and transactions","Pick a key-value, document or wide-column store for simple access patterns at huge scale","Design NoSQL tables from the queries, not from the entities"],
 lead:`<p>Relational databases (PostgreSQL, MySQL) store tables with a fixed schema and let you join them in any way, with transactions that keep data consistent. They are the right default for most products.</p>
-<p>NoSQL stores trade that flexibility for scale on known access patterns. A key-value store (DynamoDB, Redis) answers "get by key" at any volume; a wide-column store (Cassandra) handles huge write rates by partition key. You decide your queries first, then shape the data so each query reads one partition.</p>`,
+<p>NoSQL stores trade that flexibility for scale on known access patterns. A key-value store (DynamoDB, Redis) answers "get by key" at any volume; a wide-column store (Cassandra) handles huge write rates by partition key. In these stores you decide your queries first, then shape the data so each query reads one partition.</p>`,
 ex0:[{t:"Same data, two shapes",h:`<p>Query: "the last 3 messages in chat 7".</p>${tr(["Model","How the query runs"],[["Relational: messages(id, chat_id, ts, text)","WHERE chat_id = 7 ORDER BY ts DESC LIMIT 3 (needs an index)"],["Wide-column: partition = chat_id, sorted by ts","read the first 3 rows of partition 7, already in order"]])}`,code:R`import sqlite3, bisect
 
 rows = [(1, 7, 100, "hi"), (2, 8, 101, "yo"), (3, 7, 102, "how are you?"), (4, 7, 105, "fine")]

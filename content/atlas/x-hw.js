@@ -316,14 +316,23 @@ fx:{0:[["Is Python compiled or interpreted?","CPython compiles source to bytecod
 MORE({id:"lang.compiler",
 deep:`<p><b>Pipeline:</b> lexing (characters → tokens) → parsing (tokens → abstract syntax tree, using a grammar) → semantic analysis (name resolution, type checking) → intermediate representation (e.g. SSA form in LLVM IR) → optimisation passes (constant folding, dead code elimination, inlining, loop-invariant code motion, vectorisation) → code generation (instruction selection, register allocation, scheduling) → assembling and linking (resolving symbols across object files and libraries). LLVM lets many languages (Clang, Rust, Swift, Zig) share one optimiser and back end.</p>`,
 ex:[{t:"A complete mini-compiler: tokenize, parse (recursive descent), constant-fold, emit stack code",code:R`import re
-def tokenize(src): return re.findall(r"\d+|[a-z]+|[-+*/()]", src)
+def tokenize(src):
+    if re.search(r"[^\da-z+*/()\s-]", src): raise SyntaxError("unknown character")
+    return re.findall(r"\d+|[a-z]+|[-+*/()]", src)
 def parse(tokens):                         # grammar: expr = term (('+'|'-') term)* ; term = factor (('*'|'/') factor)*
     pos = 0
     def peek(): return tokens[pos] if pos < len(tokens) else None
-    def eat(): nonlocal pos; pos += 1; return tokens[pos - 1]
+    def eat():
+        nonlocal pos
+        if peek() is None: raise SyntaxError("the text ends too early")
+        pos += 1; return tokens[pos - 1]
     def factor():
         t = eat()
-        if t == "(": e = expr(); eat(); return e
+        if t == "(":
+            e = expr()
+            if eat() != ")": raise SyntaxError("missing )")
+            return e
+        if not t.isalnum(): raise SyntaxError(f"did not expect {t}")
         return int(t) if t.isdigit() else t
     def term():
         n = factor()
@@ -333,11 +342,14 @@ def parse(tokens):                         # grammar: expr = term (('+'|'-') ter
         n = term()
         while peek() in ("+", "-"): n = (eat(), n, term())
         return n
-    return expr()
+    tree = expr()
+    if peek() is not None: raise SyntaxError(f"did not expect {peek()}")
+    return tree
 def fold(n):                               # optimisation: constant folding
     if not isinstance(n, tuple): return n
     op, a, b = n[0], fold(n[1]), fold(n[2])
-    if isinstance(a, int) and isinstance(b, int): return {"+": a + b, "-": a - b, "*": a * b, "/": a // b}[op]
+    if isinstance(a, int) and isinstance(b, int) and not (op == "/" and b == 0):
+        return a + b if op == "+" else a - b if op == "-" else a * b if op == "*" else a // b
     return (op, a, b)
 def emit(n):                               # code generation for a stack machine
     if isinstance(n, int): return [f"PUSH {n}"]
@@ -345,7 +357,10 @@ def emit(n):                               # code generation for a stack machine
     return emit(n[1]) + emit(n[2]) + [{"+": "ADD", "-": "SUB", "*": "MUL", "/": "DIV"}[n[0]]]
 src = "x * (2 + 3) + 4 * 10"
 toks = tokenize(src); ast_ = parse(toks); opt = fold(ast_)
-print("tokens:", toks); print("AST:", ast_); print("folded:", opt); print("code:", emit(opt))`,run:true}],
+print("tokens:", toks); print("AST:", ast_); print("folded:", opt); print("code:", emit(opt))
+for bad in ["(2 + 3", "2 3", "2 + $"]:
+    try: parse(tokenize(bad))
+    except SyntaxError as e: print(repr(bad), "->", e)`,run:true}],
 q:[{q:"What does a linker do, and what's the difference between static and dynamic linking?",a:`<p>The linker combines object files and libraries into an executable, resolving references to symbols (functions, globals) defined elsewhere and fixing up addresses. Static linking copies library code into the executable (self-contained, bigger, needs relinking for security fixes). Dynamic linking references shared libraries (.so/.dll/.dylib) loaded at runtime (smaller, shared in memory, updated independently, but "dependency hell" is possible).</p>`,
  f:[["Why do Go binaries deploy so easily?","They're statically linked by default: one file with no runtime dependencies."]]}],
 fx:{0:[["What's an AST?","A tree representing the program's structure (operators, statements, expressions) without syntax details like parentheses."]]}});
@@ -427,7 +442,7 @@ garbage = sorted(set(heap) - live)
 print("reachable (kept):", sorted(live)); print("garbage (swept):", garbage)
 print("note: E <-> F reference each other, yet are collected: tracing GCs handle cycles naturally")
 import gc
-print("CPython generations (thresholds):", gc.get_threshold(), "| objects per generation:", gc.get_count())`,run:true}],
+print("CPython generations (thresholds):", gc.get_threshold(), "| current counters:", gc.get_count())`,run:true}],
 q:[{q:"What is the generational hypothesis and how do collectors exploit it?",a:`<p>Most objects die young (temporaries, request-scoped data). Collectors split the heap into a young generation (collected frequently; surviving objects are few so it's cheap) and an old generation (collected rarely). Objects surviving several young collections are promoted. Write barriers track old-to-young references so young collections needn't scan the whole old generation.</p>`,
  f:[["What causes long GC pauses in Java services?","Large heaps with full or old-generation collections, many surviving objects, or humongous allocations; modern low-pause collectors like ZGC help."]]}],
 fx:{0:[["What's the main downside of mark-and-sweep?","Pauses (unless concurrent) and fragmentation; compaction or copying fixes fragmentation."]]}});
@@ -488,6 +503,7 @@ ex:[{t:"Ownership and borrowing rules, enforced by a tiny checker",code:R`class 
         if self.mut: raise RuntimeError(f"error: cannot borrow '{self.name}' as shared: already mutably borrowed")
         self.shared += 1
     def borrow_mut(self):
+        if self.moved: raise RuntimeError(f"error: borrow of moved value '{self.name}'")
         if self.shared or self.mut: raise RuntimeError(f"error: cannot borrow '{self.name}' as mutable more than once / while shared")
         self.mut = True
     def end_borrows(self): self.shared, self.mut = 0, False
@@ -501,7 +517,7 @@ q:[{q:"How do Rust's rules prevent data races?",a:`<p>A data race needs two thre
 fx:{0:[["Why does the borrow checker sometimes reject correct code?","It's conservative: it must prove safety statically, so some valid patterns (certain graph structures, self-references) need restructuring, indices, Rc/RefCell, or unsafe."]]}});
 
 MORE({id:"lang.wasm",
-deep:`<p><b>WebAssembly</b> is a compact binary instruction format for a stack-based virtual machine, compiled from C, C++, Rust, Go, and others, running sandboxed at near-native speed in browsers, alongside JavaScript (which still handles the DOM). <b>Uses:</b> heavy computation in the browser (Figma, Photoshop web, Google Earth, games, video editing), running other languages in the browser (Pyodide runs CPython itself as WebAssembly, powering this site's code runner). <b>Beyond the browser:</b> WASI gives a portable system interface; runtimes (Wasmtime, WasmEdge) power plugins, edge computing (Cloudflare Workers, Fastly) and serverless with microsecond startup.</p>`,
+deep:`<p><b>WebAssembly</b> is a compact binary instruction format for a stack-based virtual machine, compiled from C, C++, Rust, Go, and others, running sandboxed at near-native speed in browsers, alongside JavaScript (which still handles the DOM). <b>Uses:</b> heavy computation in the browser (Figma, Photoshop web, Google Earth, games, video editing), running other languages in the browser (Pyodide runs CPython itself as WebAssembly, powering this site's code runner). <b>Beyond the browser:</b> WASI gives a portable system interface; runtimes (Wasmtime, WasmEdge) power plugins, edge computing (Cloudflare Workers, Fastly) and serverless code that often starts in well under a millisecond.</p>`,
 ex:[{t:"Is this Python running on WebAssembly? Check the platform",code:R`import sys, platform
 print("platform:", sys.platform)
 print("machine:", platform.machine() or "(not reported)")
