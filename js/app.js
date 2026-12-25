@@ -451,7 +451,7 @@ function codeBlock(p,txt,lang){
 const PYURL="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
 const STEP_LIMIT=2000000, PY_HARD_MS=15000, JS_MS=5000;
 const H=R`
-import sys, io, json, traceback
+import sys, io, json, traceback, ast
 class _TLE(BaseException):
     pass
 class _Cap(io.StringIO):
@@ -472,12 +472,38 @@ def _call(f, ev, a):
         return _line
     return None
 def _eq(a, b):
-    if isinstance(a, float) or isinstance(b, float):
-        try:
-            return abs(a - b) < 1e-6
-        except Exception:
-            return False
-    return a == b
+    # equal, but tiny rounding differences in decimals are fine, also inside lists and dicts,
+    # and so is a tuple where the answer shows a list with the same values
+    num = (int, float)
+    if isinstance(a, num) and isinstance(b, num):
+        if a == b or (a != a and b != b):
+            return True
+        if isinstance(a, float) or isinstance(b, float):
+            return abs(a - b) <= 1e-6 * max(1.0, min(abs(a), abs(b))) < float("inf")
+        return False
+    if type(a) in (list, tuple) and type(b) in (list, tuple):
+        return len(a) == len(b) and all(_eq(x, y) for x, y in zip(a, b))
+    if isinstance(a, dict) and isinstance(b, dict):
+        return bool(a == b) or (len(a) == len(b) and all(k in a and _eq(a[k], b[k]) for k in b))
+    return bool(a == b)
+def _clash(setup, g, before):
+    # names the tests' own code would take over although the learner's code made something else with them
+    mine = {k for k, v in g.items() if k not in before or before[k] is not v}
+    out = set()
+    def walk(body):
+        for n in body:
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                names, imp = [n.name], False
+            elif isinstance(n, (ast.Import, ast.ImportFrom)):
+                names, imp = [(x.asname or x.name).split(".")[0] for x in n.names], True
+            else:
+                names, imp = [x.id for x in ast.walk(n) if isinstance(x, ast.Name) and isinstance(x.ctx, ast.Store)], False
+            for k in names:
+                v = g.get(k)
+                if k in mine and type(v) is not type(sys) and (not imp or getattr(v, "__module__", None) == "__main__"):
+                    out.add(k)
+    walk(ast.parse(setup).body)
+    return out
 def _einfo(e):
     ln = None
     for fr in traceback.extract_tb(e.__traceback__):
@@ -512,6 +538,7 @@ def _run(job_json):
         try:
             if job.get("pre"):
                 exec(compile(job["pre"], "<helpers>", "exec"), g)
+            before = dict(g)
             code = compile(job["src"], "solution.py", "exec")
             _traced(lambda: exec(code, g))
         except BaseException as e:
@@ -519,7 +546,14 @@ def _run(job_json):
             return json.dumps(res)
         res["out"] = out.getvalue()
         if job.get("setup"):
-            exec(compile(job["setup"], "<tests>", "exec"), g)
+            setup = compile(job["setup"], "<tests>", "exec")
+            clash = _clash(job["setup"], g, before)
+            if clash:   # keep the learner's helpers working: the tests get names of their own
+                mine, g = g, dict(g)
+                exec(setup, g)
+                mine.update({k: v for k, v in g.items() if k not in clash and k != "__builtins__"})
+            else:
+                exec(setup, g)
         nf = eval(job["norm"], g) if job.get("norm") else None
         for t in job.get("tests", []):
             pos = out.tell()
@@ -700,7 +734,7 @@ function runPy(job,onStatus){
 }
 // ============ JS RUNNER (fresh worker per run, time-limited) ============
 function jsWorkerMain(){
-  const canon=v=>{if(Array.isArray(v))return v.map(canon);if(v&&typeof v==="object"&&!(v instanceof Date)){if(v instanceof Map)return{__map:[...v.entries()].map(canon)};if(v instanceof Set)return{__set:[...v].map(canon)};const o={};for(const k of Object.keys(v).sort())o[k]=canon(v[k]);return o}return v};
+  const canon=v=>{if(typeof v==="number"&&isFinite(v)&&!Number.isInteger(v))return+v.toFixed(6);if(Array.isArray(v))return v.map(canon);if(v&&typeof v==="object"&&!(v instanceof Date)){if(v instanceof Map)return{__map:[...v.entries()].map(canon)};if(v instanceof Set)return{__set:[...v].map(canon)};const o={};for(const k of Object.keys(v).sort())o[k]=canon(v[k]);return o}return v};
   const fmt=v=>{if(v===undefined)return"undefined";if(typeof v==="function")return"[Function "+(v.name||"anonymous")+"]";if(typeof v==="number"&&!isFinite(v))return String(v);if(v instanceof Map)return"Map "+JSON.stringify([...v.entries()]);if(v instanceof Set)return"Set "+JSON.stringify([...v]);try{const s=JSON.stringify(v);return s===undefined?String(v):s}catch(e){return String(v)}};
   const einfo=err=>{const st=String(err&&err.stack||"");const m=st.match(/<anonymous>:(\d+):(\d+)/);const ln=m?+m[1]-2:null;const name=err&&err.name||"Error";return{type:name,msg:name+": "+(err&&err.message||String(err))+(ln&&ln>0?"  (line "+ln+")":""),line:ln}};
   onmessage=e=>{

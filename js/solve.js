@@ -277,14 +277,16 @@ function diffHTML(got,exp){
   const cut=(x,y)=>esc(x.slice(0,a))+(x.length-b>a?`<mark>${esc(x.slice(a,x.length-b))}</mark>`:"")+esc(x.slice(x.length-b));
   return[cut(got),cut(exp)];
 }
+// the checker's own rules for two values as text: tiny rounding differences and tuple or list don't matter
+const alike=x=>/['"]/.test(x)?x:String(x).replace(/\d+\.\d+(e[-+]?\d+)?/g,n=>String(+(+n).toFixed(6))).replace(/\(/g,"[").replace(/,?\)/g,"]");
 function caseHTML(t,p){
   const x=p&&inputsOf(p,t.call),a=x&&x.args&&x.args.concat(x.where),row=(n,v,c="")=>`<div><span>${n}</span><pre class="${c}">${v}</pre></div>`;
   // an SQL query: your rows beside the right ones
   const q=p&&!t.err&&sqlCase(p,[t.call,t.exp]),mineRows=q&&pyLit(t.got);
   if(Array.isArray(mineRows)&&mineRows.every(Array.isArray))return`<div class="sqx sqcmp"><figure class="${t.ok?"ok":"no"}"><figcaption>Your rows</figcaption>${gridHTML(mineRows.length&&q.head&&q.head.length!==mineRows[0].length?null:q.head,mineRows)}</figure><figure><figcaption>Expected</figcaption>${gridHTML(q.head,q.out)}</figure></div>`+sqlHTML(q,true)+(t.out?`<div class="wins"><div><span>Printed</span><pre>${esc(t.out)}</pre></div></div>`:"");
   // a case with several steps: each one with your result, and the right one where they differ
-  const st=!t.err&&stepsGot(p,t.call,t.exp,t.got);
-  if(st)return`<div class="exs">${st.map(([c,e,g])=>e==null?`<div class="pre"><code>${esc(c)}</code></div>`:`<div class="${e===g?"":"no"}"><code>${esc(c)}</code><span class="exo"><span class="arrow" aria-hidden="true">${Ic(e===g?"check":"close")}</span><code>${esc(g)}</code></span>${e===g?"":`<span class="exo want"><span>expected</span><code>${esc(e)}</code></span>`}</div>`).join("")}</div>`+(t.out?`<div class="wins"><div><span>Printed</span><pre>${esc(t.out)}</pre></div></div>`:"");
+  const st=!t.err&&stepsGot(p,t.call,t.exp,t.got),same=(e,g)=>t.ok||e===g||alike(e)===alike(g);
+  if(st)return`<div class="exs">${st.map(([c,e,g])=>e==null?`<div class="pre"><code>${esc(c)}</code></div>`:`<div class="${same(e,g)?"":"no"}"><code>${esc(c)}</code><span class="exo"><span class="arrow" aria-hidden="true">${Ic(same(e,g)?"check":"close")}</span><code>${esc(g)}</code></span>${same(e,g)?"":`<span class="exo want"><span>expected</span><code>${esc(e)}</code></span>`}</div>`).join("")}</div>`+(t.out?`<div class="wins"><div><span>Printed</span><pre>${esc(t.out)}</pre></div></div>`:"");
   const pre=stepsOf(p||{},[t.call,t.exp||"None"]);
   let h=`<div class="wins">${pre?`<div><span>Input</span>${stepsHTML(pre.map(x=>[x[0],null]))}</div>`:a&&a.length?a.map(([k,v])=>row(esc(k)+" =",esc(v))).join(""):row("Input",esc(x?x.call:t.call))+(x?x.where.map(([k,v])=>row(esc(k)+" =",esc(v))).join(""):"")}`;
   if(t.err)h+=`</div>${errHTML(t.err)}`;

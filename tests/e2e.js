@@ -103,6 +103,14 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
   await pg.click('#ws-tmode [data-v="0"]'); await pg.keyboard.press("Escape");
   check(await pg.evaluate(() => document.querySelector("#ws-tpop").hidden), "Escape closes the timer menu");
 
+  console.log("4b. A right answer is never marked wrong");
+  { const v = await pg.evaluate(async () => {
+      const r = await runPy({ src: "def run(x): return x / 3\ndef f(x): return (run(x), [0.1 + 0.2])", tests: [["f(1)", "[0.3333333333, [0.3]]"], ["f(1)", "[0.34, [0.3]]"]], setup: "def run(x): return f(x)" });
+      const j = await runJS({ src: "const f = () => [0.1 + 0.2]", tests: [["f()", "[0.3]"], ["f()", "[0.4]"]] });
+      const marks = PB.filter(p => p.T && !isJS(p)).flatMap(p => p.T.slice(0, 3).map(t => caseHTML({ call: t[0], exp: t[1], got: t[1].replace(/(\d\.\d+)(?![\de])/g, "$10000000001"), ok: true }, p))).filter(h => /class="no"|badv/.test(h)).length;
+      return { py: r.err || r.tests.map(t => t.ok), js: j.err || j.tests.map(t => t.ok), marks }; });
+    check(JSON.stringify(v) === '{"py":[true,false],"js":[true,false],"marks":0}', "Rounding, a tuple for a list and own helper names are accepted, and shown as right " + JSON.stringify(v)); }
+
   console.log("5. Progress survives a reload");
   await open(pg, "h2");
   await setCode(pg, "# my saved attempt\n" + await pg.evaluate(() => PBI.h2.sol));

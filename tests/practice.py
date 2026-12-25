@@ -27,11 +27,31 @@ def pre_helpers(kind):
     m = re.search(kind + r":R`(.*?)`", PRE_SRC, re.S)
     return m.group(1) if m else ""
 
-def eq(a, b):
-    if isinstance(a, float) or isinstance(b, float):
-        try: return abs(a - b) < 1e-6
-        except Exception: return False
-    return a == b
+# The checker itself, as it runs in the browser: the H=R`...` block in app.js.
+JUDGE = {}
+exec(re.search(r"const H=R`(.*?)`;", PRE_SRC, re.S).group(1), JUDGE)
+eq = JUDGE["_eq"]
+
+def judge(src, tests, setup="", norm="", pre=""):
+    r = json.loads(JUDGE["_run"](json.dumps({"src": src, "tests": tests, "setup": setup, "norm": norm, "pre": pre})))
+    return r["err"] or [t["ok"] for t in r["tests"]]
+
+def check_judge():
+    """answers that are right must pass, and wrong ones must not"""
+    T, F, bad = True, False, []
+    for name, want, args in [
+        ("decimals inside lists and dicts", [T, T, F, F], ("def f(): return [0.1 + 0.2, {'a': 1 / 3}]", [["f()", "[0.3, {'a': 0.33333333}]"], ["f()[0]", "0.3"], ["f()", "[0.31, {'a': 0.33333333}]"], ["f()", "[0.3]"]])),
+        ("large decimals", [T, F], ("def f(): return 1e15 / 3", [["f()", "333333333333333.3"], ["f() * 1.1", "333333333333333.3"]])),
+        ("infinity", [T, F, F], ("x = float('inf')", [["x", "float('inf')"], ["x", "5.0"], ["x", "-x"]])),
+        ("a tuple for a list", [T, T, F, F], ("def f(): return (1, [2, 3])", [["f()", "[1, (2, 3)]"], ["f()", "(1, [2, 3])"], ["f()", "[1, 2, 3]"], ["f()", "{1, 2}"]])),
+        ("text and numbers stay different", [F, F], ("def f(): return 5", [["f()", "'5'"], ["f()", "None"]])),
+        ("own helper with a name the tests use", [T, T], ("def run(x): return x + 1\ndef f(x): return run(x)", [["run(3)", "4"], ["K", "5"]], "K = 5\ndef run(x): return f(x)")),
+        ("own variable with a name the tests use", [T], ("order = [1, 2]\ndef f(): return order", [["f()", "[1, 2]"]], "for order in 'ab': pass")),
+        ("data from the tests stays visible", [T, T], ("seen = []\ndef f(): seen.append(DATA); return DATA", [["f()", "7"], ["seen", "[7]"]], "DATA = 7")),
+    ]:
+        got = judge(*args)
+        if got != want: bad.append(f"✗ the checker, {name}: {got}, expected {want}")
+    return bad
 
 def norm_ans(x):
     # the same normalisation the app uses to mark typed answers (normAns in js/atlas.js)
@@ -90,6 +110,7 @@ def main():
     only = set(sys.argv[1:])
     fails = 0
     ids = set()
+    for m in check_judge(): print(m); fails += 1
     for p in data:
         if only and p["id"] not in only: continue
         if p["id"] in ids: print("✗ duplicate id", p["id"]); fails += 1
@@ -104,6 +125,8 @@ def main():
             if bad:
                 fails += 1
                 print(f"✗ {p['id']} solution fails: {bad[0][1]} → got {bad[0][2]}, expected {bad[0][3]}")
+            r = judge(p["sol"], p["T"], p.get("setup") or "", p.get("norm") or "", "\n\n".join(x for x in (pre_helpers(p["pre"]) if p.get("pre") else "", p.get("given") or "") if x))
+            if r != [True] * len(p["T"]): fails += 1; print(f"✗ {p['id']} solution isn't accepted by the checker: {r}")
         except Exception:
             fails += 1; print(f"✗ {p['id']} solution crashed:\n" + traceback.format_exc(limit=2))
         starter = p.get("st") or f"def {p['sig']}:\n    pass\n"
