@@ -54,7 +54,7 @@ Give things that move a stable `k`: the same `k` in the next step glides to its 
 - `vars`: `items: [[name, value, cls]]`
 - `grid`: `cells: [[{ v, cls, tap }]]`, `rows`, `cols` (labels)
 - `table`: `cols`, `rows: [{ k, cells, cls, tap, ic, lbl }]` (`null` shows NULL)
-- `graph`: `h` (height; the width is always 360), `nodes: [{ k, x, y, v, sub, cls, tap, r, box: true, ic }]`, `edges: [{ a, b, v, dir, cls, tap }]`, `msgs: [{ k, a, b, v, cls, stop }]` (a message that travels from a to b; new `k` each time; `stop: .5` when it is lost half way), `mw` (widest, in pixels)
+- `graph`: `h` (height; the width is always 360), `nodes: [{ k, x, y, v, sub, cls, tap, r, box: true, ic, hide: true }]` (`hide`: an invisible point, for lines with a corner; a circle that can be pressed needs `r` of 15 or more), `edges: [{ a, b, v, dir, cls, tap }]`, `msgs: [{ k, a, b, v, cls, stop }]` (a message that travels from a to b; new `k` each time; `stop: .5` when it is lost half way), `mw` (widest, in pixels)
 - `time`: `max`, `lanes: [{ n, bars: [{ a, b, v, cls }] }]`, `now`, `tick`
 - `plot`: `x: [min, max]`, `y: [min, max]`, `lines: [{ pts, cls }]`, `dots: [{ k, x, y, v, cls }]`, `xn`, `tap: true` (calls `tap("plot", …, [x, y])`)
 - `text`: `v`

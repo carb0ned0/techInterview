@@ -9,7 +9,7 @@ const PLAY_AT = {
   dsa5: ["dsa.trie", "dsa.strmatch", "dsa.dp2", "dsa.knapsack", "dsa.twoheaps", "dsa.segtree"],
   hld1: ["hld.lb"],
   lld1: ["lld.vending", "lld.oop", "lld.solid", "lld.uml", "lld.composition", "lld.creational", "lld.strategy", "lld.observer"],
-  lld2: ["lld.approach", "lld.parking", "lld.library", "lld.lru"],
+  lld2: ["lld.approach", "lld.parking", "lld.library", "lld.lru", "lld.decorator", "lld.state", "lld.adapter", "lld.proxy"],
   llm1: ["llm.tokens"],
   method1: ["method.bigo", "method.framework", "method.learn", "method.mock", "method.process", "method.recognise", "method.rubric", "method.stuck", "method.testing", "method.thinkaloud"],
   method2: ["method.edgecases"],
@@ -21,4 +21,7 @@ const PLAY_AT = {
   pydeep1: ["pydeep.decorators", "pydeep.generators", "pydeep.context", "pydeep.names", "pydeep.oop", "pydeep.dunder", "pydeep.gil", "pydeep.threads"],
   pydeep2: ["pydeep.async", "pydeep.typing", "pydeep.pytest", "pydeep.memory", "pydeep.bytecode"],
   swe1: ["swe.cli", "swe.git", "swe.vscode", "swe.clean", "swe.testing", "swe.debug", "swe.agile"],
+  lld3: ["lld.command", "lld.template", "lld.composite", "lld.concurrency", "lld.locker", "lld.elevator", "lld.snake", "lld.tictactoe"],
+  lld4: ["lld.chess", "lld.splitwise", "lld.movie", "lld.hotel", "lld.ratelimiter", "lld.logger", "lld.atm", "lld.notify"],
+  hw1: ["hw.binary", "hw.numbers"],
 };

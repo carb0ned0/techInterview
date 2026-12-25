@@ -274,7 +274,7 @@ D2("tictactoe",3,"Design tic-tac-toe / Connect Four",
 "",{});
 
 D2("splitwise",3,"Design Splitwise (expense sharing)",
-`Friends log who paid for what; the app works out who owes whom and suggests the fewest payments to settle up.`,
+`Friends log who paid for what; the app works out who owes whom and suggests a few payments that settle everything.`,
 `<p>Entities: <b>User</b>, <b>Group</b>, <b>Expense</b> (payer, amount, splits), <b>Split</b> types (equal, exact, percentage, a Strategy with validation), and a <b>BalanceSheet</b> (net balance per user, or a pairwise owes map). Simplify debts: compute each person's net balance, then greedily match the largest creditor with the largest debtor (two heaps) until everything is settled.</p>`,
 ["Split types as strategies with validation (sum = total).","Net balances per user.","Debt simplification: greedy with two heaps.","Use integer cents or Decimal, never floats."],
 [{q:"How do you minimise the number of transactions to settle debts?",a:`<p>Compute each user's net balance. Put creditors in a max-heap and debtors in a max-heap by absolute amount. Repeatedly match the largest debtor with the largest creditor, transfer the smaller of the two amounts, and push back any remainder. This needs at most n−1 transactions (the exact minimum is NP-hard but this is the accepted answer).</p>`,
@@ -299,7 +299,7 @@ D2("ratelimiter",3,"Design a rate limiter (LLD)",
 
 D2("logger",3,"Design a logging framework",
 `A logger is a mail-sorting system for messages: each message has an importance level, and it's delivered to the right places (screen, file, monitoring) depending on that level.`,
-`<p>Entities: <b>Logger</b> (name, level, handlers), <b>LogRecord</b>, <b>Handler/Appender</b> (console, file, remote) with formatters, and <b>Level</b> (DEBUG < INFO < WARN < ERROR). Patterns: <b>Chain of responsibility</b> (pass records along handlers or up a logger hierarchy), <b>Singleton/registry</b> (one logger per name), <b>Strategy</b> for formatters, async handlers with a queue so logging doesn't block requests.</p>`,
+`<p>Entities: <b>Logger</b> (name, level, handlers), <b>LogRecord</b>, <b>Handler/Appender</b> (console, file, remote) with formatters, and <b>Level</b> (DEBUG &lt; INFO &lt; WARNING &lt; ERROR). Patterns: <b>Chain of responsibility</b> (pass records along handlers or up a logger hierarchy), <b>Singleton/registry</b> (one logger per name), <b>Strategy</b> for formatters, async handlers with a queue so logging doesn't block requests.</p>`,
 ["Levels filter early (cheap).","Handlers + formatters are pluggable.","Async queue so I/O doesn't slow callers.","Python's logging module is the reference design."],
 [{q:"Design a logger library like Python's logging module.",a:`<p>getLogger(name) returns a cached Logger (registry). Logger.log(level, msg) builds a LogRecord if level ≥ the logger's threshold, then passes it to each Handler, each with its own level and Formatter. Records propagate to parent loggers (“app.db” → “app”). Optionally, handlers enqueue records to a background thread that writes them.</p>`,
  f:[["How do you make logging thread-safe?","A lock per handler around writes, or a single writer thread consuming a queue."],["What should never be logged?","Passwords, tokens, full card numbers or other personal data; redact with a filter."]]}],

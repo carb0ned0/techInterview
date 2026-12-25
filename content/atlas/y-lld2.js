@@ -249,7 +249,7 @@ q:[{q:"How do you keep logging from slowing down a busy service?",a:"Filter earl
 MORE({id:"lld.atm",
 obj:["Model an ATM session: card, PIN, account choice, transaction, eject","Dispense cash with a chain of note dispensers","Handle failures so the bank and the cash drawer never disagree"],
 lead:`<p>An ATM is a state machine wrapped around money. A session goes: insert card → enter PIN (a few tries, then keep the card) → choose a transaction → the bank approves → cash is dispensed → card ejected. Each step can fail, so each state lists what's allowed.</p>
-<p>Dispensing is a nice <b>Chain of Responsibility</b>: a 500 dispenser gives as many 500s as it can and passes the rest to the 200 dispenser, then the 100 dispenser. And the money rule: the bank should only <b>finalise</b> the debit after the ATM confirms the cash came out; if dispensing fails, the hold is reversed.</p>`,
+<p>Dispensing is a nice <b>Chain of Responsibility</b>: a 500 dispenser gives as many 500s as it can and passes the rest to the 200 dispenser, then the 100 dispenser. And the money rule: the bank should only <b>finalise</b> the debit after the ATM confirms the cash came out; if dispensing fails, the hold is reversed. (A bank that debits at once works too, as long as a failed payout triggers a credit back.)</p>`,
 ex0:[{t:"Dispensing 1,800 through a chain",h:`<p>Notes available: 500 ×2, 200 ×10, 100 ×10.</p>${tr(["Dispenser","Gives","Left to pay"],[["500","2 (only 2 in stock)","800"],["200","4","0"],["100","0","0 ✓"]])}`,code:R`class Dispenser:
     def __init__(self, note, count, nxt=None):
         self.note, self.count, self.next = note, count, nxt

@@ -513,3 +513,552 @@ RESULT = [log, [[n.k, n.v] for n in order()], sorted(c.map)]`,
     out: R => outOf(R.steps[R.steps.length - 1].s),
   });
 })();
+// ==== lld.decorator ====
+{
+// Decorator pattern: a gift in layers. Each layer answers the same question by asking the one inside, then does its own little job.
+(() => {
+  const T = {
+    box: { e: "box", c: "Box", job: "+4", at: [11], lab: "Box +4" }, ribbon: { e: "ribbon", c: "Ribbon", job: "+2", at: [15], lab: "Ribbon +2" },
+    half: { e: "half-price sticker", c: "HalfPrice", job: "/2", at: [19], lab: "Half price" }, tag: { e: "price tag", c: "PriceTag", at: [24, 25], lab: "Price tag" },
+  }, KINDS = Object.keys(T), MAX = 5, c = x => `<code>${x}</code>`, cap = w => w[0].toUpperCase() + w.slice(1);
+  const coins = v => v === 1 ? "1 coin" : (Number.isInteger(v) ? v : v.toFixed(2)) + " coins", num = v => Number.isInteger(v) ? String(v) : v.toFixed(2);
+  const py = (v, f) => f && Number.isInteger(v) ? v + ".0" : String(v);                 // Python's / always gives a float
+  const and = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1];
+  const expr = L => L.reduce((x, l) => `${T[l.t].c}(${x})`, "Mug()"), words = L => ["mug", ...L.map(l => l.t === "half" ? "half price" : T[l.t].e)].join(", ");
+  const the = (L, i, j) => (L[j] && L[j].t === L[i].t ? "the other " : "the ") + T[L[i].t].e;          // two of a kind next to each other
+  const inner = (L, i) => i ? { e: the(L, i - 1, i), c: T[L[i - 1].t].c } : { e: "the mug", c: "Mug" };
+  const count = (L, k) => L.filter(l => l.t === k).length, sorted = L => L.map(l => l.t).sort().join();
+  const ONCE = (s, k, q) => { if (s.asked.includes(k)) return null; s.asked.push(k); return q; };
+
+  function wrap(s, t, add, ask) {
+    const L = s.layers, N = L.length, twin = !!N && L[N - 1].t === t, old = inner(L, N), me = T[t]; s.run = null; s.now = "";
+    if (L.length === MAX) return add(null, s, "Five layers are all this table has room for. Take the outer one off first, then you can put on something else.", `Python would allow more, but this picture stops at five layers. Take one off first.`);
+    if (t === "half" && count(L, "half") === 3) return add(null, s, "This shop allows three half-price stickers on one gift. Take a layer off first, or put on something else.", `The picture stops at three ${c("HalfPrice")} layers. Take one off first, or use another class.`);
+    L.push({ t, k: "l" + s.next++, saved: null, f: false }); s.now = L[L.length - 1].k;
+    const job = { box: ["It adds 4 coins to whatever is inside.", `Its ${c("price()")} will add 4.`], ribbon: ["It adds 2 coins to whatever is inside.", `Its ${c("price()")} will add 2.`], half: ["It halves the price of whatever is inside it.", `Its ${c("price()")} will divide by 2.`], tag: ["It asks for the price once, then remembers it.", `It keeps the first answer in ${c("saved")}.`] }[t];
+    add([7], s, `${twin ? "Another" : "A"} ${me.e} goes around ${old.e}. ${job[0]} Nothing inside was opened or changed.`, `${c(`gift = ${me.c}(gift)`)}. The new layer only keeps the old object in ${c("self.inner")}. ${job[1]}`, ask);
+  }
+
+  // ask layer i (-1 is the mug). slow: one step for each layer on the way in
+  function price(s, i, add, slow, ask) {
+    const L = s.layers, N = L.length; let j = i, hit = false; const R = s.run = { top: i, wait: [], got: {}, py: {} }, who = k => k < 0 ? "mug" : L[k].k, saw = [], lines = [];
+    const from = i === N - 1 ? "" : i < 0 ? "You ask only the mug. " : `You ask only the ${T[L[i].t].e}, not what is around it. `, fromC = i === N - 1 ? "" : `You call ${c("price()")} on an inner object, ${c(i < 0 ? "Mug" : T[L[i].t].c)}. `;
+    for (; j >= 0; j--) {
+      const l = L[j]; s.now = l.k;
+      if (l.t === "tag" && l.saved !== null) { hit = true; break; }
+      R.wait.push(l.k); saw.push(j); lines.push(...T[l.t].at);
+      if (slow) add(T[l.t].at, s, j === i ? `You ask the outside: "What do you cost?" The ${T[l.t].e} can't say yet, so it asks what is <b>inside</b> it.` : `${cap(j < i ? the(L, j, j + 1) : the(L, j))} doesn't know either. It passes the same question on to ${inner(L, j).e}.`,
+        j === i ? `${c("gift.price()")} calls the outermost object. Before ${c(T[l.t].c)} can do its own job, it needs ${c("self.inner.price()")}.` : `The same call again: ${c("self.inner.price()")}. ${c(T[l.t].c)} doesn't care which class is inside, as long as it has ${c("price()")}.`, j === i && ask ? ask.first : null);
+    }
+    // the answer is out: note it before the last add(), because later changes would be lost
+    const note = () => { s.log = s.log.concat({ e: `${words(L.slice(0, i + 1))}: ${num(v)}`, c: `${expr(L.slice(0, i + 1))} → ${py(v, f)}`, k: "p" + s.next++ }).slice(-3); s.out.push(v); s.last.v = v; s.last.outer = i === N - 1; };
+    let v, f = false; const path = saw.length > 3 ? [`${saw.length === 5 ? "five" : "four"} layers`] : saw.map(k => "the " + T[L[k].t].e);
+    if (hit) {
+      const l = L[j], q = i === N - 1 && count(L, "tag") === 1 ? ONCE(s, "tag", { q: { e: "This price tag was asked before. How far in does the question go this time?", c: "PriceTag has a saved value now. How far does the call go this time?" }, opts: [{ e: "To the mug, as always", c: "To Mug, as always" }, { e: "Only as far as the price tag", c: "Only to PriceTag" }, { e: "Nobody hears it", c: "No object is called" }], a: 1, why: { e: "The price tag remembers its answer, so it has no reason to ask further in.", c: "saved is not None, so the line with self.inner.price() is skipped." } }) : null;
+      v = l.saved; f = l.f; R.got[l.k] = v; R.py[l.k] = py(v, f); s.last = { hit: j, i }; if (j === i) note();
+      add([...lines, 24, 26], s, `${from}${path.length ? `The question passes ${and(path)}. ` : ""}The price tag still knows its answer, ${coins(v)}, and nothing inside it is asked again.`, `${fromC}${c("saved")} is ${c(py(v, f))}, so ${c("PriceTag")} returns it and never calls ${c("inner")}. That is what a cache does.`, q);
+    } else {
+      v = 8; s.now = "mug"; R.got.mug = 8; R.py.mug = "8"; s.last = { hit: -1, i }; if (i < 0) note();
+      add([...(slow ? [] : lines), 3], s, slow || !path.length ? `${from}The mug is the only one that asks nobody. It costs 8 coins, and it says so.` : `${from}The question goes in through ${and(path)}, up to the mug. The mug says 8.`, slow || !path.length ? `${fromC}${c("Mug")} has no ${c("inner")}. It is the real object, so the chain of calls ends here with ${c("8")}.` : `${fromC}Each layer calls ${c("self.inner.price()")} and waits. ${c("Mug.price()")} returns ${c("8")}.`, slow && ask ? ask.total : null);
+      j = -1;
+    }
+    for (let k = j + 1; k <= i; k++) {
+      const l = L[k], a = v, fa = f, last = k === i; R.wait = R.wait.filter(x => x !== l.k); s.now = l.k;
+      if (l.t === "half") { v /= 2; f = true; } else if (l.t === "box") v += 4; else if (l.t === "ribbon") v += 2; else { l.saved = v; l.f = f; }
+      R.got[l.k] = v; R.py[l.k] = py(v, f); const out = last ? "" : ` It tells ${the(L, k + 1, k)}.`, A = py(a, fa), V = py(v, f);
+      const above = last ? "" : L.slice(k + 1, i + 1).some(x => x.t === "box" || x.t === "ribbon") ? " It does nothing to the layers further out." : "";
+      if (last) note();
+      add(l.t === "tag" ? [25, 26] : T[l.t].at, s, l.t === "tag" ? `The price tag writes down ${coins(v)}, so that next time it can answer alone.${out}` : l.t === "half" ? `The sticker halves the ${num(a)} it hears from inside: ${num(v)}.${above || out}` : `The ${T[l.t].e} hears ${num(a)} and adds its own ${T[l.t].job.slice(1)}: ${num(v)}.${out}`,
+        l.t === "tag" ? `${c("self.saved")} becomes ${c(V)}. If a call gets here again, it stops here.` : `${c("self.inner.price()")} gave ${c(A)}, and ${c(T[l.t].c)} returns ${c(`${A} ${T[l.t].job[0]} ${T[l.t].job.slice(1)}`)}, which is ${c(V)}. ${l.t === "half" ? above ? "Layers further out come later, so they aren't part of that." : "It covers everything inside it." : "It doesn't know where that number came from."}`);
+    }
+  }
+  const res = s => [s.out, s.layers.map(l => T[l.t].c), s.layers.map(l => l.saved)];
+  const START = { layers: ["box", "half", "ribbon"], asks: 1 };
+  PLAY({
+    id: "lld.decorator",
+    name: { e: "What does the whole gift cost?", c: "Layers around an object that has price()" },
+    story: { e: "A mug costs 8 coins. You can put layers around it, in any order. Every layer can answer one question: \"What do you cost, with everything inside you?\"", c: `${c("Mug")} has a method ${c("price()")}. Each decorator has the same method and keeps another object in ${c("self.inner")}. So you can wrap a wrapped object again.` },
+    start: START,
+    tries: [
+      { n: { e: "Sticker on the outside", c: "HalfPrice outside" }, inp: { layers: ["box", "ribbon", "half"], asks: 1 } },
+      { n: { e: "Price tag, asked twice", c: "PriceTag, two calls" }, inp: { layers: ["box", "tag", "ribbon"], asks: 2 } },
+      { n: { e: "Two ribbons", c: "Ribbon twice" }, inp: { layers: ["ribbon", "ribbon"], asks: 1 } },
+      { n: { e: "Only the mug", c: "No layers" }, inp: { layers: [], asks: 1 } },
+    ],
+    random(r) { const n = 2 + Math.floor(r() * 3); return { layers: Array.from({ length: n }, () => KINDS[Math.floor(r() * 4)]).filter((t, i, L) => t !== "half" || L.slice(0, i).filter(x => x === t).length < 3), asks: r() < .4 ? 2 : 1 }; },
+    hint: { e: "The buttons put a new layer on the outside. Press a layer in the picture to ask only that one.", c: `The buttons wrap ${c("gift")} once more. Press an object in the picture to call ${c("price()")} on that one.` },
+    code: R`class Mug:
+    def price(self):
+        return 8
+
+class Layer:
+    def __init__(self, inner):
+        self.inner = inner
+
+class Box(Layer):
+    def price(self):
+        return self.inner.price() + 4
+
+class Ribbon(Layer):
+    def price(self):
+        return self.inner.price() + 2
+
+class HalfPrice(Layer):
+    def price(self):
+        return self.inner.price() / 2
+
+class PriceTag(Layer):
+    saved = None
+    def price(self):
+        if self.saved is None:
+            self.saved = self.inner.price()
+        return self.saved`,
+    run(inp, add) {
+      const s = { layers: [], next: 1, run: null, now: "mug", log: [], out: [], asked: [], last: null }, first = JSON.stringify(inp.layers) === JSON.stringify(START.layers) && inp.asks === 1, N = inp.layers.length;
+      add(null, s, "A plain mug stands on the table. It costs 8 coins, and it knows nothing about wrapping.", `${c("gift = Mug()")}. This class stays exactly as it is, whatever you add later.`);
+      inp.layers.forEach((t, i) => wrap(s, t, add, i === 1 ? { q: { e: `Next, something goes around the ${T[inp.layers[0]].e}. What has to change on the ${T[inp.layers[0]].e} for that?`, c: `gift is a ${T[inp.layers[0]].c} now and gets wrapped again. What must change in class ${T[inp.layers[0]].c}?` }, opts: [{ e: "It must be told what comes around it", c: "It needs a link to its wrapper" }, { e: "Nothing", c: "Nothing" }, { e: "It must become a new kind of thing", c: "It needs a subclass for this mix" }], a: 1, why: { e: "A layer only looks inwards. A wrapped gift is still a gift, so it can be wrapped again.", c: "Only the new object holds a reference, self.inner. The wrapped one has price() like any other, and that's enough." } } : null));
+      const kinds = inp.layers.map(t => T[t]), q1 = N > 1 && inp.layers[N - 1] !== inp.layers[0] ? { q: { e: "Now you ask the finished gift for its price. Who gets the question first?", c: "Now gift.price() is called. Whose price() runs first?" }, opts: [{ e: "The " + kinds[N - 1].e, c: kinds[N - 1].c }, { e: "The mug", c: "Mug" }, { e: "The " + kinds[0].e, c: kinds[0].c }], a: 0, why: { e: "You can only reach the outside. The question has to go in from there.", c: `gift is the last object you made, the ${kinds[N - 1].c}. It holds the others inside it.` } } : null;
+      const q2 = first ? { q: { e: "Mug 8, box 4, half-price sticker, then ribbon 2. What will the whole gift cost?", c: "What will Ribbon(HalfPrice(Box(Mug()))).price() return?" }, opts: [{ e: "7, half of all 14", c: "7.0, half of all 14" }, { e: "14, because the sticker is hidden under the ribbon", c: "14, only the outermost class counts" }, { e: "8, because the ribbon isn't halved", c: "8.0, the ribbon isn't halved" }], a: 2, why: { e: "The sticker halves what is inside it: mug and box, 12, become 6. The ribbon came later and adds its full 2.", c: "HalfPrice only sees its inner object: 12 / 2 is 6.0. Ribbon is outside it and adds 2 afterwards." } } : null;
+      for (let k = 0; k < inp.asks; k++) price(s, N - 1, add, !k, k ? null : { first: q1, total: q2 });
+      s.now = "";
+      const v = s.last.v, h = inp.layers.indexOf("half"), paid = t => t === "box" || t === "ribbon", late = h >= 0 && inp.layers.slice(h + 1).some(paid);
+      add(null, s, !N ? "That was easy, because nobody else had to be asked. Now press Box or Ribbon, then ask again." : late ? `${coins(v)[0].toUpperCase() + coins(v).slice(1)} for the whole gift. Now it's your turn: take layers off, put the <b>same ones</b> on in another order, and ask again.` : h >= 0 && !inp.layers.some(paid) ? `${cap(coins(v))}, because only the mug was there to halve. Put a box on top: will it be halved too?` : h >= 0 ? `The sticker is outside the paid layers here, so it halves them all. Take it off, put it on earlier, and ask again.` : `${cap(coins(v))} in all, and each layer did one small job. Put a sticker on, ask again, or press a layer to ask only that one.`,
+        `${!N ? `${c("Mug")} works without any decorator.` : `${N === 1 ? "One small class" : `${new Set(inp.layers).size === 1 ? "One small class" : "A few small classes"}`} made this mix, and no class was written for the mix itself.`} ${h >= 0 && inp.layers.some(paid) ? "Order counts, so try the same layers in another order." : `${N ? "Wrap it once more" : "Wrap it"} and call ${c("price()")} again.`}`);
+      return res(s);
+    },
+    act(s, key, add, inp, o) {
+      let E = o && o.skipped ? "The gift was finished first. " : ""; const put = (l, st, e, x, q) => { add(l, st, E + e, E + x, q); E = ""; };
+      if (T[key]) wrap(s, key, put);
+      else if (key === "off") { const l = s.layers.pop(); s.run = null; s.now = ""; add(null, s, `${E}You take off the ${T[l.t].e}. What was inside is still whole, because nobody had changed it.`, `${E}${c("gift = gift.inner")}. The ${c(T[l.t].c)} object is gone, and the one inside never knew about it.`); }
+      else { const i = key === "ask" ? s.layers.length - 1 : key === "mug" ? -1 : s.layers.findIndex(l => l.k === key);
+        if (i < 0 && key !== "mug" && key !== "ask") { s.run = null; s.now = ""; return add(null, s, "That layer has been taken off since then. Press one that is still on the gift.", "That object isn't part of the gift any more. Press one that still is."); }
+        price(s, i, put, false); }
+    },
+    acts: (s, { code }) => [...KINDS.map(k => ({ k, n: { e: k === "half" ? "Half price" : cap(T[k].e), c: T[k].c }, ic: "plus" })), { k: "off", n: { e: "Take one off", c: "gift.inner" }, ic: "minus", off: !s.layers.length }, { k: "ask", n: { e: "Ask the price", c: "gift.price()" }, ic: code ? "play" : "speak" }],
+    draw(s, { code }) {
+      const L = s.layers, n = Math.max(3, L.length), dx = 108 / n, top = n * 27 + 6, R = s.run, sh = [];
+      const say = k => !R ? "" : k in R.got ? (code ? R.py[k] : num(R.got[k])) : R.wait.includes(k) ? "?" : "", cls = k => s.now === k ? "on" : R && k in R.got ? "seen" : R && R.wait.includes(k) ? "wait" : "";
+      const rect = (k, d, lab, lbl, h) => { const x0 = 112 - d * dx, x1 = 234 + d * dx, y0 = top - d * 27, y1 = top + 32 + d * 8, v = say(k);
+        sh.push({ s: "poly", k, pts: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], cls: cls(k), tap: k, lbl: `Ask the ${lbl}: what do you cost?` });
+        sh.push({ s: "text", k: k + "n", x: x0 + 12 + lab.length * 3.6, y: y0 + h, v: lab }); if (v) sh.push({ s: "text", k: k + "v", x: x1 - 10 - v.length * 3.8, y: y0 + h, v }); };
+      for (let i = L.length - 1; i >= 0; i--) { const l = L[i], t = T[l.t]; rect(l.k, i + 1, (code ? t.c : t.lab) + (l.t === "tag" && l.saved !== null ? ": " + (code ? py(l.saved, l.f) : num(l.saved)) : ""), code ? t.c : t.e, 14); }
+      rect("mug", 0, "Mug", "mug", 16);
+      return [
+        { t: "scene", h: top + 32 + n * 8 + 18, x: [0, 346], y: [0, top + 32 + n * 8 + 4], down: true, mw: 440, alt: "The gift, layer around layer", shapes: sh },
+        code ? { t: "text", cap: "gift", v: expr(L) } : null,
+        { t: "lines", k: "log", cap: code ? "price() returned" : "Prices so far, from the inside out", items: s.log.map(x => ({ v: code ? x.c : x.e, k: x.k })), empty: code ? "not called yet" : "nobody has asked yet" },
+      ];
+    },
+    tap: k => ({ act: k }),
+    goals: [
+      { n: { e: "Use one box, one ribbon and one sticker again, but make the whole gift cost 7", c: "Use Box, Ribbon and HalfPrice once each, so that gift.price() returns 7.0" }, ok: x => !!x.s.last && x.s.last.outer && !!x.s.run && x.s.last.v === 7 && sorted(x.s.layers) === "box,half,ribbon", by: { acts: ["off", "off", "ribbon", "half", "ask"] } },
+      { n: { e: "Harder: one box, one ribbon and two stickers, and it costs exactly 7", c: "Harder: one Box, one Ribbon, two HalfPrice, and price() returns 7.0" }, ok: x => !!x.s.last && x.s.last.outer && !!x.s.run && x.s.last.v === 7 && sorted(x.s.layers) === "box,half,half,ribbon", by: { acts: ["off", "off", "off", "half", "ribbon", "half", "box", "ask"] } },
+      { n: { e: "Ask the whole gift so that the mug is left in peace, but a ribbon still adds its 2", c: "Call gift.price() so that Mug.price() doesn't run, but Ribbon.price() does" }, ok: x => { const l = x.s.last; return !!l && !!x.s.run && l.outer && l.hit >= 0 && x.s.layers.slice(l.hit + 1).some(y => y.t === "ribbon") && x.acts.length > 0; }, by: { acts: ["off", "tag", "ribbon", "ask", "ask"] } },
+    ],
+    think: ["Is it still <b>the same kind of thing</b> after you added something? Then wrap it, and give the wrapper the same methods.", "Count the mixes. With 4 extras, each on or off, there are 16 mixes. Wrappers need 4 small classes, not 16.", "Always ask <b>which layer is outside</b>. It works first, and it decides whether the ones inside are asked at all.", "A wrapper must pass on <b>every</b> method of the thing inside. Forget one, and the wrapped object can do less than before."],
+    life: ["A coffee with milk and caramel: each extra goes on top of the price of what's already there.", "Programs put a layer that remembers answers around a slow database, and a layer that tries again around a shaky connection.", "Reading a compressed file in Python: one object unpacks, and around it another turns bytes into text."],
+    map: [["The mug", "<code>Mug</code>, the real object"], ["A layer", "A decorator: a subclass of <code>Layer</code>"], ["\"What do you cost?\"", "<code>price()</code>, the same in every class"], ["What is inside a layer", "<code>self.inner</code>"], ["Asking what is inside first", "Delegating: <code>self.inner.price()</code>"], ["The price tag that remembers", "A cache, like <code>Cached</code> in the lesson's example"]],
+    limit: "In a shop, someone adds up the prices, and no sticker talks to a ribbon. A real price tag can also become wrong when the mug gets dearer. So does a cache: it needs a rule for when to forget.",
+    py: (inp, acts) => { const wr = t => `g.append(${T[t].c}(g[-1])); ids.append("l%d" % n); n += 1`, ask = i => `out.append(${i}.price()); n += 1`;
+      return "g, ids, out, n = [Mug()], ['mug'], [], 1\n" + inp.layers.map(wr).concat(Array(inp.asks).fill(ask("g[-1]")), acts.map(a => a === "ask" ? ask("g[-1]") : a === "off" ? "g.pop(); ids.pop()" : T[a] ? `if len(g) < 6${a === "half" ? " and sum(type(x) is HalfPrice for x in g) < 3" : ""}: ${wr(a)}` : `if "${a}" in ids: ${ask(`g[ids.index("${a}")]`)}`)).join("\n") + "\nRESULT = [out, [type(x).__name__ for x in g[1:]], [getattr(x, 'saved', None) for x in g[1:]]]"; },
+    out: R => res(R.steps[R.steps.length - 1].s),
+  });
+})();
+}
+// ==== lld.state ====
+{
+// State machines: an order card that hangs in exactly one place, next to an old slip with one tick box for each button.
+(() => {
+  const E = { CREATED: "New", PAID: "Paid", SHIPPED: "On its way", DELIVERED: "Delivered", CANCELLED: "Cancelled" }, POS = { CREATED: [42, 24], PAID: [180, 24], SHIPPED: [318, 24], DELIVERED: [302, 166], CANCELLED: [150, 166] };
+  const EV = { pay: "Pay", ship: "Send", deliver: "Arrive", cancel: "Cancel" }, FLAG = { pay: "paid", ship: "shipped", deliver: "delivered", cancel: "cancelled" }, FE = { paid: "Paid", shipped: "Sent", delivered: "Arrived", cancelled: "Cancelled" };
+  const RULES = { "CREATED:pay": "PAID", "CREATED:cancel": "CANCELLED", "PAID:ship": "SHIPPED", "PAID:cancel": "CANCELLED", "SHIPPED:deliver": "DELIVERED", "SHIPPED:cancel": "CANCELLED" }, ALL = Object.keys(RULES), BASE = ALL.slice(0, 5);
+  const c = x => `<code>${x}</code>`, and = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1], q = w => `"${w}"`;
+  const wrong = s => Object.keys(FE).filter(f => s.slip.includes(f) !== s.truth.includes(f)), leave = s => s.rules.filter(r => r.startsWith(s.state + ":"));
+  const ONCE = (s, k, x) => { if (s.asked.includes(k)) return null; s.asked.push(k); return x; };
+  const CALL = { pay: "The customer pays.", ship: "Someone says: send it.", deliver: "Someone says: it has arrived.", cancel: "The customer calls: cancel it, please." };
+
+  function fire(s, ev, add, o = {}) {
+    const f = FLAG[ev], from = s.state, key = from + ":" + ev, to = s.rules.includes(key) ? RULES[key] : null, was = s.slip.includes(f), ways = leave(s).length;
+    s.ev = ev; s.edge = ""; s.look = ""; s.msg = { e: "Looking for an arrow…", c: `fire(${q(ev)})` }; if (!was) s.slip.push(f); s.fresh = f;
+    const q1 = o.quiz && from === "PAID" && ev === "ship" && ways === 2 ? ONCE(s, "ways", { q: { e: "The card hangs at Paid. How many of the four buttons can move it from here?", c: "state is PAID. How many of the four events have an entry in the table?" }, opts: ["1", "2", "4"], a: 1, why: { e: "Two arrows leave Paid: send and cancel. The other buttons do nothing for now.", c: "Two keys begin with S.PAID: ship and cancel. For the other events, get() finds nothing." } }) : null;
+    add([18, 19], s, `${CALL[ev]} ${was ? "The slip has that tick already." : s.hist.length < 2 ? "The slip is ticked at once, but the card first looks at <b>where it is</b>." : "The slip is ticked at once."}${s.hist.length < 2 && !was ? "" : ` Is there an arrow for it at ${q(E[from])}?`}`, `${c(`fire(${q(ev)})`)} looks up ${c(`(S.${from}, ${q(ev)})`)}. ${s.hist.length < 2 ? `Code with flags would simply set ${c(`is_${f} = True`)}.` : `The flag ${c("is_" + f)} is simply set.`}`, q1);
+    s.ev = "";
+    if (ev === "cancel") s.tried.push(to ? from : "no " + from);
+    if (!to) {
+      const qq = from === "SHIPPED" && ev === "cancel" ? ONCE(s, "late", { q: { e: "The parcel is already on its way, and Cancel was pressed. What happens to the card?", c: "state is SHIPPED and the event is cancel. What does fire() do?" }, opts: [{ e: "It moves to Cancelled", c: "It sets CANCELLED" }, { e: "It goes one step back, to Paid", c: "It goes back to PAID" }, { e: "It stays, and the shop says no", c: "It raises an error, state stays" }], a: 2, why: { e: "No cancel arrow leaves On its way. What isn't drawn isn't allowed.", c: "The table has no key (S.SHIPPED, \"cancel\"), so get() returns None. Nothing is changed." } }) : null;
+      s.look = "bad"; s.no++; s.msg = { e: `No. ${EV[ev]} does nothing at ${q(E[from])}`, c: `ValueError: can't ${ev} when ${from}` };
+      const bad = wrong(s);
+      add([20, 21, 22], s, `No ${q(EV[ev].toLowerCase())} arrow leaves ${q(E[from])}, so the card doesn't move.${bad.length ? ` The slip was less careful: its ${and(bad.map(x => q(FE[x])))} ${bad.length > 1 ? "ticks are" : "tick is"} wrong.` : " The slip is still right, but only by luck."}`, `${c("nxt")} is ${c("None")}, so ${c("fire")} raises before it changes anything.${bad.length ? ` With flags, ${c(bad.map(x => "is_" + x).join(", "))} would now be ${c("True")} and wrong.` : ` The flags are right too, but nothing checked them.`}`, qq); return;
+    }
+    const pay = ev === "cancel" && from === "PAID", lost = ev === "cancel" && from === "SHIPPED", qr = pay && o.act ? ONCE(s, "refund", { q: { e: "This order is paid. What must happen besides moving the card?", c: "The state is PAID. What else must fire(\"cancel\") do?" }, opts: [{ e: "The money goes back", c: "Refund the payment" }, { e: "Nothing, Cancel is always the same", c: "Nothing, cancel is always the same" }, { e: "The parcel is called back", c: "Stop the delivery" }], a: 0, why: { e: "The same button does more here than at New, because the order has been somewhere else.", c: "The same event needs different work in different states. That's why the state is checked." } }) : null;
+    s.state = to; s.hist.push(to); s.truth.push(f); s.edge = key; s.look = "ok"; if (pay) s.back++;
+    s.msg = { e: pay ? "Cancelled. Your money comes back" : lost ? "Cancelled, but no money back yet" : `Fine: ${E[to]}`, c: pay ? "refunding payment" : `state is ${to}` };
+    const left = leave(s).length, stop = left ? "" : `. No arrow leaves from there, so this is an end.`;
+    add([20, 23, ...(pay ? [24] : []), 25, 26], s, pay ? `The arrow is there, so the card moves. This order was paid, so the money goes back too, which a new order doesn't need.` : lost ? `Your new arrow works. But the shop only pays money back for a cancel at Paid, so a new rule needs a second look at the money.` : `There is an arrow, so the card moves to ${q(E[to])}${stop || ". It is there now, and nowhere else."}`,
+      pay ? `${c("cancel")} from ${c("PAID")} is allowed, and this state has an extra job: the refund. Then the state changes.` : lost ? `The new entry allows it. But the refund line checks for ${c("S.PAID")}, so it doesn't run: a new transition needs its side effects too.` : `${c("nxt")} is ${c("S." + to)}, so ${c("self.state")} changes and the history grows.${left ? " One field can only hold one state." : " No key begins with this state: it's a final one."}`, qr);
+  }
+  const fresh = s => { s.no1++; s.state = "CREATED"; s.hist = ["CREATED"]; s.slip = []; s.truth = []; s.fresh = ""; s.edge = ""; s.ev = ""; };
+  const res = s => [s.state, s.hist, Object.keys(FE).filter(f => s.slip.includes(f)), s.no, s.back, s.rules.slice().sort()];
+  PLAY({
+    id: "lld.state",
+    name: { e: "Can this order still be cancelled?", c: "An order as a state machine" },
+    story: { e: "A small shop sends out kites. Each order is a card that hangs in <b>one</b> place on the wall, and arrows show where it may go. The old way was a paper slip with four boxes to tick. See which of the two you can trust.", c: `${c("Order")} keeps one ${c("state")}, and the table ${c("TRANSITIONS")} says which event leads where. Next to it: what four separate flags would say after the same events.` },
+    start: { first: ["pay", "ship", "cancel", "deliver"] },
+    tries: [
+      { n: { e: "Send before paying", c: "ship, pay, ship" }, inp: { first: ["ship", "pay", "ship"] } },
+      { n: { e: "Cancel, then pay", c: "cancel, pay" }, inp: { first: ["cancel", "pay"] } },
+      { n: { e: "Pay twice", c: "pay, pay" }, inp: { first: ["pay", "pay", "ship"] } },
+    ],
+    random(r) { return { first: Array.from({ length: 3 + Math.floor(r() * 3) }, () => Object.keys(EV)[Math.floor(r() * 4)]) }; },
+    hint: { e: "The buttons are the calls. Press an arrow to take that rule away, or to bring it back.", c: `The buttons call ${c("fire()")}. Press an arrow to delete its entry from ${c("TRANSITIONS")}, or to add it.` },
+    code: R`class S(Enum):
+    CREATED = auto(); PAID = auto(); SHIPPED = auto()
+    DELIVERED = auto(); CANCELLED = auto()
+
+TRANSITIONS = {
+    (S.CREATED, "pay"): S.PAID,
+    (S.CREATED, "cancel"): S.CANCELLED,
+    (S.PAID, "ship"): S.SHIPPED,
+    (S.PAID, "cancel"): S.CANCELLED,
+    (S.SHIPPED, "deliver"): S.DELIVERED,
+}
+
+class Order:
+    def __init__(self):
+        self.state = S.CREATED
+        self.history = [S.CREATED]
+    def fire(self, event):
+        key = (self.state, event)
+        nxt = TRANSITIONS.get(key)
+        if nxt is None:
+            why = f"can't {event} when {self.state.name}"
+            raise ValueError(why)
+        if key == (S.PAID, "cancel"):
+            print("refunding payment")
+        self.state = nxt
+        self.history.append(nxt)`,
+    run(inp, add) {
+      const s = { state: "CREATED", hist: ["CREATED"], slip: [], truth: [], fresh: "", rules: BASE.slice(), ev: "", edge: "", look: "", msg: { e: "A new order for a kite", c: "Order()" }, no: 0, back: 0, no1: 1, tried: [], asked: [] };
+      add([15, 16], s, "A new order comes in. Its card hangs at New, and nothing on the slip is ticked.", `${c("state")} starts as ${c("S.CREATED")}. The solid arrows in the picture are the entries of ${c("TRANSITIONS")}.`);
+      for (const ev of inp.first) fire(s, ev, add, { quiz: true });
+      const bad = wrong(s), on = Object.keys(FE).filter(f => s.slip.includes(f)); s.edge = ""; s.fresh = "";
+      const qe = s.state === "DELIVERED" ? { q: { e: "The kite is delivered. Which button could still move the card?", c: "state is DELIVERED. Which event would still be accepted?" }, opts: [{ e: "Cancel", c: "cancel" }, { e: "None of them", c: "None of them" }, { e: "Pay", c: "pay" }], a: 1, why: { e: "No arrow leaves Delivered. If the shop wants to take kites back, it has to draw a new one.", c: "No key begins with S.DELIVERED. Returns would need a new event and a new entry." } } : null;
+      add(null, s, `${bad.length ? `The slip says ${and(on.map(x => FE[x].toLowerCase()))}${on.length > 1 ? ", all at once" : ""}, and the card says it in one word: ${q(E[s.state])}.` : s.no ? "The card and the slip agree in the end, but only by luck." : "The card and the slip agree, because every call came at a good moment."} Now you answer the phone: press a button.`, `${bad.length ? `Four flags have 16 mixes, and most make no sense. One ${c("state")} has 5 values, and each is possible.` : s.no ? `The flags agree with ${c("state")} in the end, but nothing made sure of it.` : `The flags agree with ${c("state")}, because no event was refused.`} Now call ${c("fire()")} yourself.`, qe);
+      return res(s);
+    },
+    act(s, key, add, inp, o) {
+      let X = o && o.skipped ? "The calls before that were finished first. " : ""; const put = (l, st, e, x, qq) => { add(l, st, X + e, X + x, qq); X = ""; };
+      if (EV[key]) return fire(s, key, put, { act: true });
+      s.ev = s.edge = s.look = s.fresh = "";
+      if (key === "new") { fresh(s); s.msg = { e: "Another order for a kite", c: "Order()" }; return put([15, 16], s, "The next customer, a new card and a clean slip. The rules on the wall are the same for every order.", `A second ${c("Order")} has its own ${c("state")} and ${c("history")}. The table is shared by all orders.`); }
+      const on = s.rules.includes(key), [from, ev] = key.split(":"), to = RULES[key]; s.rules = ALL.filter(r => r === key ? !on : s.rules.includes(r)); const n = s.rules.filter(r => r.startsWith(from + ":")).length;
+      s.msg = { e: on ? "One rule less" : "One rule more", c: on ? "entry deleted" : "entry added" };
+      put(null, s, on ? `You take away the arrow from ${q(E[from])} to ${q(E[to])}. ${n ? "The other arrows stay as they were." : `Now nothing leaves ${q(E[from])}, so a card that gets there is stuck.`}` : `You draw an arrow: from ${q(E[from])}, ${q(EV[ev].toLowerCase())} now leads to ${q(E[to])}. Nothing else had to change.`,
+        on ? `As if you deleted the line ${c(`(S.${from}, ${q(ev)}): S.${to}`)}. ${n ? `${c("fire()")} stays the same.` : `No key begins with ${c("S." + from)} now, so it became a final state.`}` : `As if you added the line ${c(`(S.${from}, ${q(ev)}): S.${to}`)}. ${c("fire()")} stays the same, only the data grew.`);
+    },
+    acts: (s, { code }) => [...Object.keys(EV).map(k => ({ k, n: { e: EV[k], c: `"${k}"` } })), { k: "new", n: { e: "New order", c: "Order()" }, ic: "plus" }],
+    draw(s, { code }) {
+      const [x, y] = POS[s.state], bad = wrong(s).filter(f => !s.ev || f !== s.fresh);          // a new tick isn't judged before the shop has answered
+      return [
+        { t: "graph", h: 186, mw: 470, cap: code ? "TRANSITIONS (press an arrow)" : "The wall (press an arrow to change a rule)", alt: "Five places for the card, and the arrows between them",
+          nodes: [...Object.entries(POS).map(([k, [a, b]]) => ({ k, x: a, y: b, v: code ? k : E[k], box: true, bw: b > 90 ? 90 : 78, cls: k === s.state ? "on" : "" })), { k: "card", x, y: y < 90 ? y + 25 : y - 25, v: code ? "state" : "Order " + s.no1, box: true, bw: 62, cls: "seen" }],
+          edges: ALL.map(r => { const [a, ev] = r.split(":"), on = s.rules.includes(r), w = code ? ev : EV[ev].toLowerCase(); return { a, b: RULES[r], k: r, dir: true, v: on ? w : "no " + w, tap: r, cls: !on ? "dim" : r === s.edge ? "on" : "", lbl: `${E[a]} to ${E[RULES[r]]}, ${EV[ev]}: ${on ? "allowed, press to take it away" : "not allowed, press to allow it"}` }; }) },
+        { t: "text", cap: code ? "What fire() did" : "What the shop says", v: code ? s.msg.c : s.msg.e, cls: s.look },
+        { t: "vars", half: true, cap: code ? "The same with four flags" : "The old slip, four boxes", items: Object.keys(FE).map(f => [code ? "is_" + f : FE[f], code ? (s.slip.includes(f) ? "True" : "False") : s.slip.includes(f) ? "ticked" : "empty", bad.includes(f) ? "bad" : f === s.fresh ? "on" : ""]) },
+        { t: "list", kind: "plain", half: true, cap: code ? "history" : "Where the card has been", items: s.hist.map((h, i) => ({ v: code ? h : E[h], k: s.no1 + "h" + i, cls: i === s.hist.length - 1 ? "on" : "" })) },
+      ];
+    },
+    tap: k => ({ act: k }),
+    goals: [
+      { n: { e: "Press Cancel in three different places on the wall, and get three different results", c: "Fire cancel in CREATED, PAID and SHIPPED: three different results" }, ok: x => ["CREATED", "PAID"].every(k => x.s.tried.includes(k)) && x.s.tried.some(k => k.endsWith("SHIPPED")), by: { acts: ["new", "cancel", "new", "pay", "cancel"] } },
+      { n: { e: "The boss changes their mind: cancel an order that is already on its way", c: "Change the table, then cancel an order in state SHIPPED" }, ok: x => { const h = x.s.hist; return x.s.state === "CANCELLED" && h[h.length - 2] === "SHIPPED"; }, by: { acts: ["SHIPPED:cancel", "new", "pay", "ship", "cancel"] } },
+      { n: { e: "Make Paid a trap: an order gets in, and no button gets it out", c: "Make PAID a final state, with an order in it" }, ok: x => x.s.state === "PAID" && !leave(x.s).length, by: { acts: ["PAID:ship", "PAID:cancel", "new", "pay"] } },
+    ],
+    think: ["<b>Draw first.</b> Which places are there, and which arrows? Then ask of every place: what does each button do here?", "If two yes/no notes can say opposite things, use <b>one</b> field that can hold only one value.", "Say no clearly to what isn't allowed. Silence leaves people guessing, and a wrong change is worse.", "When each state has a lot of its own work to do, give each one a class, and let the object pass the call to its current state. That's the State pattern."],
+    life: ["A washing machine won't open its door while it runs. The same handle works again when it's done.", "A traffic light goes from one colour to the next in a fixed order. No button makes it show red and green at once.", "In many online shops the cancel button is gone once the parcel is on its way."],
+    map: [["The place where the card hangs", "<code>self.state</code>"], ["The arrows on the wall", "The entries of <code>TRANSITIONS</code>"], ["A call: pay, send, cancel", "An event, given to <code>fire()</code>"], ["\"No, not from here\"", "<code>get()</code> gives <code>None</code>, then a <code>ValueError</code>"], ["The old slip with four boxes", "Four flags, such as <code>is_paid</code>"], ["Where the card has been", "<code>self.history</code>"]],
+    limit: "The slip here is as careless as it can be: it never checks anything. Real code with flags does have checks, but they are spread over many places, and one is easily forgotten. A real shop must also save the state in its database.",
+    pre: "from enum import Enum, auto\nsaid, no = [], [0]\ndef print(x): said.append(x)\ndef flip(a, ev, b):\n    k = (S[a], ev)\n    if k in TRANSITIONS: del TRANSITIONS[k]\n    else: TRANSITIONS[k] = S[b]\ndef go(o, slip, ev):\n    slip.add(ev)\n    try: o.fire(ev)\n    except ValueError: no[0] += 1",
+    py: (inp, acts) => "o, slip = Order(), set()\n" + inp.first.concat(acts).map(a => a === "new" ? "o, slip = Order(), set()" : EV[a] ? `go(o, slip, "${a}")` : `flip("${a.split(":")[0]}", "${a.split(":")[1]}", "${RULES[a]}")`).join("\n") + `\nRESULT = [o.state.name, [x.name for x in o.history], [f for e, f in ${JSON.stringify(Object.entries(FLAG))} if e in slip], no[0], len(said), sorted(a.name + ":" + e for a, e in TRANSITIONS)]`,
+    out: R => res(R.steps[R.steps.length - 1].s),
+  });
+})();
+}
+// ==== lld.adapter ====
+// Adapter: Ines always writes the same note; an interpreter turns it into what each mill needs. Leave one translation out and see what breaks.
+(() => {
+  const NAME = { north: ["north mill", "StripeLike"], south: ["south mill", "PayPalLike"] }, SDK = {
+    north: R`class StripeLike:      # their library: we can't change it
+    def create_charge(self, cents, currency, source):
+        ok = source != "acct_empty"
+        self.taken = cents if ok else 0
+        word = "succeeded" if ok else "failed"
+        return {"id": "ch_1", "status": word, "amount": cents}`,
+    south: R`class PayPalLike:      # their library: we can't change it
+    def make_payment(self, total_str, account):
+        cents = int(total_str.replace(".", ""))
+        ok = account != "acct_empty"
+        self.taken = cents if ok else 0
+        return "PAY-9", "COMPLETED" if ok else "DECLINED"`,
+  };
+  const has = (inp, k) => inp.parts.includes("name") && inp.parts.includes(k);
+  const adapter = inp => inp.mill === "north" ? `class StripeAdapter:   # ours
+    def __init__(self, sdk):
+        self.sdk = sdk
+    def charge(self, amount, account):
+        cents = ${has(inp, "units") ? "round(amount * 100)" : "amount"}
+        r = self.sdk.create_charge(cents, "usd", account)
+        return ${has(inp, "answer") ? `r["status"] == "succeeded", r["id"]` : "r"}` : `class PayPalAdapter:   # ours
+    def __init__(self, sdk):
+        self.sdk = sdk
+    def charge(self, amount, account):
+        total = ${has(inp, "units") ? `f"{amount:.2f}"` : "amount"}
+        pid, status = self.sdk.make_payment(total, account)
+        return ${has(inp, "answer") ? `status == "COMPLETED", pid` : "pid, status"}`;
+  const code = inp => `${SDK[inp.mill]}\n\n${has(inp, "name") ? adapter(inp) + "\n\n" : ""}def checkout(gateway, amount, account):
+    ok, ref = gateway.charge(amount, account)
+    print("paid" if ok else "failed", ref)
+
+def pay(amount, account):
+    gateway = ${has(inp, "name") ? `${inp.mill === "north" ? "Stripe" : "PayPal"}Adapter(${NAME[inp.mill][1]}())` : `${NAME[inp.mill][1]}()`}
+    checkout(gateway, amount, account)`;
+
+  PLAY({
+    id: "lld.adapter",
+    name: { e: "Same note, foreign mill: who translates?", c: "An adapter between checkout and a library" },
+    story: { e: "Ines sews curtains. For years she has written the same note: so many <b>metres</b>, and tell me <b>yes or no</b>. Now her cloth comes from abroad, so an interpreter stands in between.", c: "<code>checkout()</code> only knows <code>charge(amount, account)</code>, and expects <code>(ok, ref)</code> back. The payment library has other names, units and answers. An <b>adapter</b> translates." },
+    start: { mill: "north", parts: ["name", "answer"], money: "yes", n: 3 },
+    inputs: [
+      { k: "mill", n: { e: "Cloth from", c: "Library" }, t: "pick", opts: [["north", { e: "North mill", c: "StripeLike" }], ["south", { e: "South mill", c: "PayPalLike" }]] },
+      { k: "money", n: { e: "Ines has", c: "account" }, t: "pick", opts: [["yes", { e: "Money", c: "acct_1" }], ["no", { e: "No money", c: "acct_empty" }]] },
+      { k: "n", n: { e: "Metres", c: "amount ($)" }, t: "num", min: 1, max: 9 },
+    ],
+    tries: [
+      { n: { e: "No interpreter", c: "No adapter" }, inp: { mill: "north", parts: [], money: "yes", n: 3 } },
+      { n: { e: "The mill says no", c: "Payment refused" }, inp: { mill: "north", parts: ["name", "units", "answer"], money: "no", n: 3 } },
+    ],
+    random(r) { return { mill: r() < .5 ? "north" : "south", parts: ["name", "units", "answer"].filter((k, i) => r() < (i ? .6 : .85)), money: r() < .7 ? "yes" : "no", n: 1 + Math.floor(r() * 9) }; },
+    hint: { e: "Press one of the three cards to switch a translation on or off. Then change to the other mill.", c: "Press a card to put a translation into the adapter or take it out: the code changes too. Then swap the library." },
+    code,
+    run(inp, add) {
+      const { mill, n } = inp, north = mill === "north", on = k => has(inp, k), src = code(inp).split("\n"), L = (...T) => T.map(t => src.findIndex(l => l.includes(t)) + 1);
+      const [ME, MC] = NAME[mill], acct = inp.money === "yes" ? "acct_1" : "acct_empty", paid = inp.money === "yes", M = n === 1 ? "1 metre" : n + " metres", D = n === 1 ? "1 dollar" : n + " dollars", all = on("units") && on("answer");
+      const s = { rows: [], got: null, told: null, look: "" }, row = (a, b, e, c, x) => s.rows.push({ a, b, e, c, k: "r" + s.rows.length, ...x });
+      const id = north ? ["1", "ch_1"] : ["9", "PAY-9"], end = (out) => [out, s.got || 0];
+      add(L("gateway = "), s, on("name") ? `Ines orders from the ${ME} today. ${all ? "Her interpreter does the whole job." : "Her interpreter is new, and doesn't translate everything yet."}` : `Ines orders from the ${ME} today, and nobody stands in between.`,
+        on("name") ? `<code>pay()</code> wraps a <code>${MC}</code> in the adapter. This is the <b>only</b> line that decides which library is used.` : `<code>pay()</code> hands the <code>${MC}</code> object itself to <code>checkout()</code>.`);
+      if (!on("name")) {
+        row(0, 2, `Send ${M}`, `charge(${n}, …)`, { cls: "bad", stop: .8 }); row(2, undefined, "What does that say?", "AttributeError", { cls: "bad" }); s.told = ["nothing", "crash"]; s.got = 0; s.look = "bad";
+        add(L("    checkout(gateway", "ok, ref ="), s, "Her note is in a language the mill doesn't read, so nothing happens at all. She could learn every mill's language, or press the first card and let someone translate.", `<code>${MC}</code> has no method called <code>charge</code>, so this line raises <code>AttributeError</code>. Don't rewrite <code>checkout()</code> or their library: press the first card.`,
+          { q: { e: "Ines sends her usual note straight to the mill abroad. What happens?", c: `checkout() calls gateway.charge(), and gateway is a ${MC}. What happens?` }, opts: [{ e: "The mill works out what she means", c: "Python picks the closest method" }, { e: "Nothing: they can't read it", c: "An error: it has no charge()" }, { e: "Cloth comes, but the wrong length", c: "It charges the wrong amount" }], a: 1, why: { e: "The mill can do the job. It's only asked in a way it doesn't know.", c: `The library can take payments, but under another name: ${north ? "create_charge" : "make_payment"}. Python never guesses.` } });
+        return end("AttributeError");
+      }
+      row(0, 1, `Send ${M}`, `charge(${n}, …)`);
+      add(L("    checkout(gateway", "ok, ref ="), s, "She writes the note she has always written. She doesn't know the mill's language, and she doesn't have to.", `<code>checkout()</code> calls <code>gateway.charge(${n}, "${acct}")</code>. It can't tell which library is behind it.`);
+      const sent = north ? (on("units") ? n * 100 : n) : on("units") ? n + ".00" : n;
+      row(1, undefined, on("units") ? (north ? `${M} = ${sent} cm` : `${n} → "${sent}"`) : `just "${n}"`, north ? `cents = ${sent}` : `total = ${on("units") ? `"${sent}"` : n}`, { cls: on("units") ? "ok" : "wait" });
+      add(L(north ? "cents = " + (on("units") ? "round" : "amount") : "total = "), s,
+        on("units") ? (north ? `The north mill measures in <b>centimetres</b>. So the interpreter doesn't only change the words, but the number too.` : `The south mill only reads lengths written with two digits after the point. So the interpreter writes ${sent}.`) : `The interpreter changes the words, but copies the number as it is. Nobody told them that ${north ? "this mill measures in centimetres" : "this mill only reads lengths written like 3.00"}.`,
+        on("units") ? (north ? `This library counts in <b>cents</b>: ${D} become${n === 1 ? "s" : ""} <code>${sent}</code>. An adapter translates values, not only names.` : `This library wants the amount as <b>text</b> with two decimals: <code>"${sent}"</code>.`) : north ? `<code>cents = amount</code> looks harmless. But <code>amount</code> is in dollars, and the library counts in cents.` : `<code>total</code> is still the number ${n}, but the library wants text such as <code>"3.00"</code>.`);
+      const crash = !north && !on("units"), qUnits = !on("units") ? { q: { e: north ? `The mill reads "Cut ${n}, please". What will it do?` : `The mill reads "${n}", without the ".00" it needs. What will it do?`, c: north ? `create_charge(${n}, …) is about to run. What does the library do?` : `make_payment(${n}, …) is about to run, with a number. What does the library do?` },
+        opts: [{ e: `Send ${M}`, c: `Take ${D}` }, { e: north ? "Ask back, because it's so little" : "Refuse to read it", c: north ? "Raise an error" : "Stop with an error" }, { e: `Send only ${n} centimetre${n === 1 ? "" : "s"}`, c: `Take ${n} cent${n === 1 ? "" : "s"}` }], a: north ? 2 : 1, why: north ? { e: "For this mill, a bare number means centimetres. The order looks fine to them, so nobody notices.", c: "The number is allowed, it only means something else. Wrong units don't raise an error." } : { e: "It's annoying, but at least everybody notices at once that something is wrong.", c: "It calls total_str.replace(), and a number has no such method. A loud mistake is easier to find than a quiet one." } } : null;
+      row(1, 2, north ? `Cut ${sent}, please` : `Order: ${sent}`, north ? `create_charge(${sent}, …)` : `make_payment(${on("units") ? `"${sent}"` : n}, …)`, { cls: crash ? "bad" : "" });
+      if (crash) {
+        row(2, undefined, "Can't read this!", "AttributeError", { cls: "bad" }); s.got = 0; s.told = ["nothing", "crash"]; s.look = "bad";
+        add(L("= self.sdk.make_payment", "int(total_str"), s, `The mill can't read a plain ${n}, so it stops. Nothing is sent, and Ines gets no answer. Press "The length" to teach the interpreter this mill's way of writing.`, `<code>${n}</code> is an <code>int</code> and has no <code>replace()</code>: <code>AttributeError</code>. Press the "amount" card to put the translation in.`, qUnits);
+        return end("AttributeError");
+      }
+      s.got = paid ? (on("units") ? n * 100 : n) : 0; const cm = c => c >= 100 ? (c === 100 ? "1 metre" : c / 100 + " metres") : c === 1 ? "1 centimetre" : c + " centimetres";
+      row(2, 1, north ? `Form: ${paid ? "green" : "red"}, 1, ${sent}` : `9, ${paid ? "DONE" : "REFUSED"}`, north ? "{id, status, amount}" : `"PAY-9", "${paid ? "COMPLETED" : "DECLINED"}"`);
+      add(north ? L("= self.sdk.create", "ok = source", "self.taken", "word = ", "return {") : L("= self.sdk.make", "int(total_str", "ok = account", "self.taken", 'return "PAY-9"'), s,
+        `${paid ? `The mill cuts <b>${cm(s.got)}</b>.` : "Ines has no money there, so the mill cuts nothing."} ${north ? `It answers with a form of three things: a colour (${paid ? "green means yes" : "red means no"}), the order number and the length.` : `It answers in its own way: the order number first, then ${paid ? "DONE" : "REFUSED"}.`}`,
+        `${paid ? `The library takes <b>${s.got} cent${s.got === 1 ? "" : "s"}</b>.` : "The account is empty, so the library takes nothing."} ${north ? "Its answer is a dict with three keys" : "Its answer is a tuple with the id first"}, not the <code>(ok, ref)</code> that <code>checkout()</code> expects.`, qUnits);
+      const T = on("answer") ? [paid ? "Yes" : "No", paid ? "True" : "False"] : null;
+      row(1, 0, T ? `${T[0]}, order ${id[0]}` : north ? "the form, as it is" : `9, ${paid ? "DONE" : "REFUSED"}`, T ? `(${T[1]}, "${id[1]}")` : north ? "{id, status, amount}" : `"PAY-9", "${paid ? "COMPLETED" : "DECLINED"}"`, { cls: T ? "ok" : "wait" });
+      add(L("        return " + (north ? "r" : on("answer") ? "status ==" : "pid, status")), s, T ? `The interpreter turns ${north ? "the form" : "that"} into the two things Ines asked for: ${paid ? "yes" : "no"}, and an order number. The answer needs translating as much as the question.` : "The interpreter hands the answer over as it is. Ines expects two things: first yes or no, then an order number.",
+        T ? `<code>${north ? `r["status"] == "succeeded"` : `status == "COMPLETED"`}</code> gives <code>${T[1]}</code>. The library's own words and types stop here, and don't reach <code>checkout()</code>.` : `The library's own answer leaks through the adapter. <code>checkout()</code> will unpack it with <code>ok, ref = …</code>.`,
+        T && on("units") ? { q: { e: `Next week she wants to order from the ${north ? "south" : "north"} mill instead. What has to be different?`, c: `Next week the shop moves to ${north ? "PayPalLike" : "StripeLike"}. What has to be written or changed?` }, opts: [{ e: "Ines's note", c: "checkout()" }, { e: "The way the new mill works", c: `${north ? "PayPalLike" : "StripeLike"}` }, { e: "Only the interpreter", c: "A new adapter, and one line in pay()" }], a: 2, why: { e: "The note stays the same for ever. For each mill you need somebody who knows its habits.", c: "That's the point of the pattern: what is special about a library lives in one small class." } } : null);
+      if (!T && north) {
+        row(0, undefined, "What is this?", "ValueError", { cls: "bad" }); s.told = ["a riddle", "crash"]; s.look = "bad";
+        add(L("ok, ref ="), s, `Three things on a form, where she expects two: she can't read it. ${paid ? "And the cloth is already on its way, so if she orders again, she pays twice." : "She has no idea that the mill refused."} Press "The answer".`, `<code>ok, ref = …</code> can't unpack a dict with three keys: <code>ValueError</code>. ${paid ? "And the money is already taken, so trying again would charge twice." : "Nobody learns that the payment failed."} Press the "answer" card.`,
+          { q: { e: "What will Ines make of the form?", c: "ok, ref = {a dict with three keys}. What happens?" }, opts: [{ e: `She can see that it means ${paid ? "yes" : "no"}`, c: `ok becomes the status` }, { e: "She can't read it", c: "ValueError: too many values" }, { e: "She waits for another one", c: "ref becomes None" }], a: 1, why: { e: "She has never seen a form like this. She only knows \"yes or no, and a number\".", c: "Unpacking needs exactly two values. The names of the keys don't matter to it." } });
+        return end("ValueError");
+      }
+      const okay = T ? paid : true, ref = T ? id[1] : paid ? "COMPLETED" : "DECLINED"; s.told = okay ? ["it worked", "paid"] : ["it failed", "failed"]; s.look = (okay === paid) && T && (!paid || s.got === n * 100) ? "ok" : "bad";
+      row(0, undefined, okay ? "Great, it worked!" : "So it failed.", `${okay ? "paid" : "failed"} ${ref}`, { cls: s.look });
+      const bad = `She looks at the first thing, sees something written there, and takes it for a yes.`;
+      add(L('print("paid"'), s, !T ? `${bad} ${paid ? "This time it's true, by pure luck. What if she has no money?" : "But the mill refused! She'll wait for cloth that never comes."}` : !paid ? `The mill's ${north ? "red form" : "REFUSED"} reached Ines as a clear no. She knows what to do, and she didn't have to learn a new language.` : on("units") ? `She has a clear yes, and ${cm(s.got)} ${n === 1 ? "is" : "are"} on the way. Now change to the ${north ? "south" : "north"} mill: her note stays the same.` : `She was told yes, and ${cm(s.got)} of cloth ${s.got === 1 ? "is" : "are"} coming for her curtains. Nobody made a fuss, so nobody noticed. Press "The length".`,
+        !T ? `<code>ok</code> is <code>"PAY-9"</code>, and any text that isn't empty counts as true. ${paid ? "It prints the right word by luck: try <code>acct_empty</code>." : `So it prints <code>paid DECLINED</code>, and no money was taken.`}` : !paid ? `It prints <code>failed ${ref}</code>. A refusal is an ordinary answer here, in the same shape for every library.` : on("units") ? `It prints <code>paid ${ref}</code>, and ${n * 100} cents were taken. Now swap the library: <code>checkout()</code> stays as it is, letter for letter.` : `It prints <code>paid ${ref}</code>, but only ${s.got} cent${s.got === 1 ? " was" : "s were"} taken. No error, no warning. Press the "amount" card.`,
+        on("units") ? (!T ? { q: { e: "What will Ines think?", c: `ok gets "PAY-9" and ref gets "${ref}". What does checkout() print?` }, opts: [{ e: "It worked", c: `paid ${ref}` }, { e: "It failed", c: `failed ${ref}` }, { e: "She can't tell", c: "Nothing, it stops with an error" }], a: 0, why: { e: bad, c: "Two values fit into ok and ref, so there's no error. But ok holds an id, not True or False." } } : null) : { q: { e: "What will Ines believe now?", c: "What does checkout() print?" }, opts: [{ e: "Something went wrong", c: `failed ${ref}` }, { e: okay ? "Everything is fine" : "The mill can't be trusted", c: okay ? `paid ${ref}` : "It stops with an error" }].concat(okay ? [{ e: "She'll measure and find out", c: "It stops with an error" }] : [{ e: "Everything is fine", c: `paid ${ref}` }]), a: okay ? 1 : 0, why: okay ? { e: "The mill said yes, and it did what it was asked. Only the question was wrong.", c: "The library succeeded in charging the wrong amount, so ok is true." } : { e: "The mill said no, and the interpreter passed that on correctly.", c: "The payment was refused, and the adapter reports that correctly." } });
+      return end(`${okay ? "paid" : "failed"} ${ref}`);
+    },
+    draw(s, { inp, code: C }) {
+      const north = inp.mill === "north", nm = has(inp, "name"), card = (k, e, c, on, off) => ({ k, tap: k, v: C ? c : e, sub: has(inp, k) ? on : off, cls: has(inp, k) ? "on" : "dim", lbl: `${C ? c : e}: ${has(inp, k) ? "switched on, press to take it out" : "missing, press to add it"}` });
+      const len = c => C ? `${c} cent${c === 1 ? "" : "s"}` : c >= 100 ? c / 100 + " m" : c + " cm";
+      return [
+        { t: "cells", cap: C ? "What the adapter translates (press to change)" : "What the interpreter translates (press to change)", items: [
+          card("name", "The words", "method", C ? "renamed" : "translated", C ? "no adapter" : "nobody there"),
+          card("units", "The length", "amount", C ? (north ? "$ to cents" : "to \"3.00\"") : north ? "m to cm" : "3 to 3.00", C ? "as it is" : "just copied"),
+          card("answer", "The answer", "answer", C ? "(ok, ref)" : "to yes or no", C ? "as it is" : "just copied")] },
+        { t: "seq", rh: 33, mw: 460, alt: "Who says what to whom", who: [C ? "checkout" : "Ines", { v: nm ? (C ? "Adapter" : "Interpreter") : C ? "(none)" : "(nobody)", cls: nm ? "on" : "dim" }, C ? NAME[inp.mill][1] : north ? "North mill" : "South mill"], msgs: s.rows.map(r => ({ a: r.a, b: r.b, v: C ? r.c : r.e, cls: r.cls, stop: r.stop, k: r.k })) },
+        { t: "vars", items: [[C ? "wanted" : "she ordered", len(inp.n * 100)], [C ? "sdk.taken" : "the mill cut", s.got === null ? "…" : s.got ? len(s.got) : "nothing", s.told ? (inp.money === "yes" ? s.got === inp.n * 100 : !s.got) ? "ok" : "bad" : ""], [C ? "printed" : "she was told", s.told ? s.told[C ? 1 : 0] : "…", s.told ? s.look : ""]] },
+      ];
+    },
+    tap(k, s, inp) {
+      const P = inp.parts, had = k !== "name" && !P.includes("name");   // a translation needs somebody who does it
+      inp.parts = ["name", "units", "answer"].filter(x => x === k ? had || !P.includes(k) : P.includes(x) || had && x === "name");
+      return { inp };
+    },
+    goals: [
+      { n: { e: "Get exactly the length Ines ordered from the north mill, and a clear yes", c: "Make StripeLike take the full amount, and print \"paid ch_1\"" }, ok: x => x.end && x.inp.mill === "north" && x.result[0] === "paid ch_1" && x.result[1] === x.inp.n * 100, by: { inp: { mill: "north", parts: ["name", "units", "answer"], money: "yes", n: 3 } } },
+      { n: { e: "Change the mill, not the note: get the right length and a clear yes from the south mill", c: "Swap the library: get \"paid PAY-9\" with the full amount taken" }, ok: x => x.end && x.result[0] === "paid PAY-9" && x.result[1] === x.inp.n * 100, by: { inp: { mill: "south", parts: ["name", "units", "answer"], money: "yes", n: 3 } } },
+      { n: { e: "The dangerous one: the mill says no, and Ines still believes it worked", c: "Make checkout() print \"paid\" although the payment was refused" }, ok: x => x.end && x.inp.money === "no" && x.result[0].startsWith("paid"), by: { inp: { mill: "south", parts: ["name", "units"], money: "no", n: 3 } } },
+    ],
+    think: ["Start with the caller: what would it <b>like</b> to say? Write that down as your own interface, then make each library fit it.", "For every adapter ask four things: other <b>names</b>? other <b>units</b>? other <b>answers</b>? other <b>errors</b>?", "Don't edit the library and don't edit the callers. The difference belongs in one small class between them.", "<b>Facade</b> is the neighbour: one simple method in front of <b>many</b> steps, like <code>place(order)</code> for stock, payment and shipping. Adapter makes <b>one</b> thing fit."],
+    life: ["A travel plug adapter changes only the shape. It doesn't change the voltage, so some devices still can't be used: the same trap as forgetting the units.", "In 1999 a Mars probe was lost because one program gave numbers in imperial units and another expected metric ones.", "Shops that take several payment companies usually keep one adapter for each."],
+    map: [["Ines's note, always the same", "<code>gateway.charge(amount, account)</code>"], ["Ines", "<code>checkout()</code>, the caller"], ["The interpreter", "The adapter class"], ["The mill abroad", "The payment library (<code>sdk</code>)"], ["Metres into centimetres", "<code>round(amount * 100)</code>"], ["The form becomes yes or no", "<code>return status == …, id</code>"], ["Choosing the mill", "The one line in <code>pay()</code>"]],
+    limit: "Both libraries are tiny models that take no real money, and \"acct_empty\" is their made-up rule for a refusal. A real adapter also translates the library's errors, and is tested against the real thing.",
+    pre: "import io, contextlib",
+    py: inp => `made, buf = [], io.StringIO()\n${NAME[inp.mill][1]}.__init__ = lambda self: made.append(self)\ntry:\n    with contextlib.redirect_stdout(buf):\n        pay(${inp.n}, "${inp.money === "yes" ? "acct_1" : "acct_empty"}")\n    out = buf.getvalue().strip()\nexcept Exception as e:\n    out = type(e).__name__\nRESULT = [out, getattr(made[-1], "taken", 0)]`,
+  });
+})();
+// ==== lld.proxy ====
+{
+// Proxy: a doorkeeper stands in front of a busy director. Four habits to switch on and off, and the same day with each of them.
+(() => {
+  const NAME = { ada: "Ada", ben: "Ben", eve: "Eve", new: "Change", "-": "Nobody" }, NEXT = ["ada", "ben", "eve", "new", "-"], IN = ["ada", "ben"], c = x => `<code>${x}</code>`, pm = n => n + " pm";
+  const START = { parts: ["guard", "lazy", "note"], day: ["ada", "ada", "eve", "new", "ben", "-"] };
+  const on = (inp, k) => inp.parts.includes(k) && (k !== "clear" || inp.parts.includes("note"));
+  const code = inp => `ACL = {"ada", "ben"}
+
+class Document:
+    def __init__(self):
+        sleep(5)          # loading is slow
+        self.text = "5 pm"
+    def read(self, user):
+        sleep(1)          # every look is slow too
+        return self.text
+    def write(self, text):
+        self.text = text
+
+class DocumentProxy:      # the same methods
+    def __init__(self):
+        self._real${on(inp, "note") ? ", self.saved" : ""} = ${on(inp, "lazy") ? "None" : "Document()"}${on(inp, "note") ? ", None" : ""}
+    def real(self):
+        if not self._real: self._real = Document()
+        return self._real
+    def read(self, user):${on(inp, "guard") ? "\n        if user not in ACL:\n            raise PermissionError(user)" : ""}
+${on(inp, "note") ? `        if not self.saved: self.saved = self.real().read(user)
+        return self.saved` : "        return self.real().read(user)"}
+    def write(self, text):
+        self.real().write(text)${on(inp, "clear") ? "\n        self.saved = None" : ""}`;
+  const times = n => n === 1 ? "once" : n === 2 ? "twice" : n + " times", known = (inp, d) => IN.includes(d) || !on(inp, "guard");
+
+  PLAY({
+    id: "lld.proxy",
+    name: { e: "Ask the doorkeeper, not the director", c: "A proxy in front of a slow document" },
+    story: { e: "Actors come to the stage door and ask: what time do we rehearse? Tom, the doorkeeper, knows only what the director tells him. He decides when she must be <b>disturbed</b>.", c: `${c("DocumentProxy")} has the same ${c("read")} and ${c("write")} as ${c("Document")}, so callers can't tell them apart. It decides which calls reach the real object.` },
+    start: START,
+    tries: [
+      { n: { e: "Tom only passes questions on", c: "Only forward calls" }, inp: { parts: [], day: START.day } },
+      { n: { e: "A day with only Eve", c: "Only refused calls" }, inp: { parts: ["guard"], day: ["eve", "eve", "-", "-", "-", "-"] } },
+      { n: { e: "The plan keeps changing", c: "Many writes" }, inp: { parts: ["guard", "lazy", "note", "clear"], day: ["ada", "new", "ben", "new", "ada", "ben"] } },
+    ],
+    random(r) { return { parts: ["guard", "lazy", "note", "clear"].filter(() => r() < .6), day: ["ada", ...Array.from({ length: 5 }, () => NEXT[Math.floor(r() * 5)])] }; },
+    check: inp => inp.day.every(d => d === "-") ? "Nobody comes today. Press a visitor card to send somebody." : "",
+    hint: { e: "Press one of Tom's four habits to switch it on or off. Press a card in the day to change who comes.", c: "Press a card to add that part to the proxy or take it out: the code changes too. Press a call to change it." },
+    code,
+    run(inp, add) {
+      const src = code(inp).split("\n"), P = src.findIndex(l => l.startsWith("class DocumentProxy")), L = (...T) => T.map(t => { const p = t[0] === "!"; return src.findIndex((l, i) => (p ? i < P : i > P) && l.includes(p ? t.slice(1) : t)) + 1; }).filter(Boolean);
+      const lazy = on(inp, "lazy"), guard = on(inp, "guard"), note = on(inp, "note"), clear = on(inp, "clear");
+      const s = { i: -1, who: "", here: !lazy, plan: 5, saved: 0, msgs: [], heard: [], asks: 0, loads: lazy ? 0 : 1, stale: 0, leaks: 0, look: "" }; let m = 0, asked = {};
+      const send = (a, b, v, cls, stop) => { s.msgs = [{ k: "m" + m++, a, b, v, cls, stop }]; }, once = (k, q) => asked[k] ? null : (asked[k] = 1, q);
+      const load = why => { s.here = true; s.loads++; send("real", "door", { e: "Coming!", c: "Document()" });
+        add(L("if not self._real", "!sleep(5)", "!self.text ="), s, `${why} So Tom calls the director, and she takes the long train ride in. From now on she sits upstairs.`, `${c("_real")} is still ${c("None")}, so ${c("real()")} creates the ${c("Document")} now. This slow step happens once, at the first use.`); };
+      add(L("self._real"), s, lazy ? "The stage door opens. The director is still at home, because nobody has asked anything yet." : "The stage door opens. The director took the long train ride in already, in case somebody asks.",
+        lazy ? `The proxy is ready at once. ${c("_real")} is ${c("None")}: nothing slow has happened yet.` : `The proxy creates the ${c("Document")} straight away, and that takes long. Nobody knows yet if it will be used.`);
+      inp.day.forEach((d, i) => {
+        if (d === "-") return;
+        const N = NAME[d]; s.i = i; s.look = "";
+        if (d === "new") {
+          s.who = "new"; const t = s.plan + 1; send("who", "door", { e: `Now ${pm(t)}!`, c: `write("${pm(t)}")` });
+          add(L("self.real().write"), s, `The owner of the hall phones: rehearse one hour later. ${s.here ? "Tom has to tell the director." : "Tom has to tell the director, and she isn't here."}`, `Somebody calls ${c(`write("${pm(t)}")`)} on the proxy. It has to forward this too: a proxy needs <b>all</b> the methods of the real object.`);
+          if (!s.here) load("Only she can change the plan.");
+          s.plan = t; const had = s.saved; if (clear) s.saved = 0; send("door", "real", { e: pm(t), c: `write("${pm(t)}")` });
+          add(L("self.real().write", "!self.text = text").concat(clear ? [src.length] : []), s, `She writes ${pm(t)} into her plan. ${!note ? "Tom keeps no note, so there's nothing else to do." : clear ? had ? "Tom <b>tears up his note</b>, because it can't be right any more." : "Tom has no note to tear up yet." : had ? `Look at Tom's note: it still says ${pm(had)}.` : "Tom has no note yet, so nothing can be out of date."}`,
+            `The real object now holds ${c(`"${pm(t)}"`)}. ${!note ? "Without a cache, nothing else can be out of date." : clear ? `${c("self.saved = None")} throws the cached answer away, so the next ${c("read")} must fetch a new one.` : had ? `But ${c("saved")} is still ${c(`"${pm(had)}"`)}: no line in ${c("write")} touches it.` : `${c("saved")} is empty, so nothing is out of date yet.`}`);
+          s.heard.push(null); return;
+        }
+        s.who = d; send("who", "door", { e: "What time?", c: `read("${d}")` });
+        const actor = IN.includes(d), old = s.saved && s.saved !== s.plan;
+        add(L(...(guard ? ["if user not in"] : []), ...(guard && !actor ? [] : note ? ["if not self.saved"] : ["return self.real().read"])), s, `${N} ${actor ? "is in the play" : "is <b>not</b> in the play, only curious"}, and asks. ${guard ? "Tom looks at his list of actors first." : "Tom has no list, so he doesn't check who it is."}`,
+          guard ? `${c(`read("${d}")`)} arrives at the proxy. First it checks if ${c(`"${d}"`)} is in ${c("ACL")}.` : `${c(`read("${d}")`)} arrives at the proxy. No line here checks who ${c("user")} is.`,
+          !guard && !actor ? once("eve", { q: { e: "Next comes Eve, who isn't in the play. What will Tom do without a list?", c: 'Next: read("eve"). Eve isn\'t in ACL, and the check is switched off. What happens?' }, opts: [{ e: "He answers like for everybody else", c: "It returns the text, as always" }, { e: "He sees that something is wrong", c: "It raises PermissionError" }, { e: "He sends Eve up to the director", c: "The Document refuses" }], a: 0, why: { e: "Tom only does what his habits tell him. Without a list, everybody looks the same.", c: "ACL is only data. If no line looks at it, it protects nothing." } })
+          : !note && s.asks === 1 && !s.heard.includes(null) ? once("twice", { q: { e: `${N} asks what somebody asked before. Tom wrote nothing down. What now?`, c: `read("${d}") asks for the same text again, and nothing is cached. What happens?` }, opts: [{ e: "He answers from memory", c: "Python remembers the answer" }, { e: "He disturbs the director again", c: "Document.read() runs again" }, { e: `He sends ${N} to the first one who asked`, c: "The first caller's text is shared" }], a: 1, why: { e: "The answer hasn't changed, but Tom has no way to know it. So she is disturbed for nothing.", c: "Without saved, every call is forwarded, and the slow work is done each time." } }) : null);
+        if (!known(inp, d)) {
+          send("door", "who", { e: "Sorry, no", c: "PermissionError" }, "bad"); s.heard.push("no"); s.look = "ok";
+          add(L("raise Perm"), s, `Eve isn't on the list, so Tom says no. ${s.here ? "The director upstairs doesn't even notice." : "The director can stay at home."}`, `${c("PermissionError")} is raised before any other line runs. The real ${c("Document")} has no idea that somebody tried.`,
+            once("eve", { q: { e: "Eve isn't on the list. What does the director notice of this?", c: 'What does the real Document see of read("eve")?' }, opts: [{ e: "She is asked and says no", c: "It gets the call and refuses" }, { e: "Nothing at all", c: "Nothing at all" }, { e: "Tom asks her if it's all right", c: "It is asked for permission" }], a: 1, why: { e: "The check is done at the door. A no costs the director no time.", c: "The check comes first in the proxy. A refused call is never forwarded." } })); return;
+        }
+        let q = null, fresh = false;
+        if (note && s.saved) q = old ? once("old", { q: { e: `The plan says ${pm(s.plan)}, and Tom's note says ${pm(s.saved)}. What will ${N} hear?`, c: `text is "${pm(s.plan)}" and saved is "${pm(s.saved)}". What does read("${d}") return?` }, opts: [{ e: pm(s.plan) + ", Tom asks to be sure", c: `"${pm(s.plan)}", it checks first` }, { e: pm(s.saved) + ", from the note", c: `"${pm(s.saved)}", from saved` }, { e: "Nothing, Tom sees the mistake", c: "An error, they don't match" }], a: 1, why: { e: "Tom has a note, so he doesn't ask. A note can't know that it's out of date.", c: "saved isn't empty, so the real object is never asked. A cache doesn't notice that it's old." } })
+          : once("again", { q: { e: `The director answered this question before. Will ${N}'s question disturb her again?`, c: `saved is "${pm(s.saved)}". Does this read() reach the Document?` }, opts: [{ e: "Yes, every question goes to her", c: "Yes, every call is forwarded" }, { e: `Only if ${N} insists`, c: "Only if the user is new" }, { e: "No, Tom has written it down", c: "No, saved is returned" }], a: 2, why: { e: "The answer is on Tom's note. The same question needs no second walk upstairs.", c: "saved isn't empty, so the line that calls the real object is skipped." } });
+        if (!note || !s.saved) {
+          if (!s.here) load("Only the director knows.");
+          s.asks++; send("door", "real", { e: "What time?", c: `read("${d}")` }); fresh = true;
+          add(L(note ? "if not self.saved" : "return self.real().read").concat(L("!sleep(1)", "!return self.text")), s, `Tom goes upstairs and disturbs the director. ${note ? "It would be a pity to do this again for the same answer." : "He will do the same for the next person."}`, `The call is forwarded: ${c("Document.read()")} does its slow work. ${note ? `The answer goes into ${c("saved")}.` : "Nothing keeps the answer, so the next call does it all again."}`);
+          if (note) s.saved = s.plan;
+        }
+        const v = note ? s.saved : s.plan, bad = v !== s.plan; if (bad) s.stale++; if (!actor) s.leaks++; s.look = bad || !actor ? "bad" : "ok"; s.heard.push(pm(v)); send("door", "who", { e: pm(v), c: `"${pm(v)}"` }, s.look);
+        add(L(note ? "return self.saved" : "return self.real().read"), s, bad ? actor ? `${N} hears ${pm(v)} from the note, and will come ${s.plan - v > 1 ? s.plan - v + " hours" : "an hour"} too early. Tom was quick, and <b>wrong</b>.` : `Eve hears ${pm(v)} from the note. That's out of date, and Eve shouldn't hear anything at all.` : !actor ? `Eve gets the answer like everybody else. The plan was only for the actors, but nobody checked.` : fresh ? `${N} gets the answer. ${note ? "Tom also writes it on a note for the next one who asks." : "Tom doesn't write it down."}` : `Tom reads it from his note. The director isn't disturbed, and ${N} can't tell the difference.`,
+          bad ? `The proxy returns the cached ${c(`"${pm(v)}"`)} although the document says ${c(`"${pm(s.plan)}"`)}. This is a <b>stale</b> answer: ${c("write")} never cleared the cache.` : !actor ? `The caller isn't in ${c("ACL")} and still gets ${c(`"${pm(v)}"`)}. Without the check, the proxy hands out everything.` : fresh ? `The caller gets ${c(`"${pm(v)}"`)}. ${note ? `${c("saved")} now holds it too, for the next call.` : "It looks the same as an answer from the real object."}` : `${c("saved")} is returned, and the slow object isn't touched. The caller can't tell the difference.`, q);
+      });
+      s.i = -1; s.who = ""; s.msgs = []; s.look = "";
+      const reads = inp.day.filter(d => d !== "-" && d !== "new" && known(inp, d)).length, D = `The director was asked ${s.asks ? times(s.asks) : "nothing"} today.`, DC = `${c("Document.read()")} ${s.asks ? "ran " + times(s.asks) : "didn't run"}.`;
+      const T = s.leaks ? [`${D} But Eve knows the plan now. Press "List" and see the same day again.`, `${DC} But a user outside ${c("ACL")} got the text. Press the "guard" card.`]
+        : s.stale ? [`${D} But an old time was given out ${times(s.stale)}. Press "New plan", and Tom will tear up his note when the plan changes.`, `${DC} But ${s.stale === 1 ? "one answer was" : s.stale + " answers were"} stale. Press the "clear" card, so that ${c("write")} empties the cache.`]
+        : !lazy && !s.asks && !inp.day.includes("new") ? [`The director came all the way for nothing: nobody needed her. Press "Call her" and look at the start of the day.`, `The slow ${c("Document()")} was created and never used. Press the "lazy" card.`]
+        : !note && reads > 1 ? [`${D} Tom wrote nothing down. Press "Note" and see how often she is asked then.`, `${DC} Nothing was cached. Press the "cache" card and compare.`]
+        : !s.loads ? ["The director stayed at home all day, and nobody missed her. Press a card in the day: when does she have to come?", `The ${c("Document")} was never created, and no caller noticed. Press a call to change it: which one creates it?`]
+        : !s.heard.some(x => x) ? ["Nobody asked for the time today, the plan only changed. Press a card in the day and send an actor.", `Only ${c("write")} was called, and every call reached the ${c("Document")}. Press a call and turn it into a ${c("read")}.`]
+        : [`${D} Everybody heard what they should. Now press a card in the day and send somebody else.`, `${DC} Every caller got what they should, through the same ${c("read()")}. Now press a call and change it.`];
+      add(null, s, T[0], T[1]);
+      return [s.heard.filter(x => x), s.loads, s.asks];
+    },
+    draw(s, { inp, code: C }) {
+      const h = (k, e, cc, y, n) => { const o = on(inp, k); return { k, tap: k, v: C ? cc : e, sub: o ? y : n, cls: o ? "on" : "dim", lbl: `${C ? cc : e}: ${o ? "on, press to switch off" : "off, press to switch on"}` }; };
+      let r = 0; const res = inp.day.map(d => d === "-" ? "" : s.heard[r++]), done = i => inp.day.slice(0, i + 1).filter(d => d !== "-").length <= s.heard.length;
+      return [
+        { t: "cells", cap: C ? "What the proxy does (press to change)" : "Tom's habits (press to change)", items: [
+          h("guard", "List", "guard", C ? "check ACL" : "actors only", C ? "no check" : "lets all in"), h("lazy", "Call her", "lazy", C ? "if used" : "if needed", C ? "at once" : "every day"),
+          h("note", "Note", "cache", C ? "saved" : "writes it", C ? "no cache" : "asks again"), h("clear", "New plan", "clear", C ? "on write" : "tears note", C ? "not done" : "keeps note")] },
+        { t: "graph", h: 92, mw: 460, alt: "The visitor, the doorkeeper and the director", nodes: [
+          { k: "who", x: 44, y: 54, v: s.who === "new" ? (C ? "owner" : "Owner") : s.who ? (C ? s.who : NAME[s.who]) : C ? "caller" : "Visitor", box: true, bw: 70, cls: s.who ? "on" : "dim" },
+          { k: "door", x: 178, y: 54, v: C ? "Proxy" : "Tom", box: true, bw: 70, cls: s.msgs.length ? "on" : "", sub: on(inp, "note") ? (C ? `saved: ${s.saved ? pm(s.saved) : "None"}` : s.saved ? "his note: " + pm(s.saved) : "no note yet") : C ? "no cache" : "keeps no note" },
+          { k: "real", x: 312, y: 54, v: C ? "Document" : "Director", box: true, bw: 84, cls: s.here ? s.msgs.some(m => m.a === "real" || m.b === "real") ? "on" : "" : "dim", sub: s.here ? (C ? "text: " : "her plan: ") + pm(s.plan) : C ? "None" : "at home" },
+          ...[["who", 44], ["door", 178], ["real", 312]].map(([k, x]) => ({ k: k + "2", x, y: 16, v: "", r: .1, cls: "dim" }))],   // what is said floats above the boxes
+          edges: [{ a: "who", b: "door" }, { a: "door", b: "real", cls: s.here ? "" : "dim" }], msgs: s.msgs.map(m => ({ ...m, a: m.a + "2", b: m.b + "2", v: C ? m.v.c : m.v.e })) },
+        { t: "cells", cap: C ? "The calls (press to change)" : "The day (press to change who comes)", items: inp.day.map((d, i) => ({ v: C ? { new: "write", "-": "none" }[d] || d : d === "new" ? "Later" : d === "-" ? "None" : NAME[d], sub: d === "-" ? "" : done(i) ? res[i] ? res[i] : "done" : "…", tap: "d" + i, lbl: `Card ${i + 1}: ${d === "new" ? "the plan changes to an hour later" : NAME[d]}. Press to change`, cls: i === s.i ? "on" : d === "-" ? "dim" : done(i) ? "seen" : "" })) },
+        { t: "vars", items: [[C ? "loads" : "she came in", C ? s.loads : s.loads ? "yes" : "no"], [C ? "real reads" : "she was asked", C ? s.asks : s.asks + "×"], [C ? "stale" : "old answers", s.stale, s.stale ? "bad" : ""], [C ? "leaked" : "told a stranger", s.leaks, s.leaks ? "bad" : ""]] },
+      ];
+    },
+    tap(k, s, inp) {
+      if (k[0] === "d") { const i = +k.slice(1); inp.day = inp.day.map((d, j) => j === i ? NEXT[(NEXT.indexOf(d) + 1) % 5] : d); return { inp }; }
+      const was = on(inp, k), P = new Set(inp.parts); if (was) P.delete(k); else P.add(k);
+      if (k === "note" && was) P.delete("clear"); if (k === "clear" && !was) P.add("note");   // tearing up a note needs a note
+      inp.parts = ["guard", "lazy", "note", "clear"].filter(x => P.has(x)); return { inp };
+    },
+    goals: [
+      { n: { e: "Ada, Ada, Eve, a change, then Ben: only right answers, nothing for Eve, and the director asked just twice", c: "The starting calls: nothing stale, nothing leaked, and only 2 real reads" }, ok: x => x.end && x.inp.day.join() === START.day.join() && !x.s.stale && !x.s.leaks && x.s.asks === 2, by: { inp: { parts: ["guard", "lazy", "note", "clear"], day: START.day } } },
+      { n: { e: "Two or more people come to the door, and the director still never leaves home", c: "At least two calls, and the Document is never created" }, ok: x => x.end && !x.s.loads && x.inp.day.filter(d => d !== "-").length > 1, by: { inp: { parts: ["guard", "lazy", "note"], day: ["eve", "eve", "-", "-", "-", "-"] } } },
+      { n: { e: "Tom keeps a note and nobody gets an old answer. Still, three actors ask and she is disturbed three times", c: "Keep the cache, get nothing stale, and still 3 real reads for 3 allowed reads" }, ok: x => x.end && on(x.inp, "note") && !x.s.stale && x.s.asks === 3 && x.inp.day.filter(d => IN.includes(d)).length === 3 && !x.s.leaks, by: { inp: { parts: ["guard", "lazy", "note", "clear"], day: ["ada", "new", "ben", "new", "ada", "-"] } } },
+    ],
+    think: ["Ask what is <b>slow, rare or private</b> about the real object. That tells you which kind of stand-in you need: lazy, caching or protecting.", "Every time you keep a copy of an answer, ask at once: <b>when does it become wrong, and who throws it away?</b>", "A proxy keeps the same methods and decides about <b>access</b>. A decorator looks alike in code, but its aim is to add behaviour.", "<b>Flyweight</b> is the other idea in this lesson: a million trees in a game share one model for each kind of tree, and each tree keeps only its own place."],
+    life: ["Many web pages load a picture only when you scroll near it. An empty box stands in for it until then.", "Your browser keeps copies of pages and pictures. That's why you sometimes see an old version until you reload.", "A program that calls another computer often uses a local stand-in object that sends the call over the network."],
+    map: [["The director", "<code>Document</code>, the real object"], ["Tom at the stage door", "<code>DocumentProxy</code>"], ["\"What time?\", asked the same way of both", "The same method <code>read(user)</code>"], ["The list of actors", "<code>ACL</code> (a protection proxy)"], ["She comes in only when needed", "<code>_real</code> starts as <code>None</code> (a virtual, or lazy, proxy)"], ["Tom's note", "<code>self.saved</code> (a caching proxy)"], ["Tearing up the note", "<code>self.saved = None</code> in <code>write</code>"]],
+    limit: "The two <code>sleep</code> lines stand for slow work, and their numbers are invented. One proxy does three jobs here so that you can compare them. Real code often gives each job its own class, and also decides who may <code>write</code>.",
+    pre: "naps, heard = [], []\ndef sleep(n): naps.append(n)\ndef ask(p, user):\n    try: heard.append(p.read(user))\n    except PermissionError: heard.append('no')",
+    py: inp => { let t = 5; return "p = DocumentProxy()\n" + inp.day.filter(d => d !== "-").map(d => d === "new" ? `p.write("${pm(++t)}")` : `ask(p, "${d}")`).join("\n") + "\nRESULT = [heard, naps.count(5), naps.count(1)]"; },
+  });
+})();
+}

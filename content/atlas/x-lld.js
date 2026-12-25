@@ -660,29 +660,37 @@ ex:[{t:"Locker assignment by smallest fitting size with one-time codes",code:R`i
 
 SIZES = ["S", "M", "L"]
 class LockerSite:
+    KEEP_DAYS = 3
     def __init__(self, lockers):                      # {locker_id: size}
         self.free = {s: sorted(i for i, z in lockers.items() if z == s) for s in SIZES}
         self.by_code = {}
-    def deposit(self, package_id, size):
+    def deposit(self, package_id, size, today):
         for s in SIZES[SIZES.index(size):]:           # smallest that fits
             if self.free[s]:
                 locker = self.free[s].pop(0)
                 code = f"{secrets.randbelow(10**6):06d}"
                 while code in self.by_code: code = f"{secrets.randbelow(10**6):06d}"
-                self.by_code[code] = (locker, s, package_id)
+                self.by_code[code] = (locker, s, package_id, today + self.KEEP_DAYS)
                 return locker, code
         return None, None
-    def pickup(self, code):
-        if code not in self.by_code: return "invalid code"
-        locker, s, pkg = self.by_code.pop(code)          # single use
-        bisect.insort(self.free[s], locker)
+    def pickup(self, code, today):
+        if code not in self.by_code or today > self.by_code[code][3]: return "invalid code"
+        locker, pkg = self.release(code)                 # single use
         return f"open {locker}: package {pkg}"
+    def release(self, code):
+        locker, s, pkg, _ = self.by_code.pop(code)
+        bisect.insort(self.free[s], locker)
+        return locker, pkg
+    def sweep(self, today):                              # once a day: send forgotten parcels back
+        late = [c for c, entry in self.by_code.items() if today > entry[3]]
+        return [self.release(c) for c in late]
 
 site = LockerSite({"A1": "S", "A2": "M", "B1": "L"})
-l1, c1 = site.deposit("P1", "S"); l2, c2 = site.deposit("P2", "S"); l3, c3 = site.deposit("P3", "M")
+l1, c1 = site.deposit("P1", "S", 1); l2, c2 = site.deposit("P2", "S", 1); l3, c3 = site.deposit("P3", "M", 2)
 print(l1, l2, l3)                       # A1, then A2 (M), then B1 (L)
-print(site.deposit("P4", "S"))           # (None, None): full
-print(site.pickup(c1), "|", site.pickup(c1))`,run:true}],
+print(site.deposit("P4", "S", 2))        # (None, None): full
+print(site.pickup(c1, 2), "|", site.pickup(c1, 2))
+print(site.pickup(c2, 5), "|", site.sweep(5))    # P2 was kept until day 4`,run:true}],
 q:[{q:"How do you make pickup codes secure?",a:`<p>Generate them with a cryptographically secure random source, make them single-use and time-limited, store only a hash if they're long-lived, rate-limit wrong attempts per locker site (lock out after several failures), and bind each code to one locker location.</p>`,
  f:[["Why does a 6-digit code need rate limiting?","There are only a million possibilities; without limits, brute force is feasible."]]},
  {q:"How do you handle packages not collected before expiry?",a:`<p>A scheduled job (or delayed message) checks assignments past their expiry, invalidates the code, notifies the customer, and adds the package to the courier's return list; the locker frees when the courier removes it.</p>`,
@@ -722,7 +730,11 @@ ex:[{t:"Snakes and ladders with injectable dice",code:R`from collections import 
 import random, itertools
 
 class Board:
-    def __init__(self, size, jumps): self.size, self.jumps = size, jumps
+    def __init__(self, size, jumps):
+        for a, b in jumps.items():
+            if not (0 < a < size and 0 < b <= size): raise ValueError(f"bad jump {a} -> {b}")
+            if b in jumps: raise ValueError(f"{b} would jump again")      # no chains
+        self.size, self.jumps = size, jumps
     def move(self, pos, roll):
         nxt = pos + roll
         if nxt > self.size: return pos                 # must land exactly on the last square
@@ -755,14 +767,19 @@ ex:[{t:"Tic-tac-toe with an O(1) win check, and a minimax AI",code:R`class TicTa
     def __init__(self, n=3):
         self.n, self.rows, self.cols = n, [0] * n, [0] * n
         self.diag = self.anti = 0; self.board = [["."] * n for _ in range(n)]
+        self.turn, self.winner = 1, 0
     def move(self, r, c, player):          # player 1 -> 'X' (+1), player 2 -> 'O' (-1)
+        if self.winner: raise ValueError("the game is over")
+        if player != self.turn: raise ValueError("not your turn")
+        if not (0 <= r < self.n and 0 <= c < self.n): raise ValueError("off the board")
         if self.board[r][c] != ".": raise ValueError("occupied")
         v = 1 if player == 1 else -1; self.board[r][c] = "X" if v == 1 else "O"
         self.rows[r] += v; self.cols[c] += v
         if r == c: self.diag += v
         if r + c == self.n - 1: self.anti += v
-        if self.n in map(abs, (self.rows[r], self.cols[c], self.diag, self.anti)): return player
-        return 0
+        if self.n in map(abs, (self.rows[r], self.cols[c], self.diag, self.anti)): self.winner = player
+        self.turn = 3 - player             # 1 -> 2, 2 -> 1
+        return self.winner
 
 g = TicTacToe()
 for r, c, p in [(0, 0, 1), (1, 1, 2), (0, 1, 1), (2, 2, 2), (0, 2, 1)]:
@@ -935,28 +952,35 @@ ex:[{t:"ATM session as a state machine with PIN retries",code:R`class Bank:
     def debit(self, card, amt):
         if self.bal[card] < amt: return False
         self.bal[card] -= amt; return True
+    def credit(self, card, amt): self.bal[card] += amt
 
 class ATM:
-    def __init__(self, bank): self.bank, self.state, self.card, self.tries = bank, "IDLE", None, 0
+    def __init__(self, bank, notes):                   # notes: how many 100s are inside
+        self.bank, self.notes, self.jammed = bank, notes, False
+        self.state, self.card, self.wrong = "IDLE", None, {}
     def insert(self, card):
         if self.state != "IDLE": return "busy"
-        self.card, self.state, self.tries = card, "CARD", 0; return "enter PIN"
+        self.card, self.state = card, "CARD"; return "enter PIN"
     def pin(self, p):
         if self.state != "CARD": return "insert card first"
-        if self.bank.verify(self.card, p): self.state = "AUTH"; return "authenticated"
-        self.tries += 1
-        if self.tries >= 3: self.state, self.card = "IDLE", None; return "card retained"
-        return f"wrong PIN ({3 - self.tries} left)"
+        if self.bank.verify(self.card, p): self.state = "AUTH"; self.wrong.pop(self.card, None); return "authenticated"
+        n = self.wrong[self.card] = self.wrong.get(self.card, 0) + 1    # kept when the card comes out
+        if n >= 3: self.state, self.card = "IDLE", None; return "card retained"
+        return f"wrong PIN ({3 - n} left)"
     def withdraw(self, amt):
         if self.state != "AUTH": return "not authenticated"
         if amt % 100: return "multiples of 100 only"
+        if amt // 100 > self.notes: return "not enough notes in the machine"
         if not self.bank.debit(self.card, amt): return "insufficient funds"
-        return f"dispense {amt}"
+        if self.jammed: self.bank.credit(self.card, amt); return "jammed, not charged"
+        self.notes -= amt // 100; return f"dispense {amt}"
     def eject(self): self.state, self.card = "IDLE", None; return "card ejected"
 
-atm = ATM(Bank())
+atm = ATM(Bank(), notes=20)
 print(atm.withdraw(100), "|", atm.insert("1111"), "|", atm.pin("0000"), "|", atm.pin("4321"))
-print(atm.withdraw(250), "|", atm.withdraw(300), "|", atm.withdraw(300), "|", atm.eject())`,run:true}],
+print(atm.withdraw(250), "|", atm.withdraw(300), "|", atm.withdraw(300), "|", atm.eject())
+atm.insert("1111"); atm.pin("4321"); atm.jammed = True
+print(atm.withdraw(200), "| balance", atm.bank.bal["1111"])`,run:true}],
 q:[{q:"How does the ATM talk to many banks?",a:`<p>Through a network/switch interface: the ATM sends an authorisation request (card, PIN block encrypted in hardware, amount) to its acquiring bank, which routes it via a card network to the issuing bank. In the design, a <code>BankGateway</code> interface hides this; adapters handle each network's message format.</p>`,
  f:[["Why is the PIN never sent in plain text?","It's encrypted inside the keypad's secure hardware (PIN block) and only decrypted inside the bank's hardware security modules."]]}],
 fx:{0:[["Name the general fix.","A reversal: the ATM records a dispense failure and sends a compensating credit (reversal) to the bank; reconciliation of cash counts catches anything missed."]]}});
@@ -981,16 +1005,15 @@ class Notifier:
     def run(self, max_attempts=3):
         while self.q:
             pri, _, user, msg, key, attempt = heapq.heappop(self.q)
-            if key in self.sent: continue                     # idempotent
+            failed = False
             for ch in self.prefs.get(user, []):
-                if not self.channels[ch].send(user, msg):
-                    if attempt + 1 < max_attempts:
-                        heapq.heappush(self.q, (pri, next(self.seq), user, msg, key, attempt + 1))
-                    break
-            else:
-                self.sent.add(key)
+                if (key, ch) in self.sent: continue           # idempotent, for each channel
+                if self.channels[ch].send(user, msg): self.sent.add((key, ch))
+                else: failed = True
+            if failed and attempt + 1 < max_attempts:         # only the failed channels are tried again
+                heapq.heappush(self.q, (pri, next(self.seq), user, msg, key, attempt + 1))
 
-n = Notifier({"email": Email(), "sms": SMS()}, {"ana": ["sms"], "ben": ["email"]})
+n = Notifier({"email": Email(), "sms": SMS()}, {"ana": ["email", "sms"], "ben": ["email"]})
 n.submit("ben", "50% off shoes!", priority=5, key="promo-1")
 n.submit("ana", "Your OTP is 482913", priority=0, key="otp-77")
 n.submit("ana", "Your OTP is 482913", priority=0, key="otp-77")   # duplicate submit
@@ -1120,7 +1143,7 @@ def legal_moves(b, colour):
             else: del b[to]
     return out
 
-# Back-rank mate: white rook on a8 checks the black king on g8, boxed in by its own pawns
+# White rook on a8 checks the black king on g8, which is boxed in by its own pieces
 board = {(0, 6): King("B"), (1, 5): Rook("B"), (1, 6): Knight("B"), (1, 7): Bishop("B"),
          (0, 0): Rook("W"), (7, 4): King("W")}
 print("black in check:", attacked(board, (0, 6), "W"))

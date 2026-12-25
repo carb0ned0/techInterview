@@ -265,7 +265,7 @@ q:[{q:"How do you stop two requests from moving the same order through conflicti
 
 MORE({id:"lld.adapter",
 obj:["Use an Adapter to make an existing class fit the interface your code expects","Use a Facade to give a complicated subsystem one simple entry point","Design for swapping third-party providers (payments, SMS, storage)"],
-lead:`<p>An <b>Adapter</b> is a plug converter. Your checkout code expects <code>gateway.pay(amount_in_cents)</code>, but a new provider's library has <code>charge(amount_in_rupees, currency)</code>. Instead of changing checkout, you write a small adapter class with a <code>pay()</code> method that converts and calls the library.</p>
+lead:`<p>An <b>Adapter</b> is a plug converter. Your checkout code expects <code>gateway.pay(cents)</code>, but a new provider's library has <code>charge(amount, currency)</code>. Its amount is in dollars, not cents. Instead of changing checkout, you write a small adapter class with a <code>pay()</code> method that converts and calls the library.</p>
 <p>A <b>Facade</b> is a front desk: placing an order might involve inventory, payment, shipping and email services; a single <code>OrderFacade.place(order)</code> hides that choreography from callers. Adapter changes an interface; Facade simplifies many.</p>`,
 ex0:[{t:"Two providers behind one interface",h:`${tr(["Your code calls","Adapter converts to","Provider library"],[["pay(1999)","charge_card(19.99, 'USD')","Provider A"],["pay(1999)","create_payment({'amount': 1999, 'unit': 'cents'})","Provider B"]])}`,code:R`class ProviderA:                         # third-party code you can't change
     def charge_card(self, dollars, currency):
@@ -296,7 +296,7 @@ q:[{q:"How do you translate provider errors in an adapter?",a:"Catch the provide
 
 MORE({id:"lld.command",
 obj:["Turn an action into an object with execute() and undo()","Build undo and redo with two stacks","Pass a request along a chain of handlers until one handles it (Chain of Responsibility)"],
-lead:`<p>The <b>Command</b> pattern turns "do this" into an object. A text editor's "insert 'hi' at position 3" becomes an InsertCommand that knows how to <code>execute()</code> and how to <code>undo()</code> itself. Keep executed commands on an undo stack; undoing pops one, undoes it and pushes it onto a redo stack.</p>
+lead:`<p>The <b>Command</b> pattern turns "do this" into an object. A text editor's "insert 'hi' at position 3" becomes an <code>Insert</code> object that knows how to <code>execute()</code> and how to <code>undo()</code> itself. Keep executed commands on an undo stack; undoing pops one, undoes it and pushes it onto a redo stack.</p>
 <p><b>Chain of Responsibility</b> passes a request along a line of handlers: a support ticket goes to the bot, then a junior agent, then a senior engineer, each handling it if they can and passing it on otherwise. Middleware in web frameworks works the same way.</p>`,
 ex0:[{t:"Undo and redo with two stacks",h:`${tr(["Action","Text","Undo stack","Redo stack"],[["type 'a'","a","[a]","[]"],["type 'b'","ab","[a, b]","[]"],["undo","a","[a]","[b]"],["redo","ab","[a, b]","[]"],["undo, then type 'c'","ac","[a, c]","[] (cleared)"]])}`,code:R`class Type:
     def __init__(self, doc, ch): self.doc, self.ch = doc, ch
