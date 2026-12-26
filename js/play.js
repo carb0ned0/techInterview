@@ -58,7 +58,7 @@ const PLAYER = (() => {
     // names and values
     vars(b, id) { return `${cap(b)}<div class="pz-vars">${b.items.map(([n, v, c]) => `<span class="pz-var ${c || ""}" data-k="${at(id + "-" + n)}"><i>${at(n)}</i><b>${at(v)}</b></span>`).join("")}</div>`; },
     grid(b, id) {
-      return `${cap(b)}<div class="pz-scroll"><div class="pz-grid" style="--cols:${(b.cols || b.cells[0]).length}${b.rows ? ";--rl:auto" : ""}">${b.cols ? `${b.rows ? "<i></i>" : ""}${b.cols.map(x => `<i>${at(x)}</i>`).join("")}` : ""}${b.cells.map((r, y) => (b.rows ? `<i class="r">${at(b.rows[y])}</i>` : "") + r.map((x, i) => `<${x.tap ? `button type="button" ${tapA(x.tap, x.lbl || x.v)}` : "div"} class="pz-g ${x.cls || ""}">${pic(x)}${at(x.v === undefined ? "" : x.v)}${mark(x.cls)}${state(x.cls)}</${x.tap ? "button" : "div"}>`).join("")).join("")}</div></div>`;
+      return `${cap(b)}<div class="pz-scroll"><div class="pz-grid${b.cols ? " nm" : ""}${b.cells.every(r => r.every(x => String(x.v === undefined ? "" : x.v).length < 5)) && (b.cols || []).every(x => String(x).length < 7) ? " eq" : ""}" style="--cols:${(b.cols || b.cells[0]).length}${b.rows ? ";--rl:auto" : ""}">${b.cols ? `${b.rows ? "<i></i>" : ""}${b.cols.map(x => `<i>${at(x)}</i>`).join("")}` : ""}${b.cells.map((r, y) => (b.rows ? `<i class="r">${at(b.rows[y])}</i>` : "") + r.map((x, i) => `<${x.tap ? `button type="button" ${tapA(x.tap, x.lbl || x.v)}` : "div"} class="pz-g ${x.cls || ""}">${pic(x)}${at(x.v === undefined ? "" : x.v)}${mark(x.cls)}${state(x.cls)}</${x.tap ? "button" : "div"}>`).join("")).join("")}</div></div>`;
     },
     table(b, id) {
       return `${cap(b)}<div class="pz-scroll"><table class="pz-t"><thead><tr>${b.cols.map(c => `<th>${at(c)}</th>`).join("")}${b.rows.some(r => r.tap) ? "<th></th>" : ""}</tr></thead><tbody>${b.rows.map((r, i) => `<tr class="${r.cls || ""}" data-k="${at(id + "-" + (r.k === undefined ? i : r.k))}" data-f>${r.cells.map((c, j) => c === null ? `<td class="nul">NULL</td>` : `<td>${j ? "" : pic(r)}${at(c)}</td>`).join("")}${r.tap ? `<td class="pz-tt"><button type="button" ${tapA(r.tap, r.lbl)}>${Ic(r.ic || "close")}</button></td>` : ""}</tr>`).join("")}</tbody></table>${b.rows.length ? "" : `<span class="pz-empty">${at(b.empty || "no rows")}</span>`}</div>`;
@@ -79,11 +79,11 @@ const PLAYER = (() => {
         return `<g class="pz-e ${e.cls || ""}" data-k="${at(id + "-e-" + k)}" ${e.tap ? `role="button" tabindex="0" ${tapA(e.tap, e.lbl || `${A.v} to ${Z.v}${t ? ", " + t : ""}`)}` : ""}>${e.tap ? `<path class="hit" d="${D}"/>` : ""}<path class="cv" d="${D}"/>${e.dir ? `<path class="ah" d="M-7,-4.5L1,0L-7,4.5Z" transform="translate(${f(q[0])},${f(q[1])}) rotate(${f(Math.atan2(q[1] - c2[1], q[0] - c2[0]) * 180 / Math.PI)})"/>` : ""}${t ? `<rect class="lb" x="${f(lx - w / 2)}" y="${f(ly - 9)}" width="${f(w)}" height="18" rx="6"/><text x="${f(lx)}" y="${f(ly + 4.3)}">${at(t)}</text>` : ""}${e.tap ? HAND(lx + (t ? w / 2 + 6 : 0), ly) : ""}</g>`; };
       const E = (b.edges || []).map(e => { if (e.bend || e.a === e.b) { const t = e.v === undefined ? "" : String(e.v); return bent(e, e.k || e.a + "-" + e.b, t, t.length * 7.5 + 10); } const p = edge(N[e.a], N[e.b]), q = edge(N[e.b], N[e.a], e.dir ? 5 : 0), mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, k = e.k || e.a + "-" + e.b, t = e.v === undefined ? "" : String(e.v), w = t.length * 7.5 + 10;
         return `<g class="pz-e ${e.cls || ""}" data-k="${at(id + "-e-" + k)}" ${e.tap ? `role="button" tabindex="0" ${tapA(e.tap, e.lbl || `${N[e.a].v} to ${N[e.b].v}${t ? ", " + t : ""}`)}` : ""}>${e.tap ? `<line class="hit" x1="${f(p[0])}" y1="${f(p[1])}" x2="${f(q[0])}" y2="${f(q[1])}"/>` : ""}<line x1="${f(p[0])}" y1="${f(p[1])}" x2="${f(q[0])}" y2="${f(q[1])}"/>${e.dir ? `<path class="ah" d="M-7,-4.5L1,0L-7,4.5Z" transform="translate(${f(q[0])},${f(q[1])}) rotate(${f(Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI)})"/>` : ""}${t ? `<rect class="lb" x="${f(mx - w / 2)}" y="${f(my - 9)}" width="${f(w)}" height="18" rx="6"/><text x="${f(mx)}" y="${f(my + 4.3)}">${at(t)}</text>` : ""}${e.tap ? HAND(mx + (t ? w / 2 + 6 : 0), my) : ""}</g>`; }).join("");
-      const label = (n, q) => { const two = n.sub !== undefined && n.sub !== "", up = n.lab === "top", x = up ? 0 : q[0] / 2 + 6, y = up ? -q[1] / 2 - (two ? 20 : 6) : two ? -2 : 4.6, st = up ? "" : ' style="text-anchor:start"'; return `<text class="pn" x="${x}" y="${y}"${st}>${at(n.v)}</text>${two ? `<text class="sub" x="${x}" y="${y + 14}"${st}>${at(n.sub)}</text>` : ""}`; };
+      const label = (n, q) => { const two = n.sub !== undefined && n.sub !== "", up = n.lab === "top", lf = n.lab === "left", x = up ? 0 : (q[0] / 2 + 6) * (lf ? -1 : 1), y = up ? -q[1] / 2 - (two ? 20 : 6) : two ? -2 : 4.6, st = up ? "" : ` style="text-anchor:${lf ? "end" : "start"}"`, lw = Math.max(String(n.v).length * 7.4, two ? String(n.sub).length * 6.4 : 0) + 8; return `${n.tap && !up ? `<rect class="lh" x="${lf ? x - lw + 4 : x - 8}" y="-14" width="${lw}" height="28"/>` : ""}<text class="pn" x="${x}" y="${y}"${st}>${at(n.v)}</text>${two ? `<text class="sub" x="${x}" y="${y + 14}"${st}>${at(n.sub)}</text>` : ""}`; };
       const ND = b.nodes.filter(n => !n.hide).map(n => { const q = box(n), sy = q ? q[1] / 2 + (n.pic ? 28 : 14) : r(n) + 14;
         return `<g class="pz-n ${n.cls || ""}" data-k="${at(id + "-n-" + n.k)}" style="transform:translate(${f(n.x)}px,${f(n.y)}px)" ${n.tap ? `role="button" tabindex="0" ${tapA(n.tap, n.lbl || (n.sub ? n.v + ", " + n.sub : n.v))}` : ""}>${q ? `<rect x="${-q[0] / 2}" y="${-q[1] / 2}" width="${q[0]}" height="${q[1]}" rx="9"/>` : `<circle r="${r(n)}"/>`}${n.ic ? Ic(n.ic).replace("<svg ", '<svg x="-9" y="-20" width="18" height="18" ') : ""}${n.pic ? picAt(n.pic, -q[0] / 2 + 6, -q[1] / 2 + 6, q[0] - 12) : ""}${n.pic && n.lab ? label(n, q) : `<text${n.pic ? ' class="pn"' : ""} y="${n.pic ? q[1] / 2 + 14 : n.ic ? 16 : 4.6}">${at(n.v)}</text>${n.sub !== undefined && n.sub !== "" ? `<text class="sub" y="${sy}">${at(n.sub)}</text>` : ""}`}${n.cls === "ok" || n.cls === "bad" ? `<g class="mk" transform="translate(${q ? q[0] / 2 - 2 : r(n) * .74},${q ? -q[1] / 2 + 2 : -r(n) * .74})"><circle r="7"/><path d="${n.cls === "ok" ? "M-3,0L-1,2.4L3,-2.4" : "M-2.4,-2.4L2.4,2.4M2.4,-2.4L-2.4,2.4"}"/></g>` : ""}${n.tap ? HAND(q ? 1 - q[0] / 2 : -r(n) * .76, q ? 1 - q[1] / 2 : -r(n) * .76) : ""}</g>`; }).join("");
       // messages travelling along a line; the key must be new each time one is sent, so that it moves again
-      const M = (b.msgs || []).map(m => { const p = edge(N[m.a], N[m.b], 6), q = edge(N[m.b], N[m.a], 13), w = String(m.v).length * 6.8 + 14, z = m.stop ? [p[0] + (q[0] - p[0]) * m.stop, p[1] + (q[1] - p[1]) * m.stop] : q, cx = Math.max(w / 2 + 1, Math.min(W - w / 2 - 1, z[0]));
+      const M = (b.msgs || []).map(m => { const p = edge(N[m.a], N[m.b], 6), q = edge(N[m.b], N[m.a], N[m.b].pic ? 20 : 13), w = String(m.v).length * 6.8 + 14, z = m.stop ? [p[0] + (q[0] - p[0]) * m.stop, p[1] + (q[1] - p[1]) * m.stop] : q, cx = Math.max(w / 2 + 1, Math.min(W - w / 2 - 1, z[0]));
         return `<g class="pz-m ${m.cls || ""}" data-k="${at(id + "-m-" + m.k)}" style="--ax:${f(p[0])}px;--ay:${f(p[1])}px;transform:translate(${f(cx)}px,${f(z[1])}px)"><rect x="${f(-w / 2)}" y="-11" width="${f(w)}" height="22" rx="11"/><text y="4">${at(m.v)}</text></g>`; }).join("");
       const h = b.h || Math.max(...b.nodes.map(n => n.y + (n.pic ? 16 + (n.sub ? 14 : 0) : 0))) + 40;
       return `${cap(b)}<svg class="pz-svg" viewBox="0 0 ${W} ${h}" style="--mw:${b.mw || Math.round(W * 1.5)}px" role="group" aria-label="${at(b.alt || b.cap || "Diagram")}">${E}${ND}${M}</svg>`;
@@ -149,13 +149,13 @@ const PLAYER = (() => {
     },
     text(b) { return `${cap(b)}<div class="pz-text ${b.cls || ""}">${at(b.v)}</div>`; },
   };
-  // hide(board, i, html) leaves a board out. With more than 6 things to press, one sign above the picture replaces the small hands
+  // signs: the boards that need the sign at some step of this run, so that it doesn't come and go. hide(board, i, html) leaves a board out. With more than 6 things to press, one sign above the picture replaces the small hands
   const kinds = b => {
     if (b.t === "table") return "the button in a row"; if (b.t !== "graph") return ({ cells: "any box", grid: "any square", buckets: "any card", lines: "any line", scene: "a part of the picture" })[b.t] || "any of these";
     const N = b.nodes.filter(n => n.tap), k = [N.some(n => n.pic) && "a picture", N.some(n => !n.box && !n.pic) && "a circle", N.some(n => n.box && !n.pic) && "a box", (b.edges || []).some(e => e.tap) && "a line"].filter(Boolean); return k.join(" or ");
   };
-  const boardsHTML = (list, hide) => list.filter(Boolean).map((b, i) => {
-    const id = "b" + (b.k || i), h = B[b.t](b, id), n = (h.match(/ data-tap=/g) || []).length, any = h.includes(" data-plot="), many = n > 6 || any || n && b.t === "table"; if (hide && hide(b, i, n || any)) return "";
+  const boardsHTML = (list, hide, signs) => list.filter(Boolean).map((b, i) => {
+    const id = "b" + (b.k || i), h = B[b.t](b, id), n = (h.match(/ data-tap=/g) || []).length, any = h.includes(" data-plot="), many = n > 6 || any || n && b.t === "table" || n && signs && signs.has(id); if (hide && hide(b, i, n || any)) return "";
     return `<div class="pz-b t-${b.t}${b.half ? " half" : ""}${n || any ? " can" : ""}${many ? " many" : ""}" data-k="${at(id)}">${many ? `<div class="pz-can">${Ic("press")} ${b.can ? at(b.can) : any ? "Press anywhere in the picture" : "Press " + kinds(b)}</div>` : ""}${h}</div>`; }).join("");
 
   // ---------- drawing: change only what is different, so that things glide instead of jumping ----------
@@ -279,7 +279,7 @@ const PLAYER = (() => {
       }
       { const t = say(now(P.story, R.inp), CODE), put = (e, h) => { if (e._h !== h) { e._h = h; e.innerHTML = h; } }; put(q(".pz-name"), at(say(now(P.name, R.inp), CODE))); put(q(".pz-story"), more || P.task ? t : first1(t)); put(q(".pz-tk"), taskOf(P, CODE, R.inp)); }
       drawCode(); focusCode(st);
-      const list = P.draw(copy(st.s), { inp: R.inp, code: CODE, i, end: last }); paint(stage, boardsHTML(list, more ? null : extra(list.filter(Boolean))), first);
+      const list = P.draw(copy(st.s), { inp: R.inp, code: CODE, i, end: last }); paint(stage, boardsHTML(list, more ? null : extra(list.filter(Boolean)), signsOf()), first);
       // the picture never shrinks while you step, so the buttons under it stay where your finger is
       const h = stage.offsetHeight; if (h > tall) { tall = h; stage.style.minHeight = h + "px"; }
       const s = q(".pz-say"); s.setAttribute("aria-live", playing ? "off" : "polite"); s.innerHTML = say(st, CODE);
@@ -292,6 +292,7 @@ const PLAYER = (() => {
       // one thing at a time: while a question is open, the rest steps aside
       q(".pz-box").classList.toggle("asking", asking); for (const e of root.querySelectorAll(".pz-plus,.pz-chg,.pz-goals,.pz-think,[data-p=which]")) e.inert = asking;
       turn(last, more);
+      { const w = q("[data-p=which]"); if (w) w.style.visibility = pressable().length || P.acts ? "" : "hidden"; }
       scrub.max = R.steps.length - 1; scrub.value = i; scrub.setAttribute("aria-valuetext", `Step ${i + 1} of ${R.steps.length}`); q(".pz-n0").textContent = `${i + 1} / ${R.steps.length}`; q(".pz-n0").setAttribute("aria-label", `Step ${i + 1} of ${R.steps.length}`);
       scrub.style.setProperty("--f", R.steps.length > 1 ? i / (R.steps.length - 1) : 1);
       const one = R.steps.length < 2, nx = q("[data-p=next]"), again = last && !one; q("[data-p=first]").disabled = q("[data-p=back]").disabled = !i && !asking; nx.disabled = one; nx.classList.toggle("soft", again && !!P.acts); nx.innerHTML = again ? `${Ic("repeat")} Again` : asking ? `Skip ${Ic("fwd")}` : `Next ${Ic("fwd")}`; q("[data-p=play]").disabled = one;
@@ -353,6 +354,11 @@ const PLAYER = (() => {
 
     // ---------- what can be pressed, how to play, and the first-visit guide ----------
     const tip = (h, ms = 2600) => { const t = q(".pz-tip"); clearTimeout(tipT); t.innerHTML = h; t.hidden = false; tipT = setTimeout(() => { t.hidden = true; }, ms); };
+    const signsOf = () => {
+      if (!P.tap) return null; const o = R.signs = R.signs || { 0: new Set(), 1: new Set(), n: [0, 0] }, c = +CODE;
+      for (; o.n[c] < R.steps.length; o.n[c]++) P.draw(copy(R.steps[o.n[c]].s), { inp: R.inp, code: CODE, i: o.n[c], end: o.n[c] === R.steps.length - 1 }).filter(Boolean).forEach((b, k) => { const id = "b" + (b.k || k); if ((B[b.t](b, id).match(/ data-tap=/g) || []).length > 6) o[c].add(id); });
+      return o[c];
+    };
     const pressable = () => [...stage.querySelectorAll("[data-tap],[data-plot]")].filter(e => e.getClientRects().length);
     const names = L => { const n = [...new Set(L.map(e => e.dataset.plot ? "" : (e.getAttribute("aria-label") || "").split(/[:,.;(]/)[0].trim()).filter(Boolean))]; return n.slice(0, 3).map(x => `<b>${at(x)}</b>`).join(", ") + (n.length > 3 ? " and more" : ""); };
     const pressText = () => { const L = pressable(), b = !q(".pz-turn").hidden && mem.mine; if (P.press && L.length) return say(now(P.press, mem.inp), CODE); const n = names(L); return L.length ? (n ? `Press ${n}.` : "Press anywhere in the picture.") : b ? "Press the buttons under the picture." : P.acts ? "Buttons to press appear when the demonstration is over." : "Nothing in this step. Go on with Next."; };

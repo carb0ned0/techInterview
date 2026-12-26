@@ -9,7 +9,9 @@
   PLAY({
     id: "dsa.monostack",
     name: { e: "How long until a warmer day?", c: "Next warmer day with a monotonic stack" },
-    story: { e: "Each day Ida writes a card: \"Tell me when it gets warmer.\" The cards wait on a pile, the newest on top. When a warmer day comes, some cards get their answer.", c: "The stack holds the indices of days that still have no answer. A warmer day pops them, and the difference of the two indices is the number of days." },
+    story: { e: "Each day Ida writes a card: \"Tell me when it gets warmer.\" The newest card lies on top of the pile.", c: "The <code>stack</code> holds the indices of days that still have no answer. A warmer day pops them." },
+    task: { e: "When a warmer day comes, guess which cards get an answer. Then press a bar to change the week.", c: "At each new index, say which ones are popped. Then press a bar to change <code>temps</code>." },
+    press: { e: "Press above a bar to make that day warmer. Press a bar to make it 2° colder.", c: "Press above a bar to set that value. Press a bar to take 2 away." },
     start: { temps: [23, 20, 16, 18, 21, 19, 25] },
     inputs: [{ k: "temps", n: { e: "Temperatures from Monday to Sunday", c: "temps" }, t: "list" }],
     check: ({ temps }) => temps.length === 7 && temps.every(x => Number.isInteger(x) && x >= LO && x <= HI) ? "" : `Give 7 whole numbers from ${LO} to ${HI}, one for each day.`,
@@ -32,7 +34,7 @@
     run({ temps }, add) {
       const n = temps.length, s = { i: -1, j: null, stack: [], res: temps.map(() => null), looks: 0 };
       let whoAsked = 0, whyAsked = false;
-      add([2, 3], s, "Nobody has an answer yet, so there is a ? under every day. Press Next to start on Monday, or change the week first.", `${C("res")} starts with zeros and ${C("stack")} is empty. A ? marks a day whose answer isn't known yet.`);
+      add([2, 3], s, "No day has its answer yet, so there is a ? under each one. Monday comes first.", `${C("res")} starts with zeros and ${C("stack")} is empty. A ? marks a day whose answer isn't known yet.`);
       temps.forEach((t, i) => {
         s.i = i; s.j = null;
         const out = s.stack.filter(j => temps[j] < t).reverse(), was = s.stack.length;
@@ -61,8 +63,8 @@
       });
       const wait = s.stack.slice(), res = s.res.map(x => x || 0), A = ahead(temps);
       s.i = n; s.j = null; s.end = true; s.ahead = A;
-      add([4, 9], s, `${wait.length === 1 ? `${LONG[wait[0]]} never gets` : `${wait.length} days never get`} a warmer day this week. The pile needed ${s.looks} looks at cards; looking ahead from each day needs ${A}. Now press a day and see whose answer changes.`,
-        `Indices still on the stack keep their 0. Every index is pushed once and popped at most once, so it's O(n) in spite of the inner loop. Now press a value and see which answers change.`);
+      add([4, 9], s, `${wait.length === 1 ? `${LONG[wait[0]]} never gets` : `${wait.length} days never get`} a warmer day this week. The pile needed ${s.looks} looks at cards; looking ahead from each day needs ${A}. Now press a bar and see whose answer changes.`,
+        `Indices still on the stack keep their 0. Every index is pushed once and popped at most once, so it's O(n) in spite of the inner loop. Now press a bar and see which answers change.`);
       return res;
     },
     draw(s, { inp: { temps }, code }) {
@@ -77,8 +79,8 @@
       // the part you can press lies on top, so that the number on a bar doesn't get in the way
       temps.forEach((t, i) => sh.push({ s: "poly", k: "p" + i, fill: "transparent", line: "transparent", tap: "b" + i, lbl: `${code ? "temps[" + i + "]" : LONG[i]} is ${t} degrees. Make it ${t - 2 < LO ? HI : t - 2}`, pts: [[i + .1, base - 3], [i + .1, t], [i + .9, t], [i + .9, base - 3]] }));
       return [
-        { t: "scene", h: 236, mw: 520, x: [0, 7], y: [0, 32], tap: true, shapes: sh, cap: code ? "temps, index and res (press to change)" : "Temperature, days to wait (press to change)", alt: "Seven bars: " + temps.map((t, i) => `${DAYS[i]} ${t} degrees`).join(", ") },
-        { t: "list", kind: "queue", cap: code ? "stack (top on the right)" : "The waiting pile (top card on the right)", items: s.stack.map(j => ({ k: j, v: code ? j : DAYS[j], sub: temps[j] + "°", cls: j === s.i ? "on" : "" })), empty: code ? "empty" : "no cards" },
+        { t: "scene", k: "s", can: code ? "Press a bar: 2 less. Above it: set a value" : "Press a bar: colder. Above it: warmer", h: 212, mw: 520, x: [0, 7], y: [0, 32], tap: true, shapes: sh, cap: code ? "temps, below: index and res" : "Temperature, below: days until it gets warmer", alt: "Seven bars: " + temps.map((t, i) => `${DAYS[i]} ${t} degrees`).join(", ") },
+        { t: "list", k: "p", kind: "queue", cap: code ? "stack (top on the right)" : "The waiting pile (top card on the right)", items: s.stack.map(j => ({ k: j, pic: code ? undefined : "letter", v: code ? j : DAYS[j], sub: temps[j] + "°", cls: j === s.i ? "on" : "" })), empty: code ? "empty" : "no cards" },
       ];
     },
     tap(k, s, inp, xy) {
@@ -142,7 +144,9 @@
   PLAY({
     id: "dsa.bst",
     name: { e: "Find any tent by following the signs", c: "Insert, search and delete in a BST" },
-    story: { e: "Every camper has a ticket number. At each tent they compare: smaller goes left, larger goes right. At the first free spot they put up their own tent.", c: "Everything in the left subtree is smaller, everything in the right subtree is larger. Each operation follows one path down, so the <b>height</b> decides how fast it is." },
+    story: { e: "The sign at each tent says: smaller ticket numbers go left, larger ones right. Campers stay at the first free spot.", c: "Smaller keys are in the left subtree, larger ones in the right. The <b>height</b> decides how fast every operation is." },
+    task: { e: "Guess where the next tent will stand. Then press tickets to add tents, and keep the walks short.", c: "Say where the next node goes. Then insert and delete keys yourself, and keep the height small." },
+    press: { e: "Press a ticket: that camper arrives, or you visit them if they are here. Press a tent: that camper leaves.", c: "Press a key to insert it, or to walk to it if it's there. Press a node to delete it." },
     start: { order: [7, 3, 10, 5, 4] },
     inputs: [{ k: "order", n: { e: "Tickets in the order they arrive", c: "Keys in insertion order" }, t: "list" }],
     check: ({ order: o }) => o.length && o.length <= N && o.every(x => Number.isInteger(x) && x >= 1 && x <= N) && new Set(o).size === o.length ? "" : `Use different whole numbers from 1 to ${N}.`,
@@ -184,11 +188,11 @@ def delete(node, key):
       order.forEach((k, i) => arrive(s, k, add, i > 2 && n < 2 ? where(s.tree, k, ++n) : null));
       const h = height(s.tree), b = best(order.length);
       s.now = null; s.path = []; s.fresh = null;
-      add(null, s, `The longest walk passes ${tents(h)}${h > b ? `; with a better order of arrival it could be ${b}` : ", and no order of arrival makes it shorter"}. Now press a ticket or a tent.`, `Height ${h} for ${nodes(order.length)}${h > b ? `. Another order of the same keys gives ${b}` : ": no order gives less"}. Read from left to right, the keys are sorted. Press a key or a node.`,
+      add(null, s, `The longest walk passes ${tents(h)}${h > b ? `; with a better order of arrival it could be ${b}` : ", and no order of arrival makes it shorter"}. Now press a ticket or a tent, or let them all come again in another order.`, `Height ${h} for ${nodes(order.length)}${h > b ? `. Another order of the same keys gives ${b}` : ": no order gives less"}. Read from left to right, the keys are sorted. Press a key or a node.`,
         order.length > 3 ? { q: { e: `${order.length} campers, one simple rule. What decides how long the longest walk is?`, c: "Same keys, same rule. What decides the height of this tree?" }, opts: [{ e: "How big the numbers are", c: "How large the keys are" }, { e: "The order in which they arrived", c: "The insertion order" }, { e: "Only how many campers there are", c: "Only the number of keys" }], a: 1, why: { e: "The first camper gets the spot at the gate, and everybody after that is sent left or right from there.", c: "The first key becomes the root and splits all the others. A bad order gives a long chain." } } : null);
       return shape(s.tree);
     },
-    acts: (s, { code }) => { const n = keys(s.tree).length; return [{ k: "asc", n: { e: "Smallest first", c: "Sorted order" }, ic: "sync", off: n < 3 }, { k: "mid", n: { e: "Middle first", c: "Middle first" }, ic: "sync", off: n < 3 }, { k: "clear", n: { e: "Clear camp", c: "root = None" }, ic: "trash", off: !n }]; },
+    acts: (s, { code }) => { const n = keys(s.tree).length; return [{ k: "asc", n: { e: "Smallest first", c: "Sorted order" }, ic: "sync", off: n < 3 }, { k: "mid", n: { e: "Middle first", c: "Middle first" }, ic: "sync", off: n < 3 }, { k: "clear", n: { e: "Clear camp", c: "root = None" }, ic: "trash", off: !n, more: true }]; },
     act(s, key, add, inp, o) {
       const lead = o && o.skipped ? "The earlier steps were finished first. " : "", k = +key.slice(1), once = (n, q) => { if (!q || s.asked.includes(n)) return null; s.asked.push(n); return q; };
       if (key === "clear") { Object.assign(s, { tree: null, path: [], now: null, fresh: null, gone: null }); return add(null, s, `${lead}Everybody went home. Press a ticket: whoever comes first gets the spot at the gate.`, `${lead}The tree is empty again. The first key you insert becomes the root.`); }
@@ -230,14 +234,14 @@ def delete(node, key):
       }
     },
     draw(s, { code }) {
-      const K = keys(s.tree), h = height(s.tree), dy = Math.min(48, 182 / Math.max(1, h - 1)), nd = [], ed = [], P = new Set(s.path), cur = s.path[s.path.length - 1];
-      const go = (t, d, p) => { if (!t) return; nd.push({ k: t.k, x: 24 + (t.k - 1) * 34.6, y: 24 + d * dy, v: t.k, r: 17, tap: "x" + t.k, lbl: code ? `Delete ${t.k}` : `Tent ${t.k}: this camper leaves`, sub: t.k === cur && s.cmp ? s.cmp : undefined, cls: t.k === s.gone ? "bad" : t.k === s.fresh ? "ok" : t.k === cur ? "on" : P.has(t.k) ? "seen" : "" }); if (p) ed.push({ a: p, b: t.k, k: "to" + t.k, cls: P.has(p) && P.has(t.k) ? "seen" : "" }); go(t.l, d + 1, t.k); go(t.r, d + 1, t.k); };
+      const K = keys(s.tree), h = height(s.tree), dy = Math.min(48, (code ? 164 : 149) / Math.max(1, h - 1)), nd = [], ed = [], P = new Set(s.path), cur = s.path[s.path.length - 1];
+      const go = (t, d, p) => { if (!t) return; nd.push({ k: t.k, x: 24 + (t.k - 1) * 34.6, y: 24 + d * dy, v: t.k, r: 17, pic: code ? undefined : "tent", box: !code, bw: 32, pw: 32, tap: "x" + t.k, lbl: code ? `Delete ${t.k}` : `Tent ${t.k}: this camper leaves`, sub: code && t.k === cur && s.cmp ? s.cmp : undefined, cls: t.k === s.gone ? "bad" : t.k === s.fresh ? "ok" : t.k === cur ? "on" : P.has(t.k) ? "seen" : "" }); if (p) ed.push({ a: p, b: t.k, k: "to" + t.k, cls: P.has(p) && P.has(t.k) ? "seen" : "" }); go(t.l, d + 1, t.k); go(t.r, d + 1, t.k); };
       go(s.tree, 0, null);
       const box = k => { const here = K.includes(k); return { v: k, tap: "t" + k, cls: k === s.now ? "on" : here ? "seen" : "", lbl: here ? (code ? `Search for ${k}` : `Visit camper ${k}`) : code ? `Insert ${k}` : `Camper ${k} arrives` }; };
       return [
-        { t: "graph", k: "g", h: 230, mw: 480, nodes: nd.length ? nd : [{ k: "gate", x: 180, y: 24, v: code ? "None" : "gate", box: true, cls: "wait" }], edges: ed, cap: (code ? "The tree" : "The camp") + (!K.length ? "" : code ? " (press a node to delete it)" : " (press a tent: they leave)"), alt: K.length ? "A tree of " + K.length + (code ? " nodes" : " tents") : code ? "An empty tree" : "An empty camp" },
-        { t: "grid", k: "t", half: true, cap: code ? "insert, or walk to it (tinted: in the tree)" : "Tickets (tinted: already here)", cells: [[1, 2, 3, 4, 5].map(box), [6, 7, 8, 9, 10].map(box)] },
-        { t: "vars", k: "v", half: true, items: [[code ? "height" : "longest walk", h, h > best(K.length) + 1 ? "bad" : ""], ["best possible", best(K.length)]] },
+        { t: "graph", k: "g", can: code ? "Press a node to delete it" : "Press a tent: this camper leaves", h: 205, mw: 480, nodes: nd.length ? nd : [{ k: "gate", x: 180, y: code ? 24 : 34, v: code ? "None" : "gate", box: true, pic: code ? undefined : "gate", cls: "wait" }], edges: ed, alt: K.length ? "A tree of " + K.length + (code ? " nodes" : " tents") : code ? "An empty tree" : "An empty camp" },
+        { t: "grid", k: "t", half: true, can: code ? "Press a key to insert or find it" : "Press a ticket to call that camper", cap: code ? "Keys (tinted: in the tree)" : "Tickets (tinted: already here)", cells: [[1, 2, 3, 4, 5].map(box), [6, 7, 8, 9, 10].map(box)] },
+        { t: "vars", k: "v", half: true, more: true, items: [[code ? "height" : "longest walk", h, h > best(K.length) + 1 ? "bad" : ""], ["best possible", best(K.length)]] },
       ];
     },
     tap: k => ({ act: k }),
@@ -292,7 +296,7 @@ def again(L):
     const look = i => { const c = small(i); return [14, ...(c < 0 ? [] : [15, 16, ...(c === 2 * i + 2 ? [17] : []), 18, ...(h[i].v <= h[c].v ? [19] : [])])]; };
     let c = small(0), stay = c < 0 || last.v <= h[c].v;
     add([11, 12, 13, ...look(0), ...(stay ? [22] : [])].filter((x, i, a) => !(x === 18 && !stay)), s, `The last card, ${last.v}, jumps to the top, so the board has no hole. ${stay ? c < 0 ? "No other card is left." : "It's more urgent than the cards below, or just as urgent, so it may stay." : "It doesn't belong there, so now it has to sink."}`,
-      `${C("heap[0] = " + last.v)} keeps the list without gaps. ${stay ? "No child is smaller, so the rule holds already." : "But a child is smaller, so it must sift down."}`, ask1 && h.length > 2 ? { q: { e: `${top.v} leaves, so the top is free. Which card should fill it first?`, c: `${top.v} is taken out, so index 0 is free. Which item goes there first?` }, opts: [{ e: "The second card in the row", c: "heap[1]" }, { e: "The most urgent card that is left", c: "The smallest that is left, found by a scan" }, { e: "The very last card", c: "The last item in the list" }], a: 2, why: { e: "Taking the last one leaves no hole in the board. It probably lands too high, but that is quickly repaired.", c: "Only removing the last item keeps the tree complete, with no gap in the list. Sifting down repairs the order." } } : null);
+      `${C("heap[0] = " + last.v)} keeps the list without gaps. ${stay ? "No child is smaller, so the rule holds already." : "But a child is smaller, so it must sift down."}`, ask1 && h.length > 2 ? { q: { e: `${top.v} leaves, so the top is free. Which card should fill it first?`, c: `${top.v} is taken out, so index 0 is free. Which item goes there first?` }, opts: [{ e: "The left one of the two cards below it", c: "heap[1]" }, { e: "The most urgent card that is left", c: "The smallest that is left, found by a scan" }, { e: "The very last card", c: "The last item in the list" }], a: 2, why: { e: "Taking the last one leaves no hole in the board. It probably lands too high, but that is quickly repaired.", c: "Only removing the last item keeps the tree complete, with no gap in the list. Sifting down repairs the order." } } : null);
     while (!stay) {
       const L = h[2 * i + 1], Rt = h[2 * i + 2], b = h[c].v, both = Rt && L.v !== Rt.v, before = look(i);
       const q = ask2 && !n && both ? { q: { e: `${last.v} must sink. Below it are ${L.v} and ${Rt.v}. Which one moves up?`, c: `${last.v} is at index 0, its children are ${L.v} and ${Rt.v}. Which one does it swap with?` }, opts: [L.v, Rt.v, { e: "Either one is fine", c: "Either one works" }], a: b === L.v ? 0 : 1, why: { e: `The one that moves up will sit above the other one, so it has to be the more urgent of the two.`, c: `The new parent must be ≤ the other child. With ${Math.max(L.v, Rt.v)} on top, ${b} would sit below a larger value.` } } : null;
@@ -305,7 +309,9 @@ def again(L):
   PLAY({
     id: "dsa.heap",
     name: { e: "Who is next in the emergency room?", c: "A min-heap: push and pop" },
-    story: { e: "Each patient gets a card with a number. The smaller the number, the more urgent. One rule holds on the board: no card hangs above a more urgent one.", c: "Every parent is ≤ its children, so the minimum is at index 0. The tree is only a way to look at the list: the children of <code>i</code> are at <code>2i+1</code> and <code>2i+2</code>." },
+    story: { e: "Each patient gets a card. A smaller number is more urgent, and no card may hang above a more urgent one.", c: "Every parent is ≤ its children, so the minimum is at index 0. The children of <code>i</code> are at <code>2i+1</code> and <code>2i+2</code>." },
+    task: { e: "Guess how far each new card climbs. Then let patients arrive, and call the most urgent one.", c: "Say how far each new item climbs. Then push numbers and pop the root yourself." },
+    press: { e: "Press a number in the bottom row: that patient arrives. Press the top card to call that patient.", c: "Press a number in the bottom row to push it. Press the root to pop it." },
     start: { first: [20, 35, 12, 50, 8] },
     inputs: [{ k: "first", n: { e: "Patients who arrive, in this order", c: "Pushed at the start, in this order" }, t: "list" }],
     check: ({ first: f }) => f.length && f.length <= 8 && f.every(x => Number.isInteger(x) && x >= 1 && x <= 99) ? "" : "Give 1 to 8 whole numbers from 1 to 99.",
@@ -315,7 +321,7 @@ def again(L):
       { n: { e: "Two the same", c: "Equal numbers" }, inp: { first: [30, 12, 30, 12] } },
     ],
     random: r => ({ first: [...Array(3 + Math.floor(r() * 5))].map(() => 1 + Math.floor(r() * 99)) }),
-    hint: { e: "Press a number below: a new patient arrives. Press the top card to call that patient. Try another card too.", c: "Press a number to push it. Press the root to pop it. Press another node to see why that doesn't work." },
+    hint: { e: "Press a number in the bottom row: a new patient arrives. Press the top card to call that patient. Try another card too.", c: "Press a number to push it. Press the root to pop it. Press another node to see why that doesn't work." },
     code: R`def push(heap, x):
     heap.append(x)
     i = len(heap) - 1
@@ -350,7 +356,7 @@ def pop(heap):
       if (first.length > 1) pop(s, add, true, true);
       const h = s.heap.map(x => x.v), odd = h.findIndex((x, i) => i && x < h[i - 1]);
       Object.assign(s, { now: null, other: null, last: null });
-      add(null, s, `${h.length > 2 && odd > 0 ? `The row isn't sorted: ${h[odd - 1]} stands before ${h[odd]}. Only the top is sure to be the most urgent. ` : "The top card is always the most urgent one. "}Now you're in charge: press a number or the top card.`, `${C("heap")} is [${h.join(", ")}]. ${h.length > 2 && odd > 0 ? `It isn't sorted: ${h[odd - 1]} comes before ${h[odd]}. ` : ""}A heap only promises that ${C("heap[0]")} is the minimum. Now push or pop something yourself.`);
+      add(null, s, `${h.length > 2 && odd > 0 ? `Only the top is sure to be the most urgent. The rest is not in order: read row by row, ${h[odd - 1]} comes before ${h[odd]}. ` : "The top card is always the most urgent one. "}Now you're in charge: press a patient in the bottom row, or the top card.`, `${C("heap")} is [${h.join(", ")}]. ${h.length > 2 && odd > 0 ? `It isn't sorted: ${h[odd - 1]} comes before ${h[odd]}. ` : ""}A heap only promises that ${C("heap[0]")} is the minimum. Now push or pop something yourself.`);
       return [s.heap.map(x => x.v), s.out];
     },
     acts: s => [{ k: "pop", n: { e: "Call the next", c: "pop(heap)" }, ic: "speak", off: !s.heap.length }],
@@ -369,19 +375,20 @@ def pop(heap):
     },
     draw(s, { code }) {
       const h = s.heap, n = h.length, L = Math.max(3, levels(n)), pos = i => { const l = Math.floor(Math.log2(i + 1)), k = i + 1 - 2 ** l; return [360 * (k + .5) / 2 ** l, 24 + l * 50]; };
-      const cls = x => x.id === s.now ? s.mark : x.id === s.other ? "seen" : "";
+      const cls = x => x.id === s.now ? s.mark : x.id === s.other ? "seen" : "", last = s.out[s.out.length - 1];
+      const doc = code ? [] : [{ k: "doc", x: 40, y: 26, pic: "doctor", pw: 44, lab: "right", v: last === undefined ? "doctor" : "sees " + last }];
       return [
-        n ? { t: "graph", k: "g", h: 48 + (L - 1) * 50, mw: 460, cap: code ? "The heap as a tree (press the root: pop)" : "The board (press the top card to call)", alt: `Tree of ${n} cards, ${h[0].v} at the top`, nodes: h.map((x, i) => ({ k: x.id, x: pos(i)[0], y: pos(i)[1], r: 18, v: x.v, tap: "n" + x.id, lbl: i ? (code ? `${x.v} at index ${i}` : `Card ${x.v}`) : code ? `Pop ${x.v}` : `Call ${x.v}`, cls: cls(x) })), edges: h.slice(1).map((x, j) => ({ k: "s" + (j + 1), a: h[up(j + 1)].id, b: x.id, cls: [x.id, h[up(j + 1)].id].every(q => q === s.now || q === s.other) ? "on" : "" })) }
-          : { t: "graph", k: "g", h: 148, mw: 460, cap: code ? "The heap as a tree" : "The board", alt: "An empty board", nodes: [{ k: "none", x: 180, y: 24, v: code ? "[]" : "empty", box: true, cls: "wait" }] },
-        { t: "cells", k: "row", idx: code, cap: code ? "heap: the real list, with its indices" : "The same cards in a row, level by level", items: h.map(x => ({ k: x.id, v: x.v, cls: cls(x) })), empty: code ? "[]" : "no cards" },
-        { t: "grid", k: "new", cap: code ? "push(heap, x)" : "Who arrives? (smaller = more urgent)", cells: [TRAY.map(v => ({ v, tap: "p" + v, lbl: code ? `Push ${v}` : `Patient with number ${v} arrives` }))] },
-        { t: "vars", k: "out", items: [[code ? "popped" : "called so far", s.out.length ? (s.out.length > 6 ? "… " : "") + s.out.slice(-6).join(", ") : code ? "nothing" : "nobody"]] },
+        n ? { t: "graph", k: "g", can: code ? "Press the root to pop it" : "Press the top card to call that patient", h: (code ? 60 : 48) + (L - 1) * 50, mw: 460, cap: code ? "heap as a tree, with the index under each item" : "The board", alt: `Tree of ${n} cards, ${h[0].v} at the top`, nodes: doc.concat(h.map((x, i) => ({ k: x.id, x: pos(i)[0], y: pos(i)[1], r: 18, v: x.v, sub: code ? i : undefined, tap: "n" + x.id, lbl: i ? (code ? `${x.v} at index ${i}` : `Card ${x.v}`) : code ? `Pop ${x.v}` : `Call ${x.v}`, cls: cls(x) }))), edges: h.slice(1).map((x, j) => ({ k: "s" + (j + 1), a: h[up(j + 1)].id, b: x.id, cls: [x.id, h[up(j + 1)].id].every(q => q === s.now || q === s.other) ? "on" : "" })) }
+          : { t: "graph", k: "g", h: 148, mw: 460, cap: code ? "heap as a tree" : "The board", alt: "An empty board", nodes: [...doc, { k: "none", x: 180, y: 24, v: code ? "[]" : "empty", box: true, cls: "wait" }] },
+        { t: "cells", k: "row", more: true, idx: code, cap: code ? "heap: the real list, with its indices" : "The same cards in a row, level by level", items: h.map(x => ({ k: x.id, v: x.v, cls: cls(x) })), empty: code ? "[]" : "no cards" },
+        { t: "cells", k: "new", can: code ? "Press a number to push it" : "Press a patient to let them arrive", cap: code ? "push(heap, x)" : "Who arrives? (smaller = more urgent)", items: TRAY.map(v => ({ k: "p" + v, v, pic: code ? undefined : "person", tap: "p" + v, lbl: code ? `Push ${v}` : `Patient with number ${v} arrives` })) },
+        { t: "vars", k: "out", more: true, items: [[code ? "popped" : "called so far", s.out.length ? (s.out.length > 6 ? "… " : "") + s.out.slice(-6).join(", ") : code ? "nothing" : "nobody"]] },
       ];
     },
     tap: (k, s) => ({ act: s.heap.length && k === "n" + s.heap[0].id ? "pop" : k }),
     goals: [
       { n: { e: "Let a new patient climb from the lowest level to the top with 3 swaps", c: "Push an item that is swapped 3 times on its way to index 0" }, ok: x => !!x.s.last && x.s.last.op === "push" && x.s.last.swaps === 3, by: { acts: ["p60", "p90", "p60", "p4"] } },
-      { n: { e: "Get the row into perfect order, small to large, with 6 cards or more", c: "Make the list fully sorted, with 6 items or more" }, ok: x => x.acts.length > 0 && x.s.last !== null && x.s.heap.length >= 6 && x.s.heap.every((q, i, a) => !i || a[i - 1].v <= q.v), by: { acts: ["pop", "pop", "pop", "pop", ...TRAY.map(v => "p" + v)] } },
+      { n: { e: "Get 6 cards or more into perfect order: small to large, read row by row from the top", c: "Make the list fully sorted, with 6 items or more" }, ok: x => x.acts.length > 0 && x.s.last !== null && x.s.heap.length >= 6 && x.s.heap.every((q, i, a) => !i || a[i - 1].v <= q.v), by: { acts: ["pop", "pop", "pop", "pop", ...TRAY.map(v => "p" + v)] } },
       { n: { e: "Call someone, so that the card that fills the top sinks 3 levels", c: "Pop so that the moved item is swapped 3 times" }, ok: x => !!x.s.last && x.s.last.op === "pop" && x.s.last.swaps === 3, by: { inp: { first: [10, 20, 60, 30, 50, 70, 80, 40] }, acts: ["p60", "p90", "pop"] } },
     ],
     think: ["Do you need the smallest or largest <b>again and again</b>, while new items keep coming? That's a heap.", "\"The k largest\": keep a min-heap of only k items. Its top is the gatekeeper, and a new item must beat it to get in.", "A heap is <b>not sorted</b>. If you need everything in order once, just sort.", "In Python, <code>heapq</code> has the smallest on top. For the largest, push negative numbers."],
@@ -395,7 +402,8 @@ def pop(heap):
 // ==== dsa.topo ====
 // Topological sort: cooking dinner. Arrows say what comes first; a task is ready when nothing is left in front of it. Turning an arrow round can make a loop.
 (() => {
-  const POS = { Wash: [60, 26], Boil: [300, 26], Chop: [60, 88], Pasta: [300, 88], Fry: [118, 150], Mix: [242, 190], Eat: [118, 236], Table: [290, 244] };
+  const POS = { Wash: [38, 38], Boil: [38, 130], Table: [38, 222], Chop: [134, 38], Pasta: [134, 130], Fry: [228, 38], Mix: [312, 130], Eat: [228, 222] };
+  const PIC = { Wash: "tap", Boil: "pan", Chop: "knife", Fry: "fire", Mix: "bowl", Eat: "people", Table: "table" };
   const TASKS = ["Wash", "Boil", "Table", "Chop", "Pasta", "Fry", "Mix", "Eat"];
   const PAIRS = ["Wash-Chop", "Boil-Pasta", "Chop-Fry", "Pasta-Fry", "Fry-Mix", "Pasta-Mix", "Mix-Eat", "Table-Eat", "Chop-Boil"];
   const START = PAIRS.slice(0, 8), flip = r => r.split("-").reverse().join("-");
@@ -408,7 +416,9 @@ def pop(heap):
   PLAY({
     id: "dsa.topo",
     name: { e: "What do you do first when cooking dinner?", c: "Kahn's algorithm: count what comes before" },
-    story: { e: "Pasta with fried vegetables tonight. An arrow means: this first, then that. There is only one hot plate, so the pasta must be done before you fry. Which order works?", c: "Tasks are nodes, and an edge <code>a → b</code> means a before b. The small number on a node is its <b>in-degree</b>: how many edges still point to it." },
+    story: { e: "Pasta with fried vegetables tonight. There is only one hot plate, so the pasta must be done before you fry.", c: "Tasks are nodes, and <code>a → b</code> means a before b. A node's <b>in-degree</b> is the number of edges that still point to it." },
+    task: { e: "Guess which task can start next. Then press an arrow to turn it round. Can you still eat?", c: "Say which node reaches in-degree 0 next. Then reverse an edge and look for a cycle." },
+    press: { e: "Press an arrow to turn it round or remove it, a line without a tip to add one, a card with a 0 to start there.", c: "Press an edge to reverse or remove it, a line without a tip to add one, a node with indeg 0 to put it first." },
     start: { tasks: TASKS, rules: START },
     tries: [
       { n: { e: "Rules that clash", c: "A cycle of four" }, inp: { tasks: TASKS, rules: START.map(r => r === "Chop-Fry" ? "Fry-Chop" : r).concat("Chop-Boil") } },
@@ -438,7 +448,7 @@ def pop(heap):
     run({ tasks, rules }, add) {
       const indeg = Object.fromEntries(tasks.map(t => [t, into(rules, t).length])), queue = [], order = [];
       const s = o => Object.assign({ now: null, fresh: [], less: [], loop: [], stuck: [], end: false, indeg, queue, order }, o);
-      add(rules.length ? [2, 3, 4, 5, 6] : [2, 3, 4], s(), "On each card, count the arrows that come in. That is how many tasks it waits for directly, and a card with 0 waits for nothing.", `Each rule <code>(a, b)</code> puts <code>b</code> in <code>adj[a]</code> and adds 1 to <code>indeg[b]</code>. The arrow points to the task that has to wait.`);
+      add(rules.length ? [2, 3, 4, 5, 6] : [2, 3, 4], s(), "An arrow means: this first, then that. The number on a card counts the arrows that come in. A card with 0 waits for nothing.", `Each rule <code>(a, b)</code> puts <code>b</code> in <code>adj[a]</code> and adds 1 to <code>indeg[b]</code>. The arrow points to the task that has to wait.`);
       const free = tasks.filter(t => !indeg[t]), waits = tasks.filter(t => indeg[t]).sort((a, b) => indeg[a] - indeg[b]);
       const ask0 = free.length && waits.length ? (() => { const o = [and(free.concat(waits[0])), and(free), and([...new Set([waits[waits.length - 1], waits[0]])])]; return { q: { e: "What can you start with, before anything else is done?", c: "Which tasks go into the queue first?" }, opts: o, a: 1, why: { e: `No arrow comes in there. ${waits[0]} has to wait for ${and(into(rules, waits[0]))}.`, c: `Only in-degree 0 counts. <code>indeg["${waits[0]}"]</code> is ${indeg[waits[0]]}.` } }; })() : null;
       queue.push(...free);
@@ -464,20 +474,20 @@ def pop(heap):
         return [];
       }
       const many = (() => { const d = {}; for (let ch = true; ch;) { ch = false; for (const t of tasks) { const v = Math.max(0, ...into(rules, t).map(x => (d[x] || 0) + 1)); if (v !== (d[t] || 0)) { d[t] = v; ch = true; } } } return new Set(tasks.map(t => d[t] || 0)).size < tasks.length; })();
-      add([9, 16, 18], s({ end: true }), `Dinner is ready, and every arrow was respected. ${many ? "Other orders work too: whenever two tasks were ready, you could pick either." : "Here only this one order works."} Now turn an arrow round and see what gets stuck.`,
+      add([9, 16, 18], s({ end: true }), `Dinner is ready: ${order.join(", ")}. Every arrow was respected. ${many ? "Other orders work too." : "Here only this one order works."} Now turn an arrow round and see what gets stuck.`,
         `All ${tasks.length} tasks came out, so there is no cycle, and <code>order</code> is a topological order. ${many ? "It is one of several. " : ""}Each node and edge is handled once: O(V + E).`,
         many ? { q: { e: "All tasks are done. Is this the only order that works?", c: "Is this the only valid topological order?" }, opts: [{ e: "Yes, arrows allow just one", c: "Yes, the edges allow just one" }, { e: "No, there are others", c: "No, there are others" }], a: 1, why: { e: "Some tasks have no arrow between them, not even through other tasks. Those can swap places.", c: "Any task in the queue may go next. With another order of <code>tasks</code> the result can differ and still be right." } } : null);
       return order;
     },
     draw(s, { inp: { rules }, code }) {
-      const done = new Set(s.order), w = k => Math.max(56, k.length * 7.4 + 18);
+      const done = new Set(s.order), art = k => code ? undefined : PIC[k], w = k => art(k) ? 50 : Math.max(56, k.length * 7.4 + 18);
       return [
-        { t: "graph", h: 276, mw: 470, cap: code ? "Edges a → b (small number: indeg)" : "Small number: how many tasks it still waits for", alt: "Eight cooking tasks, with arrows from what comes first to what comes after",
-          nodes: Object.entries(POS).map(([k, [x, y]]) => ({ k, x, y, v: k, box: true, cls: s.loop.includes(k) ? "bad" : k === s.now ? "on" : done.has(k) ? "ok" : s.queue.includes(k) ? "seen" : s.stuck.includes(k) ? "wait" : "", tap: into(rules, k).length ? undefined : "n" + k, lbl: `${k}: start with this one` }))
-            .concat(Object.entries(POS).filter(([k]) => !done.has(k) && !s.loop.includes(k)).map(([k, [x, y]]) => ({ k: "c" + k, x: x + (x < 200 ? 1 - w(k) / 2 : w(k) / 2 - 1), y: y + 16, r: 10, v: s.indeg[k], cls: s.less.includes(k) || s.fresh.includes(k) ? "on" : "" }))),
+        { t: "graph", k: "g", h: 270, mw: 470, can: code ? "Press an edge to reverse it" : "Press an arrow to turn it round", cap: code ? "a → b: a before b. Small number: indeg" : "Small number: how many tasks it still waits for", alt: "Eight cooking tasks, with arrows from what comes first to what comes after",
+          nodes: Object.entries(POS).map(([k, [x, y]]) => ({ k, x, y, v: k, box: true, pic: art(k), cls: s.loop.includes(k) ? "bad" : k === s.now ? "on" : done.has(k) ? "ok" : s.queue.includes(k) ? "seen" : s.stuck.includes(k) ? "wait" : "", tap: into(rules, k).length ? undefined : "n" + k, lbl: `${k}: start with this one` }))
+            .concat(Object.entries(POS).filter(([k]) => !done.has(k) && !s.loop.includes(k)).map(([k, [x, y]]) => ({ k: "c" + k, x: x + (k === "Mix" ? w(k) / 2 - 1 : 1 - w(k) / 2), y: y - (art(k) ? 24 : 18), r: 10, v: s.indeg[k], cls: s.less.includes(k) || s.fresh.includes(k) ? "on" : "" }))),
           edges: PAIRS.map(p => { const e = now(rules, p), [a, b] = (e || p).split("-"); return { k: p, a, b, dir: !!e, tap: "e" + p, lbl: e ? `${a} before ${b}: press to ${e === p ? "turn it round" : "remove it"}` : `No rule for ${a} and ${b}: press to add one`, cls: !e ? "dim" : a === s.now ? "on" : done.has(a) ? "dim" : s.loop.includes(a) && s.loop.includes(b) && s.loop[(s.loop.indexOf(b) + 1) % s.loop.length] === a ? "bad" : "" }; }) },
-        { t: "list", kind: "queue", half: true, cap: code ? "queue (front on the left)" : "Ready to do, first come first served", items: s.queue.map(v => ({ v, cls: s.fresh.includes(v) ? "seen" : "" })), empty: code ? "empty" : s.end && s.stuck.length ? "nothing can start" : "nothing" },
-        { t: "list", k: "o", kind: "plain", half: true, cap: code ? "order" : "Done, in this order", items: s.order.map(v => ({ v, cls: v === s.now ? "on" : "" })), empty: code ? "[]" : "nothing yet" },
+        { t: "list", k: "q", kind: "queue", half: true, cap: code ? "queue (front on the left)" : "Ready to do, first come first served", items: s.queue.map(v => ({ v, cls: s.fresh.includes(v) ? "seen" : "" })), empty: code ? "empty" : s.end && s.stuck.length ? "nothing can start" : "nothing" },
+        { t: "list", k: "o", kind: "plain", half: true, more: true, cap: code ? "order" : "Done, in this order", items: s.order.map(v => ({ v, cls: v === s.now ? "on" : "" })), empty: code ? "[]" : "nothing yet" },
       ];
     },
     tap(k, s, inp) {
@@ -502,7 +512,7 @@ def pop(heap):
 // ==== dsa.back ====
 // Backtracking: four friends in a cinema row, some pairs must not sit side by side. Sit down, go on, get up again; a tree shows every try.
 (() => {
-  const WHO = ["Kim", "Leo", "Mia", "Noa"], PAIRS = ["Kim-Leo", "Kim-Mia", "Kim-Noa", "Leo-Mia", "Leo-Noa", "Mia-Noa"];
+  const PIC = { Kim: "person", Leo: "man", Mia: "woman", Noa: "child" }, WHO = ["Kim", "Leo", "Mia", "Noa"], PAIRS = ["Kim-Leo", "Kim-Mia", "Kim-Noa", "Leo-Mia", "Leo-Noa", "Mia-Noa"];
   const FACT = [1, 1, 2, 6, 24], and = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1], cd = x => `<code>${x}</code>`, times = n => n === 1 ? "once" : n === 2 ? "twice" : n + " times", rows = n => n === 1 ? "1 full row" : n + " full rows";
   const clash = (apart, a, b) => apart.includes(a + "-" + b) || apart.includes(b + "-" + a);
   // the same search, but looking at the rules only when all four sit: how many sit down before a row works?
@@ -512,7 +522,9 @@ def pop(heap):
   PLAY({
     id: "dsa.back",
     name: { e: "Who can sit next to whom at the cinema?", c: "Backtracking: choose, explore, undo" },
-    story: { e: "Four friends want one row of four seats. Some pairs would talk through the whole film, so they must not sit side by side. Fill the row from the left, and when nobody fits, let the last one get up again.", c: "<code>path</code> is the row so far. <code>bt()</code> puts one more guest in, calls itself for the rest, and takes the guest out again if that failed. The tree shows every call." },
+    story: { e: "Four friends want one row of four seats. Some pairs would talk through the whole film, so they must not sit side by side.", c: "<code>path</code> is the row so far. <code>bt()</code> puts one more guest in and calls itself for the rest." },
+    task: { e: "Before each Next, say who sits down or gets up. Then press a pair to change the rules.", c: "Say what comes next: choose, skip or undo. Then press a pair to change <code>apart</code>." },
+    press: { e: "Press a pair to keep the two apart, and again to let them sit together.", c: "Press a pair to put it into <code>apart</code>, or to take it out." },
     start: { apart: ["Kim-Leo", "Leo-Mia", "Mia-Noa"] },
     tries: [
       { n: { e: "Nobody minds", c: "No rules" }, inp: { apart: [] } },
@@ -540,7 +552,7 @@ def pop(heap):
     run({ apart }, add) {
       const path = [], made = [""], cut = [], c = { sat: 0, up: 0, skip: 0 }, asked = {};
       const s = o => Object.assign({ path, made, cut, c, no: [], back: null, end: "" }, o), id = () => path.map(g => g[0]).join("");
-      add([2], s(), `The row is empty, and the order you try people in is always ${and(WHO)}. ${apart.length ? "You check a new person right away, not only when the row is full." : "There are no rules yet, so everybody fits everywhere."}`, `<code>path</code> is empty, and <code>bt()</code> starts to fill the first place. The loop always goes through <code>guests</code> in the same order.`);
+      add([2], s(), `The seats are free. You always try ${and(WHO)} in this order. ${apart.length ? "Each one is checked right away, not only when the row is full." : "There are no rules yet, so everybody fits everywhere."}`, `<code>path</code> is empty, and <code>bt()</code> starts to fill the first place. The loop always goes through <code>guests</code> in the same order.`);
       const bt = () => {
         const d = path.length, prev = path[d - 1];
         if (d === 4) return true;
@@ -578,12 +590,12 @@ def pop(heap):
       const kids = shape(apart), P = PLAYER.layTree("", k => kids[k] || [], { top: 14, dy: 44, pad: 13, gap: 56 }), n = Object.keys(P).filter(k => !(kids[k] || []).length).length, r = n > 13 ? 9 : 12;
       const here = s.path.map(g => g[0]).join(""), on = k => here.startsWith(k), show = s.made.concat(s.cut), backId = s.back ? here + s.back[0] : null;
       return [
-        { t: "grid", k: "p", cap: code ? "apart (press to change)" : "Not side by side (press a pair to change it)", cells: [0, 3].map(y => PAIRS.slice(y, y + 3).map(p => { const [a, b] = p.split("-"), x = apart.includes(p); return { v: `${a} ${b}`, tap: p, cls: x ? "bad" : "", lbl: `${a} and ${b}: ${x ? "must not sit together, press to allow it" : "may sit together, press to forbid it"}` }; })) },
-        { t: "cells", k: "row", cap: code ? "path" : "The row of seats", idx: code ? true : ["seat 1", "seat 2", "seat 3", "seat 4"], items: [0, 1, 2, 3].map(i => s.path[i] ? { v: s.path[i], k: s.path[i], cls: s.end === "ok" ? "ok" : i === s.path.length - 1 ? "on" : "seen" } : { v: "  ", k: "empty" + i, cls: "ghost" }) },
-        { t: "graph", k: "t", h: 206, mw: 470, cap: code ? "Calls of bt() (red dashes: pruned)" : "All you tried, by first letter (red: not allowed)", alt: "Tree of tries: each step down is one more person in the row",
+        { t: "cells", k: "p", can: code ? "Press a pair to put it into apart" : "Press a pair to keep the two apart", cap: code ? "apart: the pairs with a cross" : "Which pairs must not sit side by side?", idx: PAIRS.map(p => apart.includes(p) ? "apart" : "fine"), items: PAIRS.map(p => { const [a, b] = p.split("-"), x = apart.includes(p); return { k: p, v: code ? `${a} ${b}` : `${a} + ${b}`, tap: p, cls: x ? "bad" : "", lbl: `${a} and ${b}: ${x ? "must not sit together, press to allow it" : "may sit together, press to forbid it"}` }; }) },
+        { t: "cells", k: "row", cap: code ? "path" : "The row of seats", idx: code ? true : ["seat 1", "seat 2", "seat 3", "seat 4"], items: [0, 1, 2, 3].map(i => !code && s.no.length && i === s.path.length ? { v: s.no.join(", "), pic: s.no.length > 1 ? "people" : PIC[s.no[0]], k: "no", cls: "bad" } : s.path[i] ? { v: s.path[i], pic: code ? undefined : PIC[s.path[i]], k: s.path[i], cls: s.end === "ok" ? "ok" : i === s.path.length - 1 ? "on" : "seen" } : { v: code ? "  " : "free", pic: code ? undefined : "seat", k: "empty" + i, cls: "ghost" }) },
+        { t: "graph", k: "t", more: true, h: 206, mw: 470, cap: code ? "Calls of bt() (red dashes: pruned)" : "All you tried, by first letter (red: not allowed)", alt: "Tree of tries: each step down is one more person in the row",
           nodes: [{ k: "root", x: P[""][0], y: P[""][1], v: code ? "[ ]" : "start", box: true, cls: here ? "seen" : "on" }].concat(show.filter(Boolean).map(k => ({ k, x: P[k][0], y: P[k][1], r, v: k[k.length - 1], cls: s.cut.includes(k) ? "dim" : k === here ? (s.end === "ok" ? "ok" : "on") : on(k) ? "seen" : "" }))),
           edges: show.filter(Boolean).map(k => ({ k: "e" + k, a: k.slice(0, -1) || "root", b: k, cls: s.cut.includes(k) ? "bad" : on(k) ? "seen" : k === backId ? "wait" : "" })) },
-        { t: "vars", items: [[code ? "append" : "sat down", s.c.sat], [code ? "pop" : "got up again", s.c.up], [code ? "rows pruned" : "rows ruled out", s.c.skip]] },
+        { t: "vars", k: "v", more: true, items: [[code ? "append" : "sat down", s.c.sat], [code ? "pop" : "got up again", s.c.up], [code ? "rows pruned" : "rows ruled out", s.c.skip]] },
       ];
     },
     tap(k, s, inp) { inp.apart = PAIRS.filter(p => p === k ? !inp.apart.includes(p) : inp.apart.includes(p)); return { inp }; },
@@ -626,14 +638,16 @@ RESULT = {"path": seat(G, A), "sat": counts(G, A, True), "late": counts(G, A, Fa
   PLAY({
     id: "dsa.greedy",
     name: { e: "Is grabbing the biggest coin always smart?", c: "Greedy change, and how to break it" },
-    story: { e: "You sell cakes at a market and give change with as few coins as you can. Your habit: always take the biggest coin that still fits. You decide which coins exist. Can you find coins where the habit fails?", c: "<code>greedy</code> takes the biggest coin that fits and never looks back. <code>fewest</code> tries every coin and is always right. <code>first_fail</code> looks for the smallest amount where they differ." },
+    story: { e: "You sell cakes and give change with as few coins as you can. Your habit: always take the biggest coin that still fits.", c: "<code>greedy</code> takes the biggest coin that fits. <code>fewest</code> tries every coin and is always right." },
+    task: { e: "Guess if fewer coins would do. Then add or remove a coin until the habit fails.", c: "Guess what <code>fewest</code> finds. Then change the coins until <code>greedy</code> loses." },
+    press: { e: "Press a coin to add it or take it away. The 1 always stays.", c: "Press a coin to add it to <code>coins</code> or take it out. The 1 always stays." },
     start: { coins: [1, 2, 5], amount: 13 },
     tries: [
       { n: { e: "Works for 7. But for all?", c: "Coins 1, 3, 4 for 7" }, inp: { coins: [1, 3, 4], amount: 7 } },
       { n: { e: "Coins 1, 5 and 10", c: "Coins 1, 5, 10 for 18" }, inp: { coins: [1, 5, 10], amount: 18 } },
     ],
     random(r) { return { coins: ALL.filter(c => c === 1 || r() < .5), amount: 5 + Math.floor(r() * 14) }; },
-    hint: { e: "Press a coin to add it or take it away. Press an amount to give that much back.", c: "Press a coin to change <code>coins</code>. Press an amount to use it as <code>amount</code>." },
+    hint: { e: "Press a coin to add it or take it away. To give back another amount, open <b>Details</b> and press a number there.", c: "Press a coin to change <code>coins</code>. To change <code>amount</code>, open <b>Details</b> and press a number there." },
     code: R`def greedy(coins, amount):
     used = []
     for c in sorted(coins, reverse=True):
@@ -657,16 +671,16 @@ def first_fail(coins, limit):
     run({ coins, amount }, add) {
       const used = [], G = grab(coins, amount), B = best(coins, amount), g = G.length, b = B.length, bad = fail(coins), names = coins.join(", "), two = coins.slice(-2);
       const s = o => Object.assign({ used, left: amount - used.reduce((x, y) => x + y, 0), amount, best: null, upto: 0, bad: null, look: null }, o);
-      add([2, 3], s(), `You owe ${amount} and have plenty of each coin: ${names}. Follow the habit first, then see if fewer coins would do.`, `<code>coins</code> are sorted from big to small, so the biggest one that fits always comes first.`);
+      add([2, 3], s(), `You owe ${amount} and have plenty of each coin. Follow the habit first, then see if fewer coins would do.`, `<code>coins</code> are sorted from big to small, so the biggest one that fits always comes first.`);
       const all = g > 8;
       for (let i = 0; i < g;) {
-        const c = G[i], before = s().left; let n = 0; do { used.push(c); i++; n++; } while (all && G[i] === c);
+        const c = G[i], before = s().left, first = !i; let n = 0; do { used.push(c); i++; n++; } while (all && G[i] === c);
         const left = before - n * c;
-        add([4, 5, 6], s({ now: c }), `${before} to go. ${c} is the biggest coin that fits${n > 1 ? `, and it fits ${n} times` : ""}. ${left ? `You don't ask whether the ${left} that ${left === 1 ? "is" : "are"} left will be easy to pay.` : "Nothing is left to pay."}`,
-          `<code>${c} &lt;= ${before}</code>, so <code>${c}</code> goes into <code>used</code>${n > 1 ? ` ${n} times` : ""} and <code>amount</code> becomes ${left}. ${left ? "The choice is never taken back." : ""}`);
+        add([4, 5, 6], s({ now: c }), `${before} to go. ${c} is the biggest coin that fits${n > 1 ? `, and it fits ${n} times` : ""}. ${!left ? "Nothing is left to pay." : first ? `You don't ask whether the ${left} that ${left === 1 ? "is" : "are"} left will be easy to pay.` : `That leaves ${left}.`}`,
+          `<code>${c} &lt;= ${before}</code>, so <code>${c}</code> goes into <code>used</code>${n > 1 ? ` ${n} times` : ""} and <code>amount</code> becomes ${left}. ${left && first ? "The choice is never taken back." : ""}`);
       }
       const o = [`No, ${coin(g)} is the fewest`, `Yes, ${coin(g - 1)} can do it`].concat(g > 2 ? [`Yes, ${coin(g - 2)} can do it`] : []).map(x => x.replace(/(\d+ coins) (is|can)/, (m, p, q) => p + (q === "is" ? " are" : " can")));
-      add([7, 10, 11, 12, 13, 14], s({ best: B }), g > b ? `<b>The habit loses.</b> It took ${coin(g)}, but ${sum(B)} pays ${amount} with ${coin(b)}. Taking the biggest looked good each time, but it left a rest that needs many small coins.` : `No other way needs fewer than ${coin(b)}. For ${amount} the habit is right.`,
+      add([7, 10, 11, 12, 13, 14], s({ best: B }), g > b ? `<b>The habit loses.</b> It took ${coin(g)}, but ${sum(B)} pays ${amount} with ${coin(b)}. Taking the biggest looked good, but it left a rest that needs many small coins.` : `No other way needs fewer than ${coin(b)}. For ${amount} the habit is right.`,
         g > b ? `<code>len(used)</code> is ${g}, but <code>fewest</code> gives ${b}: ${sum(B)}. The best choice now was not part of the best answer.` : `<code>fewest</code> tries every coin as the last one and also gets ${b}. One amount agrees. That is an example, not a proof.`,
         g > 1 && coins.length > 1 ? { q: { e: `The habit needed ${coin(g)} for ${amount}. Would fewer do?`, c: `<code>greedy</code> used ${coin(g)}. What does <code>fewest</code> say?` }, opts: g > b ? o : [o[1], o[0]].concat(o.slice(2)), a: g - b === 0 ? 1 : Math.min(g - b, 2), why: { e: g > b ? `${sum(B)} makes ${amount} too. Taking a smaller coin early can pay off later.` : `No mix of ${names} makes ${amount} with fewer than ${coin(b)}.`, c: g > b ? `${sum(B)} = ${amount}, only ${coin(b)}.` : `The smallest number over all choices is ${b}.` } } : null);
       const q = g > b ? { q: { e: `The habit fails for ${amount}. Now test 1, 2, 3 and so on. Where does it fail first?`, c: `Which amount will <code>first_fail</code> return?` }, opts: [{ e: "At one of the first three amounts", c: "1, 2 or 3" }, bad === amount ? { e: `At ${amount} itself`, c: String(amount) } : { e: `Before ${amount}, but later than 3`, c: `Between 4 and ${amount - 1}` }, bad === amount ? { e: `Before ${amount}, but later than 3`, c: `Between 4 and ${amount - 1}` } : { e: `At ${amount} itself`, c: String(amount) }], a: 1, why: { e: `Everything below ${bad} is fine. Small examples are the quickest way to find a mistake.`, c: `It returns ${bad}, the smallest counterexample. A small one is easy to show in an interview.` } }
@@ -674,24 +688,24 @@ def first_fail(coins, limit):
       if (bad) {
         const x = grab(coins, bad), y = best(coins, bad);
         add([17, 18, 19], s({ best: B, upto: bad, bad, look: bad }), `You test every amount from 1 up. Below ${bad} the habit is always right. At <b>${bad}</b> it takes ${sum(x)}, and ${sum(y)} is better.`, `<code>first_fail</code> returns <code>${bad}</code>. There <code>greedy</code> gives [${x.join(", ")}], and [${y.join(", ")}] is shorter.`, q);
-        add(null, s({ best: B, upto: bad, bad }), `With the coins ${names} you can't trust the habit. Only trying the other coins too finds the fewest. Now press a coin: which one makes the habit safe again?`, `One counterexample is enough: greedy is wrong for ${names}. Switch to dynamic programming, as <code>fewest</code> does: it keeps the best answer for every smaller amount.`,
+        add(null, s({ best: B, upto: bad, bad }), `With these coins you can't trust the habit. You have to try the other coins too. Now press a coin: which one makes the habit safe again?`, `One counterexample is enough: greedy is wrong for ${names}. Switch to dynamic programming, as <code>fewest</code> does: it keeps the best answer for every smaller amount.`,
           { q: { e: "How can you give the fewest coins with this set?", c: "What fixes it for this set of coins?" }, opts: [{ e: "Compare all first choices, not just the biggest", c: "Try every coin at each step (DP)" }, { e: "Start with the smallest coin", c: "Sort from small to big" }, { e: "Always skip the biggest coin", c: "Leave out the biggest coin" }], a: 0, why: { e: "The other two are habits as well, and each fails for some amount. Comparing all the choices never does.", c: "The other two are greedy rules as well, and each has its own counterexamples." } });
       } else {
-        add([17, 18, 20], s({ best: B, upto: TOP }), `You test every amount from 1 to ${TOP}, and the habit never loses. ${coins.length > 2 ? `For these coins that settles it: a bad set always fails below its two biggest coins added up, here ${two[1]} + ${two[0]} = ${two[0] + two[1]}.` : coins.length > 1 ? `Whenever ${coins[1]} coins of 1 lie together, one coin of ${coins[1]} can replace them.` : "With one kind of coin there is nothing to choose."}`, `<code>first_fail</code> returns <code>None</code>. ${coins.length > 2 ? `That is a proof here: it is known that a set with a 1 fails, if at all, below the sum of its two biggest coins (${two[0] + two[1]}).` : coins.length > 1 ? `The reason is an <b>exchange</b>: ${coins[1]} ones can always be swapped for one ${coins[1]}, which only makes it shorter.` : "There is only one choice at each step."}`, q);
-        add(null, s({ best: B, upto: TOP }), coins.length > 1 ? "So with these coins you can grab without thinking. Now press a coin to add it or take it away. Can you find a set where the habit fails?" : "Add some coins. Can you find a set where the habit fails?", `Greedy is right for ${names}. That depends on the coins, not on the code. Change <code>coins</code> and look for a set that breaks it.`,
+        add([17, 18, 20], s({ best: B, upto: TOP }), `You test every amount from 1 to ${TOP}, and the habit never loses. ${coins.length > 2 ? "For these coins, nobody has to test further." : coins.length > 1 ? `Whenever ${coins[1]} coins of 1 lie together, one coin of ${coins[1]} can replace them.` : "With one kind of coin there is nothing to choose."}`, `<code>first_fail</code> returns <code>None</code>. ${coins.length > 2 ? `That is a proof here: it is known that a set with a 1 fails, if at all, below the sum of its two biggest coins (${two[0] + two[1]}).` : coins.length > 1 ? `The reason is an <b>exchange</b>: ${coins[1]} ones can always be swapped for one ${coins[1]}, which only makes it shorter.` : "There is only one choice at each step."}`, q);
+        add(null, s({ best: B, upto: TOP }), coins.length > 1 ? "So with these coins the habit is safe. Now press a coin to add it or take it away. Can you make the habit fail?" : "Now press some coins to add them. Can you make the habit fail?", `Greedy is right for ${names}. That depends on the coins, not on the code. Change <code>coins</code> and look for a set that breaks it.`,
           { q: { e: "When may you trust a habit like \"take the biggest\"?", c: "When may you use a greedy rule in an interview?" }, opts: [{ e: "When it worked in a few examples", c: "When the examples given pass" }, { e: "When you can say why it never loses", c: "When you can argue why it is safe" }, { e: "When it is quick to do", c: "When it is the fastest" }], a: 1, why: { e: "Quick is nice, but it must also be right. You need a reason, or a test that covers every case.", c: "Give a reason, such as an exchange argument: swapping the greedy choice into a best answer never makes it worse." } });
       }
       return [G, b, bad];
     },
     draw(s, { inp: { coins }, code }) {
-      const bars = L => { let a = 0; return L.map((v, i) => ({ k: i, a, b: a += v, v })); }, G = bars(s.used), n = s.used.length;
+      const has = L => `: ${L.length}`, bars = L => { let a = 0; return L.map((v, i) => ({ k: i, a, b: a += v, v })); }, G = bars(s.used), n = s.used.length;
       return [
-        { t: "cells", cap: code ? "coins (press to change; 1 always stays)" : "Coins (press to change, 1 always stays)", items: ALL.map(c => { const x = coins.includes(c); return { k: c, v: c, cls: !x ? "dim" : c === s.now ? "on" : "seen", tap: c > 1 ? "c" + c : undefined, lbl: `Coin ${c}: ${x ? "exists, press to take it away" : "doesn't exist, press to add it"}` }; }) },
-        { t: "time", max: s.amount, rh: 36, left: 74, cap: code ? `amount ${s.amount}, as a line of coins` : `The ${s.amount} you owe, as a line of coins`, alt: "Two lines of coins that add up to the amount", lanes: [
-          { n: code ? "greedy" : "Habit", bars: G.map((x, i) => Object.assign(x, { cls: s.best && n > s.best.length ? "bad" : i === n - 1 && s.now ? "on" : "" })).concat(s.left ? [{ k: "left", a: s.amount - s.left, b: s.amount, v: s.left > 2 ? s.left + " left" : "", cls: "dim" }] : []) },
-          { n: code ? "fewest" : "Fewest", bars: s.best ? bars(s.best).map(x => Object.assign(x, { cls: "ok" })) : [{ k: "q", a: 0, b: s.amount, v: "not known yet", cls: "dim" }] }] },
-        { t: "vars", items: [[code ? "len(greedy)" : "Habit", s.left ? n + (code ? "" : " so far") : coin(n), s.best ? (n > s.best.length ? "bad" : "ok") : ""], [code ? "fewest" : "Fewest", s.best ? coin(s.best.length) : "?", s.best ? "ok" : ""]] },
-        { t: "grid", cap: code ? "amounts (x: greedy loses)" : "Change to give (x: the habit loses)", cells: [0, 1, 2].map(y => [1, 2, 3, 4, 5, 6].map(x => { const a = y * 6 + x, me = a === s.amount; return { v: a, tap: "a" + a, lbl: `Give back ${a}${a === s.bad ? ": the habit loses here" : a <= s.upto ? ": the habit is right" : ""}`, cls: a === s.bad ? "bad" : me ? "on" : a <= s.upto ? "seen" : "" }; })) },
+        { t: "grid", can: code ? "Press a coin to change coins" : "Press a coin to add it or take it away", cap: code ? "coins" : "The coins that exist", cells: [ALL.map(c => { const x = coins.includes(c); return { pic: x && !code ? "coin" : undefined, v: c, cls: !x ? "dim" : c === s.now ? "on" : "seen", tap: c > 1 ? "c" + c : undefined, lbl: `Coin ${c}: ${x ? "exists, press to take it away" : "doesn't exist, press to add it"}` }; })] },
+        { t: "time", max: s.amount, rh: 38, left: 74, cap: code ? `amount ${s.amount}, as a line of coins` : `The ${s.amount} you owe, as a line of coins`, alt: "Two lines of coins that add up to the amount", lanes: [
+          { n: (code ? "greedy" : "Habit") + (n ? has(s.used) : ""), bars: G.map((x, i) => Object.assign(x, { cls: s.best && n > s.best.length ? "bad" : i === n - 1 && s.now ? "on" : "" })).concat(s.left ? [{ k: "left", a: s.amount - s.left, b: s.amount, v: s.left > 2 ? s.left + " left" : "", cls: "dim" }] : []) },
+          { n: (code ? "fewest" : "Fewest") + (s.best ? has(s.best) : ""), bars: s.best ? bars(s.best).map(x => Object.assign(x, { cls: "ok" })) : [{ k: "q", a: 0, b: s.amount, v: "not known yet", cls: "dim" }] }] },
+        { t: "vars", more: true, items: [[code ? "len(greedy)" : "Habit", s.left ? n + (code ? "" : " so far") : coin(n), s.best ? (n > s.best.length ? "bad" : "ok") : ""], [code ? "fewest" : "Fewest", s.best ? coin(s.best.length) : "?", s.best ? "ok" : ""]] },
+        { t: "grid", more: true, can: code ? "Press a number to set amount" : "Press an amount to give that much back", cap: code ? "amounts (x: greedy loses)" : "Amounts to give back (x: the habit loses)", cells: [0, 1, 2].map(y => [1, 2, 3, 4, 5, 6].map(x => { const a = y * 6 + x, me = a === s.amount; return { v: a, tap: "a" + a, lbl: `Give back ${a}${a === s.bad ? ": the habit loses here" : a <= s.upto ? ": the habit is right" : ""}`, cls: a === s.bad ? "bad" : me ? "on" : a <= s.upto ? "seen" : "" }; })) },
       ];
     },
     tap(k, s, inp) { const v = +k.slice(1); if (k[0] === "a") inp.amount = v; else inp.coins = ALL.filter(c => c === v ? !inp.coins.includes(c) : inp.coins.includes(c)); return { inp }; },
@@ -703,14 +717,14 @@ def first_fail(coins, limit):
     think: ["Say the habit in one sentence: \"always take the biggest that fits\". Then <b>try to break it</b> with small numbers before you trust it.", "To show that it is safe, take any best answer and swap your choice in. If that never makes it worse, the habit is right.", "If a choice now makes later choices more expensive, compare all choices instead (dynamic programming)."],
     life: ["Euro and US coins are made so that biggest first gives the fewest coins. A cashier can do it without thinking.", "To fit as many meetings as possible into one room, always take the one that ends first. That habit is proven to be right.", "Taking the shortest queue in a shop looks best, but it can be the slowest one if the people in it have full baskets."],
     map: [["The habit: biggest coin that fits", "<code>greedy</code>"], ["The coins you hand over", "<code>used</code>"], ["What is still to pay", "<code>amount</code> after each <code>-= c</code>"], ["Comparing all choices", "<code>fewest</code> (dynamic programming)"], ["The first amount where the habit loses", "<code>first_fail</code>: a counterexample"]],
-    limit: "A real till can run out of a coin, and then even good coins need more thought. Here you always have enough of each. The test stops at 18, which is only enough because the coins here are 10 or less.",
+    limit: "A real till can run out of a coin, and then even good coins need more thought. Here you always have enough of each. The test stops at 18, which is only enough because the coins here are 10 or less: a bad set with a 1 always fails below its two biggest coins added up.",
     py: ({ coins, amount }) => `[greedy(${JSON.stringify(coins)}, ${amount}), fewest(${JSON.stringify(coins)}, ${amount}), first_fail(${JSON.stringify(coins)}, ${TOP})]`,
   });
 })();
 // ==== dsa.intervals ====
 // Intervals: one table tennis hall, two questions. When must the light be on (merge)? How many tables are needed (sweep)?
 (() => {
-  const NAMES = ["Ivo", "Kim", "Lou", "Nia", "Tom", "Una"], FIRST = 1, LAST = 10;
+  const NAMES = ["Ivo", "Kim", "Lou", "Nia", "Tom", "Una"], PIC = ["man", "woman", "worker", "person", "child", "boss"], FIRST = 1, LAST = 10;
   const and = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1];
   const code = x => `<code>${x}</code>`, br = ([a, b]) => code(`[${a}, ${b}]`), nr = (n, one, many) => n + " " + (n === 1 ? one : many);
   const parse = b => b.map((x, i) => { const [s, e] = x.split("-").map(Number); return { i, n: NAMES[i], s, e }; });
@@ -725,7 +739,7 @@ def first_fail(coins, limit):
   function light(inp, add) {
     const L = parse(inp.b), sort = inp.mode === "merge", order = sort ? sorted(L) : L, out = [], asked = {};
     const S = (o, now = null, edge = null, bad = []) => ({ order: o.map(x => x.i), now, edge, out, done: o.slice(0, now === null ? out.length ? o.length : 0 : o.findIndex(x => x.i === now)).map(x => x.i), bad });
-    add(sort ? null : [2, 3], S(L), `${nr(L.length, "group wants", "groups want")} to play today, listed in the order they called. The light should be on whenever somebody plays, and off the rest of the time.${sort ? "" : " This time we don't put them in order first."}`,
+    add(sort ? null : [2, 3], S(L), `${nr(L.length, "group wants", "groups want")} to play, listed in the order they called. The light should be on only while somebody plays.${sort ? "" : " This time we don't put them in order first."}`,
       `Each booking is ${code("[start, end]")}. ${sort ? "Overlapping ones should become one." : `${code("out")} starts empty, and the bookings stay in the order they came: a very common bug.`}`);
     if (sort) {
       const f = order[0], o = [L[0], f, L.reduce((x, y) => y.e - y.s < x.e - x.s ? y : x), L[L.length - 1]].filter((x, i, A) => A.indexOf(x) === i).slice(0, 3);
@@ -747,8 +761,8 @@ def first_fail(coins, limit):
       add(ln, S(order, x.i, old), e, c, ask);
     });
     const D = dark(L, out), hrs = out.reduce((n, o) => n + o[1] - o[0], 0);
-    add([4, 9], S(order, null, null, D), D.length ? `The plan is wrong: somebody plays in the dark for ${nr(D.length, "hour", "hours")}. Looking only at the last stretch works if the groups come in order. Choose "Light" to compare.`
-      : sort ? `The light is on from ${spans(out)}: ${nr(hrs, "hour", "hours")}. We looked at each group only once. Now press a bar, or beside it, and see the light change.` : "This time the plan is right, but only by luck. Move a bar so that a group lower in the list starts earlier, and see what happens.",
+    add([4, 9], S(order, null, null, D), D.length ? `The plan is wrong: somebody plays in the dark for ${nr(D.length, "hour", "hours")}. Looking only at the last stretch works if the groups come in order. To compare, open <b>Change it</b> and choose "Light".`
+      : sort ? `The light is on from ${spans(out)}: ${nr(hrs, "hour", "hours")}. Now press a bar to make it longer, or beside it to move it, and see the light change.` : "This time the plan is right, but only by luck. Move a bar so that a group lower in the list starts earlier, and see what happens.",
       D.length ? `Returns ${code(JSON.stringify(out).replace(/,/g, ", "))}, which misses ${nr(D.length, "hour", "hours")}. No error, just a wrong answer. ${code("sorted()")} is the fix.` : `Returns ${code(JSON.stringify(out).replace(/,/g, ", "))}. ${sort ? "Sorting costs O(n log n), the sweep O(n). No pair was compared twice." : "Correct by luck: every booking that starts earlier happened to come first, or changed nothing."}`);
     return out;
   }
@@ -759,7 +773,7 @@ def first_fail(coins, limit):
     add([2], S(), `${nr(L.length, "group wants", "groups want")} to play. Each needs a table of its own while it plays. How many tables must the hall own?`, `The question is how many bookings run <b>at the same time</b>, at the worst moment.`);
     ev.sort((x, y) => x.t - y.t || x.d - y.d || x.x.i - y.x.i);
     const n = L.length, busy = L.find(x => L.filter(y => clash(x, y)).length + 1 > best0), o = [...new Set([best0, busy ? L.filter(y => clash(busy, y)).length + 1 : best0 + 1, n, best0 > 1 ? best0 - 1 : n])].slice(0, 3).sort((x, y) => x - y);
-    add([3, 4, 5, 3, 6], S(), "We only care about the moments when something changes: a group starts, or a group stops. We go through those from early to late.", `Each booking becomes two events: ${code("(start, 1)")} and ${code("(end, -1)")}. In sorted order, -1 comes before 1 at the same time.`,
+    add([3, 4, 5, 3, 6], S(), "We only look at the moments when a group starts or stops, from early to late.", `Each booking becomes two events: ${code("(start, 1)")} and ${code("(end, -1)")}. In sorted order, -1 comes before 1 at the same time.`,
       o.length > 1 ? { q: { e: "Look at the bars. How many tables are needed?", c: "Look at the bars. What will max_rooms return?" }, opts: o.map(v => ({ e: nr(v, "table", "tables"), c: String(v) })), a: o.indexOf(best0), why: { e: busy ? `${busy.n} shares time with ${nr(L.filter(y => clash(busy, y)).length, "other group", "other groups")}, but those aren't all there at once. At most ${best0} play at the same moment.` : best0 === n ? n === 1 ? "One group, one table." : `There is a moment when ${n === 2 ? "both" : `all ${n}`} groups play at once.` : `At the busiest moment ${nr(best0, "group plays", "groups play")}. The others can use a table that is free again.`, c: `The answer is the most at any single moment: ${best0}.${busy ? ` It isn't enough that several bookings overlap ${busy.n}: they must also overlap each other.` : ""}` } } : null);
     ev.forEach((v, k) => {
       const same = ev.filter(y => y.t === v.t), go = same.filter(y => y.d < 0), come = same.filter(y => y.d > 0); let ask = null;
@@ -772,15 +786,20 @@ def first_fail(coins, limit):
         v.d > 0 ? `Event ${code(`(${v.t}, 1)`)}: ${code("cur")} goes up to ${cur}. ${up ? `That's a new ${code("best")}.` : `${code("best")} stays ${best}.`}` : `Event ${code(`(${v.t}, -1)`)}: ${code("cur")} goes down to ${cur}. ${code("best")} remembers the peak, so it stays ${best}.`, ask);
     });
     at = null;
-    add([8, 11], S(null, { end: true }), `${best === 1 ? "One table is enough: no two groups play at the same moment." : `${best} tables are enough for ${L.length === 2 ? "both" : `all ${L.length}`} groups, because no more than ${best} play at the same moment.`} Now press a bar, or beside it, to make a rush.`, `Returns ${code(best)}. Sorting ${ev.length} events costs O(n log n), and walking through them O(n).`);
+    add([8, 11], S(null, { end: true }), `${best === 1 ? "One table is enough: no two groups play at the same moment." : `${best} tables are enough for ${L.length === 2 ? "both" : `all ${L.length}`} groups, because no more than ${best} play at the same moment.`} Now press a bar, or beside it, so that more groups play at once.`, `Returns ${code(best)}. Sorting ${ev.length} events costs O(n log n), and walking through them O(n).`);
     return best;
   }
 
   const B0 = ["3-4", "9-10", "2-6", "6-8", "5-6"];
   PLAY({
     id: "dsa.intervals",
-    name: { e: "Light and tables for a sports hall", c: "Merge intervals and count overlaps" },
-    story: { e: "Groups book a table tennis hall for the afternoon. You plan two things: when the light must be on, and how many tables are needed.", c: "Each booking is an interval <code>[start, end]</code>. Merging gives the covered time. Counting starts and ends gives the most at once, like \"meeting rooms\"." },
+    name: ({ mode }) => mode === "rooms" ? { e: "How many tables does the sports hall need?", c: "Max rooms: count how many run at once" } : { e: "When must the light be on in the sports hall?", c: mode === "raw" ? "Merge intervals, but not sorted" : "Merge overlapping intervals" },
+    story: ({ mode }) => mode === "rooms" ? { e: "Groups book a table tennis hall for the afternoon. Each group needs a table while it plays.", c: "Each booking is an interval <code>[start, end]</code>. Count how many run at the same time." }
+      : { e: "Groups book a table tennis hall for the afternoon. You plan the light.", c: "Each booking is an interval <code>[start, end]</code>. Overlapping ones are merged into one." },
+    task: ({ mode }) => mode === "rooms" ? { e: "Guess how many tables are in use at the busiest moment. Then press a bar to make it longer.", c: "Guess what <code>max_rooms</code> returns. Then press a bar to make it longer." }
+      : mode === "raw" ? { e: "Guess if a group will have to play in the dark. Then press a bar to make it longer.", c: "Guess which booking the result misses. Then press a bar to make it longer." }
+      : { e: "For each group, guess if the light must stay on longer. Then press a bar to make it longer.", c: "For each booking, guess how <code>out</code> changes. Then press a bar to make it longer." },
+    press: { e: "Press a bar to make it an hour longer. Press left or right of it to move it that way.", c: "Press a bar to add 1 to its end. Press left or right of it to move it by 1." },
     start: { mode: "merge", b: B0 }, keep: true,
     inputs: [
       { k: "mode", n: { e: "Plan", c: "Problem" }, t: "pick", opts: [["merge", { e: "Light", c: "Merge" }], ["raw", { e: "Light, no order", c: "Merge, not sorted" }], ["rooms", { e: "Tables", c: "Max rooms" }]] },
@@ -794,7 +813,7 @@ def first_fail(coins, limit):
       { n: { e: "One after another", c: "Touching ends" }, inp: { mode: "rooms", b: ["1-3", "3-5", "5-7", "7-9"] } },
     ],
     random(r) { const b = []; for (let k = 3 + Math.floor(r() * 3.99); k > 0; k--) { const s = 1 + Math.floor(r() * 9); b.push(`${s}-${Math.min(LAST, s + 1 + Math.floor(r() * r() * 5))}`); } return { mode: ["merge", "raw", "rooms"][Math.floor(r() * 3)], b }; },
-    hint: { e: "Press a bar to make it an hour longer. Press left or right of it to move it that way. On the last step you see the new plan at once.", c: "Press a bar to add 1 to its end. Press left or right of it to move it by 1. On the last step the new result shows at once." },
+    hint: { e: "\"Plan\" chooses the light or the tables. If you change a booking on the last step, you see the new plan at once.", c: "\"Problem\" chooses merging or counting. If you change a booking on the last step, the new result shows at once." },
     code: ({ mode }) => mode === "rooms" ? R`def max_rooms(bookings):
     events = []
     for start, end in bookings:
@@ -816,17 +835,17 @@ def first_fail(coins, limit):
     return out`,
     run: (inp, add) => (inp.mode === "rooms" ? rooms : light)(inp, add),
     draw(s, { inp, code }) {
-      const L = parse(inp.b), n = L.length, tab = inp.mode === "rooms", hall = [];
+      const L = parse(inp.b), n = L.length, tab = inp.mode === "rooms", hall = [], pic = (k, y, p, r = 21) => code ? null : { s: "pic", k, x: -.45, y: y + .5, r, pic: p };
       const box = (a, b, y, o) => Object.assign({ s: "poly", pts: [[a + .03, y + .06], [b - .03, y + .06], [b - .03, y + .94], [a + .03, y + .94]] }, o), txt = (k, x, y, v, cls = "") => ({ s: "text", k, x, y: y + .5, v, cls });
       s.order.forEach((i, y) => {
         const x = L[i], side = { cls: "dim", fill: "var(--soft)", line: "transparent" };
         if (x.s > FIRST) hall.push(box(FIRST, x.s, y, { ...side, k: "l" + i, tap: "l" + i, lbl: `${x.n}: one hour earlier` }));
         if (x.e < LAST) hall.push(box(x.e, LAST, y, { ...side, k: "r" + i, tap: "r" + i, lbl: `${x.n}: one hour later` }));
         const on = i === s.now, play = tab && s.here.includes(i);
-        hall.push(box(x.s, x.e, y, { k: "b" + i, tap: "b" + i, lbl: `${x.n}, ${x.s} to ${x.e}: ${x.e < LAST || x.s === LAST - 1 ? "one hour longer" : "make it one hour"}`, cls: on ? "on" : play || s.done.includes(i) ? "seen" : "" }), txt("t" + i, (x.s + x.e) / 2, y, `${x.s}–${x.e}`), txt("n" + i, .15, y, x.n));
+        hall.push(box(x.s, x.e, y, { k: "b" + i, tap: "b" + i, lbl: `${x.n}, ${x.s} to ${x.e}: ${x.e < LAST || x.s === LAST - 1 ? "one hour longer" : "make it one hour"}`, cls: on ? "on" : play || s.done.includes(i) ? "seen" : "" }), txt("t" + i, (x.s + x.e) / 2, y, `${x.s}–${x.e}`), txt("n" + i, code ? .2 : .5, y, x.n), pic("p" + i, y, PIC[i]));
       });
       const y = n + .35;
-      hall.push(txt("rn", .15, y, tab ? code ? "cur" : "Tables" : code ? "out" : "Light"));
+      hall.push(txt("rn", code ? .2 : .52, y, tab ? s.end || s.line === null ? code ? "cur" : "In use" : code ? `cur: ${s.cur}` : `Now ${s.cur}` : code ? "out" : "Light"), pic("rp", y, tab ? "table" : "bulb", tab ? 17 : 21));
       if (tab) {
         s.segs.forEach(([a, b, c]) => hall.push(box(a, b, y, { k: "s" + a, cls: c === s.best ? "on" : "seen" }), txt("sv" + a, (a + b) / 2, y, c)));
         if (s.line !== null) hall.push({ s: "line", k: "now", a: [s.line, 0], b: [s.line, n + 1.35], cls: "on" });
@@ -837,9 +856,9 @@ def first_fail(coins, limit):
       }
       const O = s.out.map(([a, b]) => `[${a}, ${b}]`).join(", ");
       return [
-        { t: "scene", x: [0, LAST], y: [0, n + 1.35], down: true, axes: true, xt: Array.from({ length: LAST }, (_, k) => k + 1), yt: [], h: 34 + 38 * (n + 1.35), mw: 520, cap: s.now === null ? "Press a bar: longer. Press beside it: moves" : tab ? code ? "Bookings, and how many run at once" : "Who plays when, and tables in use" : s.edge !== null ? code ? "Dashed line: end of the last interval in out" : "Dashed line: where the light would go off" : code ? "Bookings, and the merged result" : "Who plays when, and the light", alt: "One bar for each booking along the hours 1 to 10", shapes: hall },
-        tab ? { t: "vars", items: [[code ? "cur" : "Tables in use now", s.cur, s.now !== null ? "on" : ""], [code ? "best" : "Most at once so far", s.best, s.end ? "ok" : ""]] }
-          : { t: "vars", items: code ? [["out", `[${O}]`, s.bad.length ? "bad" : ""]] : [["Stretches of light", s.out.length], ["Hours of light", s.out.reduce((t, o) => t + o[1] - o[0], 0)]].concat(s.bad.length ? [["Hours in the dark", s.bad.length, "bad"]] : []) },
+        { t: "scene", can: "Press a bar to make it longer", x: [0, LAST], y: [0, n + 1.35], down: true, axes: true, xt: Array.from({ length: LAST }, (_, k) => k + 1), yt: [], h: 34 + 38 * (n + 1.35), mw: 520, cap: tab ? code ? "Bookings, and how many run at once" : "The hours each group plays, and tables in use" : s.edge !== null ? code ? "Dashed line: end of the last interval in out" : "Dashed line: where the light would go off" : code ? "Bookings, and the merged result" : "The hours each group plays, and the light", alt: "One bar for each booking along the hours 1 to 10", shapes: hall },
+        tab ? { t: "vars", more: true, items: [[code ? "cur" : "Tables in use now", s.cur, s.now !== null ? "on" : ""], [code ? "best" : "Most at once so far", s.best, s.end ? "ok" : ""]] }
+          : { t: "vars", more: true, items: code ? [["out", `[${O}]`, s.bad.length ? "bad" : ""]] : [["Stretches of light", s.out.length], ["Hours of light", s.out.reduce((t, o) => t + o[1] - o[0], 0)]].concat(s.bad.length ? [["Hours in the dark", s.bad.length, "bad"]] : []) },
       ];
     },
     tap(k, s, inp) {
@@ -866,9 +885,9 @@ def first_fail(coins, limit):
   const code = x => `<code>${x}</code>`, bin = n => "0b" + n.toString(2).padStart(5, "0"), ones = n => W.filter(w => n & w), nr = (n, one, many) => n + " " + (n === 1 ? one : many);
   const and = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1], names = n => and(DAYS.filter((_, i) => n & W[i]));
   const OP = {
-    and: { s: "&", f: (a, b) => a & b, row: "Both drive", rule: "A switch is on only if it's on in both rows. On those days they could share one car.", c: "A bit is 1 only if it's 1 in both numbers." },
-    or: { s: "|", f: (a, b) => a | b, row: "At least one drives", rule: "A switch is on if it's on in one row or in both. On those days their parking place is used.", c: "A bit is 1 if it's 1 in either number, or in both." },
-    xor: { s: "^", f: (a, b) => a ^ b, row: "Just one drives", rule: "A switch is on if the two rows differ. On those days one of them drives alone.", c: "A bit is 1 if the two bits differ. Equal bits cancel out." },
+    and: { s: "&", f: (a, b) => a & b, row: "Both", when: "both drive", ask: "do both drive", rule: "A switch is on only if it's on in both rows. On those days they could share one car.", c: "A bit is 1 only if it's 1 in both numbers." },
+    or: { s: "|", f: (a, b) => a | b, row: "Any", when: "at least one drives", ask: "does at least one drive", rule: "A switch is on if it's on in one row or in both. On those days their parking place is used.", c: "A bit is 1 if it's 1 in either number, or in both." },
+    xor: { s: "^", f: (a, b) => a ^ b, row: "One", when: "just one drives", ask: "does just one of them drive", rule: "A switch is on if the two rows differ. On those days one of them drives alone.", c: "A bit is 1 if the two bits differ. Equal bits cancel out." },
   };
   const uniq = (right, pool) => { const o = [...new Set([right, ...pool, 1])].slice(0, 3).sort((a, b) => a - b); return { opts: o.map(String), a: o.indexOf(right) }; };
 
@@ -876,16 +895,16 @@ def first_fail(coins, limit):
     const O = OP[op], res = O.f(mia, sam), jump = how === "jump", K = ones(res).length;
     let days = null, less = null, was = null, count = null, worth = false, last = false, hit = 0, end = false, keys = [0, 1, 2, 3, 4], z = 0;
     const S = () => ({ days, res: end ? 0 : days, less, was, count, worth, last, hit, end, keys: keys.slice() });
-    add(null, S(), "Mia and Sam work in the same place. Each has a row of five switches, one for each day: on means they drive that day.", "Five yes/no facts fit into one integer. Each switch is one <b>bit</b>, and Monday is the highest.");
+    add(null, S(), `Each row is one week, with a switch for each day. Compare the two weeks: on which days ${O.ask}?`, "Five yes/no facts fit into one integer. Each switch is one <b>bit</b>, and Monday is the highest.");
     worth = true;
-    add(null, S(), `Each place is worth twice as much as the place to its right. Add up the ones that are on, and a whole row becomes one number: ${mia} for Mia, ${sam} for Sam.`, `Bit values from the right are 1, 2, 4, 8, 16. So ${code(bin(mia))} is just another way to write ${mia}, and ${code(bin(sam))} is ${sam}.`);
+    add(null, S(), `Each place is worth twice as much as the one to its right. Add up the ones that are on, and a row becomes one number: ${mia} for Mia, ${sam} for Sam.`, `Bit values from the right are 1, 2, 4, 8, 16. So ${code(bin(mia))} is just another way to write ${mia}, and ${code(bin(sam))} is ${sam}.`);
     days = res;
     const pool = op === "xor" ? [mia + sam, mia | sam, mia & sam, 0] : op === "or" ? [mia + sam, mia & sam, mia ^ sam, FULL] : [mia + sam, mia | sam, mia ^ sam, 0];
     add([2], S(), O.rule + (res ? "" : " This time there is no such day."), `${O.c} ${code(`${mia} ${O.s} ${sam}`)} is ${res}, worked out for all bits in a single step.`,
       { q: { e: `The new row is on for the days when ${op === "and" ? "both drive" : op === "or" ? "at least one drives" : "just one of them drives"}. What number will it be?`, c: `What is ${mia} ${O.s} ${sam}?` }, ...uniq(res, pool), why: { e: `Go down each day on its own: Mia's switch, Sam's switch, new switch. ${mia + sam === res ? "Here it equals the sum, because no day is on in both rows." : `Adding ${mia} and ${sam} would mix up the days.`}`, c: `Bitwise operators look at one position at a time. ${mia + sam === res ? "It equals the sum here only because no bit is 1 in both." : `They never carry into the next one, so it isn't ${mia + sam}.`}${op === "xor" ? " And ^ isn't a power in Python: that's **." : ""}` } });
     count = 0;
     const len = res ? res.toString(2).length : 0, R = jump ? K : len, rp = [K, len, 5, res, R + 1, R + 2];
-    add([3], S(), jump ? "How many days is that? We jump from one \"on\" day to the next, starting at the right, and never stop at an \"off\" day." : "How many days is that? We always look at the last switch only. Then the whole row slides one place to the right.", jump ? `${code("n & (n - 1)")} removes the lowest 1. The loop runs until ${code("days")} is 0.` : `${code("days & 1")} reads the lowest bit, and ${code("days >> 1")} brings the next one into its place.`,
+    add([3], S(), jump ? "How many days is that? A trick finds each \"on\" day and never stops at an \"off\" one: take away 1, then keep what is on in both rows." : "How many days is that? We always look at the last switch only. Then the whole row slides one place to the right.", jump ? `${code("n & (n - 1)")} removes the lowest 1. The loop runs until ${code("days")} is 0.` : `${code("days & 1")} reads the lowest bit, and ${code("days >> 1")} brings the next one into its place.`,
       res ? { q: { e: `${jump ? "Each round crosses off one day that's on." : "Each round looks at one switch and slides the row."} How many rounds until every switch is off?`, c: "How many times will the while loop run?" }, ...uniq(R, rp), why: jump ? { e: `One round for each day that's on. The "off" days cost nothing.`, c: `One round for each 1 in ${code(bin(res))}. The zeros between them are skipped.` } : { e: `The first day that's on is ${DAYS[5 - len]}. It has to slide all the way to the right end, so every place up to it costs a round, on or off.`, c: `The highest 1 is bit ${len - 1}, so it takes ${nr(len, "shift", "shifts")} until nothing is left. Zeros cost a round too.` } } : null);
     let n = 0;
     while (days) {
@@ -896,7 +915,7 @@ def first_fail(coins, limit):
         add([4], S(), `Take 1 away from ${days}. ${after.length ? `${DAYS[i]}, the last "on", goes off and ${and(after)} after it ${after.length > 1 ? "go" : "goes"} on.${n === 1 ? " It's like 2000 − 1 = 1999: the 2 drops, the zeros turn over." : ""}` : `${DAYS[i]} is on and worth exactly 1, so only that switch changes.`}`, `Line 5 first needs ${code("days - 1")}, which is ${less}. ${after.length ? "Borrowing turns the lowest 1 into 0 and every 0 below it into 1. All bits to the left stay the same." : "The lowest bit is 1, so nothing needs to be borrowed and only that bit changes."}`,
           n === 1 && i > 0 && i < 4 ? { q: { e: `The row is worth ${days}. Take 1 away. Which switches change?`, c: `days is ${bin(days)}. Which bits differ in days - 1?` }, opts: [{ e: "Only the last one, Fri", c: "Only bit 0" }, { e: "All five", c: "All five bits" }, { e: names(flip), c: `Bits 0 to ${4 - i}` }], a: 2, why: { e: `Fri is off, so there's no 1 to take away there. ${DAYS[i]} has to give: it goes off, and the smaller ones after it go on.`, c: "Bit 0 is 0, so the subtraction borrows from the lowest 1. Everything from there down flips." } } : null);
         days = days & less; count++; hit = low;
-        add([5, 6], S(), `We keep only what was on in both of the lower rows. ${DAYS[i]} is gone, everything before it is untouched, and we've counted ${nr(count, "day", "days")}.`, `${code(`${was} & ${less}`)} is ${days}: exactly the lowest 1 has disappeared. That was one more day, so ${code("count")} is ${count}.`);
+        add([5, 6], S(), `Keep only what is on in both rows, ${was} and ${less}. ${DAYS[i]} is gone, everything before it stays, and we've counted ${nr(count, "day", "days")}.`, `${code(`${was} & ${less}`)} is ${days}: exactly the lowest 1 has disappeared. That was one more day, so ${code("count")} is ${count}.`);
       } else {
         const old = days; if (n > 1) { days >>= 1; keys = ["z" + z++, ...keys.slice(0, 4)]; }
         const on = days & 1, day = DAYS[5 - n]; count += on; last = true;
@@ -913,8 +932,10 @@ def first_fail(coins, limit):
 
   PLAY({
     id: "dsa.bits",
-    name: { e: "Two rows of switches for a week", c: "&, |, ^ and counting bits" },
-    story: { e: "Mia and Sam drive to the same workplace, but not every day. Compare their weeks, then count the days without looking at each one.", c: "Each week is one integer with five bits. One operator compares two weeks, and <code>n & (n - 1)</code> or a shift counts the days." },
+    name: { e: "Two weeks of driving, compared with switches", c: "&, |, ^ and counting bits" },
+    story: { e: "Mia and Sam drive to the same workplace, but not every day. A switch that is on means: they drive that day.", c: "Each week is one integer with five bits. One operator compares two weeks, and a loop counts the days." },
+    task: ({ op }) => ({ e: `Find the days when ${OP[op].when}, then see how they are counted. At the end, press a switch.`, c: `Work out <code>mia ${OP[op].s} sam</code> before you see it. Then flip a bit of <code>mia</code> or <code>sam</code>.` }),
+    press: { e: "Press any switch in Mia's or Sam's row to turn it on or off.", c: "Press a bit of <code>mia</code> or <code>sam</code> to flip it." },
     start: { op: "and", how: "jump", mia: 30, sam: 21 }, keep: true,
     inputs: [
       { k: "op", n: { e: "Which days?", c: "Operator" }, t: "pick", opts: [["and", { e: "Both drive", c: "&" }], ["or", { e: "At least one", c: "|" }], ["xor", { e: "Just one", c: "^" }]] },
@@ -926,7 +947,7 @@ def first_fail(coins, limit):
       { n: { e: "Never on the same day", c: "No common bit" }, inp: { op: "and", how: "jump", mia: 20, sam: 11 } },
     ],
     random(r) { const n = k => Math.floor(r() * k); return { op: ["and", "or", "xor"][n(3)], how: ["jump", "slide"][n(2)], mia: 1 + n(31), sam: 1 + n(31) }; },
-    hint: { e: "Press any switch in Mia's or Sam's row to turn it on or off.", c: "Press a bit of <code>mia</code> or <code>sam</code> to flip it. That's <code>mia ^= 1 << i</code>." },
+    hint: { e: "\"Which days?\" chooses the question. \"Counting\" chooses how the days are counted.", c: "Pressing a bit of <code>mia</code> or <code>sam</code> flips it. That's <code>mia ^= 1 << i</code>." },
     code: ({ op, how }) => R`def count_days(mia, sam):
     days = mia ${OP[op].s} sam
     count = 0
@@ -936,16 +957,21 @@ def first_fail(coins, limit):
     return count`,
     run,
     draw(s, { inp, code: C }) {
-      const O = OP[inp.op];
-      const row = (n, cap, o = {}) => ({ t: "cells", cap, idx: o.noidx ? undefined : DAYS, half: !!o.tap, items: W.map((w, i) => { const on = !!(n & w); return { v: C ? on ? 1 : 0 : on ? "on" : "off", sub: s.worth ? on ? w : 0 : undefined, k: o.keys ? o.keys[i] : i, cls: o.cls ? o.cls(w, on, i) : on ? "seen" : "", ...(o.tap ? { tap: o.tap + i, lbl: `${o.name}, ${DAYS[i]}: ${on ? "on" : "off"}. Press to switch ${on ? "off" : "on"}` } : {}) }; }) });
-      const val = n => s.worth ? (C ? " = " : ": ") + n : "", B = [row(inp.mia, (C ? "mia" : "Mia drives") + val(inp.mia), { tap: "m", name: "Mia" }), row(inp.sam, (C ? "sam" : "Sam drives") + val(inp.sam), { tap: "s", name: "Sam" })];
-      if (s.days !== null) {
-        const slid = s.keys[0] !== 0, busy = s.less !== null || s.last;
-        B.push(row(s.days, C ? s.end ? `mia ${O.s} sam = ${s.days}` : `days = ${s.days}` : `${busy ? "Still to count" : O.row}: ${s.days}`, { noidx: slid, keys: s.keys, cls: (w, on, i) => s.last && i === 4 ? "on" : s.hit === w ? "dim" : on ? s.end ? "ok" : "seen" : "" }));
-        if (s.less !== null) B.push(row(s.less, C ? `days - 1 = ${s.less}${s.hit ? " (before &)" : ""}` : `${s.was} take away 1: ${s.less}`, { cls: w => (s.was ^ s.less) & w ? "wait" : s.less & w ? "seen" : "" }));
-      }
-      else if (s.worth) B.push({ t: "cells", cap: C ? `mia ${O.s} sam = ?` : O.row + ": ?", idx: DAYS, items: W.map((w, i) => ({ v: "?", k: i, cls: "dim" })) });
-      if (s.count !== null) B.push({ t: "vars", items: [...(C ? [["days", bin(s.res)]] : []), [C ? "count" : "Days counted", s.count, s.end ? "ok" : ""]] });
+      const O = OP[inp.op], res = O.f(inp.mia, inp.sam), known = s.days !== null, busy = s.count !== null && !s.end, val = n => s.worth ? " = " + n : "";
+      // one row of the week: on days as cars, with the word
+      const bits = (n, o = {}) => W.map((w, i) => { const on = !!(n & w), cls = o.cls ? o.cls(w, on) : on ? "seen" : ""; return { v: C ? on ? 1 : 0 : on ? "on" : "off", pic: o.car && on && !C ? "car" : undefined, cls, ...(o.tap ? { tap: o.tap + i, lbl: `${o.name}, ${DAYS[i]}: ${on ? "on" : "off"}. Press to switch ${on ? "off" : "on"}` } : {}) }; });
+      const rows = [[C ? "mia" + val(inp.mia) : "Mia", bits(inp.mia, { car: 1, tap: "m", name: "Mia" })], [C ? "sam" + val(inp.sam) : "Sam", bits(inp.sam, { car: 1, tap: "s", name: "Sam" })]];
+      if (s.worth) { rows.unshift([C ? "bit value" : "Worth", W.map(v => ({ v }))]); rows.push([C ? `mia ${O.s} sam` : O.row, known ? bits(res, { car: 1 }) : W.map(() => ({ v: "?", cls: "dim" }))]); }
+      const B = [{ t: "grid", k: "week", more: busy, can: C ? "Press a bit of mia or sam to flip it" : "Press a switch in Mia's or Sam's row", cap: !s.worth ? C ? "Two weeks as bits" : "Who drives when" : C ? `mia ${O.s} sam = ${known ? res : "?"}` : `Worth together. Mia: ${inp.mia}, Sam: ${inp.sam}, ${O.row.toLowerCase()}: ${known ? res : "?"}`, cols: DAYS, rows: rows.map(r => r[0]), cells: rows.map(r => r[1]) }], cap = C ? `count = ${s.count}` : `Days counted so far: ${s.count}`;
+      if (busy && inp.how === "jump") {
+        // three rows from the start: the row, the same less 1, and what is on in both. "?" until it is known
+        const no = W.map(() => ({ v: "?", cls: "dim" })), top = s.less === null ? s.days : s.was, r = [
+          [C ? `days = ${top}` : `row = ${top}`, bits(top)],
+          s.less === null ? [C ? "days - 1" : `${top} − 1`, no] : [C ? `days - 1 = ${s.less}` : `${top} − 1 = ${s.less}`, bits(s.less, { cls: (w, on) => (s.was ^ s.less) & w ? "wait" : on ? "seen" : "" })],
+          s.hit ? [C ? `${top} & ${s.less} = ${s.days}` : `both = ${s.days}`, bits(s.days, { cls: (w, on) => s.hit === w ? "dim" : on ? "seen" : "" })] : [C ? "days & (days-1)" : "both", no]];
+        B.push({ t: "grid", k: "jump", cap, cols: DAYS, rows: r.map(x => x[0]), cells: r.map(x => x[1]) });
+      } else if (busy) B.push({ t: "cells", k: "slide", cap: C ? `days = ${s.days}, ${cap}` : cap, idx: s.keys[0] === 0 ? DAYS : undefined, items: bits(s.days).map((x, i) => ({ ...x, k: s.keys[i], cls: s.last && i === 4 ? "on" : x.cls })) });
+      if (s.count !== null) B.push({ t: "vars", k: "vars", more: true, items: [...(C ? [["days", bin(s.res)]] : []), [C ? "count" : "Days counted", s.count, s.end ? "ok" : ""]] });
       return B;
     },
     tap(k, s, inp) { inp[k[0] === "m" ? "mia" : "sam"] ^= W[+k.slice(1)]; return { inp }; },

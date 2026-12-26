@@ -3,13 +3,13 @@
 (() => {
   // the checklist: everyday name, name in code, the input ("own" is typed by the learner)
   const CASE = {
-    own: { e: "Your own evening", c: "your list" },
-    last: { e: "The best team is last", c: "sorted already", a: [2, 4, 9] },
+    own: { e: "Your evening", c: "your list" },
+    last: { e: "Best is last", c: "sorted already", a: [2, 4, 9] },
     none: { e: "Nobody came", c: "empty", a: [] },
     one: { e: "Only one team", c: "one item", a: [5] },
-    tie: { e: "Two share first", c: "duplicates", a: [5, 5, 3] },
-    same: { e: "All teams are equal", c: "all the same", a: [4, 4, 4] },
-    neg: { e: "Everybody below zero", c: "all negative", a: [-2, -7] },
+    tie: { e: "Two are first", c: "duplicates", a: [5, 5, 3] },
+    same: { e: "All are equal", c: "all the same", a: [4, 4, 4] },
+    neg: { e: "All below zero", c: "all negative", a: [-2, -7] },
   };
   const KEYS = Object.keys(CASE), FIX = ["empty", "start", "tie"], num = v => v < 0 ? "−" + -v : "" + v, row = a => a.map(num).join(", ");
   const show = (v, code) => v === null ? (code ? "None" : "no 2nd") : v === "IndexError" ? (code ? v : "stuck") : num(v), right = a => { const u = [...new Set(a)].sort((x, y) => y - x); return u.length < 2 ? null : u[1]; };
@@ -27,7 +27,9 @@
   PLAY({
     id: "method.edgecases",
     name: { e: "It worked at home. Will it work on stage?", c: "Edge cases: one function, a checklist of inputs" },
-    story: { e: "For quiz night you built a small box: it gets all the scores and shows the one that wins second prize. That's the next score below the best. Which evenings do you try at home, before the audience sees it?", c: "<code>second_largest(nums)</code> should return the largest number below the maximum, or <code>None</code> if there isn't one. Choose your own tests. The hidden tests are all the others." },
+    story: { e: "For quiz night you built a box. It gets the teams' scores and should show which wins second prize: the next below the best.", c: "<code>second_largest(nums)</code> should return the largest number below the maximum, or <code>None</code> if there isn't one." },
+    task: { e: "Find the evenings that go wrong. Press them to try them at home, before the show.", c: "Find the inputs that break the function. Press them to test them yourself, before the hidden tests do." },
+    press: { e: "Press an evening to try it at home, or to leave it for the stage.", c: "Press an input to test it yourself, or to leave it to the hidden tests." },
     start: { own: [3, 9, 5], tests: ["own"], fix: [] },
     inputs: [
       { k: "own", n: { e: "Scores of your own evening", c: "Your list" }, t: "list", max: 40 },
@@ -40,12 +42,12 @@
       { n: { e: "One repair", c: "Only one repair" }, inp: { own: [3, 9, 5], tests: ["none", "same"], fix: ["tie"] } },
     ],
     random(r) { return { own: Array.from({ length: Math.floor(r() * 6) }, () => Math.floor(r() * 20) - 9), tests: KEYS.filter(() => r() < .5), fix: FIX.filter(() => r() < .4) }; },
-    hint: { e: "Press an evening in the list to try it at home, or to leave it for the stage.", c: "Press a line of the checklist to test it yourself, or to leave it to the hidden tests." },
+    hint: { e: "Type scores of your own, or switch on a repair and see which evenings it puts right.", c: "Type a list of your own, or switch on a repair and see which inputs it puts right." },
     code: ({ fix }) => lines(fix).map(l => l[1]).join("\n"),
     run({ own, tests, fix }, add) {
       const names = lines(fix).map(l => l[0]), at = (ran, want) => want.filter(w => ran.includes(w)).map(w => names.indexOf(w) + 1), has = k => fix.includes(k), home = KEYS.filter(k => tests.includes(k)), stage = KEYS.filter(k => !tests.includes(k));
       const s = { now: null, res: {}, end: false }, seen = new Set(); let luck = false;
-      add(null, s, `${home.length ? `You try ${home.length === 1 ? "one evening" : home.length + " evenings"} at home first.` : "You try nothing at home."} ${stage.length ? `${stage.length === 1 ? "One other evening is" : `The other ${stage.length} are`} waiting for you on stage.` : "So nothing on this list can surprise you on stage."}`, `${home.length ? `You run ${home.length} ${home.length === 1 ? "test" : "tests"} yourself.` : "You run no test yourself."} ${stage.length ? `The hidden tests are the other ${stage.length}.` : "Nothing on this checklist is left for the hidden tests."} For each one, decide first what it <b>should</b> return.`);
+      add(null, s, `Each line is an evening with its scores. ${home.length ? `You try ${home.length === 1 ? "one evening" : home.length + " evenings"} at home first.` : "You try nothing at home."} ${stage.length ? `${stage.length === 1 ? "One other evening is" : `The other ${stage.length} are`} waiting for you on stage.` : "So nothing on this list can surprise you on stage."}`, `${home.length ? `You run ${home.length} ${home.length === 1 ? "test" : "tests"} yourself.` : "You run no test yourself."} ${stage.length ? `The hidden tests are the other ${stage.length}.` : "Nothing on this checklist is left for the hidden tests."} For each one, decide first what it <b>should</b> return.`);
       for (const k of home.concat(stage)) {
         const a = k === "own" ? own : CASE[k].a, n = a.length, B = box(a, fix), want = right(a), ok = B.got === want, why = ok ? "" : B.got === "IndexError" ? "empty" : B.si === -1 ? "start" : "tie", again = seen.has(why); seen.add(why);
         const lucky = ok && B.si === -1 && want !== null; if (lucky) luck = true;
@@ -71,22 +73,23 @@
         if (k === "neg" && !has("start")) q = { q: { e: "In this quiz, wrong answers cost points: −2 and −7. What will the box show for second place?", c: "nums is [-2, -7]. What does the function return?" }, opts: ["−7", "−2", "0"], a: 2, why: { e: "The box starts with 0 for second place and waits for something bigger. Nothing here is bigger than 0.", c: "second starts at 0, and -7 > 0 is false. The start value was a guess about the input." } };
         if (k === "same" && has("tie") && has("start")) q = { q: { e: "All three teams have 4. What should the box show for second place?", c: "nums is [4, 4, 4]. What should it return?" }, opts: [{ e: "4, they are all second too", c: "4" }, { e: "That there is no second", c: "None" }, { e: "0", c: "0" }], a: 1, why: { e: "The prize is for the next score below the best, and nothing is below 4. A different rule would be fine too, as long as you say which one.", c: "The largest number below the maximum doesn't exist here. What to return then is a decision: make it, and say it." } };
         const want2 = ok ? !n ? ["g1", "g2"] : ["ret"] : why === "empty" ? ["init"] : why === "start" ? B.ran.includes("elif") ? ["elif", "ret"] : ["init", "ret"] : ["if", "swap"];
-        add(at(B.ran, want2), s, E + (again && why ? " It's a mistake you have seen already." : ""), C + (again && why ? " The same bug as before." : ""), q);
+        add(at(B.ran, want2), s, E + (again && why ? " The same mistake as before." : ""), C + (again && why ? " The same bug as before." : ""), q);
       }
       const F = KEYS.filter(k => !s.res[k].ok), H = F.filter(k => tests.includes(k)).length, b = new Set(F.map(k => s.res[k].why)).size, S = F.length - H;
       s.now = null; s.end = true; const ev = n => n === 1 ? "one evening" : n + " evenings", mis = n => n === 1 ? "one mistake" : n + " mistakes";
-      add(null, s, !F.length ? "All of them go right. And you know <b>why</b>: you asked what could be different, and decided what the box should do each time." : `${ev(F.length)[0].toUpperCase() + ev(F.length).slice(1)} went wrong${S ? H ? `, ${S} of them on stage` : `, and it happened <b>on stage</b>` : ", but you saw it <b>at home</b>, where nobody minds"}. Behind ${F.length === 1 ? "it" : "them"} ${b === 1 ? "is" : "are"} only ${mis(b)}. ${b === 1 ? "Find the repair" : "Find the repair for each"} below.`,
-        !F.length ? "Every line passes. Each repair came from one question: what if it's empty, what if they're equal, what if they're all negative?" : `${F.length} ${F.length === 1 ? "input fails" : "inputs fail"}, ${S ? S === F.length ? `and the hidden tests found ${F.length === 1 ? "it" : "them"}, not you` : `${S} of them in the hidden tests` : `and you found ${F.length === 1 ? "it" : "them"} before the hidden tests did`}. Behind ${F.length === 1 ? "it" : "them"} ${b === 1 ? "is one bug" : `are ${b} bugs`}: switch on a repair and run the list again.`);
+      add(null, s, !F.length ? "All of them go right. And you know <b>why</b>: you asked what could be different, and decided what the box should do each time." : `${ev(F.length)[0].toUpperCase() + ev(F.length).slice(1)} went wrong${S ? H ? `, ${S} of them on stage` : `, and it happened <b>on stage</b>` : ", but you saw it <b>at home</b>, where nobody minds"}. Behind ${F.length === 1 ? "it" : "them"} ${b === 1 ? "is" : "are"} only ${mis(b)}. Open <b>Change it</b> to repair the box.`,
+        !F.length ? "Every line passes. Each repair came from one question: what if it's empty, what if they're equal, what if they're all negative?" : `${F.length} ${F.length === 1 ? "input fails" : "inputs fail"}, ${S ? S === F.length ? `and the hidden tests found ${F.length === 1 ? "it" : "them"}, not you` : `${S} of them in the hidden tests` : `and you found ${F.length === 1 ? "it" : "them"} before the hidden tests did`}. Behind ${F.length === 1 ? "it" : "them"} ${b === 1 ? "is one bug" : `are ${b} bugs`}. Open <b>Change it</b> and switch on a repair.`);
       return KEYS.map(k => [s.res[k].got, s.res[k].want]);
     },
     draw(s, { inp, code }) {
       const k = s.now, r = k && s.res[k], a = k ? (k === "own" ? inp.own : CASE[k].a) : inp.own, S = inp.fix.includes("start"), n = a.length;
       const start = { v: S ? (code ? "None" : "blank") : "0", k: "start", sub: code ? "start" : "in the box", cls: r && r.si === -1 && !r.ok ? "bad" : "dim" };
       return [
-        { t: "cells", k: "in", half: true, cap: s.end || !k ? (code ? "The input comes here" : "The scores come here") : `${r.home ? (code ? "Your test" : "At home") : (code ? "Hidden test" : "On stage")}: ${CASE[k][code ? "c" : "e"]}`, ptr: { best: r && r.bi !== null ? r.bi + 1 : null, second: r && r.si !== null && !(S && r.si === -1) ? r.si + 1 : null },
+        { t: "lines", k: "list", can: code ? "Press an input to test it yourself" : "Press an evening to try it at home", prose: true, items: KEYS.map(x => { const R = s.res[x], t = inp.tests.includes(x), L = CASE[x][code ? "c" : "e"], A = x === "own" ? inp.own : CASE[x].a; return { k: x, tap: x, pic: code ? undefined : t ? "house" : "stage", v: L + (A.length ? (code ? ` [${row(A)}]` : `: ${row(A)}`) : code ? " []" : ""), lbl: `${L}. ${t ? (code ? "Leave it to the hidden tests" : "Leave it for the stage") : (code ? "Test it yourself" : "Try it at home")}`, sub: R ? `${R.ok ? "right" : "wrong"}${R.home ? "" : code ? ", hidden" : ", on stage"}` : t ? (code ? "your test" : "at home") : (code ? "hidden" : "on stage"), cls: R ? (R.ok ? "ok" : "bad") : t ? "" : "dim" }; }) },
+        { t: "cells", k: "in", half: true, more: true, cap: s.end || !k ? (code ? "The input comes here" : "The scores come here") : `${r.home ? (code ? "Your test" : "At home") : (code ? "Hidden test" : "On stage")}: ${CASE[k][code ? "c" : "e"]}`, ptr: { best: r && r.bi !== null ? r.bi + 1 : null, second: r && r.si !== null && !(S && r.si === -1) ? r.si + 1 : null },
           items: k ? n ? [start, ...a.map((v, i) => ({ v: num(v), k: i }))] : [{ v: code ? "[ ]" : "no teams", k: "no", cls: r.ok ? "" : "bad" }] : [{ v: "…", k: "start", cls: "dim" }] },
-        { t: "cells", k: "out", half: true, items: [{ v: r ? show(r.want, code) : "…", k: "w", sub: code ? "expected" : "should be" }, { v: r ? show(r.got, code) : "…", k: "g", sub: code ? "returned" : "the box says", cls: r ? (r.ok ? "ok" : "bad") : "" }] },
-        { t: "lines", k: "list", prose: true, cap: code ? "Checklist (press to test it yourself or not)" : "Evenings (press to try at home or not)", items: KEYS.map(x => { const R = s.res[x], t = inp.tests.includes(x), L = CASE[x][code ? "c" : "e"], A = x === "own" ? inp.own : CASE[x].a; return { k: x, tap: x, v: L + (A.length ? (code ? ` [${row(A)}]` : `: ${row(A)}`) : code ? " []" : ""), lbl: `${L}. ${t ? (code ? "Leave it to the hidden tests" : "Leave it for the stage") : (code ? "Test it yourself" : "Try it at home")}`, sub: R ? `${R.ok ? "right" : "wrong"}${R.home ? "" : code ? ", hidden" : ", on stage"}` : t ? (code ? "your test" : "at home") : (code ? "hidden" : "on stage"), cls: R ? (R.ok ? "ok" : "bad") : t ? "" : "dim" }; }) },
+        s.end ? { t: "cells", k: "out", half: true, cap: code ? "How many failed" : "How many went wrong", items: [true, false].map(h => { const w = KEYS.filter(x => !s.res[x].ok && s.res[x].home === h).length; return { k: h ? "w" : "g", v: w, sub: h ? (code ? "your tests" : "at home") : code ? "hidden tests" : "on stage", cls: w ? "bad" : "" }; }) }
+          : !k ? null : { t: "cells", k: "out", half: true, cap: CASE[k][code ? "c" : "e"] + (n ? (code ? ` [${row(a)}]` : `: ${row(a)}`) : code ? " []" : ""), items: [{ v: show(r.want, code), k: "w", sub: code ? "expected" : "should be" }, { v: show(r.got, code), k: "g", sub: code ? "returned" : "the box says", cls: r.ok ? "ok" : "bad" }] },
       ];
     },
     tap(k, s, inp) { inp.tests = KEYS.filter(x => x === k ? !inp.tests.includes(x) : inp.tests.includes(x)); return { inp }; },

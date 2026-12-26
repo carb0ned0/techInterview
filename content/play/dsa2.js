@@ -12,7 +12,9 @@
   PLAY({
     id: "dsa.two",
     name: { e: "Which two things use up the gift card?", c: "Two pointers from both ends of a sorted list" },
-    story: { e: "Your gift card must be spent in one go, on two things that cost exactly that much together. The shelf is in order of price. Put your left hand on the cheapest thing and your right hand on the most expensive one.", c: "Find two values that add up to " + c("target") + ". The table holds every pair a double loop would try. Watch how many of them each move of " + c("left") + " or " + c("right") + " rules out." },
+    story: { e: "Spend a whole gift card on exactly two things. Your hands start at the two ends of the shelf.", c: "Find two values that add up to " + c("target") + " without trying every pair. This needs a sorted list." },
+    task: ({ prices }) => up(prices) ? { e: "Before each Next, say which hand has to move. Then press a thing to mix up the shelf.", c: "Say which pointer moves next. Then press a price to break the order, and see what fails." } : { e: "See if your hands still find the pair on a mixed-up shelf. Then press a thing to move it.", c: "See if the pointers still find the pair in an unsorted list. Then press a price to move it." },
+    press: { e: "Press a thing, and a customer puts it back in the wrong place.", c: "Press a price to move it to the far end, so that the list isn't sorted any more." },
     start: { order: "sorted", target: 15, prices: SHELF },
     inputs: [
       { k: "target", n: { e: "Gift card", c: "target" }, t: "range", min: 2, max: 40 },
@@ -31,7 +33,7 @@
       const a = [...s].sort((x, y) => x - y), i = Math.floor(r() * (n - 1)), j = i + 1 + Math.floor(r() * (n - 1 - i)), target = r() < .8 ? a[i] + a[j] : 5 + Math.floor(r() * 25), m = r() < .15;
       return { order: m ? "mixed" : "sorted", target, prices: m ? mix(a, target) : a };
     },
-    hint: { e: "Press a total in the table to get a card for exactly that. Press a thing on the shelf: a customer puts it back in the wrong place.", c: "Press a sum in the table to make it the target. Press a price to move it to the far end, so that the list isn't sorted any more." },
+    hint: { e: "Open <b>Details</b> to see all the pairs in a table. Press a total there to get a card for exactly that.", c: "Open <b>Details</b> to see every pair in a table. Press a sum there to make it the target." },
     code: R`def pair_with_sum(prices, target):
     left, right = 0, len(prices) - 1
     while left < right:
@@ -45,14 +47,14 @@
     return None`,
     run({ prices: p, target: t }, add) {
       const n = p.length, all = n * (n - 1) / 2, ok = up(p), st = { l: 0, r: n - 1, look: false, gone: [], found: null, lost: [], looks: 0, all };
-      add(2, st, `A card for ${t}, and ${n} things on the shelf. That makes ${all} possible pairs. ${ok ? "Must you add up all of them?" : "But the shelf isn't in order today: does the trick still work?"}`,
+      add(2, st, `Your card is worth ${t}. The ${n} things on the shelf make ${all} possible pairs. ${ok ? "Must you add up all of them?" : "But the shelf isn't in order today: does the trick still work?"}`,
         `${c("left")} starts at index 0 and ${c("right")} at index ${n - 1}. A double loop would add up as many as ${all} pairs. ${ok ? `This list is sorted, and that helps.` : "This list is <b>not</b> sorted."}`);
       let moves = 0, asks = 0, last = null, back = false;
       while (st.l < st.r) {
         const { l, r } = st, a = p[l], b = p[r], s = a + b, d = Math.abs(s - t); st.look = true; st.looks++;
         if (s === t) {
           st.found = [l, r];
-          add([3, 4, 5, 6], st, ok ? `${a} + ${b} = ${t}: the card is used up. You added up ${pairs(st.looks)} instead of all ${all}. Press another total in the table to get a card for that.` : `${a} + ${b} = ${t}. You found it, but only with luck: on a mixed-up shelf the rule can cross out the right pair. Press things to mix it more.`,
+          add([3, 4, 5, 6], st, ok ? `${a} + ${b} = ${t}: the card is used up. You added up ${pairs(st.looks)} instead of all ${all}. Open <b>Change it</b> for another card.` : `${a} + ${b} = ${t}. You found it, but only with luck: on a mixed-up shelf the rule can rule out the right pair. Press more things to mix it up again.`,
             ok ? `Returns ${c(`[${l}, ${r}]`)} after ${st.looks} ${st.looks === 1 ? "sum" : "sums"}. Each round moves one pointer by one place, so ${n} values take at most ${n - 1} rounds: O(n) instead of O(n²).` : `Returns ${c(`[${l}, ${r}]`)}. The answer is right, but nothing guarantees it: the rule for moving only works on a sorted list.`);
           return [l, r];
         }
@@ -65,36 +67,41 @@
         } else if (!moves) {
           q = { q: { e: `${s} is too ${low ? "little" : "much"}. Which hand do you move?`, c: `total = ${s}, target = ${t}. Which pointer moves?` }, opts: [{ e: "Right hand, to something cheaper", c: "right -= 1" }, { e: "Left hand, to something more expensive", c: "left += 1" }, { e: "Both hands, one step each", c: "Both of them" }], a: low ? 1 : 0, why: low ? { e: `The right hand holds the most expensive thing already. Only the left hand can make the total bigger.`, c: `prices[right] is the largest value, so only a larger prices[left] can raise the total.` } : { e: `The left hand holds the cheapest thing already. Only the right hand can make the total smaller.`, c: `prices[left] is the smallest value, so only a smaller prices[right] can lower the total.` } };
         } else if (asks === 1 && r - l > 1 && a !== b) {
-          q = { q: { e: `So the ${hand} hand leaves ${mv}. Which pairs can you cross out?`, c: `${hand} moves away from ${mv}. Which pairs are ruled out?` }, opts: [{ e: `Only ${a} + ${b}`, c: `Only ${a} + ${b}` }, { e: `Every pair with ${mv}`, c: `Every pair with ${mv}` }, { e: `Every pair with ${st2}`, c: `Every pair with ${st2}` }], a: 1, why: { e: `${st2} is the ${low ? "most expensive" : "cheapest"} thing left. If ${mv} costs too ${low ? "little" : "much"} with that, it does with everything else too.`, c: `${st2} is the ${low ? "largest" : "smallest"} value left. Any other partner for ${mv} gives a sum that is ${low ? "no larger" : "no smaller"}.` } };
+          q = { q: { e: `So the ${hand} hand leaves ${mv}. Which pairs can you rule out?`, c: `${hand} moves away from ${mv}. Which pairs are ruled out?` }, opts: [{ e: `Only ${a} + ${b}`, c: `Only ${a} + ${b}` }, { e: `Every pair with ${mv}`, c: `Every pair with ${mv}` }, { e: `Every pair with ${st2}`, c: `Every pair with ${st2}` }], a: 1, why: { e: `${st2} is the ${low ? "most expensive" : "cheapest"} thing left. If ${mv} costs too ${low ? "little" : "much"} with that, it does with everything else too.`, c: `${st2} is the ${low ? "largest" : "smallest"} value left. Any other partner for ${mv} gives a sum that is ${low ? "no larger" : "no smaller"}.` } };
         } else if (!back && last && last.low !== low) {
           back = true;
-          q = { q: { e: `Now it's too ${low ? "little" : "much"}. Should the ${other} hand go back to ${last.v}?`, c: `The total is too ${low ? "small" : "large"}. Should ${other} go back to ${last.v}?` }, opts: [{ e: `No, all pairs with ${last.v} are out`, c: `No, every pair with ${last.v} is ruled out` }, { e: `Yes, one step back may be the answer`, c: "Yes, it may have gone too far" }], a: 0, why: { e: `Every pair with ${last.v} costs too ${low ? "much" : "little"} or was crossed out before. That's why your hands never turn round.`, c: `Pointers never turn round, because nothing they passed can be part of an answer. So there are at most n - 1 moves.` } };
+          q = { q: { e: `Now it's too ${low ? "little" : "much"}. Should the ${other} hand go back to ${last.v}?`, c: `The total is too ${low ? "small" : "large"}. Should ${other} go back to ${last.v}?` }, opts: [{ e: `No, all pairs with ${last.v} are out`, c: `No, every pair with ${last.v} is ruled out` }, { e: `Yes, one step back may be the answer`, c: "Yes, it may have gone too far" }], a: 0, why: { e: `Every pair with ${last.v} costs too ${low ? "much" : "little"} or was ruled out before. That's why your hands never turn round.`, c: `Pointers never turn round, because nothing they passed can be part of an answer. So there are at most n - 1 moves.` } };
         }
         if (q) asks++;
         const out = low ? Array.from({ length: r - l }, (_, k) => [l, l + 1 + k]) : Array.from({ length: r - l }, (_, k) => [l + k, r]);
         st.gone.push(...out.map(x => x.join("-"))); st.look = false; if (low) st.l++; else st.r--; moves++; last = { low, v: mv };
         const k = out.length;
         add(low ? [7, 8] : [7, 10], st,
-          !ok ? (k === 1 ? `Only this pair was left with ${mv}, and it doesn't fit. Cross it out.` : moves === 1 ? `By the rule you cross out ${k} pairs with ${mv}. But something ${low ? "more expensive" : "cheaper"} than ${st2} may be hiding between your hands, and you never looked.` : `The rule crosses out ${k} pairs with ${mv}. Only ${a} + ${b} was really added up, the rest is a guess.`)
-            : k === 1 ? `Only this pair was left with ${mv}, and it doesn't fit. Cross it out.` : low ? `${b} is the most expensive thing left, and even with that ${a} costs too little. ${moves === 1 ? `So ${a} fits with nothing: ${pairs(k)} gone, only one of them added up.` : `So the other ${k > 2 ? k - 1 + " pairs" : "pair"} with ${a} can go too.`}` : `${a} is the cheapest thing left, and even with that ${b} costs too much. ${moves === 1 ? `So ${b} fits with nothing: ${pairs(k)} gone, only one of them added up.` : `So the other ${k > 2 ? k - 1 + " pairs" : "pair"} with ${b} can go too.`}`,
+          !ok ? (k === 1 ? `Only this pair was left with ${mv}, and it doesn't fit. Rule it out.` : moves === 1 ? `The rule skips ${k} pairs with ${mv}. But something ${low ? "more expensive" : "cheaper"} than ${st2} may be hiding between your hands, and you never looked.` : `The rule skips ${k} pairs with ${mv}. Only ${a} + ${b} was really added up, the rest is a guess.`)
+            : k === 1 ? `Only this pair was left with ${mv}, and it doesn't fit. Rule it out.` : low ? `${b} is the most expensive thing left, and even with that ${a} costs too little. ${moves === 1 ? `So ${a} fits with nothing: ${pairs(k)} gone, only one of them added up.` : `So the other ${k > 2 ? k - 1 + " pairs" : "pair"} with ${a} can go too.`}` : `${a} is the cheapest thing left, and even with that ${b} costs too much. ${moves === 1 ? `So ${b} fits with nothing: ${pairs(k)} gone, only one of them added up.` : `So the other ${k > 2 ? k - 1 + " pairs" : "pair"} with ${b} can go too.`}`,
           !ok ? (k === 1 ? `${c(low ? "left += 1" : "right -= 1")} drops the pair that was just added up.` : moves === 1 ? `${c(low ? "left += 1" : "right -= 1")} drops ${k} pairs with ${mv}. That is only right if ${st2} is the ${low ? "largest" : "smallest"} value between the pointers, and nobody checked that.` : `${c(low ? "left += 1" : "right -= 1")} drops ${k} pairs with ${mv}, but only ${a} + ${b} was tested.`)
             : low && k > 1 ? `${c("left += 1")} drops ${pairs(k)} with ${a}. ${b} is the largest value left, so no partner can lift ${a} to ${t}.` : k === 1 ? `${c(low ? "left += 1" : "right -= 1")} drops the pair that was just added up, and no other pair is left.` : `${c("right -= 1")} drops ${pairs(k)} with ${b}. ${a} is the smallest value left, so every partner gives more than ${t}.`, q);
       }
       st.lost = fits(p, t); const f = st.lost[0];
-      const sure = { q: { e: `Your hands have met. Is it certain that no two things cost exactly ${t}?`, c: `left and right have met. Is it certain that no pair adds up to ${t}?` }, opts: [{ e: `No, you added up only ${st.looks} of ${all} pairs`, c: `No, only ${st.looks} of ${all} sums were tried` }, { e: "Yes, every pair was crossed out for a good reason", c: "Yes, every dropped pair was ruled out" }], a: ok ? 1 : 0, why: ok ? { e: "In price order, a pair is only crossed out when it must cost too little or too much. Nobody has to add it up.", c: "On a sorted list, each move only drops sums that must be too small or too large." } : { e: "On a mixed-up shelf the rule was only a guess, so a pair that fits may be among those you never added up.", c: "Without sorting, a move can drop a pair that was never tested, and that pair may be the answer." } };
-      add([3, 11], st, f ? `Your hands meet, and you found nothing. But <b>${p[f[0]]} + ${p[f[1]]} = ${t}</b> was there! You crossed it out without adding it up. The rule needs a shelf in order.` : ok ? `Your hands meet and every pair is crossed out for a good reason. So you can be sure: no two things cost exactly ${t}, and you added up only ${pairs(st.looks)}.` : `Your hands meet: nothing found. This time that's true, but on a mixed-up shelf you can't be sure.`,
+      const sure = { q: { e: `Your hands have met. Is it certain that no two things cost exactly ${t}?`, c: `left and right have met. Is it certain that no pair adds up to ${t}?` }, opts: [{ e: `No, you added up only ${st.looks} of ${all} pairs`, c: `No, only ${st.looks} of ${all} sums were tried` }, { e: "Yes, every pair was ruled out for a good reason", c: "Yes, every dropped pair was ruled out" }], a: ok ? 1 : 0, why: ok ? { e: "In price order, a pair is only ruled out when it must cost too little or too much. Nobody has to add it up.", c: "On a sorted list, each move only drops sums that must be too small or too large." } : { e: "On a mixed-up shelf the rule was only a guess, so a pair that fits may be among those you never added up.", c: "Without sorting, a move can drop a pair that was never tested, and that pair may be the answer." } };
+      add([3, 11], st, f ? `Your hands meet, and you found nothing. But <b>${p[f[0]]} + ${p[f[1]]} = ${t}</b> was there! You skipped it without adding it up. The rule needs a shelf in order.` : ok ? `Your hands meet and every pair is ruled out for a good reason. So you can be sure: no two things cost exactly ${t}, and you added up only ${pairs(st.looks)}.` : `Your hands meet: nothing found. This time that's true, but on a mixed-up shelf you can't be sure.`,
         f ? `Returns ${c("None")}, which is wrong: ${p[f[0]]} + ${p[f[1]]} = ${t}. Sort first (O(n log n)), or remember seen values in a set, which works in any order and costs O(n) memory.` : ok ? `Returns ${c("None")}, and that is a proof: each dropped pair was too small or too large. ${st.looks} sums instead of ${all}.` : `Returns ${c("None")}. Correct here, but only by luck: on an unsorted list a dropped pair may be the answer.`, sure);
       return null;
     },
     draw(s, { inp: { prices: p, target: t }, code, end }) {
       const n = p.length, gone = new Set(s.gone), lost = new Set(s.lost.map(x => x.join("-"))), key = i => p[i] + "." + p.slice(0, i).filter(x => x === p[i]).length, a = p[s.l], b = p[s.r], cur = s.look || !s.gone.length;
       const bad = i => s.lost.some(x => x.includes(i));
+      const one = (v, i) => ({ k: key(i), tap: "p" + i, lbl: `Price ${v}: put it at the ${i === n - 1 ? "front" : "end"}`, cls: s.found && s.found.includes(i) ? "ok" : bad(i) ? "bad" : s.l < s.r && (i === s.l || i === s.r) ? "on" : i < s.l || i > s.r || s.l >= s.r ? "dim" : "" });
+      // each thing keeps its drawing when a customer moves it: the drawing goes by the price
+      const line = p.map((v, i) => i).sort((i, j) => p[i] - p[j] || i - j), thing = i => ["cup", "ball", "book", "umbrella", "shirt", "lamp"][line.indexOf(i)];
       return [
-        { t: "cells", cap: code ? "prices (press one to move it to the end)" : "The shelf (press a thing to put it back wrong)", idx: code, ptr: s.l < s.r ? { left: s.l, right: s.r } : {},
-          items: p.map((v, i) => ({ v, k: key(i), tap: "p" + i, lbl: `Price ${v}: put it at the ${i === n - 1 ? "front" : "end"}`, cls: s.found && s.found.includes(i) ? "ok" : bad(i) ? "bad" : s.l < s.r && (i === s.l || i === s.r) ? "on" : i < s.l || i > s.r || s.l >= s.r ? "dim" : "" })) },
-        { t: "grid", cap: code ? "All pairs (press a sum to make it the target)" : "All pairs (press one to get that card)", rows: p.slice(0, -1), cols: p.slice(1),
+        !code ? { t: "graph", k: "shelf", can: "Press a thing to mix up the shelf", h: 94, mw: 480, cap: up(p) ? "The shelf, in order of price" : "The shelf, mixed up", alt: "The things on the shelf with their prices", edges: [], nodes: p.map((v, i) => ({ v, x: 180 + (i - (n - 1) / 2) * 59, y: 32, pic: thing(i), pw: 44, box: true, bw: 44, sub: s.l < s.r && i === s.l ? "left hand" : s.l < s.r && i === s.r ? "right hand" : undefined, ...one(v, i) })) }
+          : { t: "cells", k: "shelf", can: "Press a price to move it to the far end", cap: "prices", idx: true, ptr: s.l < s.r ? { left: s.l, right: s.r } : {},
+          items: p.map((v, i) => ({ v, ...one(v, i) })) },
+        { t: "grid", k: "pairs", can: code ? "Press a sum to make it the target" : "Press a total to get a card for it", more: true, cap: code ? "Every pair and its sum" : `All pairs, ${s.all - s.gone.length} left`, rows: p.slice(0, -1), cols: p.slice(1),
           cells: p.slice(0, -1).map((x, i) => p.slice(1).map((y, k) => { const j = k + 1, id = i + "-" + j; return j <= i ? { v: "", cls: "dim" } : { v: x + y, tap: "g" + (x + y), lbl: `${x} + ${y} = ${x + y}${gone.has(id) ? ", crossed out" : ""}. ${code ? "Make it the target" : "Get a card for this"}`, cls: s.found && s.found.join("-") === id ? "ok" : lost.has(id) ? "bad" : gone.has(id) ? "dim" : s.look && i === s.l && j === s.r ? "on" : "" }; })) },
-        { t: "vars", items: [[code ? "target" : "Gift card", t, "seen"], [code ? "total" : "In your hands", s.look ? `${a} + ${b} = ${a + b}` : "?", s.found ? "ok" : ""], [code ? "pairs left" : "Pairs left", s.all - s.gone.length]].concat(end ? [[code ? "return" : "Found", s.found ? (code ? `[${s.found.join(", ")}]` : "yes") : code ? "None" : "no", s.found ? "ok" : s.lost.length ? "bad" : ""]] : []) },
+        code ? { t: "vars", k: "sum", items: [["target", t, "seen"], ["total", s.look ? `${a} + ${b} = ${a + b}` : "?", s.found ? "ok" : ""], ["pairs left", s.all - s.gone.length]].concat(end ? [["return", s.found ? `[${s.found.join(", ")}]` : "None", s.found ? "ok" : s.lost.length ? "bad" : ""]] : []) }
+          : { t: "list", k: "sum", kind: "plain", items: [{ k: "card", pic: "card", v: "Gift card: " + t }, { k: "both", pic: "basket", v: s.look ? `${a} + ${b} = ${a + b}` : end ? "nothing fits" : "? + ? = ?", cls: s.found ? "ok" : end ? "bad" : "" }] },
       ];
     },
     tap(k, s, inp) {
@@ -109,14 +116,14 @@
     think: ["Is it in order, or may you sort it? Then try one finger at each end.", "For every move, ask: <b>what am I ruling out, and why is that safe?</b> If you can't say it in one sentence, the rule is wrong.", "For three numbers with a given sum: sort, hold one of them, and squeeze the rest with two pointers.", "The other shape: both start on the left. One reads every item, the other marks where the next one to keep goes."],
     life: ["Merging two lists of names that are both in alphabetical order: one finger on each list, and always copy the name that comes first.", "Comparing your own list of payments with the bank's, both sorted by date. Whichever finger is behind moves on.", "Programs that tidy up memory can slide what is still needed to one side: one pointer reads, one marks where it goes."],
     map: [["The things, in order of price", "The sorted list <code>prices</code>"], ["Left hand, right hand", "<code>left</code> and <code>right</code>"], ["The gift card", "<code>target</code>"], ["What both things cost together", "<code>total</code>"], ["Too little: the left hand moves", "<code>total &lt; target</code>, so <code>left += 1</code>"], ["Crossing out all pairs of one thing", "One row or column of the double loop that is never run"]],
-    limit: "The table is only there for you: the program never builds it, and that is the whole point. It returns the first pair it finds, even if others fit too.",
+    limit: "The table of all pairs in Details is only there for you: the program never builds it, and that is the whole point. It returns the first pair it finds, even if others fit too.",
     py: ({ prices, target }) => `pair_with_sum(${JSON.stringify(prices)}, ${target})`,
   });
 })();
 // ==== dsa.window ====
 // Sliding window: the longest stretch of a playlist without a repeat. Grow on the right, drop from the front while a song is in twice.
 (() => {
-  const SONG = { S: "Sun", R: "Rain", M: "Moon", W: "Wind", F: "Fire", G: "Gold" }, KEYS = Object.keys(SONG);
+  const SONG = { S: "Sun", R: "Rain", M: "Moon", W: "Water", F: "Fire", G: "Gold" }, PIC = { S: "sun", R: "rain", M: "moon", W: "water", F: "fire", G: "coins" }, KEYS = Object.keys(SONG);
   const c = t => `<code>${t}</code>`, songs = n => n === 1 ? "1 song" : n + " songs", and = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1];
   // where the longest run without a repeat really is: [start, length]
   const truth = s => { const seen = {}; let l = 0, b = [0, 0]; [...s].forEach((x, r) => { if (seen[x] >= l) l = seen[x] + 1; seen[x] = r; if (r - l + 1 > b[1]) b = [l, r - l + 1]; }); return b; };
@@ -124,21 +131,23 @@
   PLAY({
     id: "dsa.window",
     name: { e: "How long until a song plays twice?", c: "Sliding window: longest run without a repeat" },
-    story: { e: "You sit on a bus with a playlist that you can't skip through. Choose where to press play and where to press stop, so that you hear as many songs as possible and none of them twice.", c: "Find the longest part of " + c("s") + " without a repeated character. The part from " + c("left") + " to " + c("right") + " is the window, and " + c("counts") + " knows what is inside." },
+    story: { e: "You can't skip songs here. Your run is what you hear from play to stop: make it long, but with no song twice.", c: "Find the longest part of " + c("s") + " without a repeated character. The part from " + c("left") + " to " + c("right") + " is the window." },
+    task: { e: "When a song comes twice, say which songs must leave your run. Then swap songs to get a longer one.", c: "Say how far left must move when a character repeats. Then change s and look for a longer window." },
+    press: { e: "Press a song in the playlist to swap it for another one.", c: "Press a character of s to change it." },
     start: { how: "drop", s: FIRST },
     inputs: [
       { k: "how", n: { e: "When a song repeats", c: "On a repeat" }, t: "pick", opts: [["drop", { e: "Drop from the front", c: "Shrink (while)" }], ["fresh", { e: "Start again here", c: "Restart (left = right)" }]] },
       { k: "s", n: { e: "Playlist (first letters)", c: "s" }, t: "text", max: 12 },
     ],
     fix(n) { n.s = n.s.toUpperCase().replace(/[\s,]/g, ""); return n; },
-    check: ({ s }) => /[^SRMWFG]/.test(s) ? "Use only the letters S, R, M, W, F and G. Each one is a song." : s.length < 2 ? "Put at least 2 songs on the playlist." : s.length > 12 ? "The playlist is full with 12 songs. Press a song to change it instead." : "",
+    check: ({ s }) => /[^SRMWFG]/.test(s) ? "Use only the letters S, R, M, W, F and G. Each one is a song." : s.length < 2 ? "Put at least 2 songs on the playlist." : s.length > 12 ? "The playlist is full with 12 songs. Press a song in it to change it instead." : "",
     tries: [
       { n: { e: "Start again at every repeat", c: "The tempting shortcut" }, inp: { how: "fresh", s: FIRST } },
       { n: { e: "Always the same song", c: "All the same" }, inp: { how: "drop", s: "SSSSS" } },
       { n: { e: "Two songs in turn, then new ones", c: "SMSMSMRW" }, inp: { how: "drop", s: "SMSMSMRW" } },
     ],
     random(r) { const n = 7 + Math.floor(r() * 5); let s = ""; while (s.length < n) { const x = KEYS[Math.floor(r() * 6)]; if (x !== s[s.length - 1] || r() < .2) s += x; } return { how: r() < .8 ? "drop" : "fresh", s }; },
-    hint: { e: "Press a song in the playlist to swap it for another one. Press a song in the row below to add it at the end.", c: "Press a character of <code>s</code> to change it. Press a count to add that character at the end." },
+    hint: { e: "Press a song in the playlist to swap it for another one. <b>Details</b> shows how often each song is in your run: press one there to add it at the end.", c: "Press a character of <code>s</code> to change it. <b>Details</b> shows <code>counts</code>: press a count to add that character at the end." },
     code: ({ how }) => how === "drop" ? R`def longest_unique(s):
     best = left = 0
     counts = {}
@@ -200,21 +209,21 @@
       }
       const last = st.right - st.left + 1, T = truth(s), kinds = new Set(s).size, o = [...new Set([last, st.best, kinds, s.length])].slice(0, 3).sort((a, b) => a - b), q = last < st.best && o.length > 1 ? { q: { e: `The playlist is over, and your run has ${songs(last)} now. What ${drop ? "is the answer" : "will you answer"}?`, c: `The loop is over and the window has length ${last}. What is returned?` }, opts: o.map(v => ({ e: songs(v), c: String(v) })), a: o.indexOf(st.best), why: { e: "The answer is the longest run on the way, not the last one. That's why you wrote it down each time.", c: "best keeps the largest length seen so far. The last window is just one of many." } } : null;
       const f = s.slice(st.at, st.at + st.best), g = s.slice(T[0], T[0] + T[1]); st.end = true; if (T[1] > st.best) { st.miss = T; }
-      if (drop) add(10, st, `<b>${songs(st.best)}</b>: press play at ${nm(f[0])}${st.best > 1 ? `, stop after ${nm(f[st.best - 1])}` : ""}. Every song came in once and ${st.out || "none"} left, so you never had to count a run again from the start. Now press songs to change the playlist.`,
+      if (drop) add(10, st, `<b>${songs(st.best)}</b>: press play at ${nm(f[0])}${st.best > 1 ? `, stop after ${nm(f[st.best - 1])}` : ""}. Every song came in once and ${st.out || "none"} ${st.out === 1 ? "was" : "were"} dropped, so you never had to count a run again. Now press songs to swap them.`,
         `Returns ${c(st.best)}, the window ${c(f)}. ${c("right")} moved ${s.length} times and ${c("left")} ${st.out === 1 ? "once" : st.out + " times"}. Each character enters once and leaves at most once, so it is O(n), even with a loop inside a loop.`, q);
-      else add(10, st, st.miss ? `You found ${songs(st.best)}, but there is a run of ${T[1]}: ${and([...g].map(nm))}. Starting again threw away songs that were fine. Choose "Drop from the front" and compare.` : `${songs(st.best)}, and this time that's right: starting again lost nothing that mattered. Press songs and look for a playlist where it goes wrong.`,
+      else add(10, st, st.miss ? `You found ${songs(st.best)}, but there is a run of ${T[1]}: ${and([...g].map(nm))}. Starting again threw away songs that were fine. Open <b>Change it</b>, choose "Drop from the front" and compare.` : `${songs(st.best)}, and this time that's right: starting again lost nothing that mattered. Press songs and look for a playlist where it goes wrong.`,
         st.miss ? `Returns ${c(st.best)}, but ${c(g)} has length ${T[1]}. Setting ${c("left = right")} jumps over windows that start between the old and the new character.` : `Returns ${c(st.best)}, which is right for this input. One input that works proves nothing: look for one that fails.`, q);
       return st.best;
     },
     draw(s, { inp, code }) {
       const p = inp.s, on = (i, a, n) => i >= a && i < a + n, live = !s.end && s.right >= 0, k = s.miss ? s.miss : [s.at, s.best], first = s.twice ? p.indexOf(s.twice, s.left) : -1;
       return [
-        { t: "cells", cap: s.end ? (s.miss ? (code ? "s, with the longest window, which was missed" : "The longest run, which you missed") : code ? "s, with the best window (press to change)" : "The best run (press a song to change it)") : code ? "s (press a character to change it)" : "Playlist (press a song to change it)", idx: code,
+        { t: "cells", can: code ? "Press a character to change it" : "Press a song to swap it", cap: s.end ? (s.miss ? (code ? "s, with the longest window, which was missed" : "The longest run, which you missed") : code ? "s, with the best window" : "The best run") : code ? "s" : "Your playlist", idx: code,
           ptr: !live ? {} : code ? { left: s.left, right: s.right } : { play: s.left, stop: s.right },
-          items: [...p].map((x, i) => ({ v: x, sub: code ? undefined : SONG[x], tap: "s" + i, lbl: `Song ${i + 1}, ${SONG[x]}: change it to ${SONG[KEYS[(KEYS.indexOf(x) + 1) % 6]]}`,
+          items: [...p].map((x, i) => ({ pic: code ? undefined : PIC[x], v: code ? x : "", sub: code ? undefined : SONG[x], tap: "s" + i, lbl: `Song ${i + 1}, ${SONG[x]}: change it to ${SONG[KEYS[(KEYS.indexOf(x) + 1) % 6]]}`,
             cls: s.end ? (on(i, k[0], k[1]) ? (s.miss ? "wait" : "ok") : "dim") : !live || i > s.right ? "" : i < s.left ? "dim" : s.twice && (i === s.right || i === first) ? "bad" : i === s.right ? "on" : "seen" })) },
-        { t: "cells", cap: code ? "counts (press to add at the end of s)" : "Times in your run (press to add a song)", items: KEYS.map(x => ({ k: x, v: s.counts[x] || 0, sub: code ? x : SONG[x], tap: "a" + x, lbl: `${SONG[x]}: ${s.counts[x] || 0} in the run. Add it at the end`, cls: s.counts[x] > 1 ? "bad" : s.counts[x] ? "seen" : "" })) },
-        { t: "vars", items: code ? [["left", s.left], ["right", s.right < 0 ? "–" : s.right], ["length", s.right - s.left + 1, s.twice ? "bad" : ""], ["best", s.best, s.end ? (s.miss ? "bad" : "ok") : "seen"]] : [["Your run", s.right - s.left + 1, s.twice ? "bad" : ""], ["Best so far", s.best, s.end ? (s.miss ? "bad" : "ok") : "seen"]] },
+        { t: "cells", more: true, k: "counts", can: code ? "Press a count to add that character" : "Press a song to add it at the end", cap: code ? "counts" : "How often each song is in your run", items: KEYS.map(x => ({ k: x, v: s.counts[x] || 0, sub: code ? x : SONG[x], tap: "a" + x, lbl: `${SONG[x]}: ${s.counts[x] || 0} in the run. Add it at the end`, cls: s.counts[x] > 1 ? "bad" : s.counts[x] ? "seen" : "" })) },
+        { t: "vars", k: "len", items: code ? [...(live ? [[`counts["${p[s.right]}"]`, s.counts[p[s.right]] || 0, s.twice ? "bad" : ""]] : []), ...(s.end ? [] : [["length", s.right - s.left + 1, s.twice ? "bad" : ""]]), ["best", s.best, s.end ? (s.miss ? "bad" : "ok") : "seen"]] : [...(s.end ? [] : [["Your run", s.right - s.left + 1, s.twice ? "bad" : ""]]), [s.end ? "Longest you found" : "Best so far", s.best, s.end ? (s.miss ? "bad" : "ok") : "seen"]] },
       ];
     },
     tap(k, s, inp) {
@@ -243,7 +252,7 @@
   const three = (right, others) => { const o = [right, ...new Set(others.filter(x => x !== right))].slice(0, 3).sort((a, b) => a - b); return { opts: o.map(v => ({ e: "Floor " + sgn(v), c: String(v) })), a: o.indexOf(right) }; };
   function one({ nums, i, j }, add) {
     const s = { pre: [0], pick: false, done: false }, S = span(i + 1, j + 1), before = i ? `after ride ${i}` : "at the start";
-    add([2], s, `You want to know where ${S} ${i === j ? "takes" : "take"} the lift. Choose other rides by pressing them, or let the lift run once and write down every floor where it stops.`, `<code>pre</code> starts with 0: the sum of no numbers at all. So it will be one longer than <code>nums</code>, and that saves you a special case later.`);
+    add([2], s, `You want to know where ${S} ${i === j ? "takes" : "take"} the lift. Let it run once, and write down every floor where it stops.`, `<code>pre</code> starts with 0: the sum of no numbers at all. So it will be one longer than <code>nums</code>, and that saves you a special case later.`);
     nums.forEach((x, n) => {
       const was = s.pre[n], now = was + x; s.pre.push(now);
       const q = n === 1 && was && x !== was && now !== x ? { q: { e: `The next ride goes ${way(x)}. What will you write down?`, c: `The next number is ${x}. What goes into pre?` }, ...three(now, [x, was - x]), why: { e: `You write down where the lift stops: from floor ${sgn(was)}, ${way(x)}.`, c: `Each entry is the total so far: <code>pre[-1] + x</code>.` } } : null;
@@ -280,8 +289,10 @@
   }
   PLAY({
     id: "dsa.prefix",
-    name: { e: "How far did the lift go, all in all?", c: "Prefix sums: range sum and count" },
-    story: { e: "Each box is one ride of a lift (elevator): how many floors it goes up or down. The circles are the floors where it stops. Can the floors tell you where any stretch of rides took it?", c: "The boxes are <code>nums</code>, the circles are the running totals. A range sum is one subtraction, and with a <b>dict</b> of earlier totals you can count every range with sum k." },
+    name: ({ mode, k }) => mode === "one" ? { e: "How far did the lift go, all in all?", c: "Prefix sums: the sum of any range" } : { e: k ? `Which rides in a row go ${way(k)} in all?` : "Which rides in a row bring the lift back?", c: "Prefix sums: count the ranges with sum k" },
+    story: ({ mode }) => ({ e: "Each box is one ride of a lift (elevator): how many floors up or down. The circles are the floors where it stops.", c: "The boxes are <code>nums</code>, the circles are the running totals. " + (mode === "one" ? "One subtraction gives the sum of any range." : "Two totals that differ by <code>k</code> mark a range with sum k.") }),
+    task: ({ mode, k }) => mode === "one" ? { e: "Find how far up or down the marked rides take the lift. Then press two rides to mark others.", c: "Find the sum of the marked numbers with one subtraction. Then press two numbers to mark others." } : { e: `Find all rides in a row that ${k ? `go ${way(k)} in all` : "end where they began"}. Then press a ride to turn it around.`, c: `Count the ranges with sum ${k}. Then press a number to change its sign, and see what changes.` },
+    press: ({ mode }) => mode === "one" ? { e: "Press the first and the last ride of the stretch you want to know about.", c: "Press the first and the last number of the range you want." } : { e: "Press a ride to turn it around: up becomes down, and down becomes up.", c: "Press a number to change its sign." },
     start: { mode: "one", nums: START, i: 1, j: 3, k: 3 },
     inputs: [
       { k: "mode", n: { e: "I want to", c: "Problem" }, t: "pick", opts: [["one", { e: "Check one stretch", c: "Range sum" }], ["all", { e: "Find all that fit", c: "Count sum = k" }]] },
@@ -296,7 +307,7 @@
       { n: { e: "Back to the same floor", c: "Count sum = 0" }, inp: { mode: "all", nums: [2, -2, 3, -1, -2, 4], i: 0, j: 1, k: 0 } },
     ],
     random(r) { const n = 3 + Math.floor(r() * 4), nums = Array.from({ length: n }, () => (1 + Math.floor(r() * 4)) * (r() < .55 ? 1 : -1)), a = Math.floor(r() * n), b = Math.floor(r() * n); return { mode: r() < .5 ? "one" : "all", nums, i: Math.min(a, b), j: Math.max(a, b), k: Math.floor(r() * 7) - 2 }; },
-    hint: { e: "One stretch: press its first ride, then its last. Find all: press a ride to turn it around.", c: "Range sum: press the number at i, then the one at j. Count: press a number to change its sign." },
+    hint: { e: "Check one stretch: press its first ride, then its last. Find all that fit: press a ride to turn it around.", c: "Range sum: press the number at i, then the one at j. Count: press a number to change its sign." },
     code: ({ mode }) => mode === "one" ? R`def build(nums):
     pre = [0]
     for x in nums:
@@ -313,10 +324,10 @@ def range_sum(pre, i, j):
     return count`,
     run: (inp, add) => (inp.mode === "one" ? one : all)(inp, add),
     draw(s, { inp, code }) {
-      const { nums, i, j, k } = inp, O = inp.mode === "one", P = sums(nums), n = nums.length, now = s.pre.length - 1, hi = Math.max(...P), lo = Math.min(...P);
-      const dx = Math.min(54, 300 / n), x0 = 180 - dx * n / 2, X = a => x0 + dx * a, sc = Math.min(30, 124 / Math.max(1, hi - lo)), Y = f => 24 + (hi - f) * sc + (124 - (hi - lo) * sc) / 2, last = O ? s.pick : s.end;
+      const { nums, i, j, k } = inp, O = inp.mode === "one", P = sums(nums), n = nums.length, now = s.pre.length - 1, up = code ? 0 : 32, hi = Math.max(...P), lo = Math.min(...P);
+      const dx = Math.min(54, 300 / n), x0 = 180 - dx * n / 2, X = a => x0 + dx * a, sc = Math.min(30, 124 / Math.max(1, hi - lo)), Y = f => 24 + up + (hi - f) * sc + (124 - (hi - lo) * sc) / 2, last = O ? s.pick : s.end;
       const nodes = P.map((f, a) => ({ k: "f" + a, x: X(a), y: Y(f), v: a <= now ? (code ? f : sgn(f)) : "", r: a <= now ? 15 : 4, cls: a > now ? "dim" : s.hits && s.hits.includes(a) ? "ok" : O && s.pick ? (a === i || a === j + 1 ? "on" : "") : a === now && !last ? "on" : "seen" }));
-      nums.forEach((v, a) => nodes.push({ k: "r" + a, x: X(a) + dx / 2, y: 188, v: code ? v : v > 0 ? "+" + v : sgn(v), box: true, bw: 40, sub: code ? a : "ride " + (a + 1), tap: "r" + a, lbl: O ? `${code ? "Index" : "Ride"} ${code ? a : a + 1}: press to choose the ${i === j ? "other end" : "first end"}` : `Turn ${code ? "the number at index " + a : "ride " + (a + 1)} around`, cls: O ? (a >= i && a <= j ? "on" : "") : a === now - 1 && !s.end ? "on" : a < now ? "seen" : "" }));
+      nums.forEach((v, a) => nodes.push({ k: "r" + a, x: X(a) + dx / 2, y: 188 + up, v: code ? v : v > 0 ? "+" + v : sgn(v), box: true, bw: 40, sub: code ? a : "ride " + (a + 1), tap: "r" + a, lbl: O ? `${code ? "Index" : "Ride"} ${code ? a : a + 1}: press to choose the ${i === j ? "other end" : "first end"}` : `Turn ${code ? "the number at index " + a : "ride " + (a + 1)} around`, cls: O ? (a >= i && a <= j ? "on" : "") : a === now - 1 && !s.end ? "on" : a < now ? "seen" : "" }));
       const edges = nums.map((v, a) => ({ a: "f" + a, b: "f" + (a + 1), k: "e" + a, cls: a >= now ? "dim" : O && s.pick && a >= i && a <= j ? "seen" : "" }));
       const spot = (key, x, y) => nodes.push({ k: key, x, y, v: "", r: .5 });
       if (O && s.done) {
@@ -325,13 +336,15 @@ def range_sum(pre, i, j):
       }
       if (!O && s.want !== null && s.want <= hi && s.want >= lo) { spot("l1", X(0) - 22, Y(s.want)); spot("l2", X(now) + 22, Y(s.want)); edges.unshift({ k: "lv", a: "l1", b: "l2", cls: "wait" }); }
       const r = P[j + 1] - P[i];
+      // the lift itself, above the floor where it is now
+      if (!code && !(O && s.done && j + 1 === n && r < 0)) nodes.push({ k: "lift", x: X(now), y: Y(P[now]) - 35, v: "", pic: "lift", pw: 40 });
       return [
-        { t: "graph", k: "g", h: 226, mw: 520, nodes, edges, alt: code ? "Running totals, higher means larger, with nums below" : "The floors where the lift stops, with its rides below", cap: O ? (code ? `nums and running totals: i = ${i}, j = ${j}` : `Where did ${span(i + 1, j + 1)} take the lift?`) : code ? `nums, and cur after each: k = ${k}` : k ? `Rides in a row that go ${way(k)} in all` : "Rides in a row that end where they began" },
+        { t: "graph", k: "g", can: O ? (code ? "Press the first and the last number" : "Press the first and the last ride") : code ? "Press a number to change its sign" : "Press a ride to turn it around", h: 226 + up, mw: 520, nodes, edges, alt: code ? "Running totals, higher means larger, with nums below" : "The floors where the lift stops, with its rides below", cap: O ? (code ? `nums and running totals: i = ${i}, j = ${j}` : `R${span(i + 1, j + 1).slice(1)}: how far up or down in all?`) : code ? `nums, and cur after each: k = ${k}` : k ? `Rides in a row that go ${way(k)} in all` : "Rides in a row that end where they began" },
         O && code && { t: "cells", k: "pre", cap: "pre", idx: true, items: s.pre.map((v, a) => ({ v, cls: s.pick ? (a === i || a === j + 1 ? "on" : "") : a === now ? "on" : "" })) },
-        O && { t: "vars", k: "v", items: s.pick ? [[code ? `pre[${j + 1}]` : "floor after", code ? P[j + 1] : sgn(P[j + 1]), "seen"], [code ? `pre[${i}]` : "floor before", code ? P[i] : sgn(P[i]), "seen"], [code ? "range sum" : "all in all", s.done ? (code ? r : r ? way(r) : "same floor") : "?", s.done ? "on" : ""]] : [[code ? "len(pre)" : "floors written down", s.pre.length], [code ? "range sum" : "all in all", "?"]] },
-        !O && { t: "vars", k: "w", half: true, items: [[code ? "cur" : "floor now", code ? s.pre[now] : sgn(s.pre[now])], s.want === null ? null : [code ? "cur - k" : "look for floor", code ? s.want : sgn(s.want), s.hits.length ? "ok" : "seen"], code && ["count", s.count, s.hits.length ? "on" : ""]].filter(Boolean) },
-        !O && { t: "list", k: "s", kind: "plain", half: true, cap: code ? "seen (total ×times)" : "Floors where it has been, and how often", items: s.seen.map(([v, c]) => ({ k: "s" + v, v: code ? v : sgn(v), sub: "×" + c, cls: !s.end && v === s.want ? "ok" : v === s.last && !s.end ? "seen" : "" })) },
-        !O && { t: "list", k: "f", kind: "plain", half: true, cap: code ? "Ranges it counted, as slices of nums" : `Rides that fit: ${s.count}`, items: s.found.map(([a, b]) => ({ k: a + "-" + b, v: code ? `${a}:${b + 1}` : a === b ? "ride " + (a + 1) : `${a + 1} to ${b + 1}`, cls: !s.end && b === now - 1 ? "on" : "" })), empty: "none yet" },
+        O && { t: "vars", k: "v", more: true, items: s.pick ? [[code ? `pre[${j + 1}]` : "floor after", code ? P[j + 1] : sgn(P[j + 1]), "seen"], [code ? `pre[${i}]` : "floor before", code ? P[i] : sgn(P[i]), "seen"], [code ? "range sum" : "all in all", s.done ? (code ? r : r ? way(r) : "same floor") : "?", s.done ? "on" : ""]] : [[code ? "len(pre)" : "floors written down", s.pre.length], [code ? "range sum" : "all in all", "?"]] },
+        !O && { t: "vars", k: "w", half: true, more: true, items: [[code ? "cur" : "floor now", code ? s.pre[now] : sgn(s.pre[now])], s.want === null ? null : [code ? "cur - k" : "look for floor", code ? s.want : sgn(s.want), s.hits.length ? "ok" : "seen"], code && ["count", s.count, s.hits.length ? "on" : ""]].filter(Boolean) },
+        !O && { t: "list", k: "s", kind: "plain", half: true, more: !code, cap: code ? `seen (total ×times). count is ${s.count}` : "Floors where it has been, and how often", items: s.seen.map(([v, c]) => ({ k: "s" + v, v: code ? v : sgn(v), sub: "×" + c, cls: !s.end && v === s.want ? "ok" : v === s.last && !s.end ? "seen" : "" })) },
+        !O && { t: "list", k: "f", kind: "plain", half: true, more: code, cap: code ? "Ranges it counted, as slices of nums" : `Rides that fit: ${s.count}`, items: s.found.map(([a, b]) => ({ k: a + "-" + b, v: code ? `${a}:${b + 1}` : a === b ? "ride " + (a + 1) : `${a + 1} to ${b + 1}`, cls: !s.end && b === now - 1 ? "on" : "" })), empty: "none yet" },
       ];
     },
     tap(key, s, inp) {
@@ -358,7 +371,7 @@ def range_sum(pre, i, j):
 (() => {
   const LID = { ")": "(", "]": "[", "}": "{" }, NAME = { "(": "round", "[": "square", "{": "curly" }, CLOSE = { "(": ")", "[": "]", "{": "}" }, MAX = 8;
   const isLid = c => c in LID, kind = c => NAME[LID[c] || c], cap = w => w[0].toUpperCase() + w.slice(1), boxes = n => n === 1 ? "1 box" : n + " boxes", py = L => "[" + L.map(x => `"${x.ch}"`).join(", ") + "]";
-  const fresh = str => ({ str, n: 0, stack: [], boxes: [], fail: null, verdict: null, deep: 0, asked: [] });
+  const fresh = str => ({ str, n: 0, stack: [], boxes: [], fail: null, verdict: null, deep: 0, asked: [], your: false });
   // read one mark, exactly as the code does
   function read(s) {
     const i = s.n++, ch = s.str[i];
@@ -394,7 +407,7 @@ def range_sum(pre, i, j):
     add(L, s, e, c, q);
   }
   function verdict(s, add) {
-    s.verdict = !s.stack.length; const n = s.stack.length, top = n && s.stack[n - 1].ch, lids = [...s.str].some(isLid);
+    s.your = true; s.verdict = !s.stack.length; const n = s.stack.length, top = n && s.stack[n - 1].ch, lids = [...s.str].some(isLid);
     const q = n && lids ? once(s, "end", { q: { e: "Every lid has fitted so far, and no marks are left. Is everything right now?", c: "The loop is over and never returned False. What does valid() return?" }, opts: [{ e: "Yes, because no lid was wrong", c: "True, because every closer matched" }, { e: "No, because a box is still open", c: "False, because the stack isn't empty" }], a: 1, why: { e: "People forget this last look. A box without a lid is as wrong as a lid without a box.", c: "People forget this last check. Without it, <code>\"((\"</code> would count as valid." } }) : null;
     add([4, 11], s, n ? `The ${kind(top)} box never got its lid. Your turn: press the marks to add ${n === 1 ? "the one that is" : "the ones that are"} missing, or open more boxes.` : s.str ? "Every box has its own lid, and none is left open. Now press the marks and build your own boxes." : "There are no boxes, so nothing is open and nothing is wrong. Press a mark to begin.", n ? `<code>stack</code> is still <code>${py(s.stack)}</code>, so <code>not stack</code> is <code>False</code>. Your turn: add characters to <code>s</code>.` : `<code>stack</code> is empty, so <code>not stack</code> is <code>True</code>. Now add characters to <code>s</code> yourself.`, q);
   }
@@ -410,7 +423,9 @@ def range_sum(pre, i, j):
   PLAY({
     id: "dsa.stack",
     name: { e: "Which box must be closed first?", c: "Matching brackets with a stack" },
-    story: { e: "There are three kinds of boxes, lying on their side: round ( ), square [ ] and curly { }. You can put boxes inside boxes, and each kind has its own lid. Is everything closed in the right way?", c: "Read <code>s</code> from left to right. An opener goes on the <b>stack</b>, and a closer must match the one on top. At the end, the stack must be empty." },
+    story: { e: "Boxes lie on their side, one inside the other: round ( ), square [ ] and curly { }. Each kind has its own lid.", c: "An opener goes on the <b>stack</b>. A closer must match the one on top. At the end, the stack must be empty." },
+    task: { e: "Say which box must be closed first. Then press marks to open and close boxes yourself.", c: "Say what is on top of the stack. Then press characters to add them to the string yourself." },
+    press: { e: "Press a mark to open a box or to put on a lid.", c: "Press a character to add it to s." },
     start: { s: "{[()](}" },
     inputs: [{ k: "s", n: { e: "Marks", c: "s" }, t: "text", max: MAX }],
     fix(n) { n.s = n.s.replace(/\s/g, ""); return n; },
@@ -422,7 +437,7 @@ def range_sum(pre, i, j):
       { n: { e: "Nothing at all", c: "Empty string" }, inp: { s: "" } },
     ],
     random(r) { let s = "", st = []; const n = 4 + Math.floor(r() * 5); for (let i = 0; i < n; i++) if (st.length && (r() < .5 || st.length >= n - i)) { const t = st.pop(); s += r() < .9 ? CLOSE[t] : ")]}"[Math.floor(r() * 3)]; } else { const o = "([{"[Math.floor(r() * 3)]; st.push(o); s += o; } return { s }; },
-    hint: { e: "Press one of the six marks in the picture: ( [ { open a box, and ) ] } are the lids.", c: "Press a character in the picture to add it to <code>s</code>, or type your own string." },
+    hint: { e: "After the example, press one of the six marks: ( [ { open a box, and ) ] } are the lids.", c: "After the example, press a character to add it to <code>s</code>, or type your own string." },
     code: R`def valid(s):
     pairs = {")": "(", "]": "[", "}": "{"}
     stack = []
@@ -436,19 +451,19 @@ def range_sum(pre, i, j):
     return not stack`,
     run(inp, add) {
       const s = fresh(inp.s);
-      add([2, 3], s, "Each mark opens a box or puts on a lid. Go through them from left to right, and keep a pile of notes: which boxes are open, with the newest on top.", "<code>pairs</code> says which opener belongs to each closer. <code>stack</code> will hold the openers that are still waiting for their partner.");
+      add([2, 3], s, "Each mark opens a box or puts on a lid. Go from left to right, and keep a pile of notes: one for each open box, the newest on top.", "<code>pairs</code> says which opener belongs to each closer. <code>stack</code> will hold the openers that are still waiting for their partner.");
       while (s.n < s.str.length && !s.fail) step(s, add);
       if (!s.fail) verdict(s, add);
-      else add(null, s, `Your turn: press one of the six marks. The wrong lid${s.n < s.str.length ? " and everything after it are" : " is"} taken away first, so you can go on from there and put it right.`, `Your turn: press a character to add it to <code>s</code>. The one that failed${s.n < s.str.length ? " and everything after it are" : " is"} removed first, so you can repair the string.`);
+      else s.your = true, add(null, s, `Your turn: press one of the six marks. The wrong lid${s.n < s.str.length ? " and everything after it are" : " is"} taken away first, so you can put it right.`, `Your turn: press a character to add it to <code>s</code>. The one that failed${s.n < s.str.length ? " and everything after it are" : " is"} removed first, so you can repair the string.`);
       return s.verdict;
     },
     acts: s => [{ k: "undo", n: { e: "Take one back", c: "s = s[:-1]" }, ic: "back", off: !s.str }, { k: "clear", n: { e: "Empty it", c: "s = \"\"" }, ic: "trash", off: !s.str }],
     act(s, key, add, inp, { skipped }) {
       const was = s.str, str = after(was, key), asked = s.asked, broken = s.fail, rest = s.n < was.length;
-      const back = to => { const t = fresh(to); while (t.n < to.length) read(t); t.verdict = !t.stack.length; t.asked = asked; Object.assign(s, t); };
+      const back = to => { const t = fresh(to); while (t.n < to.length) read(t); t.verdict = !t.stack.length; t.asked = asked; t.your = true; Object.assign(s, t); };
       if (key === "undo" || key === "clear") {
         back(str);
-        add(null, s, key === "clear" ? "Everything is gone. Open a box to begin." : broken ? `You took the wrong lid away again${rest ? ", and what came after it" : ""}. Everything before it was fine.` : `You took back the last thing you did, not the first. Undo works like the pile, too: the newest goes first.`, key === "clear" ? "<code>s</code> is empty again, and so is the stack." : broken ? `<code>s</code> is cut off just before the character that failed. The stack is <code>${py(s.stack)}</code>.` : `Without its last character, <code>s</code> leaves the stack at <code>${py(s.stack)}</code>. Undo in an editor is a stack too: last change first.`);
+        add(null, s, key === "clear" ? "Everything is gone. Open a box to begin." : broken ? `The wrong lid is off again${rest ? ", and so is everything after it" : ""}. Everything before it was fine.` : `You took back the last thing you did, not the first. Undo works like the pile, too: the newest goes first.`, key === "clear" ? "<code>s</code> is empty again, and so is the stack." : broken ? `<code>s</code> is cut off just before the character that failed. The stack is <code>${py(s.stack)}</code>.` : `Without its last character, <code>s</code> leaves the stack at <code>${py(s.stack)}</code>. Undo in an editor is a stack too: last change first.`);
       } else if (str === was && !broken) add(null, s, `There's no room for more than ${MAX} marks here. Take one back, or empty it.`, `This picture holds ${MAX} characters at most. Take one back, or empty <code>s</code>.`);
       else { back(str.slice(0, -1)); s.str = str; s.verdict = null; step(s, (l, st, e, c, q) => add(l, st, (skipped ? "First the example was checked to its end" : broken ? "First" : "") + (broken ? `${skipped ? ", and" : ""} the wrong lid ${rest ? "and the marks after it were" : "was"} taken away` : "") + (skipped || broken ? ". " : "") + e, (skipped ? "First the example ran to its end" : broken ? "First" : "") + (broken ? `${skipped ? ", and" : ""} the character that failed ${rest ? "and the rest after it were" : "was"} removed` : "") + (skipped || broken ? ". " : "") + c, q), true); }
     },
@@ -461,9 +476,9 @@ def range_sum(pre, i, j):
       const res = s.verdict === null ? "…" : code ? (s.verdict ? "True" : "False") : s.verdict ? "yes, all closed" : s.fail === "wrong" ? `no, close the ${kind(top.ch)} box first` : s.fail ? "no, a lid without a box" : `not yet, ${boxes(s.stack.length)} still open`;
       return [
         { t: "scene", k: "sc", x: [0, 346], y: [0, 158], h: 172, down: true, mw: 560, shapes, cap: code ? "s, and what each pair encloses" : "Your boxes, and the marks that made them", alt: "Boxes inside boxes, one for each pair of marks" },
-        { t: "cells", k: "keys", cap: code ? "Add a character to s" : "Open a box, or put on a lid", items: ["(", "[", "{", ")", "]", "}"].map(c => ({ v: c, tap: c, lbl: isLid(c) ? `Put on a ${kind(c)} lid` : `Open a ${kind(c)} box` })) },
-        { t: "list", k: "st", kind: "stack", half: true, cap: code ? "stack (top first)" : "Boxes still open, newest on top", items: s.stack.map((x, i) => ({ v: code ? `"${x.ch}"` : `${kind(x.ch)} ${x.ch}`, k: x.k, cls: i === s.stack.length - 1 ? (s.fail ? "bad" : "on") : "" })), empty: code ? "[]" : "none" },
-        { t: "vars", k: "res", half: true, items: [[code ? "valid(s)" : "All right?", res, s.verdict === null ? "" : s.verdict ? "ok" : s.fail ? "bad" : "wait"]] },
+        { t: "cells", k: "keys", more: !s.your, can: code ? "Press a character to add it to s" : "Press a mark to open or close a box", cap: code ? "Add a character to s" : "Open a box, or put on a lid", items: ["(", "[", "{", ")", "]", "}"].map(c => ({ v: c, tap: c, lbl: isLid(c) ? `Put on a ${kind(c)} lid` : `Open a ${kind(c)} box` })) },
+        { t: "list", k: "st", kind: "stack", half: true, more: s.your, cap: code ? "stack (top first)" : "Your notes: open boxes, newest on top", items: s.stack.map((x, i) => ({ pic: code ? undefined : "paper", v: code ? `"${x.ch}"` : `${kind(x.ch)} ${x.ch}`, k: x.k, cls: i === s.stack.length - 1 ? (s.fail ? "bad" : "on") : "" })).reduce((L, x, i, A) => A.length < 6 || i > A.length - 5 ? L.concat(x) : i ? L : [{ k: "rest", v: `${A.length - 4} more below` }], []), empty: code ? "[]" : "none" },
+        { t: "vars", k: "res", half: true, more: true, items: [[code ? "valid(s)" : "All right?", res, s.verdict === null ? "" : s.verdict ? "ok" : s.fail ? "bad" : "wait"]] },
       ];
     },
     tap: k => ({ act: k }),
@@ -484,6 +499,9 @@ def range_sum(pre, i, j):
 // Queue: a waiting room with 8 chairs. Either everyone moves up when the first one leaves (a list), or an arrow turns to the next one (a deque).
 (() => {
   const SEATS = 8, POOL = ["Sam", "Eva", "Ben", "Lin", "Max", "Ida", "Noa", "Jan", "Pia", "Ali", "Una", "Tim", "Mei", "Lou"], START = ["Mia", "Tom", "Zoe", "Raj", "Kim", "Leo", "Ada"];
+  // the waiting room: eight chairs around the arrow (chair 1 at the top), and where the arrow ends so that it doesn't cross a name
+  const ROOM = [[144, 27], [240, 27], [240, 125], [240, 223], [144, 223], [48, 223], [48, 125], [48, 27]], TIP = [[144, 80], [206, 74], [215, 125], [213, 201], [144, 198], [75, 201], [73, 125], [82, 74]];
+  const FACE = { Mia: "woman", Tom: "man", Zoe: "woman", Raj: "man", Leo: "child", Ada: "woman", Eva: "woman", Ben: "man", Max: "man", Ida: "woman", Pia: "woman", Ali: "man", Una: "woman", Tim: "child", Mei: "woman", Ute: "woman" };
   const newcomer = here => POOL.find(n => !here.includes(n)), NUM = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight"];
   const once = (s, k, q) => { if (s.asked.includes(k)) return null; s.asked.push(k); return q; };
   const full = (key, n) => n >= SEATS && (key === "join" || key === "front"); // no chair is free: nobody can come in
@@ -521,7 +539,8 @@ def range_sum(pre, i, j):
   PLAY({
     id: "dsa.queue",
     name: { e: "Who's next, and who has to move?", c: "A queue: list.pop(0) or deque" },
-    story: { e: "Eight chairs stand in a circle in a doctor's waiting room. Who came first is called first. There are two ways to know who is next: everyone moves up to chair 1, or an arrow points at the next person.", c: "A <b>queue</b> is first in, first out. A Python list can do it, but <code>pop(0)</code> moves every other item. A <code>deque</code> only moves the marker for the front." },
+    story: { e: "Eight chairs stand in a circle in a doctor's waiting room. Whoever came first is called first.", c: "A <b>queue</b> is first in, first out. A Python list can do it, and so can a <code>deque</code>." },
+    task: ({ way }) => ({ e: "Say how many people must change chairs when one is called. Then let people come and go yourself.", c: "Say how many items move when one is taken out. Then call the methods yourself, and " + (way === "deque" ? "compare with list." : "try deque.") }),
     start: { way: "list", people: START, first: START2 },
     inputs: [
       { k: "way", n: { e: "Who is next?", c: "Built with" }, t: "pick", opts: [["list", { e: "Everyone moves up", c: "list" }], ["deque", { e: "The arrow turns", c: "deque" }]] },
@@ -534,7 +553,7 @@ def range_sum(pre, i, j):
       { n: { e: "Nobody is waiting", c: "Empty queue" }, inp: { way: "deque", people: [], first: ["call", "join", "call"] } },
     ],
     random(r) { const n = Math.floor(r() * 8), first = []; let k = n; for (let i = 0; i < 4; i++) { const o = r() < .5 ? "call" : k < SEATS ? (r() < .7 ? "join" : "front") : "back"; if (o === "call") k = Math.max(0, k - 1); else k += o === "back" ? -1 : 1; first.push(o); } return { way: r() < .5 ? "list" : "deque", people: START.concat("Ute").slice(0, n), first }; },
-    hint: { e: "The buttons under the picture let people come and go at both ends of the line.", c: "The buttons call the four methods. Switch between <code>list</code> and <code>deque</code> to compare." },
+    hint: { e: "The buttons under the picture let people come and go at both ends of the line.", c: "The buttons under the picture call the four methods. Switch between <code>list</code> and <code>deque</code> to compare." },
     code: ({ way }) => { const d = way === "deque"; return `class WaitingRoom:
     def __init__(self, people):
         self.q = ${d ? "deque(people)" : "list(people)"}
@@ -560,14 +579,14 @@ def range_sum(pre, i, j):
       for (const k of inp.first) press(s, k, add, inp);
       s.moved = false; s.fresh = null; s.last = "";
       const q = once(s, "many", { q: { e: `Suppose 1,000 people are waiting, and one is called. How many change chairs?`, c: "Suppose q holds 1,000 items. How many of the others does one call() move?" }, opts: ["0", "1", "999"], a: list ? 2 : 0, why: list ? { e: "Everyone who is still waiting. Calling all 1,000 people like this takes almost half a million moves.", c: "All that are left: O(n) for each call. Emptying the whole list this way takes almost half a million moves." } : { e: "The arrow only turns by one chair, however many people there are.", c: "<code>popleft()</code> only moves the front marker: O(1), however long the queue is." } });
-      add(null, s, list ? `So far, ${s.cost ? `people had to change chairs <b>${s.cost} ${s.cost === 1 ? "time" : "times"}</b>` : "nobody had to change chairs"}. Your turn: press the buttons, or choose "The arrow turns" below and watch the same day again.` : `Nobody has changed chairs, not even once.${s.cost ? ` The other way, it would have been ${s.cost} ${s.cost === 1 ? "time" : "times"}.` : ""} Your turn: let people come and go.`, list ? `The list has moved ${s.cost} ${s.cost === 1 ? "item" : "items"} so far. Your turn: call the methods, or switch to <code>deque</code>. Only the lines that use the front change.` : `The deque has moved nothing.${s.cost ? ` A list would have moved ${s.cost} ${s.cost === 1 ? "item" : "items"}.` : ""} Your turn: call the methods.`, q);
+      add(null, s, list ? `So far, ${s.cost ? `people had to change chairs <b>${s.cost} ${s.cost === 1 ? "time" : "times"}</b>` : "nobody had to change chairs"}. Your turn: press the buttons, or open <b>Change it</b> and choose "The arrow turns".` : `Nobody has changed chairs, not even once.${s.cost ? ` The other way, it would have been ${s.cost} ${s.cost === 1 ? "time" : "times"}.` : ""} Your turn: let people come and go.`, list ? `The list has moved ${s.cost} ${s.cost === 1 ? "item" : "items"} so far. Your turn: call the methods, or open <b>Change it</b> and switch to <code>deque</code>.` : `The deque has moved nothing.${s.cost ? ` A list would have moved ${s.cost} ${s.cost === 1 ? "item" : "items"}.` : ""} Your turn: call the methods.`, q);
       return outOf(s);
     },
     act(s, key, add, inp, { skipped }) {
       let early = skipped && !s.last; // pressed while the example was still playing
       press(s, key, (l, st, e, c, q) => { add(l, st, (early ? "First the example was played to its end. " : "") + e, (early ? "First the example ran to its end. " : "") + c, q); early = false; }, inp);
     },
-    acts(s, { inp, code }) { const d = inp.way === "deque", ic = i => code ? "" : i; return [{ k: "call", n: { e: "Call the next", c: d ? "popleft()" : "pop(0)" }, ic: ic("speak") }, { k: "join", n: { e: "One comes in", c: "append()" }, ic: ic("plus"), off: s.q.length >= SEATS }, { k: "front", n: { e: "One goes first", c: d ? "appendleft()" : "insert(0)" }, ic: ic("first"), off: s.q.length >= SEATS }, { k: "back", n: { e: "Last one goes", c: "pop()" }, ic: ic("close"), off: !s.q.length }]; },
+    acts(s, { inp, code }) { const d = inp.way === "deque", ic = i => code ? "" : i; return [{ k: "call", n: { e: "Call the next", c: d ? "popleft()" : "pop(0)" }, ic: ic("speak") }, { k: "join", n: { e: "One comes in", c: "append()" }, ic: ic("plus"), off: s.q.length >= SEATS }, { k: "front", n: { e: "One goes first", c: d ? "appendleft()" : "insert(0)" }, ic: ic("first"), off: s.q.length >= SEATS }, { k: "back", more: true, n: { e: "Last one goes", c: "pop()" }, ic: ic("close"), off: !s.q.length }]; },
     draw(s, { inp, code }) {
       const list = inp.way === "list", XY = Array.from({ length: SEATS }, (_, i) => { const a = Math.PI * (i / 4 - .375); return [180 + 132 * Math.cos(a), 112 + 78 * Math.sin(a)]; });
       const taken = new Set(s.q.map((_, i) => chair(s, i + (s.gap ? 1 : 0), list))), now = list ? 0 : s.head;
@@ -575,10 +594,19 @@ def range_sum(pre, i, j):
       nodes.push({ k: "mid", x: 180, y: 112, v: code ? "front" : "next", box: true, bw: 58 });
       s.q.forEach((p, i) => { const [x, y] = XY[chair(s, i + (s.gap ? 1 : 0), list)]; nodes.push({ k: "p" + p.id, x, y, v: p.n, r: 18.5, cls: p.id === s.fresh ? "ok" : s.moved ? "wait" : i === 0 && !s.gap ? "on" : "seen" }); });
       if (s.out) nodes.push({ k: "p" + s.out.id, x: s.out.how === "in" ? 32 : 328, y: 24, v: s.out.n, r: 18.5, cls: s.out.how === "in" ? "ok" : "", sub: s.out.how === "in" ? (code ? "returned" : "called in") : code ? "returned" : "went home" });
+      const cost = code ? `Items moved: ${list ? s.cost : 0}` : `Chair changes: ${list ? s.cost : 0}`;
+      if (!code) {   // people and chairs as drawings
+        const at = i => ROOM[chair(s, i + (s.gap ? 1 : 0), list)], face = p => FACE[p.n] || "person";
+        nodes.length = 0;
+        ROOM.forEach(([x, y], i) => nodes.push({ k: "c" + i, x, y, pw: 46, ...(taken.has(i) ? { box: true, bw: 46, v: "" } : { pic: "chair", v: "chair " + (i + 1), cls: "dim" }) }));
+        nodes.push({ k: "mid", x: 144, y: 125, v: "next", box: true, bw: 58 }, { k: "tip", x: TIP[now][0], y: TIP[now][1], hide: true }, { k: "doc", x: 326, y: 27, pic: "doctor", pw: 46, v: "doctor" });
+        s.q.forEach((p, i) => { const [x, y] = at(i); nodes.push({ k: "p" + p.id, x, y, pic: face(p), pw: 46, v: p.n, sub: "chair " + (chair(s, i + (s.gap ? 1 : 0), list) + 1), cls: p.id === s.fresh ? "ok" : s.moved ? "wait" : i === 0 && !s.gap ? "on" : "seen" }); });
+        if (s.out) nodes.push({ k: "p" + s.out.id, x: 326, y: s.out.how === "in" ? 125 : 223, pic: face(s.out), pw: 46, v: s.out.n, sub: s.out.how === "in" ? "called in" : "went home", cls: s.out.how === "in" ? "ok" : "" });
+      }
       return [
-        { t: "graph", k: "room", h: 226, mw: 520, nodes, edges: [{ k: "arrow", a: "mid", b: "c" + now, dir: true, cls: "on" }], cap: list ? (code ? "q: the front is always at index 0" : "The next one always sits on chair 1") : code ? "q: places in memory, and the front" : "The arrow shows who is next", alt: "Eight chairs in a circle, with the people who are waiting" },
-        { t: "list", k: "q", kind: "queue", half: true, cap: code ? "q (front on the left)" : "The line, next one on the left", items: s.q.map(p => ({ v: p.n, k: p.id })), empty: code ? "empty" : "nobody" },
-        { t: "bars", k: "cost", half: true, cap: code ? "Other items moved so far" : "How often somebody had to change chairs", max: Math.max(20, s.cost), items: [{ k: "l", n: code ? "list" : "Moving up", v: s.cost, cls: list ? "on" : "" }, { k: "d", n: code ? "deque" : "Arrow", v: 0, cls: list ? "" : "on" }] },
+        { t: "graph", k: "room", h: code ? 226 : 278, mw: 520, nodes, edges: [{ k: "arrow", a: "mid", b: code ? "c" + now : "tip", dir: true, cls: "on" }], cap: (list ? (code ? "The front is always at index 0. " : "The next one sits on chair 1. ") : code ? "Places in memory, and the front. " : "The arrow shows who is next. ") + cost, alt: "Eight chairs in a circle, with the people who are waiting" },
+        { t: "list", k: "q", kind: "queue", half: true, more: true, cap: code ? "q (front on the left)" : "The line, next one on the left", items: s.q.map(p => ({ v: p.n, k: p.id })), empty: code ? "empty" : "nobody" },
+        { t: "bars", k: "cost", half: true, more: true, cap: code ? "Other items moved so far" : "How often somebody had to change chairs", max: Math.max(20, s.cost), items: [{ k: "l", n: code ? "list" : "Moving up", v: s.cost, cls: list ? "on" : "" }, { k: "d", n: code ? "deque" : "Arrow", v: 0, cls: list ? "" : "on" }] },
       ];
     },
     goals: [
@@ -606,7 +634,7 @@ def range_sum(pre, i, j):
 // ==== dsa.ll ====
 // Linked lists: a treasure hunt whose clues are rewritten one at a time. The learner decides the order of the steps, and the wrong order really loses the rest.
 (() => {
-  const PLACES = ["Gate", "Oak", "Well", "Barn", "Cave"], NEW = "Pond", HEAD = "Start";
+  const PLACES = ["Gate", "Oak", "Well", "Barn", "Cave"], NEW = "Pond", HEAD = "Start", PIC = { Gate: "gate", Oak: "tree", Well: "well", Barn: "barn", Cave: "cave", Pond: "lake", Start: "sign" };
   const and = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1], cd = x => `<code>${x}</code>`;
   // the four lines inside the loop (turning round) and the two lines that add a place: [code, everyday]
   const TURN = {
@@ -650,7 +678,7 @@ def range_sum(pre, i, j):
       v.cur = nxt;
       return { e: nxt === null ? "Your hand says that there is no next place. So the walk is over." : nxt === cur ? `Your hand says ${nxt}, and you are already there. You don't get any further.` : `Go to ${nxt}. ${nx[cur] === nxt ? `The clue at ${cur} still says so too.` : `The clue at ${cur} no longer tells you that, but your hand does.`}`, c: nxt === null ? `${cd("cur")} is None, so the loop will stop.` : nxt === cur ? `${cd("cur")} stays the same node: no progress.` : `${cd("cur")} moves on to ${cd(nxt)}, using the saved reference.` };
     };
-    add([6], s(), `A clue only says where the next place is. To turn the hunt round, you do the four things in the list at every place, from top to bottom.`, `${cd("cur")} is the first node, ${cd("prev")} is None: nothing is turned round yet. The loop runs the four lines in the order of the list.`);
+    add([6], s(), `A clue only says where the next place is. To turn the hunt round, you do the four steps at every place, from top to bottom.`, `${cd("cur")} is the first node, ${cd("prev")} is None: nothing is turned round yet. The loop runs the four lines in the order of the list.`);
     const seen = new Set(); let lines = [6], round = 0, crash = "", asked = 0;
     while (v.cur && !crash) {
       const sig = JSON.stringify([nx, v]);
@@ -677,7 +705,7 @@ def range_sum(pre, i, j):
     const out = []; let p = v.prev; while (p && !out.includes(p)) { out.push(p); p = nx[p]; } if (p) out.push("again");
     const ok = !p && out.join() === L.slice().reverse().join(), wrong = L.filter(x => !out.includes(x)), first = v.prev;
     add([7, 12], s({ end: ok ? "ok" : "bad", lost: ok ? [] : wrong }),
-      ok ? (!good ? "With one place even this order gets through, because there is nothing to lose. Choose more places below and watch it go wrong." : n === 1 ? "One place, so there is nothing to turn round. The four steps still work, and that is a good sign. Choose more places below." : `The hunt now runs ${out.join(", ")}. <b>No place has moved</b>, only the clues. Now change the order of the steps, or try another job.`)
+      ok ? (!good ? "With one place even this order gets through, because there is nothing to lose. Open <b>Change it</b> and choose more places." : n === 1 ? "One place, so there is nothing to turn round. The four steps still work, and that is a good sign. Open <b>Change it</b> and choose more places." : `The hunt now runs ${out.join(", ")}. <b>No place has moved</b>, only the clues. Now change the order of the steps, or open <b>Change it</b> for another job.`)
         : `${!first ? "\"The one before\" is empty, so nobody knows where the new hunt starts." : p ? `The hunt starts at ${first} and goes round in a circle there.` : `The hunt now has only ${out.length === 1 ? "one place, " + out[0] : and(out)}.`} ${tip(ord)[0]}`,
       ok ? !good ? `Returns ${cd("prev")}, and with one node that is right by luck. Testing only the smallest input would hide the mistake: choose more nodes.` : `Returns ${cd("prev")}, the new head. O(n) time and O(1) memory: no node was copied or moved.` : `Returns ${cd(show(first))}${p ? ", which points to itself" : first ? `, a list of ${out.length} instead of ${n}` : ""}. ${tip(ord)[1]}`,
       ok && n > 1 ? { q: { e: "The walk is over. Where does the new hunt start?", c: "The loop is over. What must the function return?" }, opts: [{ e: `At ${L[0]}, like before`, c: "head" }, { e: "At the place where you are now", c: "cur" }, { e: "At \"the one before\"", c: "prev" }], a: 2, why: { e: `You walked past the last place, so you are nowhere now. "The one before" is ${first}, the old end.`, c: `cur is None after the loop, and head is now the last node. prev is ${first}, the last node that was turned.` } } : null);
@@ -733,15 +761,19 @@ def range_sum(pre, i, j):
     const out = []; let p = nx[HEAD]; while (p && !out.includes(p)) { out.push(p); p = nx[p]; }
     const bad = !!p; if (bad) out.push("again");
     const w = `${i ? `${i} ${i === 1 ? "step" : "steps"} to get there` : "No walking"}, ${wrote} ${wrote > 1 ? "clues" : "clue"} written.`;
-    add(ins ? 12 : 10, s({ end: bad ? "bad" : "ok" }), bad ? `The hunt now ends in a circle at ${NEW}. Fix it: <b>copy</b> the old clue before you <b>rewrite</b> it. Press "Copy" to move it up.` : `${out.length ? `The hunt now runs ${out.join(", ")}.` : "The hunt is empty now, and the start sign says so."} ${w} ${n > 1 ? `Press another place to ${ins ? "add it there" : "remove that one"}.` : ins ? `Press ${i ? "the start sign" : "Gate"} to add it there.` : "Choose more places below."}`,
+    add(ins ? 12 : 10, s({ end: bad ? "bad" : "ok" }), bad ? `The hunt now ends in a circle at ${NEW}. Fix it: <b>copy</b> the old clue before you <b>rewrite</b> it. Press "Copy" to move it up.` : `${out.length ? `The hunt now runs ${out.join(", ")}.` : "The hunt is empty now, and the start sign says so."} ${w} ${n > 1 ? `Press another place to ${ins ? "add it there" : "remove that one"}.` : ins ? `Press ${i ? "the start sign" : "Gate"} to add it there.` : "Open <b>Change it</b> and choose more places."}`,
       bad ? `Following ${cd("next")} never ends here. Fix it: ${cd("new.next = node.next")} must run while ${cd("node.next")} still holds the rest. Press it to move it up.` : `Returns ${cd("dummy.next")}${out.length ? "" : ", which is None"}. Getting there: O(n). The change itself: O(1), ${wrote} ${wrote > 1 ? "assignments" : "assignment"}.${i ? "" : " No special case for the head."}`);
     return out;
   }
 
   PLAY({
     id: "dsa.ll",
-    name: { e: "Turn a treasure hunt round", c: "Linked list: change next without losing the rest" },
-    story: { e: "Each place has one clue, and it only says where the next place is. You want the hunt to run the other way. Do the four steps at every place, and watch out: in the wrong order, the rest of the hunt is lost.", c: "Each node has a value and <code>next</code>. Reverse, insert and delete only change these pointers. <b>You decide the order of the lines</b>, and Python runs them exactly like that." },
+    name: ({ job }) => job === "turn" ? { e: "Turn a treasure hunt round", c: "Linked list: change next without losing the rest" } : job === "add" ? { e: "Add a place to a treasure hunt", c: "Linked list: insert a node" } : { e: "Take a place out of a treasure hunt", c: "Linked list: delete a node" },
+    story: ({ job }) => ({ e: "Each place has one clue, and it only says where the next place is. " + { turn: "You want the hunt to run the other way.", add: "You want to put in a new place.", cut: "One place has to go." }[job], c: "Each node has a value and <code>next</code>. " + (job === "cut" ? "To delete a node, you change the <code>next</code> before it." : "You decide the order of the lines, and Python runs them exactly like that.") }),
+    task: ({ job, turn: t, add: o }) => job === "cut" ? { e: "Say which clue has to change. Then press another place to take that one out.", c: "Say which pointer has to change. Then press another node to delete that one." }
+      : (job === "turn" ? t === "abcd" : o === "pq") ? { e: "Guess what each new clue will say. Then press a step to change the order, and see what gets lost.", c: "Say where each next will point. Then press a line to change the order, and see what gets lost." }
+      : { e: "Find the step that goes wrong. Then press a step to move it up, until nothing gets lost.", c: "Find the line that goes wrong. Then press a line to move it up, until no node is lost." },
+    press: ({ job }) => job === "turn" ? { e: "Press a step to move it up. The first one goes to the end.", c: "Press a line to move it up. The first one goes to the end." } : job === "add" ? { e: `Press a place to put ${NEW} right after it. Press a step to change the order.`, c: "Press a node to insert after it. Press a line to change the order." } : { e: "Press a place to take it out of the hunt.", c: "Press a node to delete it." },
     start: { job: "turn", n: 4, i: 2, turn: "bacd", add: "pq" },
     inputs: [
       { k: "job", n: { e: "The job", c: "Function" }, t: "pick", opts: [["turn", { e: "Turn round", c: "reverse" }], ["add", { e: "Add", c: "insert" }], ["cut", { e: "Remove", c: "delete" }]] },
@@ -754,7 +786,7 @@ def range_sum(pre, i, j):
       { n: { e: "Remove the first place", c: "Delete the head" }, inp: { job: "cut", n: 4, i: 0, turn: "abcd", add: "pq" } },
     ],
     random(r) { const n = 1 + Math.floor(r() * 5), job = ["turn", "add", "cut"][Math.floor(r() * 3)], L = ["a", "b", "c", "d"], o = r() < .4 ? "abcd" : L.map(k => [r(), k]).sort((x, y) => x[0] - y[0]).map(x => x[1]).join(""); return { job, n, i: Math.floor(r() * (job === "cut" ? n : n + 1)), turn: o, add: r() < .6 ? "pq" : "qp" }; },
-    hint: { e: "Press a step in the list to move it up. When you add or remove, press a place to choose where.", c: "Press a line to move it up. For insert and delete, press a node to choose where." },
+    hint: { e: "Press a step in the list to move it up. When you add or remove a place, press a place to choose where.", c: "Press a line to move it up. For insert and delete, press a node to choose where." },
     code: ({ job, turn: t, add: o }) => NODE + (job === "turn" ? `def reverse(head):
     prev, cur = None, head
     while cur:
@@ -773,21 +805,21 @@ ${[...o].map(k => "    " + ADD[k][0]).join("\n")}
     return dummy.next`),
     run(inp, add) { return inp.job === "turn" ? turn(inp, add) : change(inp, add); },
     draw(s, { inp, code }) {
-      const L = PLACES.slice(0, inp.n), T = s.job === "turn", row = T ? L : [HEAD, ...L], gap = Math.min(78, 304 / Math.max(1, row.length - 1)), x0 = 180 - gap * (row.length - 1) / 2, Y = 72, pos = {}, v = s.v;
+      const L = PLACES.slice(0, inp.n), T = s.job === "turn", row = T ? L : [HEAD, ...L], gap = Math.min(78, 304 / Math.max(1, row.length - 1)), x0 = 180 - gap * (row.length - 1) / 2, art = !code, pw = gap > 70 ? 48 : 40, Y = !art ? 72 : s.job === "add" ? 124 : 80, pos = {}, v = s.v;
       row.forEach((p, i) => { pos[p] = [x0 + i * gap, Y]; });
-      if (v.new) { const a = pos[row[inp.i]][0]; pos[NEW] = [Math.min(332, a + gap / 2), 142]; }
+      if (v.new) { const a = pos[row[inp.i]][0]; pos[NEW] = !art ? [Math.min(332, a + gap / 2), 142] : [a + gap * (inp.i === inp.n ? -.95 : inp.i === inp.n - 1 ? -.5 : .5), 46]; }   // with drawings the new place stands above the row
       const tags = p => { const t = T ? [v.prev === p && (s.end ? (code ? "prev" : "start") : code ? "prev" : "before"), v.cur === p && (code ? "cur" : "you"), v.nxt === p && !s.end && (code ? "nxt" : "noted")] : [v.node === p && !s.end && (code ? "node" : "you"), p === NEW && s.nx[p] !== p && "new"]; return t.filter(Boolean).join(", ") || (p === HEAD ? (code ? "dummy" : "sign") : undefined); };
       const here = T ? v.cur : v.node, names = Object.keys(pos), press = T ? null : p => s.job === "cut" ? (p === HEAD || p === NEW ? undefined : "n" + L.indexOf(p)) : p === NEW ? undefined : "n" + row.indexOf(p);
-      const nodes = names.map(p => ({ k: p, x: pos[p][0], y: pos[p][1], r: 20, v: p, sub: tags(p), tap: press ? press(p) : undefined, lbl: s.job === "cut" ? `Remove ${p}` : `Add the new place after ${p}`, cls: s.lost.includes(p) ? (s.job === "cut" ? "dim" : "bad") : s.end === "ok" ? "ok" : p === here && !s.end ? "on" : p === NEW ? "seen" : "" }));
-      const edges = names.filter(p => s.nx[p]).map(p => { const q = s.nx[p], back = s.nx[q] === p, far = pos[q][0] - pos[p][0]; return { k: p, a: p, b: q, dir: true, bend: p === q ? (p === NEW ? -1 : 1) : back ? 16 : Math.abs(far) > gap * 1.5 ? -Math.sign(far) * 62 : undefined, cls: s.edge === p ? "on" : s.lost.includes(p) && s.job === "cut" ? "dim" : "" }; });
-      for (const p of names.filter(p => s.nx[p] === null)) { nodes.push({ k: "x" + p, x: pos[p][0], y: p === NEW ? 142 : 17, v: code ? "None" : "end", box: true, bw: code ? 46 : 38, cls: "dim" }); if (p === NEW) { const e = nodes[nodes.length - 1]; e.x = pos[p][0] > 250 ? pos[p][0] - 66 : pos[p][0] + 66; } edges.push({ k: "x" + p, a: p, b: "x" + p, dir: true, cls: s.edge === p ? "on" : "" }); }
+      const nodes = names.map(p => ({ k: p, x: pos[p][0], y: pos[p][1], r: 20, ...(art ? { pic: PIC[p], pw } : {}), ...(art && p === NEW ? { lab: "top", v: NEW + ", new" } : { v: p, sub: tags(p) }), tap: press ? press(p) : undefined, lbl: s.job === "cut" ? `Remove ${p}` : `Add the new place after ${p}`, cls: s.lost.includes(p) ? (s.job === "cut" ? "dim" : "bad") : s.end === "ok" ? "ok" : p === here && !s.end ? "on" : p === NEW ? "seen" : "" }));
+      const edges = names.filter(p => s.nx[p]).map(p => { const q = s.nx[p], back = s.nx[q] === p, far = pos[q][0] - pos[p][0]; return { k: p, a: p, b: q, dir: true, bend: p === q ? (p === NEW ? -1 : 1) : back ? 16 : art && p === NEW ? undefined : Math.abs(far) > gap * 1.5 ? -Math.sign(far) * 62 : undefined, cls: s.edge === p ? "on" : s.lost.includes(p) && s.job === "cut" ? "dim" : "" }; });
+      for (const p of names.filter(p => s.nx[p] === null)) { nodes.push({ k: "x" + p, x: pos[p][0], y: p === NEW ? 142 : Y - (art ? 62 : 55), v: code ? "None" : "end", box: true, bw: code ? 46 : 38, cls: "dim" }); if (p === NEW) { const e = nodes[nodes.length - 1]; if (art) { e.y = 46; e.x = pos[p][0] + (inp.i >= inp.n - 2 ? -66 : 66); } else e.x = pos[p][0] > 250 ? pos[p][0] - 66 : pos[p][0] + 66; } edges.push({ k: "x" + p, a: p, b: "x" + p, dir: true, cls: s.edge === p ? "on" : "" }); }
       const none = code ? "None" : "nowhere", val = x => x === undefined ? (code ? "not set" : "nothing yet") : x === null ? none : x;
       const list = T ? [...inp.turn].map(k => [k, TURN[k]]) : s.job === "add" ? [...inp.add].map(k => [k, ADD[k]]) : null;
       return [
-        { t: "graph", h: s.job === "add" ? 182 : 112, mw: 520, alt: "The places and where each clue leads", cap: T ? (code ? "The nodes, and where each next points" : "The hunt: each arrow is a clue") : s.job === "add" ? (code ? "Press the node to insert after" : "Press the place it should come after") : code ? "Press the node to delete" : "Press the place you want to remove", nodes, edges },
-        T ? { t: "vars", items: code ? [["prev", val(v.prev), s.stmt === "c" ? "on" : ""], ["cur", val(v.cur), s.stmt === "d" ? "on" : ""], ["nxt", val(v.nxt), s.stmt === "a" ? "on" : ""]] : [["Before:", v.prev || "none", s.stmt === "c" ? "on" : ""], ["You:", val(v.cur), s.stmt === "d" ? "on" : ""], ["Hand:", v.nxt === null ? "the end" : val(v.nxt), s.stmt === "a" ? "on" : ""]] }
-          : { t: "vars", items: code ? [["node moved", s.walked + "×"], ["next changed", s.wrote + "×"]] : [["Steps walked:", s.walked], ["Clues written:", s.wrote]] },
-        list ? { t: "lines", prose: !code, num: true, cap: T ? (code ? "Inside the loop (press a line to move it up)" : "At every place (press a step to move it up)") : code ? "The two assignments (press to swap)" : "Then do this (press to swap)", items: list.map(([k, t], i) => ({ k, v: t[code ? 0 : 1], tap: "l" + k, lbl: `${i ? "Move up" : "Move to the end"}: ${t[code ? 0 : 1]}`, cls: s.stmt === k ? (s.end === "bad" ? "bad" : "on") : "" })) } : null,
+        { t: "graph", can: s.job === "cut" ? (code ? "Press a node to delete it" : "Press a place to take it out") : code ? "Press a node to insert after it" : "Press a place to add the new one after it", h: art ? (s.job === "add" ? 184 : 138) : s.job === "add" ? 182 : 112, mw: 520, alt: "The places and where each clue leads", cap: code ? "The nodes, and where each next points" : "The hunt: each arrow is a clue", nodes, edges },
+        T ? { t: "vars", more: true, items: code ? [["prev", val(v.prev), s.stmt === "c" ? "on" : ""], ["cur", val(v.cur), s.stmt === "d" ? "on" : ""], ["nxt", val(v.nxt), s.stmt === "a" ? "on" : ""]] : [["Before:", v.prev || "none", s.stmt === "c" ? "on" : ""], ["You:", val(v.cur), s.stmt === "d" ? "on" : ""], ["Hand:", v.nxt === null ? "the end" : val(v.nxt), s.stmt === "a" ? "on" : ""]] }
+          : { t: "vars", more: true, items: code ? [["node moved", s.walked + "×"], ["next changed", s.wrote + "×"]] : [["Steps walked:", s.walked], ["Clues written:", s.wrote]] },
+        list ? { t: "lines", can: code ? "Press a line to move it up" : "Press a step to move it up", prose: !code, num: true, cap: T ? (code ? "Inside the loop" : "Do this at every place") : code ? "The two assignments" : "Then do this", items: list.map(([k, t], i) => ({ k, v: t[code ? 0 : 1], tap: "l" + k, lbl: `${i ? "Move up" : "Move to the end"}: ${t[code ? 0 : 1]}`, cls: s.stmt === k ? (s.end === "bad" ? "bad" : "on") : "" })) } : null,
       ];
     },
     tap(k, s, inp) {
@@ -841,8 +873,11 @@ def safe(Node, f, vals, *args):
   const rows = (n, half) => half ? Math.ceil(Math.log2(n)) : n - 1;
   PLAY({
     id: "dsa.recursion",
-    name: { e: "One rule that sorts any pile of papers", c: "Merge sort: the recursion tree and its cost" },
-    story: { e: "You put exam papers in order of their score. The rule: <b>one paper is in order. Otherwise split the pile, do the left part by this same rule, then the right part, and merge the two.</b>", c: "<code>sort(nums)</code> calls itself on two smaller lists and merges the answers. Every row of the tree is one level of calls. The number on the right is the merging work of that level." },
+    name: ({ join }) => join === "merge" ? { e: "One rule that sorts any pile of papers", c: "Merge sort: the recursion tree and its cost" } : { e: "Can you sort a pile without comparing?", c: "Merge sort without the merge" },
+    story: ({ join }) => ({ e: "You sort exam papers by score. The rule: <b>one paper is in order. More? Split, use this rule on both parts, " + (join === "merge" ? "merge" : "stack them") + ".</b>", c: "<code>sort(nums)</code> calls itself on two smaller lists and " + (join === "merge" ? "merges the answers" : "glues the answers together") + ". Every row of the tree is one level of calls." }),
+    task: ({ split, join }) => join === "stack" ? { e: "Say if the pile will be in order. Then open <b>Change it</b>, choose \"Merge\" and compare.", c: "Say if the result is sorted. Then open <b>Change it</b>, choose merge(left, right) and compare." }
+      : { e: `Say what the rule does next. Then open <b>Change it</b>, split ${split === "half" ? "one paper off each time" : "in the middle"}, and compare the work.`, c: `Say which call runs next. Then open <b>Change it</b>, set mid to ${split === "half" ? "1" : "len(nums) // 2"}, and compare the work.` },
+    press: { e: "Press a paper to give it one point more. After 9 it starts at 1 again.", c: "Press a number to make it one bigger. After 9 it starts at 1 again." },
     start: { nums: [6, 2, 8, 1, 5, 3, 7, 4], split: "half", join: "merge" },
     inputs: [
       { k: "nums", n: { e: "Scores (1\u00a0to\u00a09)", c: "nums (1\u00a0to\u00a09)" }, t: "list", max: 24 },
@@ -888,8 +923,8 @@ def merge(left, right):
         done[t.k] = 2; laid[t.d] = (laid[t.d] || 0) + t.n; return looks;
       };
       done[T.k] = 1;
-      add(null, s({ now: T.k }), n === 1 ? "One paper. The rule has a ready answer for that." : `${n} papers, and no idea where to begin. The rule doesn't sort them either: it only says split, use the rule on both parts, and put them together.`, n === 1 ? "A list with one number: the base case." : `${cd("sort")} never compares numbers itself. It trusts two smaller calls to return sorted lists, and combines them.`);
-      if (n === 1) { add([2, 3], s({ ph: "end" }), "One paper is in order, whatever its score. Without this part of the rule, the splitting would never stop. Type more scores below.", `${cd("len(nums) &lt;= 1")} is true, so it returns at once. Without a base case, the calls would never end.`); return { out: nums.slice(), work: 0 }; }
+      add(null, s({ now: T.k }), n === 1 ? "One paper. The rule has a ready answer for that." : `${n} papers, and no idea where to begin. The rule doesn't sort them either: it only says split, use the rule on both parts, and ${good ? "merge" : "stack them"}.`, n === 1 ? "A list with one number: the base case." : `${cd("sort")} never compares numbers itself. It trusts two smaller calls to return sorted lists, and combines them.`);
+      if (n === 1) { add([2, 3], s({ ph: "end" }), "One paper is in order, whatever its score. Without this part of the rule, the splitting would never stop. Open <b>Change it</b> and type more scores.", `${cd("len(nums) &lt;= 1")} is true, so it returns at once. Without a base case, the calls would never end.`); return { out: nums.slice(), work: 0 }; }
       let first = true, askedLook = false;
       // one call after the other, as Python does it
       function go(t, lines, ask) {
@@ -927,7 +962,7 @@ def merge(left, right):
       }
       go(T, []);
       const w = total(), out = V(T), okay = out.every((x, i) => !i || out[i - 1] <= x), big = work(1000, half).toLocaleString("en");
-      add(null, s({ ph: "end" }), !good ? `${okay ? "In order, but only because the papers came that way." : "The same mess as before."} Splitting sorts nothing: <b>the merging does the work</b>. Choose "Merge" below.` : `In order. ${half ? `Each row laid down ${n === 8 ? "8" : "at most " + n} papers, and there ${levels === 1 ? "is only 1 such row" : `are only ${levels} such rows`}: ${w} in all. For 1,000 papers it's about 10,000.` : `Each split takes away only one paper, so there ${levels === 1 ? "is 1 row" : `are ${levels} rows`}: ${w} papers laid down. For 1,000 papers it's about 500,000.`} Now change the split.`,
+      add(null, s({ ph: "end" }), !good ? `${okay ? "In order, but only because the papers came that way." : "The same mess as before."} Splitting sorts nothing: <b>the merging does the work</b>. Open <b>Change it</b> and choose "Merge".` : `In order. ${half ? `Each row laid down ${n === 8 ? "8" : "at most " + n} papers, and there ${levels === 1 ? "is only 1 such row" : `are only ${levels} such rows`}: ${w} in all. For 1,000 papers it's about 10,000.` : `Each split takes away only one paper, so there ${levels === 1 ? "is 1 row" : `are ${levels} rows`}: ${w} papers laid down. For 1,000 papers it's about 500,000.`} Open <b>Change it</b> and split ${half ? "one paper off" : "in the middle"} instead.`,
         !good ? `Returns ${cd(list(out))}. ${okay ? "Sorted only because the input was." : "That is the input again."} The recursion only decides who is combined with whom. <b>The combine step has to do the sorting.</b>` : half ? `At most n = ${n} writes per level, about log₂ n levels (here ${levels}): <b>O(n log n)</b>. ${w} writes here. With 1,000 numbers it would be ${big}.` : `${levels} ${levels === 1 ? "level" : "levels"} instead of about log₂ n, writing n, then n - 1, then n - 2 numbers and so on: <b>O(n²)</b>. ${w} writes here. With 1,000 numbers it would be ${big}. The calls also go n deep.`,
         good && n > 3 ? { q: { e: `${n} papers needed ${levels} rows of merging. How many rows for ${2 * n} papers?`, c: `${n} numbers need ${levels} levels of merging. How many do ${2 * n} need?` }, opts: [...new Set(half ? [2 * levels, levels + 1, levels] : [levels + 1, 2 * n - 1, levels])].map(String), a: 1, why: half ? { e: "One more split in the middle, and you are back at piles you know. Twice the papers, only one more row.", c: "One halving brings 2n down to n. That is why the number of levels is log₂ n." } : { e: "Every row gets rid of only one paper. Twice the papers means about twice the rows, and each row is longer too.", c: "The size drops by 1 per level, so there are n - 1 of them." } } : null);
       return { out, work: w };
@@ -947,8 +982,8 @@ def merge(left, right):
       s.laid.forEach((v, d) => { if (v) N.push({ k: "w" + d, x: 336, y: Y(d), v: "+" + v, box: true, bw: 40, cls: ok ? "seen" : s.ph === "up" && s.now && all.find(t => t.k === s.now).d === d ? "on" : "seen" }); });
       const total = sum(s.laid.filter(Boolean));
       return [
-        { t: "graph", h: Y(deep) + 24, mw: 470, cap: code ? "One row per level. Right: numbers written by the merges" : "Papers (press one). Right: how many were laid down in that row", alt: "The piles, split downwards and put together upwards", nodes: N, edges: E },
-        { t: "vars", items: code ? [["numbers written", total], ["calls waiting", Math.max(0, s.open.length - 1)]] : [["Papers laid down:", total], ["Piles waiting:", Math.max(0, s.open.length - 1)]] },
+        { t: "graph", can: code ? "Press a number to make it one bigger" : "Press a paper to give it one point more", h: Y(deep) + 24, mw: 470, cap: s.laid.some(Boolean) ? (code ? "On the right: numbers written in each row" : "On the right: papers laid down in each row") : code ? "nums, one row for each level of calls" : "The papers and their scores", alt: "The piles, split downwards and put together upwards", nodes: N, edges: E },
+        { t: "vars", more: true, items: code ? [["numbers written", total], ["calls waiting", Math.max(0, s.open.length - 1)]] : [["Papers laid down:", total], ["Piles waiting:", Math.max(0, s.open.length - 1)]] },
       ];
     },
     tap(k, s, inp) { const i = +k.slice(1); inp.nums[i] = inp.nums[i] % 9 + 1; return { inp }; },
@@ -1022,7 +1057,7 @@ def merge(left, right):
   const TELL = {
     ins(line, add, st) {
       let easy = false, tie = false;
-      add(null, st({ a: line, done: [line[0]] }), `One by one, as people do it with playing cards. ${line[0]} alone is a line in order. The next person steps out and walks forward until the one in front isn't taller.`, `The part ${cd("a[:1]")} is sorted, because it has one item. Each round inserts ${cd("a[i]")} into the sorted part to its left.`);
+      add(null, st({ a: line, done: [line[0]] }), `${line[0]} alone is already a line in order. Next comes ${line[1]}, who walks forward, to the left, until the one in front isn't taller.`, `The part ${cd("a[:1]")} is sorted, because it has one item. Each round inserts ${cd("a[i]")} into the sorted part to its left.`);
       return (ev, d, n) => {
         const k = d.passed.length, tied = d.stop && CM[d.stop] === CM[d.x]; let q = null;
         if (tied && !tie) { tie = true; q = { q: { e: `${d.x} is exactly as tall as ${d.stop}, who stands in the sorted part. Where does ${d.x} go?`, c: `${d.x} and ${d.stop} are both ${CM[d.x]}. Where is ${d.x} inserted?` }, opts: [{ e: `In front of ${d.stop}`, c: `Before ${d.stop}` }, { e: `Behind ${d.stop}`, c: `After ${d.stop}` }, { e: "Anywhere, it's the same", c: "It's random" }], a: 1, why: { e: `${d.x} only passes people who are <b>taller</b>. So two people of the same height keep the order they came in.`, c: `The test is a[j] > x. Equal isn't greater, so the loop stops. That makes the sort <b>stable</b>.` } }; }
@@ -1065,7 +1100,9 @@ def merge(left, right):
   PLAY({
     id: "dsa.sort",
     name: { e: "Three ways to line up by height", c: "Insertion, merge and quicksort, counted" },
-    story: { e: "Seven people line up for a photo, shortest on the left. Choose a way to do it, change who stands where, and count the looks (comparing two people) and the moves. <b>Ben and Cho are equally tall</b>: do they keep their order?", c: "Each item of <code>a</code> is a person, compared by height only. The same input runs through three algorithms, and you see comparisons, moves and stability side by side." },
+    story: { e: "Seven people line up for a photo, shortest on the left. One <b>look</b> compares two people. Ben and Cho are equally tall.", c: "Each item of <code>a</code> is a person, compared by height only. Two items are equal, so you also see if the sort is stable." },
+    task: ({ way }) => ({ e: { ins: "Guess where the next person will stand.", mer: "Guess who goes into the new line next.", qui: "Guess who stands left and right of the one who is picked." }[way] + " Then open <b>Change it</b> and try another way.", c: { ins: "Say how far the next item moves.", mer: "Say which item is appended next.", qui: "Say where the pivot will end up." }[way] + " Then open <b>Change it</b> and pick another algorithm." }),
+    press: { e: "Press a person to swap them with the one on their right. The last person goes to the front.", c: "Press an item to swap it with the next one. The last one goes to the front." },
     start: { way: "ins", line: START },
     inputs: [{ k: "way", n: { e: "The way", c: "Algorithm" }, t: "pick", opts: Object.entries(WAY) }],
     tries: [
@@ -1120,10 +1157,10 @@ def merge(left, right):
       const up = sorted(line), down = sorted(line.slice().reverse());
       const e = { ins: up ? "Everyone was in the right place, so everyone needed just one look. For a line that is nearly in order, nothing is quicker." : down ? "The worst line for this way: everybody had to be compared with everybody." : "The further people stand from their place, the more work this way has.", mer: "This way does about the same work for every line, good or bad. But it needs room for a second line.", qui: n.cmp === 21 ? `The one who was picked was always the shortest or the tallest left. So everybody was compared with everybody${up ? ", although the line was in order from the start" : ""}.` : "The better the one who is picked splits the group in the middle, the less work is left." }[way];
       const c = { ins: `O(n²) in general, O(n) when the input is nearly sorted. In place and stable.`, mer: `Always O(n log n) and stable, but it needs O(n) extra memory for ${cd("out")}.`, qui: `O(n log n) on average, O(n²) with bad pivots${n.cmp === 21 ? " like here" : ""}. In place, but not stable. A random pivot makes the bad case very unlikely.` }[way];
-      const q = way === "ins" ? (up || down ? null : { q: { e: "What if the same people had stood in the line from tallest to shortest?", c: "The same 7 items, but reversed. What changes?" }, opts: [{ e: "Nothing, it's the same people", c: "Nothing, n is the same" }, { e: "It's quicker, there is a pattern", c: "Fewer comparisons" }, { e: "It takes longer", c: "More comparisons and moves" }], a: 2, why: { e: "Then everyone has to walk past everyone who is already there. Try \"Tallest first\".", c: "Each x passes all items before it: 1 + 2 + … + 6 moves to the right. (Only the tie saves one.) Try \"Reversed input\"." } })
+      const q = way === "ins" ? (up || down ? null : { q: { e: "What if the same people had stood in the line from tallest to shortest?", c: "The same 7 items, but reversed. What changes?" }, opts: [{ e: "Nothing, it's the same people", c: "Nothing, n is the same" }, { e: "It's quicker, there is a pattern", c: "Fewer comparisons" }, { e: "It takes longer", c: "More comparisons and moves" }], a: 2, why: { e: "Then everyone has to walk past everyone who is already there. To try it, open <b>Change it</b> and press \"Tallest first\".", c: "Each x passes all items before it: 1 + 2 + … + 6 moves to the right. (Only the tie saves one.) To try it, open <b>Change it</b> and press \"Reversed input\"." } })
         : way === "mer" ? (up ? null : { q: { e: "If everyone had stood in order at the start, how many moves would this way have taken?", c: "How many items does merge sort write if the input is sorted already?" }, opts: [{ e: "None", c: "0" }, { e: "About half as many", c: "About half" }, { e: `Just as many: ${n.mov}`, c: `Just as many: ${n.mov}` }], a: 2, why: { e: "This way never checks if a line is in order. It splits and merges in any case.", c: "It always splits down to one item and appends every item on every level." } })
         : { q: { e: "When does this way take the longest?", c: "Which pivots are the worst?" }, opts: [{ e: "When the shortest or tallest is always picked", c: "Always the smallest or largest" }, { e: "When someone in the middle is picked", c: "Always the middle value" }, { e: "It always takes equally long", c: "It makes no difference" }], a: 0, why: { e: "Then one side stays empty, and each round removes only one person from the group.", c: "Then one part is empty and the other has n - 1 items: n levels instead of about log₂ n." } };
-      add({ ins: 9, mer: null, qui: null }[way], Object.assign(st({ a, done: a }), { end: true, all }), `Done. ${e} ${way === "qui" ? `Ben and Cho ${me.kept ? "kept their order this time, but this way doesn't promise that" : "changed their order, because people swap places without looking who came first"}.` : "The table shows how the other ways do on the same line."} Now press people to change ${way === "qui" ? "the line" : "it"}.`, `${c} The table shows all three on this input.`, q);
+      add({ ins: 9, mer: null, qui: null }[way], Object.assign(st({ a, done: a }), { end: true, all }), `Done, with ${n.cmp} looks. ${e} ${way === "qui" ? `Ben and Cho ${me.kept ? "kept their order this time, but this way doesn't promise that" : "changed their order, because people swap places without looking who came first"}.` : ""} Open <b>Change it</b> to see another way with the same line.`.replace("  ", " "), `${n.cmp} comparisons. ${c} Open <b>Change it</b> to run another algorithm on the same input.`, q);
       return { line: a, cmp: n.cmp };
     },
     draw(s, { inp, code }) {
@@ -1133,11 +1170,11 @@ def merge(left, right):
         { k: "h" + p, x, y: floor - tall - 13, r: 14.6, v: "", cls: cls === "ok" ? "seen" : cls, tap, lbl },
         { k: "l" + p, x, y: floor - 17, v: "", box: true, bw: 24, cls: cls === "ok" ? "seen" : cls, sub: CM[p], tap, lbl },
         { k: "b" + p, x, y: floor - tall + 17, v: p, box: true, bw: 36, cls: cls === "ok" ? "seen" : cls, tap, lbl }]; }).flat();
-      const cap = s.end ? (code ? "Sorted" : "In order, shortest on the left") : s.two ? (code ? "out, then left, then right" : "The new line, then the two old lines") : code ? "a (press an item to swap it with the next)" : "Press a person to swap them with the next";
+      const cap = s.end ? (code ? "Sorted" : "In order, shortest on the left") : s.two ? (code ? "out, then left, then right" : "The new line, then the two old lines") : code ? "a" : "The line: front on the left, height in cm";
       return [
-        { t: "graph", h: 140, mw: 500, cap, alt: "Seven people in a line: " + s.a.map(p => `${p} ${CM[p]}`).join(", "), nodes },
-        s.end ? { t: "table", k: "t", cap: code ? "The same input, all three" : "The same line. Tie: do Ben and Cho keep their order?", cols: code ? ["sort", "compares", "moves", "tie"] : ["Way", "Looks", "Moves", "Tie"], rows: Object.entries(WAY).map(([w, v]) => ({ k: w, cls: w === inp.way ? "seen" : "", cells: [code ? v.c : v.e, s.all[w].cmp, s.all[w].mov, s.all[w].kept ? "kept" : "lost"] })) }
-          : { t: "vars", k: "v", items: code ? [["comparisons", s.cmp], ["moves", s.mov]] : [["Looks:", s.cmp], ["Moves:", s.mov]] },
+        { t: "graph", k: "g", can: code ? "Press an item to swap it with the next one" : "Press a person to swap with the next one", h: 140, mw: 500, cap, alt: "Seven people in a line: " + s.a.map(p => `${p} ${CM[p]}`).join(", "), nodes },
+        s.end ? { t: "table", k: "t", more: true, cap: code ? "The same input, all three" : "The same line. Tie: do Ben and Cho keep their order?", cols: code ? ["sort", "compares", "moves", "tie"] : ["Way", "Looks", "Moves", "Tie"], rows: Object.entries(WAY).map(([w, v]) => ({ k: w, cls: w === inp.way ? "seen" : "", cells: [code ? v.c : v.e, s.all[w].cmp, s.all[w].mov, s.all[w].kept ? "kept" : "lost"] })) }
+          : { t: "vars", k: "v", more: true, items: code ? [["comparisons", s.cmp], ["moves", s.mov]] : [["Looks:", s.cmp], ["Moves:", s.mov]] },
       ];
     },
     tap(k, s, inp) { const L = inp.line, i = L.indexOf(k.slice(1)); if (i < N - 1) swap(L, i, i + 1); else L.unshift(L.pop()); return { inp }; },

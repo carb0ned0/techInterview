@@ -1,5 +1,6 @@
 // ==== py.modules ====
 {
+{
 // Modules: one file asks for others. Where Python looks, what runs on import, why only once, and what __name__ is.
 (() => {
   const SERVE = `print("self-test of scores.py")`, WHO = {   // [everyday, code] names of everything that can be imported
@@ -11,83 +12,93 @@
     ...(own ? [["", ""], ["", "# statistics.py (yours, not Python's)"], ["o", `print("my notes from maths class")`]] : [])]; };
   PLAY({
     id: "py.modules",
-    name: { e: "Pizza tonight. Who makes the sauce?", c: "import: where it looks, what runs, and how often" },
-    story: { e: "The pizza sheet says: first get the sauce, then the dough. Each of these has a sheet of its own. Watch where you look for them, and what happens when a sheet is followed.", c: "<code>report.py</code> imports other files. Python has to find each one, run it from top to bottom, and keep it for later. Watch the output: is there a line that doesn't belong in a report?" },
+    name: ({ run }) => ({ e: run === "scores" ? "Only sauce tonight, no pizza" : "Pizza tonight. Who makes the sauce?", c: "import: where it looks, what runs, and how often" }),
+    story: ({ run, asks }) => {
+      if (run === "scores") return { e: "You make only the sauce. On other days, the pizza recipe asks for the very same sauce recipe.", c: "You start <code>scores.py</code> yourself. On other days, <code>report.py</code> imports the same file." };
+      const sauce = asks.includes("scores") || asks.includes("again"), cheese = asks.includes("numpy"), L = sauce && cheese ? "sauce, dough and cheese" : sauce ? "sauce and dough" : cheese ? "dough and cheese" : "dough";
+      return { e: `You make pizza. Its recipe asks for ${L}. ${L === "dough" ? "Dough" : "Each"} has its own recipe.`, c: "<code>report.py</code> imports other files. Python has to find each one, run it, and keep it for later." };
+    },
+    task: ({ run, guard, asks, own, inst }) => run === "scores" ? { e: "Say if the sauce is put on the table. Then press Pizza: does that happen there too?", c: "Say if the self-test runs. Then press report.py: does it run there too?" }
+      : asks.includes("numpy") && !inst ? { e: "Say where you will find each recipe. Then find out which one is missing, and add it.", c: "Say where Python finds each module. Then find out which one is missing, and add it." }
+      : own ? { e: "Say which Dough recipe you will get. Then find out what spoils the pizza, and fix it.", c: "Say which statistics.py Python takes. Then find out why the report fails, and fix it." }
+      : guard === "no" && (asks.includes("scores") || asks.includes("again")) ? { e: "Say where you will find each recipe. Then find out what went wrong with the sauce, and fix it.", c: "Say where Python finds each module. Then find the output line that doesn't belong, and fix it." }
+      : { e: "Say where you will find each recipe. Then press the lower Dough: what goes wrong now?", c: "Say where Python finds each module. Then add a statistics.py of your own: what goes wrong?" },
+    press: { e: "Press Pizza or Sauce to make it. Press your own Dough, or the Cheese, to add or remove that recipe.", c: "Press <code>report.py</code> or <code>scores.py</code> to run it. Press <code>numpy</code> or your own <code>statistics</code> to add or remove it." },
     start: { run: "report", guard: "no", asks: ["scores", "again", "numpy"], own: 0, inst: 1 },
     inputs: [
       { k: "run", n: { e: "Tonight's dish", c: "Run" }, t: "pick", opts: [["report", { e: "Pizza", c: "report.py" }], ["scores", { e: "Only the sauce", c: "scores.py" }]] },
-      { k: "guard", n: { e: "The sauce sheet says", c: "The last lines of scores.py" }, t: "pick", opts: [["no", { e: "Put it on the table", c: "Always run the test" }], ["yes", { e: "Only if it's tonight's dish", c: "With if __name__ …" }]] },
+      { k: "guard", n: { e: "The sauce recipe says", c: "The last lines of scores.py" }, t: "pick", opts: [["no", { e: "Put it on the table", c: "Always run the test" }], ["yes", { e: "Only if it's tonight's dish", c: "With if __name__ …" }]] },
       { k: "asks", n: { e: "The pizza also asks for", c: "report.py also imports" }, t: "many", opts: [["scores", { e: "Sauce", c: "scores" }], ["again", { e: "Sauce again, for the edge", c: "scores, again" }], ["numpy", { e: "Cheese", c: "numpy" }]] },
     ],
     tries: [
-      { n: { e: "A second sheet called Dough", c: "Your own statistics.py" }, inp: { run: "report", guard: "yes", asks: ["scores"], own: 1, inst: 1 } },
-      { n: { e: "No sheet for the cheese", c: "numpy isn't installed" }, inp: { run: "report", guard: "yes", asks: ["scores", "numpy"], own: 0, inst: 0 } },
+      { n: { e: "A second recipe called Dough", c: "Your own statistics.py" }, inp: { run: "report", guard: "yes", asks: ["scores"], own: 1, inst: 1 } },
+      { n: { e: "No recipe for the cheese", c: "numpy isn't installed" }, inp: { run: "report", guard: "yes", asks: ["scores", "numpy"], own: 0, inst: 0 } },
       { n: { e: "Only the sauce", c: "Run scores.py itself" }, inp: { run: "scores", guard: "yes", asks: ["scores", "again"], own: 0, inst: 1 } },
     ],
     random(r) { return { run: r() < .8 ? "report" : "scores", guard: r() < .5 ? "yes" : "no", asks: ["scores", "again", "numpy"].filter(() => r() < .6), own: r() < .4 ? 1 : 0, inst: r() < .7 ? 1 : 0 }; },
-    hint: { e: "Press Pizza or Sauce to make that tonight. Press your own Dough sheet or the Cheese booklet to put it there or take it away.", c: "Press <code>report.py</code> or <code>scores.py</code> to run it. Press your own <code>statistics.py</code> or <code>numpy</code> to add or remove it." },
+    hint: { e: "Press Pizza or Sauce to make that tonight. Press your own Dough recipe or the Cheese booklet to put it there or take it away.", c: "Press <code>report.py</code> or <code>scores.py</code> to run it. Press your own <code>statistics.py</code> or <code>numpy</code> to add or remove it." },
     code: inp => files(inp).map(l => l[1]).join("\n"),
     run(inp, add) {
       const names = files(inp).map(l => l[0]), at = (...L) => L.map(k => names.indexOf(k) + 1), G = inp.guard === "yes", s = { calls: [], mods: [], out: [], past: [], found: null, want: null, err: null };
       const say = (e, c, cls) => s.out.push({ e, c, cls });
       const loaded = n => s.mods.some(m => m.k === n);
       const served = main => {   // the last lines of scores.py
-        const yes = main || !G; if (yes) say(main ? "The sauce is on the table" : "Oops: the sauce is on the table", "self-test of scores.py", main ? "" : "bad");
+        const yes = main || !G; if (yes) say(main ? "The sauce is on the table" : "Oops: sauce on the table too early", "self-test of scores.py", main ? "" : "bad");
         add(G ? yes ? at("g", "t") : at("g") : at("t"), s,
-          main ? G ? "The sheet asks: am I tonight's dish? <b>Yes</b>, you opened it for its own sake. So the sauce is put on the table for a taste." : "The last line says: put it on the table. Tonight that's fine, because the sauce is what you wanted."
-            : G ? "The sheet asks: am I tonight's dish? <b>No</b>, the pizza is. So this line is skipped, and the pizza gets its sauce in peace." : "The last line says: put it on the table. So a bowl of sauce stands there, all alone, <b>in the middle of making pizza</b>. The sheet doesn't know that it's only helping.",
+          main ? G ? "The recipe asks: am I tonight's dish? <b>Yes</b>, you opened it for its own sake. So the sauce is put on the table for a taste." : "The last line says: put it on the table. Tonight that's fine, because the sauce is what you wanted."
+            : G ? "The recipe asks: am I tonight's dish? <b>No</b>, the pizza is. So this line is skipped, and the pizza gets its sauce in peace." : "The last line says: put it on the table. So a bowl of sauce stands there, all alone, <b>in the middle of making pizza</b>. The recipe doesn't know that it's only helping.",
           main ? G ? "<code>__name__</code> is <code>\"__main__\"</code>, because this is the file you started. So the block runs." : "Without a guard, the last line always runs. When you start the file yourself, that's what you want."
             : G ? "<code>__name__</code> is <code>\"scores\"</code>, not <code>\"__main__\"</code>. So the block is skipped, and only the useful parts are taken over." : "This line isn't inside a function or an <code>if</code>, so the import runs it too. That's how a <b>self-test ends up in your report</b>.",
-          { q: { e: `The last line of the sauce sheet: "Put it on the table${G ? ", if it's tonight's dish" : ""}." Does that happen now?`, c: `The end of scores.py prints "self-test…"${G ? " under if __name__ == \"__main__\"" : ""}. Does that happen now?` }, opts: main ? [{ e: "Yes, it's what you're making", c: "Yes, this file was started" }, { e: "No, the pizza comes first", c: "No, report.py comes first" }] : [{ e: "Yes", c: "Yes" }, { e: "No, this is for a pizza", c: "No, this is only an import" }], a: main ? 0 : G ? 1 : 0,
-            why: main ? { e: "Nobody else asked for the sauce tonight. You opened this sheet yourself.", c: "The file you start always gets the name \"__main__\", whatever it's called on disk." } : G ? { e: "The sheet makes a difference between being the dish and helping with one.", c: "On import, __name__ is the module's own name, so the comparison is false." } : { e: "Whoever follows a sheet does every line on it. There's no line that makes a difference.", c: "An import runs the whole file from top to bottom. It doesn't only pick out the functions." } });
+          { q: { e: `The last line of the sauce recipe: "Put it on the table${G ? ", if it's tonight's dish" : ""}." Does that happen now?`, c: `The end of scores.py prints "self-test…"${G ? " under if __name__ == \"__main__\"" : ""}. Does that happen now?` }, opts: main ? [{ e: "Yes, it's what you're making", c: "Yes, this file was started" }, { e: "No, the pizza comes first", c: "No, report.py comes first" }] : [{ e: "Yes", c: "Yes" }, { e: "No, this is for a pizza", c: "No, this is only an import" }], a: main ? 0 : G ? 1 : 0,
+            why: main ? { e: "Nobody else asked for the sauce tonight. You opened this recipe yourself.", c: "The file you start always gets the name \"__main__\", whatever it's called on disk." } : G ? { e: "The recipe makes a difference between being the dish and helping with one.", c: "On import, __name__ is the module's own name, so the comparison is false." } : { e: "Whoever follows a recipe does every line in it. There's no line that makes a difference.", c: "An import runs the whole file from top to bottom. It doesn't only pick out the functions." } });
       };
       const cook = main => {
         s.calls.push({ n: "scores", main }); if (!main) s.mods.push({ k: "scores", done: false });
         s.found = null; s.want = null; s.past = [];
         say("The sauce is cooked", `scores.py runs as ${main ? "__main__" : "scores"}`);
-        add(at("s1", "s2"), s, main ? "You follow it from top to bottom, and the sauce is cooked. The pizza sheet stays closed: nothing here asks for it." : "The pizza has to wait. You follow the sauce sheet <b>from the first line to the last</b>, and the sauce is cooked.", main ? "It runs from top to bottom. <code>report.py</code> isn't touched, since nothing here imports it." : "<code>report.py</code> waits in its first lines while <code>scores.py</code> runs <b>from top to bottom</b>. Its <code>__name__</code> is <code>\"scores\"</code>, the name in the import.");
+        add(at("s1", "s2"), s, main ? "You follow it from top to bottom, and the sauce is cooked. The pizza recipe stays closed: nothing here asks for it." : "The pizza has to wait. You follow the sauce recipe <b>from the first line to the last</b>, and the sauce is cooked.", main ? "It runs from top to bottom. <code>report.py</code> isn't touched, since nothing here imports it." : "<code>report.py</code> waits in its first lines while <code>scores.py</code> runs <b>from top to bottom</b>. Its <code>__name__</code> is <code>\"scores\"</code>, the name in the import.");
         served(main); s.calls.pop(); if (!main) s.mods.find(m => m.k === "scores").done = true;
       };
       const R = () => ({ out: s.out.map(o => o.c).filter(Boolean), err: s.err, mods: s.mods.map(m => m.k).sort() });
       if (inp.run === "scores") {
-        add(null, { ...s, calls: [{ n: "scores", main: true }] }, "Tonight you only want the sauce. You open its sheet yourself, so it's tonight's dish.", "You start this file yourself: <code>python scores.py</code>. So Python calls it <code>\"__main__\"</code>.");
+        add(null, { ...s, calls: [{ n: "scores", main: true }] }, "Tonight you only want the sauce. You open its recipe yourself, so it's tonight's dish.", "You start this file yourself: <code>python scores.py</code>. So Python calls it <code>\"__main__\"</code>.");
         cook(true);
-        add(null, s, G ? "Done. The same sheet works both ways: on its own it serves the sauce, and for a pizza it only cooks it." : "Done, and all is well. But now make the pizza with the same sheet, and see what stands on the table.", G ? "Done. The same file is a program when you start it, and a quiet helper when another file imports it." : "Done. This looks fine as long as you start <code>scores.py</code> yourself. Import it from <code>report.py</code> to see the problem.");
+        add(null, s, G ? "Done. The same recipe works both ways: on its own it serves the sauce, and for a pizza it only cooks it." : "Done, and all is well. But now make the pizza with the same recipe, and see what stands on the table.", G ? "Done. The same file is a program when you start it, and a quiet helper when another file imports it." : "Done. This looks fine as long as you start <code>scores.py</code> yourself. Import it from <code>report.py</code> to see the problem.");
         return R();
       }
       s.calls.push({ n: "report", main: true });
-      add(null, s, "You open the pizza sheet yourself, so pizza is <b>tonight's dish</b>. It begins with the things it needs from other sheets.", "You start <code>python report.py</code>. The file you start always gets the name <code>\"__main__\"</code>. Its first lines are imports.");
+      add(null, s, "You open the pizza recipe yourself, so pizza is <b>tonight's dish</b>. It begins with the things it needs from other recipes.", "You start <code>python report.py</code>. The file you start always gets the name <code>\"__main__\"</code>. Its first lines are imports.");
       for (const ask of ["scores", "statistics", "again", "numpy"]) {
         if (ask !== "statistics" && !inp.asks.includes(ask)) continue;
         const n = ask === "again" ? "scores" : ask, [E, C] = WHO[n]; s.want = n; s.found = null; s.past = [];
         if (loaded(n)) {
           s.found = "mods";
-          add(at(ask), s, "More sauce, for the edge. It <b>already stands on the counter</b>, so you take it from there. Nobody opens the sauce sheet again.", "<code>scores</code> is already in <code>sys.modules</code>. So Python doesn't search and doesn't run the file: it hands out <b>the same module</b> again.",
+          add(at(ask), s, "More sauce, for the edge. It <b>already stands on the counter</b>, so you take it from there. Nobody opens the sauce recipe again.", "<code>scores</code> is already in <code>sys.modules</code>. So Python doesn't search and doesn't run the file: it hands out <b>the same module</b> again.",
             { q: { e: "The pizza asks for sauce a second time. What do you do?", c: "import scores comes a second time. What does Python do?" }, opts: [{ e: "Cook it once more", c: "Run scores.py once more" }, { e: "Take what is already there", c: "Take the loaded module" }, { e: "Complain: you had it already", c: "Raise an error" }], a: 1, why: { e: "One pot is enough for everyone who asks. Cooking twice would only cost time.", c: "The first import stored the module. So ten files can import it, and its code still runs only once." } });
           continue;
         }
         if (n === "scores") {
           s.found = "own";
-          add(at(ask), s, "It needs sauce. First you look on the counter: nothing there yet. Then in <b>your own folder</b>, and there's the sheet.", "Python looks in <code>sys.modules</code> first: not loaded yet. Then it searches the places in <code>sys.path</code>. The first is <b>the folder of the file you started</b>.");
+          add(at(ask), s, "It needs sauce. First you look on the counter: nothing there yet. Then in <b>your own folder</b>, and there's the recipe.", "Python looks in <code>sys.modules</code> first: not loaded yet. Then it searches the places in <code>sys.path</code>. The first is <b>the folder of the file you started</b>.");
           cook(false);
         } else if (n === "statistics") {
           if (inp.own) {
             s.found = "own";
-            add(at(ask), s, "It needs dough, and a sheet called Dough is right there <b>in your own folder</b>. You stop looking. You never get to the one in the cookbook.", "Your folder has a <code>statistics.py</code>, and your folder comes first. Python takes it and <b>stops searching</b>, so the real one is never found.",
-              { q: { e: "There are two sheets called Dough: yours, about play dough, and the one in the cookbook. Which one do you get?", c: "There are two files called statistics.py. Which one does import statistics give you?" }, opts: [{ e: "The cookbook's, it's the real one", c: "Python's own, it's the real one" }, { e: "Yours, you look there first", c: "Yours, that place comes first" }, { e: "Both, one after the other", c: "Both, one after the other" }], a: 1, why: { e: "You look for the name and take the first one you see. What's written on it, you only find out later.", c: "The search goes by name and order only. That's why you never call a file random.py or json.py." } });
+            add(at(ask), s, "It needs dough, and a recipe called Dough is right there <b>in your own folder</b>. You stop looking. You never get to the one in the cookbook.", "Your folder has a <code>statistics.py</code>, and your folder comes first. Python takes it and <b>stops searching</b>, so the real one is never found.",
+              { q: { e: "There are two recipes called Dough: yours, about play dough, and the one in the cookbook. Which one do you get?", c: "There are two files called statistics.py. Which one does import statistics give you?" }, opts: [{ e: "The cookbook's, it's the real one", c: "Python's own, it's the real one" }, { e: "Yours, you look there first", c: "Yours, that place comes first" }, { e: "Both, one after the other", c: "Both, one after the other" }], a: 1, why: { e: "You look for the name and take the first one you see. What's written on it, you only find out later.", c: "The search goes by name and order only. That's why you never call a file random.py or json.py." } });
             s.mods.push({ k: n, done: false }); s.calls.push({ n: "statistics", main: false }); say("Play dough is mixed", "my notes from maths class"); s.found = null; s.want = null;
             add(at("o"), s, "You do what it says and mix <b>play dough</b>. Nothing seems wrong yet: you got something that is called dough.", "Your file runs, and it becomes the module <code>statistics</code>. No error yet: <b>the name fits</b>, and Python checks nothing else.");
             s.calls.pop(); s.mods.find(m => m.k === n).done = true;
           } else {
             s.past = ["own"]; s.found = "std"; s.mods.push({ k: n, done: true }); say("The dough is ready", null);
-            add(at(ask), s, "It needs dough. There's no such sheet in your folder, so you go on to <b>the big cookbook</b> that came with the kitchen. It has one.", "No <code>statistics.py</code> in your folder, so the search goes on to <b>the standard library</b>, which came with Python. That file only defines functions, so it prints nothing.");
+            add(at(ask), s, "It needs dough. There's no such recipe in your folder, so you go on to <b>the big cookbook</b> that came with the kitchen. It has one.", "No <code>statistics.py</code> in your folder, so the search goes on to <b>the standard library</b>, which came with Python. That file only defines functions, so it prints nothing.");
           }
         } else {
           s.past = ["own", "std"];
           if (inp.inst) { s.found = "site"; s.mods.push({ k: n, done: true }); say("The cheese is grated", null); add(at(ask), s, "It needs cheese. Not in your folder, not in the cookbook, but in <b>a booklet you bought</b>. That's the last place you look.", "Not in your folder, not in the standard library, but in the last place: <b>installed packages</b>. It's there because someone ran <code>pip install numpy</code>."); }
           else {
-            s.past.push("site"); s.err = "ModuleNotFoundError"; say("Stop: there is no sheet for cheese", null, "bad");
-            add(at(ask), s, "It needs cheese. You have looked <b>in all three places</b>, and there's no sheet for it. So you have to stop: there will be no pizza tonight.", "All places are searched and nothing is called <code>numpy</code>: <code>ModuleNotFoundError</code>. Either the name is misspelled or the package isn't installed <b>for this Python</b>.");
+            s.past.push("site"); s.err = "ModuleNotFoundError"; say("Stop: there is no recipe for cheese", null, "bad");
+            add(at(ask), s, "It needs cheese. You have looked <b>in all three places</b>, and there's no recipe for it. So you have to stop: there will be no pizza tonight.", "All places are searched and nothing is called <code>numpy</code>: <code>ModuleNotFoundError</code>. Either the name is misspelled or the package isn't installed <b>for this Python</b>.");
             return R();
           }
         }
@@ -95,41 +106,44 @@
       s.want = null; s.found = null; s.past = [];
       if (inp.own) {
         s.err = "AttributeError"; say("Stop: you can't bake play dough", null, "bad");
-        add(at("use"), s, "Now the dough goes into the oven, and only here it turns out to be <b>play dough</b>. Give your own sheet another name, and the cookbook's will be found.", "<code>AttributeError</code>: module <code>statistics</code> has no attribute <code>median</code>. The line is fine: <b>your own file hides the real module</b>. Rename your file.");
+        add(at("use"), s, "Now the dough goes into the oven, and only here it turns out to be <b>play dough</b>. Give your own recipe another name, and the cookbook's will be found.", "<code>AttributeError</code>: module <code>statistics</code> has no attribute <code>median</code>. The line is fine: <b>your own file hides the real module</b>. Rename your file.");
         return R();
       }
       say("The pizza is in the oven", "6");
       add(at("use"), s, "Everything is on the counter, so now comes the pizza itself. Each helper was made <b>once</b>, before it was needed.", "All imports are done, so now the report's own work begins. <code>statistics.median</code>: the name in front of the dot says which module it comes from.");
-      const early = !G && loaded("scores"); if (early || inp.asks.includes("scores") && inp.asks.includes("again")) add(null, s, early ? "The pizza is fine, but sauce was served in the middle of it. The sauce sheet should ask first: <b>am I tonight's dish?</b> Change that below." : "The sauce was asked for more than once and cooked only once. And it stayed off the table, because its sheet asks if it's tonight's dish.", early ? "The report works, but a <b>self-test is in its output</b>. Put that line under <code>if __name__ == \"__main__\":</code> with the switch below." : `The report is clean. <code>scores.py</code> ran once, and its test stayed quiet, because its <code>__name__</code> wasn't <code>"__main__"</code>.`);
+      const early = !G && loaded("scores"); if (early || inp.asks.includes("scores") && inp.asks.includes("again")) add(null, s, early ? "The pizza is fine, but sauce was served in the middle of it. The sauce recipe should ask first: <b>am I tonight's dish?</b> Open <b>Change it</b> to do that." : "The sauce was asked for more than once and cooked only once. And it stayed off the table, because its recipe asks if it's tonight's dish.", early ? "The report works, but a <b>self-test is in its output</b>. Open <b>Change it</b> and put that line under <code>if __name__ == \"__main__\":</code>." : `The report is clean. <code>scores.py</code> ran once, and its test stayed quiet, because its <code>__name__</code> wasn't <code>"__main__"</code>.`);
       return R();
     },
     draw(s, { inp, code }) {
-      const v = (e, c) => code ? c : e, cur = s.calls.length ? s.calls[s.calls.length - 1].n : "", X = [60, 180, 300];
-      const place = (k, i, e, c) => ({ k: "p" + i, x: X[i], y: 20, bw: 114, box: true, v: `${i + 1} ${v(e, c)}`, cls: s.found === k ? "on" : s.past.includes(k) ? "seen" : "dim" });
-      // a file: running, waiting for another one, just found, or not there
-      const file = (k, n, i, y, e, c, x = {}) => { const call = s.calls.find(q => q.n === n), hit = s.want === n && s.found === ["own", "std", "site"][i]; return { k, x: X[i], y, box: true, bw: 98, v: v(e, c), cls: hit ? "ok" : i || !call ? "" : cur === n ? "on" : "wait", ...(call && !i ? { sub: v(call.main ? "tonight's dish" : "only helping", call.main ? '"__main__"' : `"${n}"`) } : {}), ...x }; };
-      const on = inp.own ? {} : { cls: "dim", sub: v("add yours", "add yours") };
+      const v = (e, c) => code ? c : e, cur = s.calls.length ? s.calls[s.calls.length - 1].n : "", X = [60, 180, 300], Y = code ? [62, 120, 178] : [64, 142, 220], W = ["own", "std", "site"];
+      // a place to look: in the everyday view a drawing with its name beside it
+      const place = (i, pic, e, c) => { const k = W[i], cls = s.found === k ? "on" : s.past.includes(k) ? "seen" : "dim"; return code ? [{ k: "p" + i, x: X[i], y: 20, bw: 114, box: true, v: `${i + 1} ${c}`, cls }] : [{ k: "p" + i, x: X[i] - 43, y: 20, pic, pw: 32, lab: "right", v: `${i + 1} ${e}`, cls: cls === "dim" ? "" : cls }]; };
+      // a file: running, waiting for another one, just found, already loaded, or not there
+      const file = (k, n, i, row, e, c, x = {}) => {
+        const call = s.calls.find(q => q.n === n), hit = s.want === n && s.found === W[i], here = n !== "statistics" || (i ? !inp.own : inp.own), done = here && s.mods.some(m => m.k === n && m.done);
+        return { k, x: X[i], y: Y[row], box: true, bw: 98, v: v(e, c), cls: hit ? "ok" : i || !call ? (done && s.found === "mods" && s.want === n ? "on" : "") : cur === n ? "on" : "wait", ...(call && !i ? { sub: v(call.main ? "tonight's dish" : "only helping", call.main ? '"__main__"' : `"${n}"`) } : done ? { sub: v("on the counter", "loaded") } : {}), ...x }; };
+      const draw = pic => code ? {} : { pic, pw: 40 };
       return [
-        { t: "graph", k: "where", h: 218, mw: 460, edges: [], cap: v("You look in 1, then 2, then 3", "sys.path: 1, 2, 3 (in quotes: __name__)"), alt: v("Three places with recipe sheets", "Three places with files"), nodes: [
-          place("own", 0, "your folder", "your folder"), place("std", 1, "cookbook", "standard lib"), place("site", 2, "bought", "installed"),
-          file("report", "report", 0, 62, "Pizza", "report.py", { tap: "r-report", lbl: v("Make the pizza", "Run report.py") }),
-          file("scores", "scores", 0, 120, "Sauce", "scores.py", { tap: "r-scores", lbl: v("Make only the sauce", "Run scores.py") }),
-          file("mine", "statistics", 0, 178, "Dough", "statistics", { tap: "own", lbl: inp.own ? v("Your sheet called Dough: take it away", "Your own statistics.py: remove it") : v("Put a sheet of your own called Dough here", "Add a statistics.py of your own"), ...on }),
-          file("std", "statistics", 1, 62, "Dough", "statistics"), file("more", "", 1, 120, "Bread", "json"),
-          file("np", "numpy", 2, 62, "Cheese", "numpy", { tap: "inst", lbl: inp.inst ? v("Cheese booklet: give it away", "numpy: uninstall it") : v("Buy the cheese booklet", "Install numpy"), ...(inp.inst ? {} : { cls: "dim", sub: v("not bought", "missing") }) })] },
-        { t: "list", k: "mods", kind: "plain", cap: v("Ready on the counter", "sys.modules (already loaded)"), items: s.mods.filter(m => code || m.done).map(m => ({ k: m.k, v: v(m.k === "statistics" && inp.own ? "play dough" : WHO[m.k][0], m.k), cls: s.found === "mods" && s.want === m.k ? "on" : "seen" })), empty: v("nothing yet", "nothing of ours yet") },
-        { t: "lines", k: "out", cap: v("What happened", "Output"), items: s.out.map((o, i) => ({ k: i, v: v(o.e, o.c), cls: o.cls || "" })).filter(o => o.v).concat(code && s.err ? [{ k: "err", v: s.err, cls: "bad" }] : []), empty: v("nothing yet", "nothing printed yet") },
+        { t: "graph", k: "where", can: v("Press a recipe to make, add or remove it", "Press a file to run, add or remove it"), h: code ? 218 : 270, mw: 460, edges: [], cap: v("Where you look for a recipe: 1, then 2, then 3", "sys.path: Python searches 1, then 2, then 3"), alt: v("Three places with recipes", "Three places with files"), nodes: [
+          ...place(0, "folder", "folder", "your folder"), ...place(1, "book", "cookbook", "standard lib"), ...place(2, "notebook", "booklet", "installed"),
+          file("report", "report", 0, 0, "Pizza", "report.py", { ...draw("pizza"), tap: "r-report", lbl: v("Make the pizza", "Run report.py") }),
+          file("scores", "scores", 0, 1, "Sauce", "scores.py", { ...draw("pan"), tap: "r-scores", lbl: v("Make only the sauce", "Run scores.py") }),
+          file("mine", "statistics", 0, 2, "Dough", "statistics", { ...draw("bowl"), tap: "own", lbl: inp.own ? v("Your recipe called Dough: take it away", "Your own statistics.py: remove it") : v("Put a recipe of your own called Dough here", "Add a statistics.py of your own"), ...(inp.own ? {} : { cls: "dim", sub: "add yours" }) }),
+          file("std", "statistics", 1, 0, "Dough", "statistics", draw("bowl")),
+          file("np", "numpy", 2, 0, "Cheese", "numpy", { ...draw("cheese"), tap: "inst", lbl: inp.inst ? v("Cheese booklet: give it away", "numpy: uninstall it") : v("Buy the cheese booklet", "Install numpy"), ...(inp.inst ? {} : { cls: "dim", sub: v("not bought", "missing") }) })] },
+        { t: "list", k: "mods", more: true, kind: "plain", cap: v("Ready on the counter", "sys.modules (already loaded)"), items: s.mods.filter(m => code || m.done).map(m => ({ k: m.k, v: v(m.k === "statistics" && inp.own ? "play dough" : WHO[m.k][0], m.k), cls: s.found === "mods" && s.want === m.k ? "on" : "seen" })), empty: v("nothing yet", "nothing of ours yet") },
+        { t: "lines", k: "out", prose: !code, cap: v("What happened", "Output"), items: s.out.map((o, i) => ({ k: i, v: v(o.e, o.c), cls: o.cls || "" })).filter(o => o.v).concat(code && s.err ? [{ k: "err", v: s.err, cls: "bad" }] : []), empty: v("nothing yet", "nothing printed yet") },
       ];
     },
     tap(k, s, inp) { if (k[1] === "-") inp.run = k.slice(2); else { inp[k] = inp[k] ? 0 : 1; inp.run = "report"; if (k === "inst" && !inp.asks.includes("numpy")) inp.asks = [...inp.asks, "numpy"]; } return { inp }; },
     goals: [
       { n: { e: "Make a pizza with sauce, without the sauce standing on the table", c: "Run report.py with scores imported, and no self-test in the output" }, ok: x => x.end && x.inp.run === "report" && !x.result.err && x.result.mods.includes("scores") && !x.result.out.some(o => /self-test/.test(o)), by: { inp: { run: "report", guard: "yes", asks: ["scores", "again"], own: 0, inst: 1 } } },
-      { n: { e: "Spoil the pizza although no sheet is missing", c: "Make report.py stop with an error although every module is found" }, ok: x => x.end && x.result.err === "AttributeError", by: { inp: { run: "report", guard: "no", asks: ["scores", "again"], own: 1, inst: 1 } } },
-      { n: { e: "Get the sauce on the table although its sheet asks \"am I tonight's dish?\"", c: "Get the self-test printed although it's under the guard" }, ok: x => x.end && x.inp.guard === "yes" && x.result.out.some(o => /self-test/.test(o)), by: { inp: { run: "scores", guard: "yes", asks: ["scores", "again"], own: 0, inst: 1 } } },
+      { n: { e: "Spoil the pizza although no recipe is missing", c: "Make report.py stop with an error although every module is found" }, ok: x => x.end && x.result.err === "AttributeError", by: { inp: { run: "report", guard: "no", asks: ["scores", "again"], own: 1, inst: 1 } } },
+      { n: { e: "Get the sauce on the table although its recipe asks \"am I tonight's dish?\"", c: "Get the self-test printed although it's under the guard" }, ok: x => x.end && x.inp.guard === "yes" && x.result.out.some(o => /self-test/.test(o)), by: { inp: { run: "scores", guard: "yes", asks: ["scores", "again"], own: 0, inst: 1 } } },
     ],
     think: ["An import <b>runs the file</b>. Ask of every line outside a function: should this happen to everyone who imports me?", "When a well-known module suddenly \"has no attribute\", look for a file of your own with the same name.", "\"No module named …\" means: every place was searched. Check the spelling, then whether it's installed for the Python you're running.", "Before you write a tool yourself, look in the standard library: <code>collections</code>, <code>heapq</code>, <code>itertools</code> and <code>math</code> are already there."],
     life: ["Test tools such as pytest import your file to find the tests in it. With a guard, your program doesn't start at that moment.", "Many command-line programs in Python end with <code>if __name__ == \"__main__\":</code> and one call.", "In a Python notebook you can run <code>import</code> again after changing the file, and nothing changes: the loaded module is reused. Restart the notebook's Python to load it afresh."],
-    map: [["A sheet with a recipe", "A module: one <code>.py</code> file"], ["Your folder, the cookbook, the bought booklets", "The places in <code>sys.path</code>, in this order"], ["Following a sheet from top to bottom", "Python runs the module's top-level code"], ["Ready on the counter", "<code>sys.modules</code>: loaded once, used by all"], ["\"Am I tonight's dish?\"", "<code>if __name__ == \"__main__\":</code>"], ["Your own sheet called Dough", "Your own file called <code>statistics.py</code>"]],
+    map: [["A recipe", "A module: one <code>.py</code> file"], ["Your folder, the cookbook, the bought booklets", "The places in <code>sys.path</code>, in this order"], ["Following a recipe from top to bottom", "Python runs the module's top-level code"], ["Ready on the counter", "<code>sys.modules</code>: loaded once, used by all"], ["\"Am I tonight's dish?\"", "<code>if __name__ == \"__main__\":</code>"], ["Your own recipe called Dough", "Your own file called <code>statistics.py</code>"]],
     limit: "Sauce runs out, a module doesn't: everyone who imports it shares the same one. And the picture shows only our own imports. The real <code>sys.modules</code> also holds the many modules that Python loads for itself.",
     // the test really writes these files into folders and lets Python's own import find them
     pre: R`import sys, os, io, types, tempfile, shutil, importlib.machinery as im
@@ -166,6 +180,7 @@ def real(src, run, inst):
     py: inp => `real(${JSON.stringify(files(inp).map(l => l[1]).join("\n"))}, "${inp.run}", ${inp.inst ? "True" : "False"})`,
   });
 })();
+}
 }
 // ==== py.venv ====
 // Virtual environments: one place holds one version of a package. Two projects that need different versions break each other, until each gets its own box.
@@ -218,8 +233,12 @@ def real(src, run, inst):
   }
   PLAY({
     id: "py.venv",
-    name: { e: "Two plays, and only one hook for the king's coat", c: "Two projects need two versions of one package" },
-    story: { e: "A theatre group has two plays with a king in it. In one a child plays him, in the other a grown-up. Each play has a list that says which coat to fetch from the costume shop.", c: "<code>blog</code> was written for version 1 of the package pydantic, <code>shop</code> for version 2. Both live on the same computer. Watch what a second <code>pip install</code> does to the first project." },
+    name: ({ how }) => ({ e: how === "own" ? "Two plays, and a box for each king's coat" : "Two plays, and only one hook for the king's coat", c: "Two projects need two versions of one package" }),
+    story: { e: "Two plays have a king. A child plays Little King, a grown-up plays Old King. Each play has a list that says which coat it needs.", c: "<code>blog</code> was written for version 1 of the package pydantic, <code>shop</code> for version 2. Both live on the same computer." },
+    task: ({ how, asks }) => asks === "any" ? { e: "Before each play, say if it will go well. Then find out what is wrong with Little King's list.", c: "Before each run, say if it will work. Then find out what blog's file should say." }
+      : how === "own" ? { e: "Before each play, say if it will go well. Then spoil one: open the wrong box, and play.", c: "Before each run, say if it will work. Then activate the wrong environment, and run blog." }
+      : { e: "Before each play, say if it will go well. Then give Little King a box of its own.", c: "Before each run, say if it will work. Then give blog an environment of its own." },
+    press: { e: "Press the cupboard or a box to open it. Coats go into the open one and come out of it.", c: "Press an environment to activate it. <code>pip</code> and <code>python</code> then work with that one." },
     start: { how: "one", asks: "range" },
     inputs: [
       { k: "how", n: { e: "Coats are kept in", c: "Install into" }, t: "pick", opts: [["one", { e: "One cupboard", c: "The global Python" }], ["own", { e: "A box for each play", c: "One .venv each" }]] },
@@ -236,28 +255,28 @@ def real(src, run, inst):
     code: inp => lines(inp).L.join("\n"),
     run(inp, add) {
       const s = { env: { global: null, blog: undefined, shop: undefined }, on: "global", res: { blog: null, shop: null }, ran: [], log: [], move: null, use: null, asked: [] }, { at } = lines(inp);
-      add([2, 5], s, "Little King needs a small coat, Old King a big one. The cupboard is still empty, and it has <b>one hook</b> for a king's coat.", "Each project says in its <code>requirements.txt</code> what it needs. Nothing is installed yet, and the global Python is active.");
+      add([2, 5], s, "Coats 9 to 19 are small, 20 to 29 are big. The cupboard is empty and has <b>one hook</b> for a king's coat.", "Each project says in its <code>requirements.txt</code> what it needs. Nothing is installed yet, and the global Python is active.");
       first(inp.how).forEach((c, i) => step(s, c, inp, (e, k, q) => add(at[i], s, e, k, q)));
       s.move = null; s.use = null; const B = s.res.blog.ok;
-      add(null, s, inp.how === "own" ? B ? "Both plays go well, as often as you like. Now try to spoil one: open the wrong box, then play." : "Old King is fine. Little King has a box of its own and still fails, because its <b>list</b> is careless. Change the list below." : B ? "Both plays go well." : `Old King is fine, Little King isn't. ${inp.asks === "any" ? "Its list never said which coat it needs. Change the list below." : "Fetch its coat again, and the other play breaks. Press <b>Little King's box</b> to give it a hook of its own."}`,
-        inp.how === "own" ? B ? "Both projects run, in any order. Now it's your turn: activate the wrong environment and run <code>blog</code>." : "An environment keeps projects apart, but it can't guess versions. Write in the file what <code>blog</code> really needs." : `${inp.asks === "any" ? "The file gives no version, so nothing protects <code>blog</code> from version 2. Change the file below." : "Install for <code>blog</code> again and <code>shop</code> breaks: with one environment there's no way out. Press <b>blog/.venv</b> to make one."}`);
+      add(null, s, inp.how === "own" ? B ? "Both plays go well, as often as you like. Now try to spoil one: open the wrong box, then play." : "Old King is fine. Little King has a box of its own and still fails, because its <b>list</b> is careless. Open <b>Change it</b> for a better list." : B ? "Both plays go well." : `Old King is fine, Little King isn't. ${inp.asks === "any" ? "Its list never said which coat it needs. Open <b>Change it</b> for a better list." : "Fetch its coat again, and the other play breaks. Press <b>Little's box</b> to give it a hook of its own."}`,
+        inp.how === "own" ? B ? "Both projects run, in any order. Now it's your turn: activate the wrong environment and run <code>blog</code>." : "An environment keeps projects apart, but it can't guess versions. Write in the file what <code>blog</code> really needs." : `${inp.asks === "any" ? "The file gives no version, so nothing protects <code>blog</code> from version 2. Open <b>Change it</b> to change the file." : "Install for <code>blog</code> again and <code>shop</code> breaks: with one environment there's no way out. Press <b>blog/.venv</b> to make one."}`);
       return this.out({ steps: [{ s }] });
     },
     out: R => { const s = R.steps[R.steps.length - 1].s; return [["global", "blog", "shop"].map(e => s.env[e] === undefined ? "-" : s.env[e]), s.on, s.log.map(l => l[1])]; },
     act(s, key, add, inp) { step(s, key, inp, (e, c, q) => add(null, s, e, c, q)); },
-    acts: (s, { code }) => [["ib", "Fetch: Little", "install blog"], ["rb", "Play: Little", "run blog"], ["is", "Fetch: Old", "install shop"], ["rs", "Play: Old", "run shop"]].map(([k, e, c]) => ({ k, n: { e, c }, ic: k[0] === "i" ? "download" : "play" })),
+    acts: (s, { code }) => [["ib", "Little: get coat", "install blog"], ["rb", "Little: play", "run blog"], ["is", "Old: get coat", "install shop"], ["rs", "Old: play", "run shop"]].map(([k, e, c]) => ({ k, n: { e, c }, ic: k[0] === "i" ? "download" : "play", more: k === "is" })),
     draw(s, { inp, code }) {
-      const v = (e, c) => code ? c : e, X = { global: 180, blog: 60, shop: 300 }, N = { global: ["Cupboard", "global"], blog: ["Little's box", "blog/.venv"], shop: ["Old's box", "shop/.venv"] }, r = a => s.res[a];
+      const v = (e, c) => code ? c : e, X = { global: 180, blog: 60, shop: 300 }, BOX = { global: "cupboard", blog: "box", shop: "box" }, N = { global: ["Cupboard", "global"], blog: ["Little's box", "blog/.venv"], shop: ["Old's box", "shop/.venv"] }, r = a => s.res[a];
       const env = e => { const made = s.env[e] !== undefined, h = s.env[e], a = Object.keys(APP).filter(x => r(x) && r(x).e === e);
-        return [{ k: e, x: X[e], y: 98, box: true, bw: 112, v: v(...N[e]), cls: s.on === e ? "on" : made ? "" : "dim", tap: e, lbl: `${v(...N[e])}: ${s.on === e ? v("open now", "active now") : made ? v("open it", "activate it") : v("make it and open it", "create and activate it")}` },
-          { k: "h" + e, x: X[e], y: 134, box: true, bw: 96, v: h ? v("coat " + COAT[h], "pydantic " + h) : made ? v("empty hook", "empty") : v("no box yet", "not made"), cls: s.move && s.move[0] === e ? "seen" : h ? "" : "dim" }]; };
+        return [{ k: e, x: X[e], y: code ? 98 : 102, ...(code ? { box: true, bw: 112 } : { pic: BOX[e], pw: 42 }), v: v(...N[e]), cls: s.on === e ? "on" : made ? "" : "dim", tap: e, lbl: `${v(...N[e])}: ${s.on === e ? v("open now", "active now") : made ? v("open it", "activate it") : v("make it and open it", "create and activate it")}` },
+          { k: "h" + e, ...(h && !code ? { x: X[e] - 24, pic: "coat", pw: 36, lab: "right" } : { x: X[e], box: true, bw: code ? 96 : 88 }), y: code ? 134 : 164, v: h ? v("coat " + COAT[h], "pydantic " + h) : made ? v("empty hook", "empty") : v("no box yet", "not made"), cls: s.move && s.move[0] === e ? "seen" : h ? "" : "dim" }]; };
       return [
-        { t: "graph", k: "g", h: 254, mw: 470, cap: v("Press a box to open it (the blue one is open)", "Press one to activate it (blue: active)"), alt: v("The costume shop, three places for coats, two plays", "PyPI, three environments and two projects"), nodes: [
-          { k: "shelf", x: 180, y: 22, box: true, bw: 240, v: v("Costume shop: 9, 10, 27", "PyPI: 1.9, 1.10, 2.7"), cls: "" }, ...["blog", "global", "shop"].flatMap(env),
-          ...["blog", "shop"].map(a => ({ k: "a" + a, x: a === "blog" ? 90 : 270, y: 212, box: true, bw: 104, v: v(...APP[a]) , sub: v("list: ", "") + LIST[a === "blog" ? inp.asks : "shop"][code ? 1 : 0], cls: r(a) ? r(a).ok ? "ok" : "bad" : "" }))],
+        { t: "graph", k: "g", h: code ? 254 : 298, mw: 470, can: v("Press the cupboard or a box to open it", "Press an environment to activate it"), cap: v(`Open now: ${ENV[s.on][0]}`, `Active now: ${ENV[s.on][1]}`), alt: v("The costume shop, three places for coats, two plays", "PyPI, three environments and two projects"), nodes: [
+          code ? { k: "shelf", x: 180, y: 22, box: true, bw: 240, v: "PyPI: 1.9, 1.10, 2.7", cls: "" } : { k: "shelf", x: 160, y: 24, pic: "shop", pw: 44, lab: "right", v: "Costume shop: 9, 10, 27" }, ...["blog", "global", "shop"].flatMap(env),
+          ...["blog", "shop"].map(a => ({ k: "a" + a, x: a === "blog" ? 90 : 270, y: code ? 212 : 234, box: true, bw: 104, pic: code ? undefined : a === "blog" ? "child" : "oldman", v: v(...APP[a]), sub: v("list: ", "") + LIST[a === "blog" ? inp.asks : "shop"][code ? 1 : 0], cls: r(a) ? r(a).ok ? "ok" : "bad" : "" }))],
           edges: [...(s.move ? [{ a: "shelf", b: s.move[0], dir: true, cls: "on" }] : []), ...["blog", "shop"].filter(r).map(a => ({ a: "h" + r(a).e, b: "a" + a, dir: true, cls: s.use === a ? "on" : "" }))],
-          msgs: s.move ? [{ k: s.log.length, a: "shelf", b: s.move[0], v: v("coat " + COAT[s.move[1]], s.move[1]) }] : [] },
-        { t: "lines", k: "log", cap: v("What happened (the last three)", "Terminal (the last three)"), items: s.log.map((l, i) => ({ k: i, cls: l[2], ...say(l, code) })).slice(-3), empty: v("nothing yet", "nothing typed yet") },
+          msgs: s.move ? [{ k: s.log.length, a: "shelf", b: s.move[0], v: v("coat " + COAT[s.move[1]], s.move[1]), ...(code ? {} : { stop: .5 }) }] : [] },
+        { t: "lines", k: "log", more: true, cap: v("What happened (the last three)", "Terminal (the last three)"), items: s.log.map((l, i) => ({ k: i, cls: l[2], ...say(l, code) })).slice(-3), empty: v("nothing yet", "nothing typed yet") },
       ];
       function say([c, o], code) { if (code) return { v: c.replace("pip install -r ", "pip install … ").replace("/requirements.txt", ""), sub: o.replace(/removed ([\d.]+), installed (.*)/, "$1 out, $2 in") || undefined };
         const w = Object.keys(CMD).find(k => CMD[k][0] === c), a = w && APP[w[1] === "b" ? "blog" : "shop"][0]; if (!w) return { v: c === "deactivate" ? "Open the cupboard" : `Open ${/blog/.test(c) ? "Little" : "Old"} King's box` };
@@ -304,17 +323,20 @@ def session(cmds, specs):
 // ==== py.sorting ====
 // Sorting with a key: every person gets a card with what counts, and only the cards are compared, part by part. Equal cards keep their order.
 (() => {
-  const WHO = ["Zoe", "Ben", "Ana", "Mia", "Leo"], MISS = { Zoe: 2, Ben: 3, Ana: 1, Mia: 4, Leo: 3 };
+  const WHO = ["Zoe", "Ben", "Ana", "Mia", "Leo"], MISS = { Zoe: 2, Ben: 3, Ana: 1, Mia: 4, Leo: 3 }, PIC = { Zoe: "woman", Ben: "man", Ana: "woman", Mia: "child", Leo: "man" };
   // the parts a card can have: value for comparing, [everyday, code] name, what the code line says
   const PART = { more: { f: p => -p.jumps, n: ["jumps, more is better", "-jumps"], w: "jumps" }, less: { f: p => p.jumps, n: ["jumps, fewer first", "jumps"], w: "jumps" }, text: { f: p => String(p.jumps), n: ["jumps, digit by digit", "str(jumps)"], w: "jumps" }, misses: { f: p => p.misses, n: ["misses, fewer first", "misses"], w: "misses" }, name: { f: p => p.name, n: ["name, A to Z", "name"], w: "name" } };
   const parts = inp => inp.second === "none" ? [inp.first] : [inp.first, inp.second], rule = P => P.length > 1 ? `(${P.map(k => PART[k].n[1]).join(", ")})` : PART[P[0]].n[1];
   const lit = v => typeof v === "string" ? `"${v}"` : "" + v, seen = (k, p) => k === "more" ? p.jumps : PART[k].f(p);   // seen: what people read on the card
-  const tup = (P, p) => P.length > 1 ? `(${P.map(k => lit(PART[k].f(p))).join(", ")})` : lit(PART[P[0]].f(p)), card = (P, p) => P.map(k => seen(k, p)).join(", ");
+  const tup = (P, p) => P.length > 1 ? `(${P.map(k => lit(PART[k].f(p))).join(", ")})` : lit(PART[P[0]].f(p)), many = (n, one, more) => `${n} ${n === 1 ? one : more}`, card = (P, p) => P.map(k => k === "name" ? p.name : k === "misses" ? many(p.misses, "miss", "misses") : many(p.jumps, "jump", "jumps")).join(", ");
   const code = x => `<code>${x.replace(/</g, "&lt;")}</code>`;
   PLAY({
     id: "py.sorting",
     name: { e: "Who comes first when two are equal?", c: "sorted() with a key" },
-    story: { e: "Rope skipping contest: who jumps most often in one minute? Everybody gets a small card with only the things that count. You compare the cards and nothing else.", c: "<code>sorted</code> calls your <code>rule</code> once for each player and compares only what comes back. Smaller comes first, so a minus sign puts the biggest number on top." },
+    story: { e: "After a rope skipping contest you make the ranking. Everybody gets a card with what counts, and only the cards decide.", c: "<code>sorted</code> calls <code>rule</code> once for each player and compares only what comes back, the key. The smaller key comes first." },
+    task: ({ second }) => second === "name" ? { e: "Guess who comes first when two have the same number. Then press a person: does it still matter?", c: "Guess who comes first when two numbers are equal. Then move a player: does it still matter?" }
+      : { e: "When two cards are equal, guess who comes first. Then press a person to sign them up first.", c: "Guess who comes first when two keys are equal. Then move a player to the front of the list." },
+    press: { e: "Press a person to let them sign up first.", c: "Press the button in a row to move that player to the front of players." },
     start: { first: "more", second: "none", rev: "no", order: WHO.slice(), jumps: [90, 75, 90, 100, 75] },
     inputs: [
       { k: "first", n: { e: "What counts first", c: "First part of the key" }, t: "pick", opts: [["more", { e: "More jumps", c: "-jumps" }], ["less", { e: "Fewer jumps", c: "jumps" }], ["text", { e: "By digits", c: "str(jumps)" }], ["misses", { e: "Fewer misses", c: "misses" }]] },
@@ -330,7 +352,7 @@ def session(cmds, specs):
       { n: { e: "Is 100 less than 75?", c: "Numbers as text" }, inp: { first: "text", second: "none", rev: "no", order: WHO.slice(), jumps: [90, 75, 90, 100, 75] } },
     ],
     random(r) { const p = L => L[Math.floor(r() * L.length)], o = WHO.map(w => [r(), w]).sort((a, b) => a[0] - b[0]).map(x => x[1]), first = p(["more", "less", "text", "misses"]); return { first, second: p(first === "misses" ? ["none", "name"] : ["none", "name", "misses"]), rev: r() < .3 ? "yes" : "no", order: o, jumps: WHO.map(() => p([8, 75, 90, 100, 120])) }; },
-    hint: { e: "Press a person to let them sign up first. Then look who that changes, and who it doesn't.", c: "Press a row to move that player to the front of <code>players</code>." },
+    hint: { e: "Press a person to let them sign up first. Then look who that changes, and who it doesn't.", c: "Press the button in a row to move that player to the front of <code>players</code>." },
     code: inp => R`def rule(player):
     name, jumps, misses = player
     return ${rule(parts(inp))}
@@ -366,17 +388,18 @@ def ranking(players):
       }
       s.now = null; s.vs = null; s.end = true; s.done = 5; const names = s.rows.map(p => p.name);
       const bad = P[0] === "text" && s.rows.some((p, i) => i && (rev ? p.jumps > s.rows[i - 1].jumps : p.jumps < s.rows[i - 1].jumps)), t = ties[0];
-      add(null, s, bad ? "The ranking follows the rule and is still nonsense: the numbers were read like words. Let the <b>jumps</b> count as numbers instead." : t ? `Done. ${t[0]} is above ${t[1]} only because of <b>who signed up first</b>. Press ${t[1]} and see, or let ${P.length > 1 ? "the name be the second thing" : "a second thing decide"}.` : P.length > 1 && used ? "Done, and the second thing settled what was equal. Press anybody to let them sign up first: the ranking stays the same." : "Done. No two cards were the same, so it doesn't matter who signed up first. Press somebody and see.",
-        bad ? `Correct for text, wrong for numbers. Use ${code("jumps")} itself, or ${code("int(...)")} when the data arrives as text.` : t ? `${t[0]} is before ${t[1]} only because it was so in ${code("players")}. Press a row to change that order, or make the name the second part: ${code(`(${PART[P[0]].n[1]}, name)`)}.` : `All keys are different, so the order of ${code("players")} plays no part. ${rev && P.length > 1 ? `${code("reverse=True")} turned <b>both</b> parts round. To turn only a number round, put a minus in front of it.` : "Press a row to check."}`);
+      add(null, s, bad ? "The ranking follows the rule and is still nonsense: the numbers were read like words. Open <b>Change it</b> and let more jumps count first." : t ? `Done. ${t[0]} is above ${t[1]} only because of <b>who signed up first</b>. Press ${t[1]} and see. Or open <b>Change it</b> and let ${P.length > 1 ? "the name be the second thing" : "a second thing decide"}.` : P.length > 1 && used ? "Done, and the second thing settled what was equal. Press anybody to let them sign up first: the ranking stays the same." : "Done. No two cards were the same, so it doesn't matter who signed up first. Press somebody and see.",
+        bad ? `Correct for text, wrong for numbers. Use ${code("jumps")} itself, or ${code("int(...)")} when the data arrives as text.` : t ? `${t[0]} is before ${t[1]} only because it was so in ${code("players")}. Move ${t[1]} to the front and look again, or open <b>Change it</b> and make the name the second part: ${code(`(${PART[P[0]].n[1]}, name)`)}.` : `All keys are different, so the order of ${code("players")} plays no part. ${rev && P.length > 1 ? `${code("reverse=True")} turned <b>both</b> parts round. To turn only a number round, put a minus in front of it.` : "Move a player to the front to check."}`);
       return names;
     },
     draw(s, { inp, code }) {
-      const P = parts(inp), v = (e, c) => code ? c : e, vs = s.vs, misses = !code && P.includes("misses");   // in the code view the key shows them, and a fifth column is too wide for a phone
+      const P = parts(inp), v = (e, c) => code ? c : e, vs = s.vs, misses = P.includes("misses");
       return [
-        { t: "table", k: "t", cap: s.end ? v("The ranking (press to sign up first)", "Returned (press a row: first in players)") : s.keys ? v("Above: in order. Below: still waiting", "In order so far, then the rest") : v("In the order they signed up (press to change)", "players (press a row to move it to the front)"),
-          cols: [v("Name", "name"), v("Jumps", "jumps"), ...(misses ? ["Misses"] : []), v("Card", "key")],
-          rows: s.rows.map((p, i) => ({ k: p.name, tap: p.name, ic: "first", lbl: v(`${p.name} signs up first`, `Move ${p.name} to the front of players`), cells: [(s.end && !code ? i + 1 + ". " : "") + p.name, p.jumps, ...(misses ? [p.misses] : []), s.keys ? v(card(P, p), tup(P, p)) : "…"], cls: s.now === p.name ? "on" : s.end || (s.keys && i < s.done) ? "seen" : s.keys ? "wait" : "" })) },
-        { t: "cells", k: "vs", cap: vs ? v(`${vs.a}'s card next to ${vs.b}'s`, `key of ${vs.a}, key of ${vs.b}`) : v("Comparing two cards", "Comparing two keys"), items: P.map((k, i) => { const c = vs && vs.cmp[i], w = PART[k].n[code ? 1 : 0].split(",")[0];
+        code ? { t: "table", k: "t", can: "Press a button to move that player first", cap: s.end ? "Returned" : s.keys ? "In order so far, then the rest" : "players", cols: ["name", "jumps", "key"],
+          rows: s.rows.map((p, i) => ({ k: p.name, tap: p.name, ic: "first", lbl: `Move ${p.name} to the front of players`, cells: [p.name, p.jumps, s.keys ? tup(P, p) : "…"], cls: s.now === p.name ? "on" : s.end || (s.keys && i < s.done) ? "seen" : s.keys ? "wait" : "" })) }
+          : { t: "lines", k: "p", prose: true, can: "Press a person to sign them up first", cap: s.end ? "The ranking" : s.keys ? "In order so far. Dashed: still waiting" : "In the order they signed up",
+            items: s.rows.map((p, i) => ({ k: p.name, tap: p.name, lbl: `${p.name} signs up first`, pic: PIC[p.name], v: (s.end ? i + 1 + ". " : "") + p.name, sub: s.keys ? `card: ${card(P, p)}` : many(p.jumps, "jump", "jumps") + (misses ? ", " + many(p.misses, "miss", "misses") : ""), cls: s.now === p.name ? "on" : s.end || (s.keys && i < s.done) ? "seen" : s.keys ? "wait" : "" })) },
+        { t: "cells", k: "vs", more: true, cap: vs ? v(`${vs.a}'s card next to ${vs.b}'s`, `key of ${vs.a}, key of ${vs.b}`) : v("Comparing two cards", "Comparing two keys"), items: P.map((k, i) => { const c = vs && vs.cmp[i], w = PART[k].n[code ? 1 : 0].split(",")[0];
           return { k: i, v: !c ? "…" : c.r === "skip" ? v("not needed", "not looked at") : v(`${c.x[0]} ${c.r === "same" ? "same as" : "and"} ${c.x[1]}`, `${c.y[0]} ${{ less: "<", more: ">", same: "==" }[c.r]} ${c.y[1]}`), sub: v(i ? "then: " : "first: ", "") + w, cls: !c || c.r === "skip" ? "dim" : c.r === "same" ? "seen" : "on" }; }) },
       ];
     },
@@ -459,7 +482,10 @@ def ranking(players):
   PLAY({
     id: "py.collections",
     name: { e: "Which tool fits which job?", c: "Counter, deque, heapq, bisect: who does what?" },
-    story: { e: "A bike workshop. Each card is a bike that waits, and the number says how many minutes the repair takes. Pick a job and a way to do it, and count how often you must look at a card or move one.", c: `The numbers are in ${c("nums")}. Pick a job, then press a container to do it with. The code really runs, and every look at an item and every move is counted.` },
+    story: ({ job }) => job === "place" ? { e: "A bike workshop. The cards say how many minutes a repair takes, from quick to slow. A new card needs its place.", c: `The numbers in ${c("nums")} are sorted, and ${c("x")} needs its place. The code really runs, and every look is counted.` }
+      : { e: "A bike workshop. Each card is a bike that waits. The number says how many minutes the repair takes.", c: `The numbers are in ${c("nums")}. The code really runs, and every look at an item and every move is counted.` },
+    task: { e: "Watch one tool do the job. Then press another: is it still right, and with less work?", c: "Watch how much work one container needs. Then press another: does it do the job with less?" },
+    press: { e: "Press a tool to do the job with it. Press a card to make its repair a minute longer.", c: "Press a container to use it. Press a number to make it one bigger." },
     start: { job: "next", tool: "list", nums: [4, 2, 7, 2, 9, 5], x: 6 },
     inputs: [
       { k: "job", n: { e: "The job", c: "The job" }, t: "pick", opts: [["next", { e: "First come, first served", c: "in_order" }], ["quick", { e: "Quickest first", c: "quickest" }], ["common", { e: "Most common time", c: "most_common" }], ["place", { e: "Where does it fit?", c: "place" }]] },
@@ -543,27 +569,30 @@ def ranking(players):
       const ask = slow && job !== "place" ? { q: { e: `${work} looks and moves for ${n} cards. How many for 1,000 cards?`, c: `${work} looks and moves for ${n} items. How many for 1,000 items?` }, opts: [`About ${num(guess)}`, `About ${num(Math.round(B / 1e5) * 1e5)}`, `About ${num(Math.round(B / 1e5) * 1e7)}`], a: 1, why: { e: "More cards to deal with, and each of them costs more as well. Both grow, so the work grows much faster than the row.", c: "n rounds, and each round goes through up to n items. Ten times as many items is about a hundred times the work." } } : null;
       const say = v => Array.isArray(v) ? v.join(", ") : v, retE = Array.isArray(given) || !fits ? "" : job === "common" ? `The answer is ${given}. ` : `Its place is number ${given} (the first place is 0). `;
       const last = tool === "bisect" || tool === "Counter" ? null : tool === "heapq" ? [4, 6] : tool === "deque" || job === "next" ? [3, 5] : job === "quick" || job === "common" ? [3, 7] : given === n ? [3, 5] : [5];
-      add(last, s, right ? slow ? `${retE}The answer is right, but look at the bars: another tool needs far less work for a long row. Press the tools at the top and find it.`.replace("The answer is right, but look", retE ? "That's right, but look" : "The answer is right, but look") : `${retE}This tool is made for the job, and the longer the row, the more it helps. Now change the job and choose again.` : same ? `The answer is right, but <b>only by luck</b>: with these cards both come out the same. Make one card longer and look again.` : `You wanted this: ${low(WANT[job].e)}. You got something else: ${low(WANT[GIVES[tool]].e)}. Press another tool at the top.`,
-        right ? slow ? `Returns ${c(Array.isArray(given) ? list(given) : given)}. It's correct, but ${{ next: "O(n²)", quick: "O(n²)", common: "O(n²)", place: "O(n)" }[job]}. Another container needs far less: press them and find it.` : `Returns ${c(Array.isArray(given) ? list(given) : given)}. ${{ next: `${c("popleft()")} is O(1), ${c("list.pop(0)")} is O(n).`, quick: `A pop costs O(log n) instead of O(n).`, common: "One walk, O(n), instead of one walk per item.", place: `O(log n), but only because ${c("nums")} is sorted.` }[job]} Now change the job and choose again.` : same ? `Returns the right ${c(Array.isArray(given) ? list(given) : given)}, <b>by luck</b>. ${c(tool)} still does its own thing: change one number and look again.` : `Returns ${c(Array.isArray(given) ? list(given) : given)}, but the right answer is ${c(Array.isArray(wanted) ? list(wanted) : wanted)}. No error, just wrong: ${c(tool)} answers a different question.`, ask);
+      add(last, s, right ? slow ? `${retE}The answer is right, but look at the bars: another tool needs far less work for a long row. Press the tools and find it.`.replace("The answer is right, but look", retE ? "That's right, but look" : "The answer is right, but look") : `${retE}This tool is made for the job, and the longer the row, the more it helps. Now open <b>Change it</b> and pick another job.` : same ? `The answer is right, but <b>only by luck</b>: with these cards both come out the same. Press "Again", make one card longer, and look.` : `You wanted this: ${low(WANT[job].e)}. You got something else: ${low(WANT[GIVES[tool]].e)}. Press another tool.`,
+        right ? slow ? `Returns ${c(Array.isArray(given) ? list(given) : given)}. It's correct, but ${{ next: "O(n²)", quick: "O(n²)", common: "O(n²)", place: "O(n)" }[job]}. Another container needs far less: press them and find it.` : `Returns ${c(Array.isArray(given) ? list(given) : given)}. ${{ next: `${c("popleft()")} is O(1), ${c("list.pop(0)")} is O(n).`, quick: `A pop costs O(log n) instead of O(n).`, common: "One walk, O(n), instead of one walk per item.", place: `O(log n), but only because ${c("nums")} is sorted.` }[job]} Now open <b>Change it</b> and pick another job.` : same ? `Returns the right ${c(Array.isArray(given) ? list(given) : given)}, <b>by luck</b>. ${c(tool)} still does its own thing: change one number and look again.` : `Returns ${c(Array.isArray(given) ? list(given) : given)}, but the right answer is ${c(Array.isArray(wanted) ? list(wanted) : wanted)}. No error, just wrong: ${c(tool)} answers a different question.`, ask);
       return given;
     },
     draw(s, { inp, code }) {
-      const { job, tool, x } = inp, B = [], tap = i => ({ tap: "n" + i, lbl: code ? "Make this number one bigger" : "Make this repair a minute longer" });
-      B.push({ t: "cells", cap: code ? "Container (press one)" : "Tools (press one)", items: TOOLS.map(t => ({ k: t, v: code ? t : TE[t], cls: t === tool ? "on" : "", tap: "t" + t, lbl: "Use " + (code ? t : TE[t]) })) });
+      const { job, tool, x } = inp, B = [], so = s.w && !s.end ? `. Looks and moves: ${s.w}` : "", TP = { list: "queue", deque: "flag", heapq: "pyramid", Counter: "tally", bisect: "scissors" };
+      // the simple view: the tools and one picture, the one this step speaks of
+      const main = !s.end ? tool === "Counter" && s.T ? "tally" : "row" : s.big ? "big" : Array.isArray(s.end.given) ? "done" : "v", tap = i => ({ tap: "n" + i, lbl: code ? "Make this number one bigger" : "Make this repair a minute longer" });
+      B.push({ t: "cells", k: "tools", can: code ? "Press a container to use it" : "Press a tool to do the job with it", cap: code ? "Container for " + FN[job] : "Job: " + { next: "first come, first served", quick: "the quickest next", common: "the most common time", place: `the place for a new ${x}` }[job], items: TOOLS.map(t => ({ k: t, v: code ? t : TE[t], pic: code ? undefined : TP[t], cls: t === tool ? "on" : "", tap: "t" + t, lbl: "Use " + (code ? t : TE[t]) })) });
       if (tool === "heapq") {
         const P = [[180, 20], [96, 64], [264, 64], [54, 110], [138, 110], [222, 110], [306, 110]];
-        if (s.a.length) B.push({ t: "graph", h: s.all.length > 3 ? 134 : 88, mw: 400, cap: s.built ? (code ? "heap, drawn as a tree" : "The pyramid: the quickest is on top") : code ? "heap, drawn as a tree (not a heap yet)" : "The pyramid, not put right yet", alt: "Cards in a pyramid", nodes: s.a.map(([v, id], i) => ({ k: "c" + id, x: P[i][0], y: P[i][1], v, r: 16, cls: s.on.includes(i) ? "on" : "", ...tap(id) })), edges: s.a.slice(1).map((v, i) => ({ a: "c" + s.a[i >> 1][1], b: "c" + v[1] })) });
-      } else if (tool === "deque") B.push({ t: "cells", cap: code ? "row (a deque)" : "The row, with a flag at the front", items: s.all.map(([v, id], i) => i < s.done.length ? { v: "·", k: "g" + id, cls: "dim" } : { v, k: "c" + id, ...tap(id) }), ptr: s.ptr });
-      else { const G = tool === "list" && (job === "next" || job === "quick"); if (!G || s.a.length) B.push({ t: "cells", idx: G || tool === "bisect" || job === "place", cap: code ? (G ? "row (a list)" : "nums") : job === "place" ? `The cards in order. New card: ${x}` : "The row of cards", items: s.a.map(([v, id], i) => ({ v, k: "c" + id, cls: s.on.includes(i) ? "on" : s.off.includes(i) ? "dim" : "", ...tap(id) })), ptr: code || tool !== "bisect" && "i" in s.ptr ? (code ? s.ptr : { here: s.ptr.i }) : "x" in s.ptr ? { here: s.ptr.x } : "mid" in s.ptr ? { look: s.ptr.mid } : {} }); }
-      if (tool === "Counter") { if (s.T) B.push({ t: "bars", cap: code ? "tally" : "The tally sheet", max: Math.max(3, ...s.T.map(t => t[1])), items: s.T.map(([v, k]) => ({ k: "t" + v, n: String(v), v: k, cls: s.best === v ? "ok" : "" })) }); }
-      else if (tool === "deque" || tool === "heapq" || job === "next" && tool === "list" || job === "quick" && tool === "list") B.push({ t: "list", kind: "plain", cap: code ? "done" : "Handed out, first one on the left", items: s.done.map(([v, id]) => ({ v, k: "c" + id, cls: id === s.fresh ? "on" : s.end ? (s.end.fits ? "ok" : "bad") : "" })), empty: code ? "[]" : "none yet" });
+        if (s.a.length) B.push({ t: "graph", k: "row", can: code ? "Press a number to make it one bigger" : "Press a card: its repair takes longer", h: s.all.length > 3 ? 134 : 88, mw: 400, cap: s.built ? (code ? "heap, as a tree" : "The quickest is on top") + so : code ? "heap, drawn as a tree (not a heap yet)" : "The pyramid, not put right yet", alt: "Cards in a pyramid", nodes: s.a.map(([v, id], i) => ({ k: "c" + id, x: P[i][0], y: P[i][1], v, r: 16, cls: s.on.includes(i) ? "on" : "", ...tap(id) })), edges: s.a.slice(1).map((v, i) => ({ a: "c" + s.a[i >> 1][1], b: "c" + v[1] })) });
+        else B.push({ t: "cells", k: "row", cap: (code ? "heap" : "The pyramid") + so, items: [], empty: code ? "[]" : "no cards left" });
+      } else if (tool === "deque") B.push({ t: "cells", k: "row", can: code ? "Press a number to make it one bigger" : "Press a card: its repair takes longer", cap: (code ? "row (a deque)" : s.w ? "The row" : "The row, with a flag at the front") + so, items: s.all.map(([v, id], i) => i < s.done.length ? { v: "·", k: "g" + id, cls: "dim" } : { v, k: "c" + id, ...tap(id) }), ptr: s.ptr });
+      else { const G = tool === "list" && (job === "next" || job === "quick"); B.push({ t: "cells", k: "row", can: code ? "Press a number to make it one bigger" : "Press a card: its repair takes longer", empty: code ? "[]" : "no cards left", idx: G || tool === "bisect" || job === "place", cap: (code ? (G ? "row (a list)" : needsX(job, tool) ? `nums, x = ${x}` : "nums") : tool === "bisect" ? `The row. New card: ${x}` : "The row of cards") + so, items: s.a.map(([v, id], i) => ({ v, k: "c" + id, cls: s.on.includes(i) ? "on" : s.off.includes(i) ? "dim" : "", ...tap(id) })), ptr: code || tool !== "bisect" && "i" in s.ptr ? (code ? s.ptr : { here: s.ptr.i }) : "x" in s.ptr ? { here: s.ptr.x } : "mid" in s.ptr ? { look: s.ptr.mid } : {} }); }
+      if (tool === "Counter") { if (s.T) B.push({ t: "bars", k: "tally", cap: (code ? "tally" : "The tally sheet") + so, max: Math.max(3, ...s.T.map(t => t[1])), items: s.T.map(([v, k]) => ({ k: "t" + v, n: String(v), v: k, cls: s.best === v ? "ok" : "" })) }); }
+      else if (tool === "deque" || tool === "heapq" || job === "next" && tool === "list" || job === "quick" && tool === "list") B.push({ t: "list", k: "done", kind: "plain", cap: code ? "done" : "Handed out, first one on the left", items: s.done.map(([v, id]) => ({ v, k: "c" + id, cls: id === s.fresh ? "on" : s.end ? (s.end.fits ? "ok" : "bad") : "" })), empty: code ? "[]" : "none yet" });
       const V = [[code ? "looks and moves" : "Looks and moves", s.w]];
       if (tool === "list" && job === "common" && s.best !== null) V.push([code ? "best" : "Best so far", s.best]);
       if (s.end && !Array.isArray(s.end.given)) V.push([code ? "returned" : "Answer", s.end.given, s.end.fits ? "ok" : "bad"]);
       if (s.end && !s.end.fits) V.push([code ? "expected" : "Wanted", Array.isArray(s.end.wanted) ? s.end.wanted.join(" ") : s.end.wanted, ""]);
-      B.push({ t: "vars", items: V });
-      if (s.big) B.push({ t: "bars", k: "big", cap: "Looks and moves for 1,000 " + (code ? "items" : "cards"), items: (tool === "list" ? [[code ? "list" : "Row", s.big[0], "on"], [code ? "best one" : "Best tool", s.big[1], ""]] : [[code ? tool : TE[tool], s.big[0], "on"], [code ? "list" : "Row", s.big[1], ""]]).map(([n, v, cls]) => ({ k: "b" + n, n, v, show: num(v), cls })) });
-      return B;
+      B.push({ t: "vars", k: "v", items: V });
+      if (s.big) B.push({ t: "bars", k: "big", cap: code ? "Looks and moves for 1,000 items" : "The work for 1,000 cards: looks and moves", items: (tool === "list" ? [[code ? "list" : "Row", s.big[0], "on"], [code ? "best one" : "Best tool", s.big[1], ""]] : [[code ? tool : TE[tool], s.big[0], "on"], [code ? "list" : "Row", s.big[1], ""]]).map(([n, v, cls]) => ({ k: "b" + n, n, v, show: num(v), cls })) });
+      return B.map(b => ({ ...b, more: b.k !== "tools" && b.k !== main }));
     },
     tap(k, s, inp) { if (k[0] === "t") inp.tool = k.slice(1); else { const i = +k.slice(1); inp.nums[i] = inp.nums[i] % 9 + 1; } return { inp }; },
     goals: [
@@ -582,13 +611,17 @@ def ranking(players):
 // ==== py.recursion ====
 // Recursion: people on a narrow path can only talk to the one behind them. Questions go back, answers come forward.
 (() => {
-  const N = ["Ana", "Ben", "Cho", "Dev", "Eli"], MANY = 1200, list = L => "[" + L.join(", ") + "]", tc = L => `<code>total(${list(L)})</code>`;
+  const N = ["Ana", "Ben", "Cho", "Dev", "Eli"], PIC = ["woman", "man", "woman", "man", "child"], MANY = 1200, list = L => "[" + L.join(", ") + "]", tc = L => `<code>total(${list(L)})</code>`;
   // unique answers, with the place of the right one
   const pick = (L, right) => { const o = [...new Set(L)]; return { opts: o.map(String), a: o.indexOf(right) }; };
   PLAY({
     id: "py.recursion",
-    name: { e: "Who has how many, when you can only ask one person?", c: "total(nums): calls that wait for a smaller call" },
-    story: { e: "Friends walk in single file on a narrow path. Each can only talk to the person right behind. Ana, in front, wants to know how many bottles of water they have.", c: "<code>total</code> adds up a list by calling itself on a shorter one. Watch the calls pile up until the base case, and see where the adding really happens." },
+    name: { e: "How do you count when you can only ask one person?", c: "total(nums): calls that wait for a smaller call" },
+    story: { e: "Friends walk one behind the other. Each can only talk to the person right behind. How many bottles are there in all?", c: "<code>total</code> adds up a list by calling itself on a shorter one, until the list is empty." },
+    task: ({ rule, crowd }) => rule !== "ok" ? { e: "Find out why nobody gets an answer. Then open Change it and choose the full rule.", c: "Find out why no call returns. Then open Change it and choose the correct function." }
+      : crowd === "many" ? { e: "The rule is right, but the line is very long. Guess if the first person gets an answer.", c: "The function is right, but the list is very long. Guess if the first call returns." }
+      : { e: "Before each Next, say who waits and who can answer. Then press a person to add a bottle.", c: "Say which call waits and which one returns. Then press a number to change it." },
+    press: { e: "Press a person to give them one more bottle. After 9 it starts at 0 again.", c: "Press a number to make it one bigger. After 9 it starts at 0 again." },
     start: { nums: [2, 0, 3, 1], rule: "ok", crowd: "few" },
     inputs: [
       { k: "nums", n: { e: "Bottles, front to back", c: "The list nums" }, t: "list", max: 14 },
@@ -670,18 +703,19 @@ def ranking(players):
     },
     draw(s, { inp, code }) {
       const { nums } = inp, n = nums.length, many = s.mode === "many", loop = s.mode === "same" || s.mode === "nobase", y = loop ? 78 : 30, nodes = [], edges = [];
+      const says = i => { const r = s.rows[i]; return code ? undefined : s.bad ? "no answer" : !r ? "" : r.ans === null ? "waits" : "says " + r.ans; };   // under each person: what they do now
       const cls = i => s.bad ? "bad" : s.done ? "seen" : i === s.at ? "on" : s.rows[i] && s.rows[i].ans === null && i < s.at ? "wait" : s.rows[i] && s.rows[i].ans !== null ? "seen" : "";
-      if (many) [0, 1, 2, 3, 4].forEach(i => { nodes.push({ k: "p" + i, x: 32 + 74 * i, y, v: i < 3 ? 1 : i === 3 ? "…" : 1, sub: i < 3 ? (code ? "item " : "person ") + (i + 1) : i === 3 ? "" : (code ? "item " : "person ") + "1,200", cls: s.bad ? "bad" : i === s.at ? "on" : i < s.at ? "wait" : "" }); });
+      if (many) [0, 1, 2, 3, 4].forEach(i => { nodes.push({ k: "p" + i, x: 32 + 74 * i, y, ...(code || i === 3 ? {} : { pic: ["woman", "man", "child", "", "man"][i], pw: 36 }), v: i === 3 ? "…" : code ? 1 : ["1st", "2nd", "3rd", "", "1,200th"][i], sub: i === 3 ? "" : code ? "item " + (i < 3 ? i + 1 : "1,200") : i < 3 ? says(i) : undefined, cls: s.bad ? "bad" : i === s.at ? "on" : i < s.at ? "wait" : "" }); });
       else { const X = i => 30 + (n > 1 ? Math.min(75, 300 / n) : 90) * i;
-        nums.forEach((v, i) => nodes.push({ k: "p" + i, x: X(i), y, v, tap: "p" + i, sub: code ? `nums[${i}]` : N[i], lbl: `${code ? `nums[${i}] is ${v}` : `${N[i]} has ${v}`}: press for one more`, cls: s.mode === "same" ? (s.bad ? "bad" : i ? "" : "on") : cls(i) }));
+        nums.forEach((v, i) => nodes.push({ k: "p" + i, x: X(i), y, ...(code ? { v, sub: `nums[${i}]` } : { pic: PIC[i], pw: 36, v: `${N[i]}: ${v}`, sub: s.mode === "same" && i ? "" : says(i) }), tap: "p" + i, lbl: `${code ? `nums[${i}] is ${v}` : `${N[i]} has ${v}`}: press for one more`, cls: s.mode === "same" ? (s.bad ? "bad" : i ? "" : "on") : cls(i) }));
         nodes.push({ k: "p" + n, x: X(n), y, v: code ? "[]" : "–", sub: code ? "empty" : "nobody", cls: s.bad && s.mode === "nobase" ? "bad" : s.at === n && s.mode !== "same" ? "on" : s.rows[n] && s.rows[n].ans === 0 ? "seen" : "dim" }); }
       for (let i = 0; i + 1 < nodes.length; i++) edges.push({ a: "p" + i, b: "p" + (i + 1), cls: s.msg && Math.min(s.msg[0], s.msg[1]) === i && s.msg[0] !== s.msg[1] ? "on" : "" });
       if (s.mode === "same") edges.push({ a: "p0", b: "p0", dir: true, v: s.wait > 2 ? "again…" : "?", cls: s.bad ? "bad" : "on" }); if (s.mode === "nobase") edges.push({ a: "p" + n, b: "p" + n, dir: true, v: s.wait > n + 1 ? "again…" : "?", cls: s.bad ? "bad" : "on" });
       const what = r => r.gap ? "…" : r.base ? (code ? "base case" : "ready answer") : r.own === null ? (code ? "? + ?" : "no rule") : `${r.own} + ${r.rest === null ? "?" : r.rest}`;
       const nm = r => r.gap ? "…" : !code ? r.who : r.left ? `${r.left.toLocaleString("en")} ones` : list(r.L);
       return [
-        { t: "graph", h: y + 48, mw: 460, cap: code ? "The list. ? is a call, a number is a result" : "The line. Ana walks in front, on the left", alt: "People in a line, each linked to the next", nodes, edges, msgs: s.msg && s.msg[0] !== s.msg[1] ? [{ k: s.msg[3], a: "p" + s.msg[0], b: "p" + s.msg[1], v: s.msg[2], cls: s.msg[2] === "?" ? "" : "ok" }] : [] },
-        { t: "table", cap: code ? `Calls, newest at the bottom (${s.wait === 1000 ? "about 1,000" : s.wait} waiting)` : `What each one has in mind (${s.wait === 1000 ? "about 1,000" : s.wait} waiting)`, cols: code ? ["nums", "adds", "returns"] : ["Who", "Adds up", "Says"],
+        { t: "graph", h: y + (code ? 48 : 56), mw: 460, can: code ? "Press a number to make it one bigger" : "Press a person to add a bottle", cap: code ? "The list. ? is a call, a number is a result" : many ? "Everybody has one bottle" : "Ana walks in front. The number: their bottles", alt: "People in a line, each linked to the next", nodes, edges, msgs: s.msg && s.msg[0] !== s.msg[1] ? [{ k: s.msg[3], a: "p" + s.msg[0], b: "p" + s.msg[1], v: s.msg[2], cls: s.msg[2] === "?" ? "" : "ok" }] : [] },
+        { t: "table", more: !code, cap: code ? `Calls, newest at the bottom (${s.wait === 1000 ? "about 1,000" : s.wait} waiting)` : `What each one has in mind (${s.wait === 1000 ? "about 1,000" : s.wait} waiting)`, cols: code ? ["nums", "adds", "returns"] : ["Who", "Adds up", "Says"],
           rows: s.rows.map((r, i) => ({ k: r.k, cells: [nm(r), what(r), r.gap ? "…" : s.bad ? (code ? "error" : "nothing") : r.ans === null ? "waits" : r.ans], cls: r.gap ? "" : s.bad ? "bad" : i === s.at && s.mode === "" && !s.done ? "on" : r.ans !== null ? "ok" : "seen" })) },
       ];
     },
@@ -712,7 +746,7 @@ def ranking(players):
     const ask = i === 1 && rule === "ok" && inp.bal[0] !== bal ? once(s, "make", { q: { e: `Now Tom gets a jar, made with the same card. It says ${bal}. What will Mia's jar say after that?`, c: `Next is tom = Account("Tom", ${bal}). It runs self.balance = ${bal}. What is mia.balance after that?` }, ...pick([bal, inp.bal[0], inp.bal[0] + bal], inp.bal[0]), why: { e: "\"This jar\" now means Tom's. Nobody touches the number on Mia's.", c: "This time self is the new object. mia is a different object with its own balance." } }) : null;
     s.objs.push({ n, bal: rule === "noself" ? null : bal, hist: [] });
     s.cur = i; s.meth = 0; s.res = ""; s.call = given ? `${n} = Account("${N}", ${bal})` : `${n} = Account("${N}")`;
-    const E = rule === "noself" ? i ? `${N}'s jar is made in the same way: a name, but no number. The card has the fault, so every jar gets it.` : `${N} gets a jar with a name on it. But this card says to write the number <b>on a scrap of paper</b>, and that is thrown away when the jar is ready.` : given ? i ? `The same card, used again. Tom's jar gets its own name and its own number: ${bal}.` : `The card only holds the rules, so first we make a jar with it. The name Mia and the number ${bal} are written on <b>this jar</b>, not on the card.` : `Zoe's jar follows the same card. You gave no number, so ${rule === "shared" ? "it starts at 0. But the notes aren't Zoe's: they come from the one notebook" : "the card says: start at 0"}.`;
+    const E = rule === "noself" ? i ? `${N}'s jar is made in the same way: a name, but no number. The card has the fault, so every jar gets it.` : `${N} gets a jar with a name on it. But this card says to write the number <b>on a scrap of paper</b>, and that is thrown away when the jar is ready.` : given ? i ? `The same card, used again. Tom's jar gets its own name and its own number: ${bal}.` : `The card only holds the rules, so first we make a jar. Mia and ${bal} are written on <b>this jar</b>, not on the card.` : `Zoe's jar follows the same card. You gave no number, so ${rule === "shared" ? "it starts at 0. But the notes aren't Zoe's: they come from the one notebook" : "the card says: start at 0"}.`;
     const C = rule === "noself" ? i ? `The same again: ${c("balance")} was only a local name, so ${c(n)} has an ${c("owner")} and a ${c("history")}, but no ${c("balance")}.` : `${c("balance = balance")} only sets a local name inside ${c("__init__")}. It's gone when the method ends, and ${c(n)} has no ${c("balance")}.` : given ? i ? `${c("__init__")} runs again, and now ${c("self")} is the new object. What it stores on ${c("self")} belongs to ${c("tom")} alone.` : `Python makes an empty object and calls ${c("__init__")} with it as ${c("self")}. So ${c("self.balance = balance")} stores ${bal} on this object.` : `No balance was given, so the default ${c("balance=0")} is used. ${rule === "shared" ? `But ${c("zoe.history")} is the list in the class, and it already has items.` : `${c("self")} is the new object ${c("zoe")}.`}`;
     add(rule === "shared" ? [4, 5] : [3, 4, 5], s, E, C + (rule === "shared" && i < 2 ? ` It sets no ${c("history")}.` : ""), ask);
   }
@@ -728,7 +762,7 @@ def ranking(players):
     }
     if (!s.asked.includes("look")) {
       s.asked.push("look");
-      add(null, s, `Now use the rule "${put ? "Put in" : "Take out"}" at ${N}'s jar. The card doesn't name anybody. It only says "this jar", and right now that means <b>${N}'s</b>.`, `${c(s.call)} finds ${c(m)} in the class and calls it as ${c(`Account.${m}(${n}, ${amt})`)}. So inside the method, ${c("self")} is ${c(n)}.`);
+      add(null, s, `Now the rule "${put ? "Put in" : "Take out"}" at ${N}'s jar. The card only says "this jar", and right now that is <b>${N}'s</b>.`, `${c(s.call)} finds ${c(m)} in the class and calls it as ${c(`Account.${m}(${n}, ${amt})`)}. So inside the method, ${c("self")} is ${c(n)}.`);
     }
     if (!put && amt > had) {
       const q = other.bal >= amt || i === 1 ? once(s, "no", { q: { e: `${N} wants to take out ${amt}. ${N}'s jar says ${had}, ${O}'s says ${other.bal}. What happens?`, c: `Next: ${n}.withdraw(${amt}). ${n}.balance is ${had}, ${other.n}.balance is ${other.bal}. What happens?` }, opts: [{ e: `${N} gets the coins from ${O}'s jar`, c: `The rest is taken from ${other.n}` }, { e: `${N}'s jar goes down to ${had - amt}`.replace("-", "−"), c: `${n}.balance becomes ${had - amt}` }, { e: "The card says no", c: "It raises an error, and nothing changes" }], a: 2, why: { e: "The rule looks at this jar only, and there isn't enough in it. What others have doesn't count.", c: "The method compares amount with self.balance, and self is this one object. No other object is looked at." } }) : null;
@@ -740,14 +774,16 @@ def ranking(players):
     if (i === 1 && put && !shared) q = once(s, "own", { q: { e: `The same rule, now at Tom's jar: put in ${amt}. Mia's jar says ${other.bal}, Tom's says ${had}. What will Tom's say?`, c: `Next: tom.deposit(${amt}). mia.balance is ${other.bal}, tom.balance is ${had}. What will tom.balance be?` }, ...pick([other.bal + amt, now, amt], now), why: { e: "The rule starts from the number on this jar. What the card was used for before doesn't matter.", c: "self is tom now, so self.balance starts at tom's own value. The class remembers nothing about mia." } });
     if (i === 1 && put && shared && seen.length) q = once(s, "shared", { q: { e: `Mia already put in ${amt}. Now Tom does it for the first time. What will Tom's notes say?`, c: `mia.history is ${list(seen)}. After tom.deposit(${amt}), what is tom.history?` }, opts: [{ e: `Only Tom's own: ${signs([v])}`, c: list([v]) }, { e: "No notes at all", c: "[]" }, { e: `Mia's as well: ${signs(seen.concat(v))}`, c: list(seen.concat(v)) }], a: 2, why: { e: "There is only one notebook, and it hangs next to the card. Everybody writes in it.", c: "history was made once, in the class body. mia and tom have no list of their own, so both find that one." } });
     o.bal = now; (shared ? s.shared : o.hist).push(v); s.res = "ok"; s.out.push("ok"); o.used = true;
-    add(put ? [7, 8] : [10, 12, 13], s, shared ? seen.length ? `${N}'s number is right: ${now}. But the notebook now has ${seen.length + 1} notes, and nobody can say whose they are.` : `The number is right: ${now}, on ${N}'s own jar. But the note goes into the <b>one notebook on the wall</b>, so it looks as if it belonged to everybody.` : put ? `${N}'s number goes from ${had} to ${now}, and the note is stuck on the same jar. ${O}'s jar isn't touched.` : `${had} is enough. ${N}'s number goes down to ${now}. The check and the change belong to one rule, so nobody can forget the check.`,
+    add(put ? [7, 8] : [10, 12, 13], s, shared ? seen.length ? `${N}'s number is right: ${now}. But the notebook now has ${seen.length + 1} notes, and nobody can say whose they are.` : `${N}'s number is right: ${now}. But the note goes into the <b>one notebook on the wall</b>, as if it belonged to everybody.` : put ? `${N}'s number goes from ${had} to ${now}, and the note is stuck on the same jar. ${O}'s jar isn't touched.` : `${had} is enough. ${N}'s number goes down to ${now}. The check and the change belong to one rule, so nobody can forget the check.`,
       shared ? seen.length ? `${c("self.balance")} is ${c(n)}'s own. ${c("mia.history")} and ${c("tom.history")} are the very same list, and it now has ${seen.length + 1} items.` : `${c("self.balance")} is ${c(n)}'s own. But ${c("self.history")} isn't on the object, so Python finds the list in the class, and ${c("append")} changes it for all.` : put ? `${c(`self.balance += ${amt}`)} changes ${c(n)} from ${had} to ${now}. ${c(other.n)} has its own ${c("balance")} and ${c("history")}, so nothing happens there.` : `${c(`${amt} > ${had}`)} is false, so the method goes on: ${c("self.balance")} is now ${now}, and ${c(-amt)} is added to this object's ${c("history")}.`, q);
   }
   const outOf = s => [s.objs.map(o => [cap(o.n), o.bal, s.common ? s.shared : o.hist]), s.out];
   PLAY({
     id: "py.classes",
     name: { e: "One rule card, many jars", c: "One class, many objects: what is self?" },
-    story: { e: "Mia and Tom save coins, each in a jar. The rules hang on the wall, on one card for everybody. Each jar has a name, a number and its notes. Watch first, then use the jars yourself.", c: `${c("Account")} says what every account has and can do. Each object keeps its own data. Watch which object ${c("self")} is in each call, then call the methods yourself.` },
+    story: { e: "Mia and Tom save coins, each in their own jar. One card on the wall has the rules for every jar.", c: `${c("Account")} says what every account has and can do. Each object keeps its own data. ${c("self")} is the object in use.` },
+    task: { e: "Before each Next, guess which jar will change. Then use the jars yourself: put in, take out.", c: "Before each Next, say which object will change. Then call the methods yourself." },
+    press: { e: "Press a 10 to put it in that jar, or a 25 to take it out.", c: "Press an amount to call that method on that object." },
     start: { rule: "ok", bal: [20, 5] },
     inputs: [
       { k: "rule", n: { e: "The rule card", c: "The class" }, t: "pick", opts: [["ok", { e: "All good", c: "Correct" }], ["noself", { e: "Number on a scrap", c: "Forgets self." }], ["shared", { e: "One notebook", c: "Shared list" }]] },
@@ -776,7 +812,7 @@ def ranking(players):
       for (const k of FIRST[inp.rule]) use(s, k, add, inp);
       const R0 = outOf(s); s.cur = -1; s.meth = -1; s.res = "";
       s.call = "none, your turn";
-      add(null, s, inp.rule === "ok" ? "One card, two jars, and they never got mixed up. Now you: make a jar for Zoe, or press a number to put in or take out." : inp.rule === "noself" ? "One missing word on the card, and every jar made with it is broken. A new jar for Zoe has the same fault. Try it, or choose \"All good\"." : "The numbers are fine, the notes are not. Make a jar for Zoe and read its notes before Zoe has done anything.",
+      add(null, s, inp.rule === "ok" ? "One card, two jars, and they never got mixed up. Now you: make a jar for Zoe, or press a 10 to put in and a 25 to take out." : inp.rule === "noself" ? "One fault on the card, and every jar made with it is broken. Try one for Zoe, or open <b>Change it</b> and choose \"All good\"." : "The numbers are fine, the notes are not. Make a jar for Zoe and read its notes before Zoe has done anything.",
         inp.rule === "ok" ? `The methods exist once, in the class. The data exists once <b>per object</b>. Now call methods yourself, or create ${c("zoe")}.` : inp.rule === "noself" ? `Every object made by this class has the same fault. Inside a method, a name without ${c("self.")} is only a local variable.` : `Create ${c("zoe")} and look at ${c("zoe.history")}. The fix is ${c("self.history = []")} in ${c("__init__")}: a new list for each object.`);
       return R0;
     },
@@ -789,16 +825,20 @@ def ranking(players):
       const N = s.cur < 0 ? "" : s.objs[s.cur].n, rule = inp.rule, ready = s.objs.length > 1;
       const V = [["call", s.call || "none yet"]]; if (N) V.push(["self", N, "on"]); if (s.res && s.res !== "ok") V.push(["raised", s.res === "no" ? "ValueError" : "AttributeError", "bad"]);
       if (rule === "shared") V.push(["in the class", list(s.shared), ""]);
-      const M = [rule === "noself" ? "New: name on this jar, number on a scrap" : "New: name and number on this jar", "Put in: the number on this jar goes up", "Take out: if this jar has enough"];
+      const M = [rule === "noself" ? "New: name on this jar, number on a scrap" : "New: name and number on this jar", "Put in: the number on this jar goes up", "Take out: only if this jar has enough"];
       const items = M.map((v, i) => ({ k: "m" + i, v, cls: i === s.meth ? (s.res === "no" || s.res === "error" ? "bad" : "on") : "" }));
       if (rule === "shared") items.push({ k: "wall", v: `The one notebook: ${signs(s.shared)}`, cls: "wait" });
       return [
+        // the jars themselves: numbers, notes, and what can be done with each
+        { t: "grid", k: "jars", can: code ? "Press an amount to call that method" : "Press a 10 to put in, a 25 to take out", cap: code ? "The objects, and the methods to call" : "The jars, and what you can do with them", cols: s.objs.map(o => code ? o.n : cap(o.n)), rows: (code ? ["balance", "history", "deposit", "withdraw"] : ["Coins", "Notes", "Put in", "Take out"]).slice(0, ready ? 4 : 2),
+          cells: [s.objs.map((o, i) => ({ v: o.bal === null ? "none" : o.bal, pic: code || o.bal === null ? undefined : "jar", cls: o.bal === null ? "bad" : i === s.cur ? "on" : "" })),
+            s.objs.map((o, i) => { const h = rule === "shared" ? s.shared : o.hist, w = h.length > 2 ? h.slice(-1) : h, d = h.length > 2 ? "… " : ""; return { v: code ? "[" + d + w.join(", ") + "]" : d + signs(w), cls: rule === "shared" && h.length && !o.used ? "bad" : i === s.cur && s.res === "ok" ? "seen" : "" }; })]
+            .concat(!ready ? [] : ["d", "w"].map((m, r) => s.objs.map((o, i) => ({ v: r ? OUT : IN, tap: m + i, cls: i === s.cur && s.meth === r + 1 ? (s.res === "ok" ? "ok" : s.res ? "bad" : "on") : "", lbl: code ? `${o.n}.${r ? "withdraw" : "deposit"}(${r ? OUT : IN})` : r ? `Take ${OUT} out of ${cap(o.n)}'s jar` : `Put ${IN} in ${cap(o.n)}'s jar` })))) },
         code ? { t: "vars", cap: "The call, and who self is", items: V } : { t: "lines", prose: true, cap: `The rule card${N ? `. "This jar" is now ${cap(N)}'s` : " on the wall: one for all jars"}`, items },
-        { t: "table", cap: code ? "The objects: each has its own data" : "The jars", cols: code ? ["object", "balance", "history"] : ["Jar", "Coins", rule === "shared" ? "Notes (on the wall)" : "Notes"], rows: s.objs.map((o, i) => {
+        { t: "table", more: true, cap: code ? "The objects: each has its own data" : "All the notes", cols: code ? ["object", "balance", "history"] : ["Jar", "Coins", rule === "shared" ? "Notes (on the wall)" : "Notes"], rows: s.objs.map((o, i) => {
           const h = rule === "shared" ? s.shared : o.hist, w = h.length > 4 ? h.slice(-3) : h, more = h.length > 4 ? "… " : "";
           return { k: o.n, cells: [code ? o.n : cap(o.n), o.bal === null ? (code ? "missing" : "no number") : o.bal, code ? "[" + more + w.join(", ") + "]" : more + signs(w)], cls: i === s.cur ? "on" : o.bal === null || rule === "shared" && h.length && !o.used ? "bad" : "" }; }) },
-      ].concat(!ready ? [] : { t: "grid", cap: code ? "Call a method on an object (press)" : "Use a rule on a jar (press)", cols: s.objs.map(o => code ? o.n : cap(o.n)), rows: code ? ["deposit", "withdraw"] : ["Put in", "Take out"],
-        cells: ["d", "w"].map((m, r) => s.objs.map((o, i) => ({ v: r ? OUT : IN, tap: m + i, cls: i === s.cur && s.meth === r + 1 ? (s.res === "ok" ? "ok" : s.res ? "bad" : "on") : "", lbl: code ? `${o.n}.${r ? "withdraw" : "deposit"}(${r ? OUT : IN})` : r ? `Take ${OUT} out of ${cap(o.n)}'s jar` : `Put ${IN} in ${cap(o.n)}'s jar` }))) });
+      ];
     },
     tap: k => ({ act: k }),
     goals: [

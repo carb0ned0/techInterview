@@ -3,7 +3,9 @@
 PLAY({
   id: "dsa.bsearch",
   name: { e: "Which bus can you still catch?", c: "Binary search: the first value ≥ target" },
-  story: { e: "You reach the stop a few minutes after 8. The timetable is in order, so you don't have to read every line. Open it in the middle and throw away the half that can't help.", c: "The same picture as a sorted list. <code>lo</code> and <code>hi</code> mark the part that can still hold the answer, <code>mid</code> is the value being checked." },
+  story: { e: "You reach the bus stop some time after 8 and want the next bus. The timetable starts with the earliest one.", c: "In a sorted list, <code>lo</code> and <code>hi</code> mark the part that can still hold the answer. <code>mid</code> is the value being checked." },
+  task: { e: "Before each Next, say which buses to forget. Then press a bus to arrive at its time.", c: "Before each Next, say if lo or hi moves, and where to. Then press a value to search for it." },
+  press: { e: "Press a bus to arrive at exactly that time.", c: "Press a value to make it the target." },
   start: { a: [4, 9, 13, 18, 24, 31, 37, 42, 48, 55], t: 33 },
   inputs: [
     { k: "t", n: { e: "I arrive at", c: "target" }, t: "range", min: 0, max: 59, fmt: (v, code) => code ? v : "8:" + String(v).padStart(2, "0") },
@@ -17,7 +19,7 @@ PLAY({
     { n: { e: "Several at 8:20", c: "Duplicates" }, inp: { a: [5, 12, 20, 20, 20, 20, 33, 47], t: 20 } },
   ],
   random(r) { const s = new Set(), n = 5 + Math.floor(r() * 8); while (s.size < n) s.add(Math.floor(r() * 60)); return { a: [...s].sort((x, y) => x - y), t: Math.floor(r() * 60) }; },
-  hint: { e: "Press a bus to arrive at exactly that minute.", c: "Press a value to make it the target." },
+  hint: { e: "Press a bus to arrive at exactly that time.", c: "Press a value to make it the target." },
   code: R`def first_at_least(a, target):
     lo, hi = 0, len(a)
     while lo < hi:
@@ -50,9 +52,9 @@ PLAY({
   draw(s, { inp: { a, t }, code }) {
     const T = m => "8:" + String(m).padStart(2, "0");
     return [
-      { t: "cells", cap: code ? "a" : "Timetable", idx: code, items: a.map((v, i) => ({ v: code ? v : T(v), tap: "v" + v, lbl: code ? "Set target to " + v : "Arrive at " + T(v), cls: s.done ? (i === s.lo ? "ok" : "dim") : i === s.mid ? "on" : i < s.lo || (i >= s.hi && !(i === s.hi)) ? "dim" : i === s.hi ? "seen" : "" })),
-        ptr: code ? { lo: s.lo, hi: s.hi, mid: s.mid } : { look: s.mid, maybe: !s.done && s.hi < a.length ? s.hi : null, "your bus": s.done && s.lo < a.length ? s.lo : null } },
-      { t: "vars", items: code ? [["target", t], ["lo", s.lo], ["hi", s.hi], ["mid", s.mid === null ? "–" : s.mid], ["checks", s.n]] : [["You arrive", T(t)], ["Still possible", s.done ? (s.lo < a.length ? 1 : 0) : s.hi - s.lo + (s.hi < a.length ? 1 : 0)], ["Checked", s.n]] },
+      { t: "cells", can: code ? "Press a value to search for it" : "Press a bus to arrive at its time", cap: code ? `a, target = ${t}` : `Timetable. You arrive at ${T(t)}`, idx: code, items: a.map((v, i) => ({ v: code ? v : T(v), pic: !code && (s.done ? i === s.lo : i === s.mid) ? "bus" : undefined, tap: "v" + v, lbl: code ? "Set target to " + v : "Arrive at " + T(v), cls: s.done ? (i === s.lo ? "ok" : "dim") : i === s.mid ? "on" : i < s.lo || (i >= s.hi && !(i === s.hi)) ? "dim" : i === s.hi ? "seen" : "" })),
+        ptr: code ? { lo: s.lo, hi: s.hi, mid: s.mid } : { look: s.mid, fits: !s.done && s.hi < a.length ? s.hi : null, yours: s.done && s.lo < a.length ? s.lo : null } },
+      { t: "vars", more: true, items: code ? [["target", t], ["lo", s.lo], ["hi", s.hi], ["mid", s.mid === null ? "–" : s.mid], ["checks", s.n]] : [["You arrive", T(t)], ["Still possible", s.done ? (s.lo < a.length ? 1 : 0) : s.hi - s.lo + (s.hi < a.length ? 1 : 0)], ["Checked", s.n]] },
     ];
   },
   tap(k, s, inp) { if (k[0] === "v") { inp.t = +k.slice(1); return { inp }; } },
@@ -70,7 +72,8 @@ PLAY({
 // ==== dsa.dijkstra ====
 // Dijkstra: the quickest drive across a small town, planned with a pile of paper slips (the heap).
 (() => {
-  const POS = { Home: [32, 122], Park: [110, 38], Mill: [110, 206], Bank: [184, 122], Lake: [258, 38], Farm: [258, 206], Beach: [326, 122] };
+  const POS = { Home: [32, 116], Park: [110, 26], Mill: [110, 206], Bank: [184, 116], Lake: [250, 26], Farm: [250, 206], Beach: [330, 116] };
+  const PIC = { Home: "house", Park: "tree", Mill: "factory", Bank: "bank", Lake: "lake", Farm: "barn", Beach: "island" };
   const TOWN = { "Home-Park": 1, "Home-Mill": 2, "Home-Bank": 8, "Park-Bank": 5, "Park-Lake": 12, "Mill-Bank": 3, "Mill-Farm": 8, "Bank-Lake": 3, "Bank-Farm": 1, "Bank-Beach": 12, "Lake-Beach": 2, "Farm-Beach": 5 };
   const ALL = Object.keys(TOWN), NAMES = Object.keys(POS), CYCLE = [1, 2, 3, 5, 8, 12, 0];   // 0: the road is shut
   const town = change => Object.assign({}, TOWN, change), ends = e => e.split("-"), BACK = town({ "Home-Park": 5, "Home-Bank": 3, "Mill-Bank": 8, "Park-Bank": -4 });
@@ -97,7 +100,9 @@ PLAY({
   PLAY({
     id: "dsa.dijkstra",
     name: { e: "The quickest drive across town", c: "Dijkstra's algorithm with a heap" },
-    story: { e: "The number on a road says how many minutes it takes. Sam looks for the quickest way and writes paper slips: a place, and the time to get there. The slip with the smallest time is always next.", c: "Places are nodes, minutes are edge weights, the slips are a <b>heap</b> of <code>(time, place)</code>. An improved place is pushed again, and its old entry is skipped later." },
+    story: { e: "Sam plans the quickest drive. The number on a road is its minutes. A slip says how long it takes to reach a place.", c: "Places are nodes, minutes are edge weights. The slips are a <b>heap</b> of <code>(time, place)</code>, smallest time first." },
+    task: { e: "Before each Next, say which slip Sam takes. Then press a road to change its minutes.", c: "Before each Next, say which entry leaves the heap. Then press an edge to change its weight." },
+    press: ({ set }) => ({ e: `Press a road to change its minutes or to shut it. Press a place to ${set === "start" ? "start" : "drive"} there.`, c: `Press an edge to change its weight or to remove it. Press a node to make it the ${set}.` }),
     start: { set: "goal", start: "Home", goal: "Beach", roads: TOWN },
     keep: true,
     inputs: [{ k: "set", n: { e: "Pressing a place changes", c: "Pressing a node sets" }, t: "pick", opts: [["goal", { e: "where to go", c: "goal" }], ["start", { e: "where to start", c: "start" }]] }],
@@ -146,7 +151,7 @@ def dijkstra(graph, start, goal):
         if (d > dist[p]) {
           const q = askOld ? null : { q: { e: `The next slip says ${p}, ${m(d)} min. But Sam already knows a way to ${p} in ${m(dist[p])} min. What now?`, c: `The next entry is (${d}, ${p}), but dist[${p}] is ${dist[p]}. What happens?` }, opts: [{ e: `Change the time of ${p} to ${m(d)} min`, c: `dist[${p}] becomes ${d}` }, { e: "Throw this slip away", c: "Skip it with continue" }, { e: `Look at all the roads from ${p} once more`, c: `Relax the edges of ${p} again` }], a: 1, why: { e: `The slip was written before the quicker way was found. Everything it could tell is already known, only better.`, c: "It was pushed before a shorter way was found. heapq can't change an entry inside the heap, so old ones are skipped when they come out." } };
           if (!pending) askOld = askOld || !!q;
-          heap.shift(); add([5, 6, 7, 8], Object.assign(s(null), { old: p }), `An old slip: ${p}, ${m(d)} min. Sam has since found a way that takes only ${m(dist[p])} min, so this slip goes in the bin.`, `<code>${d} &gt; dist[${p}]</code>, which is ${dist[p]}. This entry is out of date, so <code>continue</code> skips it.`, ask(q)); continue;
+          heap.shift(); add([5, 6, 7, 8], Object.assign(s(null), { old: p }), `An old slip: ${p}, ${m(d)} min. Sam already knows a way in ${m(dist[p])} min, so this slip goes in the bin.`, `<code>${d} &gt; dist[${p}]</code>, which is ${dist[p]}. This entry is out of date, so <code>continue</code> skips it.`, ask(q)); continue;
         }
         const others = heap.slice(1);
         const q = pops === 2 && others.length && !neg ? { q: { e: `The smallest slip is ${p}, ${d} min. Could Sam still find a quicker way to ${p} later?`, c: `(${d}, ${p}) is about to be popped. Can dist[${p}] still get smaller later?` }, opts: [{ e: "Yes, through a place Sam hasn't looked at yet", c: "Yes, through a node that is popped later" }, { e: `No, ${d} min is final`, c: `No, ${d} is final` }], a: 1, why: { e: `Any other way to ${p} starts with one of the other slips. Those take at least ${d} min already, and more roads only add time.`, c: `Every other entry is at least ${d}, and weights are never negative, so a detour can't come out smaller.` } } : null;
@@ -168,7 +173,7 @@ def dijkstra(graph, start, goal):
         heap.sort(less); if (sumQ) askSum = true;
         const no = none.filter(n => n !== from[p]);
         add(lines.length ? lines : [11], s(p, hot, fresh),
-          E.length ? `From ${p}: ${E.join("; ")}. ${E.length > 1 ? `Sam writes ${E.length} new slips` : "Sam writes a new slip"}${no.length ? `, but finds nothing better for ${and(no)}` : ""}.` : none.length ? `No road from ${p} gives a better time than Sam already has, so there is no new slip.` : `No open road leads away from ${p}, so there is no new slip.`,
+          E.length ? `From ${p}: ${E.join("; ")}. ${E.length > 1 ? `Sam writes ${E.length} new slips` : "Sam writes a new slip"}.` : none.length ? `No road from ${p} gives a better time than Sam already has, so there is no new slip.` : `No open road leads away from ${p}, so there is no new slip.`,
           E.length ? `${X.join(", ")}. ${X.length > 1 ? `${X.length > 2 ? `All ${X.length}` : "Both"} are pushed, and their <code>came_from</code>` : "It is pushed, and its <code>came_from</code>"} is now <code>${p}</code>.${no.length ? ` Not smaller: ${and(no)}.` : ""}` : none.length ? `No sum is smaller than the <code>dist</code> already known, so nothing is pushed.` : `<code>graph[${p}]</code> is empty, so the loop does nothing.`, ask(sumQ));
         if (!askStop && !neg && goal in dist && heap[0][1] !== goal && heap.some(h => h[0] < dist[goal] && h[0] === dist[h[1]])) { askStop = true; pending = { q: { e: `Sam now has a way to ${goal} that takes ${dist[goal]} min. Can Sam stop here?`, c: `dist[${goal}] is ${dist[goal]} now. Can the search stop here?` }, opts: [{ e: `Yes, ${goal} has been found`, c: "Yes, the goal has a distance" }, { e: "No, there are slips with a smaller time", c: "No, smaller entries are still in the heap" }], a: 1, why: { e: `A quicker way may start with one of those slips. The time to ${goal} is only sure when its own slip is the smallest.`, c: `One of the smaller entries may lead to a shorter way. A distance is final when it is popped, not when it is first written down.` } }; }
       }
@@ -179,7 +184,7 @@ def dijkstra(graph, start, goal):
       add([17, 19, 20, 21, 22], E({ route, best: wrong ? best : null }),
         wrong ? `Sam's answer is ${m(time)} min (red), but the way ${way(best)} takes only ${m(real)} min (green). Sam stopped too early, because one road gives back time. No real road can do that, so for real drives the smallest slip can be trusted.`
           : gave ? `Sam's answer is ${way(route)}, ${m(time)} min. This time it is right, because the road that gives back time was looked at before ${goal} became the smallest slip. With other numbers it can be wrong.`
-          : `Sam reads "Best way" backwards from ${goal} to ${start}. The quickest way is ${way(route)}: ${m(time)} min. ${n > F.n ? `It uses ${pl(n, "road")}. The quickest one with only ${pl(F.n, "road")} takes ${m(F.time)} min.` : `No other way uses fewer roads.`}`,
+          : `The quickest way is ${way(route)}: ${m(time)} min. ${n > F.n ? `It uses ${pl(n, "road")}. The quickest one with only ${pl(F.n, "road")} takes ${m(F.time)} min.` : `No other way uses fewer roads.`}`,
         wrong ? `Returns <code>(${time}, …)</code>, but the shortest distance is ${m(real)}. <code>${goal}</code> was popped before the negative edge was seen. With negative weights a popped distance isn't final: use Bellman-Ford.`
           : gave ? `Returns <code>(${m(time)}, …)</code>, which is right, but nothing guarantees it: here the negative edge happened to be relaxed before <code>${goal}</code> was popped. With negative weights use Bellman-Ford.`
           : `<code>came_from</code> is followed back from <code>${goal}</code>, then reversed. ${n > F.n ? `BFS would pick ${pl(F.n, "edge")} with a total of ${m(F.time)}; Dijkstra finds ${n} with ${m(time)}. ` : ""}O((V + E) log V) with this heap.`,
@@ -190,12 +195,12 @@ def dijkstra(graph, start, goal):
       const on = s.route ? legs(s.route) : [], best = s.best ? legs(s.best) : [], tree = Object.entries(s.from).map(([a, b]) => key(a, b)), min = v => code ? m(v) : m(v) + " min";
       const good = s.best ? s.best : s.route || [];
       return [
-        { t: "graph", h: 250, mw: 540, cap: code ? "Weights: minutes. Under a node: its dist" : "Under a place: the best time so far", alt: "Seven places joined by roads",
+        { t: "graph", h: code ? 250 : 264, mw: 540, can: code ? "Press an edge or a node" : "Press a road or a place to change the trip", cap: code ? "Weights: minutes. Under a node: its dist" : "The best time so far stands under each place", alt: "Seven places joined by roads",
           edges: ALL.map(e => { const [a, b] = ends(e), w = roads[e]; return { a, b, v: w ? m(w) : "shut", dir: w < 0, tap: "r" + e, lbl: `Road between ${a} and ${b}, ${w ? m(w) + " minutes" : "shut"}. Press to change it`, cls: best.includes(e) ? "ok" : on.includes(e) ? (s.best ? "bad" : "ok") : !w ? "dim" : s.hot.includes(e) ? "on" : !s.end && tree.includes(e) ? "seen" : "" }; }),
-          nodes: NAMES.map(k => { const d = s.dist[k], G = k === goal; return { k, x: POS[k][0], y: POS[k][1], v: k, r: 22, box: G, bw: 54, ic: G ? "flag" : undefined, tap: "p" + k, lbl: `${k}${d === undefined ? "" : ", " + m(d) + " minutes"}. Press to ${set === "goal" ? "drive there" : "start there"}`,
-            sub: k === start ? "start" : d === undefined ? undefined : min(d), cls: s.end ? (s.best && G ? "bad" : good.includes(k) ? "ok" : !s.route && G ? "bad" : s.done.includes(k) ? "seen" : "") : k === s.now ? "on" : s.done.includes(k) && !(s.heap.some(h => h[1] === k && h[0] === d)) ? "seen" : d !== undefined ? "wait" : "" }; }) },
+          nodes: NAMES.map(k => { const d = s.dist[k], G = k === goal; return { k, x: POS[k][0], y: POS[k][1], v: k, ...(code ? { r: 22, box: G, bw: 54, ic: G ? "flag" : undefined } : { pic: k === start ? "car" : G ? "flag" : PIC[k], pw: 42 }), tap: "p" + k, lbl: `${k}${d === undefined ? "" : ", " + m(d) + " minutes"}. Press to ${set === "goal" ? "drive there" : "start there"}`,
+            sub: k === start ? "start" : d === undefined ? (G && !code ? "goal" : undefined) : min(d), cls: s.end ? (s.best && G ? "bad" : good.includes(k) ? "ok" : !s.route && G ? "bad" : s.done.includes(k) ? "seen" : "") : k === s.now ? "on" : s.done.includes(k) && !(s.heap.some(h => h[1] === k && h[0] === d)) ? "seen" : d !== undefined ? "wait" : "" }; }) },
         { t: "list", kind: "queue", half: true, cap: code ? "heap, in the order it will be popped" : "Slips, smallest time first", items: s.heap.map(([d, p]) => ({ k: p + d, v: code ? `(${m(d)}, ${p})` : p, sub: code ? undefined : m(d) + " min", cls: s.fresh.includes(p) && d === s.dist[p] ? "seen" : "" })), empty: code ? "empty" : "no slips" },
-        { t: "vars", half: true, cap: code ? "came_from" : "Best way to get to a place", items: Object.keys(s.from).length ? NAMES.filter(p => s.from[p]).map(p => [p, code ? s.from[p] : "from " + s.from[p], s.fresh.includes(p) ? "seen" : ""]) : [[code ? "empty" : "nothing yet", "–"]] },
+        { t: "vars", half: true, more: true, cap: code ? "came_from" : "Best way to get to a place", items: Object.keys(s.from).length ? NAMES.filter(p => s.from[p]).map(p => [p, code ? s.from[p] : "from " + s.from[p], s.fresh.includes(p) ? "seen" : ""]) : [[code ? "empty" : "nothing yet", "–"]] },
       ];
     },
     tap(k, s, inp) {
@@ -207,7 +212,7 @@ def dijkstra(graph, start, goal):
     goals: [
       { n: { e: "From Home to Beach: make the way straight through Bank, with 2 roads, the quickest", c: "Home to Beach: change weights until the route is Home, Bank, Beach" }, ok: x => x.end && !!x.result && x.result[1].join() === "Home,Bank,Beach", by: { inp: { set: "goal", start: "Home", goal: "Beach", roads: town({ "Home-Bank": 3, "Bank-Beach": 3 }) } } },
       { n: { e: "Make a trip whose quickest way uses 5 roads or more", c: "Find a shortest path with 5 edges or more" }, ok: x => x.end && !!x.result && x.result[1].length > 5, by: { inp: { set: "goal", start: "Park", goal: "Beach", roads: town({ "Park-Bank": 8 }) } } },
-      { n: { e: "Press \"A road that gives back time\". Then change another road until Sam's way uses the −4 road", c: "Load \"A negative edge\". Then change another weight until the path uses the −4 edge" }, ok: x => { if (!x.end || !x.result || x.inp.goal !== "Bank" || !(x.inp.roads["Park-Bank"] < 0)) return false; const t = truth(x.inp.roads, x.inp.start); return legs(x.result[1]).includes("Park-Bank") && t.d.Bank === x.result[0]; }, by: { inp: { set: "goal", start: "Home", goal: "Bank", roads: Object.assign({}, BACK, { "Home-Bank": 8 }) } } },
+      { n: { e: "Under \"Change it\", press \"A road that gives back time\". Then change another road until Sam's way uses the −4 road", c: "Under \"Change it\", load \"A negative edge\". Then change another weight until the path uses the −4 edge" }, ok: x => { if (!x.end || !x.result || x.inp.goal !== "Bank" || !(x.inp.roads["Park-Bank"] < 0)) return false; const t = truth(x.inp.roads, x.inp.start); return legs(x.result[1]).includes("Park-Bank") && t.d.Bank === x.result[0]; }, by: { inp: { set: "goal", start: "Home", goal: "Bank", roads: Object.assign({}, BACK, { "Home-Bank": 8 }) } } },
     ],
     think: ["\"Fewest roads\" and \"least time\" are two different questions. If every step costs the same, use BFS. If the costs differ, use Dijkstra.", "Always go on from the <b>cheapest</b> place you know, not from the newest one and not from the one that looks closest to the goal.", "Ask: can one more step ever make the total smaller? If it can, the cheapest place isn't final and this method isn't safe.", "Write down where you came from. Then the route costs nothing extra."],
     life: ["Navigation apps answer the same question. They add shortcuts worked out in advance, because a whole country has millions of roads.", "Many company networks use OSPF, in which every router runs Dijkstra to find the cheapest path to the others.", "Characters in computer games often find their way with A*, which is Dijkstra plus a guess of how far the goal still is."],
@@ -227,7 +232,9 @@ def dijkstra(graph, start, goal):
   PLAY({
     id: "dsa.dp",
     name: { e: "How few coins can you pay with?", c: "Coin change: a table filled from small to large" },
-    story: { e: "A snack machine at the school fair takes special coins and gives no change, so you must pay the exact price. You have plenty of every coin and want to put in as few as you can. Start with tiny prices and keep notes.", c: "<code>best[a]</code> is the fewest coins that make <code>a</code>. Every entry is built from smaller entries that are already filled in. <code>last[a]</code> remembers the coin, so the coins can be found again." },
+    story: { e: "A snack machine gives no change, so you pay the exact price. You have plenty of each coin.", c: "<code>best[a]</code> is the fewest coins that make <code>a</code>, built from smaller entries. <code>last[a]</code> is the last coin put in." },
+    task: { e: "For each price, guess the fewest coins you need. Then press another coin or price and try again.", c: "Say which entries each new one is built from. Then press another coin or amount." },
+    press: { e: "Press a coin to add it or take it away. Press one of the notes to make that the price.", c: "Press a coin to add or remove it. Press an entry of best to make that the amount." },
     start: { coins: [1, 3, 4], amount: 6 },
     inputs: [
       { k: "amount", n: { e: "Price", c: "amount" }, t: "range", min: 1, max: 14 },
@@ -266,7 +273,7 @@ def dijkstra(graph, start, goal):
       const G = greedy(coins, amount), n = plain(coins, amount), all = Object.values(n).reduce((x, y) => x + y, 0);
       const say = v => v === NONE ? { e: "There is no way", c: "inf" } : { e: coin(v), c: String(v) };
       const s = o => Object.assign({ at: null, opts: [], pick: 0, filled: 0, sum: false, phase: "fill", best, last, used, path, calls: all }, o);
-      add([2, 3, 4], s({ phase: "start" }), `The price is ${amount}. ${G.left ? `Always taking the biggest coin that fits gets stuck: ${G.left} is left and no coin fits. Is there another way?` : `Always taking the biggest coin that fits needs ${coin(G.take.length)}. Is that really the fewest?`} Start your notes with the easiest price: 0 needs 0 coins.`,
+      add([2, 3, 4], s({ phase: "start" }), `${G.left ? `To pay ${amount}, taking the biggest coin first gets stuck with ${G.left} left. Is there another way?` : `To pay ${amount}, taking the biggest coin first needs ${coin(G.take.length)}${G.take.length > 1 && G.take.length < 6 ? `, ${G.take.join(" + ")}` : ""}. Is that really the fewest?`} Start your notes small: price 0 needs 0 coins.`,
         `<code>best[0] = 0</code> is the base case: nothing to pay, no coins. Every other entry starts at <code>inf</code>, which means "no way found yet".`);
       const min = coins[0];
       if (min > 1) { const upto = Math.min(min - 1, amount), many = upto > 1; add([5, 6, 7], s({ at: many ? null : 1, filled: upto }), `${many ? `Prices 1 ${upto === 2 ? "and" : "to"} ${upto} are` : "Price 1 is"} smaller than your smallest coin, ${min}. No coin fits, so you note "no way".`, `For <code>a</code> ${many ? `from 1 to ${upto}` : "= 1"}, <code>c > a</code> for every coin, and ${many ? "these entries stay" : "this entry stays"} at <code>inf</code>.`); }
@@ -299,13 +306,13 @@ def dijkstra(graph, start, goal):
       }
       const cards = amount + 1, top = Object.keys(n).map(Number).filter(a => a > 0).sort((x, y) => n[y] - n[x] || x - y)[0];
       const work = () => add(null, s({ phase: "work", filled: amount, done: true }),
-        all > cards ? `Without notes you would work out prices again and again: ${all} times in all${n[top] > 1 ? `, and price ${top} alone ${n[top]} times` : ""}. With notes you answer each price once, and there are only ${cards}, from 0 to ${amount}.` : `Here notes save nothing: without them you would work out ${all} ${all === 1 ? "price" : "prices"}. With more kinds of coin and a higher price that number shoots up, but a price that is 1 higher only needs 1 more note.`,
+        all > cards ? `Without notes you would have to work out a price ${all} times${n[top] > 1 ? `, price ${top} alone ${n[top]} times` : ""}. With notes it's only ${cards} times: once for each price from 0 to ${amount}.` : `Here notes save nothing: without them you would work out ${all} ${all === 1 ? "price" : "prices"}. With more kinds of coin and a higher price that number shoots up, but a price that is 1 higher only needs 1 more note.`,
         `Plain recursion, which asks again for every coin that fits, makes ${all} ${all === 1 ? "call" : "calls"}${n[top] > 1 ? `, ${n[top]} of them for <code>a = ${top}</code>` : ""}. The table has ${cards} entries, and each tries every coin: O(amount × coins). Answering each smaller question once and keeping the answer is <b>dynamic programming</b>.`);
       if (best[amount] === NONE) {
         add([12, 13], s({ phase: "none", at: amount, filled: amount }), `Your note for ${amount} says "no way", and now you are sure: no mix of these coins makes exactly ${amount}.`, `<code>best[${amount}]</code> is still <code>inf</code>, so the function returns <code>-1</code> and no coins.`);
         work(); return [-1, []];
       }
-      add([12, 14], s({ phase: "back", at: amount, filled: amount }), `The answer is ${coin(best[amount])}. But which ones? Each note also has its last coin in brackets, so you can walk back from ${amount}.`, `The number is known: <code>best[${amount}] = ${best[amount]}</code>. To list the coins, follow <code>last</code> back from <code>a = ${amount}</code>.`);
+      add([12, 14], s({ phase: "back", at: amount, filled: amount }), `The answer is ${coin(best[amount])}. But which ones? Each note has its last coin in brackets, so you can walk back from ${amount}.`, `The number is known: <code>best[${amount}] = ${best[amount]}</code>. To list the coins, follow <code>last</code> back from <code>a = ${amount}</code>.`);
       let a = amount;
       while (a > 0) {
         const c = last[a], to = a - c, first = a === amount, o = [...new Set([to, a - 1, a - 2, c])].filter(x => x >= 0 && x < a).slice(0, 3).sort((x, y) => x - y);
@@ -323,16 +330,18 @@ def dijkstra(graph, start, goal):
     draw(s, { inp: { coins, amount }, code }) {
       const G = greedy(coins, amount), t = v => v === NONE ? (code ? "inf" : "no") : v, sign = v => v === NONE && code ? "∞" : t(v), greed = s.phase === "start" || s.phase === "end" || s.phase === "work" || s.phase === "none", fill = s.phase === "fill", over = s.phase === "end" || s.phase === "work" || s.phase === "none";
       const ptr = {}; if (s.at !== null) { ptr[code ? "a" : fill ? "now" : s.phase === "back" ? "left" : "price"] = s.at; if (fill) for (const c of s.opts) ptr["+" + c] = s.at - c; }
+      const coinOf = c => ({ k: c, tap: "c" + c, lbl: coins.includes(c) ? `Coin ${c}: in use, press to take it away` : `Coin ${c}: not in use, press to add it`, cls: !coins.includes(c) ? "dim" : fill && s.sum && c === s.pick ? "ok" : "seen" });
       const shown = [...new Set([1, 2, 3, 4, 5, 6].concat(coins))].sort((a, b) => a - b);
       return [
-        { t: "cells", cap: code ? "coins (press to add or remove)" : "Coins you can use (press to add or take away)", items: shown.map(c => ({ v: c, k: c, tap: "c" + c, lbl: coins.includes(c) ? `Coin ${c}: in use, press to take it away` : `Coin ${c}: not in use, press to add it`, cls: !coins.includes(c) ? "dim" : fill && s.sum && c === s.pick ? "ok" : "seen" })) },
-        { t: "cells", cap: code ? "best (∞ is inf, in brackets: last)" : "Your notes: fewest coins (and the last coin)", idx: s.best.map((_, a) => code ? a : "pay " + a), ptr,
+        code ? { t: "cells", k: "coins", can: "Press a coin to add or remove it", cap: "coins", items: shown.map(c => ({ v: c, ...coinOf(c) })) }
+          : { t: "graph", k: "coins", h: 60 * Math.ceil(shown.length / 7) + 2, mw: 440, can: "Press a coin to add it or take it away", cap: "Coins you can use", alt: "Coins, with the ones in use", nodes: shown.map((c, i) => ({ x: 25 + i % 7 * 51, y: 22 + Math.floor(i / 7) * 60, pic: "coin", pw: 40, box: true, bw: 40, v: c, ...coinOf(c) })), edges: [] },
+        { t: "cells", can: code ? "Press an entry to make it the amount" : "Press a note to make that the price", cap: code ? "best (∞ is inf, in brackets: last)" : "Your notes: fewest coins (last coin in brackets)", idx: s.best.map((_, a) => code ? a : "pay " + a), ptr,
           items: s.best.map((v, a) => ({ v: a > s.filled ? (code ? "∞" : "?") : sign(v), sub: a > s.filled || !s.last[a] ? undefined : `(${s.last[a]})`, tap: a ? "a" + a : undefined, lbl: `Make the price ${a}`,
             cls: a === s.at && (fill || s.phase === "back") ? "on" : a === s.at ? "bad" : s.phase === "end" || s.phase === "work" ? (s.path.includes(a) ? "ok" : "") : s.path.includes(a) ? "seen" : fill && s.sum && s.pick && a === s.at - s.pick ? "ok" : fill && s.opts.some(c => a === s.at - c) ? "seen" : "" })) },
-        s.phase === "work" ? { t: "table", k: "w", cap: code ? "How many answers are worked out" : "How often do you work out a price?", cols: code ? ["", "answers"] : ["", "Times"], rows: [{ k: "p", cells: [code ? "plain recursion" : "Without notes", s.calls], cls: s.calls > amount + 1 ? "bad" : "" }, { k: "t", cells: [code ? "with the table" : "With notes", amount + 1], cls: s.calls > amount + 1 ? "ok" : "" }] }
-          : fill && s.opts.length ? { t: "table", k: "o", cap: code ? `Candidates for best[${s.at}]` : `Which coin goes in last to pay ${s.at}?`, cols: code ? ["c", "best[a - c]", "n"] : ["Last coin", "Before it", "Total"], rows: s.opts.map(c => { const b = s.best[s.at - c]; return { k: c, cls: s.sum && c === s.pick ? "ok" : "", cells: [c, code ? `best[${s.at - c}] = ${t(b)}` : `pay ${s.at - c}: ${b === NONE ? "no way" : coin(b)}`, !s.sum ? "?" : b === NONE ? (code ? "inf" : "no way") : code ? b + 1 : `${b} + 1 = ${b + 1}`] }; }) } : null,
-        !greed ? null : { t: "list", k: "g", kind: "plain", half: true, cap: code ? "Greedy: biggest first" : `Biggest coin first: ${G.left ? "stuck" : coin(G.take.length)}`, items: G.take.map((v, k) => ({ v, k })).concat(G.left ? [{ v: code ? `${G.left} left, no coin fits` : `${G.left} left, stuck`, k: "x", cls: "bad" }] : []) },
-        fill || s.phase === "start" ? null : { t: "list", k: "u", kind: "plain", half: true, cap: code ? "used" : `With your notes: ${s.phase === "back" ? (s.used.length ? "so far" : "which ones?") : over && s.used.length ? coin(s.used.length) : s.phase === "none" || (over && !s.used.length) ? "no way" : ""}`, items: s.used.map((v, k) => ({ v, k, cls: over ? "ok" : k === s.used.length - 1 ? "on" : "" })), empty: code ? "[]" : over ? "no coins make this price" : "no coins found yet" },
+        s.phase === "work" ? { t: "table", k: "w", more: true, cap: code ? "How many answers are worked out" : "How often do you work out a price?", cols: code ? ["", "answers"] : ["", "Times"], rows: [{ k: "p", cells: [code ? "plain recursion" : "Without notes", s.calls], cls: s.calls > amount + 1 ? "bad" : "" }, { k: "t", cells: [code ? "with the table" : "With notes", amount + 1], cls: s.calls > amount + 1 ? "ok" : "" }] }
+          : fill && s.opts.length ? { t: "table", k: "o", more: true, cap: code ? `Candidates for best[${s.at}]` : `Which coin goes in last to pay ${s.at}?`, cols: code ? ["c", "best[a - c]", "n"] : ["Last coin", "Before it", "Total"], rows: s.opts.map(c => { const b = s.best[s.at - c]; return { k: c, cls: s.sum && c === s.pick ? "ok" : "", cells: [c, code ? `best[${s.at - c}] = ${t(b)}` : `pay ${s.at - c}: ${b === NONE ? "no way" : coin(b)}`, !s.sum ? "?" : b === NONE ? (code ? "inf" : "no way") : code ? b + 1 : `${b} + 1 = ${b + 1}`] }; }) } : null,
+        !greed ? null : { t: "list", k: "g", kind: "plain", half: true, more: true, cap: code ? "Greedy: biggest first" : `Biggest coin first: ${G.left ? "stuck" : coin(G.take.length)}`, items: G.take.map((v, k) => ({ v, k })).concat(G.left ? [{ v: code ? `${G.left} left, no coin fits` : `${G.left} left, stuck`, k: "x", cls: "bad" }] : []) },
+        fill || s.phase === "start" ? null : { t: "list", k: "u", kind: "plain", half: true, more: true, cap: code ? "used" : `With your notes: ${s.phase === "back" ? (s.used.length ? "so far" : "which ones?") : over && s.used.length ? coin(s.used.length) : s.phase === "none" || (over && !s.used.length) ? "no way" : ""}`, items: s.used.map((v, k) => ({ v, k, cls: over ? "ok" : k === s.used.length - 1 ? "on" : "" })), empty: code ? "[]" : over ? "no coins make this price" : "no coins found yet" },
       ];
     },
     tap(k, s, inp) {
@@ -541,8 +550,8 @@ def dijkstra(graph, start, goal):
       return tail;
     }
     const tail = visit(1, []), n = rooms.length, names = ord.map(N);
-    const e = { pre: n === 1 ? "The one light is on. Without other rooms there is nowhere to go." : `All ${n} lights are on. Every room came before the rooms behind it.`, in: n === 1 ? "One room, so one name on the list." : `All ${n} names are on the list, from left to right. They are in ABC order, because this museum always puts earlier names further left.`, post: n === 1 ? "The one light is off, and the guard goes home." : `All ${n} lights are off. Every room came after the rooms behind it, and the Hall came last.` }[mode];
-    add(mode === "post" ? [END] : [...tail, END], Object.assign(s(null), { stack: [], done: true }), `${e}${n > 1 && mode !== "in" ? ` The way back never had more than ${deep} rooms on it.` : ""}`,
+    const e = { pre: n === 1 ? "The one light is on. Without other rooms there is nowhere to go." : `All ${n} lights are on, and every room came before the rooms behind it.`, in: n === 1 ? "One room, so one name on the list." : `All ${n} names are on the list, from left to right. That is ABC order, because this museum puts earlier names further left.`, post: n === 1 ? "The one light is off, and the guard goes home." : `All ${n} lights are off. Every room came after the rooms behind it, so the Hall came last.` }[mode];
+    add(mode === "post" ? [END] : [...tail, END], Object.assign(s(null), { stack: [], done: true }), `${e} For another job, open <b>Change it</b>.`,
       `Returns <code>[${names.join(", ")}]</code>. ${mode === "in" && n > 1 ? "It is sorted because this tree is a search tree (left &lt; node &lt; right); other trees give no such order. " : ""}${n === 1 ? "One node: its two calls for None return at once." : `O(n) time. At most ${deep} nodes had an open call at once, which is the height of the tree: O(h) memory.`}`);
     return names;
   }
@@ -575,7 +584,10 @@ def dijkstra(graph, start, goal):
   PLAY({
     id: "dsa.tree",
     name: { e: "A walk through the museum", c: "Binary tree traversals" },
-    story: { e: "Every room has at most two doors that lead further in, one on the left and one on the right. A guard has a job to do in every room. Pick the job below: it decides the order of the rooms.", c: "Every room is a node with <code>name</code>, <code>left</code> and <code>right</code> (None: no door). Preorder, inorder and postorder are the same recursive walk; only the place of the <code>append</code> line differs. Level order uses a queue." },
+    story: ({ mode }) => ({ e: { pre: "A guard turns on the light in every room of a museum.", in: "A guard writes a list of all the rooms in a museum.", post: "A guard turns off the light in every room of a museum.", level: "A guard opens the rooms of a museum, the nearest ones first." }[mode] + " Each room has up to two doors further in, left and right.",
+      c: "A room is a node with <code>name</code>, <code>left</code> and <code>right</code>. " + { pre: "<code>append</code> stands before both calls.", in: "<code>append</code> stands between the two calls.", post: "<code>append</code> stands after both calls.", level: "A queue decides which one is next." }[mode] }),
+    task: ({ mode }) => ({ e: { pre: "Guess which light goes on next.", in: "Guess which name goes on the list next.", post: "Guess which light goes off next.", level: "Guess which room opens next." }[mode] + " Then press a + to build a room, and go again.", c: "Say which node comes next in the result. Then press a + to add a node, and go again." }),
+    press: { e: "Press a + to build a room. Press a room to take it away, with everything behind it.", c: "Press a + to add a node. Press a node to remove its whole subtree." },
     start: { mode: "pre", rooms: START },
     inputs: [{ k: "mode", n: { e: "The job", c: "Order" }, t: "pick", opts: [["pre", { e: "Lights on", c: "preorder" }], ["in", { e: "List", c: "inorder" }], ["post", { e: "Lights off", c: "postorder" }], ["level", { e: "Open up", c: "level" }]] }],
     tries: [
@@ -584,7 +596,7 @@ def dijkstra(graph, start, goal):
       { n: { e: "Every room there is", c: "A full tree" }, inp: { mode: "level", rooms: FULL } },
     ],
     random(r) { const L = [1]; for (let i = 2; i < 16; i++) if (L.includes(i >> 1) && r() < .68) L.push(i); return { mode: ["pre", "in", "post", "level"][Math.floor(r() * 4)], rooms: L }; },
-    hint: { e: "Press + to build a room there. Press a room to take it away, with everything behind it. The Hall stays.", c: "Press + to add a node. Press a node to remove its whole subtree. The root stays." },
+    hint: { e: "Give the guard another job, and compare the numbers under the rooms.", c: "Choose another order, and compare the numbers under the nodes." },
     code: ({ mode }) => mode === "level" ? LEVEL : dfs(FN[mode], { pre: ["out.append(node.name)", "preorder(node.left, out)", "preorder(node.right, out)"], in: ["inorder(node.left, out)", "out.append(node.name)", "inorder(node.right, out)"], post: ["postorder(node.left, out)", "postorder(node.right, out)", "out.append(node.name)"] }[mode]),
     run: (inp, add) => inp.mode === "level" ? rounds(inp, add) : walk(inp, add),
     draw(s, { inp: { mode, rooms }, code }) {
@@ -595,13 +607,16 @@ def dijkstra(graph, start, goal):
         nodes.push(there ? { k: i, x, y: 22 + 66 * y, box: true, bw: y === 3 ? 40 : 54, v: N(i), sub: at < 0 ? undefined : at + 1, cls: i === s.now ? "on" : at >= 0 ? "seen" : open.includes(i) || (lv && s.queue.includes(i)) ? "wait" : "", tap: i > 1 ? "x" + i : undefined, lbl: `${N(i)}${at < 0 ? "" : ", number " + (at + 1)}. Press to remove it${2 * i < 16 && (has(2 * i) || has(2 * i + 1)) ? " with everything behind it" : ""}` } : { k: i, x, y: 22 + 66 * y, box: true, bw: 34, v: "+", cls: "dim", tap: "a" + i, lbl: `Add ${N(i)} behind ${N(i >> 1)}` });
         if (i > 1) edges.push({ a: i >> 1, b: i, cls: !there ? "dim" : lv ? (s.fresh.includes(i) ? "on" : "") : open.includes(i) ? "seen" : "" });
       }
+      // the guard walks along: next to the room, on the side where there is space
+      if (!code && !lv) { const i = s.now, y = i ? level(i) : 0, R = i && nodes.find(n => n.k === i), side = i % 2 ? -1 : 1; nodes.push({ k: "guard", pic: "worker", pw: !i ? 40 : y < 3 ? 32 : 26, ...(!i ? { x: 105, y: 24, v: "Guard" } : y < 3 ? { x: R.x + side * (i === 1 ? -48 : 44), y: R.y, v: "" } : { x: R.x + (i % 2 ? 9 : -9), y: R.y - 32, v: "" }) }); }
+      if (!code && lv) nodes.push({ k: "guests", pic: "people", pw: 40, x: 105, y: 24, v: "Visitors" });
       const outCap = { pre: "The light is on in", in: "The list, left to right", post: "The light is off in", level: "Open, round by round" }[mode];
       return [
-        { t: "graph", h: 256, mw: 520, cap: code ? "Under a node: its place in the result" : "The number under a room: when its turn came", alt: "Rooms joined by doors, with the entrance at the top", nodes, edges },
+        { t: "graph", h: 256, mw: 520, can: code ? "Press a + to add, a node to remove it" : "Press a + to build, a room to remove it", cap: code ? "Under a node: its place in the result" : { pre: "The number says when its light went on", in: "The number is its place on the list", post: "The number says when its light went off", level: "The number says when it opened" }[mode], alt: "Rooms joined by doors, with the entrance at the top", nodes, edges },
         lv ? { t: "list", kind: "queue", half: true, cap: code ? "queue (front on the left)" : "Waiting list, first in line on the left", items: s.queue.map(i => ({ v: N(i), cls: s.fresh.includes(i) ? "seen" : "" })), empty: code ? "empty" : "nothing left to open" }
-          : { t: "list", kind: "stack", half: true, cap: code ? "call stack (top first)" : "The way back (exit at the bottom)", items: s.stack.map(f => ({ v: N(f.i), sub: f.i === s.now ? (code ? "running" : "here now") : f.went === "l" ? (code ? "in its left call" : "went left") : f.went === "r" ? (code ? "in its right call" : "went right") : undefined, cls: f.i === s.now ? "on" : "" })), empty: code ? "empty" : "not inside" },
-        lv ? { t: "list", kind: "plain", half: true, cap: code ? "levels" : outCap, items: s.levels.map((L, k) => ({ k: "r" + k, v: L.map(N).join(", "), cls: L.includes(s.now) ? "on" : "" })), empty: code ? "[]" : "none yet" }
-          : { t: "list", kind: "plain", half: true, cap: code ? "out" : outCap, items: s.out.map(i => ({ v: N(i), cls: i === (s.just || s.now) && i === s.out[s.out.length - 1] ? "on" : "" })), empty: code ? "[]" : "none yet" },
+          : { t: "list", kind: "stack", half: true, more: !code, cap: code ? "call stack (top first)" : "The way back (exit at the bottom)", items: s.stack.map(f => ({ v: N(f.i), sub: f.i === s.now ? (code ? "running" : "here now") : f.went === "l" ? (code ? "in its left call" : "went left") : f.went === "r" ? (code ? "in its right call" : "went right") : undefined, cls: f.i === s.now ? "on" : "" })), empty: code ? "empty" : "not inside" },
+        lv ? { t: "list", kind: "plain", half: true, more: true, cap: code ? "levels" : outCap, items: s.levels.map((L, k) => ({ k: "r" + k, v: L.map(N).join(", "), cls: L.includes(s.now) ? "on" : "" })), empty: code ? "[]" : "none yet" }
+          : { t: "list", kind: "plain", half: true, more: true, cap: code ? "out" : outCap, items: s.out.map(i => ({ v: N(i), cls: i === (s.just || s.now) && i === s.out[s.out.length - 1] ? "on" : "" })), empty: code ? "[]" : "none yet" },
       ];
     },
     tap(k, s, inp) {
@@ -611,7 +626,7 @@ def dijkstra(graph, start, goal):
     },
     goals: [
       { n: { e: "List: make the Hall the 2nd name, with 4 rooms or more", c: "Inorder: get the root into 2nd place, with 4 nodes or more" }, ok: x => x.end && x.inp.mode === "in" && x.result.length >= 4 && x.result[1] === "Hall", by: { inp: { mode: "in", rooms: [1, 2, 3, 7] } } },
-      { n: { e: "Lights on or off: 7 rooms, but never more than 3 on the way back", c: "A recursive walk over 7 nodes, with at most 3 on the call stack" }, ok: x => x.end && x.inp.mode !== "level" && x.inp.rooms.length === 7 && deepest(x.inp.rooms) <= 3, by: { inp: { mode: "post", rooms: [1, 2, 3, 4, 5, 6, 7] } } },
+      { n: { e: "Lights on or off: 7 rooms, but the guard is never more than 3 rooms deep", c: "A recursive walk over 7 nodes, with at most 3 on the call stack" }, ok: x => x.end && x.inp.mode !== "level" && x.inp.rooms.length === 7 && deepest(x.inp.rooms) <= 3, by: { inp: { mode: "post", rooms: [1, 2, 3, 4, 5, 6, 7] } } },
       { n: { e: "4 rooms for which \"Lights on\" and \"List\" give the same order", c: "4 nodes for which preorder and inorder give the same result" }, ok: x => x.end && (x.inp.mode === "pre" || x.inp.mode === "in") && x.inp.rooms.length === 4 && x.inp.rooms.every(i => i === 1 || i % 2), by: { inp: { mode: "in", rooms: [1, 3, 7, 15] } } },
     ],
     think: ["Ask: <b>when do I know enough about this node?</b> On the way in: preorder. Only after its children have answered: postorder.", "Trust the smaller answer. Suppose both sides are already solved: what is left to do here? That is the whole function.", "\"Row by row\", \"nearest\" or \"fewest steps down\" means a queue. \"Height\", \"size\" or \"path\" means going deep.", "Test with no node, one node, and a tree that leans to one side."],
@@ -623,6 +638,7 @@ def dijkstra(graph, start, goal):
   });
 })();
 // ==== dsa.arrays ====
+{
 {
 // Arrays: market stalls side by side on a rented strip. Jump straight to a number, shift for a gap, move the whole row when the strip is full.
 (() => {
@@ -642,8 +658,8 @@ def dijkstra(graph, start, goal):
     s.full = true;
     add([...lines, 10, 11], s, `${x} wants to join, but ${s.cap === 2 ? "both" : `all ${s.cap}`} plots are taken. The ground right behind the row belongs to someone else.`, `${c("length")} equals ${c("capacity")}: the block is full. The memory right behind it is already used for something else.`);
     s.next = { blk: s.blk + 1, cap: to };
-    add([23, 24], s, `So you rent a new strip with room for ${to}, somewhere else in town. The whole row has to go there: with a gap, the sum for finding a stall would be wrong.`, `${c(`allocate(${to})`)} finds a free block elsewhere. Putting only the new item there would break ${c("start + i * SIZE")}.`,
-      ask(s, "full", { q: { e: `The strip is full and ${x} wants to join. What can you do?`, c: "The block is full, and the memory behind it is in use. What now?" }, opts: [{ e: `Put only ${x} on another street`, c: "Put only the new item elsewhere" }, { e: "Move the whole row to a longer strip", c: "Copy everything to a bigger block" }, { e: "Push the neighbours back a little", c: "Overwrite what comes behind" }], a: 1, why: { e: `If ${x} stood alone somewhere else, start plus number times width would lead to the wrong place.`, c: "An array has to be one block without gaps. Otherwise the address can't be worked out from the index." } }));
+    add([23, 24], s, `So you rent a new strip with room for ${to}, somewhere else in town. The whole row has to go there: with a gap, you could no longer work out where a stall is.`, `${c(`allocate(${to})`)} finds a free block elsewhere. Putting only the new item there would break ${c("start + i * SIZE")}.`,
+      ask(s, "full", { q: { e: `The strip is full and ${x} wants to join. What can you do?`, c: "The block is full, and the memory behind it is in use. What now?" }, opts: [{ e: `Put only ${x} on another street`, c: "Put only the new item elsewhere" }, { e: "Move the whole row to a longer strip", c: "Copy everything to a bigger block" }, { e: "Push the neighbours back a little", c: "Overwrite what comes behind" }], a: 1, why: { e: `If ${x} stood alone somewhere else, its number would lead you to the wrong place.`, c: "An array has to be one block without gaps. Otherwise the address can't be worked out from the index." } }));
     s.blk++; s.cap = to; s.next = null; s.full = false; s.hot = s.items.map(p => p.k); move(s, n); s.grown++; s.copied += n;
     add([25, 26], s, `${n === 2 ? "Both stalls have" : `All ${n} stalls have`} to move, just to make room for one more. ${more === "double" ? `But now ${times(to - n, "plot")} ${are(to - n)} free, so this won't happen again soon.` : "And with one extra plot, the next new stall will cause the same trouble."}`,
       `${times(n, "item")} copied: O(n). ${more === "double" ? "Because the capacity doubles, this gets rarer as the list grows, so an append costs O(1) on average." : "With only one extra cell, every append copies everything again: O(n) each time."}`);
@@ -699,7 +715,9 @@ def dijkstra(graph, start, goal):
   PLAY({
     id: "dsa.arrays",
     name: { e: "Which stalls have to move?", c: "Inside an array: addresses, shifts and growth" },
-    story: { e: "Market stalls stand side by side, without gaps, on a strip of ground you rent. Each is 5 metres wide. That makes any stall easy to find, and a new one hard to squeeze in.", c: `${c("memory")} is the computer's memory, and every cell has an address. The array is one block of it. An item takes ${c("SIZE")} = 8 bytes, and ${c("allocate")} finds a free block.` },
+    story: { e: "Market stalls stand on ground you rent, each 5 metres wide. No gaps are allowed, and new stalls want to join.", c: `An array is one block of ${c("memory")}. Every cell has an address, and an item takes ${c("SIZE")} = 8 bytes.` },
+    task: { e: "Before each Next, guess how many stalls have to move. Then press the buttons and try it yourself.", c: "Say how many items each call has to move. Then press the buttons and try it yourself." },
+    press: { e: "Press a stall to go there, or a free plot to let the next stall in.", c: "Press an item to read it, or an empty cell to append the next one." },
     start: { items: ["Fish", "Tea", "Eggs", "Rice"], cap: 4, grow: "double" },
     inputs: [
       { k: "items", n: { e: "Stalls at the start", c: "Items at the start" }, t: "list", raw: true, max: 40 },
@@ -760,24 +778,25 @@ def dijkstra(graph, start, goal):
     },
     tap: k => ({ act: k }),
     draw(s, { code: C }) {
-      const W = 44, X = j => 26 + j * W, row = b => (b % 2) * 80, N = [], word = n => C ? n > 1 ? "in use" : "used" : n > 2 ? "Bike park" : n > 1 ? "Bikes" : "Bus";
+      const W = 44, X = j => 26 + j * W, row = b => (b % 2) * (C ? 80 : 104), N = [], word = n => C ? n > 1 ? "in use" : "used" : n > 2 ? "Bike park" : n > 1 ? "Bikes" : "Bus";
       const strip = (blk, cap, now) => {
         const y = row(blk) + 34, left = MAX - cap;
         for (let j = 0; j < cap; j++) {
           const free = now && j >= len(s) && !s.next;
-          N.push({ k: "i" + blk + "-" + j, x: X(j), y: y - 25, r: .1, v: j });
-          N.push({ k: "p" + blk + "-" + j, x: X(j), y, box: true, bw: W - 3, v: "", sub: start(blk, C) + j * size(C), cls: "wait", ...(free ? { tap: "f", lbl: C ? `Empty cell ${j}: append the next item` : `Free plot ${j}: let the next stall in` } : {}) });
+          N.push({ k: "i" + blk + "-" + j, x: X(j), y: y - (C ? 25 : 29), r: .1, v: j });
+          if (!C) N.push({ k: "m" + blk + "-" + j, x: X(j), y: y + 36, r: .1, v: "", sub: start(blk, C) + j * size(C) });
+          N.push({ k: "p" + blk + "-" + j, x: X(j), y, box: true, bw: W - 3, v: "", sub: C ? start(blk, C) + j * size(C) : undefined, cls: "wait", ...(free ? { tap: "f", lbl: C ? `Empty cell ${j}: append the next item` : `Free plot ${j}: let the next stall in` } : {}) });
         }
         if (left) N.push({ k: "nb" + blk, x: X(cap) + (left - 1) * W / 2, y, box: true, bw: left * W - 3, v: word(left), cls: now && s.full ? "bad" : "dim" });
       };
       strip(s.blk, s.cap, true);
-      if (s.next) strip(s.next.blk, s.next.cap); else N.push({ k: "else" + (s.blk + 1) % 2, x: 180, y: row(s.blk + 1) + 34, box: true, bw: MAX * W - 3, v: C ? "other memory" : "somewhere else in town", cls: "dim" });
-      s.items.forEach((p, j) => { if (p) N.push({ k: "it" + p.k, x: X(j), y: row(s.blk) + 34, box: true, bw: W - 3, v: p.v, tap: "r" + p.k, lbl: C ? `Read index ${j}, ${p.v}` : `Go to stall ${j}, ${p.v}`, cls: s.hot.includes(p.k) ? "on" : "seen" }); });
+      if (s.next) strip(s.next.blk, s.next.cap); else if (s.grown) N.push({ k: "else" + (s.blk + 1) % 2, x: 180, y: row(s.blk + 1) + 34, box: true, bw: MAX * W - 3, v: C ? "the old block, not used any more" : "your old strip, given back", cls: "dim" });
+      s.items.forEach((p, j) => { if (p) N.push({ k: "it" + p.k, x: X(j), y: row(s.blk) + 34, ...(C ? { box: true, bw: W - 3 } : { pic: "shop", pw: W - 4, box: true, bw: W - 4 }), v: p.v, tap: "r" + p.k, lbl: C ? `Read index ${j}, ${p.v}` : `Go to stall ${j}, ${p.v}`, cls: s.hot.includes(p.k) ? "on" : "seen" }); });
       const j = s.at, L = s.log.slice(-4), NAME = { read: "go to", append: "add", insert: "fit in", delete: "leave" };
       return [
-        { t: "graph", h: 154, mw: 520, cap: C ? "Press an item. Index above, address below" : "Press a stall. Number above, metre below", alt: C ? "The block of memory that holds the array" : "The market stalls on their strip of ground", nodes: N },
-        { t: "text", k: "sum", cap: C ? `address(${j})` : `Where does ${s.items[j] ? "stall" : "plot"} ${j} begin?`, v: C ? `${start(s.blk, 1)} + ${j} * 8 = ${spot(s, j, 1)}` : `metre ${start(s.blk)} + ${j} × 5 = metre ${spot(s, j)}` },
-        { t: "cells", k: "log", cap: C ? `Items copied or shifted, call by call (${s.total} in all)` : `How many moves each action took (${s.total} in all)`, items: L.map((x, k) => ({ k: x.k, v: x.n, sub: C ? x.op : NAME[x.op], cls: k === L.length - 1 ? "on" : "" })), empty: C ? "no call yet" : "nothing has happened yet" },
+        { t: "graph", h: s.next || s.grown ? C ? 154 : 194 : C ? 74 : 90, mw: 520, can: C ? "Press an item or an empty cell" : "Press a stall or a free plot", cap: C ? "Index above, address below" : "Number above, metre below", alt: C ? "The block of memory that holds the array" : "The market stalls on their strip of ground", nodes: N },
+        { t: "text", k: "sum", more: true, cap: C ? `address(${j})` : `Where does ${s.items[j] ? "stall" : "plot"} ${j} begin?`, v: C ? `${start(s.blk, 1)} + ${j} * 8 = ${spot(s, j, 1)}` : `metre ${start(s.blk)} + ${j} × 5 = metre ${spot(s, j)}` },
+        { t: "cells", k: "log", more: true, cap: C ? `Items copied or shifted, call by call (${s.total} in all)` : `How many moves each action took (${s.total} in all)`, items: L.map((x, k) => ({ k: x.k, v: x.n, sub: C ? x.op : NAME[x.op], cls: k === L.length - 1 ? "on" : "" })), empty: C ? "no call yet" : "nothing has happened yet" },
       ];
     },
     goals: [
@@ -808,9 +827,11 @@ RESULT = [STARTS.index(a.start), a.capacity, [a.read(k) for k in range(a.length)
   });
 })();
 }
+}
 // ==== dsa.hashing ====
 // Hash maps: a swimming club's card file. The letters of a name give a number, the number gives the drawer, and only that drawer is opened.
 (() => {
+  const GIRLS = "mia fay cleo rosa yuki ines hana zoe ada amy may nora lena".split(" "), BOYS = "leon eli noel kofi omar tariq ben ravi arno neal".split(" "), face = n => GIRLS.includes(n) ? "woman" : BOYS.includes(n) ? "man" : "person";
   const TIME = [34, 31, 36, 30, 33, 38, 32, 35], c = x => `<code>${x}</code>`, times = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
   const and = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1], sum = L => L.reduce((a, b) => a + b, 0), low = n => n.toLowerCase();
   const cap = n => n[0].toUpperCase() + n.slice(1).toLowerCase(), parts = n => [...low(n)].map(x => x.charCodeAt(0) - 96);
@@ -822,7 +843,7 @@ RESULT = [STARTS.index(a.start), a.capacity, [a.read(k) for k in range(a.length)
   function press(s, key, add, inp) {
     const i = key === "miss" ? missing(s, inp) : key === "new" ? s.last : +key.slice(1); if (i === null || i < 0 || i >= inp.names.length) return;
     const was = filed(s, i), get = key === "miss" || key !== "new" && was, N = cap(inp.names[i]), K = low(N), len = inp.rule === "len", h = num(N, inp.rule), m = s.b.length, d = h % m, B = s.b[d], pos = B.findIndex(x => x.k === i);
-    const name = k => cap(inp.names[k]), leave = (h, m) => `${h} shared out over ${m} drawers leaves ${h % m}`;
+    const name = k => cap(inp.names[k]), leave = (h, m) => `${h} shared out over ${m} drawers leaves ${h % m} over`;
     s.op = get ? "get" : "put"; s.on = i; s.drawer = d; s.look = []; s.hit = null; s.wait = false; if (!s.known.includes(i)) s.known.push(i);
     const time = get ? null : key === "new" ? B[pos].v - 1 : TIME[i];
     s.ops.push(get ? ["g", K] : ["p", K, time]);
@@ -832,7 +853,7 @@ RESULT = [STARTS.index(a.start), a.capacity, [a.read(k) for k in range(a.length)
       again ? `${c(`put("${K}", ${time})`)}: an equal key always has the same hash code, so it leads to the bucket where the pair already is.` : `${c(`${get ? "get" : "put"}("${K}"${get ? "" : ", " + time})`)}: the hash code is ${h}, and ${h} % ${m} = ${d}. ${get ? "No other bucket can hold this key." : "The key itself says where it belongs."}`, q);
     if (get) {
       s.look = B.slice(0, pos < 0 ? B.length : pos + 1).map(x => x.k); s.hit = pos < 0 ? null : i; s.got.push(pos < 0 ? null : B[pos].v); if (pos >= 0) s.last = i;
-      const L = s.look.length, all = L === s.n && s.n > 2, luck = L < 3 && B.length > 2, w = s.mine ? "" : inp.names.length < 4 ? ["<b>Now it's your card file:</b> press any name to find its card, or type more names below.", "<b>Now it's yours:</b> press any key to get its value, or type more keys below."] : m > 4 || inp.names.length < 5 ? ["<b>Now it's your card file:</b> press more names, and see who ends up together.", "<b>Now it's yours:</b> press more keys, and see which ones collide."] : ["<b>Now it's your card file:</b> press two more names, and see what a fifth card does.", "<b>Now it's yours:</b> press two more keys, and see what a fifth one does."];
+      const L = s.look.length, all = L === s.n && s.n > 2, luck = L < 3 && B.length > 2, w = s.mine ? "" : inp.names.length < 4 ? ["<b>Now it's your card file:</b> press any name to find its card, or open <b>Change it</b> to type more names.", "<b>Now it's yours:</b> press any key to get its value, or open <b>Change it</b> to type more keys."] : m > 4 || inp.names.length < 5 ? ["<b>Now it's your card file:</b> press more names, and see who ends up together.", "<b>Now it's yours:</b> press more keys, and see which ones collide."] : ["<b>Now it's your card file:</b> press two more names, and see what a fifth card does.", "<b>Now it's yours:</b> press two more keys, and see what a fifth one does."];
       const q2 = pos >= 0 && s.n > 2 && B.length < s.n ? ask(s, "look", { q: { e: `There are ${s.n} cards. Which ones does the coach have to look at to find ${N}'s?`, c: `The map holds ${s.n} keys. Which ones does get("${K}") compare?` }, opts: [{ e: `Only cards in drawer ${d}`, c: `Only keys in bucket ${d}` }, { e: `All ${s.n}, one after the other`, c: `All ${s.n}, one after the other` }, { e: "None at all: the number is enough", c: "None: the hash code is enough" }], a: 0, why: { e: "The number leads to the drawer. The name on the card still has to be read, because two names can share a drawer.", c: "The hash code gives the bucket, but different keys can share it. So the keys in there are compared with ==." } }) : null;
       add(pos < 0 ? L ? [9, 10] : [9] : [10, 11], s, pos >= 0 ? `Found, after looking at ${L} of the ${s.n} cards. ${all ? "All the cards are in one drawer, so this is no better than searching through a pile." : luck ? "This drawer is crowded, but the card was near the front. The ones behind it take longer to find." : L > 2 ? "The other drawers stayed closed, but this one is getting crowded." : "The other drawers stayed closed."}${w ? " " + w[0] : ""}` : `${L ? `${L === 1 ? "The one card" : `None of the ${L} cards`} in there ${L === 1 ? `isn't ${N}'s` : `is ${N}'s`}` : "The drawer is empty"}. So ${N} has no card at all: it couldn't be in any other drawer.`,
         pos >= 0 ? `${times(L, "comparison")} for ${times(s.n, "key")}. ${all ? "Everything is in one bucket: this is the O(n) worst case." : luck ? `The bucket holds ${B.length} pairs, but this key came early. The last one takes ${B.length} comparisons.` : L > 2 ? "The longer the bucket, the further this gets from O(1)." : "With short buckets, that's O(1) on average."}${w ? " " + w[1] : ""}` : `${L ? `No key in the bucket equals ${c(`"${K}"`)}` : "The bucket is empty"}, so the loop ends and ${c("get")} returns ${c("None")}. No other bucket needs a look.`, q2);
@@ -850,7 +871,7 @@ RESULT = [STARTS.index(a.start), a.capacity, [a.read(k) for k in range(a.length)
     if (over) {
       const old = s.b.map(b => b.map(x => x.k)), at = k => old.findIndex(b => b.includes(k)), cards = s.b.flat();
       s.b = s.b.concat(Array.from({ length: m }, () => [])); s.drawer = null; s.on = null; s.look = []; s.hit = null; s.wait = true;
-      add([21, 23, 24], s, `${s.n} cards for ${m} drawers: soon every drawer would be crowded, and searching would get slow. So the club doubles the drawers to ${2 * m}. The cards are still where they were.`, `${c("count")} is ${s.n} for ${m} buckets, so the load factor is above 1. ${c("resize")} collects all pairs in ${c("entries")} and makes ${2 * m} empty buckets. The picture still shows each pair at its old index.`);
+      add([21, 23, 24], s, `${s.n} cards for ${m} drawers: it gets crowded, and searching gets slow. So the club doubles the drawers to ${2 * m}. No card has moved yet.`, `${c("count")} is ${s.n} for ${m} buckets, so the load factor is above 1. ${c("resize")} collects all pairs in ${c("entries")} and makes ${2 * m} empty buckets. No pair has moved in the picture yet.`);
       s.b = s.b.map(() => []); for (const x of cards) s.b[num(inp.names[x.k], inp.rule) % (2 * m)].push(x);
       const moved = cards.filter(x => at(x.k) !== num(inp.names[x.k], inp.rule) % (2 * m)).map(x => x.k), ex = moved.length ? moved[0] : i, eh = num(inp.names[ex], inp.rule); s.wait = false; s.look = moved; s.grown++; const same = {}; for (const x of cards) { const v = num(inp.names[x.k], inp.rule); same[v] = (same[v] || 0) + 1; } const worst = Math.max(...Object.values(same));
       add([25, 26], s, `${moved.length ? `Every card is checked again, and ${moved.length === s.n ? "all of them move" : `${moved.length} of ${s.n} ${moved.length === 1 ? "moves" : "move"}`}. ${name(ex)}: ${eh} over ${2 * m} drawers leaves ${eh % (2 * m)}, no longer ${eh % m}.` : "Every card is checked again, but each one belongs where it was."} ${worst > 2 ? "More drawers don't help names with the same number." : "It's a lot of work, but it happens rarely."}`,
@@ -866,7 +887,9 @@ RESULT = [STARTS.index(a.start), a.capacity, [a.read(k) for k in range(a.length)
   PLAY({
     id: "dsa.hashing",
     name: { e: "How do you find one card without searching?", c: "A hash map from the inside" },
-    story: { e: "A swimming club keeps a card with the best time of every swimmer. The cards lie in numbered drawers, and nobody keeps a list of what is where. The name alone leads to the drawer.", c: `The key is a name, the value a time. ${c("hash_of")} turns the key into a number, and ${c("%")} turns that into the index of a bucket. A bucket is a small list of pairs.` },
+    story: { e: "A swimming club has a card with each swimmer's best time. The name alone tells you which drawer it's in.", c: `The key is a name, the value a time. ${c("hash_of")} makes a number from the key, and ${c("%")} makes a bucket index from that.` },
+    task: { e: "Guess the drawer for each card. Then press more names, and see who shares a drawer.", c: "Say which bucket each key goes into. Then press more keys, and see which ones collide." },
+    press: { e: "Press a name to file that card. Press it again to find it.", c: "Press a key to put it into the map. Press it again to get its value." },
     start: { names: ["Mia", "Leon", "Eli", "Noel", "Kofi", "Fay", "Cleo", "Rosa"], size: 4, rule: "sum" },
     inputs: [
       { k: "names", n: { e: "Swimmers (try your own)", c: "Keys (try your own)" }, t: "list", raw: true, max: 60 },
@@ -880,7 +903,7 @@ RESULT = [STARTS.index(a.start), a.capacity, [a.read(k) for k in range(a.length)
       { n: { e: "Only 2 drawers", c: "Start with 2 buckets" }, inp: { names: ["Mia", "Leon", "Eli", "Noel", "Kofi", "Fay", "Cleo", "Rosa"], size: 2, rule: "sum" } },
     ],
     random(r) { const L = ["Mia", "Leon", "Eli", "Noel", "Kofi", "Fay", "Cleo", "Rosa", "Yuki", "Omar", "Ines", "Tariq", "Ola", "Kim", "Ben", "Hana", "Zoe", "Ravi"].map(n => [r(), n]).sort((a, b) => a[0] - b[0]).map(x => x[1]); return { names: L.slice(0, 5 + Math.floor(r() * 4)), size: [2, 4, 4, 8][Math.floor(r() * 4)], rule: r() < .8 ? "sum" : "len" }; },
-    hint: { e: "Press a name with a dashed edge to file its card. Press it again, or a card in a drawer, to find it. Then change the rule for the number.", c: `Press a key with a dashed edge to call ${c("put")}. Press it again to call ${c("get")}. Then try the poor ${c("hash_of")}.` },
+    hint: { e: "Press a name with a dashed edge to file its card. Press it again to find it. Then change the rule for the number.", c: `Press a key with a dashed edge to call ${c("put")}. Press it again to call ${c("get")}. Then try the poor ${c("hash_of")}.` },
     code: ({ rule }) => HASH[rule] + "\n" + R`class HashMap:
     def __init__(self, n):
         self.buckets, self.count = [[] for _ in range(n)], 0
@@ -924,17 +947,17 @@ RESULT = [STARTS.index(a.start), a.capacity, [a.read(k) for k in range(a.length)
     },
     tap: k => ({ act: k }),
     draw(s, { inp, code: C }) {
-      const m = s.b.length, dy = 38, most = Math.max(...s.b.map(b => b.length)), step = Math.min(76, 304 / most), say = i => C ? low(inp.names[i]) : cap(inp.names[i]), N = [], E = [];
+      const m = s.b.length, dy = m > 4 ? 35 : 38, most = Math.max(...s.b.map(b => b.length)), step = Math.min(76, 304 / most), say = i => C ? low(inp.names[i]) : cap(inp.names[i]), N = [], E = [];
       s.b.forEach((b, d) => {
         const y = 18 + d * dy; N.push({ k: "d" + d, x: 22, y, box: true, bw: 34, v: d, cls: d === s.drawer ? "on" : s.wait && d >= m / 2 ? "wait" : "" });
         N.push({ k: "z" + d, x: 356, y, r: .1, v: "" }); E.push({ a: "d" + d, b: "z" + d, cls: d === s.drawer ? "on" : "dim" });
-        b.forEach((x, j) => N.push({ k: "c" + x.k, x: 50 + step / 2 + j * step, y, box: true, bw: step - 4, v: say(x.k) + (step > 70 ? " " + x.v : ""), tap: "n" + x.k, lbl: C ? `get ${say(x.k)}` : `Find the card of ${say(x.k)}`, cls: x.k === s.hit ? "ok" : s.look.includes(x.k) ? "on" : "seen" }));
+        b.forEach((x, j) => N.push({ k: "c" + x.k, x: 50 + step / 2 + j * step, y, box: true, bw: step - 4, v: say(x.k) + (step > 70 ? " " + x.v : ""), cls: x.k === s.hit ? "ok" : s.look.includes(x.k) ? "on" : "seen" }));
       });
       const i = s.on, h = i === null ? 0 : num(inp.names[i], inp.rule), d = h % m, P = i === null ? [] : parts(inp.names[i]), first = inp.rule === "len" ? (C ? `len("${say(i ?? 0)}") = ${h}` : `${h} letters`) : `${P.join(" + ")} = ${h}`;
       return [
-        { t: "cells", cap: C ? "Keys (press one) and their hash code" : "Swimmers (press one) and their number", items: inp.names.map((_, k) => ({ v: say(k), sub: s.known.includes(k) ? num(inp.names[k], inp.rule) : "?", tap: "n" + k, lbl: filed(s, k) ? (C ? "get " : "Find ") + say(k) : (C ? "put " : "File the card of ") + say(k), cls: k === i ? "on" : filed(s, k) ? "seen" : "wait" })) },
-        { t: "lines", cap: i === null ? (C ? "hash_of(key)" : "The number and the drawer") : C ? `hash_of("${say(i)}")` : `${say(i)}'s number and drawer`, items: i === null ? [] : [{ v: first }, { v: C ? `${h} % ${m} = ${d}` : `${h} ÷ ${m} = ${Math.floor(h / m)}, left over: ${d}`, cls: "on" }], empty: s.known.length ? (C ? `now % ${m}` : `now shared out over ${m} drawers`) : C ? "no key yet" : "no name yet" },
-        { t: "graph", h: 4 + m * dy, mw: 480, cap: C ? `${m} buckets, ${times(s.n, "pair")}, compared: ${s.on === null ? 0 : s.look.length}` : `${m} drawers, ${times(s.n, "card")}, looked at: ${s.on === null ? 0 : s.look.length}`, alt: C ? "The buckets with their pairs" : "The drawers with the cards in them", nodes: N, edges: E },
+        { t: "graph", k: "who", can: C ? "Press a key to put it in or to get it" : "Press a name to file or find its card", cap: C ? "Keys and their hash code" : "Below: the number each name makes", h: C ? 54 : 78, mw: 480, alt: C ? "The keys" : "The swimmers", edges: [], nodes: inp.names.map((_, k) => ({ v: say(k), k: "w" + k, box: true, x: 23 + k * 45, ...(C ? { bw: 42, y: 19 } : { pic: face(low(inp.names[k])), pw: 40, bw: 40, y: 22 }), sub: s.known.includes(k) ? num(inp.names[k], inp.rule) : "?", tap: "n" + k, lbl: filed(s, k) ? (C ? "get " : "Find ") + say(k) : (C ? "put " : "File the card of ") + say(k), cls: k === i ? "on" : filed(s, k) ? "seen" : "wait" })) },
+        { t: "lines", k: "calc", more: true, cap: i === null ? (C ? "hash_of(key)" : "The number and the drawer") : C ? `hash_of("${say(i)}")` : `${say(i)}'s number and drawer`, items: i === null ? [] : [{ v: first }, { v: C ? `${h} % ${m} = ${d}` : `${h} ÷ ${m} = ${Math.floor(h / m)}, left over: ${d}`, cls: "on" }], empty: s.known.length ? (C ? `now % ${m}` : `now shared out over ${m} drawers`) : C ? "no key yet" : "no name yet" },
+        { t: "graph", k: "dr", h: 4 + m * dy, mw: 480, cap: C ? `${m} buckets, ${times(s.n, "pair")}, compared: ${s.on === null ? 0 : s.look.length}` : `${m} drawers, ${times(s.n, "card")}${s.on !== null && s.look.length ? `, ${s.look.length} looked at` : ""}`, alt: C ? "The buckets with their pairs" : "The drawers with the cards in them", nodes: N, edges: E },
       ];
     },
     goals: [
@@ -963,8 +986,11 @@ RESULT = [got, m.buckets, m.count]`; },
   const GLASS = "Never odd or even";
   PLAY({
     id: "dsa.strings",
-    name: { e: "Can the old sign spell the new one?", c: "Strings: count letters, or walk in from both ends" },
-    story: { e: "A fruit shop closes and a tailor moves in. Can the letter tiles of the old sign spell the new one, with none left over? Later, try a sign on a glass door: does it read the same from inside?", c: "A string is a row of characters. If the order doesn't matter, count them in 26 slots. If it reads the same from both ends, let two indexes walk towards each other." },
+    name: ({ ask }) => ask === "glass" ? { e: "Does the sign read the same from inside?", c: "Palindromes: walk in from both ends" } : { e: "Can the old sign spell the new one?", c: "Anagrams: count the letters" },
+    story: ({ ask, s, t }) => ask === "glass" ? { e: "A sign hangs on a glass door. Kim stands outside, Omar inside, and each of them reads it out.", c: "Two indexes start at the ends of <code>s</code> and walk in. Each pair of letters has to match." }
+      : { e: `A ${clean(s) === "apple" ? "fruit " : ""}shop closes and a ${clean(t) === "lapel" ? "tailor" : "new one"} moves in. The new sign should be made from the letter tiles of the old one.`, c: "Do <code>s</code> and <code>t</code> have the same letters? The order doesn't matter, so count them in 26 slots." },
+    task: ({ ask }) => ask === "glass" ? { e: "Guess whether both read out the same letters. Then press a tile to take it away.", c: "Say what the function will return. Then press a character to remove it." } : { e: "Guess whether the sign will work. Then press tiles and drawers to change it.", c: "Say what the function will return. Then press characters and slots to change it." },
+    press: ({ ask }) => ask === "glass" ? { e: "Press a tile to take it off the sign.", c: "Press a character to remove it." } : { e: "Press a tile to take it off a sign. Press a drawer to add that letter to the new sign.", c: "Press a character to remove it. Press a slot of count to add that letter to t." },
     start: { ask: "tiles", s: "Apple", t: "Lapel" },
     inputs: [
       { k: "ask", n: { e: "Question", c: "Function" }, t: "pick", opts: [["tiles", { e: "Same tiles?", c: "is_anagram" }], ["glass", { e: "Same from inside?", c: "is_palindrome" }]] },
@@ -989,7 +1015,7 @@ RESULT = [got, m.buckets, m.count]`; },
       const [s, t] = pick([["Melon", "Lemon"], ["Stable", "Tables"], ["Seller", "Lesser"], ["Bakery", "Break"], ["Night", "Thing"], ["Garden", "Danger"], ["Tea room", "Moor tea"], ["Bottle", "Little"], ["Below", "Elbow"], ["Teapot", "Potato"], ["Dessert", "Deserts"]]);
       return r() < .5 ? { ask: "tiles", s, t } : { ask: "tiles", s: t, t: s };
     },
-    hint: { e: "Press a tile to take it off a sign. Press a drawer to add that letter to the end of the new sign.", c: "Press a character to remove it. Press a slot of <code>count</code> to add that letter to the end of <code>t</code>." },
+    hint: { e: "There is a second question to try: does a sign on a glass door read the same from inside?", c: "There is a second function to try: <code>is_palindrome</code>, with one index at each end." },
     code: ({ ask }) => ask === "tiles" ? R`def is_anagram(s, t):
     count = [0] * 26
     for ch in s.lower():
@@ -1017,7 +1043,7 @@ RESULT = [got, m.buckets, m.count]`; },
     run({ ask, s, t }, add) {
       if (ask === "tiles") {
         const count = Array(26).fill(0), A = clean(s), Z = clean(t), st = { count, a: 0, z: 0, cur: null, slot: null, res: null, bad: false };
-        add(2, st, `Can the tiles of ${U(s)} spell ${U(t)}, with none left over? You have a cabinet with 26 drawers, one for each letter.`, `${c("count")} has one slot for each letter: slot 0 is ${c("a")}, slot 25 is ${c("z")}. All of them start at 0.`);
+        add(2, st, `Can the tiles of ${U(s)} spell ${U(t)}, with none left over? First you sort the old tiles into a cabinet with 26 drawers.`, `${c("count")} has one slot for each letter: slot 0 is ${c("a")}, slot 25 is ${c("z")}. All of them start at 0.`);
         [...s].forEach((x, k) => {
           st.a = k + 1; if (!isL(x)) return;
           const ch = x.toLowerCase(), i = AZ.indexOf(ch), n = ++count[i], nth = count.reduce((p, q) => p + q, 0); st.cur = k; st.slot = i;
@@ -1093,19 +1119,22 @@ RESULT = [got, m.buckets, m.count]`; },
       if (inp.ask === "glass") {
         const a = inp.s[s.left], b = inp.s[s.right], over = s.res !== null;
         return [
-          { t: "cells", cap: code ? "s (press a character to remove it)" : "Sign on the glass (press a tile to take it off)", idx: code, ptr: over && s.res ? {} : code ? { left: s.left, right: s.right } : { Kim: s.left, Omar: s.right },
+          { t: "cells", can: code ? "Press a character to remove it" : "Press a tile to take it off", cap: code ? "s" : "Sign on the glass", idx: code, ptr: over && s.res ? {} : code ? { left: s.left, right: s.right } : { Kim: s.left, Omar: s.right },
             items: [...inp.s].map((ch, i) => ({ v: ch, tap: "p" + i, lbl: `Take away ${ch === " " ? "the space" : ch}, place ${i + 1}`, cls: !isL(ch) ? "dim" : s.res ? "ok" : (i === s.left || i === s.right) && s.cmp ? (s.res === false ? "bad" : "ok") : s.done.includes(i) ? "seen" : i === s.left || i === s.right ? "on" : "" })) },
-          { t: "vars", items: over && s.res ? [[code ? "return" : "Same from both sides?", code ? "True" : "yes", "ok"]] : [[code ? "s[left]" : "Kim is at", a === " " ? "space" : a], [code ? "s[right]" : "Omar is at", b === " " ? "space" : b]].concat(over ? [[code ? "return" : "Same from both sides?", code ? "False" : "no", "bad"]] : []) },
+          !code ? { t: "list", k: "who", kind: "plain", items: [["Kim", "woman", a, "outside"], ["Omar", "man", b, "inside"]].map(([n, p, ch, w]) => ({ k: n, pic: p, v: over && s.res ? `${n}: yes` : `${n}: ${ch === " " ? "space" : U(ch)}`, sub: w, cls: s.res ? "ok" : over ? "bad" : "" })) } : { t: "vars", items: over && s.res ? [[code ? "return" : "Same from both sides?", code ? "True" : "yes", "ok"]] : [[code ? "s[left]" : "Kim is at", a === " " ? "space" : a], [code ? "s[right]" : "Omar is at", b === " " ? "space" : b]].concat(over ? [[code ? "return" : "Same from both sides?", code ? "False" : "no", "bad"]] : []) },
         ];
       }
       const inT = s.a >= inp.s.length && (s.z > 0 || s.cur !== null && s.slot !== null && s.bad), rows = [];
       const total = s.count.reduce((p, q) => p + q, 0), putting = s.cur !== null && s.z === 0 && !s.bad;
       const slot = i => { const n = s.count[i], l = show(AZ[i]); return { v: n ? `${l} ${n}` : l, tap: "d" + AZ[i], lbl: `Add ${U(AZ[i])} to the new sign (${tiles(n)} in the drawer)`, cls: i === s.slot ? (s.bad ? "bad" : "on") : s.res === false && !s.bad && n ? "bad" : n ? "seen" : "" }; };
-      for (let y = 0; y < 26; y += 6) rows.push(Array.from({ length: Math.min(6, 26 - y) }, (_, x) => slot(y + x)));
+      for (let y = 0; y < 26; y += 7) rows.push(Array.from({ length: Math.min(7, 26 - y) }, (_, x) => slot(y + x)));
+      // the simple view shows one sign at a time: the old one while its tiles are put away, then the new one
+      const shop = (word, sign, pic, v) => !code && clean(sign) === word ? [{ k: "shop", pic, v }] : [];
+      const first = s.a < inp.s.length || s.z === 0 && s.res === null && !s.bad && !end;
       return [
-        { t: "cells", half: true, cap: code ? "s (press to remove)" : "Old sign (press a tile to take it off)", items: [...inp.s].map((ch, i) => ({ v: show(ch), tap: "s" + i, lbl: `Take ${ch === " " ? "the space" : ch} off the old sign`, cls: !isL(ch) ? "dim" : putting && i === s.cur ? "on" : i < s.a ? "seen" : "" })) },
-        { t: "cells", half: true, cap: code ? "t (press to remove)" : "New sign (press a tile to take it off)", items: [...inp.t].map((ch, i) => ({ v: show(ch), tap: "t" + i, lbl: `Take ${ch === " " ? "the space" : ch} off the new sign`, cls: !isL(ch) ? "dim" : inT && s.bad && i === s.cur ? "bad" : i < s.z ? "ok" : "" })) },
-        { t: "grid", cap: code ? `count: slot 0 is a, slot 25 is z. The sum is ${total}` : `Drawers, ${tiles(total)} inside (press to add a letter)`, cells: rows },
+        { t: "cells", k: "old", can: code ? "Press a character to remove it" : "Press a tile to take it off", half: true, more: !first, cap: code ? "s" : "Old sign", items: shop("apple", inp.s, "fruit", "fruit").concat([...inp.s].map((ch, i) => ({ v: show(ch), tap: "s" + i, lbl: `Take ${ch === " " ? "the space" : ch} off the old sign`, cls: !isL(ch) ? "dim" : putting && i === s.cur ? "on" : i < s.a ? "seen" : "" }))) },
+        { t: "cells", k: "new", can: code ? "Press a character to remove it" : "Press a tile to take it off", half: true, more: first, cap: code ? "t" : "New sign", items: shop("lapel", inp.t, "scissors", "tailor").concat([...inp.t].map((ch, i) => ({ v: show(ch), tap: "t" + i, lbl: `Take ${ch === " " ? "the space" : ch} off the new sign`, cls: !isL(ch) ? "dim" : inT && s.bad && i === s.cur ? "bad" : i < s.z ? "ok" : "" }))) },
+        { t: "grid", k: "dr", can: code ? "Press a slot to add that letter to t" : "Press a drawer to add its letter", cap: code ? `count: slot 0 is a, slot 25 is z. The sum is ${total}` : `Drawers, one for each letter: ${tiles(total)} inside`, cells: rows },
       ];
     },
     tap(k, s, inp) {

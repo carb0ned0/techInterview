@@ -14,7 +14,7 @@
     let now = null, look = null, fresh = [], bad = [], end = false, n = 0, leaked = false;
     const S = () => ({ g, now, look, fresh, queue, dist, bad, end, n });
     g[sr][sc] = 2;
-    add([3, 4, 5, 6], S(), `You press ${sq(sr, sc)}, ${old ? "part of a line" : "a white square"}. It gets the colour and is first in line. From there the colour must find every ${old ? "line" : "white"} square joined to it.`, `${code("old")} is ${old}. The start is painted at once, then it joins the queue. ${safe ? "Every painted cell will look at its four neighbours." : "Look at line 11: the check <b>0 &lt;=</b> is missing."}`);
+    add([3, 4, 5, 6], S(), `You press ${sq(sr, sc)}, ${old ? "a dark square" : "a white square"}. It gets the colour. From there the colour must find every ${old ? "dark" : "white"} square joined to it.`, `${code("old")} is ${old}. The start is painted at once, then it joins the queue. ${safe ? "Every painted cell will look at its four neighbours." : "Look at line 11: the check <b>0 &lt;=</b> is missing."}`);
     while (queue.length) {
       const [r, c] = queue.shift(), R = mod(r, H), C = mod(c, L), d = dist[R + "," + C], waiting = new Set(queue.map(([a, b]) => mod(a, H) + "," + mod(b, L)));
       n++; now = [R, C]; look = []; fresh = []; const J = {}, put = []; let crash = null;
@@ -41,16 +41,16 @@
       const F = look.filter(x => x.r === "out"), M = look.filter(x => x.r === "other"), D = look.filter(x => x.r === "done");
       const place = { Up: "above", Right: "to the right of", Down: "below", Left: "to the left of" };
       const e1 = put.length ? `${k0} passes the colour to ${and(put)}${put.length > 1 ? ". They join" : ", which joins"} the end of the line.` : `${k0} finds nobody new.`;
-      const nm = A => and(A.map(x => sq(x.y, x.x))), body = [...(D.length ? [`${nm(D)} ${D.length > 1 ? "have" : "has"} colour already`] : []), ...(M.length ? [`${nm(M)} ${old ? M.length > 1 ? "are white" : "is white" : M.length > 1 ? "are part of a line" : "is part of a line"}, so the colour stops there`] : [])].join(". ");
+      const nm = A => and(A.map(x => sq(x.y, x.x))), body = [...(D.length ? [`${nm(D)} ${D.length > 1 ? "have" : "has"} colour already`] : []), ...(M.length ? [`${nm(M)} ${old ? M.length > 1 ? "are white" : "is white" : M.length > 1 ? "are dark" : "is dark"}, so the colour stops there`] : [])].join(". ");
       const why = J.leak ? ` But the page ended ${place[J.leak.name]} ${k0}! Nobody checked, so the colour came out at the opposite edge.` : F.length && (n % 2 || !M.length) ? ` The page ends ${and(F.map(x => place[x.name]))} it, so ${F.length > 1 ? "those sides are" : "that side is"} left out.` : J.far ? ` ${sq(J.far.y, J.far.x)} is on the other side of the page! It would have got its colour anyway, so nobody notices.` : J.over && !J.deep ? ` The page ends ${place[J.over.name]} it, but nobody checks, so the bucket looks at ${sq(J.over.y, J.over.x)} instead.` : M.length || D.length ? ` ${body}.` : "";
       const deep = J.deep && !J.leak ? J.deep : null;
       const c2 = J.leak && J.leak.y >= 0 && J.leak.x >= 0 ? `This cell was reached with a negative index, so one step further is ${code(pt(J.leak.y, J.leak.x))}, at the opposite edge.` : J.leak ? `${code(pt(J.leak.y, J.leak.x))} has a negative index, and Python reads that from the end. The paint is now in ${code(pt(mod(J.leak.y, H), mod(J.leak.x, L)))}.` : F.length && (n % 2 || !M.length) ? `${F.length > 1 ? `Two neighbours are` : `${code(pt(F[0].y, F[0].x))} is`} outside, so the check in line 11 is false and the image is never read there.` : J.far ? `${code(pt(J.far.y, J.far.x))} is at the other end of the image. That cell needed paint anyway, so the bug stays hidden.` : J.over ? `${code(pt(J.over.y, J.over.x))} is at the other end of the image, and the code looks there too. This time it finds nothing to paint.` : D.length && !asked.two ? (asked.two = 1, `A painted cell holds 2, not ${old}, so it isn't added again. No extra ${code("seen")} set is needed.`) : D.length || M.length ? `${[...(D.length ? [`${and(D.map(x => code(pt(x.y, x.x))))} ${D.length > 1 ? "hold" : "holds"} 2 already`] : []), ...(M.length ? [`${and(M.map(x => code(pt(x.y, x.x))))} ${M.length > 1 ? "hold" : "holds"} ${old ? 0 : 1}`] : [])].join(", ")}. ${D.length + M.length > 1 ? "None of these equals" : "That isn't"} ${code("old")}.` : "";
-      if (crash) { bad.push(R + "," + C); add([7, 8, 9, 10, 11, 12], S(), "The colour has gone all the way round the page, and now even the other end has run out. The program stops with an error, and the drawing is half done. Choose \"Checked\" to compare.", `${code(pt(crash.y, crash.x))} is further back than the ${crash.y < -H ? "image has rows" : "row has cells"}, so Python raises an ${code("IndexError")}. The mistake happened many steps earlier.`, null); return null; }
+      if (crash) { bad.push(R + "," + C); add([7, 8, 9, 10, 11, 12], S(), "The colour has gone all the way round the page, and now even the other end has run out. The program stops with an error, and the drawing is half done. To compare, open <b>Change it</b> and choose \"Checked\".", `${code(pt(crash.y, crash.x))} is further back than the ${crash.y < -H ? "image has rows" : "row has cells"}, so Python raises an ${code("IndexError")}. The mistake happened many steps earlier.`, null); return null; }
       add(fresh.length ? [7, 8, 9, 10, 11, 12, 13, 14] : [7, 8, 9, 10, 11, 12], S(), e1 + (deep ? " This is the wrong part of the page already, but the bucket can't tell." : why), (fresh.length ? `${code(pt(r, c))} leaves the queue and ${nr(put.length, "neighbour is", "neighbours are")} painted and added. ` : `${code(pt(r, c))} leaves the queue and adds nothing. `) + (deep ? deep.wrap ? `Behind the edge, ${code(pt(deep.y, deep.x))} is still a real cell for Python, so the mistake spreads.` : `${code(pt(deep.y, deep.x))} is an ordinary cell, but we got here through the wrong side. The mistake spreads.` : c2), ask);
     }
     now = null; look = null; fresh = []; end = true;
     const T = Object.keys(dist).length, left = g.flat().filter(v => v === old).length, more = T - good.size;
-    add([7, 15], S(), leaked ? `Nobody is waiting any more, but ${nr(more, "square", "squares")} got colour by mistake. Choose "Checked" to compare, or press another square.` : `${nr(T, "square is", "squares are")} coloured, and each stood in line just once. ${safe ? left ? `${left} other ${old ? "line" : "white"} ${left === 1 ? "square" : "squares"} can't be reached.` : "Nothing was left out." : "This time the missing check did no harm."} Now ${inp.tool === "pour" ? "press another square to pour there" : "press a square to draw or rub out"}.`,
+    add([7, 15], S(), leaked ? `Nobody is waiting any more, but ${nr(more, "square", "squares")} got colour by mistake. To compare, open <b>Change it</b> and choose "Checked".` : `${nr(T, "square is", "squares are")} coloured, and each waited in line just once. ${safe ? left ? `${left} other ${old ? "dark" : "white"} ${left === 1 ? "square" : "squares"} can't be reached.` : "Nothing was left out." : "This time the missing check did no harm."} Now ${inp.tool === "pour" ? "press another square to pour there" : "press a square to draw or rub out"}.`,
       leaked ? `${nr(more, "cell is", "cells are")} wrong, and Python never complained. A negative index is the bug you don't see: always write ${code("0 <= nr < R")}.` : `Returns the image. Each cell joins the queue at most once and looks four ways, so the cost is O(R · C). ${safe ? "" : "Without <code>0 &lt;=</code> that was luck."}`);
     return g;
   }
@@ -58,7 +58,10 @@
   PLAY({
     id: "dsa.matrix",
     name: { e: "How does the paint bucket know where to stop?", c: "Flood fill: BFS on a grid" },
-    story: { e: "In a drawing program you pour colour into one square. It spreads to its neighbours, and theirs, until lines or the edge of the page hold it back.", c: "The image is a list of rows, so a cell is <code>image[r][c]</code>. Cells are the nodes of a graph, and the four sides are its edges." },
+    story: ({ edge }) => ({ e: edge === "yes" ? "In a drawing program you pour colour into one square. It spreads until dark squares or the edge of the page stop it." : "In a drawing program you pour colour into one square. This program forgets to check where the page ends.", c: "A cell is <code>image[r][c]</code>. Cells are the nodes of a graph, and their four sides are its edges." }),
+    task: ({ edge, tool }) => ({ e: (edge === "yes" ? "Guess which squares get the colour next." : "Guess if colour lands in a wrong square.") + (tool === "pour" ? " Then press another square and pour there." : " Then press squares to draw or rub out."),
+      c: (edge === "yes" ? "Guess which cells join the queue next." : "Guess if a wrong cell gets painted.") + (tool === "pour" ? " Then press another cell to start there." : " Then press cells to switch 0 and 1.") }),
+    press: ({ tool }) => tool === "pour" ? { e: "Press a square to pour the colour there.", c: "Press a cell to start there." } : { e: "Press a white square to make it dark, or a dark one to make it white.", c: "Press a cell to switch it between 0 and 1." },
     start: { edge: "yes", tool: "pour", at: [1, 1], walls: WALLS }, keep: true,
     inputs: [
       { k: "tool", n: { e: "Pressing a square", c: "Pressing a cell" }, t: "pick", opts: [["pour", { e: "Pours there", c: "Sets the start" }], ["draw", { e: "Draws or rubs", c: "Switches 0 / 1" }]] },
@@ -70,7 +73,7 @@
       { n: { e: "A winding path", c: "Long corridor" }, inp: { edge: "yes", tool: "draw", at: [0, 0], walls: ["1,0", "1,1", "1,2", "1,3", "1,4", "3,1", "3,2", "3,3", "3,4"] } },
     ],
     random(r) { const walls = []; for (let y = 0; y < H; y++) for (let x = 0; x < L; x++) if (r() < .4) walls.push(y + "," + x); return { edge: r() < .7 ? "yes" : "no", tool: "pour", at: [Math.floor(r() * H), Math.floor(r() * L)], walls }; },
-    hint: { e: "Press a square to pour there. Choose \"Draws or rubs\" to change the lines. The small number says how far a square is from where you poured.", c: "Press a cell to start there, or choose \"Switches 0 / 1\" and change the image." },
+    hint: { e: "Choose \"Draws or rubs\" to change the dark squares. Then press a square.", c: "Choose \"Switches 0 / 1\" to change the image. Then press a cell." },
     code: ({ edge }) => R`def fill(image, r, c, new):
     R, C = len(image), len(image[0])
     old = image[r][c]
@@ -89,13 +92,13 @@
     run,
     draw(s, { inp, code: C }) {
       const wait = new Set(s.queue.map(([r, c]) => mod(r, H) + "," + mod(c, L)));
-      const old = page(inp.walls)[inp.at[0]][inp.at[1]], say = { out: C ? "outside" : "page ends", other: C ? "not old" : old ? "white" : "line", done: C ? "painted" : "coloured", new: C ? "added" : "new", crash: "error" };
+      const old = page(inp.walls)[inp.at[0]][inp.at[1]], say = { out: C ? "outside" : "page ends", other: C ? "not old" : old ? "white" : "dark", done: C ? "painted" : "coloured", new: C ? "added" : "new", crash: "error" };
       return [
-        { t: "grid", cap: C ? "image: 1 is a line, 2 is the new colour" : "The page. A number means coloured", rows: [...Array(H).keys()].map(r => C ? r : r + 1), cols: [...Array(L).keys()].map(c => C ? c : LET[c]),
+        { t: "grid", can: inp.tool === "pour" ? C ? "Press a cell to start there" : "Press a square to pour there" : C ? "Press a cell to switch 0 and 1" : "Press a square to draw or rub out", cap: C ? "image: 1 is a line, 2 is the new colour" : s.now || s.end ? "Numbers: steps from bucket" + (s.end ? "" : ". Dashed: waits") : "The bucket shows where you pour", rows: [...Array(H).keys()].map(r => C ? r : r + 1), cols: [...Array(L).keys()].map(c => C ? c : LET[c]),
           cells: s.g.map((row, r) => row.map((v, c) => { const k = r + "," + c, on = s.now && s.now.join() === k;
-            return { v: C ? v : v === 2 ? s.dist[k] : v ? "██" : "", tap: "g" + k, lbl: `${C ? pt(r, c) : sq(r, c)}, ${v === 2 ? "coloured" : v ? "line" : "white"}: ${inp.tool === "pour" ? "pour here" : inp.walls.includes(k) ? "rub out" : "draw a line"}`, cls: on ? "on" : s.bad.includes(k) ? "bad" : wait.has(k) ? "wait" : v === 2 ? "seen" : "" }; })) },
-        { t: "cells", cap: C ? "The four neighbours: nr, nc" : "The four sides of this square", items: DIR.map(([, , name], i) => { const x = s.look && s.look[i]; return { v: C && x ? `${x.y}, ${x.x}` : name, sub: x ? say[x.r] : "–", k: name, cls: !x ? "dim" : x.r === "crash" || x.bad ? "bad" : x.r === "new" ? "seen" : "" }; }) },
-        { t: "list", kind: "queue", cap: C ? "queue (front on the left)" : "Waiting in line, first come first served", items: s.queue.map(([r, c]) => ({ v: C ? pt(r, c) : sq(r, c), k: r + "," + c, cls: s.fresh.includes(mod(r, H) + "," + mod(c, L)) ? "seen" : "" })), empty: C ? "empty" : "nobody" },
+            return { pic: !C && k === inp.at.join() ? "bucket" : undefined, v: C ? v : k === inp.at.join() ? "" : v === 2 ? s.dist[k] : v ? "██" : "", tap: "g" + k, lbl: `${C ? pt(r, c) : sq(r, c)}, ${v === 2 ? "coloured" : v ? "line" : "white"}: ${inp.tool === "pour" ? "pour here" : inp.walls.includes(k) ? "rub out" : "draw a line"}`, cls: on ? "on" : s.bad.includes(k) ? "bad" : wait.has(k) ? "wait" : v === 2 ? "seen" : "" }; })) },
+        { t: "cells", more: true, cap: C ? "The four neighbours: nr, nc" : "The four sides of this square", items: DIR.map(([, , name], i) => { const x = s.look && s.look[i]; return { v: C && x ? `${x.y}, ${x.x}` : name, sub: x ? say[x.r] : "–", k: name, cls: !x ? "dim" : x.r === "crash" || x.bad ? "bad" : x.r === "new" ? "seen" : "" }; }) },
+        { t: "list", more: !C, kind: "queue", cap: C ? "queue (front on the left)" : "Waiting in line, first come first served", items: s.queue.map(([r, c]) => ({ v: C ? pt(r, c) : sq(r, c), k: r + "," + c, cls: s.fresh.includes(mod(r, H) + "," + mod(c, L)) ? "seen" : "" })), empty: C ? "empty" : "nobody" },
       ];
     },
     tap(k, s, inp) {
@@ -104,7 +107,7 @@
       return { inp };
     },
     goals: [
-      { n: { e: "Take the first drawing and rub out just one line square, so that the colour reaches every white square", c: "From the starting image, turn a single 1 into 0 so that no 0 is left at the end" }, ok: x => x.end && x.inp.edge === "yes" && x.inp.walls.length === 6 && x.inp.walls.every(w => WALLS.includes(w)) && !x.inp.walls.includes(x.inp.at.join()) && !x.result.flat().includes(0), by: { inp: { edge: "yes", tool: "draw", at: [1, 1], walls: WALLS.slice(0, 6) } } },
+      { n: { e: "Take the first drawing and rub out just one dark square, so that the colour reaches every white square", c: "From the starting image, turn a single 1 into 0 so that no 0 is left at the end" }, ok: x => x.end && x.inp.edge === "yes" && x.inp.walls.length === 6 && x.inp.walls.every(w => WALLS.includes(w)) && !x.inp.walls.includes(x.inp.at.join()) && !x.result.flat().includes(0), by: { inp: { edge: "yes", tool: "draw", at: [1, 1], walls: WALLS.slice(0, 6) } } },
       { n: { e: "Draw a path so winding that a square is 15 steps or more from where you pour", c: "Build an image where a cell is 15 moves or more from the start" }, ok: x => x.end && x.inp.edge === "yes" && Math.max(...Object.values(x.s.dist)) >= 15, by: { inp: { edge: "yes", tool: "draw", at: [0, 0], walls: ["1,0", "1,1", "1,2", "1,3", "1,4", "3,1", "3,2", "3,3", "3,4", "3,5"] } } },
       { n: { e: "\"Forgotten\": colour 4 squares or more without a single one going wrong", c: "nr < R only: fill 4 cells or more, and still get the right image" }, ok: x => x.end && x.inp.edge === "no" && !!x.result && !x.s.bad.length && Object.keys(x.s.dist).length >= 4, by: { inp: { edge: "no", tool: "draw", at: [4, 4], walls: ["2,4", "2,5", "3,3", "4,3"] } } },
     ],
@@ -125,24 +128,24 @@
 
   function floor(inp, add) {
     let { a, b } = inp, x = 0, y = 0, w = a, h = b, round = 0, asked = false; const st = { squares: [], rest: [0, 0, a, b], rows: [], g: 0, now: 0 };
-    add(null, st, `The floor is ${a} by ${b}. Which square tile covers it exactly, with no cutting? You want the largest one that does. Press inside the picture for another floor.`, `Which is the largest number that divides both ${c("a")} = ${a} and ${c("b")} = ${b}? That's their greatest common divisor, the GCD.`);
+    add(null, st, `The floor is ${a} by ${b}. Which square tile covers it exactly, with no cutting? You want the largest one that does.`, `Which is the largest number that divides both ${c("a")} = ${a} and ${c("b")} = ${b}? That's their greatest common divisor, the GCD.`);
     let g = Math.min(a, b); while (a % g || b % g) g--;
-    const o = [...new Set([g, Math.min(a, b), 1, 2, 5])].slice(0, 3).sort((p, q) => p - q), last = { q: { e: "Nothing is left over now. Which is the largest tile for the whole floor?", c: `${c("a % b")} is 0. So what is gcd(${a}, ${b})?` }, opts: o.map(v => ({ e: `${v} by ${v}`, c: String(v) })), a: o.indexOf(g), why: { e: `The last squares were ${g} by ${g}. That tile fits into every square you cut before, too.`, c: `${g} is the last number that divided with nothing left over. ${c("a")} will hold it when ${c("b")} is 0.` } };
+    const o = [...new Set([g, Math.min(a, b), 1, 2, 5])].slice(0, 3).sort((p, q) => p - q), last = { q: { e: "Nothing is left over now. Which is the largest tile for the whole floor?", c: `${c("a % b")} is 0. So what is gcd(${a}, ${b})?` }, opts: o.map(v => ({ e: `${v} by ${v}`, c: String(v) })), a: o.indexOf(g), why: { e: `The last squares were ${g} by ${g}. That tile fits into every square you marked before, too.`, c: `${g} is the last number that divided with nothing left over. ${c("a")} will hold it when ${c("b")} is 0.` } };
     while (b) {
       const q = Math.floor(a / b), r = a % b; st.now = ++round; st.rows.push({ k: round, v: [a, b, q, r] });
       if (!q) { [a, b] = [b, r]; add([2, 3], st, "This floor is longer down than along. That changes nothing: the short side is always the one that counts.", `${c("a")} is smaller than ${c("b")}, so ${c("a % b")} is just ${c("a")}. The first round only swaps the two.`); continue; }
       const wide = w >= h; for (let i = 0; i < q; i++) st.squares.push([wide ? x + i * b : x, wide ? y : y + i * b, b, round]);
       if (wide) { x += q * b; w = r; } else { y += q * b; h = r; }
       st.rest = r ? [x, y, w, h] : null;
-      add(2, st, `${st.rows.filter(x => x.v[2]).length === 1 ? `A tile can't be larger than the short side, ${b}. So cut off squares of ${b} by ${b}` : `Same rule: the short side is ${b}, so cut squares of ${b} by ${b}`}. ${q === 1 ? "One fits" : num(q).replace(/^./, x => x.toUpperCase()) + " fit"}${r ? "" : ", and nothing is left"}.`, `${c("b")} isn't 0 yet. ${b} fits ${times(q)} into ${a}, ${r ? `and ${c("a % b")} is what's left: ${r}` : `and ${c("a % b")} is 0`}.`);
+      add(2, st, `${st.rows.filter(x => x.v[2]).length === 1 ? `A tile can't be larger than the short side, ${b}. So mark squares of ${b} by ${b} on the floor` : `Same rule: the short side is ${b}, so mark squares of ${b} by ${b}`}. ${q === 1 ? "One fits" : num(q).replace(/^./, x => x.toUpperCase()) + " fit"}${r ? "" : ", and nothing is left"}.`, `${c("b")} isn't 0 yet. ${b} fits ${times(q)} into ${a}, ${r ? `and ${c("a % b")} is what's left: ${r}` : `and ${c("a % b")} is 0`}.`);
       const cuts = st.rows.filter(x => x.v[2]).length; let ask = r ? null : last;
       if (r && !asked) { asked = true; ask = { q: { e: `A small tile covers the leftover piece exactly, ${r} by ${b}. Does it cover the squares of ${b} by ${b} too?`, c: `A number divides both ${b} and ${r}. Does it divide ${a} too?` }, opts: [{ e: "Only if you are lucky", c: "Only sometimes" }, { e: "Yes, always", c: "Yes, always" }, { e: "No, never", c: "No, never" }], a: 1, why: { e: `It fits into the side of ${b}, and every side of the squares is ${b}. So only the leftover piece still matters.`, c: `${a} is ${q} · ${b} + ${r}, and the number divides both parts. So gcd(${a}, ${b}) = gcd(${b}, ${r}).` } }; }
       const A = a, B = b; [a, b] = [b, r];
-      add(3, st, r ? cuts === 1 ? `The squares are no problem for any tile that fits the side of ${B}. So forget them and do the same with the leftover piece.` : `Again the leftover piece decides. It's now ${r} by ${B}, much smaller than the floor.` : cuts === 1 ? `Nothing is left over, so squares of ${B} by ${B} already cover the whole floor.` : `No leftover this time. So squares of ${B} by ${B} cover this piece, and with it everything you cut before.`, r ? `${c("a, b = b, a % b")}: the pair (${A}, ${B}) becomes (${a}, ${b}). The numbers shrink, the GCD stays the same.` : `${c("b")} is 0 now. ${B} divides ${A} with nothing left over, so the search is done.`, ask);
+      add(3, st, r ? cuts === 1 ? `The squares are no problem for any tile that fits the side of ${B}. So forget them and do the same with the leftover piece.` : `Again the leftover piece decides. It's now ${r} by ${B}, much smaller than the floor.` : cuts === 1 ? `Nothing is left over, so squares of ${B} by ${B} already cover the whole floor.` : `No leftover this time. So squares of ${B} by ${B} cover this piece, and with it everything you marked before.`, r ? `${c("a, b = b, a % b")}: the pair (${A}, ${B}) becomes (${a}, ${b}). The numbers shrink, the GCD stays the same.` : `${c("b")} is 0 now. ${B} divides ${A} with nothing left over, so the search is done.`, ask);
     }
     const L = inp.a * inp.b / a;
     st.g = a; st.rest = null;
-    add([2, 4], st, a === 1 ? `The largest tile is 1 by 1, because no larger number divides both ${inp.a} and ${inp.b}. Press inside the picture to choose another floor.` : `Tiles of ${a} by ${a}: ${inp.a / a} along and ${inp.b / a} down. No larger one fits without cutting. Now press inside the picture to choose another floor.`,
+    add([2, 4], st, a === 1 ? `The largest tile is 1 by 1, because no larger number divides both ${inp.a} and ${inp.b}. Press a point in the picture: the new floor ends there.` : `Tiles of ${a} by ${a}: ${inp.a / a} along and ${inp.b / a} down. No larger one fits without cutting. Now press a point in the picture: the new floor ends there.`,
       `The GCD is ${a}, after ${round} ${round === 1 ? "round" : "rounds"}. The LCM comes for free: ${inp.a} · ${inp.b} // ${a} = ${L}. Long numbers are quick too: at most about 5 rounds for each digit.`);
     return a;
   }
@@ -167,8 +170,12 @@
 
   PLAY({
     id: "dsa.math",
-    name: { e: "Which tile fits the floor exactly?", c: "Euclid's GCD and the prime sieve" },
-    story: { e: "You lay a floor with square tiles, and you don't want to cut a single one. Which size is the largest that works? Later: which numbers of tiles can only lie in <b>one long row</b>, never in a rectangle?", c: "Two classics. <b>Euclid</b> finds the greatest common divisor by taking remainders. The <b>Sieve of Eratosthenes</b> finds all primes up to n by crossing out multiples." },
+    name: ({ mode }) => mode === "gcd" ? { e: "Which tile fits the floor exactly?", c: "Euclid's algorithm for the GCD" } : { e: "Which numbers of tiles only fit in one long row?", c: "Finding primes with a sieve" },
+    story: ({ mode }) => mode === "gcd" ? { e: "You lay a floor with square tiles, and you don't want to cut a single one.", c: "<b>Euclid's algorithm</b> finds the greatest common divisor of two numbers by taking remainders." }
+      : { e: "You have some square tiles and want to lay all of them as a rectangle with more than one row.", c: "The <b>Sieve of Eratosthenes</b> finds all primes up to n by crossing out multiples." },
+    task: ({ mode }) => mode === "gcd" ? { e: "Guess the largest tile that fits exactly. Then press in the picture for another floor.", c: "Guess the GCD of a and b. Then press in the picture for another pair." }
+      : { e: "Guess which numbers are struck out next. Then press a number to try up to that many rows.", c: "Guess which numbers are crossed out next. Then press a number to set <code>last</code>." },
+    press: ({ mode }) => mode === "gcd" ? { e: "Press where the lower right corner of the floor should be.", c: "Press a point to set a and b." } : { e: "Press a number to try up to that many rows.", c: "Press a number to set <code>last</code>." },
     start: F("gcd", 30, 21),
     inputs: [
       { k: "mode", n: { e: "Puzzle", c: "Algorithm" }, t: "pick", opts: [["gcd", { e: "Largest tile", c: "GCD" }], ["sieve", { e: "One long row", c: "Prime sieve" }]] },
@@ -182,7 +189,7 @@
       { n: { e: "One row: stop at 5", c: "Sieve, last = 5" }, inp: F("sieve", 30, 21, 5) },
     ],
     random(r) { return F(r() < .7 ? "gcd" : "sieve", 1 + Math.floor(r() * W), 1 + Math.floor(r() * H), 2 + Math.floor(r() * 9)); },
-    hint: { e: "Largest tile: press inside the picture to put the corner of the floor there. One long row: press a number to try up to that many rows.", c: "GCD: press inside the picture to set a and b. Sieve: press a number to set last." },
+    hint: { e: "\"One long row\" is a second puzzle: which numbers of tiles never make a rectangle?", c: "\"Prime sieve\" is a second algorithm: it finds all primes up to n." },
     code: ({ mode }) => mode === "gcd" ? R`def gcd(a, b):
     while b:
         a, b = b, a % b
@@ -196,8 +203,8 @@
     run: (inp, add) => inp.mode === "gcd" ? floor(inp, add) : sieve(inp, add),
     draw(s, { inp, code }) {
       if (inp.mode === "sieve") return [
-        { t: "grid", cap: code ? `is_p, from 1 to n = ${N}` : `Numbers of tiles, from 1 to ${N}`, cells: Array.from({ length: N / 6 }, (_, y) => Array.from({ length: 6 }, (_, x) => { const m = y * 6 + x + 1; return { v: m, tap: "n" + m, lbl: code ? `${m}: set last to ${m}` : `${m}: try up to ${m} rows`, cls: m === s.i ? "on" : s.hit.includes(m) ? "seen" : m === 1 || s.out[m] ? "dim" : s.end ? (side(m) ? "bad" : "ok") : "" }; })) },
-        { t: "vars", items: [[code ? "last" : "Try up to", code ? inp.last : `${inp.last} rows`], [code ? "i" : "Now", s.i ? (code ? s.i : `${s.i} rows`) : "-", s.i ? "on" : ""], [code ? "still True" : "Left", s.out.filter((v, m) => m > 1 && !v).length]] },
+        { t: "grid", can: code ? "Press a number to set last" : "Press how many rows to try", cap: code ? `is_p, from 1 to n = ${N}` : `Numbers of tiles, from 1 to ${N}`, cells: Array.from({ length: N / 6 }, (_, y) => Array.from({ length: 6 }, (_, x) => { const m = y * 6 + x + 1; return { v: m, tap: "n" + m, lbl: code ? `${m}: set last to ${m}` : `${m}: try up to ${m} rows`, cls: m === s.i ? "on" : s.hit.includes(m) ? "seen" : m === 1 || s.out[m] ? "dim" : s.end ? (side(m) ? "bad" : "ok") : "" }; })) },
+        { t: "vars", more: true, items: [[code ? "last" : "Try up to", code ? inp.last : `${inp.last} rows`], [code ? "i" : "Now", s.i ? (code ? s.i : `${s.i} rows`) : "-", s.i ? "on" : ""], [code ? "still True" : "Left", s.out.filter((v, m) => m > 1 && !v).length]] },
       ];
       const box = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]], { a, b } = inp, sh = [{ s: "poly", k: "all", pts: box(0, 0, W, H), cls: "dim", fill: "transparent" }, { s: "poly", k: "floor", pts: box(0, 0, a, b), cls: s.squares.length ? "" : "on" }];
       if (s.g) { for (let x = s.g; x < a; x += s.g) sh.push({ s: "line", k: "v" + x, a: [x, 0], b: [x, b], cls: "ok" }); for (let y = s.g; y < b; y += s.g) sh.push({ s: "line", k: "h" + y, a: [0, y], b: [a, y], cls: "ok" }); sh.push({ s: "poly", k: "edge", pts: box(0, 0, a, b), cls: "ok", fill: "transparent" }); }
@@ -207,8 +214,8 @@
         const [x, y, w, h] = s.rest || [0, 0, 0, 0]; if (w > 5 && h > 1) sh.push({ s: "text", k: "rt", x: x + w / 2, y: y + h / 2, v: `${w} by ${h}` });
       }
       return [
-        { t: "scene", x: [0, W], y: [0, H], h: 256, down: true, tap: true, cap: code ? `a = ${a} along, b = ${b} down` : `The floor: ${a} along, ${b} down${s.g ? `. Tiles of ${s.g} by ${s.g}` : ""}`, alt: `A floor of ${a} by ${b}`, shapes: sh },
-        { t: "table", cap: code ? "" : "What you cut", cols: code ? ["a", "b", "a // b", "a % b"] : ["Piece", "Squares", "How many", "Left over"], rows: s.rows.filter(r => code || r.v[2]).slice(-4).map(({ k, v: [p, q, n, r] }) => ({ k, cells: code ? [p, q, n, r] : [`${p} by ${q}`, `${q} by ${q}`, n, r ? `${r} by ${q}` : "nothing"], cls: k === s.now && !s.g ? "on" : "" })), empty: code ? "no round yet" : "nothing cut yet" },
+        { t: "scene", can: code ? "Press a point to set a and b" : "Press where the floor should end", x: [0, W], y: [0, H], h: 256, down: true, tap: true, cap: code ? `a = ${a} along, b = ${b} down` : `The floor: ${a} along, ${b} down${s.g ? `. Tiles of ${s.g} by ${s.g}` : ""}`, alt: `A floor of ${a} by ${b}`, shapes: sh },
+        { t: "table", more: true, cap: code ? "" : "The squares you marked", cols: code ? ["a", "b", "a // b", "a % b"] : ["Piece", "Squares", "How many", "Left over"], rows: s.rows.filter(r => code || r.v[2]).slice(-4).map(({ k, v: [p, q, n, r] }) => ({ k, cells: code ? [p, q, n, r] : [`${p} by ${q}`, `${q} by ${q}`, n, r ? `${r} by ${q}` : "nothing"], cls: k === s.now && !s.g ? "on" : "" })), empty: code ? "no round yet" : "nothing marked yet" },
       ];
     },
     tap(k, s, inp, xy) {
@@ -217,13 +224,13 @@
       return { inp };
     },
     goals: [
-      { n: { e: "Find a floor where the largest tile is 4 by 4, and you had to cut three sizes of squares", c: "Find a and b with GCD 4, with squares of three sizes on the way" }, ok: x => x.end && x.inp.mode === "gcd" && x.result === 4 && new Set(x.s.squares.map(q => q[2])).size >= 3, by: { inp: F("gcd", 28, 20) } },
+      { n: { e: "Find a floor where the largest tile is 4 by 4, and you had to mark three sizes of squares", c: "Find a and b with GCD 4, with squares of three sizes on the way" }, ok: x => x.end && x.inp.mode === "gcd" && x.result === 4 && new Set(x.s.squares.map(q => q[2])).size >= 3, by: { inp: F("gcd", 28, 20) } },
       { n: { e: "Both sides longer than 10, and still only 1 by 1 tiles fit", c: "a and b above 10, with GCD 1" }, ok: x => x.end && x.inp.mode === "gcd" && x.result === 1 && x.inp.a > 10 && x.inp.b > 10, by: { inp: F("gcd", 21, 13) } },
       { n: { e: "One long row: get it right with as few rows as you can", c: "Sieve: find the smallest last that gives only primes" }, ok: x => x.end && x.inp.mode === "sieve" && x.inp.last === 7, by: { inp: F("sieve", 30, 21, 7) } },
     ],
     think: ["<b>\"The largest that fits both\"</b> is a GCD. <b>\"When do they meet again\"</b> is an LCM: multiply the two and divide by the GCD.", "To test one number, try divisors <b>only up to its square root</b>. A larger factor always has a smaller partner.", "Many numbers to test? Don't ask each one. Let every prime strike out its own multiples.", "If the answer is asked \"modulo\" some number, take the remainder after every step, not only at the end."],
     life: ["Two buses leave together, one every 12 minutes and one every 18. They leave together again after 36 minutes: 12 · 18 / 6.", "Making a fraction simple: 30/21 is 10/7, both divided by their GCD.", "Some codes that protect messages on the internet, such as RSA, are built on large primes and use Euclid's method."],
-    map: [["The two sides of the piece", "<code>a</code> and <code>b</code>"], ["What is left after cutting squares", "<code>a % b</code>"], ["The largest tile that covers the floor", "The GCD"], ["A number of tiles that only fits in one row", "A prime"], ["Striking out all rectangles with 3 rows", "Crossing out the multiples of 3"]],
+    map: [["The two sides of the piece", "<code>a</code> and <code>b</code>"], ["What is left after marking squares", "<code>a % b</code>"], ["The largest tile that covers the floor", "The GCD"], ["A number of tiles that only fits in one row", "A prime"], ["Striking out all rectangles with 3 rows", "Crossing out the multiples of 3"]],
     limit: "Real floors have gaps between the tiles and sides that aren't whole numbers. And for one single large number, a sieve is the wrong tool: trial division up to the square root is enough.",
     py: ({ mode, a, b, last }) => mode === "gcd" ? `gcd(${a}, ${b})` : `sieve(${N}, ${last})`,
   });
@@ -238,21 +245,21 @@
     top: { tool: "heap", n: { e: "The 3 highest?", c: "Top k = 3" }, asked: { e: "the 3 highest numbers of the week", c: "the 3 largest values" }, clue: { e: "\"the 3 highest\", from any day", c: "\"top k\"" },
       ask: { q: { e: "Must the 3 highest numbers be from days next to each other?", c: "Do the top 3 values have to be contiguous?" }, opts: [{ e: "Yes", c: "Yes, always" }, { e: "No, any days will do", c: "No, any positions" }], a: 1, why: { e: "Nobody said \"in a row\". Small words like these decide which tool fits.", c: "\"Contiguous\" isn't in the question. Whether it's there or not decides the pattern." } },
       more: { e: "the 10 most played songs of a year", c: "k closest points, k most frequent words" } },
-    wait: { tool: "stack", n: { e: "Wait for better?", c: "Next greater" }, asked: { e: "how long each day waits for a better one", c: "the distance to the next greater value, for each item" }, clue: { e: "\"waits for a better one\"", c: "\"next greater\"" },
+    wait: { tool: "stack", n: { e: "Wait for a better day?", c: "Next greater" }, asked: { e: "how long each day waits for a better one", c: "the distance to the next greater value, for each item" }, clue: { e: "\"waits for a better one\"", c: "\"next greater\"" },
       ask: { q: { e: "What does each day wait for?", c: "What does each item look for?" }, opts: [{ e: "The best day of the week", c: "The maximum" }, { e: "The day after it", c: "Its neighbour" }, { e: "The first later day that is better", c: "The first larger value to its right" }], a: 2, why: { e: "So a day stays open until a better one comes. Several days can be open at the same time.", c: "Items stay open until something larger comes. Several can be open at once." } },
-      more: { e: "how far you can see along a row of houses until a taller one stands in the way", c: "daily temperatures, stock span, largest rectangle" } },
-    row: { tool: "window", n: { e: "3 in a row?", c: "3 in a row" }, asked: { e: "the best 3 days in a row", c: "the largest sum of k = 3 neighbours" }, clue: { e: "\"in a row\"", c: "\"contiguous\", a run of neighbours" },
+      more: { e: "how far you can see until a taller house is in the way", c: "daily temperatures, stock span, largest rectangle" } },
+    row: { tool: "window", n: { e: "Best 3 in a row?", c: "3 in a row" }, asked: { e: "the best 3 days in a row", c: "the largest sum of k = 3 neighbours" }, clue: { e: "\"in a row\"", c: "\"contiguous\", a run of neighbours" },
       ask: { q: { e: "Which words tell you the most here?", c: "Which words point to the pattern?" }, opts: [{ e: "\"Best\"", c: "\"Max\"" }, { e: "\"In a row\"", c: "\"In a row\"" }, { e: "\"Days\"", c: "\"Sum\"" }], a: 1, why: { e: "Neighbours only. So you can walk along the week and always look at 3 days at once.", c: "\"In a row\" means contiguous. Two runs next to each other share almost everything." } },
       more: { e: "the busiest hour of the day in a shop", c: "longest substring without a repeat" } },
-    twice: { tool: "seen", n: { e: "Came twice?", c: "Repeat within 3" }, asked: { e: "if a number comes twice within 3 days", c: "if a value repeats within k = 3 positions" }, clue: { e: "\"comes twice\", so you saw it before", c: "\"repeats\", so it was seen before" },
+    twice: { tool: "seen", n: { e: "Same number twice?", c: "Repeat within 3" }, asked: { e: "if a number comes twice within 3 days", c: "if a value repeats within k = 3 positions" }, clue: { e: "\"comes twice\", so you saw it before", c: "\"repeats\", so it was seen before" },
       ask: { q: { e: "It's Friday. What do you need to know about the days before?", c: "You are at index i. What do you need from the items before it?" }, opts: [{ e: "On which day each number came last", c: "The last index of each value" }, { e: "The total so far", c: "Their sum" }, { e: "Which day was best", c: "Their maximum" }], a: 0, why: { e: "Then one look is enough: was this number here, and how long ago?", c: "Then one lookup answers it: was x here before, and how far back?" } },
       more: { e: "your coat in a cloakroom at once, by its number", c: "two sum, first unique character" } },
-    sum: { tool: "prefix", n: { e: "Any total?", c: "Any range sum" }, asked: { e: "the total from one day to another, again and again", c: "sums of many ranges, such as a[1..4]" }, clue: { e: "\"from one day to another, again and again\"", c: "\"range sum\", asked many times" },
+    sum: { tool: "prefix", n: { e: "Total of any stretch?", c: "Any range sum" }, asked: { e: "the total from one day to another, again and again", c: "sums of many ranges, such as a[1..4]" }, clue: { e: "\"from one day to another, again and again\"", c: "\"range sum\", asked many times" },
       ask: { q: { e: "People will ask for many different stretches of days. What saves work?", c: "Many ranges will be asked. What should be stored?" }, opts: [{ e: "Adding up each stretch when they ask", c: "Nothing, add when asked" }, { e: "Knowing the total since Monday, for each day", c: "The sum of all items before each index" }, { e: "Putting the days in order", c: "A sorted copy" }], a: 1, why: { e: "Two of those totals and one minus give any stretch.", c: "Any range is the difference of two prefix sums." } },
       more: { e: "how far you drove between two photos of the kilometre counter", c: "subarray sum equals k, range sum in a grid" } },
   };
   const TOOL = {
-    window: { n: { e: "Frame for 3", c: "Sliding window" }, code: R`def best_in_a_row(a, k=3):
+    window: { pic: "frame", n: { e: "Frame for 3", c: "Sliding window" }, code: R`def best_in_a_row(a, k=3):
     total = best = sum(a[:k])
     for i in range(k, len(a)):
         total += a[i] - a[i - k]
@@ -265,7 +272,7 @@
           add([3, 4, 5], st, `${DAY[i]} comes in with ${a[i]}, ${DAY[i - K]} goes out with ${a[i - K]}. ${up ? "The best total so far." : "Not better than the best."}`, `${c("total")} gains ${a[i]} and loses ${a[i - K]}. ${up ? `${c("best")} becomes ${b}.` : `${c("best")} stays ${b}.`}`, i === K ? { q: { e: "The frame moves on by one day. You know the old total. How many numbers do you need for the new one?", c: "The window moves by one. How many numbers change the total?" }, opts: [{ e: "All 3 in the frame", c: "All 3 in the window" }, { e: "Two: one out, one in", c: "Two: one leaves, one enters" }], a: 1, why: { e: "The days in the middle stay in the frame. You don't add them up again.", c: "The items in between stay. So each move costs the same, even if k is 1,000." } } : null); }
         st.hit = [at, at + 1, at + 2]; return { r: b, l: [3, 6], e: `The frame knows only the best total of 3 neighbours: ${and(a.slice(at, at + K))}, ${b} together.`, c: `The window returns the best sum of 3 neighbours: ${b}.`, vals: a.slice(at, at + K) };
       } },
-    heap: { n: { e: "Podium for 3", c: "Heap of size k" }, code: R`def highest(a, k=3):
+    heap: { pic: "podium", n: { e: "Podium", c: "Heap of size k" }, code: R`def highest(a, k=3):
     heap = []
     for x in a:
         heapq.heappush(heap, x)
@@ -279,7 +286,7 @@
           add(out ? [3, 4, 5, 6] : [3, 4, 5], st, !out ? `${x} finds a free place on the podium.` : out[0] === x ? `${x} isn't higher than the lowest on the podium, so it leaves again at once.` : `${x} gets on, and ${out[0]} has to go. It was the lowest of the four.`, !out ? `Push ${x}. There is room, so nothing is popped.` : `Push ${x}, then ${c("heappop")} removes the smallest of the four: ${out[0]}.`, i === K ? { q: { e: "A 4th number tries to get on the podium for 3. Who has to go?", c: "The heap now has 4 items. Which one is popped?" }, opts: [{ e: "The one that came first", c: "The oldest" }, { e: "The newest", c: "The newest" }, { e: "The lowest of the four", c: "The smallest" }], a: 2, why: { e: "The lowest can never be one of the 3 highest any more. The others still can.", c: "At least 3 values are as large, so the smallest is out. heapq gives you exactly that one." } } : null); });
         const v = h.map(q => q[0]); st.hit = h.map(q => q[1]); return { r: v, l: [3, 7], e: `The podium knows the 3 highest numbers, ${and(v)}. It has no idea who stood next to whom.`, c: `The heap returns the 3 largest values, ${v.join(", ")}. Their positions are lost.`, vals: v };
       } },
-    prefix: { n: { e: "Running total", c: "Prefix sums" }, code: R`def total_of(a, first, last):
+    prefix: { pic: "tally", n: { e: "Running total", c: "Prefix sums" }, code: R`def total_of(a, first, last):
     P = [0]
     for x in a:
         P.append(P[-1] + x)
@@ -291,7 +298,7 @@
         for (let i = 2; i < a.length; i++) put(i); add([3, 4], st, "The rest of the week goes the same way. Now you have the total since Monday for every day.", `${c("P")} is complete: ${c("P[i]")} is the sum of the first i items.`);
         st.hit = [1, 2, 3, 4]; const r = P[T + 1] - P[F]; return { r, l: [5], e: `The running total gives any stretch with one minus. Tuesday to Friday: ${P[T + 1]} - ${P[F]} = ${r}.`, c: `One subtraction gives a range: ${c(`P[${T + 1}] - P[${F}]`)} = ${P[T + 1]} - ${P[F]} = ${r}.` };
       } },
-    stack: { n: { e: "Waiting pile", c: "Monotonic stack" }, code: R`def days_until_better(a):
+    stack: { pic: "books", n: { e: "Waiting pile", c: "Monotonic stack" }, code: R`def days_until_better(a):
     wait, stack = [0] * len(a), []
     for i, x in enumerate(a):
         while stack and a[stack[-1]] < x:
@@ -303,11 +310,11 @@
         const w = a.map(() => 0), S = []; let asked = false; st.wait = a.map(() => "");
         first(2, "The pile is for days that are still waiting for a better one. Nobody waits yet.", `${c("stack")} will hold the indexes of items that still wait for a larger value.`);
         a.forEach((x, i) => { const out = [], n = S.length; while (S.length && a[S[S.length - 1]] < x) { const j = S.pop(); w[j] = i - j; st.wait[j] = i - j; out.push(j); } S.push(i); st.cur = i; st.mark = S.slice(); st.mem = S.map(j => ({ k: j, v: a[j], sub: DAY[j], cls: j === i ? "on" : "" })); const ask = n > 1 && !asked;
-          add(out.length ? [3, 4, 5, 6, 7] : [3, 4, 7], st, out.length ? `${DAY[i]} is better than ${and(out.map(j => DAY[j]))}, so ${out.length > 1 ? "they" : "that day"} can leave the pile with an answer. ${DAY[i]} goes on top.` : S.length > 1 ? `${DAY[i]} isn't better than ${DAY[S[S.length - 2]]} on top, so it helps nobody. It goes on the pile and waits too.` : `${DAY[i]} goes on the pile and waits for a better day.`, out.length ? `${x} is larger than ${and(out.map(j => a[j]))}: pop ${out.length > 1 ? "them" : "it"} and store ${c("i - j")}. Then push index ${i}.` : `${S.length > 1 ? `${a[S[S.length - 2]]} on top isn't smaller than ${x}` : "The stack is empty"}, so nothing is popped. Push index ${i}.`,
+          add(out.length ? [3, 4, 5, 6, 7] : [3, 4, 7], st, out.length ? `${DAY[i]} is better than ${out.length > 3 ? `the ${out.length} days on top` : and(out.map(j => DAY[j]))}, so ${out.length > 1 ? "they" : "that day"} can leave the pile with an answer. ${DAY[i]} goes on top.` : S.length > 1 ? `${DAY[i]} isn't better than ${DAY[S[S.length - 2]]} on top, so it helps nobody. It goes on the pile and waits too.` : `${DAY[i]} goes on the pile and waits for a better day.`, out.length ? `${x} is larger than ${and(out.map(j => a[j]))}: pop ${out.length > 1 ? "them" : "it"} and store ${c("i - j")}. Then push index ${i}.` : `${S.length > 1 ? `${a[S[S.length - 2]]} on top isn't smaller than ${x}` : "The stack is empty"}, so nothing is popped. Push index ${i}.`,
             ask ? (asked = true, { q: { e: `Now ${DAY[i]}, with ${x}. ${n} days are waiting. Which one do you compare with first?`, c: `x = ${x}, and ${n} items wait on the stack. Which one is checked first?` }, opts: [{ e: "The one that waits longest", c: "The oldest, at the bottom" }, { e: "The newest one, on top", c: "The newest, on top" }], a: 1, why: { e: "The top one is never higher than those under it. If the new day can't beat the top, it can't beat any of them.", c: "Values never grow from bottom to top. If x isn't larger than the top, it isn't larger than anything below." } }) : null); });
         st.hit = []; const open = S.length; return { r: w, l: [3, 8], e: `The pile knows for every day how long it waited for a better one. ${open === 1 ? `${DAY[S[0]]} never got one.` : `${open} days never got one.`}`, c: `The stack returns the wait of each item: ${w.join(", ")}. 0 means nothing larger follows.` };
       } },
-    seen: { n: { e: "Notebook", c: "Hash map" }, code: R`def twice_within(a, k=3):
+    seen: { pic: "notebook", n: { e: "Notes", c: "Hash map" }, code: R`def twice_within(a, k=3):
     seen = {}
     for i, x in enumerate(a):
         if x in seen and i - seen[x] <= k:
@@ -317,9 +324,9 @@
       run(a, st, add, first) {
         const M = new Map(); st.hit = [];
         first(2, "The notebook will say for each number on which day it came last. It's empty.", `${c("seen")} maps each value to the index where it came last.`);
-        for (let i = 0; i < a.length; i++) { const x = a[i], old = M.get(x); st.cur = i; st.mark = [];
+        for (let i = 0; i < a.length; i++) { const x = a[i], old = M.get(x); st.cur = i; st.mark = [...M.values()];
           if (old !== undefined && i - old <= K) { st.hit = [old, i]; add([3, 4], st, `${x} is in the notebook already, from ${DAY[old]}. That was ${days(i - old)} ago.`, `${x} is in ${c("seen")}, and ${i} - ${old} = ${i - old} is at most ${c("k")}.`); return { r: true, l: [5], e: `The notebook says yes: ${x} came on ${DAY[old]} and again on ${DAY[i]}.`, c: `The hash map finds ${x} at ${old} and again at ${i}, so it returns True.` }; }
-          M.set(x, i); st.mem = [...M].map(([v, j]) => ({ k: v, v, sub: DAY[j], cls: v === x ? "on" : "" }));
+          M.set(x, i); st.mark = [...M.values()]; st.mem = [...M].map(([v, j]) => ({ k: v, v, sub: DAY[j], cls: v === x ? "on" : "" }));
           add([3, 4, 6], st, old !== undefined ? `${x} was here before, but ${days(i - old)} ago. Too long, so you only write down the new day.` : `${x} isn't in the notebook yet. Write it down, with the day.`, old !== undefined ? `${x} was at ${old}, too far back. Store the newer index ${i}.` : `${x} isn't in ${c("seen")}: one lookup, no loop. Store index ${i}.`); }
         return { r: false, l: [3, 7], e: "The notebook says no: no number came twice within 3 days.", c: "The hash map found no value again within 3 positions, so it returns False." };
       } },
@@ -331,9 +338,11 @@
 
   PLAY({
     id: "dsa.patterns",
-    name: { e: "Same week, five questions, five tools", c: "One array, five patterns" },
-    story: { e: "You sell ice cream and count every day. The numbers stay the same, but each question needs another tool. Watch a tool at work, and check: is that really what was asked?", c: "The input doesn't tell you the pattern, <b>the question does</b>. Pick a question and a pattern, run it on the same array, and see if its result answers the question." },
-    start: { q: "top", tool: "window", a: A },
+    name: { e: "Five questions, five tools", c: "One array, five patterns" },
+    story: { e: "You sell ice cream and count every day. Each question about the same week needs a different tool.", c: "The array doesn't tell you the pattern, <b>the question does</b>." },
+    task: { e: "Watch the tool work. Does it answer your question? If not, press a better one.", c: "Run the pattern. Does it answer the question? If not, press a better one." },
+    press: { e: "Press a question on the left, or a tool on the right.", c: "Press a question on the left, or a pattern on the right." },
+    start: { q: "top", tool: "window", a: A }, restart: true,   // from the first step, so that the verdict isn't given away
     inputs: [{ k: "a", n: { e: "Sold each day", c: "a" }, t: "list", max: 40 }],
     check: ({ a }) => a.length < 5 || a.length > 7 ? "Give 5 to 7 numbers, one for each day." : a.some(x => !Number.isInteger(x) || x < 1 || x > 99) ? "Use whole numbers from 1 to 99, with commas between them." : "",
     tries: [
@@ -342,14 +351,14 @@
       { n: { e: "Is it here again?", c: "Hash map" }, inp: { q: "twice", tool: "seen", a: A } },
     ],
     random(r) { const p = o => Object.keys(o)[Math.floor(r() * 5)], q = p(Q); return { q, tool: r() < .5 ? Q[q].tool : p(TOOL), a: Array.from({ length: 5 + Math.floor(r() * 3) }, () => 1 + Math.floor(r() * 20)) }; },
-    hint: { e: "Press a question on the left and a tool on the right. One tool fits each question.", c: "Press a question and a pattern. The code changes with the pattern." },
+    hint: { e: "Exactly one tool here is made for each question, with any numbers.", c: "One pattern fits each question. The code changes with the pattern." },
     code: ({ tool }) => TOOL[tool].code,
     run({ q, tool, a }, add) {
       const st = { cur: null, mark: [], hit: null, mem: [], wait: null, done: false, ok: null }, X = Q[q], Y = TOOL[tool];
       add(null, st, `You want to know ${X.asked.e}. Your tool: ${Y.n.e.toLowerCase()}. Will it answer that?`, `Asked: ${X.asked.c}. Chosen: ${Y.n.c.toLowerCase()}. Does it fit?`);
       const o = Y.run(a, st, add, (l, e, k) => add(l, st, e, k, X.ask)), v = verdict(q, tool, a, o.vals), nb = near(q, tool);
-      st.cur = null; st.mark = []; st.done = true; add(o.l, st, o.e, o.c); st.ok = v; const tail = v === "yes" ? { e: `Just what you asked. The same tool finds ${X.more.e}. Now press another question.`, c: `That's the question, in one pass over the array. Same pattern: ${X.more.c}. Press another question.` }
-        : v === "luck" ? { e: "This time they are the right ones, but only because these days happen to lie together. With other numbers it can be wrong: change one and see.", c: "Right for this input only, because the 3 largest values are neighbours. Always test with a second example." }
+      st.cur = null; st.mark = []; st.done = true; add(o.l, st, o.e, o.c); st.ok = v; const tail = v === "yes" ? { e: `That's it! This tool also finds ${X.more.e}. Now press another question.`, c: `That's the question, in one pass over the array. Same pattern: ${X.more.c}. Press another question.` }
+        : v === "luck" ? { e: "This time they are the right ones, but only because these days happen to lie together. Open <b>Change it</b> and try other numbers.", c: "Right for this input only, because the 3 largest values are neighbours. Always test with a second example." }
         : nb || { e: `${q === "top" && tool === "window" ? `That isn't it: the 3 highest numbers are ${and(high(a, 3))}.` : `You asked for something else: ${X.asked.e}.`} The clue is ${X.clue.e}. Press another tool.`, c: `The question was ${X.asked.c}. The clue is ${X.clue.c}. Press another pattern.` };
       add(null, st, tail.e, tail.c, { q: { e: "The tool is done. Is that what you asked?", c: "The run is over. Does this pattern answer the question?" }, opts: [{ e: "Yes, for any numbers", c: "Yes, for every input" }, { e: "Only by luck, with these numbers", c: "Only by luck, for this input" }, { e: "No, it found something else", c: "No, it computes something else" }], a: v === "yes" ? 0 : v === "luck" ? 1 : 2,
         why: v === "yes" ? { e: `The clue was ${X.clue.e}. That's just what this tool is made for.`, c: `The clue was ${X.clue.c}, and that is this pattern's signal.` } : v === "luck" ? { e: "One good example proves little. Always try a second one.", c: "One passing example doesn't prove that the pattern fits." } : { e: `Look at the words again: ${X.clue.e}.`, c: `Read the question again: ${X.clue.c}.` } });
@@ -357,19 +366,21 @@
     },
     draw(s, { inp: { q, tool, a }, code }) {
       const v = x => code ? x.c : x.e, end = s.done, W = { window: { e: "Total in the frame", c: "total and best" }, heap: { e: "On the podium, lowest first", c: "heap, smallest first" }, prefix: { e: "Total since Monday", c: "P" }, stack: { e: "Still waiting, newest on the right", c: "stack, top on the right" }, seen: { e: "In the notebook", c: "seen: value and its last day" } };
+      // what the marks and the lower row mean, so that the numbers alone tell what the tool knows
+      const [t, b] = tool === "window" ? s.mem : [], about = { window: t ? end ? { e: `Marked: the best 3 days in a row, ${b.v} together`, c: `best = ${b.v}, from the marked items` } : { e: `In the frame: ${t.v}. Best so far: ${b.v}`, c: `total = ${t.v}, best = ${b.v}` } : { e: "Sold each day", c: "a" }, heap: { e: "Marked: on the podium", c: "Marked: in heap" }, prefix: { e: "Below: the total since Monday", c: "Below: P[1], P[2], ..." }, stack: end ? { e: "Below: days until a better one", c: "Below: wait" } : { e: "Marked: waiting. Below: days they waited", c: "Marked: on the stack. Below: wait" }, seen: end ? { e: "Marked: the same number again", c: "Marked: the repeat" } : { e: "Marked: in the notebook", c: "Marked: index is in seen" } };
+      const low = s.wait || (tool === "prefix" && s.mem.length ? a.map((_, i) => s.mem[i + 1] ? s.mem[i + 1].v : "") : null);
       return [
-        { t: "buckets", cols: [
+        { t: "buckets", can: code ? "Press a question or a pattern" : "Press a question or a tool", cols: [
           { n: code ? "The question" : "You want to know", items: Object.keys(Q).map(k => ({ k: "q" + k, v: v(Q[k].n), tap: "q" + k, lbl: "Ask: " + v(Q[k].n), cls: k === q ? "on" : "" })) },
-          { n: code ? "The pattern" : "Your tool", items: Object.keys(TOOL).map(k => ({ k: "t" + k, v: v(TOOL[k].n), tap: "t" + k, lbl: "Use: " + v(TOOL[k].n), cls: k === tool ? (s.ok === null ? "on" : s.ok === "yes" ? "ok" : s.ok === "no" ? "bad" : "wait") : "" })) }] },
-        { t: "grid", half: true, cap: code ? "a, day by day" + (s.wait ? ", and wait below" : "") : "Sold each day" + (s.wait ? ", and days until a better one" : ""), cols: a.map((_, i) => DAY[i]), cells: [a.map((x, i) => ({ v: x, cls: end ? (s.hit.includes(i) ? "seen" : "") : i === s.cur ? "on" : s.mark.includes(i) ? "seen" : "" })), ...(s.wait ? [s.wait.map(x => ({ v: x === "" ? "-" : x, cls: x === "" ? "dim" : "" }))] : [])] },
-        { t: "list", half: true, k: "mem-" + tool, kind: "plain", cap: v(W[tool]), items: s.mem, empty: code ? "empty" : "nothing yet" },
+          { n: code ? "The pattern" : "Your tool", items: Object.keys(TOOL).map(k => ({ k: "t" + k, v: v(TOOL[k].n), pic: code ? undefined : TOOL[k].pic, tap: "t" + k, lbl: "Use: " + v(TOOL[k].n), cls: k === tool ? (s.ok === null ? "on" : s.ok === "yes" ? "ok" : s.ok === "no" ? "bad" : "wait") : "" })) }] },
+        { t: "grid", half: true, cap: v(s.mem.length || end ? about[tool] : { e: "Sold each day", c: "a, day by day" }), cols: a.map((_, i) => DAY[i]), cells: [a.map((x, i) => ({ v: x, cls: end ? (s.hit.includes(i) ? "seen" : "") : i === s.cur ? "on" : s.mark.includes(i) ? "seen" : "" })), ...(low ? [low.map(x => ({ v: x === "" ? "-" : x, cls: x === "" ? "dim" : "" }))] : [])] },
+        { t: "list", half: true, more: true, k: "mem-" + tool, kind: "plain", cap: v(W[tool]), items: s.mem, empty: code ? "empty" : "nothing yet" },
       ];
     },
-    acts: () => [], act() {},   // no buttons, but with acts a change always starts at the first step, so the verdict isn't given away
     tap(k, s, inp) { if (k[0] === "q") inp.q = k.slice(1); else inp.tool = k.slice(1); return { inp }; },
     goals: [
       { n: { e: "Find the tool that really gives the 3 highest numbers", c: "Find the pattern for the top 3 values" }, ok: x => x.end && x.inp.q === "top" && x.s.ok === "yes", by: { inp: { q: "top", tool: "heap", a: A } } },
-      { n: { e: "Find the right tool for \"Wait for better?\"", c: "Find the pattern for \"Next greater\"" }, ok: x => x.end && x.inp.q === "wait" && x.s.ok === "yes", by: { inp: { q: "wait", tool: "stack", a: A } } },
+      { n: { e: "Find the right tool for \"Wait for a better day?\"", c: "Find the pattern for \"Next greater\"" }, ok: x => x.end && x.inp.q === "wait" && x.s.ok === "yes", by: { inp: { q: "wait", tool: "stack", a: A } } },
       { n: { e: "Change the numbers so that a wrong tool is right by luck", c: "Find an input where the wrong pattern gives the right answer" }, ok: x => x.end && x.s.ok === "luck", by: { inp: { q: "top", tool: "window", a: [4, 7, 15, 18, 16, 9, 5] } } },
     ],
     think: ["Read what is asked before you look at the numbers. <b>In a row</b>, <b>next greater</b>, <b>top k</b>, <b>seen before</b>, <b>from here to there</b>: each points to one pattern.", "Say what your tool will <b>know</b> at the end. If that isn't the question, it's the wrong tool.", "Two patterns seem to fit? Try both on a small example, then compare time and memory.", "Practise mixed problems. In an interview, nobody tells you the pattern."],

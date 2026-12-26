@@ -62,7 +62,7 @@ People meet the **simple view**: title, story, "Your task", the picture, one sen
 - **Drawings**: `pic: "house"` puts a drawing from `js/art.js` on cells, list items, grid squares, graph nodes, cards and column names of
   `buckets`, `chat` speakers, `bars`, `lines`, `table` rows, and `{ s: "pic", pic, x, y, r, v }` in a `scene`. Use them for what the everyday story is about (people, places,
   things), and in the code view where a real device or thing is meant (`pic: code ? "database" : "bank"`). The word always stays next to it. Names: the keys in `js/art.js`.
-  A graph node with `pic` is a square of 50 (`pw` changes it), its label stands under it: leave 32 px below, 46 with `sub`. `lab: "top"` or `"right"` puts it elsewhere, when a line goes down.
+  A graph node with `pic` is a square of 50 (`pw` changes it), its label stands under it: leave 32 px below, 46 with `sub`. `lab: "top"`, `"right"` or `"left"` puts it elsewhere, when a line goes down.
 
 ## Boards
 
