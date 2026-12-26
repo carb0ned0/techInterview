@@ -9,8 +9,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#111114" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fdfcf9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d141b" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Interview Prep">
@@ -20,12 +20,13 @@
 <script>try{var _s=JSON.parse((localStorage.getItem("tic:settings")||localStorage.getItem("isprint:settings"))||"{}"),_t=_s.theme||"light",_d={dark:1,amoled:1,nord:1}[_t]||(_t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches),_r=document.documentElement;_r.dataset.theme=_d?"dark":"light";if({amoled:1,nord:1,sepia:1,forest:1}[_t])_r.dataset.skin=_t;if({blue:1,teal:1,violet:1,pink:1,orange:1}[_s.accent])_r.dataset.accent=_s.accent}catch(e){}</script>
 <link rel="stylesheet" href="css/site.css">
 <script src="js/icons.js"></script>
+<script src="js/shapes.js"></script>
 </head>
 <body>
 <header class="top"><div class="hbar">
 <button class="icon" id="sb-toggle" aria-label="Menu" aria-controls="side" aria-expanded="false" title="Menu"><i data-ic="menu"></i></button>
 <button class="icon navarrow" id="nav-back" aria-label="Back" title="Back (returns to where you were on the page)" disabled><i data-ic="back"></i></button><button class="icon navarrow" id="nav-fwd" aria-label="Forward" title="Forward" disabled><i data-ic="fwd"></i></button>
-<svg class="logo" aria-hidden="true" viewBox="0 0 96 96"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6d6af8"/><stop offset="1" stop-color="#4338ca"/></linearGradient></defs><rect width="96" height="96" rx="22" fill="url(#lg)"/><path d="M26 20h44a10 10 0 0 1 10 10v26a10 10 0 0 1-10 10H48L33 79V66h-7a10 10 0 0 1-10-10V30a10 10 0 0 1 10-10z" fill="#fff"/><path d="M38 34l-9 9 9 9M58 34l9 9-9 9" fill="none" stroke="#4338ca" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg><b class="brand-t"><span class="long">Tech </span>Interview<span class="long"> Course</span><span class="short-only"> Prep</span></b>
+<svg class="logo" aria-hidden="true" viewBox="0 0 96 96"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1f6cae"/><stop offset="1" stop-color="#0b3a64"/></linearGradient></defs><rect width="96" height="96" rx="22" fill="url(#lg)"/><path d="M18 81A3 3 0 0 1 15 78V65A22 22 0 0 1 37 43A6 6 0 0 0 43 37A22 22 0 0 1 65 15H78A3 3 0 0 1 81 18V31A22 22 0 0 1 59 53A6 6 0 0 0 53 59A22 22 0 0 1 31 81Z" fill="#fff"/></svg><b class="brand-t"><span class="long">Tech </span>Interview<span class="long"> Course</span><span class="short-only"> Prep</span></b>
 <span class="sp"></span>
 <div class="chips-h"><a class="hchip mk" id="hc-mock" href="#mock" hidden></a><a class="hchip hide-s" id="hc-solved" href="#arena">0 solved</a><span class="hchip cd" id="hc-cd" hidden></span></div>
 <button class="icon" id="toc-btn" aria-label="Contents of this page" aria-controls="toc" aria-expanded="false" title="Contents" hidden><i data-ic="contents"></i></button>
@@ -304,7 +305,7 @@
 
 <!-- ================= ARENA ================= -->
 <section class="view" id="arena">
-<h1>Practice arena</h1>
+<h1 data-sh="solve">Practice arena</h1>
 <p class="lede">Every problem opens in a LeetCode-style workspace. <b>Run</b> tries the sample cases and <b>Submit</b> runs every test. <b>Stop</b> kills code that's stuck, and endless loops are caught automatically with the line number.</p>
 <div class="filters">
 <input type="search" id="af-q" placeholder="Search by name…" aria-label="Search problems">
@@ -510,7 +511,7 @@
 
 <!-- ================= MOCK ================= -->
 <section class="view" id="mock">
-<h1>Full mock interview: 60 minutes</h1>
+<h1 data-sh="say">Full mock interview: 60 minutes</h1>
 <p class="lede">No notes, no solutions, and talk out loud the whole time. The clock keeps running while you're in the workspace (watch the red chip at the top).</p>
 <div class="timer2">
 <div class="tbox">

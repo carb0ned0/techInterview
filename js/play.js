@@ -7,6 +7,7 @@ const PLAYER = (() => {
   // ---------- running it (no page needed, so tests can run it too) ----------
   const copy = v => v === null || typeof v !== "object" ? v : Array.isArray(v) ? v.map(copy) : v instanceof Map ? new Map([...v].map(([k, x]) => [k, copy(x)])) : v instanceof Set ? new Set(v) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, copy(x)]));
   // text for one of the two views: a plain string is the same in both
+  const now = (x, inp) => typeof x === "function" ? x(copy(inp)) : x;   // name, story, task and press can depend on the input
   const say = (x, code) => x === null || x === undefined ? "" : typeof x === "object" ? (code ? x.c : x.e) : String(x);
   const codeOf = (P, inp) => typeof P.code === "function" ? P.code(copy(inp)) : P.code;   // some lessons change the code with the input
   const view2 = P => P.second || ["Code", "code"];          // what the second view is called: code, unless the lesson has none
@@ -60,7 +61,7 @@ const PLAYER = (() => {
       return `${cap(b)}<div class="pz-scroll"><div class="pz-grid" style="--cols:${(b.cols || b.cells[0]).length}${b.rows ? ";--rl:auto" : ""}">${b.cols ? `${b.rows ? "<i></i>" : ""}${b.cols.map(x => `<i>${at(x)}</i>`).join("")}` : ""}${b.cells.map((r, y) => (b.rows ? `<i class="r">${at(b.rows[y])}</i>` : "") + r.map((x, i) => `<${x.tap ? `button type="button" ${tapA(x.tap, x.lbl || x.v)}` : "div"} class="pz-g ${x.cls || ""}">${pic(x)}${at(x.v === undefined ? "" : x.v)}${mark(x.cls)}${state(x.cls)}</${x.tap ? "button" : "div"}>`).join("")).join("")}</div></div>`;
     },
     table(b, id) {
-      return `${cap(b)}<div class="pz-scroll"><table class="pz-t"><thead><tr>${b.cols.map(c => `<th>${at(c)}</th>`).join("")}${b.rows.some(r => r.tap) ? "<th></th>" : ""}</tr></thead><tbody>${b.rows.map((r, i) => `<tr class="${r.cls || ""}" data-k="${at(id + "-" + (r.k === undefined ? i : r.k))}" data-f>${r.cells.map(c => c === null ? `<td class="nul">NULL</td>` : `<td>${at(c)}</td>`).join("")}${r.tap ? `<td class="pz-tt"><button type="button" ${tapA(r.tap, r.lbl)}>${Ic(r.ic || "close")}</button></td>` : ""}</tr>`).join("")}</tbody></table>${b.rows.length ? "" : `<span class="pz-empty">${at(b.empty || "no rows")}</span>`}</div>`;
+      return `${cap(b)}<div class="pz-scroll"><table class="pz-t"><thead><tr>${b.cols.map(c => `<th>${at(c)}</th>`).join("")}${b.rows.some(r => r.tap) ? "<th></th>" : ""}</tr></thead><tbody>${b.rows.map((r, i) => `<tr class="${r.cls || ""}" data-k="${at(id + "-" + (r.k === undefined ? i : r.k))}" data-f>${r.cells.map((c, j) => c === null ? `<td class="nul">NULL</td>` : `<td>${j ? "" : pic(r)}${at(c)}</td>`).join("")}${r.tap ? `<td class="pz-tt"><button type="button" ${tapA(r.tap, r.lbl)}>${Ic(r.ic || "close")}</button></td>` : ""}</tr>`).join("")}</tbody></table>${b.rows.length ? "" : `<span class="pz-empty">${at(b.empty || "no rows")}</span>`}</div>`;
     },
     // circles or boxes joined by lines. Positions are in a picture 360 wide and b.h high.
     graph(b, id) {
@@ -78,8 +79,9 @@ const PLAYER = (() => {
         return `<g class="pz-e ${e.cls || ""}" data-k="${at(id + "-e-" + k)}" ${e.tap ? `role="button" tabindex="0" ${tapA(e.tap, e.lbl || `${A.v} to ${Z.v}${t ? ", " + t : ""}`)}` : ""}>${e.tap ? `<path class="hit" d="${D}"/>` : ""}<path class="cv" d="${D}"/>${e.dir ? `<path class="ah" d="M-7,-4.5L1,0L-7,4.5Z" transform="translate(${f(q[0])},${f(q[1])}) rotate(${f(Math.atan2(q[1] - c2[1], q[0] - c2[0]) * 180 / Math.PI)})"/>` : ""}${t ? `<rect class="lb" x="${f(lx - w / 2)}" y="${f(ly - 9)}" width="${f(w)}" height="18" rx="6"/><text x="${f(lx)}" y="${f(ly + 4.3)}">${at(t)}</text>` : ""}${e.tap ? HAND(lx + (t ? w / 2 + 6 : 0), ly) : ""}</g>`; };
       const E = (b.edges || []).map(e => { if (e.bend || e.a === e.b) { const t = e.v === undefined ? "" : String(e.v); return bent(e, e.k || e.a + "-" + e.b, t, t.length * 7.5 + 10); } const p = edge(N[e.a], N[e.b]), q = edge(N[e.b], N[e.a], e.dir ? 5 : 0), mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, k = e.k || e.a + "-" + e.b, t = e.v === undefined ? "" : String(e.v), w = t.length * 7.5 + 10;
         return `<g class="pz-e ${e.cls || ""}" data-k="${at(id + "-e-" + k)}" ${e.tap ? `role="button" tabindex="0" ${tapA(e.tap, e.lbl || `${N[e.a].v} to ${N[e.b].v}${t ? ", " + t : ""}`)}` : ""}>${e.tap ? `<line class="hit" x1="${f(p[0])}" y1="${f(p[1])}" x2="${f(q[0])}" y2="${f(q[1])}"/>` : ""}<line x1="${f(p[0])}" y1="${f(p[1])}" x2="${f(q[0])}" y2="${f(q[1])}"/>${e.dir ? `<path class="ah" d="M-7,-4.5L1,0L-7,4.5Z" transform="translate(${f(q[0])},${f(q[1])}) rotate(${f(Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI)})"/>` : ""}${t ? `<rect class="lb" x="${f(mx - w / 2)}" y="${f(my - 9)}" width="${f(w)}" height="18" rx="6"/><text x="${f(mx)}" y="${f(my + 4.3)}">${at(t)}</text>` : ""}${e.tap ? HAND(mx + (t ? w / 2 + 6 : 0), my) : ""}</g>`; }).join("");
+      const label = (n, q) => { const two = n.sub !== undefined && n.sub !== "", up = n.lab === "top", x = up ? 0 : q[0] / 2 + 6, y = up ? -q[1] / 2 - (two ? 20 : 6) : two ? -2 : 4.6, st = up ? "" : ' style="text-anchor:start"'; return `<text class="pn" x="${x}" y="${y}"${st}>${at(n.v)}</text>${two ? `<text class="sub" x="${x}" y="${y + 14}"${st}>${at(n.sub)}</text>` : ""}`; };
       const ND = b.nodes.filter(n => !n.hide).map(n => { const q = box(n), sy = q ? q[1] / 2 + (n.pic ? 28 : 14) : r(n) + 14;
-        return `<g class="pz-n ${n.cls || ""}" data-k="${at(id + "-n-" + n.k)}" style="transform:translate(${f(n.x)}px,${f(n.y)}px)" ${n.tap ? `role="button" tabindex="0" ${tapA(n.tap, n.lbl || (n.sub ? n.v + ", " + n.sub : n.v))}` : ""}>${q ? `<rect x="${-q[0] / 2}" y="${-q[1] / 2}" width="${q[0]}" height="${q[1]}" rx="9"/>` : `<circle r="${r(n)}"/>`}${n.ic ? Ic(n.ic).replace("<svg ", '<svg x="-9" y="-20" width="18" height="18" ') : ""}${n.pic ? picAt(n.pic, -q[0] / 2 + 6, -q[1] / 2 + 6, q[0] - 12) : ""}<text${n.pic ? ' class="pn"' : ""} y="${n.pic ? q[1] / 2 + 14 : n.ic ? 16 : 4.6}">${at(n.v)}</text>${n.sub !== undefined && n.sub !== "" ? `<text class="sub" y="${sy}">${at(n.sub)}</text>` : ""}${n.cls === "ok" || n.cls === "bad" ? `<g class="mk" transform="translate(${q ? q[0] / 2 - 2 : r(n) * .74},${q ? -q[1] / 2 + 2 : -r(n) * .74})"><circle r="7"/><path d="${n.cls === "ok" ? "M-3,0L-1,2.4L3,-2.4" : "M-2.4,-2.4L2.4,2.4M2.4,-2.4L-2.4,2.4"}"/></g>` : ""}${n.tap ? HAND(n.pic ? 1 - q[0] / 2 : q ? q[0] / 2 - 3 : r(n) * .8, n.pic ? 1 - q[1] / 2 : q ? q[1] / 2 - 1 : r(n) * .8) : ""}</g>`; }).join("");
+        return `<g class="pz-n ${n.cls || ""}" data-k="${at(id + "-n-" + n.k)}" style="transform:translate(${f(n.x)}px,${f(n.y)}px)" ${n.tap ? `role="button" tabindex="0" ${tapA(n.tap, n.lbl || (n.sub ? n.v + ", " + n.sub : n.v))}` : ""}>${q ? `<rect x="${-q[0] / 2}" y="${-q[1] / 2}" width="${q[0]}" height="${q[1]}" rx="9"/>` : `<circle r="${r(n)}"/>`}${n.ic ? Ic(n.ic).replace("<svg ", '<svg x="-9" y="-20" width="18" height="18" ') : ""}${n.pic ? picAt(n.pic, -q[0] / 2 + 6, -q[1] / 2 + 6, q[0] - 12) : ""}${n.pic && n.lab ? label(n, q) : `<text${n.pic ? ' class="pn"' : ""} y="${n.pic ? q[1] / 2 + 14 : n.ic ? 16 : 4.6}">${at(n.v)}</text>${n.sub !== undefined && n.sub !== "" ? `<text class="sub" y="${sy}">${at(n.sub)}</text>` : ""}`}${n.cls === "ok" || n.cls === "bad" ? `<g class="mk" transform="translate(${q ? q[0] / 2 - 2 : r(n) * .74},${q ? -q[1] / 2 + 2 : -r(n) * .74})"><circle r="7"/><path d="${n.cls === "ok" ? "M-3,0L-1,2.4L3,-2.4" : "M-2.4,-2.4L2.4,2.4M2.4,-2.4L-2.4,2.4"}"/></g>` : ""}${n.tap ? HAND(q ? 1 - q[0] / 2 : -r(n) * .76, q ? 1 - q[1] / 2 : -r(n) * .76) : ""}</g>`; }).join("");
       // messages travelling along a line; the key must be new each time one is sent, so that it moves again
       const M = (b.msgs || []).map(m => { const p = edge(N[m.a], N[m.b], 6), q = edge(N[m.b], N[m.a], 13), w = String(m.v).length * 6.8 + 14, z = m.stop ? [p[0] + (q[0] - p[0]) * m.stop, p[1] + (q[1] - p[1]) * m.stop] : q, cx = Math.max(w / 2 + 1, Math.min(W - w / 2 - 1, z[0]));
         return `<g class="pz-m ${m.cls || ""}" data-k="${at(id + "-m-" + m.k)}" style="--ax:${f(p[0])}px;--ay:${f(p[1])}px;transform:translate(${f(cx)}px,${f(z[1])}px)"><rect x="${f(-w / 2)}" y="-11" width="${f(w)}" height="22" rx="11"/><text y="4">${at(m.v)}</text></g>`; }).join("");
@@ -148,13 +150,13 @@ const PLAYER = (() => {
     text(b) { return `${cap(b)}<div class="pz-text ${b.cls || ""}">${at(b.v)}</div>`; },
   };
   // hide(board, i, html) leaves a board out. With more than 6 things to press, one sign above the picture replaces the small hands
-  const kinds = (b, h) => {
+  const kinds = b => {
     if (b.t === "table") return "the button in a row"; if (b.t !== "graph") return ({ cells: "any box", grid: "any square", buckets: "any card", lines: "any line", scene: "a part of the picture" })[b.t] || "any of these";
-    const N = b.nodes.filter(n => n.tap), k = [N.some(n => !n.box) && "a circle", N.some(n => n.box) && "a box", (b.edges || []).some(e => e.tap) && "a line"].filter(Boolean); return k.join(" or ");
+    const N = b.nodes.filter(n => n.tap), k = [N.some(n => n.pic) && "a picture", N.some(n => !n.box && !n.pic) && "a circle", N.some(n => n.box && !n.pic) && "a box", (b.edges || []).some(e => e.tap) && "a line"].filter(Boolean); return k.join(" or ");
   };
   const boardsHTML = (list, hide) => list.filter(Boolean).map((b, i) => {
     const id = "b" + (b.k || i), h = B[b.t](b, id), n = (h.match(/ data-tap=/g) || []).length, any = h.includes(" data-plot="), many = n > 6 || any || n && b.t === "table"; if (hide && hide(b, i, n || any)) return "";
-    return `<div class="pz-b t-${b.t}${b.half ? " half" : ""}${n || any ? " can" : ""}${many ? " many" : ""}" data-k="${at(id)}">${many ? `<div class="pz-can">${Ic("press")} ${any ? "Press anywhere in the picture" : "Press " + kinds(b, h)}</div>` : ""}${h}</div>`; }).join("");
+    return `<div class="pz-b t-${b.t}${b.half ? " half" : ""}${n || any ? " can" : ""}${many ? " many" : ""}" data-k="${at(id)}">${many ? `<div class="pz-can">${Ic("press")} ${b.can ? at(b.can) : any ? "Press anywhere in the picture" : "Press " + kinds(b)}</div>` : ""}${h}</div>`; }).join("");
 
   // ---------- drawing: change only what is different, so that things glide instead of jumping ----------
   function morph(a, b, top) {   // top: only the contents, not the element itself
@@ -205,13 +207,13 @@ const PLAYER = (() => {
   const tidy = h => String(h).replace(/<\/?[a-z][^>]*>/gi, "");
   // the first sentence of a story; the rest is a detail
   const first1 = h => { const m = /^(.{24,}?[.!?])\s+(?=[A-Z0-9"“<])/.exec(h); return m && (m[1].match(/<[a-z]/gi) || []).length === (m[1].match(/<\//g) || []).length ? m[1] : h; };
-  const taskOf = (P, code) => P.task ? say(P.task, code) : P.acts ? "Watch what happens with Next. Then it's your turn." : P.tap ? "Watch with Next. Then press something in the picture and see what changes." : "Go through it with Next, and try to say what comes before you press.";
+  const taskOf = (P, code, inp) => P.task ? say(now(P.task, inp), code) : P.acts ? "Watch what happens with Next. Then it's your turn." : P.tap ? "Watch with Next. Then press something in the picture and see what changes." : "Go through it with Next, and try to say what comes before you press.";
   const canPress = P => !!(P.tap || P.acts);
   function html(P) {
     const li = L => `<ul>${L.map(x => `<li>${x}</li>`).join("")}</ul>`, n = (P.goals || []).length;
     const plus = (k, name) => `<button type="button" data-sec="${k}" aria-expanded="false">${Ic("plus")}<span>${name}</span></button>`;
     return `<section class="pz" data-play="${P.id}" aria-label="Interactive part">
-  <div class="pz-h"><h2>Play with it</h2><button type="button" class="pz-link" data-p="how">${Ic("help")} How to play</button></div>
+  <div class="pz-h"><h2 class="hsh">${typeof Sh === "undefined" ? "" : Sh("play")}Play with it</h2><button type="button" class="pz-link" data-p="how">${Ic("help")} How to play</button></div>
   <div class="pz-box" tabindex="-1">
     <b class="pz-name"></b><p class="pz-story"></p>
     <p class="pz-task">${Ic("target")}<span><b>Your task:</b> <span class="pz-tk"></span></span></p>
@@ -255,7 +257,7 @@ const PLAYER = (() => {
     // only the function that is running, unless "All functions" is on
     const focusCode = st => {
       if (!parts) return; const all = fullCode(), hit = l => parts.filter(([a, b]) => l >= a && l <= b);
-      let L = st.l.length ? st.l : focus ? null : (R.steps.find(x => x.l.length) || { l: [1] }).l;
+      let L = st.l.length ? st.l : focus ? null : (R.steps.slice(i).find(x => x.l.length) || { l: [1] }).l;
       const key = all ? "all" : L ? (() => { const on = new Set(L.flatMap(hit)); for (const p of [...on]) if (typeof p[2] === "number") on.add(parts.find(x => x[0] === p[2] && x[2] === "head")); return [...on].filter(Boolean).map(p => p[0] + "-" + p[1]).sort((x, y) => parseInt(x) - parseInt(y)).join(","); })() : focus;
       if (key === focus) return; focus = key; const pre = q(".pz-code pre"), on = key === "all" ? null : key.split(",").map(x => x.split("-").map(Number)); let was = false;
       const b = q("[data-p=full]"); b.textContent = all ? "Only what runs" : "All functions"; b.setAttribute("aria-pressed", all);
@@ -273,9 +275,9 @@ const PLAYER = (() => {
       const st = R.steps[i], last = i === R.steps.length - 1, more = open("more");
       mem.R = R; mem.i = i;
       if (viewDrawn !== CODE + "|" + more) {
-        viewDrawn = CODE + "|" + more; q(".pz-box").classList.toggle("code", CODE && !P.second); q(".pz-box").classList.toggle("two", CODE && !!P.code); q(".pz-name").textContent = say(P.name, CODE); const t = say(P.story, CODE); q(".pz-story").innerHTML = more || P.task ? t : first1(t); q(".pz-tk").innerHTML = taskOf(P, CODE);
-        inputs(); forget();
+        viewDrawn = CODE + "|" + more; q(".pz-box").classList.toggle("code", CODE && !P.second); q(".pz-box").classList.toggle("two", CODE && !!P.code); inputs(); forget();
       }
+      { const t = say(now(P.story, R.inp), CODE), put = (e, h) => { if (e._h !== h) { e._h = h; e.innerHTML = h; } }; put(q(".pz-name"), at(say(now(P.name, R.inp), CODE))); put(q(".pz-story"), more || P.task ? t : first1(t)); put(q(".pz-tk"), taskOf(P, CODE, R.inp)); }
       drawCode(); focusCode(st);
       const list = P.draw(copy(st.s), { inp: R.inp, code: CODE, i, end: last }); paint(stage, boardsHTML(list, more ? null : extra(list.filter(Boolean))), first);
       // the picture never shrinks while you step, so the buttons under it stay where your finger is
@@ -297,8 +299,8 @@ const PLAYER = (() => {
     };
     // the action buttons: after the demonstration, or as soon as the learner asks for them. The simple view shows three
     const turn = (last, more) => {
-      const acts = P.acts ? P.acts(copy(R.steps[lastOf(i)].s), { inp: R.inp, code: CODE }) : [], box = q(".pz-turn"), ab = q(".pz-acts"); if (P.acts && last) mem.mine = 1;
-      box.hidden = !acts.length || asking; if (box.hidden) return; const mine = mem.mine || more; q(".pz-turn>b").hidden = !mine;
+      const acts = P.acts ? P.acts(copy(R.steps[lastOf(i)].s), { inp: R.inp, code: CODE }) : [], box = q(".pz-turn"), ab = q(".pz-acts"); 
+      box.hidden = !acts.length || asking; if (box.hidden) return; const mine = mem.mine = more || R.steps[i].g > 0 || i === lastOf(i); q(".pz-turn>b").hidden = !mine;
       const marked = acts.some(a => a.more), few = more || mem.moreActs ? acts : (marked ? acts.filter(a => !a.more) : acts).slice(0, 3), rest = acts.length - few.length;
       paint(ab, !mine ? `<button type="button" class="pz-link" data-k="mine" data-p="mine">${Ic("press")} Skip the demonstration, let me try</button>` : few.map(a => `<button type="button" data-k="a-${at(a.k)}" data-act="${at(a.k)}" ${a.off ? "disabled" : ""}>${a.ic ? Ic(a.ic) : ""} ${at(say(a.n, CODE))}</button>`).join("") + (rest ? `<button type="button" class="pz-link" data-k="more" data-p="moreacts">${Ic("plus")} More actions (${rest})</button>` : ""), true);
     };
@@ -309,7 +311,7 @@ const PLAYER = (() => {
       P.goals.forEach((g, k) => { if (!mem.goals[k] && !mem.showing && g.ok(ctx)) { mem.goals[k] = 1; fresh = g; } });
       const html = P.goals.map((g, k) => `<li class="${mem.goals[k] ? "ok" : ""}"><span class="pz-gt">${mem.goals[k] ? Ic("check") : ""}</span><span>${say(g.n, CODE)}${mem.goals[k] ? '<span class="pz-sr"> (done)</span>' : ""}</span>${mem.goals[k] ? "" : `<button type="button" class="pz-link" data-goal="${k}">Show me</button>`}</li>`).join("");
       const ul = q(".pz-goals ul"); if (ul._h !== html) { ul._h = html; ul.innerHTML = html; q(".pz-gn").textContent = `${Object.keys(mem.goals).length}/${P.goals.length}`; }
-      if (fresh) { if (typeof haptic === "function") haptic("success"); if (!open("goals")) tip(`${Ic("check")} Challenge done: ${say(fresh.n, CODE)}`, 3600); }
+      if (fresh) { if (typeof haptic === "function") haptic("success"); if (!open("goals")) tip(`${Ic("check")} Challenge done: ${say(fresh.n, CODE)}`, 2600); }
     };
     const go = (k, by) => { asking = false; if (by !== "answer") verdict = ""; i = Math.max(0, Math.min(R.steps.length - 1, k)); show(); };
     const next = () => {
@@ -329,7 +331,7 @@ const PLAYER = (() => {
       // changing the data on the last step shows the new end at once; anywhere else it starts again, unless the lesson wants to keep its place
       const atEnd = i > 0 && i === R.steps.length - 1; R = run(P, inp); i = keep && atEnd && !P.acts && !P.restart ? R.steps.length - 1 : keep && P.keep ? Math.min(i, R.steps.length - 1) : 0; forget(); show(); return true;
     };
-    const doAct = key => { stop(); asking = false; verdict = ""; mem.showing = 0; mem.mine = 1; const k = act(P, R, i, key); [...answered].forEach(x => { if (x >= k) answered.delete(x); }); i = Math.min(k, R.steps.length - 1);
+    const doAct = key => { stop(); asking = false; verdict = ""; mem.showing = 0; const k = act(P, R, i, key); [...answered].forEach(x => { if (x >= k) answered.delete(x); }); i = Math.min(k, R.steps.length - 1);
       if (QUIZ && R.steps[i].ask && i > 0 && R.steps[i].g !== R.steps[i - 1].g) { i--; asking = true; }   // the very first thing it does is a question
       show(); if (R.steps.length - 1 > i) { playOn(); tick(); } };
 
@@ -353,13 +355,13 @@ const PLAYER = (() => {
     const tip = (h, ms = 2600) => { const t = q(".pz-tip"); clearTimeout(tipT); t.innerHTML = h; t.hidden = false; tipT = setTimeout(() => { t.hidden = true; }, ms); };
     const pressable = () => [...stage.querySelectorAll("[data-tap],[data-plot]")].filter(e => e.getClientRects().length);
     const names = L => { const n = [...new Set(L.map(e => e.dataset.plot ? "" : (e.getAttribute("aria-label") || "").split(/[:,.;(]/)[0].trim()).filter(Boolean))]; return n.slice(0, 3).map(x => `<b>${at(x)}</b>`).join(", ") + (n.length > 3 ? " and more" : ""); };
-    const pressText = () => { const L = pressable(), b = !q(".pz-turn").hidden && mem.mine; if (P.press && L.length) return say(P.press, CODE); const n = names(L); return L.length ? (n ? `Press ${n}.` : "Press anywhere in the picture.") : b ? "Press the buttons under the picture." : P.acts ? "Buttons to press appear when the demonstration is over." : "Nothing in this step. Go on with Next."; };
+    const pressText = () => { const L = pressable(), b = !q(".pz-turn").hidden && mem.mine; if (P.press && L.length) return say(now(P.press, mem.inp), CODE); const n = names(L); return L.length ? (n ? `Press ${n}.` : "Press anywhere in the picture.") : b ? "Press the buttons under the picture." : P.acts ? "Buttons to press appear when the demonstration is over." : "Nothing in this step. Go on with Next."; };
     const pulse = () => { const L = [...pressable(), ...(mem.mine && !q(".pz-turn").hidden ? q(".pz-acts").querySelectorAll("button:not(:disabled)") : [])]; for (const e of L) e.classList.remove("pulse"); void stage.offsetWidth; for (const e of L) e.classList.add("pulse"); setTimeout(() => { for (const e of L) e.classList.remove("pulse"); }, 2100); };
     function how() {
       const all = boardsWith(), row = (ic, t, x) => x ? `<li>${Ic(ic)}<span><b>${t}</b> ${x}</span></li>` : "", F = (P.inputs || []).map(f => say(f.n, CODE)).map(at), d = document.createElement("dialog"); d.className = "pz-dlg";
-      d.innerHTML = `<h3>How to play</h3><p>${taskOf(P, CODE)}</p><ul>
+      d.innerHTML = `<h3>How to play</h3><p>${taskOf(P, CODE, mem.inp)}</p><ul>
         ${row("fwd", "Next", "goes one step on. <b>Play</b> does it by itself, and the arrow goes back.")}
-        ${canPress(P) ? row("press", "Press", `${P.press ? say(P.press, CODE) : P.tap ? "what has an indigo edge and a small hand." : "the buttons under the picture, once the demonstration is over."}${P.tap && P.acts ? " Buttons for more appear under the picture." : ""}`) : ""}
+        ${canPress(P) ? row("press", "Press", `${P.press ? say(now(P.press, mem.inp), CODE) : P.tap ? "what has a coloured edge and a small hand." : "the buttons under the picture, once the demonstration is over."}${P.tap && P.acts ? " Buttons for more appear under the picture." : ""}`) : ""}
         ${row("write", "Change", `what goes in: open <b>Change it</b>${F.length ? ` for: ${F.slice(0, 4).map(x => x.charAt(0).toLowerCase() + x.slice(1)).join("; ")}${F.length > 4 ? "; and more" : ""}` : ""}. Ready examples are there too.`)}
         ${row("eye", "Only look at", all.flat.length ? `${all.flat.slice(0, 3).map(at).join(", ")}${all.flat.length > 3 ? " and more" : ""}. These show what is happening.` : canPress(P) ? "everything grey, without a hand." : "the picture. It moves by itself when you press Next.")}
         ${row("predict", "Questions", "stop the picture now and then: say what comes next. You can skip them, or turn them off in Details.")}
@@ -373,7 +375,7 @@ const PLAYER = (() => {
       if (guide) guide.end(); const T = pressable()[0];
       const S = [[q(".pz-task"), "This says what to do. The picture below it moves step by step."],
         [q("[data-p=next]"), "<b>Next</b> goes one step on. The sentence above it says what happened and why."],
-        T ? [T, "Things with an <b>indigo edge and a small hand</b> can be pressed. Everything grey only shows."] : [q(".pz-stage"), "This picture only shows. In other lessons, things with an <b>indigo edge and a small hand</b> can be pressed."],
+        T ? [T, "Things with a <b>coloured edge and a small hand</b> can be pressed. Everything grey only shows."] : [q(".pz-stage"), "This picture only shows. In other lessons, things with a <b>coloured edge and a small hand</b> can be pressed."],
         [q(".pz-plus"), "Want more? Open the <b>code</b>, <b>change</b> the numbers, or try the <b>challenges</b>. Close them again whenever you like."]];
       const box = q(".pz-box"), g = document.createElement("div"); g.className = "pz-guide"; g.setAttribute("role", "dialog"); g.setAttribute("aria-label", "How this works"); let n = 0, on = null; box.append(g);
       const place = () => { const e = S[n][0].isConnected ? S[n][0] : q(".pz-pic"); if (on !== e) { if (on) on.classList.remove("pz-ring"); on = e; } e.classList.add("pz-ring"); const b = box.getBoundingClientRect(), r = e.getBoundingClientRect(), w = g.offsetWidth, h = g.offsetHeight, big = r.height > 260; g.style.left = Math.max(8, Math.min(b.width - w - 10, r.left - b.left + r.width / 2 - w / 2)) + "px"; g.style.top = (big ? r.bottom - b.top - h - 12 : r.top - b.top - h - 12 > 0 ? r.top - b.top - h - 12 : r.bottom - b.top + 12) + "px"; };
@@ -399,7 +401,7 @@ const PLAYER = (() => {
       else if (d.p === "practice") { stop(); const x = document.getElementById("practice"); if (x && typeof jumpTo === "function") jumpTo(x); else if (x) x.scrollIntoView(); }
       else if (d.p === "which") { tip(`${Ic("press")} ${pressText()}`, 3600); pulse(); }
       else if (d.p === "how") { stop(); how(); }
-      else if (d.p === "mine") { stop(); mem.mine = 1; go(R.steps.length - 1); }
+      else if (d.p === "mine") { stop(); go(lastOf(0)); }
       else if (d.p === "moreacts") { mem.moreActs = 1; show(); const b = q(`.pz-acts [data-act]:nth-child(4)`); if (b) b.focus({ preventScroll: true }); }
       else if (d.p === "full") { const u = ui(); u.full = !fullCode(); saveUI(); show(); }
       else if (d.p === "all") { const all = SECS.every(open); for (const s of SECS) toggle(s, !all); ui().full = !all; saveUI(); sections(); show(true); }
@@ -416,7 +418,7 @@ const PLAYER = (() => {
       else if (d.pick) set(d.pick, field(d.pick).num ? +d.v : d.v, true);
       else if (d.many) { const f = field(d.many), v = mem.inp[f.k], k = f.opts.map(o => o[0]).find(x => String(x) === d.v); set(f.k, f.opts.map(o => o[0]).filter(x => x === k ? !v.includes(k) : v.includes(x)), true); }
       else if (d.inc || d.dec) { const f = field(d.inc || d.dec); set(f.k, Math.max(f.min, Math.min(f.max, +mem.inp[f.k] + (d.inc ? 1 : -1) * (f.step || 1))), true); }
-      else if (d.goal) { const g = P.goals[+d.goal]; load(g.by.inp || P.start); mem.showing = 1; for (const a of g.by.acts || []) { act(P, R, R.steps.length - 1, a); } if (g.by.acts) { mem.mine = 1; i = R.steps.length - 1; } else i = g.by.at === undefined ? R.steps.length - 1 : g.by.at; inputs(); show(); stage.scrollIntoView({ block: "center", behavior: calm() ? "auto" : "smooth" }); }
+      else if (d.goal) { const g = P.goals[+d.goal]; load(g.by.inp || P.start); mem.showing = 1; for (const a of g.by.acts || []) { act(P, R, R.steps.length - 1, a); } if (g.by.acts) i = R.steps.length - 1; else i = g.by.at === undefined ? R.steps.length - 1 : g.by.at; inputs(); show(); stage.scrollIntoView({ block: "center", behavior: calm() ? "auto" : "smooth" }); }
     });
     root.addEventListener("keydown", e => {
       const t = e.target; if ((e.key === "Enter" || e.key === " ") && t.matches("g[data-tap]")) { e.preventDefault(); tap(t.dataset.tap); return; }
@@ -436,7 +438,7 @@ const PLAYER = (() => {
   let fresh = null;
   const refresh = () => { if (fresh) fresh(); };   // the setting changed
   // the same thing in words, for the AI prompts
-  const words = P => { const t = h => String(h).replace(/<\/?[a-z][^>]*>/gi, ""); return `Interactive part: ${t(say(P.name))}. ${t(say(P.story))}\nHow it matches the code:\n- ${P.map.map(m => m.map(t).join(" = ")).join("\n- ")}`; };
+  const words = P => { const t = h => String(h).replace(/<\/?[a-z][^>]*>/gi, ""); return `Interactive part: ${t(say(now(P.name, P.start)))}. ${t(say(now(P.story, P.start)))}\nHow it matches the code:\n- ${P.map.map(m => m.map(t).join(" = ")).join("\n- ")}`; };
   // places for the nodes of a tree: { key: [x, y] }. kids(key) gives the children, left to right (null keeps a gap)
   function layTree(root, kids, o = {}) {
     const W = o.w || 360, top = o.top || 26, dy = o.dy || 54, pos = {}, deep = {}; let n = 0;
@@ -449,7 +451,7 @@ const PLAYER = (() => {
   const FILES = {};
   const has = id => id in PLAYS || id in AT;
   const load = id => id in PLAYS || !(id in AT) ? Promise.resolve() : FILES[AT[id]] = FILES[AT[id]] || new Promise((ok, no) => { const s = document.createElement("script"); s.src = "content/play/" + AT[id] + ".js"; s.onload = ok; s.onerror = () => { s.remove(); delete FILES[AT[id]]; no(new Error("offline")); }; document.head.append(s); });
-  const slot = id => id in PLAYS ? html(PLAYS[id]) : `<section class="pz" data-slot="${id}" aria-label="Interactive part"><h2>Play with it</h2><div class="pz-box pz-load" role="status">Loading the interactive part…</div></section>`;
+  const slot = id => id in PLAYS ? html(PLAYS[id]) : `<section class="pz" data-slot="${id}" aria-label="Interactive part"><h2 class="hsh">${typeof Sh === "undefined" ? "" : Sh("play")}Play with it</h2><div class="pz-box pz-load" role="status">Loading the interactive part…</div></section>`;
   function fill(el, id) {
     const z = el.querySelector(".pz"); if (!z) return; if (id in PLAYS) return mount(z, PLAYS[id]);
     load(id).then(() => {
@@ -457,5 +459,5 @@ const PLAYER = (() => {
       if (y < 0 && !(window.CSS && CSS.supports("overflow-anchor", "auto"))) scrollBy(0, n.getBoundingClientRect().bottom - y);   // reading further down: keep the place
     }, () => { const b = z.querySelector(".pz-box"); b.innerHTML = `The interactive part couldn't be loaded. <button type="button" class="btn">Try again</button>`; b.querySelector("button").onclick = () => { b.textContent = "Loading the interactive part…"; fill(el, id); }; });
   }
-  return { run, act, say, codeOf, copy, goalCtx, boardsHTML, html, mount, words, has, load, slot, fill, layTree, refresh, pieces, BOARDS: Object.keys(B) };
+  return { run, act, say, now, codeOf, copy, goalCtx, boardsHTML, html, mount, words, has, load, slot, fill, layTree, refresh, pieces, BOARDS: Object.keys(B) };
 })();

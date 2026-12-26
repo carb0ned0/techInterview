@@ -474,6 +474,8 @@ lv: open ? [...open.querySelectorAll(".pgh")].map(x => x.textContent) : [] };
     await open(); check(await g.isVisible(".pz-guide"), "the first visit starts the guide of the interactive part");
     for (let k = 0; k < 4; k++) await g.click(".pz-guide [data-g=next]");
     check(!await g.$(".pz-guide") && !await g.$(".pz-ring"), "the guide ends after four steps and cleans up");
+    const sg = await g.evaluate(() => { const v = document.querySelector("#concept"), k = [...document.querySelectorAll("[class*='sh-']")].filter(e => !e.innerHTML.trim()).length; return { bare: [...v.querySelectorAll(".lsec>h2,.pz-h h2")].filter(h => !h.querySelector("svg.sh")).map(h => h.textContent), empty: k, steps: v.querySelectorAll(".lseg .sh").length, toc: document.querySelectorAll("#toc-list .sh").length }; });
+    check(!sg.bare.length && !sg.empty && sg.steps >= 3 && sg.toc >= 5, "every part of a lesson has its shape, in the page, the step bar and the contents", sg);
     await g.reload(); await open(); check(!await g.$(".pz-guide"), "the guide shows only once");
     await g.click("[data-p=how]"); await g.click("[data-d=tour]"); check(await g.isVisible(".pz-guide"), "How to play opens the guide again");
     await g.click(".pz-guide [data-g=end]"); check(!await g.$(".pz-guide"), "the guide can be skipped");

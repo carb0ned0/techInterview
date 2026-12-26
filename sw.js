@@ -153,7 +153,7 @@ const SHELL_FILES = [
   "content/play/pydeep1.js",
   "content/play/pydeep2.js",
   "content/play/swe1.js",
-  "js/icons.js", "js/store.js", "js/sync.js", "js/ai.js", "js/atlas.js", "js/course.js",
+  "js/icons.js", "js/shapes.js", "js/store.js", "js/sync.js", "js/ai.js", "js/atlas.js", "js/course.js",
   "js/examples.js", "js/solve.js", "js/app.js",
   "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png",
   "icons/apple-touch-icon.png", "icons/favicon-32.png",

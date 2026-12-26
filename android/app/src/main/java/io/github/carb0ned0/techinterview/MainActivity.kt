@@ -98,7 +98,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         // Start in the colours the learner chose last time, so nothing flashes.
-        pageBg = prefs.getInt("bg", if (isNightMode()) "#111114".toColorInt() else Color.WHITE)
+        pageBg = prefs.getInt("bg", if (isNightMode()) "#0D141B".toColorInt() else "#FDFCF9".toColorInt())
         pageDark = prefs.getBoolean("dark", isNightMode())
         applyBars()
         smoothScreen()

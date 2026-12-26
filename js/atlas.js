@@ -396,7 +396,7 @@ function mcqHTML(q, i) {
 function testHTML(c) {
   const qs = mcqOf(c); if (!qs.length) return "";
   const g = lessonProg(c);
-  return `<section id="test" class="lsec"><h2>Test yourself</h2>
+  return `<section id="test" class="lsec">${H2("check", "Test yourself")}
   <p class="meta">${qs.every(q => q.o) ? "Pick one answer for each question." : "A mix of multiple choice, \"what does this print?\" and questions about code: pick an answer or type it."} Your first answer locks in and is marked straight away, with the reason. To try again, reset one question or all of them.</p>
   <div class="mhead"><span id="m-score">${g.q[0]} / ${g.q[1]} answered · ${g.q[2]} right</span><button type="button" id="m-resetall" class="small"${g.q[0] ? "" : " hidden"}>${Ic("reset")} Reset all</button></div>
   <div class="mcqs">${qs.map(mcqHTML).join("")}</div></section>`;
@@ -438,7 +438,7 @@ function hookOf(c) {
   if (m) return { s: m[0], from: "lead" };
   return null;
 }
-const hookHTML = h => h ? `<div class="hook"><p class="hk-tag">${Ic("blocks")} The problem</p><div class="hk-s">${h.s}</div>${h.q ? `<p class="hk-q">${h.q}</p>` : ""}${h.a ? `<p class="hk-a"><b>This lesson:</b> ${h.a}</p>` : ""}</div>` : "";
+const hookHTML = h => h ? `<div class="hook"><p class="hk-tag">${Sh("start")}The problem</p><div class="hk-s">${h.s}</div>${h.q ? `<p class="hk-q">${h.q}</p>` : ""}${h.a ? `<p class="hk-a"><b>This lesson:</b> ${h.a}</p>` : ""}</div>` : "";
 // ---------- Here's the video: the best one, the teacher's other free material, the rest folded ----------
 // c.vbest = {y, t, c, m} (a researched pick) or a YouTube id already in VID; c.vmore = [[title, url, note]].
 function bestVideo(c) {
@@ -449,10 +449,10 @@ function bestVideo(c) {
 }
 function videoHTML(c) {
   const [b, rest] = bestVideo(c), nv = novidHTML([c.id].concat(c.vx || []), !b);
-  if (!b) return nv ? `<h2>Here's the video</h2>${nv}` : "";
+  if (!b) return nv ? `${H2("watch", "Here's the video")}${nv}` : "";
   const T = typeof TEACH !== "undefined" && TEACH[b.c];
   const more = (c.vmore || []).concat(T && !(c.vmore || []).length ? T.l || [] : []);
-  return `<h2>Here's the video</h2>${vnote()}<div class="vids vbest">${vidCard(b, c.id)}</div>
+  return `${H2("watch", "Here's the video")}${vnote()}<div class="vids vbest">${vidCard(b, c.id)}</div>
   ${T ? `<p class="small vwho"><b>${esc(b.c)}</b>: ${T.w}</p>` : ""}
   ${more.length ? `<div class="vmore"><b>More from this teacher</b><ul>${more.map(([t, u, n]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}${Ic("ext")}</a>${n ? ` <span class="small">${n}</span>` : ""}</li>`).join("")}</ul></div>` : ""}
   ${rest.length ? `<details class="watch"><summary>Other videos on this (${rest.length})</summary><div class="vids">${rest.map(v => vidCard(v, null)).join("")}</div></details>` : ""}${nv}`;
@@ -460,7 +460,7 @@ function videoHTML(c) {
 // ---------- Practice: one list, four levels ----------
 function pracHTML(c) {
   const L = lessonList(c), ex = c.exr && PBI[c.exr];
-  if (!L.length && !ex) return `<section id="practice" class="lsec"><h2>Practice</h2><p class="meta">No practice problems for this lesson yet. Use the questions below, then the AI section to explain it in your own words.</p></section>`;
+  if (!L.length && !ex) return `<section id="practice" class="lsec">${H2("solve", "Practice")}<p class="meta">No practice problems for this lesson yet. Use the questions below, then the AI section to explain it in your own words.</p></section>`;
   const st = ok => `<span class="pst" aria-label="${ok ? "solved" : "not solved yet"}">${ok ? Ic("check") : ""}</span>`;
   const row = it => {
     if (it.x) { const [t, task, sol] = it.x, k = xrKey(c, it.i), mine = xatt[k] || "", ok = xrDone(c, it.i);
@@ -474,7 +474,7 @@ function pracHTML(c) {
   const lv = PLEVELS.map(([n, d], t) => { const xs = (t === 0 && ex ? [{ p: ex, t, ex: 1 }] : []).concat(L.filter(x => x.t === t)); if (!xs.length) return "";
     const k = xs.filter(x => itemDone(c, x)).length;
     return `<div class="plvl${k === xs.length ? " ok" : ""}" data-lv="${t + 1}"><div class="plh"><span class="pln" aria-hidden="true">${k === xs.length ? Ic("check") : t + 1}</span><div><h3>${n}</h3><p>${d}</p></div><span class="plc"><b>${k}</b> of ${xs.length} solved</span></div><ol class="plist">${xs.map(row).join("")}</ol></div>`; }).join("");
-  return `<section id="practice" class="lsec"><h2>Practice</h2>
+  return `<section id="practice" class="lsec">${H2("solve", "Practice")}
   <p class="meta">Like getting good with a tool: first learn it, then use it, then combine it with others. Start at the top. Every problem runs in your browser and is checked by tests, with three hints if you're stuck.</p>
   <div class="plvls">${lv}</div></section>`;
 }
@@ -499,7 +499,7 @@ function wirePrac(root, c, onChange) {
 // ---------- the lesson's progress: the 4-step bar, the to-do line and the finish card ----------
 function stepBarHTML(c) {
   const S = lessonSteps(c);
-  return `<div class="lsegs">${S.st.map((x, i) => `<a href="#c-${c.id}" data-to="${x.k}" class="lseg${x.ok ? " ok" : ""}" style="--f:${x.f.toFixed(3)}" aria-label="Step ${i + 1}, ${x.n}: ${x.ok ? "done" : Math.round(x.f * 100) + "% done"}"><span class="lsf"></span><span class="lsl"><span class="lsi">${x.ok ? Ic("check") : i + 1}</span><span class="lsn">${x.k === "test" ? "Test" : x.n}</span></span></a>`).join("")}<span class="lpct" title="This lesson: ${pct(S.f)} done">${pct(S.f)}</span></div><div class="lscroll" aria-hidden="true"><span></span></div>`;
+  return `<div class="lsegs">${S.st.map((x, i) => `<a href="#c-${c.id}" data-to="${x.k}" class="lseg${x.ok ? " ok" : ""}" style="--f:${x.f.toFixed(3)}" aria-label="Step ${i + 1}, ${x.n}: ${x.ok ? "done" : Math.round(x.f * 100) + "% done"}"><span class="lsf"></span><span class="lsl"><span class="lsi${x.ok ? "" : " lsh"}">${x.ok ? Ic("check") : Sh(STEPSH[x.k])}</span><span class="lsn">${x.k === "test" ? "Test" : x.n}</span></span></a>`).join("")}<span class="lpct" title="This lesson: ${pct(S.f)} done">${pct(S.f)}</span></div><div class="lscroll" aria-hidden="true"><span></span></div>`;
 }
 function progHTML(c) {
   const S = lessonSteps(c), s = conStatus(c), by = k => S.st.find(x => x.k === k), bits = [];
@@ -559,23 +559,23 @@ function openConcept(id, sub) {
   ${lead ? `<div class="cbody">${lead}</div>` : ""}
   ${c.body ? `<div class="cbody">${c.body}</div>` : ""}
   ${videoHTML(c)}
-  ${c.deep || c.steps ? `<h2>Detailed explanation</h2>${c.deep ? `<div class="cbody">${c.deep}</div>` : ""}${c.steps ? `<ol class="csteps">${c.steps.map(([t, h], k) => `<li><details ${k === 0 ? "open" : ""}><summary><b>${esc(t)}</b></summary><div>${h}</div></details></li>`).join("")}</ol>` : ""}` : ""}
-  ${main ? `<h2>Example</h2>${exHTML(main, 0)}${ex.length > 1 ? `<details class="watch"><summary>More examples (${ex.length - 1})</summary>${ex.slice(1).map((x, k) => exHTML(x, k + 1)).join("")}</details>` : ""}` : ""}
-  ${tryCode ? `<h2>Try it</h2><p class="meta">Change the code and run it. Break it on purpose, predict what happens, then check.</p><div class="scratch" data-scratch="con-${c.id}" data-seed="con:${c.id}"></div>` : ""}
-  ${exr ? `<h2>Exercise</h2><div class="lexr" data-exr="${esc(exr.id)}"></div>` : ""}
-  ${(c.pit || []).length ? `<div class="call trap"><b>Common mistakes</b><ul>${c.pit.map(x => `<li>${x}</li>`).join("")}</ul></div>` : ""}
+  ${c.deep || c.steps ? `${H2("read", "Detailed explanation")}${c.deep ? `<div class="cbody">${c.deep}</div>` : ""}${c.steps ? `<ol class="csteps">${c.steps.map(([t, h], k) => `<li><details ${k === 0 ? "open" : ""}><summary><b>${esc(t)}</b></summary><div>${h}</div></details></li>`).join("")}</ol>` : ""}` : ""}
+  ${main ? `${H2("read", "Example")}${exHTML(main, 0)}${ex.length > 1 ? `<details class="watch"><summary>More examples (${ex.length - 1})</summary>${ex.slice(1).map((x, k) => exHTML(x, k + 1)).join("")}</details>` : ""}` : ""}
+  ${tryCode ? `${H2("solve", "Try it")}<p class="meta">Change the code and run it. Break it on purpose, predict what happens, then check.</p><div class="scratch" data-scratch="con-${c.id}" data-seed="con:${c.id}"></div>` : ""}
+  ${exr ? `${H2("solve", "Exercise")}<div class="lexr" data-exr="${esc(exr.id)}"></div>` : ""}
+  ${(c.pit || []).length ? `<div class="call trap wsh">${Sh("careful", "wm")}<b>Common mistakes</b><ul>${c.pit.map(x => `<li>${x}</li>`).join("")}</ul></div>` : ""}
   ${guides.map(tp => `<p><a class="btn" href="#t-${tp}">${Ic("course")} Step-by-step lesson: ${esc(TP[tp].n)}</a> <span class="small">the same pattern, taught one small step at a time</span></p>`).join("")}
   ${markHTML(c, learnKey(c), learnKey(c) === "v" ? "I've watched the video (step 1 done)" : "I've read it (step 1 done)")}
   </section>
   ${pracHTML(c)}
   ${testHTML(c)}
-  <section id="explain" class="lsec aisec"><h2>Practise with AI</h2>
+  <section id="explain" class="lsec aisec">${H2("say", "Practise with AI")}
   <p class="small">${inArtifact() ? "Claude answers right here, using this whole lesson as context." : "Each button builds a prompt from this whole lesson. Press <b>Copy prompt</b> and paste it into any AI chat you like."}</p>
   <div class="aitabs seg" id="c-aitabs"><button data-m="explain">${Ic("behav")} Grade my explanation</button><button data-m="simpler">${Ic("sync")} Explain it differently</button><button data-m="new">${Ic("plus")} New question</button><button data-m="fups">${Ic("reply")} Follow-ups</button><button data-m="real">${Ic("world")} Real-world example</button></div>
   <div class="fold" id="c-aiw" inert><div><div id="c-ai"></div></div></div></section>
-  <section id="recap" class="lsec"><h2>Summary</h2>
+  <section id="recap" class="lsec">${H2("keep", "Summary")}
   ${c.sum ? `<div class="cbody">${c.sum}</div>` : ""}
-  ${c.keys ? `<div class="call tip"><b>Remember these</b><ul>${c.keys.map(k => `<li>${k}</li>`).join("")}</ul></div>` : ""}
+  ${c.keys ? `<div class="call tip wsh">${Sh("keep", "wm")}<b>Remember these</b><ul>${c.keys.map(k => `<li>${k}</li>`).join("")}</ul></div>` : ""}
   ${(c.gl || []).length ? `<h3>Glossary</h3><dl class="gloss">${c.gl.map(([t, x]) => `<dt>${t}</dt><dd>${x}</dd>`).join("")}</dl>` : ""}
   ${(rel.lld || []).length || (rel.c || []).length ? `<div class="relg">
     ${(rel.lld || []).length ? `<div><h3>Designs to build</h3><ul>${rel.lld.map(x => DES.find(z => z.id === x)).filter(Boolean).map(z => `<li><a href="#d-${z.id}">${esc(z.t)}</a></li>`).join("")}</ul></div>` : ""}
@@ -685,7 +685,7 @@ function drawDrill() {
   const el = $("#drill"), f = DR.f;
   const counts = { due: dueQs().length };
   if (DR.mode === "due" && !counts.due && !DR.picked) DR.mode = "new";
-  el.innerHTML = `<h1>Question drill</h1>
+  el.innerHTML = `<h1 class="hsh">${Sh("check")}Question drill</h1>
   <p class="lede">Interview questions from the lessons you've started, as flashcards. Say the answer out loud, reveal, try the follow-ups, rate yourself. The app brings each card back just before you'd forget it.</p>
   <div class="filters">
    <div class="seg" id="dr-mode">${[["due", `Due (${counts.due})`], ["new", "New"], ["weak", "Weak spots"], ["all", "Shuffle all"]].map(([v, l]) => `<button data-v="${v}" class="${DR.mode === v ? "on" : ""}">${l}</button>`).join("")}</div>
@@ -804,7 +804,7 @@ const COACH = {
 };
 function drawCoach() {
   const el = $("#coach");
-  el.innerHTML = `<h1>AI coach</h1>
+  el.innerHTML = `<h1 class="hsh">${Sh("say")}AI coach</h1>
   <p class="lede">Practise the part that books can't teach: answering out loud while someone pushes back. The coach plays the interviewer, follows up on what you actually say, and scores you at the end.</p>
   <div class="call say" id="coach-where"></div>
   <div class="cmodes" id="coach-modes">${Object.entries(COACH).map(([k, m], i) => `<button type="button" data-m="${k}" class="${i ? "" : "on"}"><b>${m.n}</b><span class="small">${m.d}</span></button>`).join("")}</div>

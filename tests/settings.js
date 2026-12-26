@@ -105,7 +105,7 @@ const LESSON_TOPICS = ["warm", "arrays", "strings", "two", "window", "stack"];
   await pg.click('#set-tabs [data-tab="data"]');
   await pg.click("#set-defaults");
   h = await html();
-  check(h.theme === "light" && h.y === "#4f46e5" && !h.cls.includes("no-prio") && !h.cls.includes("ed-light") && h.font === "hanken", "back to the defaults", h);
+  check(h.theme === "light" && h.y === "#0f4c81" && !h.cls.includes("no-prio") && !h.cls.includes("ed-light") && h.font === "hanken", "back to the defaults", h);
   check(await pg.locator('.side a[href="#behav"]').count() === 1, "hidden sidebar section is back");
   await pg.keyboard.press("Escape");
 

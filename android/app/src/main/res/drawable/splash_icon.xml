@@ -1,48 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The bubble pops in from its tail, then the two brackets are drawn from the middle outwards. -->
+<!-- The shape grows from its lower left corner up to its place. -->
 <animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt">
     <aapt:attr name="android:drawable">
         <vector android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-            <group android:scaleX="0.72" android:scaleY="0.72" android:translateX="19.44" android:translateY="18.36">
-                <group android:name="bubble" android:pivotX="33" android:pivotY="79" android:scaleX="0" android:scaleY="0">
-                    <path android:pathData="M26,20 L70,20 A10,10 0 0,1 80,30 L80,56 A10,10 0 0,1 70,66 L48,66 L33,79 L33,66 L26,66 A10,10 0 0,1 16,56 L16,30 A10,10 0 0,1 26,20 Z" android:fillColor="#FFFFFF" />
-                    <group android:name="left" android:translateX="6">
-                        <path android:name="lp" android:strokeAlpha="0" android:pathData="M38,34 L29,43 L38,52" android:strokeColor="@color/brand_deep" android:strokeWidth="7" android:strokeLineCap="round" android:strokeLineJoin="round" />
-                    </group>
-                    <group android:name="right" android:translateX="-6">
-                        <path android:name="rp" android:strokeAlpha="0" android:pathData="M58,34 L67,43 L58,52" android:strokeColor="@color/brand_deep" android:strokeWidth="7" android:strokeLineCap="round" android:strokeLineJoin="round" />
-                    </group>
+            <group android:scaleX="0.64" android:scaleY="0.64" android:translateX="23.28" android:translateY="23.28">
+                <group android:name="mark" android:pivotX="15" android:pivotY="81" android:scaleX="0" android:scaleY="0">
+                    <path android:pathData="M18 81A3 3 0 0 1 15 78V65A22 22 0 0 1 37 43A6 6 0 0 0 43 37A22 22 0 0 1 65 15H78A3 3 0 0 1 81 18V31A22 22 0 0 1 59 53A6 6 0 0 0 53 59A22 22 0 0 1 31 81Z" android:fillColor="#FFFFFF" />
                 </group>
             </group>
         </vector>
     </aapt:attr>
-    <target android:name="bubble">
+    <target android:name="mark">
         <aapt:attr name="android:animation">
             <set>
-                <objectAnimator android:propertyName="scaleX" android:valueFrom="0" android:valueTo="1" android:startOffset="0" android:duration="420" android:interpolator="@android:interpolator/overshoot" />
-                <objectAnimator android:propertyName="scaleY" android:valueFrom="0" android:valueTo="1" android:startOffset="0" android:duration="420" android:interpolator="@android:interpolator/overshoot" />
+                <objectAnimator android:propertyName="scaleX" android:valueFrom="0" android:valueTo="1" android:startOffset="0" android:duration="520" android:interpolator="@android:interpolator/overshoot" />
+                <objectAnimator android:propertyName="scaleY" android:valueFrom="0" android:valueTo="1" android:startOffset="0" android:duration="520" android:interpolator="@android:interpolator/overshoot" />
             </set>
-        </aapt:attr>
-    </target>
-    <target android:name="left">
-        <aapt:attr name="android:animation">
-            <objectAnimator android:propertyName="translateX" android:valueFrom="6" android:valueTo="0" android:startOffset="300" android:duration="360" android:interpolator="@android:interpolator/fast_out_slow_in" />
-        </aapt:attr>
-    </target>
-    <target android:name="right">
-        <aapt:attr name="android:animation">
-            <objectAnimator android:propertyName="translateX" android:valueFrom="-6" android:valueTo="0" android:startOffset="300" android:duration="360" android:interpolator="@android:interpolator/fast_out_slow_in" />
-        </aapt:attr>
-    </target>
-    <target android:name="lp">
-        <aapt:attr name="android:animation">
-            <objectAnimator android:propertyName="strokeAlpha" android:valueFrom="0" android:valueTo="1" android:startOffset="300" android:duration="200" android:interpolator="@android:interpolator/fast_out_slow_in" />
-        </aapt:attr>
-    </target>
-    <target android:name="rp">
-        <aapt:attr name="android:animation">
-            <objectAnimator android:propertyName="strokeAlpha" android:valueFrom="0" android:valueTo="1" android:startOffset="300" android:duration="200" android:interpolator="@android:interpolator/fast_out_slow_in" />
         </aapt:attr>
     </target>
 </animated-vector>

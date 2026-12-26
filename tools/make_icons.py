@@ -1,19 +1,23 @@
 #!/usr/bin/env python3
-"""Draw the app icons into icons/: a speech bubble with code inside, white on indigo ("an interview about code").
+"""Draw the app icons into icons/: one abstract shape that rises in two soft steps, white on deep blue.
 Usage: python3 tools/make_icons.py [android res folder]   (needs Pillow)
 The shape is drawn once here, on a 96 x 96 grid; the Android vectors in android/app/src/main/res/drawable use the same numbers.
 """
+import math
 import sys
 from pathlib import Path
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "icons"
-TOP, BOTTOM, WHITE = (109, 106, 248), (67, 56, 202), (255, 255, 255, 255)   # #6d6af8 → #4338ca
-BUBBLE, TAIL = (16, 20, 80, 66), [(33, 62), (33, 79), (48, 66)]
-MARKS = [[(38, 34), (29, 43), (38, 52)], [(58, 34), (67, 43), (58, 52)]]
-SVG = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6d6af8"/><stop offset="1" stop-color="#4338ca"/></linearGradient></defs><rect width="96" height="96" rx="22" fill="url(#g)"/><path d="M26 20h44a10 10 0 0 1 10 10v26a10 10 0 0 1-10 10H48L33 79V66h-7a10 10 0 0 1-10-10V30a10 10 0 0 1 10-10z" fill="#fff"/><path d="M38 34l-9 9 9 9M58 34l9 9-9 9" fill="none" stroke="#4338ca" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-'''
+TOP, BOTTOM, WHITE = (31, 108, 174), (11, 58, 100), (255, 255, 255, 255)   # #1f6cae → #0b3a64
+SHAPE = "M18 81A3 3 0 0 1 15 78V65A22 22 0 0 1 37 43A6 6 0 0 0 43 37A22 22 0 0 1 65 15H78A3 3 0 0 1 81 18V31A22 22 0 0 1 59 53A6 6 0 0 0 53 59A22 22 0 0 1 31 81Z"
+# The same outline as points: straight pieces and quarter circles (centre, radius, from angle, to angle).
+ARCS = [(18, 78, 3, 90, 180), (37, 65, 22, 180, 270), (37, 37, 6, 90, 0), (65, 37, 22, 180, 270),
+        (78, 18, 3, 270, 360), (59, 31, 22, 0, 90), (59, 59, 6, 270, 180), (31, 59, 22, 0, 90)]
+OUTLINE = [(x + r * math.cos(math.radians(a + (b - a) * i / 40)), y + r * math.sin(math.radians(a + (b - a) * i / 40))) for x, y, r, a, b in ARCS for i in range(41)]
+SVG = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1f6cae"/><stop offset="1" stop-color="#0b3a64"/></linearGradient></defs><rect width="96" height="96" rx="22" fill="url(#g)"/><path d="@" fill="#fff"/></svg>
+'''.replace("@", SHAPE)
 
 
 def gradient(S):
@@ -23,7 +27,7 @@ def gradient(S):
 
 
 def draw(size, *, shape="rounded", scale=1.0):
-    """shape: rounded square, full square (the phone cuts it) or circle; scale: size of the bubble"""
+    """shape: rounded square, full square (the phone cuts it) or circle; scale: size of the mark"""
     S = 1536 if size > 200 else 1024  # draw big, then scale down for smooth edges
     im, mask = gradient(S), Image.new("L", (S, S), 0)
     m = ImageDraw.Draw(mask)
@@ -32,16 +36,7 @@ def draw(size, *, shape="rounded", scale=1.0):
     else: m.rounded_rectangle([0, 0, S - 1, S - 1], radius=int(S * 22 / 96), fill=255)
     im.putalpha(mask)
     k = S / 96 * scale
-    cy = 48 if scale == 1 else 49.5   # small marks sit in the middle, tail included
-    P = lambda x, y: ((x - 48) * k + S / 2, (y - cy) * k + S / 2)
-    d = ImageDraw.Draw(im)
-    d.rounded_rectangle([*P(*BUBBLE[:2]), *P(*BUBBLE[2:])], radius=10 * k, fill=WHITE)
-    d.polygon([P(*p) for p in TAIL], fill=WHITE)
-    w = (9 if size <= 32 else 7) * k
-    for line in MARKS:
-        pts = [P(*p) for p in line]
-        d.line(pts, fill=BOTTOM + (255,), width=round(w))
-        for x, y in pts: d.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=BOTTOM + (255,))
+    ImageDraw.Draw(im).polygon([((x - 48) * k + S / 2, (y - 48) * k + S / 2) for x, y in OUTLINE], fill=WHITE)
     return im.resize((size, size), Image.LANCZOS)
 
 

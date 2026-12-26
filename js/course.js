@@ -86,6 +86,7 @@ function drawCourse() {
     <div class="cphero">${ringSVG(f, 92, "Course " + pct(f) + " done")}<div class="cpstats"><b>${pct(f)} of the course</b><span>${done} of ${all.length} lessons done · ${chd} of ${chs.length} chapters</span><span>${sv} problems solved</span>
     ${nx ? `<a class="btn go" href="#c-${nx.c.id}">${done || f > 0 ? `${Ic("play")} Continue: ${nx.num} ${esc(nx.c.n)}` : Ic("play")+" Start the course"}</a>` : `<span class="btn">${Ic("party")} Course complete</span>`}</div></div>
   </header>
+  ${shapesHTML()}
   ${COURSE.map(P => { const pcs = P.ch.flatMap(ch => ch.ls), pf = avgF(pcs, M), pd = pcs.filter(c => M.get(c.id).s >= 2).length; return `<section class="cpart">
     <div class="parth"><span>Part ${P.pi + 1}</span><h2>${esc(P.p.n)}</h2><p>${esc(P.p.why)}</p></div>
     <div class="partprog"><div class="small"><b>${pct(pf)}</b> · ${pd} of ${pcs.length} lessons done</div><div class="pbar sm"><span style="width:${pct(pf)}"></span></div></div>

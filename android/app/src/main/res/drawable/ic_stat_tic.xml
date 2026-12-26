@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Status bar icon: the bubble with the code cut out, white on transparent. -->
+<!-- Status bar icon: the rising shape, white on transparent. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp"
-    android:viewportWidth="68" android:viewportHeight="68">
-    <group android:translateX="-14" android:translateY="-15.5">
-        <path android:pathData="M26,20 L70,20 A10,10 0 0,1 80,30 L80,56 A10,10 0 0,1 70,66 L48,66 L33,79 L33,66 L26,66 A10,10 0 0,1 16,56 L16,30 A10,10 0 0,1 26,20 Z M35.53,31.53 L24.05,43 L35.53,54.47 L40.47,49.53 L33.95,43 L40.47,36.47 Z M60.47,31.53 L71.95,43 L60.47,54.47 L55.53,49.53 L62.05,43 L55.53,36.47 Z" android:fillType="evenOdd" android:fillColor="#FFFFFF" />
+    android:viewportWidth="76" android:viewportHeight="76">
+    <group android:translateX="-10" android:translateY="-10">
+        <path android:pathData="M18 81A3 3 0 0 1 15 78V65A22 22 0 0 1 37 43A6 6 0 0 0 43 37A22 22 0 0 1 65 15H78A3 3 0 0 1 81 18V31A22 22 0 0 1 59 53A6 6 0 0 0 53 59A22 22 0 0 1 31 81Z" android:fillColor="#FFFFFF" />
     </group>
 </vector>

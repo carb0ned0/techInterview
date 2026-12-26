@@ -17,7 +17,7 @@ The course installs like an app. It gets an icon on your home screen, opens full
 
 On phones and in the app, navigation works like a reading app: **swipe right (or tap the menu button)** for the menu, which opens with your progress and a **Continue** button; on a lesson, **swipe left (or tap the contents button)** for the lesson's contents, grouped by its four steps, where a tap scrolls straight to that part. On a computer, a column of small dashes at the right edge marks every section and shows which one you're in: point at it to see the list, and click to jump. **Pin** the panel and it stays: the page narrows smoothly to make room instead of being covered. What the panel shows depends on the page: a lesson's contents and steps, a chapter's lessons, or your progress and what's next. **Press and hold** an entry, then slide up or down, to scrub through the contents: a bubble shows where you'll land, and letting go jumps there. Both panels open below the top bar, so it stays visible. The back and forward buttons are left to the phone's Back gesture there (computers keep them). Rows and buttons ripple when you press them. A row of extra keys above the editor gives you Tab, outdent, brackets, `:` `=` quotes, arrows and undo. The app and the website share the same progress.
 
-**Themes:** Settings → Appearance has seven themes (Light, Dark, System, AMOLED black, Nord, Sepia and Forest) and six accent colours, with indigo as the default. Every theme keeps text contrast at WCAG AA (4.5:1) or better.
+**Themes:** Settings → Appearance has seven themes (Light, Dark, System, AMOLED black, Nord, Sepia and Forest) and six accent colours, with deep blue as the default. Every theme keeps text contrast at WCAG AA (4.5:1) or better.
 
 ### Android app
 
@@ -38,7 +38,7 @@ On phones and in the app, navigation works like a reading app: **swipe right (or
 
 The widget and reminder show a few numbers the course page hands to the app (course %, lessons done, next lesson, reviews due, streak, studied today). They stay on the phone.
 
-**What updates by itself, and what needs a new APK.** The app shows the live website, so new lessons, problems, design changes and fixes reach every installed app, any version, the next time it opens. Things the phone itself does (edge swipes, touch feedback, the reminder, the widget, the update check) live in the APK: an app older than 1.2 needs the new APK installed once over the old one. The app icon, splash screen and widget colours are part of the APK too (the current ones came with 1.4). It's signed with the same key, so nothing is lost. From 1.2 on, the app tells you when there's a newer APK.
+**What updates by itself, and what needs a new APK.** The app shows the live website, so new lessons, problems, design changes and fixes reach every installed app, any version, the next time it opens. Things the phone itself does (edge swipes, touch feedback, the reminder, the widget, the update check) live in the APK: an app older than 1.2 needs the new APK installed once over the old one. The app icon, splash screen and widget colours are part of the APK too (the current ones came with 1.5). It's signed with the same key, so nothing is lost. From 1.2 on, the app tells you when there's a newer APK.
 
 It only opens the course's own address over HTTPS, refuses bad certificates, and has no access to files beyond the ones you pick. Build it with `cd android && ./gradlew assembleRelease` (Android SDK 35, Java 17+); to try changes against a local copy, `./gradlew assembleDebug -PstartUrl=http://localhost:8765/` with `adb reverse tcp:8765 tcp:8765` (add `-PupdateUrl=http://localhost:8765/release.json` to try the update offer against a made-up release). To ship an app update, raise `versionCode` and `versionName` in `android/app/build.gradle.kts`, build the signed release, and attach the APK to a GitHub release tagged `app-v<versionCode>`. The **Android app** workflow builds and lints it on every change and keeps the debug APK as a download. Release signing reads `android/keystore.properties`, which is never committed. Keep the key safe: an update must be signed with the same key.
 
@@ -159,6 +159,7 @@ js/course.js          the course: outline and chapter pages, lesson order, pract
 js/solve.js           the coding page: description, hints, editor, test cases, results, submissions
 js/examples.js        turns tests into examples a person can read
 js/icons.js           the icon set (Lucide), made by tools/make_ui_icons.py
+js/shapes.js          the signs: one abstract shape for each kind of thing in a lesson (read, watch, play, do it, careful...)
 js/app.js             router, workspace, runners, views, settings
 js/lesson.js          guided lessons: steps, ask-yourself, visualizer, practice sets
 content/learn/*.js    one guided lesson (plus its new exercises) per topic

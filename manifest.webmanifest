@@ -8,8 +8,8 @@
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
-  "background_color": "#ffffff",
-  "theme_color": "#4338ca",
+  "background_color": "#fdfcf9",
+  "theme_color": "#0b3a64",
   "categories": ["education", "productivity"],
   "lang": "en",
   "icons": [

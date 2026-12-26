@@ -363,7 +363,7 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelect
 let done=store.get("done",{}), solved=store.get("solved",{});
 const FS={s:[12.5,19],m:[13.5,21],l:[15,23],xl:[16.5,25]};
 // Every setting and its default. Settings → "Reset settings" goes back to these.
-const DEFSET={theme:"light",accent:"indigo",ts:"m",font:"hanken",density:"comfy",width:"normal",anim:"auto",
+const DEFSET={theme:"light",accent:"deep",ts:"m",font:"hanken",density:"comfy",width:"normal",anim:"auto",
   haptic:true,sb:true,edge:false,sub:true,hdr_solved:true,hdr_cd:true,hdr_mock:true,hdr_sync:true,hero:true,prio:true,diff:true,
   fs:"m",edTheme:"dark",ln:true,wrap:false,close:true,indent:0,activeLine:true,suggest:true,xkeys:"auto",
   timer:true,tmode:null,hints:"closed",guard:false,confirmReset:true,celebrate:true,hideSolved:false,afterAC:"next",
@@ -1054,13 +1054,13 @@ function drawToc(){
       st=t.sec&&S.st.find(y=>y.k===t.sec.id);h+=`<div class="tocgrp${st&&st.ok?" ok":""}" style="--i:${i}">`;
       if(st){   // the step's own line; a heading with the same name ("Practice") isn't listed twice
         const same=txt(t).toLowerCase()===st.n.toLowerCase(),chip=st.ok?`<span class="tocchip" aria-label="Done">${Ic("check")}</span>`:st.f>0?`<span class="tocchip">${Math.round(st.f*100)}%</span>`:"";
-        h+=A(same?t.el.id:t.sec.id,0,esc(st.n),chip,"tocstep");if(same){t.k=0;up=1;continue}
+        h+=A(same?t.el.id:t.sec.id,0,Sh(STEPSH[st.k]||"read")+esc(st.n),chip,"tocstep");if(same){t.k=0;up=1;continue}
       }
     }
     if(up)t.k=Math.max(1,t.k-1);
     if(S&&!st)t.k=Math.max(0,t.lv-2);   // outside the four steps: no step to sit under
     const pm=t.c?M.get(t.c.id):null,pt=!pm&&M&&t.el.closest(".cpart"),pf=pt?(x=>x?x.textContent:"")(pt.querySelector(".partprog b")):"";
-    h+=A(t.el.id,Math.max(0,t.k),(t.c?`<i class="tno">${chap.no}.${chap.ls.indexOf(t.c)+1}</i>`:"")+esc(txt(t)),pm?pm.s>=2?`<span class="tocchip ok" aria-label="Done">${Ic("check")}</span>`:pm.S.f>0?`<span class="tocchip">${Math.round(pm.S.f*100)}%</span>`:"":pf&&pf!=="0%"?`<span class="tocchip">${pf}</span>`:"");
+    const sg=S&&t.lv===2&&t.el.querySelector("svg.sh");h+=A(t.el.id,Math.max(0,t.k),(sg?sg.outerHTML:"")+(t.c?`<i class="tno">${chap.no}.${chap.ls.indexOf(t.c)+1}</i>`:"")+esc(txt(t)),pm?pm.s>=2?`<span class="tocchip ok" aria-label="Done">${Ic("check")}</span>`:pm.S.f>0?`<span class="tocchip">${Math.round(pm.S.f*100)}%</span>`:"":pf&&pf!=="0%"?`<span class="tocchip">${pf}</span>`:"");
   }
   if(open)h+=`</div>`;
   // what comes after this page
@@ -1468,8 +1468,8 @@ const ONOFF=[[true,"On"],[false,"Off"]];
 const NAVOPT=[["python",Ic("python")+" Python basics"],["method",Ic("plan")+" Solve method"],["oop",Ic("blocks")+" OOP"],["patterns",Ic("blocks")+" Design patterns"],["lld",Ic("lld")+" LLD recipe"],["designs",Ic("designs")+" LLD designs"],["mock",Ic("clock")+" Mock interview"],["behav",Ic("behav")+" Behavioural"],["cheat",Ic("copy")+" Cheat sheet"],["res",Ic("link")+" Resources"]];
 const SETTABS=[
  ["look",Ic("look"),"Appearance",[
-  ["theme","Theme","Pick the look you like. System follows your phone or computer. AMOLED black saves battery on phone screens.","themes",[["light","Light","#ffffff","#16161a"],["dark","Dark","#111114","#e8e8ec"],["system","System","linear-gradient(135deg,#fff 50%,#111114 50%)","#888"],["amoled","AMOLED","#000000","#e8e8ec"],["nord","Nord","#2e3440","#eceff4"],["sepia","Sepia","#f6efe1","#3b2f22"],["forest","Forest","#f3f8f2","#14261a"]]],
-  ["accent","Accent colour","Used for main buttons, highlights and the active item.","swatch",[["indigo","#4f46e5"],["blue","#1a66cc"],["teal","#0f766e"],["violet","#7c3aed"],["pink","#be185d"],["orange","#c2410c"]]],
+  ["theme","Theme","Pick the look you like. System follows your phone or computer. AMOLED black saves battery on phone screens.","themes",[["light","Light","#fdfcf9","#14202b"],["dark","Dark","#0d141b","#e6ebf0"],["system","System","linear-gradient(135deg,#fdfcf9 50%,#0d141b 50%)","#888"],["amoled","AMOLED","#000000","#e8e8ec"],["nord","Nord","#2e3440","#eceff4"],["sepia","Sepia","#f6efe1","#3b2f22"],["forest","Forest","#f3f8f2","#14261a"]]],
+  ["accent","Accent colour","Used for main buttons, highlights and the active item.","swatch",[["deep","#0f4c81"],["blue","#1a66cc"],["teal","#0f766e"],["violet","#7c3aed"],["pink","#be185d"],["orange","#c2410c"]]],
   ["ts","Text size","Size of the reading text.","seg",[["s","S"],["m","M"],["l","L"],["xl","XL"]]],
   ["font","Reading font","Atkinson Hyperlegible is designed to be easy to read.","seg",[["hanken","Hanken"],["system","System"],["atkinson","Atkinson"]]],
   ["density","Spacing","Compact fits more on the screen.","seg",[["comfy","Comfortable"],["compact","Compact"]]],
@@ -1598,7 +1598,7 @@ function setupSyncBtn(){
     else toast("Couldn't sync: "+(r.why==="Failed to fetch"?"you seem to be offline":r.why),"Settings",()=>OPEN_SETTINGS("data"));
   });
 }
-const ACCENTS=new Set(["blue","teal","violet","pink","orange"]),OLDAC={green:"teal",purple:"violet"};   // indigo is the default and has no attribute
+const ACCENTS=new Set(["blue","teal","violet","pink","orange"]),OLDAC={green:"teal",purple:"violet"};   // deep (blue) is the default and has no attribute
 const TS={s:15,m:16.5,l:18,xl:19.5};
 function loadFont(f){if(f!=="atkinson"||$("#font-atk"))return;const l=document.createElement("link");l.id="font-atk";l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap";document.head.appendChild(l)}
 function applySettings(){
@@ -1606,7 +1606,7 @@ function applySettings(){
   const r=document.documentElement;r.dataset.theme=dark?"dark":"light";
   if(SKINS.has(th))r.dataset.skin=th;else delete r.dataset.skin;
   const f=FS[SET.fs]||FS.m;r.style.setProperty("--edfs",f[0]+"px");r.style.setProperty("--edlh",f[1]+"px");
-  SET.accent=OLDAC[SET.accent]||(ACCENTS.has(SET.accent)?SET.accent:"indigo");if(SET.accent==="indigo")delete r.dataset.accent;else r.dataset.accent=SET.accent;
+  SET.accent=OLDAC[SET.accent]||(ACCENTS.has(SET.accent)?SET.accent:"deep");if(SET.accent==="deep")delete r.dataset.accent;else r.dataset.accent=SET.accent;
   r.style.setProperty("--tfs",(TS[SET.ts]||TS.m)+"px");
   loadFont(SET.font);r.dataset.font=SET.font;r.dataset.width=SET.width;r.dataset.density=SET.density;
   const anim=SET.anim==="auto"?(matchMedia("(prefers-reduced-motion: reduce)").matches?"off":"full"):SET.anim;r.dataset.anim=anim;
@@ -1617,7 +1617,7 @@ function applySettings(){
   document.body.classList.toggle("sb-hidden",!SET.sb);document.body.classList.toggle("edge-on",!!SET.edge);
   const pf=edPrefs();EDS.forEach(e=>e.ta.isConnected?e.relayout(pf):EDS.delete(e));
   drawCountdown();
-  const bg=getComputedStyle(r).getPropertyValue("--bg").trim()||(dark?"#111114":"#ffffff");
+  const bg=getComputedStyle(r).getPropertyValue("--bg").trim()||(dark?"#0d141b":"#fdfcf9");
   $$('meta[name="theme-color"]').forEach(m=>{m.content=bg;m.removeAttribute("media")});
   try{if(window.TICApp&&TICApp.setTheme)TICApp.setTheme(bg,dark)}catch(e){}
   if(typeof curView!=="undefined"&&curView)drawNav(curView);

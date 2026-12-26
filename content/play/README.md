@@ -56,11 +56,13 @@ People meet the **simple view**: title, story, "Your task", the picture, one sen
 - At most 3 action buttons without `more: true`: the ones the task speaks of. They appear when the demonstration has ended.
 - `task`, `press`, the sentences and the questions never speak of a board or a button that the simple view hides.
 - Picture, sentence and Next together fit one phone screen (690 px at 360 wide).
-- Things with `tap` get an indigo edge and a small hand by themselves (more than 6: one sign above the picture). Don't write "(press to …)" in captions.
+- Things with `tap` get a coloured edge and a small hand by themselves (more than 6: one sign above the picture). Don't write "(press to …)" in captions.
+- `can: "Press a song to swap it"` on a board is the text of that sign (45 letters at most; without it: "Press any box"). Give it whenever the things aren't called box, circle or square.
+- `name`, `story`, `task` and `press` can also be a function `inp => ({ e, c })`, for lessons whose input chooses another scene or job.
 - **Drawings**: `pic: "house"` puts a drawing from `js/art.js` on cells, list items, grid squares, graph nodes, cards and column names of
-  `buckets`, `chat` speakers, `bars`, `lines`, and `{ s: "pic", pic, x, y, r, v }` in a `scene`. Use them for what the everyday story is about (people, places,
+  `buckets`, `chat` speakers, `bars`, `lines`, `table` rows, and `{ s: "pic", pic, x, y, r, v }` in a `scene`. Use them for what the everyday story is about (people, places,
   things), and in the code view where a real device or thing is meant (`pic: code ? "database" : "bank"`). The word always stays next to it. Names: the keys in `js/art.js`.
-  A graph node with `pic` is a square of 50 (`pw` changes it), its label stands under it: leave 32 px below, 46 with `sub`.
+  A graph node with `pic` is a square of 50 (`pw` changes it), its label stands under it: leave 32 px below, 46 with `sub`. `lab: "top"` or `"right"` puts it elsewhere, when a line goes down.
 
 ## Boards
 

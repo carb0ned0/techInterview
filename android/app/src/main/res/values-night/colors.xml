@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="brand_accent">#8F96FF</color>
-    <color name="brand_onaccent">#10111C</color>
-    <color name="page_bg">#111114</color>
-    <color name="page_ink">#E8E8EC</color>
-    <color name="page_mute">#A3A3AD</color>
-    <color name="widget_bg">#1C1C21</color>
+    <color name="brand_accent">#86BDEC</color>
+    <color name="brand_onaccent">#0B1A28</color>
+    <color name="page_bg">#0D141B</color>
+    <color name="page_ink">#E6EBF0</color>
+    <color name="page_mute">#9FABB6</color>
+    <color name="widget_bg">#17212B</color>
 </resources>
