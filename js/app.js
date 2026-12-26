@@ -367,7 +367,7 @@ const DEFSET={theme:"light",accent:"indigo",ts:"m",font:"hanken",density:"comfy"
   haptic:true,sb:true,edge:false,sub:true,hdr_solved:true,hdr_cd:true,hdr_mock:true,hdr_sync:true,hero:true,prio:true,diff:true,
   fs:"m",edTheme:"dark",ln:true,wrap:false,close:true,indent:0,activeLine:true,suggest:true,xkeys:"auto",
   timer:true,tmode:null,hints:"closed",guard:false,confirmReset:true,celebrate:true,hideSolved:false,afterAC:"next",
-  lesson:"full",ask:"tap",eli5:true,vfirst:false,date:"",vsrc:"auto",vinst:"yewtu.be"};
+  play:"simple",lesson:"full",ask:"tap",eli5:true,vfirst:false,date:"",vsrc:"auto",vinst:"yewtu.be"};
 const SET=Object.assign({},DEFSET,store.get("settings",{}));
 if(SET.tmode==null)SET.tmode=+store.get("tmode",0)||0;
 const PRN={1:"P1 Must do",2:"P2 Likely",3:"P3 Good to know",4:"P4 Rare",5:"Beyond DSA"};
@@ -1505,6 +1505,7 @@ const SETTABS=[
   ["hideSolved","Hide solved problems in lists","Topic lists and the arena show only what's left.","on",[[false,"Show them"],[true,"Hide them"]]]]],
  ["learn",Ic("lecture"),"Learning",[
   ["lesson","Lesson style","Full guided walks you from “like you're 5” to expert with practice at each step. Quick review shows only the summary card.","seg",[["full",Ic("course")+" Full guided"],["quick",Ic("quick")+" Quick review"]]],
+  ["play","Interactive parts","<b>Simple</b> shows your task, the picture and Next; plus buttons open the code, the numbers and the challenges. <b>Everything</b> starts with all of it open.","seg",[["simple",Ic("eye")+" Simple"],["all",Ic("layout")+" Everything"]]],
   ["ask","“Ask yourself” pauses","Lessons stop and ask you a question before showing the answer.","seg",[["tap","Tap to reveal"],["open","Always open"]]],
   ["vsrc","Videos","Can't open YouTube? Pick <b>University lectures</b>: lessons then lead with full lectures from Harvard CS50 and MIT OpenCourseWare that play on the page from cdn.cs50.net and archive.org, with the written summaries open. <b>Mirror</b> sends YouTube links through a volunteer Invidious server (these are often down). <b>Text only</b> hides all videos. <b>Automatic</b> checks whether YouTube works here and switches to university lectures if it doesn't.","seg",[["auto","Automatic"],["yt","YouTube"],["lec","University lectures"],["inv","Mirror"],["text","Text only"]]],
   ["vinst","Mirror server","Mirrors are run by volunteers. If one is slow or down, pick another, or find more at <a href=\"https://docs.invidious.io/instances/\" target=\"_blank\" rel=\"noopener\">docs.invidious.io/instances</a>. (Some show a short \u201cyou're not a bot\u201d check first.)","seg",INV_HOSTS.map(h=>[h,h])],
@@ -1543,7 +1544,7 @@ function setupSettings(){
   body.addEventListener("click",e=>{const b=e.target.closest("[data-set] button");if(!b)return;const k=b.closest("[data-set]").dataset.set;const v=JSON.parse(b.dataset.v);
     // the menu can only slide out if it isn't always visible; turning this off puts it back as it was
     if(k==="edge"&&v!==SET.edge){if(v){SET.sbWas=SET.sb;SET.sb=false}else{SET.sb=SET.sb||SET.sbWas!==false;delete SET.sbWas}}
-    SET[k]=v;saveSettings();mark();if(k==="tmode"&&WS){if(WS.setLimit)WS.setLimit(+SET.tmode)}});   // the open problem's timer follows
+    SET[k]=v;saveSettings();mark();if(k==="play"&&typeof PLAYER!=="undefined")PLAYER.refresh();if(k==="tmode"&&WS){if(WS.setLimit)WS.setLimit(+SET.tmode)}});   // the open problem's timer follows
   body.addEventListener("change",e=>{const c=e.target.closest("[data-check]");if(c){SET[c.dataset.check]=c.checked;saveSettings()}});
   const open=()=>{mark();showTab(SETTAB);dlg.showModal()};
   $("#set-btn").addEventListener("click",open);

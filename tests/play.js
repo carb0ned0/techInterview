@@ -10,12 +10,12 @@ let fails = 0; const seenMsg = new Set(); const perId = {}, bad = m => { if (see
 const ctx = { console };
 vm.createContext(ctx); vm.runInContext("var R = String.raw, Ic = k => '<svg class=\"ic\" data-ic=\"' + k + '\"></svg>';", ctx);
 const only = opt("only") && opt("only").split(","), dir = opt("dir"), src = f => fs.readFileSync(path.join(root, f), "utf8"), go = (code, f) => { try { vm.runInContext(code, ctx, { filename: f }); } catch (e) { bad(`${f}: ${e.message}`); } };
-go(src("content/play/list.js") + ";var AT = PLAY_AT;", "content/play/list.js"); go(src("js/play.js"), "js/play.js");
+go(src("content/play/list.js") + ";var AT = PLAY_AT;", "content/play/list.js"); go(src("js/art.js"), "js/art.js"); go(src("js/play.js"), "js/play.js");
 const draft = {};   // lesson id -> file, for parts that are still being written
 if (dir) for (const f of fs.readdirSync(dir)) if (f.endsWith(".js") && (!only || only.includes(f.slice(0, -3)))) { draft[f.slice(0, -3)] = path.join(dir, f); const t = fs.readFileSync(path.join(dir, f), "utf8"); go(/^(const|let|var|function|class) /m.test(t) ? "{" + t + "}" : t, f); }
 if (!dir) for (const f of Object.keys(ctx.AT)) go(src(`content/play/${f}.js`), f);
 for (const p of Object.values(vm.runInContext("PLAYS", ctx))) if (p.act) { const real = p.act; p.act = (s, key, add, ...a) => { let was = JSON.stringify(s); const r = real(s, key, (l, st, ...x) => { was = JSON.stringify(s); return add(l, st, ...x); }, ...a); if (JSON.stringify(s) !== was) bad(`${p.id}: act("${key}") changes the state (${Object.keys(s).filter(x => JSON.stringify(s[x]) !== JSON.stringify((JSON.parse(was) || {})[x])).join(", ")}) after its last add(), and that change is lost`); return r; }; }
-const PLAYS = vm.runInContext("PLAYS", ctx), PLAYER = vm.runInContext("PLAYER", ctx), icons = new Set([...src("js/icons.js").matchAll(/^\s*"?([\w-]+)"?:/gm)].map(m => m[1]));
+const PLAYS = vm.runInContext("PLAYS", ctx), PLAYER = vm.runInContext("PLAYER", ctx), arts = new Set(vm.runInContext("Object.keys(ART)", ctx)), icons = new Set([...src("js/icons.js").matchAll(/^\s*"?([\w-]+)"?:/gm)].map(m => m[1]));
 const [part, parts] = (opt("part") || "1/1").split("/").map(Number), L = Object.values(PLAYS).filter(p => !only || only.includes(p.id)).filter((_, i) => i % parts === part - 1);
 for (const id of only || []) if (!PLAYS[id]) bad(`${id}: not found`);
 for (const id of Object.keys(draft)) if (!PLAYS[id]) bad(`${draft[id]}: must call PLAY({ id: "${id}", ... })`);
@@ -27,6 +27,9 @@ function checkBoards(P, list, where) {
   if (!Array.isArray(list) || !list.filter(Boolean).length) return bad(`${P.id}: ${where}: draw() gave nothing`);
   for (const b of list.filter(Boolean)) if (!PLAYER.BOARDS.includes(b.t)) return bad(`${P.id}: ${where}: unknown board "${b.t}"`);
   for (const b of list.filter(Boolean)) if (b.t === "graph") for (const n of b.nodes) { if (n.hide) continue; const half = n.box ? (n.bw || Math.max(56, String(n.v).length * 7.4 + 18)) / 2 : n.r || 19; if (n.x - half < -2 || n.x + half > (b.w || 360) + 2) bad(`${P.id}: ${where}: "${n.v}" sticks out at the side of the picture`); }
+  const pics = x => { if (x && typeof x === "object") { if (typeof x.pic === "string" && !arts.has(x.pic)) bad(`${P.id}: there is no drawing called "${x.pic}" (js/art.js)`); Object.values(x).forEach(pics); } }; pics(list);
+  // the simple view: at most two pictures, and never none
+  if (P.task) { const few = list.filter(b => b && !b.more).length; if (few > 2) bad(`${P.id}: ${where}: the simple view shows ${few} pictures. Two at most: mark the others more: true`); if (!few) bad(`${P.id}: ${where}: the simple view has no picture`); }
   let h; try { h = PLAYER.boardsHTML(list); } catch (e) { return bad(`${P.id}: ${where}: ${e.message}`); }
   const t = h.replace(/<[^>]+>/g, " ") + (h.match(/(aria-label|style|d|x|y|x1|y1)="[^"]*"/g) || []).join(" ");
   if (/undefined|NaN|\$\{|\[object|Infinity/.test(t)) bad(`${P.id}: ${where}: the picture has "${t.match(/.{0,40}(undefined|NaN|\[object|Infinity).{0,20}/)[0]}"`);
@@ -59,6 +62,9 @@ const pyJob = (P, R, where) => { if (P.js) jsJob(P, R, where); if (P.py) jobs.pu
 for (const P of L) {
   const id = P.id;
   for (const k of ["name", "story"]) text(id, k, P[k], k === "name" ? 60 : 330);
+  // what the learner is told at the start
+  if (P.task) { text(id, "task", P.task, 110); if (P.tap && !P.press) bad(`${id}: say what pressing the picture does (press)`); if (P.press) text(id, "press", P.press, 110); for (const code of [false, true]) if (plain(PLAYER.say(P.story, code)).length > 130) bad(`${id}: story is longer than 130 letters (${code ? "code" : "everyday"})`); } else if (dir) bad(`${id}: say what the learner has to do (task)`);
+  if (P.tall !== undefined && String(P.tall).length < 20) bad(`${id}: tall must say why the picture can't be smaller`);
   for (const [k, lo, hi] of [["think", 2, 4], ["life", 2, 4], ["map", 3, 8]]) if (!Array.isArray(P[k]) || P[k].length < lo || P[k].length > hi) bad(`${id}: ${k} needs ${lo} to ${hi} entries`); else P[k].flat().forEach(x => text(id, k, x, 260));
   if (!P.limit) bad(`${id}: say where the everyday picture stops being true (limit)`);
   if (!P.py && !P.js && !(P.nopy && P.nopy.length > 20)) bad(`${id}: needs py() (or js()), so that the picture can be checked against a real program; or nopy: "why nothing here can be computed"`);
@@ -91,7 +97,7 @@ for (const P of L) {
     // lessons with action buttons: press them at random
     if (P.acts) for (let k = 0; k < 60; k++) {
       const r = rnd(k + 11), R = PLAYER.run(P, P.random && k % 3 ? P.random(r) : P.start);
-      for (let j = 0; j < 14; j++) { const s = R.steps[R.steps.length - 1].s, A = P.acts(PLAYER.copy(s), { inp: R.inp, code: false }).filter(a => !a.off); if (!A.length) break; for (const a of A) { text(id, "action button", a.n, 40); if (a.ic && !icons.has(a.ic)) bad(`${id}: icon "${a.ic}" doesn't exist`); } PLAYER.act(P, R, R.steps.length - 1, A[Math.floor(r() * A.length)].k); }
+      for (let j = 0; j < 14; j++) { const s = R.steps[R.steps.length - 1].s, A = P.acts(PLAYER.copy(s), { inp: R.inp, code: false }).filter(a => !a.off); if (!A.length) break; { const all = P.acts(PLAYER.copy(s), { inp: R.inp, code: false }), few = all.filter(a => !a.more).length; if (P.task && all.length > 3 && few > 3) bad(`${id}: ${few} action buttons in the simple view. Three at most: mark the others more: true`); if (P.task && !few) bad(`${id}: every action button is marked more: true`); } for (const a of A) { text(id, "action button", a.n, 40); if (a.ic && !icons.has(a.ic)) bad(`${id}: icon "${a.ic}" doesn't exist`); } PLAYER.act(P, R, R.steps.length - 1, A[Math.floor(r() * A.length)].k); }
       checkRun(P, R, `random presses ${k + 1} (${R.acts.join(" ")})`); pyJob(P, R, `random presses ${k + 1}: ${R.acts.join(" ")}`);
     }
     // lessons whose picture can be pressed: press it at random too
@@ -161,12 +167,29 @@ console.log(`${L.length} interactive lessons · ${jobs.length} runs compared wit
   if (!process.argv.includes("--no-browser")) {
     const { chromium } = require("playwright"), b = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
     const half = async (phone) => {
-      const c = await b.newContext(phone ? { viewport: { width: 360, height: 780 }, hasTouch: true, isMobile: true } : { viewport: { width: 1366, height: 860 } }), p = await c.newPage(); if (phone) await c.addInitScript(() => localStorage.setItem('tic:settings', JSON.stringify({ anim: 'off' }))); const who = phone ? "phone" : "computer";
+      const c = await b.newContext(phone ? { viewport: { width: 360, height: 780 }, hasTouch: true, isMobile: true } : { viewport: { width: 1366, height: 860 } }), p = await c.newPage(); await c.addInitScript(f => { if (f) localStorage.setItem('tic:settings', JSON.stringify({ anim: 'off', play: 'simple' })); localStorage.setItem('tic:pz', JSON.stringify({ base: 'simple', open: {}, guide: 1 })); }, phone); const who = phone ? "phone" : "computer";
       let at = ""; p.on("pageerror", e => bad(`${at} (${who}): ${e.message}`)); await p.route(/^https?:/, r => r.abort());
       await p.goto("file://" + path.join(root, "index.html")); await p.waitForTimeout(500);
       for (const f of Object.values(draft)) await p.addScriptTag({ content: "{" + fs.readFileSync(f, "utf8") + "}" });
       for (const P of L) {
         at = P.id; await p.evaluate(id => { location.hash = "#c-" + id; }, P.id); await p.waitForSelector(`.view.on .pz[data-play="${P.id}"]`, { timeout: 5000 }).catch(() => bad(`${at} (${who}): isn't on the lesson page`));
+        // the simple view is what people meet first
+        for (const m of await p.evaluate(async ([id, tidy, phone]) => {
+          const out = [], z = document.querySelector(`.pz[data-play="${id}"]`), q = s => z.querySelector(s), vis = e => !!e && e.getClientRects().length > 0, sec = s => q(`[data-sec=${s}]`), P = PLAYS[id];
+          if (!q(".pz-tk").textContent.trim()) out.push("the simple view doesn't say what to do");
+          for (const s of [".pz-code pre", ".pz-in", ".pz-goals", ".pz-think", ".pz-scrub"]) if (vis(q(s))) out.push(`the simple view shows ${s}`);
+          const look = w => { const n = z.querySelectorAll(".pz-stage .pz-b").length; if (!n) out.push(`${w}: the simple view has no picture`); if (tidy && n > 2) out.push(`${w}: the simple view shows ${n} pictures`); if (z.querySelectorAll(".pz-acts [data-act]").length > 3) out.push(`${w}: more than 3 action buttons in the simple view`);
+            for (const b of z.querySelectorAll(".pz-stage .pz-b")) { const can = b.querySelector("[data-tap],[data-plot]"), sign = b.querySelector(".pz-can") || b.querySelector(".hd") && !b.matches(".many") || b.querySelector("button[data-tap]"); if (can && !sign) out.push(`${w}: something can be pressed, but nothing shows it`); if (!can && b.querySelector(".pz-can,.hd")) out.push(`${w}: a hand on something that can't be pressed`); }
+            if (tidy && phone) { const a = q(".pz-pic").getBoundingClientRect().top, b = q(".pz-ctl [data-p=next]").getBoundingClientRect().bottom - q(".pz-ask").offsetHeight;
+              if (b - a > (P.tall ? 820 : 690) ) out.push(`${w}: picture, sentence and Next need ${Math.round(b - a)}px, more than a phone screen (690)`); } };
+          look("start"); for (let k = 0; k < 400 && q(".pz-n0").textContent.split(" / ").reduce((a, b) => +a < +b); k++) { q("[data-p=next]").click(); if (q("[data-o]")) { if (vis(q(".pz-turn"))) out.push("the action buttons stay while a question is open"); if (!q(".pz-plus").inert) out.push("the plus buttons stay active while a question is open"); q("[data-o]").click(); } if (k % 5 === 0) look(`step ${k + 2}`); } look("end");
+          { const R = PLAYER.run(P, P.start), any = P.acts && P.acts(R.steps[R.steps.length - 1].s, { inp: R.inp, code: false }).length; if (any && !vis(q(".pz-acts"))) out.push("no action buttons at the end of the demonstration"); }
+          for (const s of ["more", "code", "change", "goals", "think"]) { const b = sec(s), e = { more: ".pz-opt", code: P.code ? ".pz-code pre" : null, change: ".pz-in", goals: ".pz-goals ul", think: ".pz-foot" }[s]; b.click(); if (b.getAttribute("aria-expanded") !== "true" || e && !vis(q(e))) out.push(`"${s}" doesn't open`); if (!store.get("pz", {}).open[s]) out.push(`"${s}" isn't remembered`); b.click(); if (b.getAttribute("aria-expanded") !== "false" || e && vis(q(e))) out.push(`"${s}" doesn't close`); }
+          q("[data-p=how]").click(); { const d = q("dialog.pz-dlg"); if (!d || !d.open || d.querySelectorAll("li").length < 4) out.push("no How to play card"); else if (/undefined|NaN|\[object/.test(d.textContent)) out.push("How to play says undefined"); if (d) d.querySelector("[data-d=ok]").click(); }
+          if (q("[data-p=which]")) { q("[data-p=which]").click(); const t = q(".pz-tip"); if (t.hidden || t.textContent.trim().length < 6) out.push(`What can I press? says "${t.textContent.trim()}"`); }
+          q("[data-p=all]").click(); if (!vis(q(".pz-in")) || q("[data-p=all]").textContent !== "Simple view") out.push("Show everything doesn't open everything");
+          return [...new Set(out)];
+        }, [P.id, !!P.task, phone]).catch(e => [e.message.split("\n")[0]])) bad(`${P.id} (${who}): ${m}`);
         for (const m of await p.evaluate(async ([id, codeShown]) => {
           const out = [], z = document.querySelector(`.pz[data-play="${id}"]`), q = s => z.querySelector(s), n = () => q(".pz-n0").textContent, wait = t => new Promise(r => setTimeout(r, t)), land = async () => { await wait(20); for (const a of document.getAnimations()) try { a.finish(); } catch (e) { /* one that never ends */ } await wait(10); };   // things glide to their place: finish that at once
           const fit = w => { for (const e of z.querySelectorAll(".pz-stage .pz-scroll")) if (e.scrollWidth > e.clientWidth + 2) out.push(`${w}: a table or grid is ${e.scrollWidth - e.clientWidth}px too wide and is cut off`); if (document.documentElement.scrollWidth > Math.min(innerWidth, screen.width) + 1) out.push(`${w}: the page is wider than the screen`); const box = q(".pz-box").getBoundingClientRect(), st = q(".pz-stage").getBoundingClientRect();
@@ -175,7 +198,7 @@ console.log(`${L.length} interactive lessons · ${jobs.length} runs compared wit
             const T = [...z.querySelectorAll(".pz-stage svg text")].map(e => [e.textContent, e.getBoundingClientRect(), e.closest("svg"), e.closest(".pz-m")]).filter(x => x[0].trim());
             for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) { const [s, a, g, m] = T[i], [t, c, h, k] = T[j]; if (g !== h || m || k) continue; const x = Math.min(a.right, c.right) - Math.max(a.left, c.left), y = Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top); if (x > 3 && y > 5) { out.push(`${w}: "${s}" and "${t}" are drawn over each other`); i = 1e9; break; } } };
           for (const v of ["c", "e"]) {
-            q(`[data-view=${v}]`).click(); await land(); q("[data-try='0r']").click(); if (!q("[data-p=quiz]").checked) q("[data-p=quiz]").click(); await land(); fit(v + " start");
+            { const b = q("[data-sec=code]"); if ((b.getAttribute("aria-expanded") === "true") !== (v === "c")) b.click(); } await land(); q("[data-try='0r']").click(); if (!q("[data-p=quiz]").checked) q("[data-p=quiz]").click(); await land(); fit(v + " start");
             if (v === "c" && codeShown && !q(".pz-code pre")) out.push("no code in the code view");
             let k = 0, asked = 0; const total = +n().split("/")[1];
             while (k++ < 400) { const o = q("[data-o]"); if (o) { asked++; o.click(); if (!q(".pz-ask p")) out.push("no answer after a question"); } else { if (+n().split("/")[0] === +n().split("/")[1]) break; q("[data-p=next]").click(); } }
@@ -194,7 +217,8 @@ console.log(`${L.length} interactive lessons · ${jobs.length} runs compared wit
             { const P = PLAYS[id], tap = P.tap, check = P.check; if (tap) { let r; P.tap = (...a) => r = tap(...a); P.check = () => "Not allowed (test)."; for (const e of [...z.querySelectorAll(".pz-stage [data-tap]")].slice(0, 12)) { r = null; e.dispatchEvent(new MouseEvent("click", { bubbles: true })); if (r && r.act !== undefined) break; if (r) { const m = q(".pz-ask .no"); if (!m || !m.getBoundingClientRect().height) out.push(`${v}: a refused press shows no reason`); break; } } P.tap = tap; P.check = check; } q("[data-try='0r']").click(); }
             for (const g of [...z.querySelectorAll("[data-goal]")].map(x => x.dataset.goal)) { const b = q(`[data-goal="${g}"]`); if (b) b.click(); await wait(20); }
           }
-          q("[data-try='0r']").click(); q("[data-p=play]").click(); await wait(50); if (q("[data-p=play]").getAttribute("aria-label") === "Pause") q("[data-p=play]").click();
+          if (q("[data-p=all]").textContent === "Show everything") q("[data-p=all]").click();
+          q("[data-try='0r']").click(); q("[data-p=play]").click(); await wait(50); if (q("[data-p=play]").getAttribute("aria-label") === "Pause") q("[data-p=play]").click(); q("[data-p=all]").click();   // simple again for the next lesson
           return [...new Set(out)];
         }, [P.id, !!P.code]).catch(e => [e.message.split("\n")[0]])) bad(`${P.id} (${who}): ${m}`);
       }

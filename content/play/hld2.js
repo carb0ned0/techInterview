@@ -167,6 +167,7 @@ class World:
 }
 // ==== hld.cap ====
 {
+{
 // CAP and PACELC: two copies of one balance, a line that can be cut, and two rules the learner chooses.
 (() => {
   const NE = ["North", "South"], NC = ["London", "Frankfurt"], WHO = ["Ana", "Ben"], TAKE = 80, ADD = 50, FIRST = 100;
@@ -230,7 +231,9 @@ class World:
   PLAY({
     id: "hld.cap",
     name: { e: "The phone line is dead. Do you still pay out?", c: "CAP and PACELC with two replicas" },
-    story: { e: "Ana and Ben share one bank account with £100. Each of the two branches keeps its own book, and they phone each other about every change. Then the line breaks, and both still want money.", c: "One balance is kept on two nodes. <b>CAP</b>: while the link is cut, refuse or risk different copies. <b>PACELC</b>: while it works, wait for the other copy or answer faster." },
+    story: { e: "Ana and Ben share one account with £100. Each bank branch keeps its own book and phones the other about every change.", c: "One balance is kept on two nodes. The link between them can break." },
+    task: { e: "Watch what goes wrong when the phone line is cut. Then cut it yourself, and try the other rule.", c: "Watch the copies split while the link is cut. Then cut it yourself, and try ON_CUT = refuse." },
+    press: { e: "Press the line to cut or mend it. Press a branch to ask how much is there.", c: "Press the link to cut or mend it. Press a node to read from it." },
     start: { cut: "serve", fine: "wait" },
     inputs: [
       { k: "cut", n: { e: "When the line is dead", c: "ON_CUT" }, t: "pick", opts: [["serve", { e: "Keep serving", c: "serve (AP)" }], ["refuse", { e: "Say no", c: "refuse (CP)" }]] },
@@ -276,9 +279,9 @@ class Replica:
     },
     acts: (s, { inp }) => [
       { k: "t0", n: { e: "North: take 80", c: "London -80" }, ic: "minus" }, { k: "t1", n: { e: "South: take 80", c: "Frankfurt -80" }, ic: "minus" },
-      { k: "a0", n: { e: "North: add 50", c: "London +50" }, ic: "plus", off: s.truth > 900 }, { k: "a1", n: { e: "South: add 50", c: "Frankfurt +50" }, ic: "plus", off: s.truth > 900 },
+      { k: "a0", more: true, n: { e: "North: add 50", c: "London +50" }, ic: "plus", off: s.truth > 900 }, { k: "a1", more: true, n: { e: "South: add 50", c: "Frankfurt +50" }, ic: "plus", off: s.truth > 900 },
       { k: "cut", n: s.up ? { e: "Cut the line", c: "Cut the link" } : { e: "Mend the line", c: "Mend the link" }, ic: s.up ? "close" : "tool" },
-      ...(inp.fine === "later" ? [{ k: "tick", n: { e: "Phone now", c: "sync()" }, ic: "sync", off: !s.up }] : []),
+      ...(inp.fine === "later" ? [{ k: "tick", more: true, n: { e: "Phone now", c: "sync()" }, ic: "sync", off: !s.up }] : []),
     ],
     act: (s, k, add, inp) => { s.your = true; press(s, k, add, inp); },
     tap: k => ({ act: k }),
@@ -286,13 +289,14 @@ class Replica:
       const N = C ? NC : NE, X = [76, 284], nodes = [], edges = [{ a: "n0", b: "n1", k: "line", v: !s.up ? "cut" : s.msgs.some(x => x.b[0] === "n") ? undefined : C ? "link" : "phone", tap: "cut", lbl: s.up ? "The line works. Press to cut it" : "The line is cut. Press to mend it", cls: s.up ? (s.call !== null ? "on" : "") : "bad" }];
       for (const i of [0, 1]) {
         const b = s.b[i], un = b.un.length ? `${C ? "unsent" : "to pass on"}: ${b.un.length > 2 ? b.un.length + " changes" : b.un.map(v => (v > 0 ? "+" : "") + v).join(", ")}` : "";
-        nodes.push({ k: "p" + i, x: X[i], y: 28, r: 20, v: WHO[i], cls: s.now === i ? "on" : "" }, { k: "n" + i, x: X[i], y: 122, box: true, bw: 118, v: `${N[i]}: ${m(b.bal)}`, sub: un, cls: s.now === i ? "on" : "", tap: "r" + i, lbl: `${N[i]}: ${m(b.bal)}${un ? ", " + un : ""}. Press to ask how much is there` });
+        nodes.push({ k: "p" + i, x: X[i], y: 30, pic: i ? "man" : "woman", v: WHO[i], cls: s.now === i ? "on" : "" }, { k: "n" + i, x: X[i], y: 152, pic: C ? "database" : "bank", pw: 62, v: `${N[i]}: ${m(b.bal)}`, sub: un, cls: s.now === i ? "on" : "", tap: "r" + i, lbl: `${N[i]}: ${m(b.bal)}${un ? ", " + un : ""}. Press to ask how much is there` });
         edges.push({ a: "p" + i, b: "n" + i, k: "w" + i, cls: "dim" });
       }
       return [
-        { t: "graph", h: 164, mw: 520, alt: C ? "Two replicas and the link between them" : "Two bank branches, their books and the line between them", nodes, edges, msgs: s.msgs },
-        { t: "vars", items: C ? [["latest value", notes(s) ? "not on both sides" : m(s.truth), !notes(s) && s.truth < 0 ? "bad" : ""], ["refused", s.refused], ["waited for a copy", s.waited]] : [["Really left", notes(s) ? "nobody knows" : m(s.truth), !notes(s) && s.truth < 0 ? "bad" : ""], ["Got a no", s.refused], ["Had to wait", s.waited]] },
-        { t: "lines", prose: true, cap: C ? "Last requests" : "The last customers", items: s.log.slice(-3).map(x => ({ k: x.k, v: C ? x.c : x.e, sub: C ? x.ans.c : x.ans.e, cls: x.cls === "bad" ? "bad" : "" })), empty: C ? "none yet" : "nobody yet" },
+        { t: "graph", h: 222, mw: 480, alt: C ? "Two replicas and the link between them" : "Two bank branches, their books and the line between them", nodes, edges, msgs: s.msgs },
+        { t: "vars", items: [C ? ["latest value", notes(s) ? "not on both sides" : m(s.truth), !notes(s) && s.truth < 0 ? "bad" : ""] : ["Really left", notes(s) ? "nobody knows" : m(s.truth), !notes(s) && s.truth < 0 ? "bad" : ""]] },
+        { t: "vars", more: true, items: C ? [["refused", s.refused], ["waited for a copy", s.waited]] : [["Got a no", s.refused], ["Had to wait", s.waited]] },
+        { t: "lines", more: true, prose: true, cap: C ? "Last requests" : "The last customers", items: s.log.slice(-3).map(x => ({ k: x.k, v: C ? x.c : x.e, sub: C ? x.ans.c : x.ans.e, cls: x.cls === "bad" ? "bad" : "" })), empty: C ? "none yet" : "nobody yet" },
       ];
     },
     goals: [
@@ -318,6 +322,7 @@ RESULT = [out, [x.balance for x in b], [x.unsent for x in b]]`,
     out: R => outOf(R.steps[R.steps.length - 1].s),
   });
 })();
+}
 }
 // ==== hld.consistenthash ====
 {

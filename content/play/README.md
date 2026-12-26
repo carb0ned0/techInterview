@@ -2,7 +2,7 @@
 
 Every lesson's part is one `PLAY({...})`; `js/play.js` does everything else (stepping, playing, questions, sliders,
 drawing, moving, keyboard, screen readers). The parts of one domain share files (`dsa1.js`, `dsa2.js`, …), which the app
-fetches when a lesson needs them. `dsa.graph` (in `dsa1.js`) and `behav.star` (in `behav1.js`, a lesson without code) are the two to copy from.
+fetches when a lesson needs them. `dsa.graph` (in `dsa1.js`), `hld.cap` (action buttons, drawings) and `behav.star` (a lesson without code) are the three to copy from.
 
 To add one, write `<lesson id>.js` in a folder of its own, check it there, then let the tool put it in place:
 
@@ -18,7 +18,10 @@ real names, and highlights the line of Python that runs. Any text can be a plain
 | Field | What it is |
 |---|---|
 | `id` | the lesson id |
-| `name`, `story` | `{ e, c }`: a title (60 letters at most) and one or two sentences that set the scene |
+| `name`, `story` | `{ e, c }`: a title (60 letters at most) and a story of 130 letters at most that sets the scene, no more |
+| `task` | `{ e, c }`, 110 letters at most: what the learner has to DO here. It stands above the picture as "Your task: …" |
+| `press` | `{ e, c }`, 110 letters: what pressing things in the picture does. Needed when there is `tap`. "What can I press?" and "How to play" show it |
+| `tall` | only when the picture really can't be made smaller: why |
 | `start` | the first input: a plain object. It should already be interesting |
 | `inputs` | controls: `{ k, n, t }` with `t`: `"range"` / `"num"` (`min`, `max`, `step`, `fmt(v, code)`), `"text"`, `"list"` (numbers or words with commas; `raw: true` keeps "7.0" as typed), `"many"` (`opts` as for pick; the value is a list), `"pick"` (`opts: [[value, label], …]`, `num: true` for numbers) |
 | `fix(inp, key)` | tidy an input after a change (sort it, keep things in range) |
@@ -32,7 +35,7 @@ real names, and highlights the line of Python that runs. Any text can be a plain
 | `run(inp, add)` | does the real algorithm and records steps with `add(lines, state, everyday, code, question)`; returns the result |
 | `draw(state, { inp, code, i, end })` | the picture for one step: a list of boards (below) |
 | `tap(key, state, inp, xy)` | something in the picture was pressed: return `{ inp }` or `{ act: key }` |
-| `acts(state, { inp, code })`, `act(state, key, add, inp, { skipped })` | for simulations: buttons `{ k, n, ic, off }` the learner can press at any time, and what each does. `act` changes `state` and adds steps; the state must hold everything needed to go on. `skipped`: they pressed before the last run had finished playing |
+| `acts(state, { inp, code })`, `act(state, key, add, inp, { skipped })` | for simulations: buttons `{ k, n, ic, off, more }` the learner can press at any time, and what each does. `act` changes `state` and adds steps; the state must hold everything needed to go on. `skipped`: they pressed before the last run had finished playing |
 | `goals` | 2 or 3 challenges `{ n, ok(x), by }`. `x` has `inp, s, i, steps, end, result, acts`. `by` is one way to do it: `{ inp, acts, at }` |
 | `think`, `life` | 2 to 4 short points each: how to think about such problems, and where this turns up in life |
 | `map`, `limit` | 3 to 8 pairs (everyday thing, name in code), and where the everyday picture stops being true |
@@ -43,9 +46,25 @@ real names, and highlights the line of Python that runs. Any text can be a plain
 A question is `{ q, opts: [{ e, c } or text, …], a: index of the right one, why }`, asked just before its step is shown.
 `lines` are 1-based line numbers of `code`, in the order they run (`null`: none).
 
+## Simple first
+
+People meet the **simple view**: title, story, "Your task", the picture, one sentence, Next. Buttons with a plus open the rest:
+*Details* (boards and actions marked `more: true`, the step slider, speed), *Code* (the second view), *Change it* (inputs, tries, hint),
+*Challenges*, *How to think* (`think`, `life`, `map`). Settings → Interactive parts can start with everything open. So:
+
+- Ask of every board: can the task be understood without it? Then `more: true`. The simple view has one main picture and at most one more.
+- At most 3 action buttons without `more: true`: the ones the task speaks of. They appear when the demonstration has ended.
+- `task`, `press`, the sentences and the questions never speak of a board or a button that the simple view hides.
+- Picture, sentence and Next together fit one phone screen (690 px at 360 wide).
+- Things with `tap` get an indigo edge and a small hand by themselves (more than 6: one sign above the picture). Don't write "(press to …)" in captions.
+- **Drawings**: `pic: "house"` puts a drawing from `js/art.js` on cells, list items, grid squares, graph nodes, cards and column names of
+  `buckets`, `chat` speakers, `bars`, `lines`, and `{ s: "pic", pic, x, y, r, v }` in a `scene`. Use them for what the everyday story is about (people, places,
+  things), and in the code view where a real device or thing is meant (`pic: code ? "database" : "bank"`). The word always stays next to it. Names: the keys in `js/art.js`.
+  A graph node with `pic` is a square of 50 (`pw` changes it), its label stands under it: leave 32 px below, 46 with `sub`.
+
 ## Boards
 
-Each is `{ t, cap, half }` plus its data. `half: true` puts two side by side when there is room. `cls` on anything is one of
+Each is `{ t, cap, half, more }` plus its data. `half: true` puts two side by side when there is room. `cls` on anything is one of
 `on` (current), `seen` (done), `wait` (waiting), `ok`, `bad`, `dim` (ruled out). `tap: key` makes it a button; add `lbl` to say what pressing does.
 Give things that move a stable `k`: the same `k` in the next step glides to its new place.
 

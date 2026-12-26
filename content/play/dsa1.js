@@ -363,7 +363,9 @@ def dijkstra(graph, start, goal):
   PLAY({
     id: "dsa.graph",
     name: { e: "How does news travel through friends?", c: "BFS and DFS on a graph" },
-    story: { e: "One person has news. Lines join people who know each other. Watch it spread to everyone close first, or follow one chain of friends as far as it goes.", c: "People are nodes and friendships are edges. BFS keeps the waiting nodes in a <b>queue</b>, DFS in a <b>stack</b>. That one difference changes the order." },
+    story: { e: "Ana has news. A line joins two people who know each other.", c: "People are nodes, friendships are edges. BFS keeps waiting nodes in a <b>queue</b>, DFS in a <b>stack</b>." },
+    task: { e: "Before each Next, say who will speak. Then press another person to start with them.", c: "Say which node leaves the queue next. Then press another node to start there." },
+    press: { e: "Press a person to start with them, or a line to end that friendship.", c: "Press a node to start there, or an edge to remove it." },
     start: { mode: "bfs", from: "Ana", links: ALL },
     inputs: [{ k: "mode", n: { e: "Spread", c: "Search" }, t: "pick", opts: [["bfs", { e: "Closest friends first", c: "BFS (queue)" }], ["dfs", { e: "One chain at a time", c: "DFS (stack)" }]] }],
     tries: [
@@ -435,7 +437,7 @@ def dijkstra(graph, start, goal):
         { t: "graph", h: 236, mw: 500, alt: "Eight people and who knows whom", nodes: Object.entries(POS).map(([k, [x, y]]) => ({ k, x, y, v: k, r: 21, tap: "n" + k, lbl: "Start with " + k, sub: bfs && k in s.dist ? (code ? "d=" + s.dist[k] : s.dist[k] === 0 ? "start" : s.dist[k] + (s.dist[k] === 1 ? " step" : " steps")) : undefined, cls: k === s.now ? "on" : s.done && !heard(k) ? "bad" : heard(k) ? "seen" : W.has(k) ? "wait" : "" })),
           edges: ALL.map(e => { const [a, b] = e.split("-"), cut = !inp.links.includes(e); return { a, b, tap: "e" + e, lbl: `${a} and ${b}: ${cut ? "not linked, press to link" : "linked, press to cut"}`, cls: cut ? "dim" : s.now && ((a === s.now && s.fresh.includes(b)) || (b === s.now && s.fresh.includes(a))) ? "on" : "" }; }) },
         { t: "list", kind: bfs ? "queue" : "stack", half: true, cap: bfs ? (code ? "queue (front on the left)" : "Waiting to speak, first come first served") : (code ? "stack (top first)" : "Waiting to speak, newest on top"), items: s.wait.map((v, i) => ({ v, k: v + (bfs ? "" : s.wait.slice(0, i).filter(x => x === v).length), cls: s.fresh.includes(v) ? "seen" : "" })), empty: code ? "empty" : "nobody" },
-        { t: "list", kind: "plain", half: true, cap: code ? "order" : "Have spoken", items: s.order.map(v => ({ v, cls: v === s.now ? "on" : "" })), empty: code ? "[]" : "nobody yet" },
+        { t: "list", kind: "plain", half: true, more: true, cap: code ? "order" : "Have spoken", items: s.order.map(v => ({ v, cls: v === s.now ? "on" : "" })), empty: code ? "[]" : "nobody yet" },
       ];
     },
     tap(k, s, inp) {

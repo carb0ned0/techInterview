@@ -466,6 +466,26 @@ lv: open ? [...open.querySelectorAll(".pgh")].map(x => x.textContent) : [] };
     check(!vw || vw[0] >= Math.min(900, vw[1] * 0.9), "the lesson's video fills the column", vw);
   }
 
+  // the interactive part: the first-visit guide, the plus buttons by keyboard, no pulse with animations off
+  {
+    const cx = await browser.newContext({ viewport: { width: 390, height: 800 } }), g = await cx.newPage(); g.on("pageerror", e => errors.push(e.message));
+    await g.route(/^https?:/, r => r.abort());
+    const open = async () => { await g.goto(pg.url().split("#")[0] + "#c-dsa.graph"); await g.waitForSelector(".pz-stage > *"); await g.evaluate(() => document.querySelector(".pz-pic").scrollIntoView({ block: "center" })); await g.waitForTimeout(600); };
+    await open(); check(await g.isVisible(".pz-guide"), "the first visit starts the guide of the interactive part");
+    for (let k = 0; k < 4; k++) await g.click(".pz-guide [data-g=next]");
+    check(!await g.$(".pz-guide") && !await g.$(".pz-ring"), "the guide ends after four steps and cleans up");
+    await g.reload(); await open(); check(!await g.$(".pz-guide"), "the guide shows only once");
+    await g.click("[data-p=how]"); await g.click("[data-d=tour]"); check(await g.isVisible(".pz-guide"), "How to play opens the guide again");
+    await g.click(".pz-guide [data-g=end]"); check(!await g.$(".pz-guide"), "the guide can be skipped");
+    await g.focus("[data-sec=code]"); await g.keyboard.press("Enter"); check(await g.isVisible(".pz-code pre") && await g.getAttribute("[data-sec=code]", "aria-expanded") === "true", "the keyboard opens the code");
+    await g.reload(); await open(); check(await g.isVisible(".pz-code pre"), "an open part stays open after a reload");
+    await g.focus("[data-sec=code]"); await g.keyboard.press("Space"); check(!await g.isVisible(".pz-code pre"), "and the keyboard closes it");
+    await g.evaluate(() => { SET.anim = "off"; saveSettings(); }); await g.click("[data-p=which]");
+    check(await g.evaluate(() => { const e = document.querySelector(".pz-stage .pulse"); return !!e && getComputedStyle(e).animationName === "none"; }), "with animations off, nothing pulses");
+    await g.evaluate(() => { SET.play = "all"; saveSettings(); PLAYER.refresh(); }); check(await g.isVisible(".pz-in") && await g.isVisible(".pz-foot"), "the setting Everything opens all parts");
+    await cx.close();
+  }
+
   check(errors.length === 0, "No page errors" + (errors.length ? ": " + errors.slice(0, 5).join(" | ") : ""));
   await browser.close();
   console.log(failures ? `\n${failures} check(s) FAILED` : "\nAll checks passed");

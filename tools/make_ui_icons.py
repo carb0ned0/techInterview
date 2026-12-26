@@ -23,7 +23,7 @@ ICONS = {
     "target": "target", "bookmark": "bookmark", "quick": "zap", "think": "circle-help", "eye": "eye", "speak": "mic", "world": "factory", "ai": "sparkles", "reply": "corner-down-right",
     "clock": "clock", "alarm": "alarm-clock", "fire": "flame", "star": "star", "trophy": "trophy", "party": "party-popper", "flag": "flag", "history": "history", "box": "package", "slow": "turtle", "toy": "blocks",
     # settings
-    "look": "palette", "layout": "panels-top-left", "practice": "dumbbell", "data": "database", "moon": "moon", "sun": "sun", "phone": "smartphone", "dot": "circle-dot", "font": "a-large-small", "find": "text-search", "format": "wand-sparkles",
+    "press": "pointer", "help": "circle-help", "look": "palette", "layout": "panels-top-left", "practice": "dumbbell", "data": "database", "moon": "moon", "sun": "sun", "phone": "smartphone", "dot": "circle-dot", "font": "a-large-small", "find": "text-search", "format": "wand-sparkles",
     # domains
     "d-method": "compass", "d-py": "square-terminal", "d-pydeep": "microscope", "d-lang": "languages", "d-swe": "wrench", "d-dsa": "binary", "d-lld": "boxes", "d-hld": "building-2", "d-dist": "waypoints",
     "d-db": "database", "d-os": "monitor-cog", "d-net": "network", "d-hw": "cpu", "d-ml": "chart-scatter", "d-llm": "bot", "d-web": "app-window", "d-mobile": "smartphone", "d-cloud": "cloud", "d-sec": "shield-check",

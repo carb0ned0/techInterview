@@ -23,8 +23,11 @@
   PLAY({
     id: "behav.star",
     name: { e: "How do you tell a story that people believe?", c: "A STAR answer, sentence by sentence" },
-    story: { e: "A friend asks: \"Have you ever saved the day?\" You have a good story about a camping trip. Press the sentences you want to say, then see what your friend remembers.", c: "\"Tell me about a time you improved something.\" The interviewer writes notes while you speak, and is scored on evidence. Press sentences to put them in or leave them out." },
+    story: { e: "A friend asks: \"Have you ever saved the day?\" You have a good story about a camping trip.", c: "\"Tell me about a time you improved something.\" The interviewer takes notes." },
     second: ["Interview", "speak"],
+    tall: "all eight sentences must be there to choose from",
+    task: { e: "Choose the sentences to say. Then press Next and see what your friend remembers of you.", c: "Choose the sentences of your answer. Then press Next and read the interviewer's notes." },
+    press: { e: "Press a sentence to say it or to leave it out.", c: "Press a sentence to use it or to leave it out." },
     start: { say: ["long", "s", "we"] },
     tries: [
       { n: { e: "Only the ending", c: "Only the result" }, inp: { say: ["r1", "r2"] } },
@@ -54,9 +57,9 @@
       const J = judge(s.told), v = x => code ? x.c : x.e;
       return [
         { t: "lines", prose: true, cap: code ? "Your answer (press to change it)" : "Your story (press to change it)", items: ORDER.map(k => { const x = POOL[k], on = inp.say.includes(k); return { k, v: v(x), sub: `${x.t} s`, tap: k, lbl: `${on ? "Leave out" : "Say"}: ${v(x)}`, cls: !on ? "dim" : k === s.now ? "on" : s.told.includes(k) ? "seen" : "" }; }) },
-        { t: "bars", half: true, cap: `Seconds for each part (${J.total} in all)`, max: 75, items: Object.keys(NAMES).map(p => ({ k: p, n: v(NAMES[p]), v: J.sec[p], cls: s.now && POOL[s.now].p === p ? "on" : "" })) },
-        s.end ? { t: "lines", k: "end", half: true, prose: true, cap: code ? "What the interviewer needed" : "What makes a good story", items: CHECKS.map((c, i) => ({ k: "c" + i, v: `${J.ok[i] ? "Yes" : "No"}: ${c[code ? 1 : 0]}`, cls: J.ok[i] ? "ok" : "bad" })) }
-          : { t: "chat", k: "note", half: true, cap: code ? "The interviewer's notes" : "Your friend is thinking", items: s.told.slice(-2).map(k => ({ k, v: code ? POOL[k].nc : POOL[k].ne, cls: k === s.now ? "on" : "" })), empty: "nothing yet" },
+        { t: "bars", half: true, more: true, cap: `Seconds for each part (${J.total} in all)`, max: 75, items: Object.keys(NAMES).map(p => ({ k: p, n: v(NAMES[p]), v: J.sec[p], cls: s.now && POOL[s.now].p === p ? "on" : "" })) },
+        s.end ? { t: "lines", k: "end", half: true, more: true, prose: true, cap: code ? "What the interviewer needed" : "What makes a good story", items: CHECKS.map((c, i) => ({ k: "c" + i, v: `${J.ok[i] ? "Yes" : "No"}: ${c[code ? 1 : 0]}`, cls: J.ok[i] ? "ok" : "bad" })) }
+          : { t: "chat", k: "note", half: true, cap: code ? "The interviewer's notes" : "Your friend is thinking", items: s.told.slice(-1).map(k => ({ k, pic: code ? "boss" : "man", v: code ? POOL[k].nc : POOL[k].ne, cls: k === s.now ? "on" : "" })), empty: "nothing yet" },
       ];
     },
     tap(k, s, inp) { inp.say = ORDER.filter(x => x === k ? !inp.say.includes(x) : inp.say.includes(x)); return { inp }; },
