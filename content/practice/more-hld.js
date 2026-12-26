@@ -216,7 +216,7 @@ def options(n, latencies):
 why:`PACELC: even without a partition you trade latency for consistency. r = 1 is fastest but only strong if w = n, which makes every write wait for the slowest replica.`,
 w:["Always using quorum 2 of 3 without thinking.","Enumerate (r, w) and see what each costs and guarantees.",["Read latency is the r-th fastest","Keep majority writes","Mark r + w > n as strong","Sort by read time"],"A strong read needs to overlap every successful write set."]});
 
-P({id:"zh12",tp:"sysd",c:"hld.realtime",t:"Who's online? Presence from heartbeats",d:"E",pr:2,p:`Clients send a heartbeat every 10 seconds. Write <code>online(heartbeats, now, timeout=30)</code> returning the sorted list of users whose last heartbeat was within <code>timeout</code> seconds of <code>now</code> (now - t ≤ timeout), and <code>changes(heartbeats, times, timeout=30)</code> returning, for each check time, <code>(came_online, went_offline)</code> sorted lists compared with the previous check (the first check compares with nobody online).`,
+P({id:"zh12",tp:"sysd",c:"hld.realtime",t:"Who's online? Presence from heartbeats",d:"E",pr:2,p:`Clients send a heartbeat every 10 seconds. Write <code>online(heartbeats, now, timeout=30)</code> returning the sorted list of users whose last heartbeat was within <code>timeout</code> seconds of <code>now</code> (now - t ≤ timeout), ignoring heartbeats later than <code>now</code>, and <code>changes(heartbeats, times, timeout=30)</code> returning, for each check time, <code>(came_online, went_offline)</code> sorted lists compared with the previous check (the first check compares with nobody online).`,
 sig:"online(heartbeats, now, timeout=30)",st:R`def online(heartbeats, now, timeout=30):
     pass
 
@@ -516,7 +516,7 @@ def unique(urls):
 why:`The web has many URLs for the same page. Without normalisation a crawler wastes most of its budget re-fetching duplicates and can loop forever on tracking parameters.`,
 w:["Deduplicating raw strings.","Canonicalise every URL before checking the seen set.",["Split the URL","Lowercase scheme and host","Drop default ports and fragments","Filter and sort the query"],"Only the host is case-insensitive; the path is not."]});
 
-P({id:"zh23",tp:"sysd",c:"hld.typeahead",t:"Suggestions ranked by recent popularity",d:"M",pr:2,p:`Write <code>suggest(searches, prefix, now, k=3, half_life=7)</code>. Searches are <code>(query, day)</code>. Each search contributes <code>0.5 ** ((now - day) / half_life)</code> to its query's score, so recent searches count more. Return the top <code>k</code> queries starting with the prefix (case-insensitive), by score descending, ties alphabetical.`,
+P({id:"zh23",tp:"sysd",c:"hld.typeahead",t:"Suggestions ranked by recent popularity",d:"M",pr:2,p:`Write <code>suggest(searches, prefix, now, k=3, half_life=7)</code>. Searches are <code>(query, day)</code>. Each search contributes <code>0.5 ** ((now - day) / half_life)</code> to its query's score, so recent searches count more. Ignore searches from days after <code>now</code>. Return the top <code>k</code> queries starting with the prefix (case-insensitive), by score descending, ties alphabetical.`,
 sig:"suggest(searches, prefix, now, k=3, half_life=7)",
 setup:R`S = [("python list", 0), ("python list", 1), ("python list", 2), ("python dict", 27), ("python dict", 28), ("pytorch", 28), ("pandas", 28)]`,
 T:[["suggest(S, 'py', 28)","['python dict', 'pytorch', 'python list']"],["suggest(S, 'py', 3)","['python list']"],["suggest(S, 'Pan', 28, k=5)","['pandas']"],["suggest(S, 'z', 28)","[]"]],

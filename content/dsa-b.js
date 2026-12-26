@@ -762,7 +762,7 @@ def can_finish(n, prerequisites):
             if indegree[nxt] == 0:
                 q.append(nxt)
     return taken == n`,why:`Topological sort, O(V + E). Real-world: build systems, task dependencies.`});
-P({id:"g6",tp:"graph",t:"Course schedule II (an order)",d:"M",pr:3,lc:"course-schedule-ii",p:`Return a valid order to take all courses, or [] if impossible.`,
+P({id:"g6",tp:"graph",t:"Course schedule II (an order)",d:"M",pr:3,lc:"course-schedule-ii",p:`prerequisites[i] = [a, b] means take b before a. Return a valid order to take all n courses (any valid order is accepted), or [] if impossible.`,
 sig:"find_order(n, prerequisites)",setup:R`def _valid(n, pre):
     order = find_order(n, pre)
     if len(order) != n:

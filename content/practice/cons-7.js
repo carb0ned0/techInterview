@@ -67,7 +67,7 @@ en15: size is one of the four in SIZES | 0 ≤ cpu_p95_percent ≤ 100
 ze20: usage has at least one hour | usage and commit are ≥ 0
 xh31: every list has at least one item | cpu is in percent
 nh51: items can be empty | team is None for a resource without a tag
-sc18: a description can fit several properties or none | descriptions are lower case
+sc18: a description can fit several properties or none | descriptions can have upper and lower case letters
 ze21: 1 ≤ likelihood, impact ≤ 5 | risks can be empty
 xh32: 1 ≤ likelihood, impact ≤ 5 | a layer's chance is from 0 to 1 | lists can be empty
 nh53: 0 ≤ likelihood ≤ 1 | 1 ≤ impact ≤ 5 | 0 ≤ stops ≤ 1

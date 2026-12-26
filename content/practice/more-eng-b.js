@@ -583,7 +583,7 @@ def raster(tri, w, h):
 why:`GPUs rasterise exactly like this, massively in parallel: each pixel evaluates three edge functions. The same values give barycentric coordinates for interpolating colours and textures.`,
 w:["Scanline algorithms with many special cases.","Test each pixel centre with three edge functions.",["Bounding box","Edge function per side","Same sign = inside"],"Accept both all ≥ 0 and all ≤ 0 so winding order doesn't matter."]});
 
-P({id:"zf22",tp:"eng",c:"gfx.shaders",t:"GLSL helpers on the CPU: clamp, mix, smoothstep, toon shading",d:"E",pr:2,p:`Write the shader helpers <code>clamp(x, lo, hi)</code>, <code>mix(a, b, t)</code>, <code>smoothstep(e0, e1, x)</code> (t = clamp((x − e0)/(e1 − e0), 0, 1); t·t·(3 − 2t)) and <code>toon(n_dot_l, bands=3)</code>: clamp the lighting term to [0, 1] and quantise it to <code>bands</code> levels, returning <code>ceil(v · bands) / bands</code> (0 stays 0), rounded to 3.`,
+P({id:"zf22",tp:"eng",c:"gfx.shaders",t:"GLSL helpers on the CPU: clamp, mix, smoothstep, toon shading",d:"E",pr:2,p:`Write the shader helpers <code>clamp(x, lo, hi)</code>, <code>mix(a, b, t)</code>, <code>smoothstep(e0, e1, x)</code> (t = clamp((x − e0)/(e1 − e0), 0, 1); t·t·(3 − 2t), rounded to 4 with Python's round) and <code>toon(n_dot_l, bands=3)</code>: clamp the lighting term to [0, 1] and quantise it to <code>bands</code> levels, returning <code>ceil(v · bands) / bands</code> (0 stays 0), rounded to 3.`,
 sig:"smoothstep(e0, e1, x)",st:R`def clamp(x, lo, hi):
     pass
 
@@ -641,7 +641,7 @@ def interpolate(p, tri, values):
 why:`Every pixel of a triangle gets its colour, texture coordinate and depth by barycentric interpolation of the vertex values. It's also how you test whether a point is inside a triangle.`,
 w:["Interpolating separately along edges.","Use signed area ratios as weights.",["Total signed area","Sub-triangle areas","Weights sum to 1","Mix vertex values"],"A negative weight means the point is outside."]});
 
-P({id:"zf24",tp:"eng",c:"gfx.gameloop",t:"An entity-component system query",d:"M",pr:2,p:`Write class <code>World</code> with <code>spawn(**components)</code> returning an entity id (0, 1, 2…), <code>add(e, name, value)</code>, <code>remove(e, name)</code>, <code>query(*names)</code> returning the sorted entity ids that have all those components, and <code>system_move(dt)</code> that, for every entity with "pos" and "vel", sets pos = (x + vx·dt, y + vy·dt).`,
+P({id:"zf24",tp:"eng",c:"gfx.gameloop",t:"An entity-component system query",d:"M",pr:2,p:`Write class <code>World</code> with <code>spawn(**components)</code> returning an entity id (0, 1, 2…), <code>add(e, name, value)</code>, <code>remove(e, name)</code>, <code>query(*names)</code> returning the sorted entity ids that have all those components, and <code>system_move(dt)</code> that, for every entity with "pos" and "vel", sets pos = (x + vx·dt, y + vy·dt). Keep the components in <code>self.c</code>, a dict name → {entity id: value}; the tests read it.`,
 sig:"World",st:R`class World:
     pass`,
 setup:R`def demo():
@@ -964,7 +964,7 @@ def renders(prop_history):
 why:`Passing a new object or inline function as a prop ({color: "red"} written in render) defeats memoisation because it's a different object every time. Hoist constants or use useMemo/useCallback.`,
 w:["Deep-comparing props on every render.","Compare props shallowly: same references, or equal primitives.",["Same keys","Identity for objects","Equality for primitives","Count changes"],"An identical-looking object literal is still a new reference."]});
 
-P({id:"zf36",tp:"eng",c:"mobile.flutter",t:"Which widgets rebuild after setState?",d:"M",pr:2,p:`The widget tree is a dict name → list of children; <code>const_widgets</code> is a set of widgets created with const constructors. Write <code>rebuilt(tree, root, changed)</code>: calling setState on <code>changed</code> rebuilds it and its descendants, except that a const widget (and its whole subtree) is skipped. Return the sorted list of rebuilt widget names.`,
+P({id:"zf36",tp:"eng",c:"mobile.flutter",t:"Which widgets rebuild after setState?",d:"M",pr:2,p:`The widget tree is a dict name → list of children; <code>const_widgets</code> is a set of widgets created with const constructors. Write <code>rebuilt(tree, root, changed, const_widgets)</code>: calling setState on <code>changed</code> rebuilds it and its descendants, except that a const widget (and its whole subtree) is skipped. Return the sorted list of rebuilt widget names.`,
 sig:"rebuilt(tree, root, changed, const_widgets)",
 setup:R`TREE = {"App": ["Home"], "Home": ["Header", "Counter", "Footer"], "Header": ["Logo", "Title"], "Counter": ["Text", "Button"], "Footer": ["Links"],
         "Logo": [], "Title": [], "Text": [], "Button": [], "Links": []}`,

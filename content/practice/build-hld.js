@@ -372,7 +372,7 @@ sol:R`def query(items, pk, prefix="", newest_first=False, limit=None):
     hits.sort(key=lambda i: keys(i)[1], reverse=newest_first)
     return hits if limit is None else hits[:limit]`,
 w:["Scan the table and filter in code.","One partition, a prefix on the sort key.",["Match PK","Prefix on SK","Sort and limit"],"Needing a full scan because the key doesn't match the question."]},
-{id:"bhld-datamodel-3",d:"M",t:"A user's orders in a month",p:`Write <code>orders_in(items, user, month)</code> (month like "2024-01") returning order ids for that user and month, oldest first, using query with the right prefix.`,
+{id:"bhld-datamodel-3",d:"M",t:"A user's orders in a month",p:`Write <code>orders_in(items, user, month)</code> (month like "2024-01") returning order ids for that user and month, oldest first, using query with the right prefix. A year alone, like "2024", returns the orders of that whole year.`,
 sig:"orders_in(items, user, month)",st:R`def orders_in(items, user, month):
     pass`,
 T:[["orders_in(ITEMS, 'u1', '2024-01')","['o1']"],["[orders_in(ITEMS, 'u1', '2024'), orders_in(ITEMS, 'u2', '2024-02')]","[['o1', 'o2'], []]"],["orders_in(ITEMS, 'u1', '2023-12')","['o4']"]],
@@ -782,6 +782,8 @@ setup:R`ITEMS = [{"id": i} for i in (2, 3, 5, 8, 13)]
 def err(f):
     try:
         return f()
+    except ValueError:
+        return "ValueError"
     except Exception as e:
         return type(e).__name__`,
 T:[["[encode(8), decode(encode(8))]","['eyJhZnRlciI6IDh9', 8]"],["(lambda p: page_cursor(ITEMS, decode(encode(p[1])), 2))(page_cursor(ITEMS, None, 2))","([{'id': 5}, {'id': 8}], 8)"],["[err(lambda: decode('!!!')), err(lambda: decode(base64.urlsafe_b64encode(b'[1]').decode().rstrip('=')))]","['ValueError', 'ValueError']"]],

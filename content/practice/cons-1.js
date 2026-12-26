@@ -64,7 +64,7 @@ py3: −273.15 ≤ c ≤ 1000
 py4: a and b can be any values
 bpy-vars-1: −273.15 ≤ c ≤ 1000
 bpy-vars-2: −459.67 ≤ f ≤ 1000
-bpy-vars-3: value isn't below absolute zero | frm and to are "C", "F" or "K", and can be the same
+bpy-vars-3: value isn't below absolute zero | frm and to can be the same, or an unknown unit
 xa13: 0 ≤ total_pence ≤ 10⁶ | 1 ≤ people ≤ 100 | 0 ≤ seconds ≤ 10⁶
 py6: 1 ≤ year ≤ 10⁴
 bpy-control-1: 0 ≤ speed, limit ≤ 300
@@ -109,10 +109,10 @@ bpy-strings-2: 0 ≤ len(s) ≤ 10⁴
 bpy-strings-3: 0 ≤ len(s) ≤ 10⁴ | s can have punctuation
 xa19: name has at least one word | word has only lowercase letters | 0 ≤ k ≤ 1000
 w5: 0 ≤ len(nums) ≤ 10⁵ | nums can have negative numbers
-bpy-comprehension-1: 0 ≤ len(grades) ≤ 1000 | every student has at least one mark | 0 ≤ mark ≤ 100
+bpy-comprehension-1: 0 ≤ len(grades) ≤ 1000 | a student can have no marks | 0 ≤ mark ≤ 100
 bpy-comprehension-2: 0 ≤ len(grades) ≤ 1000 | 0 ≤ cut ≤ 100
 bpy-comprehension-3: 0 ≤ len(grades) ≤ 1000 | 0 ≤ mark ≤ 100
-xa20: 0 ≤ len(words), len(nums) ≤ 10⁴ | words has no duplicates in index_of
+xa20: 0 ≤ len(words), len(nums) ≤ 10⁴ | words can have repeats
 py20: text can be any string, also empty | default can be any value
 py21: order is a dict | keys can be missing and values can have the wrong type
 bpy-errors-1: s can have spaces around it, a sign and a decimal point
@@ -122,7 +122,7 @@ xa21: 0 ≤ len(items) ≤ 10⁴ | items are strings | age is a whole number, an
 pc11: every row has as many values as the header | no quotes and no commas inside a value
 py30: 0 ≤ len(data) ≤ 1000 | data has only values JSON can store | path is a file you can write to
 py31: 0 to 10⁴ rows after the header | every amount is a valid number
-lp22: 0 to 10⁴ rows after the header | every amount is a valid number
+lp22: 0 to 10⁴ rows after the header | an amount can be text that isn't a number
 bpy-files-1: 0 to 10⁴ rows after the header | values can be in quotes, with commas inside
 bpy-files-2: 0 to 10⁴ rows after the header | key and value are column names in the header
 bpy-files-3: 0 to 10⁴ rows after the header | key and value are column names in the header
@@ -171,7 +171,7 @@ bpy-classes-2: amounts are numbers and can be 0 or negative: those raise an erro
 bpy-classes-3: src and dst are different accounts | amount can be 0 or negative: that raises an error
 xa28: amounts are numbers | 0 ≤ rate ≤ 1
 xi1: 1 ≤ len(cmd) ≤ 100 | path has one or more folders | steps isn't empty
-xi2: data is a bytes object | file contents are strings | up to 1000 commits
+xi2: data is a bytes object | file contents are bytes objects | up to 1000 commits
 zf14: strings can contain // and /* | the text without comments and trailing commas is valid JSON
 zf15: 0 ≤ len(bindings) ≤ 1000 | every binding has a key and a command
 xi13: 0 ≤ len(hooks) ≤ 100 | 0 ≤ len(staged) ≤ 1000
@@ -196,7 +196,7 @@ la6: 0 ≤ len(nums) ≤ 10⁵ | −10⁹ ≤ nums[i] ≤ 10⁹
 bdsa-arrays-1: 0 ≤ len(sales) ≤ 10⁵ | sales can be negative (refunds)
 bdsa-arrays-2: 0 ≤ len(sales) ≤ 10⁵ | sales can be all negative
 bdsa-arrays-3: 1 ≤ len(sales) ≤ 10⁵ | 1 ≤ k ≤ 10⁵; k can be bigger than the list
-xb12: 0 ≤ i ≤ len(a) | prices isn't empty | nums has the numbers 0 to n with one missing
+xb12: 0 ≤ i ≤ len(a) | prices isn't empty | nums has n values, each from 1 to n; values can repeat, and any number of values can be missing
 h2: 1 ≤ len(s) ≤ 10⁵ | s has only lowercase letters
 h5: 1 ≤ len(nums) ≤ 10⁵ | −10⁹ ≤ nums[i] ≤ 10⁹ | the majority element always exists
 h7: 1 ≤ len(ransom_note), len(magazine) ≤ 10⁵ | both have only lowercase letters

@@ -96,7 +96,7 @@ why:`Doubling n and watching the time is the practical way to check a Big-O clai
 w:["Compare raw counts by eye.","Doubling n multiplies the steps by about 1 (log), 2 (n), a bit over 2 (n log n), 4 (n²), 8 (n³).",["Take the last two counts","Handle equal counts first","Compute the ratio","Return the first label whose limit is above the ratio"],"Using the first two counts: small n distorts the ratio, so use the largest sizes."]});
 
 // ---------- method.stuck ----------
-P({id:"lm5",tp:"warm",c:"method.stuck",t:"Decode ways: find the pattern from small cases",d:"H",pr:2,p:`Letters are encoded as numbers: A = 1 … Z = 26. Given a string of digits, return how many ways it can be decoded. <code>"12"</code> is "AB" or "L", so 2. A <code>"0"</code> can't stand alone (only in 10 and 20). Stuck? Work out "1", "12", "123", "1234" by hand and look at how each answer depends on the previous two.`,
+P({id:"lm5",tp:"warm",c:"method.stuck",t:"Decode ways: find the pattern from small cases",d:"H",pr:2,p:`Letters are encoded as numbers: A = 1 … Z = 26. Given a string of digits, return how many ways it can be decoded. <code>"12"</code> is "AB" or "L", so 2. A <code>"0"</code> can't stand alone (only in 10 and 20). An empty string has 0 ways. Stuck? Work out "1", "12", "123", "1234" by hand and look at how each answer depends on the previous two.`,
 sig:"decode_ways(s)",st:R`def decode_ways(s):
     pass`,
 T:[["decode_ways('12')","2"],["decode_ways('226')","3"],["decode_ways('06')","0"],["decode_ways('10')","1"],["decode_ways('11106')","2"],["decode_ways('')","0"],["decode_ways('2611055971756562')","4"]],
@@ -210,7 +210,7 @@ why:`Splitting "cut long words" from "fill lines" into separate steps is exactly
 w:["One big loop handling every case at once.","Two clear steps: cut long words into pieces, then fill lines greedily.",["split() the text","Cut each word into width-sized pieces","Add a piece to the line if it fits, else start a new line","Append the last line"],"Forgetting to append the final line, or counting the space."]});
 
 // ---------- method.learn ----------
-P({id:"lm10",tp:"warm",c:"method.learn",t:"When is the next review?",d:"M",pr:1,p:`Spaced review uses gaps of 3, 10 and 30 days. A problem starts at level 0. A successful review moves it up one level (max 3); a failed one sends it back to level 0. The next review is <code>day + gap</code>, where the gap is 3, 10 or 30 for level 1, 2 or 3, and 1 day for level 0. Given a list of <code>(day, ok)</code> reviews in order, return <code>(level, next_day)</code> after the last one.`,
+P({id:"lm10",tp:"warm",c:"method.learn",t:"When is the next review?",d:"M",pr:1,p:`Spaced review uses gaps of 3, 10 and 30 days. A problem starts at level 0. A successful review moves it up one level (max 3); a failed one sends it back to level 0. The next review is <code>day + gap</code>, where the gap is 3, 10 or 30 for level 1, 2 or 3, and 1 day for level 0. Given a list of <code>(day, ok)</code> reviews in order, return <code>(level, next_day)</code> after the last one. With no reviews, return <code>(0, 0)</code>.`,
 sig:"schedule(reviews)",st:R`def schedule(reviews):
     pass`,
 T:[["schedule([(0, True)])","(1, 3)"],["schedule([(0, True), (3, True), (13, True)])","(3, 43)"],["schedule([(0, True), (3, True), (13, True), (43, True)])","(3, 73)"],["schedule([(0, True), (3, False)])","(0, 4)"],["schedule([])","(0, 0)"]],
@@ -245,7 +245,7 @@ why:`Grouping a log by key and keeping the latest state is a pattern you'll use 
 w:["Recompute each problem's history from scratch for each question.","One pass over the log keeps each problem's current level and next day.",["dict of name → (level, next)","Update on every attempt","Keep those with next ≤ today","Sort by next day, then name"],"Sorting most overdue last: the earliest next day is the most overdue."]});
 
 // ---------- method.recognise ----------
-P({id:"lm12",tp:"warm",c:"method.recognise",t:"Recognise the heap: k most frequent",d:"H",pr:2,p:`Return the <code>k</code> most frequent values in <code>nums</code>, most frequent first. Break ties by which value appeared <b>first</b> in the list. "Top k" is the signal for a heap or a sort by count; say which you'd choose and why.`,
+P({id:"lm12",tp:"warm",c:"method.recognise",t:"Recognise the heap: k most frequent",d:"H",pr:2,p:`Return the <code>k</code> most frequent values in <code>nums</code>, most frequent first. Break ties by which value appeared <b>first</b> in the list. If there are fewer than <code>k</code> different values, return them all. "Top k" is the signal for a heap or a sort by count; say which you'd choose and why.`,
 sig:"top_k(nums, k)",st:R`def top_k(nums, k):
     pass`,
 T:[["top_k([1, 1, 1, 2, 2, 3], 2)","[1, 2]"],["top_k([4, 5, 6, 5, 4], 2)","[4, 5]"],["top_k([7], 1)","[7]"],["top_k([3, 1, 2, 1, 3, 2], 3)","[3, 1, 2]"],["top_k([], 2)","[]"]],

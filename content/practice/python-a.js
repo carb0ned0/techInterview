@@ -192,7 +192,7 @@ sol:R`def to_int(text, default=0):
     except ValueError:
         return default`,why:`A bare except hides real bugs (even typos). Catch the specific exception you expect.`,
 w:["","Try the conversion and catch only ValueError.",["try: return int(text).","except ValueError: return default."],"A bare except: would also swallow bugs like a NameError."]});
-P({id:"py21",tp:"pyl",c:"py.errors",t:"Validate an order",d:"M",pr:2,p:`<code>validate(order)</code> raises <code>ValueError</code> with a helpful message if quantity isn't a positive int or price is negative; otherwise returns the total (quantity × price). <code>check(order)</code> is provided by the tests and returns the error message or the total.`,
+P({id:"py21",tp:"pyl",c:"py.errors",t:"Validate an order",d:"M",pr:2,p:`<code>validate(order)</code> raises <code>ValueError</code> with the message <code>"quantity must be a positive integer"</code> if quantity isn't an int above 0, or <code>"price cannot be negative"</code> if price is below 0 (check quantity first); otherwise returns the total (quantity × price). <code>check(order)</code> is provided by the tests and returns the error message or the total.`,
 sig:"validate(order)",
 setup:R`def check(order):
     try:

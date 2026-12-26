@@ -73,7 +73,7 @@ sol:R`class Account:
 why:`Properties protect invariants (no one can set a negative balance), class methods give alternative constructors, and class attributes are shared by every instance.`,
 w:["A plain attribute anyone can overwrite.","Keep state private, expose it read-only, and validate in the methods that change it.",["__init__ stores owner and _balance","@property balance","Validate deposit and withdraw","from_string as @classmethod","repr with !r"],"Using self.count += 1 creates an instance attribute instead of updating the class."]});
 
-P({id:"zp3",tp:"pyl",c:"pydeep.dunder",t:"Money that sorts, hashes and adds",d:"M",pr:2,p:`Write class <code>Money(amount_cents, currency)</code> with: <code>==</code> and <code>hash</code> based on both fields (so it works in sets and as dict keys); <code>&lt;</code> for the same currency (raise <code>ValueError</code> for different currencies); <code>+</code> for the same currency; <code>sum()</code> support (so <code>0 + Money</code> works via <code>__radd__</code>); and <code>repr</code> like <code>Money(1250, 'EUR')</code>.`,
+P({id:"zp3",tp:"pyl",c:"pydeep.dunder",t:"Money that sorts, hashes and adds",d:"M",pr:2,p:`Write class <code>Money(amount_cents, currency)</code> that stores them as attributes <code>amount</code> and <code>currency</code>, with: <code>==</code> and <code>hash</code> based on both fields (so it works in sets and as dict keys); <code>&lt;</code> for the same currency (raise <code>ValueError</code> for different currencies); <code>+</code> for the same currency; <code>sum()</code> support (so <code>0 + Money</code> works via <code>__radd__</code>); and <code>repr</code> like <code>Money(1250, 'EUR')</code>.`,
 sig:"Money",st:R`class Money:
     pass`,
 T:[["repr(sum([Money(500, 'EUR'), Money(750, 'EUR')]))","\"Money(1250, 'EUR')\""],["len({Money(1, 'USD'), Money(1, 'USD'), Money(1, 'EUR')})","2"],["[m.amount for m in sorted([Money(9, 'USD'), Money(2, 'USD'), Money(5, 'USD')])]","[2, 5, 9]"],["Money(1, 'USD') == Money(1, 'EUR')","False"]],
@@ -110,7 +110,7 @@ sol:R`class Money:
 why:`Dunder methods let your objects work with Python's built-ins: sorted needs __lt__, sets need __eq__ and __hash__, sum needs __radd__. Defining __eq__ without __hash__ makes objects unhashable.`,
 w:["Converting to floats and tuples everywhere.","Implement the protocol each built-in uses.",["__eq__ and __hash__ together","__lt__ with a currency check","__add__ returns a new Money","__radd__ handles sum's 0"],"Store cents as integers; floats lose pennies."]});
 
-P({id:"zp4",tp:"pyl",c:"pydeep.context",t:"A context manager that sets a value and always restores it",d:"M",pr:2,p:`Write <code>override(obj, name, value)</code>, a context manager that sets <code>obj.name = value</code> on entry and restores the old value on exit, even if an exception is raised inside the block. If the attribute didn't exist before, delete it on exit. Use <code>contextlib.contextmanager</code> and <code>try/finally</code>.`,
+P({id:"zp4",tp:"pyl",c:"pydeep.context",t:"A context manager that sets a value and always restores it",d:"M",pr:2,p:`Write <code>override(obj, name, value)</code>, a context manager that sets <code>obj.name = value</code> on entry and restores the old value on exit, even if an exception is raised inside the block. If the object itself didn't have the attribute before (not in <code>obj.__dict__</code>, even if its class has one), delete it from the object on exit. <code>with override(...) as v</code> gives <code>v</code> the new value. Use <code>contextlib.contextmanager</code> and <code>try/finally</code>.`,
 sig:"override(obj, name, value)",
 setup:R`class Config:
     debug = False
@@ -171,7 +171,7 @@ sig:"speedup(p, n)",st:R`def speedup(p, n):
 
 def workers_for(p, target):
     pass`,
-T:[["[speedup(0.9, n) for n in (1, 2, 4, 8, 1000)]","[1.0, 1.82, 3.08, 4.71, 9.91]"],["speedup(0.0, 16)","1.0"],["workers_for(0.9, 5)","9"],["workers_for(0.5, 2)","None"],["workers_for(0.95, 10)","20"]],
+T:[["[speedup(0.9, n) for n in (1, 2, 4, 8, 1000)]","[1.0, 1.82, 3.08, 4.71, 9.91]"],["speedup(0.0, 16)","1.0"],["workers_for(0.9, 5)","9"],["workers_for(0.5, 2)","None"],["workers_for(0.95, 12)","29"]],
 h:["If target ≥ 1/(1-p) it is unreachable; otherwise count n up until the speedup reaches the target."],
 sol:R`def _s(p, n):
     return 1 / ((1 - p) + p / n)

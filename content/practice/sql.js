@@ -426,7 +426,7 @@ why:`Constraints make the database reject bad data no matter which app or script
 w:["Validating only in application code lets a second service or a manual fix insert bad rows.","Declare the rules in the schema.",["PRIMARY KEY on id (rejects the duplicate id 1)","NOT NULL UNIQUE on email (rejects the repeat and the NULL)","CHECK (age >= 13) and REFERENCES teams(id)"],"SQLite ignores foreign keys unless PRAGMA foreign_keys = ON: other databases enforce them always."]});
 
 // ---------- db.indexes ----------
-P({id:"sq23",tp:"sql",c:"db.indexes",t:"Make the query use an index",d:"M",pr:1,p:`The app runs <code>SELECT * FROM orders WHERE customer_id = ? AND status = 'paid'</code> constantly. Return a <code>CREATE INDEX</code> statement so SQLite's plan uses an index for it instead of scanning the table. The test runs <code>EXPLAIN QUERY PLAN</code> after creating your index.`,
+P({id:"sq23",tp:"sql",c:"db.indexes",t:"Make the query use an index",d:"M",pr:1,p:`The app runs <code>SELECT * FROM orders WHERE customer_id = ? AND status = 'paid'</code> constantly. Return a <code>CREATE INDEX</code> statement so SQLite's plan uses an index for it instead of scanning the table. The index must cover <b>both</b> filters: the plan has to search by customer_id and status together. The test runs <code>EXPLAIN QUERY PLAN</code> after creating your index.`,
 sig:"index_sql()",st:R`def index_sql():
     return ""`,
 setup:R`import sqlite3

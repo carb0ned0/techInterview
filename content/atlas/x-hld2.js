@@ -511,7 +511,8 @@ fx:{0:[["Why not W=5, R=1?","Any single replica failure would block all writes, 
 MORE({id:"dist.consensus",
 deep:`<p><b>Raft in brief:</b> nodes are followers, candidates or leaders. Time is divided into terms. A follower that hears no heartbeat within a randomised election timeout becomes a candidate, increments the term and requests votes; a majority makes it leader. The leader appends client commands to its log and replicates them; an entry is <b>committed</b> once stored on a majority, then applied to each node's state machine. Safety: a node votes only for candidates whose log is at least as up to date as its own, so a new leader always has all committed entries. Used by etcd, Consul, CockroachDB, TiKV and Kafka's KRaft.</p>`,
 ex:[{t:"Majority commit: why 5 nodes tolerate 2 failures",code:R`def commit_index(match_index, leader_last):
-    """Highest log index stored on a majority (the leader counts itself)."""
+    """Highest log index stored on a majority (the leader counts itself).
+    Raft also asks that this entry is from the leader's own term."""
     idx = sorted(match_index + [leader_last], reverse=True)
     return idx[len(idx) // 2]
 
@@ -589,6 +590,7 @@ fx:{0:[["Why not use 2PC across the three services?","It couples their availabil
 MORE({id:"dist.mapreduce",
 deep:`<p><b>MapReduce:</b> map tasks read input splits and emit (key, value) pairs; the framework <b>shuffles</b> (partitions by key, sorts and transfers) so each reducer gets all values for its keys; reducers aggregate. Fault tolerance by re-running failed tasks (inputs are immutable, tasks deterministic). <b>Combiners</b> pre-aggregate on the map side to cut shuffle traffic. Today Spark (in-memory, DAG of stages) and SQL engines on data lakes (Trino, BigQuery) replaced hand-written MapReduce, but the model (partition, shuffle, aggregate) still explains their performance, including skew (one hot key overloading a reducer).</p>`,
 ex:[{t:"Word count as map, shuffle, reduce (with a combiner)",code:R`from collections import defaultdict, Counter
+from zlib import crc32                  # the same on every machine; hash() of text isn't
 splits = ["the cat sat on the mat", "the dog sat", "a cat and a dog and the cat"]
 
 def mapper(text):                       # with a combiner: pre-count within the split
@@ -598,7 +600,7 @@ R = 2
 mapped = [mapper(s) for s in splits]
 shuffle = [defaultdict(list) for _ in range(R)]
 for out in mapped:
-    for word, c in out: shuffle[hash(word) % R][word].append(c)   # partition by key
+    for word, c in out: shuffle[crc32(word.encode()) % R][word].append(c)   # partition by key
 sent = sum(len(o) for o in mapped)
 results = {w: sum(cs) for part in shuffle for w, cs in part.items()}  # reduce
 print(dict(sorted(results.items(), key=lambda kv: -kv[1])))

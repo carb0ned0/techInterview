@@ -137,7 +137,7 @@ def layer_norm(x, eps=1e-5):
 
 def block(x, sublayer):
     pass`,
-T:[["layer_norm([1, 2, 3])","[-1.2247, 0.0, 1.2247]"],["layer_norm([5, 5, 5])","[0.0, 0.0, 0.0]"],["block([1, 2, 3], lambda v: [0, 0, 0])","[1.0, 2.0, 3.0]"],["block([1, 2, 3], lambda v: [2 * a for a in v])","[-1.4494, 2.0, 5.4494]"]],
+T:[["layer_norm([1, 2, 3])","[-1.2247, 0.0, 1.2247]"],["layer_norm([5, 5, 5])","[0.0, 0.0, 0.0]"],["block([1, 2, 3], lambda v: [0, 0, 0])","[1.0, 2.0, 3.0]"],["block([1, 2, 3], lambda v: [a + 1 for a in v])","[0.7753, 3.0, 5.2247]"]],
 h:[`block adds the sublayer's output to the original (unnormalised) x element by element.`],
 sol:R`import math
 
@@ -230,7 +230,7 @@ why:`Examples show the model the exact format and decision boundary better than 
 w:["Long instructions with no examples get inconsistent output formats.","Show a few input → output pairs in a fixed format.",["Instruction first","Examples in one consistent format","End with the query and an open Output:"],"Ending with 'Output:' invites the model to complete just the answer."]});
 
 // ---------- llm.rag ----------
-P({id:"ml39",tp:"ml",c:"llm.rag",t:"Chunk documents with overlap",d:"E",pr:1,p:`Write <code>chunk(text, size, overlap)</code> splitting text into chunks of at most <code>size</code> words, where each chunk starts <code>size − overlap</code> words after the previous one; stop once a chunk reaches the end. Return the chunks as strings. Raise <code>ValueError</code> if overlap ≥ size.`,
+P({id:"ml39",tp:"ml",c:"llm.rag",t:"Chunk documents with overlap",d:"E",pr:1,p:`Write <code>chunk(text, size, overlap)</code> splitting text into chunks of at most <code>size</code> words, where each chunk starts <code>size − overlap</code> words after the previous one; stop once a chunk reaches the end. Return the chunks as strings; an empty text gives an empty list. Raise <code>ValueError</code> if overlap ≥ size.`,
 sig:"chunk(text, size, overlap)",
 setup:R`TXT = "one two three four five six seven eight nine ten"
 def bad():
@@ -255,7 +255,7 @@ sol:R`def chunk(text, size, overlap):
 why:`RAG retrieves chunks, not whole documents, so chunk size is a key knob: too big dilutes the embedding and wastes context; too small loses meaning. Overlap keeps a sentence that straddles a boundary intact in at least one chunk. Better chunkers split on headings, paragraphs and sentences.`,
 w:["Embedding whole documents makes retrieval vague and context expensive.","Fixed-size windows with overlap.",["Split into words","Step by size − overlap","Stop when a chunk reaches the end"],"Real systems count tokens, not words, and respect document structure."]});
 
-P({id:"ml40",tp:"ml",c:"llm.rag",t:"Retrieve and build a cited context",d:"M",pr:1,p:`Write <code>build_context(chunks, question, k)</code>: score each chunk by how many distinct lowercase question words (length ≥ 3, letters only) it contains; take the top k with score > 0 (ties by chunk index); return a string with each chosen chunk on its own line as <code>"[n] chunk text"</code> (n = 1, 2, … in ranked order), followed by a line <code>"Question: ..."</code> and a line <code>"Answer using only the sources above and cite them like [1]."</code>`,
+P({id:"ml40",tp:"ml",c:"llm.rag",t:"Retrieve and build a cited context",d:"M",pr:1,p:`Write <code>build_context(chunks, question, k)</code>: score each chunk by how many distinct lowercase question words (length ≥ 3, letters only) it contains as whole words ("return" does not match "returns"); take the top k with score > 0 (ties by chunk index); return a string with each chosen chunk on its own line as <code>"[n] chunk text"</code> (n = 1, 2, … in ranked order), followed by a line <code>"Question: ..."</code> and a line <code>"Answer using only the sources above and cite them like [1]."</code>`,
 sig:"build_context(chunks, question, k)",
 setup:R`C = ["Refunds are issued within 14 days of a return.", "Shipping takes 3 to 5 business days.", "Returns need the original receipt and a return label.", "We are hiring engineers."]`,
 T:[["build_context(C, 'How long do refunds take after a return?', 2)","'[1] Refunds are issued within 14 days of a return.\\n[2] Returns need the original receipt and a return label.\\nQuestion: How long do refunds take after a return?\\nAnswer using only the sources above and cite them like [1].'"],["build_context(C, 'zebra?', 3).startswith('Question:')","True"],["build_context(C, 'shipping days', 1).count('[')","2"]],
@@ -307,7 +307,7 @@ sig:"lora_params(d, k, r)",st:R`def lora_params(d, k, r):
 
 def merged(W, B, A, alpha, r):
     pass`,
-T:[["lora_params(4096, 4096, 8)","(16777216, 65536, 0.39)"],["lora_params(4096, 11008, 16)","(45088768, 241664, 0.54)"],["merged([[1, 0], [0, 1]], [[1], [2]], [[3, 4]], 2, 1)","[[7.0, 8.0], [12.0, 17.0]]"],["merged([[1, 2]], [[0]], [[5, 5]], 16, 8)","[[1.0, 2.0]]"]],
+T:[["lora_params(4096, 4096, 8)","(16777216, 65536, 0.39)"],["lora_params(4096, 11008, 16)","(45088768, 241664, 0.54)"],["merged([[1, 0], [0, 1]], [[1], [2]], [[3, 4]], 2, 1)","[[7.0, 8.0], [12.0, 17.0]]"],["merged([[1, 2]], [[0]], [[5, 5]], 16, 1)","[[1.0, 2.0]]"]],
 h:[`full = d·k; lora = r·(d + k).`],
 sol:R`def lora_params(d, k, r):
     full, lora = d * k, r * (d + k)
@@ -576,7 +576,7 @@ def coefficients(t, T=1000, beta_start=1e-4, beta_end=0.02):
 
 def noisy(x0, eps, t):
     pass`,
-T:[["coefficients(1)","(0.9999, 0.01)"],["coefficients(500)","(0.2803, 0.9599)"],["coefficients(1000)","(0.0064, 1.0)"],["noisy([1.0, -1.0], [0.5, 0.5], 1000)","[0.5064, 0.4936]"]],
+T:[["coefficients(1)","(0.9999, 0.01)"],["coefficients(500)","(0.2803, 0.9599)"],["coefficients(1000)","(0.0064, 1.0)"],["noisy([1.0, -1.0], [1.0, 1.0], 500)","[1.2402, 0.6796]"]],
 h:[`Multiply (1 − β_s) for s = 1..t.`],
 sol:R`import math
 

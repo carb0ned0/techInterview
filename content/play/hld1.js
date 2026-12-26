@@ -1175,3 +1175,207 @@ def day(inp):
     py: inp => `day(${JSON.stringify(inp)})`,
   });
 })();
+// ==== hld.api ====
+// API design: a retry that must not pay twice (idempotency key), and "load more" on a list that changes (offset or cursor).
+(() => {
+  const FILM = ["", "Red Kite", "Moon Bus", "Night Train", "Blue Door", "Last Island", "Paper Boat", "Snow Day", "Green Light", "Old Clock"], PRICE = 9, LIMIT = 2;
+  const PAY = R`# POST /payments, header Idempotency-Key
+payments = []
+done = {}          # key -> its answer
+
+def post_payment(amount, key=None):
+    if key in done:
+        return done[key]
+    payment = {"id": len(payments) + 1, "amount": amount}
+    payments.append(payment)
+    answer = 201, payment
+    if key:
+        done[key] = answer
+    return answer`;
+  const LIST = R`films = [6, 5, 4, 3, 2, 1]      # ids, newest first
+
+# GET /films?offset=2&limit=2
+def page_offset(offset, limit):
+    return films[offset:offset + limit]
+
+# GET /films?after_id=5&limit=2
+def page_cursor(after_id, limit):
+    rest = [i for i in films
+            if after_id is None or i < after_id]
+    page = rest[:limit]
+    more = len(page) == limit
+    next_cursor = page[-1] if more else None
+    return page, next_cursor`;
+  const code = t => `<code>${t}</code>`, and = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1], isPay = w => w === "pay" || w === "key";
+  const once = (s, k, q) => s.asked[k] ? null : (s.asked[k] = 1, q);
+
+  // one call: you ask for a ticket (again), and the clerk answers, if the line lets them
+  function call(s, add, again, lead) {
+    const key = s.way === "key" ? "k" + s.n : null, name = key ? `order ${s.n}` : "one ticket", req = key ? `POST, ${key}` : "POST", dup = s.pays.some(p => p.n === s.n);
+    const E = lead ? lead.e : "", C = lead ? lead.c : "";
+    s.calls++; s.got = null; s.step++;
+    if (s.cut === "req") {
+      s.lostReq++; s.went.push(null); s.msg = { d: "req", v: { e: name, c: req }, lost: true };
+      return add(null, s, `${E}The line goes dead before the clerk hears a word. You only hear silence, so you can't tell if you have a ticket.`, `${C}The request is lost, so ${code("post_payment")} never runs. The client only sees a timeout, the same as when an answer gets lost.`);
+    }
+    const old = key && s.done[key], q = again && dup ? once(s, "dup", { q: { e: `You call again${key ? ` and say "order ${s.n}"` : ""}. What does the clerk do?`, c: `The same POST arrives again${key ? ` with key ${key}` : ", without a key"}. What happens?` },
+      opts: [{ e: "Sells you a second ticket", c: "It makes a second payment" }, { e: "Tells you the seat you already have", c: "It returns the first answer again" }, { e: "Says the ticket is sold out", c: "It answers with an error" }], a: key ? 1 : 0,
+      why: key ? { e: `The notebook says order ${s.n} is done, so the clerk only repeats the answer.`, c: `${key} is already in done, so nothing new is created. The retry gets the answer that was lost.` } : { e: "To the clerk it's just a person who wants a ticket. Nothing in the call says \"this is the same one\".", c: "Two equal POSTs may be two real purchases. Without a key, the server can't tell a retry from a new order." } }) : null;
+    let id = old;
+    if (!old) { id = s.pays.length + 1; s.pays.push({ id, n: s.n }); if (key) s.done[key] = id; }
+    s.went.push(id); s.msg = { d: "req", v: { e: name, c: req } }; s.now = id;
+    const twice = s.pays.filter(p => p.n === s.n).length;
+    add(old ? [6, 7] : key ? [6, 8, 9, 10, 11, 12, 13] : [6, 8, 9, 10, 11, 13], s,
+      old ? `${E}The clerk finds order ${s.n} in the notebook: it's done. So nothing is sold, and they just look up the seat.` : twice > 1 ? `${E}The clerk hears someone who wants a ticket, and sells one: seat ${id}. You have now paid ${twice * PRICE} euros for one ticket.` : `${E}The clerk sells seat ${id} and takes ${PRICE} from your card.${key ? ` They write "order ${s.n}: seat ${id}" in the notebook.` : ""}`,
+      old ? `${C}${code(key)} is in ${code("done")}, so the function returns the stored answer. No second payment.` : twice > 1 ? `${C}Nothing links this POST to the first one, so ${code("payments")} grows again: ${twice} payments for one purchase.` : `${C}Payment ${id} is created.${key ? ` The answer is stored under ${code(key)}, in case the same request comes again.` : ` There is no key, so ${code("done")} stays empty.`}`, q);
+    s.now = null; s.step++;
+    if (s.cut === "res") {
+      s.lostRes++; s.msg = { d: "res", v: { e: `seat ${id}`, c: `201, id ${id}` }, lost: true };
+      return add(null, s, "The clerk says the seat number, but the line is dead. You only hear silence.", "The answer 201 is lost on the way back. The client sees a timeout.",
+        once(s, "silent", { q: { e: "You will hear only silence. What does silence tell you?", c: "The client will see only a timeout. What does a timeout tell it?" }, opts: [{ e: "No ticket was sold", c: "The payment failed" }, { e: "The clerk didn't hear you", c: "The request never arrived" }, { e: "Nothing: sold or not, it sounds the same", c: "Nothing: paid or not, it looks the same" }], a: 2, why: { e: "This time the ticket is sold, and only the answer gets lost. If your own words had been lost, you would hear the same silence.", c: "This time the payment is made, and only the answer gets lost. A lost request would look exactly the same to the client." } }));
+    }
+    s.got = id; s.msg = { d: "res", v: { e: `seat ${id}`, c: `201, id ${id}` } };
+    add(null, s, `Now you know your seat: number ${id}.${twice > 1 ? ` But you have paid ${twice === 2 ? "twice" : twice + " times"} for one ticket.` : again && key ? " You could call ten more times and still pay once." : ""}`, `The client gets 201 and payment ${id}.${twice > 1 ? ` It doesn't know about the other ${twice - 1 === 1 ? "one" : twice - 1}.` : again && key ? " However often it retries, there is one payment." : ""}`);
+  }
+  // the clerk reads out the next two films
+  function next(s, add, ask) {
+    const off = s.way === "offset", from = off ? s.offset : s.cursor, L = off ? s.films.slice(s.offset, s.offset + LIMIT) : s.films.filter(i => from === null || i < from).slice(0, LIMIT);
+    const rep = L.filter(i => s.heard.includes(i)), skipped = s.films.filter(i => s.was.includes(i) && !s.heard.includes(i) && !s.gap.includes(i) && (!L.length || i > L[0]));
+    s.gap.push(...skipped);
+    s.page = L; s.pages.push(L); s.heard.push(...L);
+    if (off) s.offset += LIMIT; else s.cursor = L.length === LIMIT ? L[LIMIT - 1] : null;
+    s.over = L.length < LIMIT; s.miss = s.films.filter(i => s.was.includes(i) && !s.heard.includes(i));
+    const names = and(L.map(i => FILM[i])), saidE = off ? from ? `"Skip ${from}, then read me 2."` : `"Read me the first 2."` : from === null ? `"Read me the first 2."` : `"Go on after number ${from}."`;
+    const pl = skipped.length > 1, them = pl ? "them" : "it";
+    const e = !L.length ? `Nothing is left to read.${skipped.length ? ` But nobody told you about ${and(skipped.map(i => FILM[i]))}, because the list moved up.` : ""}` : rep.length ? `You hear ${and(rep.map(i => FILM[i]))} a second time, because the list has moved down since your last question.` : skipped.length ? `Nobody told you about ${and(skipped.map(i => FILM[i]))}: the list moved up, and the clerk skipped ${them}.` : from === null || !from ? "They start at the top, with the newest." : off ? "The clerk counts from the top again, every time." : !s.changed ? "One look at the number is enough to find the place." : `The clerk finds the place by its number, so it doesn't matter what happened further up.`;
+    s.changed = false;
+    const c = !L.length ? `An empty page: this is the end.${skipped.length ? ` But ${and(skipped.map(String))} ${pl ? "were" : "was"} never sent.` : ""}` : rep.length ? `Position ${from} isn't where it was: ${rep.length > 1 ? `${rep.join(" and ")} come` : `${rep[0]} comes`} a second time.` : skipped.length ? `The rows moved up, so ${and(skipped.map(String))} ${pl ? "were" : "was"} never sent.` : off ? from ? `The database walks past ${from} rows before it can start.` : "The first page starts at position 0." : from === null ? `The last id becomes ${code("next_cursor")}.` : `Only ids below ${from} count, so changes above them can't move the page.`;
+    const E = `${saidE} ${e}`, C = `${code(off ? `page_offset(${from}, 2)` : `page_cursor(${from === null ? "None" : from}, 2)`)} gives ${code(`[${L.join(", ")}]`)}. ${c}`;
+    add(off ? [5] : [9, 11, 12, 13, 14], s, E, C + (!off && L.length && L.length < LIMIT ? " A short page means the end." : ""), ask ? ask(L) : null);
+  }
+  const finish = (s, add) => {
+    s.page = [];
+    const rep = [...new Set(s.heard.filter((x, i) => s.heard.indexOf(x) !== i))], fresh = s.films.filter(i => !s.was.includes(i) && !s.heard.includes(i));
+    add(null, s, `${rep.length ? `You heard ${and(rep.map(i => FILM[i]))} twice` : "You heard every film once"}${fresh.length ? `, and you'll hear about ${and(fresh.map(i => FILM[i]))} the next time you ask from the top` : ""}. Start from the top again, and change the list between two questions.`,
+      `${rep.length ? `Sent twice: ${rep.join(", ")}` : "Every film was sent once"}.${fresh.length ? ` New rows on top only show up in a fresh first page.` : ""} Start again, and add or remove films between two pages.`,
+      fresh.length ? { q: { e: `Nobody told you about the new film, ${FILM[fresh[0]]}. How can you hear of it?`, c: `The new film ${fresh[0]} was in no page. How can the client get it?` }, opts: [{ e: "Ask to go on once more", c: "Ask for one more page" }, { e: "Ask from the top again", c: "Load the first page again" }, { e: "Not at all, it came too late", c: "Not at all, it came too late" }], a: 1, why: { e: "New films go on top, and you were already further down. Going on only leads you away from them.", c: "Rows that arrive above the current page are in no later page, whichever way you use. Many apps show \"new posts\" and then load page one again." } } : null);
+  };
+  const addFilm = (s, add) => { const id = s.top + 1; s.top = id; s.changed = true; s.films.unshift(id); s.page = []; s.added++;
+    add(null, s, `A new film, ${FILM[id]}, is written at the top of the list. Every other film moves one line down.`, `Film ${id} is inserted. The list is sorted newest first, so every other film is now one position further down.`); };
+
+  PLAY({
+    id: "hld.api",
+    name: { e: "A bad phone line to the cinema", c: "Safe retries and pages that don't slip" },
+    story: { e: "You phone a small cinema on a very bad line, to buy a ticket or to hear which films are on. What must you say, so that nothing goes wrong?", c: "Your phone is the <b>client</b>, the clerk is the <b>server</b>. Try a <b>POST</b> that gets repeated, with and without an <b>idempotency key</b>, and two ways to page through a list." },
+    start: { way: "pay" }, restart: true,
+    inputs: [{ k: "way", n: { e: "You call to", c: "Request" }, t: "pick", opts: [["pay", { e: "Buy", c: "POST, no key" }], ["key", { e: "Buy, with order number", c: "POST with key" }], ["offset", { e: "Hear films: \"skip 2\"", c: "Pages by offset" }], ["cursor", { e: "Hear films: \"after no. 5\"", c: "Pages by cursor" }]] }],
+    random: r => ({ way: ["pay", "key", "offset", "cursor"][Math.floor(r() * 4)] }),
+    hint: { e: "Buying: press one of the two lines to break it or repair it. Films: press a film on the clerk's list to take it off.", c: "Payments: press the request or the answer line to cut or repair it. Pages: press a film to delete it." },
+    code: ({ way }) => isPay(way) ? PAY : LIST,
+    run({ way }, add) {
+      if (isPay(way)) {
+        const s = { way, n: 1, cut: "res", pays: [], done: {}, got: null, msg: null, now: null, calls: 0, step: 0, went: [], lostReq: 0, lostRes: 0, asked: {} };
+        add(null, s, `You want one ticket for ${PRICE} euros. ${way === "key" ? "You give your order a number first: order 1." : "You just say \"one ticket, please\"."} The line from the clerk back to you is broken, but nobody knows yet.`, `The client will POST a payment of ${PRICE}${way === "key" ? ` with the key ${code("k1")}, which it made up itself` : " without a key"}. The way back is broken: the answer will get lost.`);
+        call(s, add, false);
+        s.cut = "";
+        call(s, add, true, { e: "The line works again, so you call once more. ", c: "The network is back, and the client retries. " });
+        s.msg = null; s.step++;
+        add(null, s, way === "key" ? "One ticket, one payment, although you called twice. Now press a line to break it, and buy another ticket." : `Two payments for one ticket, and nobody made a mistake. Try it with an order number, or break the other line and buy again.`, way === "key" ? "Two requests, one payment. Cut a line yourself, then buy and retry as often as you like." : `Two requests, two payments. Switch to "POST with key", or cut the other line and pay again.`);
+        return s.went;
+      }
+      const off = way === "offset", s = { way, films: [6, 5, 4, 3, 2, 1], was: [6, 5, 4, 3, 2, 1], top: 6, offset: 0, cursor: null, heard: [], page: [], pages: [], over: false, miss: [], gap: [], added: 0, taken: 0, asked: {} };
+      add(null, s, `Six films, the newest on top. You can write down two at a time, so you ask in small steps. ${off ? "You count how many you have heard." : "You keep the number of the last film you heard."}`, `Six films, newest first, 2 per page. ${off ? "The client sends how many rows to skip." : "The client sends the last id it has seen, the cursor."}`);
+      next(s, add); addFilm(s, add);
+      next(s, add, L => ({ q: { e: off ? "\"Skip 2, then read me 2.\" What do you hear?" : "\"Go on after number 5.\" What do you hear?", c: off ? "What does page_offset(2, 2) return now?" : "What does page_cursor(5, 2) return now?" }, opts: [[4, 3], [5, 4], [7, 6]].map(p => ({ e: and(p.map(i => FILM[i])), c: `[${p.join(", ")}]` })), a: off ? 1 : 0, why: off ? { e: "The first two are now Snow Day and Paper Boat. So Last Island moved to place three, and you hear it again.", c: "Offset counts positions, and the insert moved every row by one. So 5 sits at position 2 now." } : { e: "Number 5 is still number 5, wherever it stands on the list. The next ones after it are 4 and 3.", c: "The cursor is a value, not a position. i < 5 gives the same rows before and after the insert." } }));
+      while (!s.over) next(s, add);
+      finish(s, add);
+      return s.pages;
+    },
+    acts: (s) => isPay(s.way) ? [
+      { k: "again", n: { e: "Call again", c: "Retry" }, ic: "repeat" }, { k: "buy", n: { e: "New ticket", c: "New payment" }, ic: "plus", off: s.n >= 4 || s.pays.length >= 6 },
+      { k: "req", n: s.cut === "req" ? { e: "Fix the call", c: "Fix requests" } : { e: "Cut the call", c: "Lose requests" }, ic: s.cut === "req" ? "tool" : "close" }, { k: "res", n: s.cut === "res" ? { e: "Fix the answer", c: "Fix answers" } : { e: "Cut the answer", c: "Lose answers" }, ic: s.cut === "res" ? "tool" : "close" },
+    ] : [
+      s.over ? { k: "top", n: { e: "From the top", c: "First page" }, ic: "first" } : { k: "next", n: { e: "Next 2", c: "Next page" }, ic: "fwd" },
+      { k: "film", n: { e: "New film", c: "Insert a film" }, ic: "plus", off: s.films.length > 7 || s.top >= 9 },
+    ],
+    act(s, key, add) {
+      if (isPay(s.way)) {
+        s.msg = null; s.now = null;
+        if (key === "again") return s.pays.length >= 6 ? add(null, s, "Six payments are enough for one evening. Press Start over to try something else.", "Six payments are enough. Press Start over to try something else.") : call(s, add, true);
+        if (key === "buy") { s.n++; s.got = null; return call(s, add, false, { e: "You want one more ticket, for a friend. ", c: `A new purchase${s.way === "key" ? `, so the client makes a new key, ${code("k" + s.n)}` : ""}. ` }); }
+        const fix = s.cut === key; s.cut = fix ? "" : key;
+        return add(null, s, fix ? "The line works again." : key === "req" ? "From now on, the clerk can't hear you. To you, it will sound the same as a lost answer." : "From now on, you can't hear the clerk. But the clerk hears you very well.", fix ? "The network works again in both directions." : key === "req" ? "From now on, requests get lost before they reach the server." : "From now on, the server gets every request, but its answers get lost.");
+      }
+      if (key === "next") return next(s, add);
+      if (key === "film") return addFilm(s, add);
+      if (key === "top") { Object.assign(s, { was: s.films.slice(), heard: [], page: [], offset: 0, cursor: null, over: false, miss: [], gap: [], added: 0, taken: 0 }); return next(s, add); }
+      const id = +key.slice(3), i = s.films.indexOf(id);
+      if (i < 0) return add(null, s, `${FILM[id]} is already off the list. Press a film that's still there.`, `Film ${id} is already deleted. Press one that's still there.`);
+      if (s.films.length < 3) return add(null, s, "A cinema needs a few films. Leave the last two on the list.", "Leave at least two films in the list.");
+      const had = s.heard.includes(id); s.films.splice(i, 1); s.changed = true; s.taken++; s.page = []; s.miss = s.miss.filter(x => x !== id);
+      add(null, s, `${FILM[id]} is taken off the list. Every film below it moves one line up.`, `Film ${id} is deleted, so every film below it is one position further up.${had && s.way === "offset" && !s.over ? " What does that do to the next offset?" : ""}`);
+    },
+    tap: k => ({ act: k }),
+    draw(s, { code: C }) {
+      const v = x => typeof x === "object" ? C ? x.c : x.e : x;
+      if (isPay(s.way)) {
+        const m = s.msg, wire = d => ({ a: d === "req" ? "a1" : "b2", b: d === "req" ? "b1" : "a2", k: d, dir: true, v: m && m.d === d ? undefined : s.cut === d ? "broken" : d === "req" ? (C ? "request" : "you speak") : C ? "answer" : "clerk speaks", cls: s.cut === d ? "bad" : m && m.d === d ? "on" : "", tap: d, lbl: `${d === "req" ? "Line to the clerk" : "Line back to you"}: ${s.cut === d ? "broken, press to repair" : "works, press to break"}` });
+        const rows = s.pays.map(p => ({ k: p.id, cells: C ? [p.id, PRICE, s.way === "key" ? "k" + p.n : "none"] : [p.id, PRICE, "ticket " + p.n], cls: s.now === p.id ? "on" : s.pays.find(x => x.n === p.n) !== p ? "bad" : "" }));
+        return [
+          { t: "graph", h: 106, mw: 520, alt: C ? "Client and server, with a line in each direction" : "You and the clerk, with a line in each direction", nodes: [
+            { k: "mia", x: 40, y: 48, box: true, bw: 70, ic: "phone", v: C ? "client" : "you", sub: s.got ? (C ? `got id ${s.got}` : `seat ${s.got}`) : s.msg && s.msg.d === "req" && !s.msg.lost ? "waiting" : s.calls ? (C ? "no answer" : "silence") : "" }, { k: "clerk", x: 320, y: 48, box: true, bw: 70, ic: C ? "data" : "speak", v: C ? "server" : "clerk" },
+            { k: "a1", x: 77, y: 28, v: "", hide: true }, { k: "b1", x: 283, y: 28, v: "", hide: true }, { k: "a2", x: 77, y: 68, v: "", hide: true }, { k: "b2", x: 283, y: 68, v: "", hide: true }],
+            edges: [wire("req"), wire("res")], msgs: m ? [{ k: s.step, a: m.d === "req" ? "a1" : "b2", b: m.d === "req" ? "b1" : "a2", v: v(m.v), cls: m.lost ? "bad" : "", stop: m.lost ? .2 : undefined }] : [] },
+          { t: "table", half: true, cap: C ? "payments" : "Taken from your card", cols: C ? ["id", "amount", "key"] : ["Seat", "Euros", "For"], rows, empty: C ? "[]" : "nothing yet" },
+          { t: "vars", half: true, items: [[C ? "requests" : "Calls", s.calls], [C ? "wanted" : "Tickets you want", s.n], [C ? "paid" : "Paid", `${s.pays.length} x ${PRICE}`, s.pays.length > s.n ? "bad" : ""], ...(s.way === "key" ? [[C ? "done" : "Notebook", Object.entries(s.done).map(([k, i]) => C ? `${k}: id ${i}` : `order ${k.slice(1)}: seat ${i}`).join(", ") || (C ? "{}" : "empty")]] : [])] },
+        ];
+      }
+      const card = i => C ? "id " + i : `${i} ${FILM[i]}`, off = s.way === "offset";
+      return [
+        { t: "buckets", cols: [
+          { n: C ? "films (server)" : "The clerk's list", items: s.films.map(i => ({ k: "f" + i, v: card(i), tap: "off" + i, lbl: `${FILM[i]}: press to take it off the list`, cls: s.page.includes(i) ? "on" : s.miss.includes(i) && s.over ? "bad" : s.heard.includes(i) ? "seen" : "" })) },
+          { n: C ? "The client got" : "You have heard", items: s.heard.map((i, j) => { const rep = s.heard.indexOf(i) < j; return { k: "h" + j, v: card(i) + (rep ? ", again" : ""), cls: rep ? "bad" : j >= s.heard.length - s.page.length ? "on" : "" }; }), empty: C ? "[]" : "nothing yet" }] },
+        { t: "vars", items: [off ? [C ? "next offset" : "You will say", C ? s.offset : s.over ? "nothing more" : `skip ${s.offset}`] : [C ? "next_cursor" : "You will say", s.over ? (C ? "None" : "nothing more") : s.cursor === null ? (C ? "None" : "the first 2") : C ? s.cursor : `after number ${s.cursor}`], ...(s.over && s.miss.length ? [[C ? "never sent" : "Never heard", s.miss.map(i => C ? i : FILM[i]).join(", "), "bad"]] : [])] },
+      ];
+    },
+    goals: [
+      { n: { e: "With order numbers: lose one of your calls and one answer, and still get 2 tickets for 2 payments", c: "With a key: lose a request and an answer, and end with 2 purchases, 2 payments, both confirmed" }, ok: x => x.s.way === "key" && x.s.lostReq > 0 && x.s.lostRes > 0 && x.s.n === 2 && x.s.pays.length === 2 && x.s.got === 2, by: { inp: { way: "key" }, acts: ["req", "buy", "req", "again"] } },
+      { n: { e: "\"Skip 2\": miss a film that was on the list all the time", c: "Offset: read all pages, but never send a film that was there all the time" }, ok: x => x.s.way === "offset" && x.s.over && x.s.miss.length > 0, by: { inp: { way: "offset" }, acts: ["top", "off7", "next", "next", "next"] } },
+      { n: { e: "\"After no. 5\": from the top, add a film and take one off on the way, and still hear all once", c: "Cursor: from page one, insert and delete on the way, and still send everything once" }, ok: x => x.s.way === "cursor" && x.acts.includes("top") && x.s.over && x.s.added > 0 && x.s.taken > 0 && !x.s.miss.length && new Set(x.s.heard).size === x.s.heard.length, by: { inp: { way: "cursor" }, acts: ["top", "off7", "film", "next", "next", "next"] } },
+    ],
+    think: ["Silence doesn't mean \"it failed\". Ask: <b>what happens if this message arrives twice?</b> Reading twice is harmless. Paying twice isn't.", "The <b>sender</b> makes the key, once for each purchase, and sends the same key with every retry. A new key means a new purchase.", "For a list that changes, remember <b>the last item you saw</b>, not how many you have seen.", "Then pick the style for the caller: REST for a public API, GraphQL when many front ends need different fields, gRPC between your own services."],
+    life: ["Payment services such as Stripe accept an idempotency key, so that a shop can safely send a payment again.", "Social feeds use cursors for \"load more\", because new posts arrive all the time.", "A bookmark in a printed book marks a place. \"I've read 40 pages\" goes wrong when someone adds pages at the front."],
+    map: [["Your call", "A request, for example <code>POST /payments</code>"], ["The line goes dead", "A timeout: request or answer lost"], ["\"Order 1\"", "The <code>Idempotency-Key</code>"], ["The clerk's notebook", "<code>done</code>"], ["\"Skip 2, read me 2\"", "<code>offset=2&amp;limit=2</code>"], ["\"Go on after number 5\"", "The cursor, <code>after_id</code>"]],
+    limit: "A real server keeps the payments and the keys in a database, and saves both in one step, or two retries at the same moment could still pay twice. It also refuses a known key that comes with a different amount. And a real database finds a cursor with an index, while this small list checks every film.",
+    pre: R`class World:
+    def __init__(self, way):
+        self.way, self.n, self.cut, self.went, self.pages = way, 1, "", [], []
+        self.top()
+        if way in ("pay", "key"):
+            self.pages = []
+            self.cut = "res"; self.again(); self.cut = ""; self.again()
+        else:
+            self.pages = []
+            self.next(); self.film()
+            while not self.over: self.next()
+    def again(self):
+        if len(payments) >= 6: return
+        if self.cut == "req": return self.went.append(None)
+        self.went.append(post_payment(9, f"k{self.n}" if self.way == "key" else None)[1]["id"])
+    def buy(self): self.n += 1; self.again()
+    def req(self): self.cut = "" if self.cut == "req" else "req"
+    def res(self): self.cut = "" if self.cut == "res" else "res"
+    def top(self):
+        self.offset, self.cursor, self.over = 0, None, False
+    def next(self):
+        if self.way == "offset": page = page_offset(self.offset, 2); self.offset += 2
+        else: page, self.cursor = page_cursor(self.cursor, 2)
+        self.pages.append(page); self.over = len(page) < 2
+    def film(self): self.new = getattr(self, "new", 6) + 1; films.insert(0, self.new)
+    def off(self, i):
+        if i in films and len(films) > 2: films.remove(i)
+    def report(self): return [self.went, [p["id"] for p in payments]] if self.way in ("pay", "key") else [self.pages, films]`,
+    py: ({ way }, acts) => [`w = World("${way}")`, ...acts.map(a => a.startsWith("off") ? `w.off(${a.slice(3)})` : a === "top" ? "w.top(); w.next()" : `w.${a}()`), "RESULT = w.report()"].join("\n"),
+    out: r => { const s = r.steps[r.steps.length - 1].s; return isPay(s.way) ? [s.went, s.pays.map(p => p.id)] : [s.pages, s.films]; },
+  });
+})();

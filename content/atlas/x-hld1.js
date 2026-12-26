@@ -145,7 +145,7 @@ q:[{q:"When should you denormalise?",a:`<p>When a hot read path would otherwise 
  f:[["What about celebrities with 100M followers?","Their partition is huge; split it into sub-partitions (user_id, bucket) and paginate."]]}]});
 
 MORE({id:"hld.sharding",
-deep:`<p><b>Strategies:</b> range (by ID or date; good for range scans, risk of hot latest-range shard), hash (even spread, no range scans), directory/lookup (a service maps keys to shards; flexible but another component), and geographic. <b>Resharding:</b> pre-split into many logical shards (e.g. 1,024) mapped to fewer physical nodes, so growing means moving logical shards rather than rehashing everything; or use consistent hashing. <b>Hot keys:</b> add a random suffix to spread writes for a hot key and merge on read.</p>`,
+deep:`<p><b>Strategies:</b> range (by ID or date; good for range scans, risk of hot latest-range shard), hash (even spread, but a range scan must ask every shard), directory/lookup (a service maps keys to shards; flexible but another component), and geographic. <b>Resharding:</b> pre-split into many logical shards (e.g. 1,024) mapped to fewer physical nodes, so growing means moving logical shards rather than rehashing everything; or use consistent hashing. <b>Hot keys:</b> add a random suffix to spread writes for a hot key and merge on read.</p>`,
 ex:[{t:"Logical shards make resharding cheap",code:R`import hashlib
 LOGICAL = 1024
 def logical_shard(key): return int(hashlib.md5(key.encode()).hexdigest(), 16) % LOGICAL
@@ -159,8 +159,9 @@ after = {s: (n if s % 5 else "db5") for s, n in before.items()}   # move every 5
 moved = sum(before[logical_shard(k)] != after[logical_shard(k)] for k in keys)
 print(f"keys moved: {moved/len(keys):.1%} (only the shards reassigned to db5)")
 
-naive_before = {k: hash(k) % 4 for k in keys}
-naive_after = {k: hash(k) % 5 for k in keys}
+def h(key): return int(hashlib.md5(key.encode()).hexdigest(), 16)   # hash() of text changes on every start of Python
+naive_before = {k: h(k) % 4 for k in keys}
+naive_after = {k: h(k) % 5 for k in keys}
 print(f"naive mod-N rehash moves {sum(naive_before[k] != naive_after[k] for k in keys)/len(keys):.1%}")`,run:true}],
 q:[{q:"How do you query across shards, e.g. 'top 10 products by sales' when sales are sharded by store?",a:`<p>Scatter-gather: send the query to every shard, each returns its local top 10, and an aggregator merges them (a heap) into the global top 10. For frequent global queries, maintain a pre-aggregated view updated by events or a periodic job instead.</p>`,
  f:[["Why does each shard return its top 10, not top 1?","The global top 10 could all come from one shard; each shard must return enough candidates."]]},
@@ -244,7 +245,7 @@ ex:[{t:"At-least-once delivery with an idempotent consumer and a dead-letter que
 import random
 random.seed(5)
 queue = deque({"id": f"m{i}", "amount": 10 * i, "tries": 0} for i in range(1, 6))
-queue.append({"id": "m3", "amount": 30, "tries": 0})      # a duplicate delivery
+queue.append({"id": "m3", "amount": 30, "tries": 0})      # m3 again: its worker crashed before the ack
 processed, balance, dlq = set(), 0, []
 
 def handle(msg):
@@ -279,8 +280,8 @@ def partition(key): return int(hashlib.md5(key.encode()).hexdigest(), 16) % PART
 events = [("alice", "login"), ("bob", "login"), ("alice", "add_to_cart"), ("carol", "login"),
           ("bob", "checkout"), ("alice", "checkout"), ("carol", "logout")]
 log = defaultdict(list)
-for offset, (user, ev) in enumerate(events):
-    log[partition(user)].append((user, ev))
+for user, ev in events:
+    log[partition(user)].append((user, ev))    # its offset is its place inside this partition
 for p in range(PARTITIONS): print(f"partition {p}:", log[p])
 
 consumers = ["c1", "c2"]                  # a consumer group of 2 sharing 3 partitions

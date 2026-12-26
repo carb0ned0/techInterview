@@ -51,7 +51,7 @@ sol:R`class Snowflake:
 why:`Time in the high bits makes IDs roughly sortable; the worker bits make them unique without coordination; the sequence handles bursts within a millisecond.`,
 w:["One database auto-increment for the whole fleet.","Timestamp + worker + sequence, generated locally.",["Same ms: bump seq","Overflow: wait for the next ms","Backwards clock: refuse"],"Issuing duplicate IDs after an NTP step moved the clock back."]});
 
-P({id:"lh52",tp:"sysd",c:"hld.url",t:"A URL shortener with aliases and expiry",d:"H",pr:2,p:`Build <code>Shortener</code> with <code>shorten(url, now, alias=None, ttl=None)</code> and <code>resolve(code, now)</code>. Generated codes are a counter (starting at 1) in base 62 (<code>0-9a-zA-Z</code>), skipping any code already in use. Shortening the same URL again without alias or ttl returns the existing code. An alias in use (and not expired) raises <code>ValueError</code>. A link with ttl expires at now + ttl: resolve returns None from then on and the code can be reused as an alias.`,
+P({id:"lh52",tp:"sysd",c:"hld.url",t:"A URL shortener with aliases and expiry",d:"H",pr:2,p:`Build <code>Shortener</code> with <code>shorten(url, now, alias=None, ttl=None)</code> and <code>resolve(code, now)</code>. Generated codes are a counter (starting at 1) in base 62 (<code>0-9a-zA-Z</code>), skipping any code already in use. Shortening the same URL again without alias or ttl returns the existing code. An alias in use (and not expired) raises <code>ValueError</code>. A link with ttl expires at now + ttl: resolve returns None from then on and the code can be reused as an alias. Put the base-62 conversion in a method <code>_encode(n)</code> (0 gives "0"); the tests call it too.`,
 sig:"class Shortener",st:R`ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
 class Shortener:
@@ -62,6 +62,9 @@ class Shortener:
         pass
 
     def resolve(self, code, now):
+        pass
+
+    def _encode(self, n):
         pass`,
 setup:R`def err(f):
     try:

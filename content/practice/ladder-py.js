@@ -116,7 +116,7 @@ sol:R`def fizz(n, rules):
 why:`Moving the rules into data shows you can generalise a well-known problem instead of hard-coding it.`,
 w:["Separate if branches for 15, 3 and 5.","Build the word from every matching rule; fall back to the number.",["Loop 1..n","Collect matching words in order","Use the number if empty"],"range(n) starts at 0 and misses n."]});
 
-P({id:"lp8",tp:"pyl",c:"py.loops",t:"Read a grid in spiral order",d:"H",pr:2,p:`Return the values of a rectangular grid in spiral order: along the top row left to right, down the right column, along the bottom row right to left, up the left column, then the same for the inner rectangle, and so on.`,
+P({id:"lp8",tp:"pyl",c:"py.loops",t:"Read a grid in spiral order",d:"H",pr:2,p:`Return the values of a rectangular grid in spiral order: along the top row left to right, down the right column, along the bottom row right to left, up the left column, then the same for the inner rectangle, and so on. An empty grid gives <code>[]</code>.`,
 sig:"spiral(grid)",st:R`def spiral(grid):
     pass`,
 T:[["spiral([[1, 2, 3], [4, 5, 6], [7, 8, 9]])","[1, 2, 3, 6, 9, 8, 7, 4, 5]"],["spiral([[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]])","[1, 2, 3, 4, 8, 12, 11, 10, 9, 5, 6, 7]"],["spiral([[1], [2], [3]])","[1, 2, 3]"],["spiral([])","[]"],["spiral([[1, 2]])","[1, 2]"]],
@@ -213,7 +213,7 @@ why:`Prefix and suffix products are a standard trick; division would also break 
 w:["For each i multiply all others: O(n²).","Answer = prefix product × suffix product.",["Fill prefix products","Multiply in suffix products going backwards","No division needed"],"Using division, which fails when the list contains 0."]});
 
 // ---------- py.dicts ----------
-P({id:"lp12",tp:"pyl",c:"py.dicts",t:"A tiny search engine",d:"H",pr:2,p:`Write <code>build_index(lines)</code> that maps each lowercase word to the <b>set</b> of line numbers (starting at 1) where it appears (words are split on spaces, with <code>.,!?</code> stripped from their ends). Then write <code>search(index, query)</code> that returns the sorted line numbers containing <b>all</b> words of the query (lowercased).`,
+P({id:"lp12",tp:"pyl",c:"py.dicts",t:"A tiny search engine",d:"H",pr:2,p:`Write <code>build_index(lines)</code> that maps each lowercase word to the <b>set</b> of line numbers (starting at 1) where it appears (words are split on spaces, with <code>.,!?</code> stripped from their ends). Then write <code>search(index, query)</code> that returns the sorted line numbers containing <b>all</b> words of the query (lowercased). An empty query returns <code>[]</code>.`,
 sig:"search(index, query)",st:R`def build_index(lines):
     pass
 
@@ -284,7 +284,7 @@ sol:R`def even_squares(grid):
 why:`Two-level comprehensions read in the same order as the nested loops they replace; getting that order right is the whole skill.`,
 w:["Nested loops with append.","One comprehension: outer loop first, then inner, then the filter.",["for row in grid","for x in row","if x is even","keep x * x"],"Writing the inner loop first."]});
 
-P({id:"lp15",tp:"pyl",c:"py.comprehension",t:"Matrix transpose and multiply with comprehensions",d:"H",pr:2,p:`Write <code>transpose(m)</code> (rows become columns) and <code>matmul(a, b)</code> (matrix product: entry [i][j] is the sum of a[i][k] × b[k][j]). Use comprehensions. Return <code>None</code> from matmul if the shapes don't fit (columns of a ≠ rows of b).`,
+P({id:"lp15",tp:"pyl",c:"py.comprehension",t:"Matrix transpose and multiply with comprehensions",d:"H",pr:2,p:`Write <code>transpose(m)</code> (rows become columns) and <code>matmul(a, b)</code> (matrix product: entry [i][j] is the sum of a[i][k] × b[k][j]). Use comprehensions. Return <code>None</code> from matmul if the shapes don't fit (columns of a ≠ rows of b). Transposing an empty matrix gives <code>[]</code>.`,
 sig:"matmul(a, b)",st:R`def transpose(m):
     pass
 
@@ -306,7 +306,7 @@ why:`Reusing transpose inside matmul turns a triple loop into a readable two-lev
 w:["Three nested loops with index arithmetic.","Columns of b are rows of transpose(b); each entry is a dot product.",["Write transpose","Check the shapes","Dot each row of a with each column of b"],"Mixing up the order of the comprehension's loops, which transposes the result."]});
 
 // ---------- py.errors ----------
-P({id:"lp16",tp:"pyl",c:"py.errors",t:"Parse records, collecting every error",d:"H",pr:2,p:`Each line is <code>"name,age,email"</code>. Write <code>parse_record(line)</code> that returns <code>(name, age, email)</code> or raises <code>ValueError</code> with one of these messages: <code>"expected 3 fields"</code>, <code>"empty name"</code>, <code>"bad age"</code> (not a whole number from 0 to 150), <code>"bad email"</code> (must contain exactly one @ with text on both sides). Then <code>parse_all(lines)</code> returns <code>(records, errors)</code> where errors is a list of <code>(line_number, message)</code> (starting at 1); one bad line must not stop the others.`,
+P({id:"lp16",tp:"pyl",c:"py.errors",t:"Parse records, collecting every error",d:"H",pr:2,p:`Each line is <code>"name,age,email"</code>. Write <code>parse_record(line)</code> that returns <code>(name, age, email)</code> or raises <code>ValueError</code> with one of these messages: <code>"expected 3 fields"</code>, <code>"empty name"</code>, <code>"bad age"</code> (not a whole number from 0 to 150), <code>"bad email"</code> (must contain exactly one @ with text on both sides). Strip the spaces around each field first. Then <code>parse_all(lines)</code> returns <code>(records, errors)</code> where errors is a list of <code>(line_number, message)</code> (starting at 1); one bad line must not stop the others.`,
 sig:"parse_all(lines)",st:R`def parse_record(line):
     pass
 
@@ -553,7 +553,7 @@ sol:R`class Stack:
 why:`Wrapping a list in a class with a small, clear interface is the first step of object-oriented design.`,
 w:["Use a bare list everywhere.","Hide the list inside a class and expose only stack operations.",["Store a list","push/pop at the end","peek safely","Add __len__ and __repr__"],"Popping from the front (O(n)) instead of the end."]});
 
-P({id:"lp26",tp:"oopcode",c:"py.classes",t:"A 2D vector with operators",d:"H",pr:2,p:`Build <code>Vec(x, y)</code> that supports <code>v + w</code>, <code>v - w</code>, <code>v * k</code> and <code>k * v</code> (scale by a number), <code>v == w</code>, <code>abs(v)</code> (length), <code>v.dot(w)</code>, and <code>repr(v)</code> as <code>"Vec(1, 2)"</code>. Use the special methods <code>__add__</code>, <code>__sub__</code>, <code>__mul__</code>, <code>__rmul__</code>, <code>__eq__</code>, <code>__abs__</code>, <code>__repr__</code>.`,
+P({id:"lp26",tp:"oopcode",c:"py.classes",t:"A 2D vector with operators",d:"H",pr:2,p:`Build <code>Vec(x, y)</code> that supports <code>v + w</code>, <code>v - w</code>, <code>v * k</code> and <code>k * v</code> (scale by a number), <code>v == w</code> (<code>False</code> when the other value isn't a <code>Vec</code>), <code>abs(v)</code> (length), <code>v.dot(w)</code>, and <code>repr(v)</code> as <code>"Vec(1, 2)"</code>. Use the special methods <code>__add__</code>, <code>__sub__</code>, <code>__mul__</code>, <code>__rmul__</code>, <code>__eq__</code>, <code>__abs__</code>, <code>__repr__</code>.`,
 sig:"Vec(x, y)",st:R`class Vec:
     def __init__(self, x, y):
         pass`,

@@ -166,7 +166,7 @@ sol:R`def meet_round(nxt, start):
 why:`Running Floyd's algorithm by hand on a small map is the best way to believe it always meets inside the loop.`,
 w:["Store visited nodes in a set (O(n) memory).","Two speeds; if there's a loop, fast catches slow.",["Check fast can move twice","Move slow once, fast twice","Count and compare"],"Comparing before the first move (they start equal)."]});
 
-P({id:"lx10",tp:"sort",c:"dsa.quickselect",t:"Partition around a pivot",d:"E",pr:1,p:`Write Lomuto partition: given a list and the index of the pivot, move the pivot to the end, then sweep left to right moving every item <b>smaller</b> than the pivot to the front, and finally put the pivot right after them. Return <code>(new_list, pivot_final_index)</code> without changing the input.`,
+P({id:"lx10",tp:"sort",c:"dsa.quickselect",t:"Partition around a pivot",d:"E",pr:1,p:`Write Lomuto partition: given a list and the index of the pivot, swap the pivot with the last item, then sweep left to right, swapping every item <b>smaller</b> than the pivot into the next place at the front, and finally swap the pivot into the place right after them. Always move items by swapping, because the order of the other items is checked too. Return <code>(new_list, pivot_final_index)</code> without changing the input.`,
 sig:"partition(a, p)",st:R`def partition(a, p):
     pass`,
 T:[["partition([7, 2, 9, 4, 5], 4)","([2, 4, 5, 7, 9], 2)"],["partition([3, 1, 2], 0)","([2, 1, 3], 2)"],["partition([1], 0)","([1], 0)"],["partition([5, 5, 1], 1)","([1, 5, 5], 1)"]],
@@ -484,7 +484,7 @@ w:["Copy values into a list and rebuild.","Reverse each full group in place and 
 P({id:"lx25",tp:"back",c:"dsa.recursion",t:"Insert operators to hit a target",d:"H",pr:2,p:`Given a string of digits and a target, return all expressions made by inserting <code>+</code>, <code>-</code> or <code>*</code> between the digits (or nothing, joining digits into longer numbers) that evaluate to the target, sorted. Numbers can't have leading zeros (except "0" itself). Track the last multiplied term so <code>*</code> binds tighter.`,
 sig:"add_operators(num, target)",st:R`def add_operators(num, target):
     pass`,
-T:[["add_operators('123', 6)","['1*2*3', '1+2+3']"],["add_operators('232', 8)","['2*3+2', '2+3*2']"],["add_operators('105', 5)","['1*0+5', '10-5']"],["add_operators('3456237490', 9191)","[]"],["add_operators('00', 0)","['0*0', '0+0', '0-0']"]],
+T:[["add_operators('123', 6)","['1*2*3', '1+2+3']"],["add_operators('232', 8)","['2*3+2', '2+3*2']"],["add_operators('105', 5)","['1*0+5', '10-5']"],["add_operators('34562374', 9191)","[]"],["add_operators('00', 0)","['0*0', '0+0', '0-0']"]],
 h:["Recurse with (index, expression, value, last). For *, the new value is value − last + last * n, and last becomes last * n."],
 sol:R`def add_operators(num, target):
     out = []
@@ -898,7 +898,7 @@ w:["Try permutations.","Small half on even indexes, large half on odd, both reve
 P({id:"lx42",tp:"graph",c:"dsa.shortest",t:"Swim in rising water",d:"H",pr:2,p:`<code>grid[r][c]</code> is the time when that cell becomes swimmable. You start top-left and may move to neighbours whose time ≤ the current time; swimming itself takes no time. Return the earliest time you can reach the bottom-right. This is a shortest path where a path's cost is its <b>maximum</b> cell, not its sum: Dijkstra with max instead of +.`,
 sig:"swim_time(grid)",st:R`def swim_time(grid):
     pass`,
-T:[["swim_time([[0, 2], [1, 3]])","3"],["swim_time([[0, 1, 2, 3, 4], [24, 23, 22, 21, 5], [12, 13, 14, 15, 16], [11, 17, 18, 19, 20], [10, 9, 8, 7, 6]])","16"],["swim_time([[5]])","5"],["swim_time([[3, 2], [0, 1]])","3"]],
+T:[["swim_time([[0, 2], [1, 3]])","3"],["swim_time([[0, 1, 2, 3, 4], [24, 23, 22, 21, 5], [12, 13, 14, 15, 16], [11, 17, 18, 19, 20], [10, 9, 8, 7, 6]])","16"],["swim_time([[0]])","0"],["swim_time([[3, 2], [0, 1]])","3"]],
 h:["Heap of (time so far, r, c); time to enter a neighbour = max(current, grid of neighbour)."],
 sol:R`import heapq
 

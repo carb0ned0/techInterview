@@ -90,7 +90,7 @@ H("datamodel",2,"Data modelling in system design",
 
 H("sharding",3,"Sharding and partitioning",
 `A library too big for one building splits its books across several buildings: A–F in one, G–M in another. You need to know which building to go to.`,
-`<p>Split data across database nodes to scale writes and storage. Strategies: <b>range</b> (by key ranges: easy range scans, risk of hot spots), <b>hash</b> (even spread, no range queries), <b>directory/lookup</b> (a table maps keys to shards: flexible but an extra hop), <b>geographic</b>. Choose a shard key with high cardinality and even access.</p>
+`<p>Split data across database nodes to scale writes and storage. Strategies: <b>range</b> (by key ranges: easy range scans, risk of hot spots), <b>hash</b> (even spread, but a range query must ask every shard), <b>directory/lookup</b> (a table maps keys to shards: flexible but an extra hop), <b>geographic</b>. Choose a shard key with high cardinality and even access.</p>
 <p>Costs: cross-shard queries and joins, distributed transactions, <b>resharding</b> (consistent hashing or many virtual shards make it easier), and hot keys.</p>`,
 ["Shard only when you must: replicas and caching come first.","Shard key = most common access key with even distribution.","Avoid cross-shard transactions in hot paths.","Consistent hashing eases adding nodes."],
 [{q:"How would you choose a shard key for a multi-tenant SaaS app?",a:`<p>tenant_id is natural: each tenant's queries stay on one shard and isolation is simple. Risk: one huge tenant overloads its shard, so give large tenants dedicated shards or sub-partition them by another key (tenant_id + user_id hash).</p>`,

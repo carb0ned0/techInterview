@@ -746,7 +746,7 @@ w:["Write the whole algorithm at once with lots of index variables.","One rule p
 
 // ---------- swe.debug ----------
 P({id:"xi7",tp:"eng",c:"swe.debug",t:"Three classic bugs in a pager (fix the bugs)",d:"E",pr:1,kind:"bug",
-p:`<code>paginate(items, per_page, page)</code> returns the items on a 1-based page (an empty list past the end) and <code>page_count(n, per_page)</code> returns how many pages n items need (0 items → 0 pages). <code>summary(items, per_page, page)</code> returns <code>"page P of N: a, b, c"</code> and must not modify <code>items</code>. The function has three classic bugs: an off-by-one, a wrong division, and a mutation of the input. Reproduce each with the tests, then fix them.`,
+p:`<code>paginate(items, per_page, page)</code> returns the items on a 1-based page (an empty list past the end) and <code>page_count(n, per_page)</code> returns how many pages n items need (0 items → 0 pages). <code>summary(items, per_page, page)</code> returns <code>"page P of N: a, b, c"</code> for that page of the items in sorted order, and must not modify <code>items</code>. The function has three classic bugs: an off-by-one, a wrong division, and a mutation of the input. Reproduce each with the tests, then fix them.`,
 sig:"paginate(items, per_page, page), page_count(n, per_page), summary(items, per_page, page)",
 st:R`def paginate(items, per_page, page):
     start = page * per_page

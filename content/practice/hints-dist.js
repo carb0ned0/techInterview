@@ -500,7 +500,7 @@ def saga(steps, fail_at):
 why:`2PC is safe because the coordinator only commits when every participant has promised it can, and because every participant hears the one decision, including those whose vote was lost. A saga gives up isolation instead, and undoes completed steps newest first, like unwinding a stack.`,
 w:["Commit as soon as most participants agree.","Unanimous yes to commit; decision to everyone; compensations in reverse.",["Collect votes; a lost reply is a timeout","decision = commit only if all are yes","Send the decision to every participant","Saga: on failure, run the completed steps' compensations from newest to oldest"],"Telling only the yes-voters, which strands a prepared participant whose reply was lost."]});
 
-PX("sd67",{cons:["1 ≤ number of participants ≤ 100"],hz:[
+PX("sd67",{cons:["0 ≤ number of participants ≤ 100"],hz:[
 "Two-phase commit decides <b>commit</b> only if every participant voted yes in the prepare phase; a no or a timeout means <b>abort</b>. Phase two sends that one decision to every participant.",
 "The decision is a single all-yes check over the votes. The messages list pairs every participant (including ones that timed out) with the same decision, sorted.",
 "decision = \"commit\" if <code>all(v == \"yes\" ...)</code> else \"abort\". Return <code>(decision, sorted((p, decision) for p in votes))</code>."]});

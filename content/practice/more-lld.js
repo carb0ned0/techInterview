@@ -190,7 +190,7 @@ class Alert:
 why:`The ticker doesn't know who's listening, so new kinds of listeners need no changes to it. Returning an unsubscribe function avoids leaks from listeners that never detach.`,
 w:["The ticker calling alert and logger code directly.","Keep a list of callbacks per topic and notify them on change.",["subscribe appends and returns a remover","update tracks old prices","Notify only on change","Alert checks for a crossing"],"Iterate over a copy of the list: a callback may unsubscribe while being notified."]});
 
-P({id:"zl6",tp:"lld",c:"lld.decorator",t:"Stack encoding decorators around a data store",d:"M",pr:2,p:`<code>Store</code> has <code>write(data)</code> and <code>read()</code> and keeps <code>self.raw</code>. Write decorators with the same interface that wrap any store: <code>Base64(store)</code> encodes on write and decodes on read (UTF-8 text); <code>Reverse(store)</code> reverses the text. <code>Base64(Reverse(Store()))</code> must read back the original text while the innermost store holds the transformed bytes.`,
+P({id:"zl6",tp:"lld",c:"lld.decorator",t:"Stack encoding decorators around a data store",d:"M",pr:2,p:`<code>Store</code> has <code>write(data)</code> and <code>read()</code> and keeps <code>self.raw</code>. Write decorators with the same interface that wrap any store: <code>Base64(store)</code> encodes on write and decodes on read (UTF-8 text); <code>Reverse(store)</code> reverses the text. <code>Base64(Reverse(Store()))</code> must read back the original text while the innermost store holds the transformed text (always a <code>str</code>, not <code>bytes</code>).`,
 sig:"Base64",st:R`class Store:
     def __init__(self):
         self.raw = None
@@ -327,7 +327,7 @@ sol:R`def model(cases):
 why:`Nouns in the use cases become candidate classes and verbs become methods. Doing this out loud keeps you from jumping to code with missing pieces.`,
 w:["Starting with a class hierarchy.","List use cases; nouns are entities, verbs are behaviour.",["Collect actors and things","Turn verb + thing into a method name","Group methods by actor"],"Actors are entities too (member, librarian)."]});
 
-P({id:"zl10",tp:"lld",c:"lld.approach",t:"A small, complete design: a to-do list",d:"M",pr:2,p:`Write <code>TaskList</code>: <code>add(title, due, tags=())</code> returning an increasing int id; <code>complete(id)</code> (raise <code>KeyError</code> for unknown ids); <code>pending(tag=None)</code> returning the ids of incomplete tasks, optionally with that tag, sorted by due date then id; and <code>overdue(today)</code> returning titles of incomplete tasks with <code>due &lt; today</code>, sorted by due date. Dates are ISO strings, so they sort as text.`,
+P({id:"zl10",tp:"lld",c:"lld.approach",t:"A small, complete design: a to-do list",d:"M",pr:2,p:`Write <code>TaskList</code>: <code>add(title, due, tags=())</code> returning an increasing int id (1, 2, 3, …); <code>complete(id)</code> (raise <code>KeyError</code> for unknown ids); <code>pending(tag=None)</code> returning the ids of incomplete tasks, optionally with that tag, sorted by due date then id; and <code>overdue(today)</code> returning titles of incomplete tasks with <code>due &lt; today</code>, sorted by due date. Dates are ISO strings, so they sort as text.`,
 sig:"TaskList",st:R`class TaskList:
     pass`,
 setup:R`def demo():
@@ -407,7 +407,7 @@ class RWLock:
 why:`Read-mostly data (caches, config) benefits from shared reads. Without writer preference, a steady stream of readers can starve writers forever.`,
 w:["One mutex for everything, so reads block each other.","Shared mode for readers, exclusive for writers, plus a FIFO queue.",["Grant reads unless a writer holds or waits","Grant writes only when free","On release, wake a writer or a batch of readers"],"Granting r3 immediately would starve w1."]});
 
-P({id:"zl12",tp:"lld",c:"lld.parking",t:"Parking fees with grace period and daily cap",d:"M",pr:2,p:`Write <code>fee(vehicle, minutes)</code>: the first 15 minutes are free; after that every started hour is charged at the hourly rate (<code>car</code> 3, <code>bike</code> 1, <code>truck</code> 6); each full 24 hours costs at most the daily cap (car 20, bike 8, truck 45), and the remaining part of a day is charged by the hour but also capped at the daily cap. Raise <code>ValueError</code> for an unknown vehicle.`,
+P({id:"zl12",tp:"lld",c:"lld.parking",t:"Parking fees with grace period and daily cap",d:"M",pr:2,p:`Write <code>fee(vehicle, minutes)</code>: a stay of up to 15 minutes is free; a longer stay pays for every started hour counted from the start (the first 15 minutes are then not free) at the hourly rate (<code>car</code> 3, <code>bike</code> 1, <code>truck</code> 6); each full 24 hours costs at most the daily cap (car 20, bike 8, truck 45), and the remaining part of a day is charged by the hour but also capped at the daily cap. Raise <code>ValueError</code> for an unknown vehicle.`,
 sig:"fee(vehicle, minutes)",
 T:[["[fee('car', m) for m in (10, 15, 16, 60, 61, 300)]","[0, 0, 3, 3, 6, 15]"],["fee('car', 24 * 60 + 120)","26"],["fee('truck', 3 * 24 * 60)","135"],["fee('bike', 600)","8"]],
 h:["days, rest = divmod(minutes, 1440); charge days * cap + min(cap, ceil(rest / 60) * rate)."],
@@ -542,7 +542,7 @@ sol:R`def assign(elevators, call_floor, call_dir):
 why:`A cost function makes the dispatch policy explicit and easy to tune: penalise elevators going the wrong way, prefer ones already on the way.`,
 w:["Always picking the nearest elevator, even if it's going away.","Score each elevator; pick the cheapest.",["Distance","Bonus for moving toward the call in its direction","Small penalty for idle","Big penalty otherwise"],"Elevator 4 is at 7 going up: it's not on its way to floor 5."]});
 
-P({id:"zl17",tp:"lld",c:"lld.snake",t:"The snake game: move, eat, grow, crash",d:"M",pr:1,p:`Write <code>Snake(width, height, food)</code> on a grid with the snake starting at <code>[(0, 0)]</code> (head first) and <code>food</code> a list of cells appearing one at a time. <code>move(d)</code> with d in "U D L R" returns the score (food eaten) or -1 if the game is over (wall or own body). Eating food grows the snake by one. Moving into the cell the tail is leaving is allowed.`,
+P({id:"zl17",tp:"lld",c:"lld.snake",t:"The snake game: move, eat, grow, crash",d:"M",pr:1,p:`Write <code>Snake(width, height, food)</code> on a grid with the snake starting at <code>[(0, 0)]</code> (head first) and <code>food</code> a list of cells appearing one at a time. Cells are <code>(row, col)</code>, and <code>(0, 0)</code> is the top left corner, so D goes to the next row and R to the next column. <code>move(d)</code> with d in "U D L R" returns the score (food eaten) or -1 if the game is over (wall or own body). Eating food grows the snake by one. Moving into the cell the tail is leaving is allowed.`,
 sig:"Snake",st:R`class Snake:
     pass`,
 setup:R`def play(w, h, food, moves):
@@ -699,7 +699,7 @@ sol:R`class RotatingLog:
 why:`Without rotation, logs fill the disk. Rotating by size and keeping N backups is how Python's RotatingFileHandler and logrotate work.`,
 w:["One ever-growing file.","Shift backups up by one, oldest falling off, then start a fresh file.",["Track size","Rotate before writing when it would overflow","Move from the oldest backup down","Start a new empty file"],"Move backups in descending order or you overwrite the one you're about to move."]});
 
-P({id:"zl22",tp:"lld",c:"lld.atm",t:"ATM session: PIN tries and card retention",d:"M",pr:2,p:`Write <code>ATM(pins, balances)</code>. <code>insert(card)</code> starts a session (returns "enter pin", or "retained" if the card was already retained). <code>pin(p)</code> returns "ok" on the right PIN; a wrong PIN returns "wrong" and the third wrong try in a row returns "retained" and ends the session for good for that card. <code>withdraw(amount)</code> works only after "ok": returns the new balance, or "insufficient", or "no session". <code>eject()</code> ends the session.`,
+P({id:"zl22",tp:"lld",c:"lld.atm",t:"ATM session: PIN tries and card retention",d:"M",pr:2,p:`Write <code>ATM(pins, balances)</code>. <code>insert(card)</code> starts a session (returns "enter pin", or "retained" if the card was already retained). <code>pin(p)</code> returns "ok" on the right PIN; a wrong PIN returns "wrong" and the third wrong try in a row returns "retained" and ends the session for good for that card. <code>withdraw(amount)</code> works only after "ok": returns the new balance, or "insufficient", or "no session". <code>eject()</code> ends the session and returns "ejected".`,
 sig:"ATM",st:R`class ATM:
     pass`,
 setup:R`def demo():

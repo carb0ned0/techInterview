@@ -416,7 +416,7 @@ why:`Making the allowed transitions explicit kills a whole class of bugs ("shipp
 w:["Boolean flags (is_paid, is_shipped, is_cancelled) allow impossible combinations.","One state field and a transition table.",["Table of (state, action) → next","Helper raises on missing entries","Each action method calls the helper"],"The table doubles as documentation you can draw as a diagram."]});
 
 // ---------- lld.adapter ----------
-P({id:"ld11",tp:"lld",c:"lld.adapter",t:"Adapt a legacy payment API",d:"E",pr:1,p:`Your code expects payment gateways with <code>charge(amount_dollars) → {"ok": bool, "id": str}</code>. A legacy provider class (given) has <code>make_payment(cents)</code> that returns a string <code>"SUCCESS:&lt;id&gt;"</code> or <code>"FAIL"</code>. Write <code>LegacyAdapter(legacy)</code> so the legacy provider fits your interface.`,
+P({id:"ld11",tp:"lld",c:"lld.adapter",t:"Adapt a legacy payment API",d:"E",pr:1,p:`Your code expects payment gateways with <code>charge(amount_dollars) → {"ok": bool, "id": str}</code>. A legacy provider class (given) has <code>make_payment(cents)</code> that returns a string <code>"SUCCESS:&lt;id&gt;"</code> or <code>"FAIL"</code>. Write <code>LegacyAdapter(legacy)</code> so the legacy provider fits your interface. A failed payment has the id <code>""</code>.`,
 sig:"LegacyAdapter(legacy)",st:R`class LegacyAdapter:
     def __init__(self, legacy):
         pass
@@ -660,7 +660,7 @@ why:`Interviewers want to see the entities (Book vs BookCopy, Member, Loan), the
 w:["Tracking only a boolean 'borrowed' per book can't handle several copies.","Count copies; record loans per member with the start day.",["available[isbn] counts copies","borrow checks the member limit, then availability","give_back finds the loan, frees the copy, computes the fine"],"A real design separates Book (the title) from BookItem (a physical copy with a barcode)."]});
 
 // ---------- lld.vending ----------
-P({id:"ld17",tp:"lld",c:"lld.vending",t:"Vending machine with change",d:"H",pr:1,p:`Write <code>Vending(items, coins)</code>: <code>items</code> maps code → [price, stock]; <code>coins</code> maps coin value → count held for change. <code>insert(coin)</code> adds to the current balance (and to the machine's coins). <code>select(code)</code> returns <code>("ok", change_list)</code> with change as a list of coins (largest first), or <code>("error", reason)</code> with reason "unknown", "sold out", "insufficient" or "no change" (the sale is cancelled but the balance stays). <code>cancel()</code> returns the inserted balance as coins and resets.`,
+P({id:"ld17",tp:"lld",c:"lld.vending",t:"Vending machine with change",d:"H",pr:1,p:`Write <code>Vending(items, coins)</code>: <code>items</code> maps code → [price, stock]; <code>coins</code> maps coin value → count held for change. <code>insert(coin)</code> adds to the current balance (and to the machine's coins). <code>select(code)</code> returns <code>("ok", change_list)</code> with change as a list of coins (largest first), or <code>("error", reason)</code> with reason "unknown", "sold out", "insufficient" or "no change" (the sale is cancelled but the balance stays). <code>cancel()</code> returns the inserted balance as coins and resets. Keep the current prices and stock in the attribute <code>self.items</code>, as code → [price, stock].`,
 sig:"Vending(items, coins)",st:R`class Vending:
     def __init__(self, items, coins):
         pass`,

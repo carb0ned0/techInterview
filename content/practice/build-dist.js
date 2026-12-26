@@ -10,7 +10,7 @@ h:["min(cap, base * 2 ** attempt)."],
 sol:R`def backoff(base, cap, attempt):
     return min(cap, base * 2 ** attempt)`,
 w:["A fixed wait between retries (everyone retries in lockstep).","Double the wait each time, up to a cap.",["base · 2^attempt","Cap it"],"No cap: the 20th retry would wait days."]},
-{id:"bdist-intro-2",d:"M",t:"Retry until it works",p:`Write <code>call_with_retry(results, max_attempts, base, cap)</code>. <code>results</code> lists what each attempt would return: "ok", "timeout" or "error". Try up to max_attempts times, stopping at the first "ok". Before attempt i (i ≥ 1) wait <code>backoff(base, cap, i − 1)</code>. Return <code>(outcome, total_wait)</code> where outcome is "ok" or "gave up".`,
+{id:"bdist-intro-2",d:"M",t:"Retry until it works",p:`Write <code>call_with_retry(results, max_attempts, base, cap)</code>. <code>results</code> lists what each attempt would return: "ok", "timeout" or "error". Try up to max_attempts times, stopping at the first "ok". If <code>results</code> is shorter than that, the missing attempts fail too (and are still waited for). Before attempt i (i ≥ 1) wait <code>backoff(base, cap, i − 1)</code>. Return <code>(outcome, total_wait)</code> where outcome is "ok" or "gave up".`,
 sig:"call_with_retry(results, max_attempts, base, cap)",st:R`def call_with_retry(results, max_attempts, base, cap):
     pass`,
 T:[["call_with_retry(['ok'], 3, 100, 1000)","('ok', 0)"],["call_with_retry(['timeout', 'error', 'ok'], 5, 100, 1000)","('ok', 300)"],["call_with_retry(['timeout', 'timeout', 'timeout', 'ok'], 3, 100, 150)","('gave up', 250)"],["call_with_retry([], 2, 10, 100)","('gave up', 10)"]],
@@ -247,7 +247,7 @@ sol:R`def compensate(done, outcomes):
         all_ok = all_ok and ok
     return (log, all_ok)`,
 w:["Try each compensation once.","Retry each compensation a few times.",["Reverse order","Up to 3 tries","Record the result"],"Stopping all compensation after one fails: the others still need undoing."]},
-{id:"bdist-2pc-3",d:"M",t:"Run or roll back a whole saga",p:`Write <code>saga(steps, outcomes)</code>: run the steps; if one fails, compensate the done steps. Return "completed", "rolled back", or "stuck: " + the comma-separated names whose compensation never succeeded (in the order they were tried), for a human to fix.`,
+{id:"bdist-2pc-3",d:"M",t:"Run or roll back a whole saga",p:`Write <code>saga(steps, outcomes)</code>: run the steps; if one fails, compensate the done steps. Return "completed", "rolled back", or "stuck: " + the names whose compensation never succeeded, joined with <code>", "</code> (in the order they were tried), for a human to fix.`,
 sig:"saga(steps, outcomes)",st:R`def saga(steps, outcomes):
     pass`,
 T:[["saga([('stock', True), ('pay', True)], {})","'completed'"],["saga([('stock', True), ('pay', True), ('ship', False)], {'stock': ['ok'], 'pay': ['ok']})","'rolled back'"],["saga([('stock', True), ('pay', True), ('ship', False)], {'stock': ['ok'], 'pay': []})","'stuck: pay'"],["saga([('a', True), ('b', True), ('c', False)], {})","'stuck: b, a'"]],

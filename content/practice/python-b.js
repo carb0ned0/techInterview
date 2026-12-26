@@ -107,7 +107,7 @@ def totals(text):
 w:["text.split(',') per line: breaks as soon as a value contains a quoted comma.","csv.DictReader parses rows properly and gives dicts keyed by the header.",["reader = csv.DictReader(io.StringIO(text)).","For each row: out[cat] = out.get(cat, 0.0) + float(amount).","Return out."],"Convert amounts to float before adding."]});
 
 // ---------- py.venv ----------
-P({id:"py32",tp:"pyl",c:"py.venv",t:"Parse a requirements line",d:"M",pr:3,p:`Parse a line from requirements.txt into (name, operator, version). Lines can be "requests==2.31.0", "flask>=3.0", "numpy" (no version: operator and version are ""). Names are lower-cased; ignore spaces and comments after "#".`,
+P({id:"py32",tp:"pyl",c:"py.venv",t:"Parse a requirements line",d:"M",pr:3,p:`Parse a line from requirements.txt into (name, operator, version). Lines can be "requests==2.31.0", "flask>=3.0", "numpy" (no version: operator and version are ""). The operator is one of ==, >=, <=, ~=, !=, > or <. Names are lower-cased; ignore spaces and comments after "#".`,
 sig:"parse_req(line)",T:[["parse_req('requests==2.31.0')","('requests', '==', '2.31.0')"],["parse_req('Flask >= 3.0  # web')","('flask', '>=', '3.0')"],["parse_req('numpy')","('numpy', '', '')"],["parse_req('django~=4.2')","('django', '~=', '4.2')"]],
 h:[`Strip the comment: <code>line.split("#")[0]</code>, then remove spaces.`,`Try the two-character operators (==, >=, <=, ~=, !=) before the one-character ones (>, <).`],
 sol:R`def parse_req(line):

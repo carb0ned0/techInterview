@@ -2,7 +2,7 @@
 // one core component of the system the lesson designs.
 
 SER("bhld.kvstore", {c:"hld.kvstore", tp:"sysd", sn:"A tiny LSM-tree key-value store"}, [
-{id:"bhld-kvstore-1",d:"E",t:"Memtable and flush",p:`Write <code>LSM(limit)</code>: <code>put(key, value)</code> and <code>delete(key)</code> write to an in-memory dict (a delete stores the tombstone None). When the memtable holds <code>limit</code> keys, flush it: append a sorted list of <code>(key, value)</code> pairs to <code>self.tables</code> and start a new memtable. <code>get(key)</code> reads only the memtable (None if missing).`,
+{id:"bhld-kvstore-1",d:"E",t:"Memtable and flush",p:`Write <code>LSM(limit)</code>: <code>put(key, value)</code> and <code>delete(key)</code> write to an in-memory dict <code>self.mem</code>, the memtable (a delete stores the tombstone None). When the memtable holds <code>limit</code> keys, flush it: append a sorted list of <code>(key, value)</code> pairs to <code>self.tables</code> and start a new memtable. <code>get(key)</code> reads only the memtable (None if missing).`,
 sig:"class LSM",st:R`class LSM:
     def __init__(self, limit):
         pass
@@ -142,7 +142,7 @@ sol:R`class Tickets:
 w:["A round trip to one database per ID.","Lease a block, then hand out IDs locally.",["Block per server","Refill when empty"],"IDs from different servers interleave, so they're unique but not time-ordered."]}]);
 
 SER("bhld.url", {c:"hld.url", tp:"sysd", sn:"The pieces of a URL shortener"}, [
-{id:"bhld-url-1",d:"E",t:"Normalise a URL",p:`Write <code>normalize(url)</code>: lower-case the scheme and host, drop the default port (:80 for http, :443 for https), drop the fragment (#…), and drop a trailing "/" from the path unless the path is just "/". Use urllib.parse.`,
+{id:"bhld-url-1",d:"E",t:"Normalise a URL",p:`Write <code>normalize(url)</code>: lower-case the scheme and host, drop the default port (:80 for http, :443 for https), drop the fragment (#…), and drop a trailing "/" from the path unless the path is just "/". An empty path becomes "/". Use urllib.parse.`,
 sig:"normalize(url)",st:R`from urllib.parse import urlsplit, urlunsplit
 
 def normalize(url):
@@ -286,7 +286,7 @@ SafeChat.read, SafeChat.seen_by = read, seen_by`,
 w:["A read flag per message per user.","One 'read up to' number per user.",["Max with the old value","Users at or past seq"],"A late, out-of-order receipt marking messages unread again."]}]);
 
 SER("bhld.feed", {c:"hld.feed", tp:"sysd", sn:"Fan-out on write, on read, and the hybrid"}, [
-{id:"bhld-feed-1",d:"E",t:"Feed: fan-out on write",p:`posts is a list of <code>(ts, author, post_id)</code>; followers maps author → list of followers. Write <code>push(posts, followers)</code> → <code>(inboxes, writes)</code>: each follower's inbox lists post ids newest first, and writes counts inbox insertions.`,
+{id:"bhld-feed-1",d:"E",t:"Feed: fan-out on write",p:`posts is a list of <code>(ts, author, post_id)</code>; followers maps author → list of followers. Write <code>push(posts, followers)</code> → <code>(inboxes, writes)</code>: each follower's inbox lists post ids newest first, and writes counts inbox insertions. Leave out followers who got no posts.`,
 sig:"push(posts, followers)",st:R`def push(posts, followers):
     pass`,
 setup:R`POSTS = [(1, "ann", "p1"), (2, "star", "p2"), (3, "bo", "p3"), (4, "star", "p4")]

@@ -554,7 +554,7 @@ why:`Git is a content-addressed store: files are blobs named by their hash, dire
 w:["Thinking git stores diffs between versions.","Git stores snapshots of content addressed by hash, linked by parent pointers.",["Blob id = sha1 of header + content","Commit = tree + parent + message","Log follows parent pointers"],"The first two test ids match real git hash-object output."]});
 
 // ---------- swe.gitadv ----------
-P({id:"en18",tp:"eng",c:"swe.gitadv",t:"Bisect and merge base",d:"M",pr:1,p:`Write <code>bisect(commits, is_bad)</code>: commits are in order from known-good (index 0 is good) to known-bad (last is bad); binary-search for the first bad commit, calling is_bad only on commits strictly between. Return <code>(first_bad, tests_run)</code>. Then <code>merge_base(parents, a, b)</code> where parents maps commit → list of parents: return the common ancestor of a and b that is closest to a (BFS from a over ancestors of b, including a and b themselves).`,
+P({id:"en18",tp:"eng",c:"swe.gitadv",t:"Bisect and merge base",d:"M",pr:1,p:`Write <code>bisect(commits, is_bad)</code>: commits are in order from known-good (index 0 is good) to known-bad (last is bad); binary-search for the first bad commit, calling is_bad only on commits strictly between. Start with lo = 0 (good) and hi = the last index (bad), always test index (lo + hi) // 2, and move lo or hi to that index until they are next to each other. Return <code>(first_bad, tests_run)</code>. Then <code>merge_base(parents, a, b)</code> where parents maps commit → list of parents: return the common ancestor of a and b that is closest to a (BFS from a over ancestors of b, including a and b themselves).`,
 sig:"bisect(commits, is_bad)",st:R`from collections import deque
 
 def bisect(commits, is_bad):

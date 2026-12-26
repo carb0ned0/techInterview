@@ -98,7 +98,7 @@ zl17: 1 ≤ width, height ≤ 100 | food can be empty | d is one of U, D, L and 
 lo10: size ≥ 1 | 1 ≤ roll ≤ 6 | a jump never ends at the start of another jump
 lo41: 0 ≤ size ≤ 100 | a jump never ends at the start of another jump
 blld-snake-1: size ≥ 2 | jumps can break any of the rules
-blld-snake-2: 1 ≤ size ≤ 100 | the start square 0 isn't part of the answer
+blld-snake-2: 1 ≤ size ≤ 100 | no jump ends on the start of another jump | the start square 0 isn't part of the answer
 blld-snake-3: size ≥ 1 | 0 ≤ len(games) ≤ 1000 | a game can end before the player reaches size
 xc19: at least one player | size ≥ 1 | dice is a function that returns a roll from 1 to 6
 ld21: 1 ≤ n ≤ 100 | 0 ≤ row, col < n | every move is on a free cell
@@ -196,7 +196,7 @@ xf6: src ≠ dst | a thread takes each lock at most once
 xf8: vaddr ≥ 0 | page_size ≥ 1 | frames ≥ 1
 xf10: cap ≥ 1 | s can be longer than cap | close can be called with nothing in the buffer
 xf15: a ready descriptor can be one nobody registered | n ≥ 1
-xf13: a stage can be missing from trusted | the services don't depend on each other in a circle
+xf13: a stage can be missing from trusted | every dependency is also a key of deps | the services can depend on each other in a circle: then raise ValueError
 xf17: size ≥ 1 | packets can come in any order, twice, or not at all | ttl ≥ 1
 xf18: base is always a full URL | a path can have too many ..
 xf19: stack has only protocols from LAYER | payload ≥ 1

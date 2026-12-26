@@ -3,7 +3,7 @@
 // questions and written exercises.
 
 // ---------- net.internet ----------
-P({id:"nw1",tp:"net",c:"net.internet",t:"Split into packets and reassemble",d:"E",pr:1,p:`The internet moves data in small packets that can arrive out of order. Write <code>reassemble(packets)</code>: each packet is <code>(seq, total, chunk)</code>. Return the message (chunks joined in seq order, seq starting at 0), or None if any packet is missing. Duplicates may arrive.`,
+P({id:"nw1",tp:"net",c:"net.internet",t:"Split into packets and reassemble",d:"E",pr:1,p:`The internet moves data in small packets that can arrive out of order. Write <code>reassemble(packets)</code>: each packet is <code>(seq, total, chunk)</code>. Return the message (chunks joined in seq order, seq starting at 0), or None if any packet is missing or the list is empty. Duplicates may arrive.`,
 sig:"reassemble(packets)",
 T:[["reassemble([(1, 3, 'lo '), (0, 3, 'Hel'), (2, 3, 'you')])","'Hello you'"],["reassemble([(0, 2, 'a')])","None"],["reassemble([(0, 2, 'a'), (1, 2, 'b'), (0, 2, 'a')])","'ab'"],["reassemble([])","None"]],
 h:[`Put chunks in a dict by seq; check you have all of 0..total−1.`],

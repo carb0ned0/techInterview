@@ -191,7 +191,7 @@ sol:R`def queens(n):
 w:["Try every placement of n queens: huge.","One queen per row; prune with three sets.",["Row by row","Skip attacked squares","Mark, recurse, unmark"],"Checking only columns, not diagonals."]}]);
 
 SER("bdsa.greedy", {c:"dsa.greedy", tp:"greedy", sn:"A room booking planner"}, [
-{id:"bdsa-greedy-1",d:"E",t:"Most meetings in one room",p:`Write <code>max_meetings(meetings)</code>: meetings are <code>(start, end)</code>; a meeting can start when the previous one ends. Return how many fit in one room: sort by end time and take each meeting that starts after the last chosen end.`,
+{id:"bdsa-greedy-1",d:"E",t:"Most meetings in one room",p:`Write <code>max_meetings(meetings)</code>: meetings are <code>(start, end)</code>; a meeting can start when the previous one ends. Return how many fit in one room: sort by end time and take each meeting that starts at or after the last chosen end.`,
 sig:"max_meetings(meetings)",st:R`def max_meetings(meetings):
     pass`,
 T:[["max_meetings([(1, 3), (2, 4), (3, 5)])","2"],["max_meetings([])","0"],["max_meetings([(1, 10), (2, 3), (4, 5), (6, 7)])","3"]],
@@ -203,7 +203,7 @@ sol:R`def max_meetings(meetings):
             count += 1
             last = e
     return count`,
-w:["Try all subsets.","Earliest end first leaves the most room.",["Sort by end","Take if it starts after the last end"],"Sorting by start picks a long early meeting."]},
+w:["Try all subsets.","Earliest end first leaves the most room.",["Sort by end","Take if it starts at or after the last end"],"Sorting by start picks a long early meeting."]},
 {id:"bdsa-greedy-2",d:"M",t:"How many meeting rooms?",p:`Write <code>rooms_needed(meetings)</code>: the fewest rooms so every meeting gets one. Sweep: sort starts and ends separately and walk them like two pointers.`,
 sig:"rooms_needed(meetings)",st:R`def rooms_needed(meetings):
     pass`,

@@ -451,7 +451,7 @@ def plan(dau, reads_per_user, writes_per_user, bytes_per_write, qps_per_server, 
 why:`Separating reads, writes, peak and replication gives numbers you can defend line by line in an interview.`,
 w:["One number for 'traffic' with no read/write split.","Separate reads, writes, peak and replication.",["Average QPS","Peak servers, at least 2","Replicated storage"],"Sizing servers for the average, not the peak."]});
 
-P({id:"lh29",tp:"sysd",c:"hld.sqlnosql",t:"Join in the application, without N+1",d:"M",pr:2,p:`A document store has no joins. Write <code>with_names(orders, fetch_users)</code>: orders is a list of dicts with user_id; <code>fetch_users(ids)</code> returns a dict id → name for a list of ids (one round trip per call). Make a single call with the distinct user ids (sorted), then return the orders as <code>(order_id, name)</code> tuples in order (name None if the user is missing).`,
+P({id:"lh29",tp:"sysd",c:"hld.sqlnosql",t:"Join in the application, without N+1",d:"M",pr:2,p:`A document store has no joins. Write <code>with_names(orders, fetch_users)</code>: orders is a list of dicts with user_id; <code>fetch_users(ids)</code> returns a dict id → name for a list of ids (one round trip per call). Make a single call with the distinct user ids (sorted), or no call at all when there are no orders, then return the orders as <code>(order_id, name)</code> tuples in order (name None if the user is missing).`,
 sig:"with_names(orders, fetch_users)",st:R`def with_names(orders, fetch_users):
     pass`,
 setup:R`USERS = {1: "Ann", 2: "Bo", 3: "Cy"}

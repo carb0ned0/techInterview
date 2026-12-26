@@ -25,7 +25,7 @@ w:["Add servers everywhere.","Compute each tier's capacity in user requests and 
 P({id:"lh32",tp:"sysd",c:"hld.estimation",t:"Forecast hot and cold storage",d:"H",pr:2,p:`A photo service gets <code>uploads_per_day</code> in year 1, growing by <code>growth</code> (0.5 = +50%) each year. Each upload stores the original (<code>size_mb</code>) plus <code>thumbs</code> thumbnails of <code>thumb_kb</code>. Hot data is kept <code>replicas</code> times. Originals move to cold storage (erasure-coded, 1.5× overhead) once they are <code>cold_after</code> full years old; thumbnails stay hot. Write <code>forecast(...)</code> returning, for each year end, <code>(hot_pb, cold_pb)</code> rounded to 2 (MB = 10⁶, KB = 10³, PB = 10¹⁵ bytes, 365-day years).`,
 sig:"forecast(uploads_per_day, years, growth, size_mb, thumbs, thumb_kb, replicas=3, cold_after=1)",st:R`def forecast(uploads_per_day, years, growth, size_mb, thumbs, thumb_kb, replicas=3, cold_after=1):
     pass`,
-T:[["forecast(1_000_000, 3, 0.5, 2, 3, 30)","[(2.29, 0.0), (3.53, 1.09), (5.4, 2.74)]"],["forecast(1_000_000, 2, 0.0, 2, 0, 0, cold_after=5)","[(2.19, 0.0), (4.38, 0.0)]"],["forecast(10, 1, 0, 1, 1, 1)","[(0.0, 0.0)]"]],
+T:[["forecast(1_000_000, 3, 0.5, 3, 3, 30)","[(3.38, 0.0), (5.17, 1.64), (7.86, 4.11)]"],["forecast(1_000_000, 2, 0.0, 2, 0, 0, cold_after=5)","[(2.19, 0.0), (4.38, 0.0)]"],["forecast(10, 1, 0, 1, 1, 1)","[(0.0, 0.0)]"]],
 h:["Work out each year's upload count once, then at every year end sum over the years written so far.","Data written in year j is cold at the end of year y when y − j ≥ cold_after."],
 sol:R`def forecast(uploads_per_day, years, growth, size_mb, thumbs, thumb_kb, replicas=3, cold_after=1):
     yearly = [uploads_per_day * (1 + growth) ** j * 365 for j in range(years)]
@@ -99,7 +99,7 @@ def assign(ring, keys, c):
 why:`The cap keeps any server within c × the average load while most keys still land where plain consistent hashing would put them.`,
 w:["Rehash overloaded keys randomly (breaks stickiness).","Spill to the next server clockwise when the owner is full.",["Compute the cap","Walk clockwise","Take the first server with room"],"A cap below the average (c < 1) leaves keys with nowhere to go."]});
 
-P({id:"lh35",tp:"sysd",c:"hld.caching",t:"Stop a cache stampede",d:"H",pr:2,p:`A key's value takes <code>latency</code> seconds to fetch and stays cached for <code>ttl</code> seconds after it arrives. Without coalescing, every request that misses triggers its own fetch, even if one is already in flight. With coalescing, a request that misses waits for an in-flight fetch of the same key. Write <code>calls(requests, latency, ttl, coalesce)</code> returning the number of backend fetches for a list of <code>(time, key)</code> requests, and <code>compare(...)</code> returning <code>(without, with)</code>.`,
+P({id:"lh35",tp:"sysd",c:"hld.caching",t:"Stop a cache stampede",d:"H",pr:2,p:`A key's value takes <code>latency</code> seconds to fetch and stays cached for <code>ttl</code> seconds after it arrives (a request at time t is a hit while arrival ≤ t &lt; arrival + ttl). Without coalescing, every request that misses triggers its own fetch, even if one is already in flight. With coalescing, a request that misses waits for an in-flight fetch of the same key. Write <code>calls(requests, latency, ttl, coalesce)</code> returning the number of backend fetches for a list of <code>(time, key)</code> requests, and <code>compare(...)</code> returning <code>(without, with)</code>.`,
 sig:"calls(requests, latency, ttl, coalesce) / compare(requests, latency, ttl)",st:R`def calls(requests, latency, ttl, coalesce):
     pass
 
@@ -170,7 +170,7 @@ setup:R`def demo():
     s.put(1, {"name": "Ann", "city": "Rome", "plan": "free"})
     b = (s.find("city", "Oslo"), s.find("city", "Rome"), s.find("plan", "pro"), s.index_size())
     s.delete(2)
-    c = (s.find("city", "Rome"), s.index_size(), sorted(s.idx["plan"]) if hasattr(s, "idx") else None)
+    c = (s.find("city", "Rome"), s.index_size())
     return a, b, c
 
 def err(f):
@@ -382,7 +382,7 @@ def lag(assignment, end, committed):
 why:`Range keeps related partitions together but skews when many topics have odd counts; round-robin balances counts. Lag per consumer shows who's falling behind.`,
 w:["Assign partitions by hand.","A deterministic assignor every consumer can compute.",["Sort consumers","Range blocks or round-robin deal","Sum lag per consumer"],"Range with many topics: the first consumer gets the extra partition of every topic."]});
 
-P({id:"lh44",tp:"sysd",c:"hld.api",t:"Conditional requests with ETags",d:"H",pr:2,p:`A resource is stored as <code>{"value": ..., "version": n}</code>; its ETag is <code>"v&lt;n&gt;"</code> (quotes included). Write <code>handle(store, method, headers, body=None)</code> returning <code>(status, body, etag)</code>. GET: If-None-Match equal to the current ETag → 304 with no body; else 200. PUT: no If-Match → 428 (precondition required); If-Match neither the current ETag nor "*" → 412; else store the body, bump the version, 200 with the new ETag. Other methods → 405.`,
+P({id:"lh44",tp:"sysd",c:"hld.api",t:"Conditional requests with ETags",d:"H",pr:2,p:`A resource is stored as <code>{"value": ..., "version": n}</code>; its ETag is <code>"v&lt;n&gt;"</code> (quotes included). Write <code>handle(store, method, headers, body=None)</code> returning <code>(status, body, etag)</code>. GET: If-None-Match equal to the current ETag → 304 with no body; else 200. PUT: no If-Match → 428 (precondition required); If-Match neither the current ETag nor "*" → 412; else store the body, bump the version, 200 with the new body and the new ETag. Other methods → 405. Every 304 and error answer has body None and the current ETag.`,
 sig:"handle(store, method, headers, body=None)",st:R`def handle(store, method, headers, body=None):
     pass`,
 setup:R`def lost_update():

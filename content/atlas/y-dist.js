@@ -143,7 +143,7 @@ q:[{q:"Why is Spark usually faster than classic Hadoop MapReduce?",a:"Hadoop wri
 MORE({id:"dist.blockchain",
 obj:["Describe a blockchain as a replicated, append-only log where each block holds the hash of the previous one","Explain how proof of work makes rewriting history expensive","Decide when a normal database is the better choice"],
 lead:`<p>A blockchain is a list of blocks where each block stores the <b>hash of the block before it</b>. Change any old block and its hash changes, which breaks the link in the next block, and the next, all the way to the end. That makes tampering obvious.</p>
-<p>In a public chain nobody is trusted, so the network has to agree on the next block without a leader. <b>Proof of work</b> makes adding a block costly (find a number whose hash starts with several zeros); the longest chain, the one with the most work, wins. It's a consensus protocol that tolerates liars, paid for with huge amounts of energy and very slow writes.</p>`,
+<p>In a public chain nobody is trusted, so the network has to agree on the next block without a leader. <b>Proof of work</b> makes adding a block costly (find a number whose hash starts with several zeros); the chain with the most work in it wins (usually the longest one). It's a consensus protocol that tolerates liars, paid for with huge amounts of energy and very slow writes.</p>`,
 ex0:[{t:"A tampered chain is easy to detect",h:`${tr(["Block","Data","prev hash stored","Matches hash of previous block?"],[["0","genesis","-","-"],["1","Ann pays Bob 5","h(block 0)","yes"],["2","Bob pays Cy 2","h(block 1)","yes"],["(change block 1 to \"pays 50\")","","h(old block 1)","no: block 2's link breaks"]])}`,code:R`import hashlib
 
 def h(text):
@@ -168,7 +168,7 @@ q:[{q:"What is proof of stake and how does it differ from proof of work?",a:"Val
 
 MORE({id:"dist.gossip",
 obj:["Explain how gossip spreads information to N nodes in about log N rounds","Detect failures with heartbeats and suspicion timeouts","Describe how SWIM's indirect probes cut false alarms"],
-lead:`<p>In gossip, every node periodically picks a few random peers and tells them what it knows: who's in the cluster, their latest heartbeat counters, maybe some data. News spreads like a rumour in a school: the number of people who know roughly doubles each round, so even 10,000 nodes all hear within a dozen or so rounds.</p>
+lead:`<p>In gossip, every node periodically picks a few random peers and tells them what it knows: who's in the cluster, their latest heartbeat counters, maybe some data. News spreads like a rumour in a school: the number of people who know roughly doubles each round, so 10,000 nodes need only about 25 rounds, or about 11 if everyone tells three others.</p>
 <p>Failure detection rides on top. Each node bumps its own heartbeat counter; if a node's counter hasn't gone up for a while, peers <b>suspect</b> it, and after a longer timeout declare it dead. Cassandra, Consul and DynamoDB use gossip because there's no central server to fail.</p>`,
 ex0:[{t:"Rumour spreading: how many nodes know after each round",h:`<p>16 nodes; each node that knows tells one random node per round (ignoring repeats, the count doubles).</p>${tr(["Round","Nodes that know"],[["0","1"],["1","2"],["2","4"],["3","8"],["4","16 = everyone (log₂16 = 4)"]])}`,code:R`import math
 

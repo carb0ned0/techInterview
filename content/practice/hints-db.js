@@ -538,7 +538,7 @@ def pk(ddl, table):
     return [r[1] for r in sorted(info, key=lambda r: r[5]) if r[5] > 0]
 
 def fks(ddl, table):
-    return sorted((r[3], r[2], r[4]) for r in _db(ddl).execute("PRAGMA foreign_key_list(%s)" % table))
+    return sorted((r[3], r[2], r[4] or "id") for r in _db(ddl).execute("PRAGMA foreign_key_list(%s)" % table))
 
 def spend(ddl):
     con = _db(ddl)

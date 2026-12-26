@@ -240,7 +240,7 @@ blld-approach-1: due and today are day numbers ≥ 0 | priority is 1, 2 or 3
 blld-approach-2: add can get a title that is already there | complete can get a title that doesn't exist
 blld-approach-3: every ≥ 1 | titles don't have # in them
 xc12: capacity ≥ 1 | title can be a class that doesn't exist
-ld15: 0 ≤ len(spots) ≤ 1000 | size is "S", "M" or "L" | now is in minutes and never goes back
+ld15: 0 ≤ len(spots) ≤ 1000 | size is "S", "M" or "L" | now is in minutes; a vehicle never leaves before the time it was parked
 zl12: 0 ≤ minutes ≤ 10⁵ | vehicle can be one that isn't known: then an error is raised
 lo5: 0 ≤ len(spots) ≤ 10⁵ | occupied is True or False
 lo37: floors have only S, M and L | kind is "moto", "car" or "bus"
@@ -248,6 +248,6 @@ blld-parking-1: kwh ≥ 0 | kw > 0
 blld-parking-2: 0 ≤ len(cars) ≤ 1000 | cars are sorted by arrival | at least one charger
 blld-parking-3: every plate is in leaves | price, idle_per_min and grace are ≥ 0
 xc14: size is "S", "M" or "L" | now never goes back | pricing is a function
-ld16: copies ≥ 1 | a member can hold up to 3 books | day never goes back
+ld16: copies ≥ 1 | a member can hold up to 3 books | a book is never given back before the day it was borrowed
 zl13: copies ≥ 0 for every title | title is always one the library knows
 `);

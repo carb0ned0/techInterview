@@ -193,7 +193,7 @@ def accuracy(xs, ys, w, b):
     pass`,
 setup:R`HOURS = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5]
 PASS = [0, 0, 0, 0, 1, 0, 1, 1, 1, 1]`,
-T:[["train(HOURS, PASS, 0.1, 1)","(0.057, 0.0)"],["accuracy(HOURS, PASS, *train(HOURS, PASS, 0.5, 3000))","0.8"],["(lambda w, b: round(-b / w, 1))(*train(HOURS, PASS, 0.5, 3000))","2.8"]],
+T:[["train(HOURS, PASS, 0.2, 1)","(0.115, 0.0)"],["accuracy(HOURS, PASS, *train(HOURS, PASS, 0.5, 3000))","0.8"],["(lambda w, b: round(-b / w, 1))(*train(HOURS, PASS, 0.5, 3000))","2.8"]],
 h:[`The gradient of log loss with respect to the score is simply p − y, which is why the update looks like linear regression's.`,`−b/w is the decision boundary: the x where p = 0.5.`],
 sol:R`import math
 
@@ -291,7 +291,7 @@ sig:"best_split(xs, ys)",st:R`def gini(labels):
 
 def best_split(xs, ys):
     pass`,
-T:[["gini(['a', 'a', 'b', 'b'])","0.5"],["gini(['a', 'a'])","0.0"],["best_split([1, 2, 3, 4, 5, 6], [0, 0, 0, 1, 1, 1])","(3.5, 0.0)"],["best_split([1, 2, 3, 4], [0, 1, 0, 1])","(1.5, 0.333)"],["best_split([5, 5], [0, 1])","None"]],
+T:[["gini(['a', 'a', 'b', 'b'])","0.5"],["gini(['a', 'a'])","0.0"],["best_split([1, 2, 3, 4, 5, 6], [0, 0, 0, 1, 1, 1])","(3.5, 0.0)"],["best_split([1, 2, 3], [0, 1, 0])","(1.5, 0.333)"],["best_split([5, 5], [0, 1])","None"]],
 h:[`weighted = (len(left) × gini(left) + len(right) × gini(right)) / n.`],
 sol:R`from collections import Counter
 def gini(labels):

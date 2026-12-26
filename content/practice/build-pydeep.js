@@ -1065,7 +1065,7 @@ def run_all(ns):
 w:["Write a loop inside every test.","A decorator that tags the function; the runner expands rows into cases.",["parametrize stores rows","Expand to name[i] cases","Capture fn and row as defaults","Reuse run_tests"],"Closing over the loop variable, so every case runs the last row."]}]);
 
 SER("bpd.memory", {c:"pydeep.memory", tp:"pyl", sn:"A heap with refcounting and a collector"}, [
-{id:"bpd-memory-1",d:"E",t:"Count the references",p:`Write <code>Heap</code>. <code>new(name)</code> creates an object with a count of 0. <code>root(name)</code> means a variable now refers to it (count +1). <code>ref(a, b)</code> means object a now refers to b (b's count +1; remember the edge). <code>count(name)</code> returns the current count.`,
+{id:"bpd-memory-1",d:"E",t:"Count the references",p:`Write <code>Heap</code>. <code>new(name)</code> creates an object with a count of 0. <code>root(name)</code> means a variable now refers to it (count +1). <code>ref(a, b)</code> means object a now refers to b (b's count +1). Keep these references in <code>self.refs</code>, a dict from each name to the list of names it refers to, in the order they were added. <code>count(name)</code> returns the current count.`,
 sig:"class Heap",st:R`class Heap:
     pass`,
 setup:R`def build():

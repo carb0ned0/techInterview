@@ -129,7 +129,7 @@ bhld-crawler-2: max_pages ≥ 1 | max_depth ≥ 0 | pages can link to each other
 bhld-crawler-3: pages can be empty
 xd30: max_depth ≥ 0 | delay ≥ 0 | pages can link to each other in a circle
 sd46: count ≥ 1 | the same query can be added many times | there can be fewer than k matches
-zh23: day ≤ now | k ≥ 1 | half_life > 0
+zh23: day can be later than now | k ≥ 1 | half_life > 0
 lh59: k ≥ 1 | words are lower case | there can be fewer than k matches
 bhld-typeahead-1: count ≥ 1 | prefix can be empty: then every word fits
 bhld-typeahead-2: k ≥ 1 | there can be fewer than k matches
@@ -219,7 +219,7 @@ nh26: dicts can be nested | needed can be empty
 wb10: a node can have no handlers | target is always in parent
 xh5: ops has only "w" and "r" | target is always in parent
 wb11: hooks are called in the same order in every render
-ze1: at least one render | deps is None or a list | every render has the same effects
+ze1: renders can be empty (then return []) | deps is None or a list | every render has the same effects
 xh6: don't change the old state | an action can have any type
 wb15: data can miss fields or have a wrong type | True isn't a number
 wb16: the dependencies never form a cycle | target is always in providers

@@ -171,7 +171,7 @@ bhld-sqlnosql-3: 0 ≤ len(orders) ≤ 10⁵ | the user can have no orders
 xd7: amount can be 0 or negative | an account can be missing | k ≥ 1
 bhld-datamodel-1: type can be one that isn't known: then an error is raised
 bhld-datamodel-2: prefix can be empty | limit is None or ≥ 1
-bhld-datamodel-3: month looks like "2024-01" | the user can have no orders in that month
+bhld-datamodel-3: month looks like "2024-01", or "2024" for a whole year | the user can have no orders in that month
 xd8: 0 ≤ ts < 10¹⁰ | k ≥ 1 | two messages can have the same timestamp
 lh7: total ≥ 1 | every node is in at most one group
 bhld-cap-1: 1 ≤ w, r ≤ n
@@ -183,7 +183,7 @@ bhld-queues-2: timeout > 0 | now never goes back | a message can be received sev
 bhld-queues-3: attempt ≥ 0 | fail_count ≥ 0 | base and cap are > 0
 xd13: max_tries ≥ 1 | the same id can come more than once | the handler can raise an error
 sd20: the same key can come with the same body or another one
-lh44: method is "GET" or "PUT" | headers can be empty
+lh44: method can be any HTTP method, such as "DELETE" | headers can be empty
 bhld-api-2: size ≥ 1 | ids are increasing, with gaps | after can be an id that doesn't exist
 bhld-api-3: cursor can be any text, also one you didn't make
 xd15: body can miss "item" | the same key can come with the same body or another one

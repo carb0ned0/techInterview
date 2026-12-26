@@ -241,7 +241,7 @@ sol:R`def predict(outcomes, start=1):
 why:`Loops branch "taken" many times then "not taken" once; a 2-bit counter doesn't flip its prediction after a single surprise. Modern predictors are >95% accurate, which matters because a misprediction flushes ~15–20 pipeline stages.`,
 w:["A 1-bit predictor mispredicts twice per loop exit.","Hysteresis: two surprises needed to flip.",["Predict taken if state ≥ 2","Count correct predictions","Move the state one step toward the outcome, clamped to 0..3"],"Alternating patterns defeat simple counters: real CPUs also use branch history."]});
 
-P({id:"hw17",tp:"sys",c:"hw.pipeline",t:"Pipeline cycles with stalls",d:"E",pr:2,p:`A k-stage pipeline finishes n instructions in <code>k + n − 1</code> cycles if nothing stalls. Each instruction is <code>(dest, src1, src2)</code>; if an instruction reads a register written by the instruction <b>immediately</b> before it, add <code>stall</code> cycles. Return the total cycles.`,
+P({id:"hw17",tp:"sys",c:"hw.pipeline",t:"Pipeline cycles with stalls",d:"E",pr:2,p:`A k-stage pipeline finishes n instructions in <code>k + n − 1</code> cycles if nothing stalls. Each instruction is <code>(dest, src1, src2)</code>; if an instruction reads a register written by the instruction <b>immediately</b> before it, add <code>stall</code> cycles. Return the total cycles (0 if there are no instructions).`,
 sig:"cycles(instrs, k=5, stall=1)",
 T:[["cycles([('r1', 'r2', 'r3'), ('r4', 'r1', 'r5'), ('r6', 'r7', 'r8')])","8"],["cycles([('a', 'b', 'c')] * 4, 5, 2)","8"],["cycles([('x', 'y', 'z'), ('w', 'y', 'z')])","6"],["cycles([])","0"]],
 h:[`Base = k + n − 1 (0 for no instructions). Then add stall for every adjacent pair where instrs[i][0] is in instrs[i+1][1:].`],

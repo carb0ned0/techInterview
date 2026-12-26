@@ -476,7 +476,7 @@ why:`Context-aware encoding is the core XSS defence and what templating engines 
 w:["Use one escape function everywhere.","Pick the encoder for where the value lands: HTML text, attribute, JS string or URL component.",["html.escape quote=False / True","json.dumps + \\u003c escapes","quote(s, safe='')","unknown context → error"],"HTML-escaping a value that goes into a JavaScript string or URL."]});
 
 P({id:"nh60",tp:"eng",c:"sec.csrf",t:"Same site or cross site?",d:"E",pr:1,
-p:`Browsers decide SameSite cookie behaviour by comparing <b>sites</b>: scheme plus registrable domain (one label more than the public suffix). Write <code>site(url, suffixes)</code> returning <code>"scheme://registrable"</code>, where the public suffix is the longest entry of <code>suffixes</code> that the host ends with (as whole labels); if the host is an IP address or is itself a suffix, use the whole host. Then <code>same_site(a, b, suffixes)</code>.`,
+p:`Browsers decide SameSite cookie behaviour by comparing <b>sites</b>: scheme plus registrable domain (one label more than the public suffix). Write <code>site(url, suffixes)</code> returning <code>"scheme://registrable"</code>, where the public suffix is the longest entry of <code>suffixes</code> that the host ends with (as whole labels); if the host is an IP address or is itself a suffix, use the whole host. A port is not part of the host, so leave it out. Then <code>same_site(a, b, suffixes)</code>.`,
 sig:"site(url, suffixes) / same_site(a, b, suffixes)",st:R`def site(url, suffixes):
     pass
 

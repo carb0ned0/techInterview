@@ -217,7 +217,7 @@ PRAC("dsa.twoheaps", {lc:["find-median-from-data-stream","ipo","find-right-inter
 // ---------- dsa.shortest ----------
 P({id:"dx9",tp:"graph",c:"dsa.shortest",t:"Cheapest flight with at most k stops",d:"M",pr:2,lc:"cheapest-flights-within-k-stops",p:`Flights are (from, to, price). Return the cheapest price from src to dst using at most k stops (k + 1 flights), or -1. Use Bellman–Ford limited to k + 1 rounds.`,
 sig:"cheapest(n, flights, src, dst, k)",
-T:[["cheapest(4, [(0, 1, 100), (1, 2, 100), (2, 0, 100), (1, 3, 600), (2, 3, 200)], 0, 3, 1)","700"],["cheapest(3, [(0, 1, 100), (1, 2, 100), (0, 2, 500)], 0, 2, 1)","200"],["cheapest(3, [(0, 1, 100), (1, 2, 100), (0, 2, 500)], 0, 2, 0)","500"],["cheapest(2, [], 0, 1, 3)","-1"]],
+T:[["cheapest(4, [(0, 1, 100), (1, 2, 100), (2, 0, 100), (1, 3, 600), (2, 3, 200)], 0, 3, 1)","700"],["cheapest(3, [(0, 1, 100), (1, 2, 100), (0, 2, 500)], 0, 2, 1)","200"],["cheapest(3, [(0, 1, 100), (1, 2, 100), (0, 2, 500)], 0, 2, 0)","500"],["cheapest(2, [], 0, 1, 1)","-1"]],
 h:[`dist[src] = 0. Repeat k + 1 times: copy dist, relax every flight using the OLD distances.`,`Copying makes each round add at most one flight.`],
 sol:R`def cheapest(n, flights, src, dst, k):
     INF = float("inf")

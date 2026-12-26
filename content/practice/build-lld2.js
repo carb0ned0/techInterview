@@ -268,7 +268,7 @@ w:["Trust the board designer.","Validate every jump against every rule.",["Range
 {id:"blld-snake-2",d:"M",t:"Squares a player can stand on",p:`Write <code>standable(jumps, size)</code>: the sorted list of squares a player can end a turn on, starting from 0 with rolls 1–6 (no overshoot past size; landing on a jump start moves you to its end, so jump starts are never standable).`,
 sig:"standable(jumps, size)",st:R`def standable(jumps, size):
     pass`,
-T:[["standable({2: 8, 5: 1}, 9)","[1, 3, 4, 6, 7, 8, 9]"],["len(standable({}, 20))","20"],["standable({1: 3, 2: 3, 3: 4, 4: 9, 5: 9, 6: 9}, 9)","[3, 4, 7, 8, 9]"]],
+T:[["standable({2: 8, 5: 1}, 9)","[1, 3, 4, 6, 7, 8, 9]"],["len(standable({}, 20))","20"],["standable({2: 7, 3: 7, 4: 8, 5: 9, 6: 9}, 9)","[1, 7, 8, 9]"]],
 h:["BFS from 0 over rolls 1..6; the landing square is jumps.get(n, n)."],
 sol:R`def standable(jumps, size):
     seen, stack = {0}, [0]
@@ -326,7 +326,7 @@ sol:R`def winners(board, k):
                     found.add(p)
     return sorted(found)`,
 w:["Hard-code 3×3 lines.","Check k cells from every start in four directions.",["Each start cell","Four directions","All k match"],"Forgetting the anti-diagonal (1, −1)."]},
-{id:"blld-tictactoe-2",d:"M",t:"A tic-tac-toe game with rules",p:`Write <code>Game(rows, cols, k)</code>. X moves first. <code>move(r, c)</code> places the current player's mark and returns "X wins", "O wins", "draw" (board full) or "next X"/"next O". It raises <code>ValueError</code> for a cell off the board, an occupied cell, or any move after the game ended.`,
+{id:"blld-tictactoe-2",d:"M",t:"A tic-tac-toe game with rules",p:`Write <code>Game(rows, cols, k)</code>. X moves first. <code>move(r, c)</code> places the current player's mark and returns "X wins", "O wins", "draw" (board full) or "next X"/"next O". It raises <code>ValueError</code> for a cell off the board, an occupied cell, or any move after the game ended. The error messages are exactly "off the board", "occupied" and "game over"; check for "game over" first.`,
 sig:"Game(rows, cols, k)",st:R`class Game:
     pass`,
 setup:R`def play(rows, cols, k, moves):
@@ -990,7 +990,7 @@ sol:R`class Counting:
             return attr(*args, **kwargs)
         return wrapper`,
 w:["Add counters inside Store itself.","A transparent proxy that counts.",["Pass attributes through","Wrap methods","Count per name"],"Counting attribute reads as calls."]},
-{id:"blld-proxy-3",d:"M",t:"A read-only proxy",p:`Write <code>ReadOnly(obj, writes=("put", "set", "delete", "clear"))</code>: reading attributes and calling other methods works, but calling a method whose name starts with any of <code>writes</code> raises <code>PermissionError</code>, and so does setting any attribute on the proxy.`,
+{id:"blld-proxy-3",d:"M",t:"A read-only proxy",p:`Write <code>ReadOnly(obj, writes=("put", "set", "delete", "clear"))</code>: reading attributes and calling other methods works, but calling a method whose name starts with any of <code>writes</code> raises <code>PermissionError</code>, and so does setting any attribute on the proxy. The name alone decides: a name with such a start raises <code>PermissionError</code> even if obj has no method with that name.`,
 sig:"ReadOnly(obj, writes=...)",st:R`class ReadOnly:
     pass`,
 setup:R`CALLS = []

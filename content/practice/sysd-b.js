@@ -305,7 +305,7 @@ why:`Typeahead must answer in a few milliseconds per keystroke. Precomputing the
 w:["Scanning all queries for each keystroke.","A trie with the best completions cached at each node.",["Walk/create the path for the query","Update each node's top list","suggest walks the prefix and reads the cache"],"Caching the top 10 per node supports any k ≤ 10 without walking subtrees."]});
 
 // ---------- hld.dropbox ----------
-P({id:"sd47",tp:"sysd",c:"hld.dropbox",t:"Upload only the changed chunks",d:"M",pr:1,p:`Files are split into fixed-size chunks identified by their SHA-256 hash. Write <code>chunks(data, size)</code> returning the list of chunk hashes (hex) for a bytes object, and <code>sync_plan(local, server_hashes, size)</code> returning <code>(to_upload, manifest)</code>: to_upload is the list of indexes of chunks the server doesn't already have (by hash, from any file), and manifest is the full hash list.`,
+P({id:"sd47",tp:"sysd",c:"hld.dropbox",t:"Upload only the changed chunks",d:"M",pr:1,p:`Files are split into fixed-size chunks identified by their SHA-256 hash. Write <code>chunks(data, size)</code> returning the list of chunk hashes (hex) for a bytes object, and <code>sync_plan(local, server_hashes, size)</code> returning <code>(to_upload, manifest)</code>: to_upload is the list of indexes of chunks the server doesn't already have (by hash, from any file; a missing chunk repeated inside this file is listed only the first time), and manifest is the full hash list.`,
 sig:"sync_plan(local, server_hashes, size)",st:R`import hashlib
 
 def chunks(data, size):
@@ -392,7 +392,7 @@ why:`Read-modify-write races sell the last ticket twice (and with 5 tickets, two
 w:["SELECT the count, check it in code, then UPDATE.","Make the check and the decrement one atomic operation.",["Naive: write back stale_read − 1","Atomic: decrement only if > 0 now","Count successful sales"],"Naive with 5 tickets sold 2 but remaining shows 4: a lost update."]});
 
 // ---------- hld.payment ----------
-P({id:"sd51",tp:"sysd",c:"hld.payment",t:"A double-entry ledger",d:"M",pr:1,p:`Write <code>Ledger</code> with <code>transfer(txn_id, src, dst, amount)</code>: records two entries (debit src, credit dst) atomically. Amounts are integer cents and must be positive; a repeated txn_id is ignored (idempotent) and returns "duplicate"; a transfer that would make a non-"external" account negative returns "insufficient" and records nothing; otherwise "ok". <code>balance(acct)</code> sums an account's entries; <code>check()</code> returns True if all entries sum to zero.`,
+P({id:"sd51",tp:"sysd",c:"hld.payment",t:"A double-entry ledger",d:"M",pr:1,p:`Write <code>Ledger</code> with <code>transfer(txn_id, src, dst, amount)</code>: records two entries (debit src, credit dst) atomically. Amounts are integer cents and must be positive, otherwise it returns "invalid" and records nothing; a repeated txn_id is ignored (idempotent) and returns "duplicate"; a transfer that would make a non-"external" account negative returns "insufficient" and records nothing; otherwise "ok". <code>balance(acct)</code> sums an account's entries; <code>check()</code> returns True if all entries sum to zero.`,
 sig:"Ledger()",st:R`class Ledger:
     def __init__(self):
         pass`,
@@ -595,7 +595,7 @@ w:["Scanning every job every second.","A min-heap ordered by next run time.",["H
 
 P({id:"sd58",tp:"sysd",c:"hld.scheduler",t:"Leases: recover from crashed workers",d:"M",pr:1,p:`Workers claim jobs with a lease (like SQS's visibility timeout). Events: <code>("claim", worker, t)</code> (the worker takes the lowest-numbered job that's unclaimed or whose lease expired: claimed_at + lease ≤ t), <code>("done", worker, t)</code> (completes the job it holds, if its lease hasn't expired; otherwise the completion is rejected). Jobs are numbered 1..n. Return <code>(log, completed)</code>: log lists <code>(worker, job or None)</code> per claim, completed is the sorted list of completed job numbers.`,
 sig:"leases(n, lease, events)",
-T:[["leases(2, 10, [('claim', 'w1', 0), ('claim', 'w2', 1), ('claim', 'w3', 2), ('claim', 'w3', 10), ('done', 'w3', 12), ('done', 'w1', 13), ('done', 'w2', 5)])","([('w1', 1), ('w2', 2), ('w3', None), ('w3', 1)], [1, 2])"],["leases(1, 5, [('claim', 'a', 0), ('done', 'a', 1), ('claim', 'b', 2)])","([('a', 1), ('b', None)], [1])"],["leases(0, 5, [('claim', 'a', 0)])","([('a', None)], [])"]],
+T:[["leases(2, 10, [('claim', 'w1', 0), ('claim', 'w2', 1), ('claim', 'w3', 2), ('done', 'w2', 5), ('claim', 'w3', 10), ('done', 'w3', 12), ('done', 'w1', 13)])","([('w1', 1), ('w2', 2), ('w3', None), ('w3', 1)], [1, 2])"],["leases(1, 5, [('claim', 'a', 0), ('done', 'a', 1), ('claim', 'b', 2)])","([('a', 1), ('b', None)], [1])"],["leases(0, 5, [('claim', 'a', 0)])","([('a', None)], [])"]],
 h:[`State per job: done flag, holder, claimed_at. A worker holds at most one job.`],
 sol:R`def leases(n, lease, events):
     jobs = {j: {"done": False, "holder": None, "at": None} for j in range(1, n + 1)}
@@ -775,7 +775,7 @@ why:`Unlike Lamport clocks, vector clocks detect concurrency: two writes neither
 w:["Last-write-wins by timestamp silently drops concurrent updates.","Compare per-process counters to find causality.",["Any entry smaller and any bigger → concurrent","All ≤ with one smaller → before","Merge = element-wise max"],"Missing entries count as 0."]});
 
 // ---------- dist.2pc ----------
-P({id:"sd67",tp:"sysd",c:"dist.2pc",t:"Two-phase commit coordinator",d:"M",pr:1,p:`Write <code>two_phase(votes)</code>: <code>votes</code> maps participant → "yes", "no" or "timeout" (from the prepare phase). The coordinator commits only if every participant voted yes; otherwise it aborts. Return <code>(decision, messages)</code> where messages is a sorted list of <code>(participant, "commit"/"abort")</code> sent in phase two, sent to every participant, including ones that timed out (they'll receive it when they recover).`,
+P({id:"sd67",tp:"sysd",c:"dist.2pc",t:"Two-phase commit coordinator",d:"M",pr:1,p:`Write <code>two_phase(votes)</code>: <code>votes</code> maps participant → "yes", "no" or "timeout" (from the prepare phase). The coordinator commits only if every participant voted yes (also when there are no participants); otherwise it aborts. Return <code>(decision, messages)</code> where messages is a sorted list of <code>(participant, "commit"/"abort")</code> sent in phase two, sent to every participant, including ones that timed out (they'll receive it when they recover).`,
 sig:"two_phase(votes)",
 T:[["two_phase({'db': 'yes', 'queue': 'yes'})","('commit', [('db', 'commit'), ('queue', 'commit')])"],["two_phase({'db': 'yes', 'stock': 'no', 'pay': 'yes'})","('abort', [('db', 'abort'), ('pay', 'abort'), ('stock', 'abort')])"],["two_phase({'a': 'timeout'})","('abort', [('a', 'abort')])"],["two_phase({})","('commit', [])"]],
 h:[`all(v == "yes" for v in votes.values()).`],

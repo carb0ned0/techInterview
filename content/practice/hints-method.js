@@ -768,7 +768,7 @@ PX("zm13",{hz:[
 "Problem words are clues to patterns. <code>phrase in text</code> tests for a substring; lowercasing first makes it case-insensitive.",
 "Store each pattern with its keyword list in a dict. A pattern is suggested if any of its keywords appears. Several can match; none matching means fall back to brute force.",
 "Lowercase the text; collect the names whose keywords match with <code>any(...)</code>; sort them; return the list, or <code>[\"brute force\"]</code> if it's empty."]});
-PX("lm12",{cons:["1 ≤ k ≤ number of distinct values"],hz:[
+PX("lm12",{cons:["k ≥ 1; nums can be empty"],hz:[
 "\"Top k\" is the signal for a heap: <code>heapq.nsmallest(k, items, key=...)</code> picks the k best without sorting everything. A dict counts occurrences.",
 "Count each value and remember the index where it first appeared. \"Most frequent first, ties by first appearance\" is the key (−count, first index), the smallest key being the best.",
 "One pass to fill count and first (with <code>setdefault</code>); return <code>heapq.nsmallest(k, count, key=lambda x: (-count[x], first[x]))</code>."]});

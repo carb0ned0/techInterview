@@ -267,8 +267,8 @@ sol:R`def is_isomorphic(s, t):
         s_to_t[a] = b
         t_to_s[b] = a
     return True`,why:`Two maps guarantee one-to-one. O(n).`});
-P({id:"a7",tp:"arrays",t:"Find disappeared numbers",d:"E",pr:3,lc:"find-all-numbers-disappeared-in-an-array",p:`Numbers are in 1..n (n = length). Return those that never appear.`,
-sig:"find_disappeared(nums)",T:[["find_disappeared([4, 3, 2, 7, 8, 2, 3, 1])","[5, 6]"],["find_disappeared([1, 1])","[2]"]],
+P({id:"a7",tp:"arrays",t:"Find disappeared numbers",d:"E",pr:3,lc:"find-all-numbers-disappeared-in-an-array",p:`Numbers are in 1..n (n = length). Return those that never appear, in any order.`,
+sig:"find_disappeared(nums)",T:[["find_disappeared([4, 3, 2, 7, 8, 2, 3, 1])","[5, 6]"],["find_disappeared([1, 1])","[2]"]],norm:"lambda v: sorted(v)",
 h:[`Set of what's present, then check 1..n.`],
 sol:R`def find_disappeared(nums):
     present = set(nums)

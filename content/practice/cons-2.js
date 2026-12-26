@@ -183,7 +183,7 @@ tr7: 0 to 5000 nodes | values and target can be negative | the path must end at 
 tr8: 1 to 10⁴ nodes | the path doesn't have to go through the root
 tr12: 0 to 100 nodes
 tr13: 0 to 5000 nodes
-lx27: 1 to 1000 nodes
+lx27: 0 to 1000 nodes (an empty tree needs 0 cameras)
 bdsa-tree-1: 0 to 10⁴ nodes
 bdsa-tree-2: 0 to 10⁴ nodes | values can be negative
 bdsa-tree-3: 0 to 10⁴ nodes | the path doesn't have to go through the root
