@@ -1269,7 +1269,7 @@ why:`Deleting a file only removes a name; the data goes when the last name (and,
 w:["Store the data under each name.","Names → inodes with link counts; symlinks as stored paths.",["link copies the inode number and adds 1","free the inode at 0 links","read follows a str entry, failing if the target is gone"],"Treating a symlink as a hard link, so removing the target leaves the symlink still working."]});
 
 P({id:"nf15",tp:"sys",c:"os.fs",t:"Read Unix permission bits",d:"E",pr:1,
-p:`Unix permissions are 9 bits: read, write, execute for the owner, the group and others, usually written in octal (<code>0o640</code>). Write <code>perm_string(mode)</code> returning the familiar form like <code>"rw-r-----"</code>, and <code>allowed(mode, who, action)</code> where who is <code>"owner"</code>, <code>"group"</code> or <code>"other"</code> and action is <code>"r"</code>, <code>"w"</code> or <code>"x"</code>.`,
+p:`Unix permissions are 9 bits: read, write, execute for the owner, the group and others, usually written in octal (<code>0o640</code>). Write <code>perm_string(mode)</code> returning the familiar form like <code>"rw-r-----"</code>, and <code>allowed(mode, who, action)</code> returning <code>True</code> or <code>False</code>, where who is <code>"owner"</code>, <code>"group"</code> or <code>"other"</code> and action is <code>"r"</code>, <code>"w"</code> or <code>"x"</code>.`,
 sig:"perm_string(mode) / allowed(mode, who, action)",st:R`def perm_string(mode):
     pass
 

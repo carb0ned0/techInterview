@@ -1,8 +1,8 @@
 // Constraints for problems, chapters 1 to 4 (first half). One line each: "problem id: limit | limit".
 // tests/practice.py checks the limits against the inputs of the real tests; tools/draft_constraints.py drafts lines.
 CNS(`
-bme-framework-3: 0 ≤ len(cases) ≤ 1000 | each case is (nums, target); nums can be empty | has_pair and brute are given, don't rewrite them
-xa1: 1 ≤ len(s) ≤ 10⁵ | s has only lowercase letters
+bme-framework-3: 0 ≤ len(cases) ≤ 1000 | each case is (nums, target); nums can be empty | pair_brute and pair_fast are given, don't rewrite them
+xa1: 0 ≤ len(s) ≤ 10⁵ | s has only lowercase letters
 bme-thinkaloud-1: 0 ≤ len(nums) ≤ 1000
 bme-thinkaloud-2: 0 ≤ len(nums) ≤ 10⁵ | −10⁹ ≤ nums[i] ≤ 10⁹
 bme-thinkaloud-3: 0 ≤ len(nums) ≤ 10⁵ | 1 ≤ k ≤ 10⁵
@@ -37,7 +37,7 @@ bme-edgecases-2: 0 ≤ len(xs) ≤ 10⁵ | xs can hold anything: numbers, string
 bme-edgecases-3: 0 ≤ len(xs) ≤ 10⁵ | xs can hold anything
 xa10: 0 ≤ len(nums) ≤ 10⁵ | intervals are (start, end) with start ≤ end
 zm8: 1 ≤ len(s) ≤ 100 | s can have spaces, brackets, dots, dashes and a +
-zm9: 1 ≤ len(line) ≤ 1000 | every line starts with time, level and [service] | values in key=value have no spaces
+zm9: 1 ≤ len(line) ≤ 1000 | a line can be broken: then return None | values in key=value have no spaces
 bme-rubric-1: 1 ≤ len(line) ≤ 1000 | every line has at least the four parts | the message can have spaces
 bme-rubric-2: 0 ≤ len(lines) ≤ 10⁴ | every line has the format of parse
 bme-rubric-3: 1 ≤ len(lines) ≤ 10⁴ | 1 ≤ k ≤ 100; there can be fewer than k services with errors
@@ -114,7 +114,7 @@ bpy-comprehension-2: 0 ≤ len(grades) ≤ 1000 | 0 ≤ cut ≤ 100
 bpy-comprehension-3: 0 ≤ len(grades) ≤ 1000 | 0 ≤ mark ≤ 100
 xa20: 0 ≤ len(words), len(nums) ≤ 10⁴ | words can have repeats
 py20: text can be any string, also empty | default can be any value
-py21: order is a dict | keys can be missing and values can have the wrong type
+py21: order is a dict with the keys "quantity" and "price" | quantity can have the wrong type, for instance 1.5 | price is a number
 bpy-errors-1: s can have spaces around it, a sign and a decimal point
 bpy-errors-2: s can be any string, also empty | default can be any value
 bpy-errors-3: 0 ≤ len(items) ≤ 10⁴ | items are strings
@@ -160,7 +160,7 @@ py28: nesting is at most 100 deep | lists can be empty
 py29: 0 ≤ n ≤ 12
 bpy-recursion-1: folders are at most 100 deep and can be empty | file sizes are ints ≥ 0
 bpy-recursion-2: folders are at most 100 deep and can be empty
-bpy-recursion-3: folders are at most 100 deep and can be empty | on a tie, any of the biggest files is fine only if the tests say so: they have no ties
+bpy-recursion-3: folders are at most 100 deep and can be empty | there is never a tie for the biggest file
 xa25: 0 ≤ len(nums) ≤ 500 | 0 ≤ n ≤ 500
 py33: up to 10⁵ calls | items can be used as dict keys
 py34: w and h are numbers | k > 0
@@ -183,7 +183,7 @@ zf5: fails(xs) is True for the list you get | 1 ≤ len(xs) ≤ 100 | fails can 
 xi5: 0 ≤ len(tests) ≤ 1000 | a test passes when it doesn't raise
 ni8: 0 ≤ len(returns) ≤ 1000 | arguments can be any values
 en22: fixed versions must not change their inputs unless the problem says so
-zf7: text is a complete Python traceback with at least one frame
+zf7: text can have no traceback; if it has one, it is complete and has at least one frame
 xi7: 0 ≤ len(items) ≤ 10⁴ | per_page ≥ 1 | page ≥ 1
 en25: 1 ≤ len(velocities) ≤ 100 | every velocity ≥ 1 | backlog_points ≥ 1
 zf12: total ≥ 1 | 1 ≤ len(remaining) ≤ sprint_days

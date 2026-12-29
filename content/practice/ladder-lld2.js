@@ -26,7 +26,7 @@ def stocked():
     inv.add(Perishable("milk", 3, 4, expires=5))
     inv.add(Digital("ebook", 8))
     return inv`,
-T:[["[stocked().total_value(d) for d in (1, 3, 6)]","[32, 26.0, 20]"],["(lambda inv: [inv.sell('pen', 3, 1), inv.sell('ebook', 100, 1), inv.total_value(1)])(stocked())","[6, 800, 26]"],["(lambda inv: [err(lambda: inv.sell('pen', 50, 1)), err(lambda: inv.sell('milk', 1, 6)), inv.sell('milk', 4, 5)])(stocked())","['ValueError', 'ValueError', 12]"],["sorted(c.__name__ for c in Product.__subclasses__())","['Digital', 'Perishable']"]],
+T:[["[stocked().total_value(d) for d in (1, 3, 6)]","[32, 26.0, 20]"],["(lambda inv: [inv.sell('pen', 3, 1), inv.sell('ebook', 100, 1), inv.total_value(1)])(stocked())","[6, 800, 26]"],["(lambda inv: [err(lambda: inv.sell('pen', 50, 1)), err(lambda: inv.sell('milk', 1, 6)), inv.sell('milk', 4, 5)])(stocked())","['ValueError', 'ValueError', 12]"],["(lambda inv: (inv.add(type('Gift', (Digital,), {'value': lambda self, today: 7})('card', 5)), inv.total_value(6), inv.sell('card', 2, 6))[1:])(stocked())","(27, 10)"]],
 h:["Perishable overrides value and can_sell and calls super() for the normal case.","Inventory.sell: p = self.items[name]; if not p.can_sell(n, today): raise ValueError; p.take(n); return p.price * n."],
 sol:R`class Product:
     def __init__(self, name, price, qty):
@@ -939,7 +939,7 @@ sig:"best_move(board, player)",st:R`from functools import lru_cache
 
 def best_move(board, player):
     pass`,
-T:[["best_move('XX.OO....', 'X')","2"],["best_move('XX.O.....', 'O')","2"],["best_move('X...O...X', 'O')","1"],["best_move('.........', 'X')","0"],["best_move('XOXOO.X..', 'X')","5"]],
+T:[["best_move('XX.OO....', 'X')","2"],["best_move('XX.O.....', 'O')","2"],["best_move('X...O...X', 'O')","1"],["best_move('X...O....', 'X')","1"],["best_move('XOXOO.X..', 'X')","5"]],
 h:["Write score(board, to_move, me, depth) returning the value for me; cache it with lru_cache on (board, to_move, me).","A simpler cache: score(board, to_move) from the mover's point of view (negamax), with depth handled by returning 10 − depth."],
 sol:R`from functools import lru_cache
 

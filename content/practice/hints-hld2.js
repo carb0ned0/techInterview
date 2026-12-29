@@ -87,7 +87,7 @@ why:`This is the core of every chat and notification system at scale: a registry
 w:["Push to every server, and resend everything on reconnect.","Route by registry, replay after last_seq, prune on missed heartbeats.",["connect: register server and heartbeat, return msgs with seq > last_seq","prune: age >= timeout → remove from beat and where","publish: next seq, append, group users by server"],"Forgetting to remove a pruned user from the registry: the hub keeps pushing to a socket that no longer exists."]});
 
 P({id:"xd17",tp:"sysd",c:"hld.blob",t:"Pre-signed URLs and multipart plans (fix the bugs)",d:"E",pr:1,kind:"bug",
-p:`Clients upload straight to object storage with URLs your server signs. <code>sign(method, key, expires)</code> is the first 16 hex digits of HMAC-SHA256 (key <code>SECRET</code>) over <code>method + "\\n" + key + "\\n" + str(expires)</code>, so a URL signed for GET can't be used to PUT. <code>check(method, key, expires, sig, now)</code> returns <code>(403, "expired")</code> once now ≥ expires, <code>(403, "bad signature")</code> if the signature doesn't match, else <code>(200, "ok")</code>. <code>parts(size, part_size)</code> plans a multipart upload: <code>(part_number, start, end)</code> from 1, end exclusive, the last part possibly smaller. The code has three bugs. Find and fix them.`,
+p:`Clients upload straight to object storage with URLs your server signs. <code>sign(method, key, expires)</code> is the first 16 hex digits of HMAC-SHA256 (key <code>SECRET</code>) over <code>method + "\\n" + key + "\\n" + str(expires)</code>, so a URL signed for GET can't be used to PUT. <code>presign(method, key, expires)</code> returns the URL <code>/&lt;key&gt;?expires=&lt;expires&gt;&amp;sig=&lt;signature&gt;</code>. <code>check(method, key, expires, sig, now)</code> returns <code>(403, "expired")</code> once now ≥ expires, <code>(403, "bad signature")</code> if the signature doesn't match, else <code>(200, "ok")</code>. <code>parts(size, part_size)</code> plans a multipart upload: <code>(part_number, start, end)</code> from 1, end exclusive, the last part possibly smaller. The code has three bugs. Find and fix them.`,
 sig:"sign(method, key, expires) / check(...) / parts(size, part_size)",
 st:R`import hashlib, hmac
 
@@ -1131,7 +1131,7 @@ def capped():
     for ts in range(1, 6):
         fs.post("eve", ts, "e%d" % ts)
     return fs.feeds["ann"], fs.read("ann", 2)`,
-T:[["scenario()","(['d2', 'e1', 's1', 'd1'], ['s1'], 5)"],["paging()","(['d2', 'e1'], ['s1', 'd1'])"],["capped()","([(5, 'e5'), (4, 'e4'), (3, 'e3')], ['e5', 'e4'])"],["(network().is_celebrity('star'), network().is_celebrity('dee'))","(True, False)"]],
+T:[["scenario()","(['d2', 'e1', 's1', 'd1'], ['s1'], 5)"],["paging()","(['d2', 'e1'], ['s1', 'd1'])"],["capped()","([(5, 'e5'), (4, 'e4'), (3, 'e3')], ['e5', 'e4'])"],["(lambda fs: [fs.post('star', 1, 's1'), fs.writes, fs.post('dee', 2, 'd1'), fs.writes][1::2])(network())","[0, 2]"]],
 h:["\"More than\" the threshold.","Feeds keep only the newest cap entries.","The cursor means \"older than\"; then take the n largest."],
 hz:["Hybrid fan-out: push a normal author's posts into followers' precomputed feeds (bounded lists), skip the push for celebrities and merge their posts at read time. Pages are fetched with a cursor (\"older than ts\") and the newest n items win.","<code>is_celebrity</code> compares the follower count with <code>&gt;</code>. After inserting at the front, delete everything from index <code>self.cap</code> on. In <code>read</code>, keep items strictly older than the cursor and pick the n largest (ts, id) pairs.","Fill <code>&gt;</code>, <code>self.cap</code>, <code>&lt;</code> and <code>nlargest</code>."],
 sol:R`import heapq
@@ -1442,7 +1442,7 @@ def allowed(url, robots):
     return not any(path.___(p) for p in robots.get(host(url), []))
 
 def crawl(links, seeds, robots, max_pages, max_depth, delay=2):
-    queue = deque((u, 0) for u in seeds)
+    queue = deque((u, 0) for u in dict.fromkeys(seeds))
     seen = set(seeds)
     next_ok = {}                       # host -> earliest time it may be fetched again
     t, out = 0, []
@@ -1468,7 +1468,7 @@ setup:R`LINKS = {
     "http://a.com/2": ["http://a.com/3"],
 }
 ROBOTS = {"a.com": ["/private"]}`,
-T:[["crawl(LINKS, ['http://a.com/'], ROBOTS, 10, 2)","[(0, 'http://a.com/'), (2, 'http://a.com/1'), (2, 'http://b.org/'), (4, 'http://a.com/2'), (4, 'http://b.org/p')]"],["crawl(LINKS, ['http://a.com/'], ROBOTS, 2, 2)","[(0, 'http://a.com/'), (2, 'http://a.com/1')]"],["crawl(LINKS, ['http://a.com/'], ROBOTS, 10, 0)","[(0, 'http://a.com/')]"],["(allowed('http://a.com/private/x', ROBOTS), allowed('http://a.com/privacy', ROBOTS))","(False, True)"]],
+T:[["crawl(LINKS, ['http://a.com/'], ROBOTS, 10, 2)","[(0, 'http://a.com/'), (2, 'http://a.com/1'), (2, 'http://b.org/'), (4, 'http://a.com/2'), (4, 'http://b.org/p')]"],["crawl(LINKS, ['http://a.com/'], ROBOTS, 2, 2)","[(0, 'http://a.com/'), (2, 'http://a.com/1')]"],["crawl(LINKS, ['http://a.com/'], ROBOTS, 10, 0)","[(0, 'http://a.com/')]"],["crawl({}, ['http://a.com/private/x', 'http://a.com/privacy'], ROBOTS, 10, 0)","[(0, 'http://a.com/privacy')]"]],
 h:["robots.txt rules are path prefixes.","When may this host be fetched next?","Which set stops a URL from being queued twice?"],
 hz:["A crawler is breadth-first search with three guards: robots.txt prefixes say what's off-limits, a per-host \"next allowed time\" keeps it polite, and a seen set (marked when a URL is queued) means no URL enters the frontier twice. Depth limits keep it out of endless link chains.","<code>allowed</code> tests whether the path starts with any disallowed prefix. After a fetch the host's next allowed time is now + delay. Links are expanded only while depth is below max_depth, so a page at max_depth is fetched but not expanded. New links are checked against <code>seen</code>.","Fill <code>startswith</code>, <code>delay</code>, <code>&gt;=</code> and <code>seen</code>."],
 sol:R`from collections import deque
@@ -1482,7 +1482,7 @@ def allowed(url, robots):
     return not any(path.startswith(p) for p in robots.get(host(url), []))
 
 def crawl(links, seeds, robots, max_pages, max_depth, delay=2):
-    queue = deque((u, 0) for u in seeds)
+    queue = deque((u, 0) for u in dict.fromkeys(seeds))
     seen = set(seeds)
     next_ok = {}                       # host -> earliest time it may be fetched again
     t, out = 0, []

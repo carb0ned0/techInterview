@@ -434,7 +434,7 @@ sig:"renditions(source_height)",st:R`def renditions(source_height):
 
 def storage_gb(source_height, minutes):
     pass`,
-T:[["renditions(1080)","[1080, 720, 480, 360]"],["renditions(240)","[360]"],["[storage_gb(1080, 10), storage_gb(2160, 60)]","[0.68, 15.35]"]],
+T:[["renditions(1080)","[1080, 720, 480, 360]"],["renditions(240)","[360]"],["[storage_gb(1080, 10), storage_gb(2160, 50)]","[0.68, 12.79]"]],
 h:["Filter the ladder by height ≤ source; if empty, keep the last rung."],
 sol:R`LADDER = [(2160, 16), (1440, 9), (1080, 5), (720, 2.5), (480, 1), (360, 0.6)]
 

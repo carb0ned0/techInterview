@@ -208,7 +208,7 @@ sol:R`def deadlocked(holds, waits):
 why:`A deadlock is a cycle of threads each waiting for a lock the next one holds. Acquiring locks in one global order makes such a cycle impossible.`,
 w:["Guessing from logs.","Build the wait-for graph and look for a cycle.",["Map each lock to its owner","Map each waiting thread to the owner it waits on","Follow chains and detect repeats","Collect threads on cycles"],"D waits on the cycle but is not part of it."]});
 
-P({id:"zp7",tp:"pyl",c:"pydeep.async",t:"How long do requests take with a concurrency limit?",d:"M",pr:2,p:`With <code>asyncio.gather</code> and an <code>asyncio.Semaphore(limit)</code>, at most <code>limit</code> requests run at once and each new one starts as soon as a slot frees, in list order. Write <code>total_time(durations, limit)</code> returning when the last request finishes, and <code>finish_times(durations, limit)</code> returning each request's finish time in input order.`,
+P({id:"zp7",tp:"pyl",c:"pydeep.async",t:"How long do requests take with a concurrency limit?",d:"M",pr:2,p:`With <code>asyncio.gather</code> and an <code>asyncio.Semaphore(limit)</code>, at most <code>limit</code> requests run at once and each new one starts as soon as a slot frees, in list order. Write <code>total_time(durations, limit)</code> returning when the last request finishes (0 if there are no requests), and <code>finish_times(durations, limit)</code> returning each request's finish time in input order.`,
 sig:"total_time(durations, limit)",st:R`def finish_times(durations, limit):
     pass
 

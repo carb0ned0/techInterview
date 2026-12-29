@@ -623,7 +623,7 @@ def _einfo(e):
     if isinstance(e, SyntaxError) and e.filename == "solution.py":
         ln = e.lineno
     if isinstance(e, _TLE):
-        return {"type": "TLE", "msg": "Time Limit Exceeded: your code ran more than %s steps, which is probably an endless loop. Line %s was running when it was stopped." % (format(_LIM, ","), e.args[0]), "line": e.args[0]}
+        return {"type": "TLE", "msg": "Time Limit Exceeded: your code ran more than %s steps, so it has an endless loop or is too slow for this input. Line %s was running when it was stopped." % (format(_LIM, ","), e.args[0]), "line": e.args[0]}
     t = type(e).__name__
     msg = "%s: %s" % (t, e)
     if isinstance(e, RecursionError):

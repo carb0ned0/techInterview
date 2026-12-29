@@ -1,6 +1,6 @@
 // More test cases (and examples) for the first problems of the course, which had only one or two.
 // TX(problem id, [call, expected result], ...): added after the problem's own tests. Expected results come from the reference solution.
-TX("a7", ["find_disappeared([1, 2, 3])", "[]"], ["find_disappeared([5, 5, 5, 5, 5])", "[1, 2, 3, 4]"], ["find_disappeared([2])", "[1]"]);
+TX("a7", ["find_disappeared([1, 2, 3])", "[]"], ["find_disappeared([5, 5, 5, 5, 5])", "[1, 2, 3, 4]"], ["find_disappeared([2, 2])", "[1]"]);
 TX("st14", ["reorder_log_files(['d1 4 2', 'd2 1 9'])", "['d1 4 2', 'd2 1 9']"], ["reorder_log_files(['b2 same text', 'a1 same text', 'n0 3'])", "['a1 same text', 'b2 same text', 'n0 3']"]);
 TX("t9", ["sorted_squares([-5, -3, -1])", "[1, 9, 25]"], ["sorted_squares([0])", "[0]"], ["sorted_squares([-2, 2])", "[4, 4]"]);
 TX("t10", ["remove_element([], 1)", "0"], ["(lambda a: sorted(a[:remove_element(a, 5)]))([1, 2, 3])", "[1, 2, 3]"], ["remove_element([4, 4, 4], 4)", "0"]);

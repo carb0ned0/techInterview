@@ -482,7 +482,7 @@ why:`Duplication is the main signal for "extract function": fix a bug in one cop
 w:["Copy-paste, then forget the copy.","Normalise lines and look for repeated windows.",["Strip and filter lines","Slide a window","Group identical windows","Report repeats"],"Comments and indentation shouldn't hide a duplicate."]});
 
 // ---------- gfx ----------
-P({id:"zf18",tp:"eng",c:"gfx.color",t:"Convert between RGB and HSL",d:"M",pr:2,p:`Write <code>rgb_to_hsl(r, g, b)</code> (0–255 inputs) returning <code>(h, s, l)</code> with h in degrees 0–360 and s, l in percent, all rounded to whole numbers, and <code>hsl_to_rgb(h, s, l)</code> returning integer RGB (round half up via <code>round</code>). Then <code>lighten(hex_color, amount)</code>: convert, add amount to l (clamped 0–100), convert back, return "#rrggbb".`,
+P({id:"zf18",tp:"eng",c:"gfx.color",t:"Convert between RGB and HSL",d:"M",pr:2,p:`Write <code>rgb_to_hsl(r, g, b)</code> (0–255 inputs) returning <code>(h, s, l)</code> with h in degrees 0–360 and s, l in percent, all rounded to whole numbers, and <code>hsl_to_rgb(h, s, l)</code> returning integer RGB (rounded with Python's <code>round</code>). Then <code>lighten(hex_color, amount)</code>: convert, add amount to l (clamped 0–100), convert back, return "#rrggbb".`,
 sig:"rgb_to_hsl(r, g, b)",st:R`def rgb_to_hsl(r, g, b):
     pass
 
@@ -843,7 +843,7 @@ def radio_minutes(requests, tail_s=10):
 why:`Every network request wakes the radio, which stays powered for seconds afterwards. Aggressive polling drains batteries; push notifications and batching are the mobile alternatives.`,
 w:["Polling every few seconds all day.","Count requests and the radio time each one costs.",["Foreground polls","Background polls","Radio tail per request"],"Background polling dominates even at modest intervals."]});
 
-P({id:"zf32",tp:"eng",c:"mobile.ios",t:"A two-level image cache: memory, then disk",d:"M",pr:2,p:`Write <code>ImageCache(mem_items, disk_items)</code> with <code>get(url, fetch)</code>: look in the memory LRU, then the disk LRU, then call <code>fetch(url)</code>. A disk hit is promoted into memory; a network fetch is stored in both. Each tier evicts its least recently used item when full. Record <code>self.log</code> entries "mem", "disk" or "net" for each get.`,
+P({id:"zf32",tp:"eng",c:"mobile.ios",t:"A two-level image cache: memory, then disk",d:"M",pr:2,p:`Write <code>ImageCache(mem_items, disk_items)</code> with <code>get(url, fetch)</code>: look in the memory LRU, then the disk LRU, then call <code>fetch(url)</code>. A disk hit is copied into memory (it also stays on disk and counts as used there); a network fetch is stored in both. Each tier evicts its least recently used item when full. Record <code>self.log</code> entries "mem", "disk" or "net" for each get.`,
 sig:"ImageCache",st:R`class ImageCache:
     pass`,
 setup:R`def demo():

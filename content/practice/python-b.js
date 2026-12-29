@@ -1,7 +1,7 @@
 // Practice for Python from zero, part 2: modules, sorting, collections, recursion, files, venv, classes.
 
 // ---------- py.modules ----------
-P({id:"py22",tp:"pyl",c:"py.modules",t:"Days between dates",d:"E",pr:2,p:`Use the standard library's <code>datetime</code> module to return the number of days between two ISO dates like "2024-01-31".`,
+P({id:"py22",tp:"pyl",c:"py.modules",t:"Days between dates",d:"E",pr:2,p:`Use the standard library's <code>datetime</code> module to return the number of days between two ISO dates like "2024-01-31". The result is never negative, whichever date comes first.`,
 sig:"days_between(a, b)",T:[["days_between('2024-01-01', '2024-01-31')","30"],["days_between('2024-03-01', '2024-02-01')","29"],["days_between('2023-12-31', '2024-01-01')","1"]],
 h:[`<code>from datetime import date</code>; <code>date.fromisoformat(s)</code>.`,`Subtracting dates gives a timedelta with <code>.days</code>; take abs().`],
 sol:R`from datetime import date

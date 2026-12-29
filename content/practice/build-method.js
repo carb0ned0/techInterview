@@ -255,7 +255,7 @@ w:["Index characters by position.","split with a max split count.",["split(' ', 
 {id:"bme-rubric-2",d:"E",t:"Count log lines by level",p:`Write <code>count_levels(lines)</code> returning a dict level → count, reusing <code>parse</code>.`,
 sig:"count_levels(lines)",st:R`def count_levels(lines):
     pass`,
-T:[["count_levels(LOG)","{'ERROR': 3, 'INFO': 1, 'WARN': 1}"],["count_levels([])","{}"],["count_levels(['10:09 INFO api started'])", "{'INFO': 1}"]],
+T:[["count_levels(LOG)","{'ERROR': 3, 'INFO': 1, 'WARN': 1}"],["count_levels([])","{}"],["count_levels(['10:09:00 INFO api started'])", "{'INFO': 1}"]],
 h:["counts[level] = counts.get(level, 0) + 1."],
 sol:R`def count_levels(lines):
     counts = {}

@@ -204,7 +204,7 @@ sol:R`def max_meetings(meetings):
             last = e
     return count`,
 w:["Try all subsets.","Earliest end first leaves the most room.",["Sort by end","Take if it starts at or after the last end"],"Sorting by start picks a long early meeting."]},
-{id:"bdsa-greedy-2",d:"M",t:"How many meeting rooms?",p:`Write <code>rooms_needed(meetings)</code>: the fewest rooms so every meeting gets one. Sweep: sort starts and ends separately and walk them like two pointers.`,
+{id:"bdsa-greedy-2",d:"M",t:"How many meeting rooms?",p:`Write <code>rooms_needed(meetings)</code>: the fewest rooms so every meeting gets one. A meeting can start in a room at the moment the previous one there ends. Sweep: sort starts and ends separately and walk them like two pointers.`,
 sig:"rooms_needed(meetings)",st:R`def rooms_needed(meetings):
     pass`,
 T:[["rooms_needed([(0, 30), (5, 10), (15, 20)])","2"],["rooms_needed([(7, 10), (2, 4)])","1"],["rooms_needed([])","0"],["rooms_needed([(1, 5), (5, 9)])","1"]],

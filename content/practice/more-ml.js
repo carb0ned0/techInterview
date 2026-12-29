@@ -321,7 +321,7 @@ def target_encode(values, targets, m):
 why:`One-hot explodes with thousands of categories; target encoding is compact but leaks the label and overfits rare categories. Smoothing (and computing it on training folds only) controls both.`,
 w:["One-hot for a million user ids.","Replace a category by its (smoothed) average target.",["Global mean","Per-category mean and count","Blend by count and m"],"With m = 0, a category seen once gets a perfect 0 or 1: overfitting."]});
 
-P({id:"za13",tp:"ml",c:"ml.rnn",t:"One step of an LSTM cell",d:"H",pr:2,p:`For scalar input x and state (h, c), with weights a dict of gate → <code>(w_x, w_h, b)</code> for gates "i", "f", "o" (sigmoid) and "g" (tanh): i, f, o = σ(w_x·x + w_h·h + b), g = tanh(...); c' = f·c + i·g; h' = o·tanh(c'). Write <code>lstm_step(x, h, c, W)</code> returning <code>(h', c')</code> rounded to 4, and <code>run(xs, W)</code> returning the list of h after each input starting from h = c = 0.`,
+P({id:"za13",tp:"ml",c:"ml.rnn",t:"One step of an LSTM cell",d:"H",pr:2,p:`For scalar input x and state (h, c), with weights a dict of gate → <code>(w_x, w_h, b)</code> for gates "i", "f", "o" (sigmoid) and "g" (tanh): i, f, o = σ(w_x·x + w_h·h + b), g = tanh(...); c' = f·c + i·g; h' = o·tanh(c'). Write <code>lstm_step(x, h, c, W)</code> returning <code>(h', c')</code> rounded to 4, and <code>run(xs, W)</code> returning the list of h after each input (each rounded to 4) starting from h = c = 0. Inside <code>run</code>, pass the unrounded h and c on to the next step.`,
 sig:"lstm_step(x, h, c, W)",st:R`def lstm_step(x, h, c, W):
     pass
 

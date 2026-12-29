@@ -999,7 +999,7 @@ sol:R`class TimedBreaker(Breaker):
             self.opened_at = now
         return "ok" if ok else "error"`,
 w:["Stay open forever (never recovers).","Probe after a cooldown with one request.",["Reject while cooling","Trial call","Close or reopen"],"Opening and never trying again, so a recovered service gets no traffic."]},
-{id:"bhld-microservices-3",d:"M",t:"Fall back to the cache",p:`Write <code>fetch(breaker, ok, now, cache)</code>: call the breaker; on "ok" return "fresh"; otherwise return the cached value with "(stale)" appended if cache is not None, else "unavailable".`,
+{id:"bhld-microservices-3",d:"M",t:"Fall back to the cache",p:`Write <code>fetch(breaker, ok, now, cache)</code>: call the breaker; on "ok" return "fresh"; otherwise return the cached value with " (stale)" appended (a space, then the word in brackets) if cache is not None, else "unavailable".`,
 sig:"fetch(breaker, ok, now, cache)",st:R`def fetch(breaker, ok, now, cache):
     pass`,
 T:[["(lambda b: [fetch(b, True, 0, 'recs'), fetch(b, False, 1, 'recs'), fetch(b, True, 2, 'recs')])(TimedBreaker(1, 10))","['fresh', 'recs (stale)', 'recs (stale)']"],["fetch(TimedBreaker(1, 10), False, 0, None)","'unavailable'"],["(lambda b: [fetch(b, False, 0, 'x'), fetch(b, True, 10, 'x')])(TimedBreaker(1, 10))","['x (stale)', 'fresh']"]],

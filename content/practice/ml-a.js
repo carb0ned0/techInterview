@@ -312,7 +312,7 @@ def best_split(xs, ys):
 why:`A decision tree is built by greedily choosing the split that makes children purest, then recursing. Random forests average many trees trained on random samples and feature subsets to cut the variance a single deep tree has.`,
 w:["Trying arbitrary thresholds.","Candidate thresholds are midpoints between sorted distinct values.",["Gini of a node = 1 − Σp²","For each midpoint, weighted child impurity","Keep the lowest"],"Trees need no feature scaling: only the order of values matters."]});
 
-P({id:"ml15",tp:"ml",c:"ml.trees",t:"Entropy and information gain",d:"E",pr:2,p:`Write <code>entropy(labels)</code> (−Σ p log₂ p) and <code>info_gain(labels, groups)</code>: the parent's entropy minus the size-weighted entropy of the groups it's split into. Round both to 3 decimals.`,
+P({id:"ml15",tp:"ml",c:"ml.trees",t:"Entropy and information gain",d:"E",pr:2,p:`Write <code>entropy(labels)</code> (−Σ p log₂ p) and <code>info_gain(labels, groups)</code>: the parent's entropy minus the size-weighted entropy of the groups it's split into. Round both to 3 decimals, but only at the end: <code>info_gain</code> must use unrounded entropies.`,
 sig:"info_gain(labels, groups)",st:R`import math
 
 def entropy(labels):
@@ -640,7 +640,7 @@ why:`Leakage is the most common reason a model looks brilliant offline and fails
 w:["Random splits and features computed with today's data.","Only use what was known at prediction time; split by time.",["Compare each feature's known time with predict time","Collect any that come later","Train on the past, test on the future"],"A suspiciously high offline score is a leakage alarm."]});
 
 // ---------- ml.features ----------
-P({id:"ml26",tp:"ml",c:"ml.features",t:"Fit preprocessing on train only",d:"M",pr:1,p:`Write <code>Prep</code> with <code>fit(rows)</code> and <code>transform(rows)</code>. Rows are dicts with a numeric "age" (may be None) and a categorical "city". fit learns, from training rows only: the median age (for imputation), the mean and standard deviation (population, ÷ n) of age after imputation, and the sorted list of cities. transform returns lists <code>[scaled_age, one-hot cities...]</code> with scaled age rounded to 3 decimals; unseen cities get all zeros.`,
+P({id:"ml26",tp:"ml",c:"ml.features",t:"Fit preprocessing on train only",d:"M",pr:1,p:`Write <code>Prep</code> with <code>fit(rows)</code> and <code>transform(rows)</code>. Rows are dicts with a numeric "age" (may be None) and a categorical "city". fit learns, from training rows only: the median age (for imputation), the mean and standard deviation (population, ÷ n) of age after imputation, and the sorted list of cities, stored in <code>self.cities</code>. transform returns lists <code>[scaled_age, one-hot cities...]</code> with scaled age rounded to 3 decimals; unseen cities get all zeros.`,
 sig:"Prep()",st:R`class Prep:
     def fit(self, rows):
         pass
@@ -736,7 +736,7 @@ why:`Naive Bayes assumes words are independent given the class, which is wrong b
 w:["Keyword rules break as spammers change words.","Learn word probabilities per class; combine them with Bayes' rule.",["Count words per class","Log prior + smoothed log likelihoods","Pick the highest score"],"Without smoothing, a word never seen in ham makes P(ham) exactly 0."]});
 
 // ---------- ml.rnn ----------
-P({id:"ml29",tp:"ml",c:"ml.rnn",t:"An RNN step and vanishing gradients",d:"M",pr:2,p:`A scalar RNN updates h_t = tanh(w_x·x_t + w_h·h_{t−1} + b) from h_0 = 0. Write <code>rnn(xs, w_x, w_h, b)</code> returning the list of hidden states rounded to 4 decimals. Then <code>grad_through_time(xs, w_x, w_h, b)</code> returns ∂h_T/∂h_1 = Π over t = 2..T of w_h·(1 − h_t²), rounded to 6 decimals: how much the first step can still influence the last.`,
+P({id:"ml29",tp:"ml",c:"ml.rnn",t:"An RNN step and vanishing gradients",d:"M",pr:2,p:`A scalar RNN updates h_t = tanh(w_x·x_t + w_h·h_{t−1} + b) from h_0 = 0. Write <code>rnn(xs, w_x, w_h, b)</code> returning the list of hidden states rounded to 4 decimals. Then <code>grad_through_time(xs, w_x, w_h, b)</code> returns ∂h_T/∂h_1 = Π over t = 2..T of w_h·(1 − h_t²), rounded to 6 decimals (use the unrounded hidden states): how much the first step can still influence the last.`,
 sig:"rnn(xs, w_x, w_h, b)",st:R`import math
 
 def rnn(xs, w_x, w_h, b):

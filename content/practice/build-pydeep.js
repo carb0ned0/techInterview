@@ -472,7 +472,7 @@ sol:R`def per_minute(entries):
 w:["Collect everything into a Counter, then return its items.","Streaming group-by on sorted input.",["groupby on time","count each group","yield as soon as the group ends"],"Forgetting the final group when writing it by hand."]}]);
 
 SER("bpd.context", {c:"pydeep.context", tp:"pyl", sn:"A connection pool"}, [
-{id:"bpd-context-1",d:"E",t:"A connection pool",p:`Write <code>Pool(size)</code> holding connection names <code>"c0"</code> … <code>"c{size-1}"</code>. <code>acquire()</code> returns the lowest-numbered free connection, or raises <code>RuntimeError("pool exhausted")</code>. <code>release(conn)</code> returns it. <code>free()</code> returns how many are free.`,
+{id:"bpd-context-1",d:"E",t:"A connection pool",p:`Write <code>Pool(size)</code> holding connection names <code>"c0"</code> … <code>"c{size-1}"</code>. <code>acquire()</code> returns the lowest-numbered free connection, or raises <code>RuntimeError("pool exhausted")</code>. <code>release(conn)</code> puts it back in the pool. <code>free()</code> returns how many are free.`,
 sig:"class Pool",st:R`class Pool:
     pass`,
 setup:R`def err(f):
@@ -481,7 +481,7 @@ setup:R`def err(f):
     except Exception as e:
         return type(e).__name__
     return "no error"`,
-T:[["(lambda p: (p.acquire(), p.acquire(), p.free()))(Pool(3))","('c0', 'c1', 1)"],["(lambda p: (p.acquire(), err(p.acquire)))(Pool(1))","('c0', 'RuntimeError')"],["(lambda p: (p.acquire(), p.acquire(), p.release('c0'), p.acquire()))(Pool(2))","('c0', 'c1', None, 'c0')"]],
+T:[["(lambda p: (p.acquire(), p.acquire(), p.free()))(Pool(3))","('c0', 'c1', 1)"],["(lambda p: (p.acquire(), err(p.acquire)))(Pool(1))","('c0', 'RuntimeError')"],["(lambda p: (p.acquire(), p.acquire(), p.release('c0'), p.acquire())[3])(Pool(2))","'c0'"]],
 h:["Keep a set of free names; acquire takes min() of it."],
 hz:["A pool hands out a limited set of resources and takes them back. The rules (who's free, what happens when none are) belong inside the class.","Keep the free connections in a set. Acquiring removes the lowest one (or raises if the set is empty); releasing puts it back.","<code>self.free_set = {f\"c{i}\" for i in range(size)}</code>; acquire: raise if empty, else <code>c = min(self.free_set, key=lambda s: int(s[1:]))</code>, remove and return; release: add; free: <code>len(self.free_set)</code>."],
 sol:R`class Pool:
@@ -501,7 +501,7 @@ sol:R`class Pool:
     def free(self):
         return len(self.free_set)`,
 w:["A counter of free connections with no names.","A set of free names; take the lowest.",["Set of free names","acquire: raise or take min","release: add back"],"min() on strings, which puts 'c10' before 'c2'."]},
-{id:"bpd-context-2",d:"M",t:"A lease that always gives back",full:true,p:`Write <code>Pool(size)</code> holding connection names <code>"c0"</code> … <code>"c{size-1}"</code>. <code>acquire()</code> returns the lowest-numbered free connection, or raises <code>RuntimeError("pool exhausted")</code>; <code>release(conn)</code> returns it; <code>free()</code> says how many are free. Its method <code>lease()</code> is usable as <code>with pool.lease() as conn:</code>. It acquires a connection, hands it to the block, and releases it when the block ends, <b>even if the block raises</b> (the exception must still propagate). Use <code>contextlib.contextmanager</code>.`,
+{id:"bpd-context-2",d:"M",t:"A lease that always gives back",full:true,p:`Write <code>Pool(size)</code> holding connection names <code>"c0"</code> … <code>"c{size-1}"</code>. <code>acquire()</code> returns the lowest-numbered free connection, or raises <code>RuntimeError("pool exhausted")</code>; <code>release(conn)</code> puts it back in the pool; <code>free()</code> says how many are free. Its method <code>lease()</code> is usable as <code>with pool.lease() as conn:</code>. It acquires a connection, hands it to the block, and releases it when the block ends, <b>even if the block raises</b> (the exception must still propagate). Use <code>contextlib.contextmanager</code>.`,
 sig:"class Pool",st:R`from contextlib import contextmanager
 
 class Pool:
@@ -535,7 +535,7 @@ def inside(pool):
     with pool.lease() as c:
         during = pool.free()
     return c, during, pool.free()`,
-T:[["(lambda p: (p.acquire(), p.acquire(), p.free()))(Pool(3))","('c0', 'c1', 1)"],["(lambda p: (p.acquire(), err(p.acquire)))(Pool(1))","('c0', 'RuntimeError')"],["(lambda p: (p.acquire(), p.acquire(), p.release('c0'), p.acquire()))(Pool(2))","('c0', 'c1', None, 'c0')"],["inside(Pool(2))","('c0', 1, 2)"],["(lambda p: (err(lambda: crash(p)), p.free()))(Pool(2))","('ValueError', 2)"]],
+T:[["(lambda p: (p.acquire(), p.acquire(), p.free()))(Pool(3))","('c0', 'c1', 1)"],["(lambda p: (p.acquire(), err(p.acquire)))(Pool(1))","('c0', 'RuntimeError')"],["(lambda p: (p.acquire(), p.acquire(), p.release('c0'), p.acquire())[3])(Pool(2))","'c0'"],["inside(Pool(2))","('c0', 1, 2)"],["(lambda p: (err(lambda: crash(p)), p.free()))(Pool(2))","('ValueError', 2)"]],
 h:["@contextlib.contextmanager on a method: acquire, try: yield conn, finally: release."],
 hz:["<code>@contextmanager</code> turns a generator into a context manager: code before <code>yield</code> runs on entry, the yielded value is bound by <code>as</code>, and code after runs on exit. An exception in the block is raised at the <code>yield</code>, so cleanup goes in <code>finally</code>.","<code>lease</code> acquires a connection, yields it, and in a finally clause releases it. Don't catch the exception: let it continue after the release.","<code>@contextmanager def lease(self): conn = self.acquire(); try: yield conn; finally: self.release(conn)</code>."],
 sol:R`from contextlib import contextmanager
@@ -565,7 +565,7 @@ class Pool:
         finally:
             self.release(conn)`,
 w:["Ask every caller to remember release().","A context manager that releases in finally.",["acquire","try: yield","finally: release"],"Releasing after the yield without finally, so an exception leaks the connection."]},
-{id:"bpd-context-3",d:"M",t:"A pool that closes itself",full:true,p:`Write <code>Pool(size)</code> holding connection names <code>"c0"</code> … <code>"c{size-1}"</code>. <code>acquire()</code> returns the lowest-numbered free connection, or raises <code>RuntimeError("pool exhausted")</code>; <code>release(conn)</code> returns it; <code>free()</code> says how many are free; <code>with pool.lease() as conn:</code> borrows one for a block and always gives it back. The pool itself is usable as <code>with Pool(2) as pool:</code>. Entering returns the pool. Exiting closes it: <code>pool.closed</code> becomes True and any later <code>acquire()</code> raises <code>RuntimeError("pool closed")</code>. Exiting must not swallow exceptions from the block.`,
+{id:"bpd-context-3",d:"M",t:"A pool that closes itself",full:true,p:`Write <code>Pool(size)</code> holding connection names <code>"c0"</code> … <code>"c{size-1}"</code>. <code>acquire()</code> returns the lowest-numbered free connection, or raises <code>RuntimeError("pool exhausted")</code>; <code>release(conn)</code> puts it back in the pool; <code>free()</code> says how many are free; <code>with pool.lease() as conn:</code> borrows one for a block and always gives it back. The pool itself is usable as <code>with Pool(2) as pool:</code>. Entering returns the pool. Exiting closes it: <code>pool.closed</code> becomes True and any later <code>acquire()</code> raises <code>RuntimeError("pool closed")</code>. Exiting must not swallow exceptions from the block.`,
 sig:"class Pool",st:R`from contextlib import contextmanager
 
 class Pool:
@@ -615,7 +615,7 @@ def use():
 def boom():
     with Pool(1) as p:
         raise KeyError("x")`,
-T:[["(lambda p: (p.acquire(), p.acquire(), p.free()))(Pool(3))","('c0', 'c1', 1)"],["(lambda p: (p.acquire(), err(p.acquire)))(Pool(1))","('c0', 'RuntimeError')"],["(lambda p: (p.acquire(), p.acquire(), p.release('c0'), p.acquire()))(Pool(2))","('c0', 'c1', None, 'c0')"],["inside(Pool(2))","('c0', 1, 2)"],["(lambda p: (err(lambda: crash(p)), p.free()))(Pool(2))","('ValueError', 2)"],["use()","('c0', True, 'RuntimeError')"],["err(boom)","'KeyError'"],["Pool(1).closed","False"]],
+T:[["(lambda p: (p.acquire(), p.acquire(), p.free()))(Pool(3))","('c0', 'c1', 1)"],["(lambda p: (p.acquire(), err(p.acquire)))(Pool(1))","('c0', 'RuntimeError')"],["(lambda p: (p.acquire(), p.acquire(), p.release('c0'), p.acquire())[3])(Pool(2))","'c0'"],["inside(Pool(2))","('c0', 1, 2)"],["(lambda p: (err(lambda: crash(p)), p.free()))(Pool(2))","('ValueError', 2)"],["use()","('c0', True, 'RuntimeError')"],["err(boom)","'KeyError'"],["Pool(1).closed","False"]],
 h:["__enter__ returns self; __exit__ sets closed and returns False. acquire checks closed first."],
 hz:["Any object with <code>__enter__</code> and <code>__exit__</code> works with <code>with</code>. <code>__enter__</code>'s return value is what <code>as</code> binds. Returning False (or None) from <code>__exit__</code> lets exceptions through.","Add a <code>closed</code> flag set to False in <code>__init__</code>. Entering just returns the pool; exiting sets the flag. The acquire method refuses to work once the flag is set.","<code>def __enter__(self): return self</code>; <code>def __exit__(self, *exc): self.closed = True; return False</code>; in <code>acquire</code>, <code>if self.closed: raise RuntimeError(\"pool closed\")</code> before the other checks."],
 sol:R`from contextlib import contextmanager

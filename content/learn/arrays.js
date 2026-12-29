@@ -20,7 +20,7 @@ sol:R`def has_duplicate(nums):
     return False`,why:`Check, then remember. O(n) time, O(n) space.`});
 P({id:"la2",tp:"arrays",t:"Fix the pair finder",d:"E",pr:1,kind:"bug",
 p:`Return the indices of the two different positions whose values add up to <code>target</code> (there's exactly one answer). The code works for the first test but not the others. Two lines are in the wrong order.`,
-sig:"pair_indices(nums, target)",T:[["pair_indices([2, 7, 11, 15], 9)","[0, 1]"],["pair_indices([3, 2, 4], 6)","[1, 2]"],["pair_indices([3, 3], 6)","[0, 1]"],["pair_indices([1, 5, 9], 10)","[0, 2]"]],
+sig:"pair_indices(nums, target)",norm:"lambda v: sorted(v)",T:[["pair_indices([2, 7, 11, 15], 9)","[0, 1]"],["pair_indices([3, 2, 4], 6)","[1, 2]"],["pair_indices([3, 3], 6)","[0, 1]"],["pair_indices([1, 5, 9], 10)","[0, 2]"]],
 st:R`def pair_indices(nums, target):
     seen = {}
     for i, x in enumerate(nums):

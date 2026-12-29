@@ -236,7 +236,7 @@ def circle_rect(cx, cy, r, rect):
 
 def bounce(y, vy, g, dt, steps, restitution):
     pass`,
-T:[["[aabb_overlap((0, 0, 2, 2), b) for b in [(1, 1, 2, 2), (2, 0, 1, 1), (3, 3, 1, 1)]]","[True, False, False]"],["[circle_rect(cx, cy, 1, (0, 0, 4, 2)) for cx, cy in [(5, 1), (5.5, 1), (4.6, 2.6), (2, 1)]]","[True, False, True, True]"],["bounce(1.0, 0.0, -10, 0.1, 6, 0.5)","[0.9, 0.7, 0.4, 0.0, 0.1, 0.1]"]],
+T:[["[aabb_overlap((0, 0, 2, 2), b) for b in [(1, 1, 2, 2), (2, 0, 1, 1), (3, 3, 1, 1)]]","[True, False, False]"],["[circle_rect(cx, cy, 1, (0, 0, 4, 2)) for cx, cy in [(5, 1), (5.5, 1), (4.6, 2.6), (2, 1)]]","[True, False, True, True]"],["bounce(1.1, 0.0, -10, 0.1, 6, 0.5)","[1.0, 0.8, 0.5, 0.1, 0.0, 0.15]"]],
 h:[`Closest point: clamp the circle centre into the rectangle; compare the squared distance with r².`],
 sol:R`def aabb_overlap(a, b):
     ax, ay, aw, ah = a
@@ -510,7 +510,7 @@ why:`Jetpack Compose and SwiftUI render UI as a function of state. Keeping that 
 w:["Updating text fields, spinners and error labels directly from callbacks.","UI = f(state); events go through a pure reducer to produce new state.",["Copy the state","Handle each action","Validation on submit; typing clears errors"],"Never mutate the incoming state: copy first."]});
 
 // ---------- mobile.lifecycle ----------
-P({id:"en41",tp:"eng",c:"mobile.lifecycle",t:"Lifecycle events and deferred background work",d:"M",pr:1,p:`Part 1: write <code>lifecycle(events)</code> for an Android-style activity starting in "created". Transitions: start: created/stopped → started; resume: started → resumed; pause: resumed → started; stop: started → stopped; destroy: stopped/created → destroyed. Return the list of states after each event, raising ValueError for an invalid transition. Part 2: <code>schedule(jobs, conditions)</code>: jobs are dicts with name and constraints (subset of "charging", "unmetered", "idle"); conditions is a list of (time, set of satisfied constraints). Each job runs at the first time all its constraints hold; return name → time (None if never), sorted by name.`,
+P({id:"en41",tp:"eng",c:"mobile.lifecycle",t:"Lifecycle events and deferred background work",d:"M",pr:1,p:`Part 1: write <code>lifecycle(events)</code> for an Android-style activity starting in "created". Transitions: start: created/stopped → started; resume: started → resumed; pause: resumed → started; stop: started → stopped; destroy: stopped/created → destroyed. Return the list of states after each event, raising ValueError for an invalid transition. Part 2: <code>schedule(jobs, conditions)</code>: jobs are dicts with name and constraints (subset of "charging", "unmetered", "idle"); conditions is a list of (time, set of satisfied constraints). Each job runs at the first time all its constraints hold; return a dict name → time (None if never), sorted by name.`,
 sig:"lifecycle(events)",st:R`def lifecycle(events):
     pass
 

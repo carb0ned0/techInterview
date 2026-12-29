@@ -705,7 +705,8 @@ def verify(secret, ts, body, sig, now, tol=300):
     if now - ts > tol:
         return False
     return sign(secret, ts, body).startswith(sig)`,
-setup:R`S = "whsec-test"
+setup:R`import hashlib, hmac
+S = "whsec-test"
 B = '{"event": "paid", "amount": 4200}'`,
 T:[["sign(S, 1000, B) == hmac.new(S.encode(), ('1000.' + B).encode(), hashlib.sha256).hexdigest()","True"],["[verify(S, 1000, B, sign(S, 1000, B), 1100), verify(S, 1000, B.replace('4200', '1'), sign(S, 1000, B), 1100)]","[True, False]"],["verify(S, 1000, B, sign(S, 900, B), 1000)","False"],["[verify(S, 1000, B, '', 1000), verify(S, 1000, B, sign(S, 1000, B)[:10], 1000)]","[False, False]"],["[verify(S, 2000, B, sign(S, 2000, B), 1000), verify(S, 500, B, sign(S, 500, B), 1000)]","[False, False]"]],
 h:["Is the timestamp part of what gets signed?","What does <code>\"abc\".startswith(\"\")</code> return?","What about timestamps in the future?"],

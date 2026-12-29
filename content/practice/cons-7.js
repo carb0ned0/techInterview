@@ -65,7 +65,7 @@ ze17: incidents can be empty | start ≤ detected ≤ resolved
 xh28: 0 ≤ good ≤ total | total can be 0 | 0 < slo < 1
 en15: size is one of the four in SIZES | 0 ≤ cpu_p95_percent ≤ 100
 ze20: usage has at least one hour | usage and commit are ≥ 0
-xh31: every list has at least one item | cpu is in percent
+xh31: instances can be empty: then the cost is 0 | hourly_usage has at least one item | cpu is in percent
 nh51: items can be empty | team is None for a resource without a tag
 sc18: a description can fit several properties or none | descriptions can have upper and lower case letters
 ze21: 1 ≤ likelihood, impact ≤ 5 | risks can be empty

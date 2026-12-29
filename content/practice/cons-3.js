@@ -19,7 +19,7 @@ lx32: 1 ≤ len(schedules) ≤ 50 | start < end | each person's list is sorted a
 bdsa-intervals-1: 0 ≤ len(iv) ≤ 10⁴ | start ≤ end | intervals can come in any order
 bdsa-intervals-2: 0 ≤ len(iv) ≤ 10⁴ | start ≤ end
 bdsa-intervals-3: 0 ≤ len(iv) ≤ 10⁴ | day_start < day_end | busy intervals can overlap and go past the day
-xb35: 0 ≤ len(iv) ≤ 10⁴ | start ≤ end | intervals can come in any order
+xb35: 0 ≤ len(iv) ≤ 10⁴ | start < end | intervals can come in any order
 dp1: 1 ≤ n ≤ 45
 dp2: 0 ≤ len(nums) ≤ 100 | 0 ≤ nums[i] ≤ 400
 dp3: 1 ≤ len(coins) ≤ 12 | 0 ≤ amount ≤ 10⁴ | every coin is ≥ 1 and can be used many times
@@ -73,7 +73,7 @@ lx37: 0 ≤ n ≤ 10⁹
 bdsa-math-1: 0 ≤ a, b ≤ 10⁹ | a and b aren't both 0
 bdsa-math-2: 0 ≤ len(nums) ≤ 100 | 1 ≤ nums[i] ≤ 1000
 bdsa-math-3: 0 ≤ n ≤ 10⁶
-xb40: 1 ≤ a, b ≤ 10⁹ | 0 ≤ n ≤ 10⁶ | 0 ≤ e ≤ 10¹⁸ | m ≥ 1
+xb40: 1 ≤ a, b ≤ 10⁹ | 0 ≤ n ≤ 10⁶ | 0 ≤ e ≤ 10¹⁸ | m ≥ 2
 zm18: 0 ≤ len(s) ≤ 5 × 10⁴ | 0 ≤ k ≤ 50
 zm19: 0 ≤ len(temps) ≤ 10⁵ | "warmer" means strictly higher
 lx39: 0 ≤ len(s) ≤ 10⁴ | 1 ≤ len(words) ≤ 5000 | all words have the same length; words can repeat

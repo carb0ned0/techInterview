@@ -88,7 +88,7 @@ why:`Embedding models map text to vectors where similar meaning means nearby vec
 w:["Keyword search misses paraphrases.","Compare meaning via vector similarity.",["Normalise all vectors","Dot product = cosine","Top k by score"],"Use the same embedding model for documents and queries."]});
 
 // ---------- llm.attention ----------
-P({id:"ml33",tp:"ml",c:"llm.attention",t:"Scaled dot-product attention",d:"H",pr:1,p:`Write <code>attention(Q, K, V, causal=False)</code> for small matrices (lists of rows): scores = Q·Kᵀ / √d (d = length of a query vector); if causal, position i can't attend to positions j > i (set their score to −infinity); softmax each row; output = weights · V. Return <code>(output, weights)</code> with everything rounded to 3 decimals.`,
+P({id:"ml33",tp:"ml",c:"llm.attention",t:"Scaled dot-product attention",d:"H",pr:1,p:`Write <code>attention(Q, K, V, causal=False)</code> for small matrices (lists of rows): scores = Q·Kᵀ / √d (d = length of a query vector); if causal, position i can't attend to positions j > i (set their score to −infinity); softmax each row; output = weights · V. Return <code>(output, weights)</code> with everything rounded to 3 decimals, but only at the end (use unrounded weights for the output).`,
 sig:"attention(Q, K, V, causal=False)",
 setup:R`Q = [[1, 0], [0, 1], [1, 1]]
 K = [[1, 0], [0, 1], [1, 1]]
@@ -203,7 +203,7 @@ why:`This is the first model in Karpathy's makemore series: same training object
 w:["Hand-written rules can't capture which letters follow which.","Count what follows each character; turn counts into probabilities.",["Count pairs with start and end markers","Smoothed conditional probabilities","Multiply for a string; argmax to generate"],"Smoothing gives unseen pairs a small non-zero probability."]});
 
 // ---------- llm.training ----------
-P({id:"ml37",tp:"ml",c:"llm.training",t:"Cross-entropy and perplexity",d:"E",pr:1,p:`Given the probabilities a model assigned to each correct next token in a text, write <code>loss_and_ppl(probs)</code> returning <code>(cross_entropy, perplexity)</code>: cross-entropy is the mean of −ln(p) (nats), perplexity is e^cross_entropy. Round both to 3 decimals.`,
+P({id:"ml37",tp:"ml",c:"llm.training",t:"Cross-entropy and perplexity",d:"E",pr:1,p:`Given the probabilities a model assigned to each correct next token in a text, write <code>loss_and_ppl(probs)</code> returning <code>(cross_entropy, perplexity)</code>: cross-entropy is the mean of −ln(p) (nats), perplexity is e^cross_entropy. Round both to 3 decimals, but only at the end: compute the perplexity from the unrounded cross-entropy.`,
 sig:"loss_and_ppl(probs)",
 T:[["loss_and_ppl([0.25, 0.25, 0.25, 0.25])","(1.386, 4.0)"],["loss_and_ppl([1.0, 1.0])","(0.0, 1.0)"],["loss_and_ppl([0.9, 0.5, 0.01])","(1.801, 6.057)"]],
 h:[`Perplexity of a uniform guess over N options is exactly N.`],

@@ -133,9 +133,9 @@ setup:R`def scenario():
     c = DnsCache()
     c.put("a.com", "1.1.1.1", 60, now=100)
     c.put("b.com", "2.2.2.2", 5, now=100)
-    out = [c.get("a.com", 150), c.get("b.com", 104), c.get("b.com", 105), c.get("x.com", 100)]
+    out = [c.get("a.com", 103), c.get("b.com", 104), c.get("b.com", 105), c.get("x.com", 150)]
     c.put("a.com", "9.9.9.9", 60, now=170)
-    out.append(c.get("a.com", 171))
+    out.append(c.get("a.com", 229))
     return out`,
 T:[["scenario()","['1.1.1.1', '2.2.2.2', None, None, '9.9.9.9']"],["DnsCache().get('z', 0)","None"],["(lambda c: (c.put('k', 'v', 0, 5), c.get('k', 5))[1])(DnsCache())","None"]],
 h:[`Store name → (ip, expires_at) with expires_at = now + ttl.`],

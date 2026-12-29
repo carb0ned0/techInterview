@@ -50,11 +50,11 @@ setup:R`def demo():
     s = Sessions(idle=30, absolute=100)
     a = s.login("ana", 0)
     out = [s.check(a, 20), s.check(a, 45), s.check(a, 76), s.check(a, 99)]
-    b = s.login("bo", 0)
-    out += [s.check(b, 10), s.check(b, 35), s.check(b, 60), s.check(b, 90), s.check(b, 101), s.check(b, 102)]
-    c = s.login("cy", 0)
+    b = s.login("bo", 100)
+    out += [s.check(b, 110), s.check(b, 135), s.check(b, 160), s.check(b, 190), s.check(b, 201), s.check(b, 202)]
+    c = s.login("cy", 210)
     s.logout(c)
-    out.append(s.check(c, 1))
+    out.append(s.check(c, 211))
     return out`,
 T:[["demo()","['ana', 'ana', None, None, 'bo', 'bo', 'bo', 'bo', None, None, None]"],["Sessions(1, 1).check('nope', 0)","None"],["Sessions(5, 50).login('x', 0)","'s1'"]],
 h:["Store sid → [user, created, last_seen]."],

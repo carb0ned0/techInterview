@@ -522,7 +522,7 @@ sol:R`def remove_duplicates(nums):
             write += 1
     return write`,why:`"Sorted" in the question → think two pointers.`});
 P({id:"t5",tp:"two",t:"Two Sum II (sorted)",d:"M",pr:2,lc:"two-sum-ii-input-array-is-sorted",p:`Sorted list. Return the 1-based positions of two numbers adding to target, O(1) extra space.`,
-sig:"two_sum_sorted(numbers, target)",T:[["two_sum_sorted([2, 7, 11, 15], 9)","[1, 2]"],["two_sum_sorted([2, 3, 4], 6)","[1, 3]"],["two_sum_sorted([-1, 0], -1)","[1, 2]"]],
+sig:"two_sum_sorted(numbers, target)",T:[["two_sum_sorted([2, 7, 11, 15], 9)","[1, 2]"],["two_sum_sorted([2, 3, 4], 6)","[1, 3]"],["two_sum_sorted([-1, 0], -1)","[1, 2]"]],norm:"lambda v: sorted(v)",
 h:[`Too small → move left up. Too big → move right down.`],
 sol:R`def two_sum_sorted(numbers, target):
     l, r = 0, len(numbers) - 1
@@ -710,7 +710,7 @@ def check_inclusion(s1, s2):
             return True
     return False`,why:`Fixed window + counts. O(n · 26).`});
 P({id:"sw5",tp:"window",t:"Find all anagrams in a string",d:"M",pr:2,lc:"find-all-anagrams-in-a-string",p:`Return the start indexes of every anagram of p inside s.`,
-sig:"find_anagrams(s, p)",T:[["find_anagrams('cbaebabacd', 'abc')","[0, 6]"],["find_anagrams('abab', 'ab')","[0, 1, 2]"],["find_anagrams('a', 'ab')","[]"]],
+sig:"find_anagrams(s, p)",T:[["find_anagrams('cbaebabacd', 'abc')","[0, 6]"],["find_anagrams('abab', 'ab')","[0, 1, 2]"],["find_anagrams('a', 'ab')","[]"]],norm:"lambda v: sorted(v)",
 h:[`Same as permutation-in-string, but collect every match.`],
 sol:R`from collections import Counter
 

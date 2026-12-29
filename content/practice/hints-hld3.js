@@ -611,7 +611,7 @@ setup:R`def city(moves=()):
     for d, x, y in [("d1", 1, 1), ("d2", 9, 9), ("d3", 11, 2), ("d4", 30, 30), ("d5", -3, 4)] + list(moves):
         g.update(d, x, y)
     return g`,
-T:[["city().nearby(8, 8, 10, 5)","['d2', 'd3', 'd1']"],["city().nearby(8, 8, 10, 1)","['d2']"],["city([('d2', 50, 50)]).nearby(8, 8, 10, 5)","['d3', 'd1']"],["city().nearby(0, 0, 5, 5)","['d1', 'd5']"],["city().nearby(30, 25, 5, 5)","['d4']"],["sorted(city([('d4', 1, 2)]).cells[(3, 3)])","[]"]],
+T:[["city().nearby(8, 8, 10, 5)","['d2', 'd3', 'd1']"],["city().nearby(8, 8, 10, 1)","['d2']"],["city([('d2', 50, 50)]).nearby(8, 8, 10, 5)","['d3', 'd1']"],["city().nearby(0, 0, 5, 5)","['d1', 'd5']"],["city().nearby(30, 25, 5, 5)","['d4']"],["city([('d4', 1, 2)]).nearby(15, 15, 25, 9)","['d2', 'd3', 'd4', 'd1', 'd5']"]],
 h:["Which rounding puts -3 in cell -1?","How do you remove an item from a set without an error?","Is the last cell of the range included, and is a point exactly at the radius?"],
 hz:["Location services bucket objects into grid cells so a proximity query reads only a few cells: the query's cell and its neighbours out to the radius. Moving objects must leave their old cell on every update, or stale copies show up in searches.","<code>math.floor</code> rounds toward minus infinity, so -0.3 becomes -1 (int would give 0). A set's <code>discard</code> removes an element. <code>range</code> excludes its end, so the upper bound needs <code>+ 1</code> to include the last cell. Distances at most the radius count, so the test is <code>&lt;=</code>.","Fill <code>floor</code> (twice), <code>discard</code>, <code>+ 1</code> (twice) and <code>&lt;=</code>."],
 sol:R`import math

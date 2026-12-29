@@ -523,7 +523,7 @@ def get_batch(ids, block, starts):
     xs = [ids[s:s + block] for s in starts]
     ys = [ids[s + ___:s + block + ___] for s in starts]
     return xs, ys`,
-T:[["build_vocab('hello')[0]","{'e': 0, 'h': 1, 'l': 2, 'o': 3}"],["encode('hell', build_vocab('hello')[0])","[1, 0, 2, 2]"],["decode(encode('olleh', build_vocab('hello')[0]), build_vocab('hello')[1])","'olleh'"],["get_batch([0, 1, 2, 3, 4, 5], 3, [0, 2])","([[0, 1, 2], [2, 3, 4]], [[1, 2, 3], [3, 4, 5]])"],["get_batch([9, 8, 7], 2, [1])","([[8, 7]], [[7]])"]],
+T:[["build_vocab('hello')[0]","{'e': 0, 'h': 1, 'l': 2, 'o': 3}"],["encode('hell', build_vocab('hello')[0])","[1, 0, 2, 2]"],["decode(encode('olleh', build_vocab('hello')[0]), build_vocab('hello')[1])","'olleh'"],["get_batch([0, 1, 2, 3, 4, 5], 3, [0, 2])","([[0, 1, 2], [2, 3, 4]], [[1, 2, 3], [3, 4, 5]])"],["get_batch([9, 8, 7, 6], 2, [1])","([[8, 7]], [[7, 6]])"]],
 h:["The vocabulary is the distinct characters.","Encoding looks each character up.","Targets start one position later."],
 hz:["A GPT is trained on windows of token ids: at every position the target is the next token. A character-level tokenizer is the simplest possible tokenizer: one id per distinct character. Building batches from random start positions is how training sees many contexts.","The vocabulary comes from the set of characters, sorted so ids are stable. Encoding maps each character through the string-to-id table. The target window covers the same positions as the input, shifted right by one.","Blanks, in order: <code>set</code>, <code>stoi</code>, <code>1</code>, <code>1</code>."],
 sol:R`def build_vocab(text):
@@ -900,7 +900,7 @@ def rrf(rankings, k=60):
 why:`The long document says "refund" twice yet only just beats the short policy that says it once: BM25 saturates repeated terms and penalises length. For "error E1043" only the document with that exact code scores, which is where pure vector search often fails. Hybrid search with RRF is the default recommendation in most RAG guides.`,
 w:["Rank by raw term counts, so long documents always win.","BM25 per document (idf × saturated, length-normalised tf); merge rankings with reciprocal rank fusion.",["tokenise once; df over distinct tokens","idf = ln(1 + (N − df + 0.5)/(df + 0.5))","tf·(k1+1) / (tf + k1·(1 − b + b·len/avgdl))","RRF: Σ 1/(k + rank)"],"Counting a document twice in df when a term repeats inside it."]});
 
-PX("ml39",{cons:["Text up to 10⁶ words","0 ≤ overlap < size"],hz:[
+PX("ml39",{cons:["Text up to 10⁶ words","size ≥ 1; overlap ≥ 0"],hz:[
 "Chunking splits documents into passages small enough to embed and retrieve precisely; overlap keeps sentences near a boundary intact in at least one chunk.",
 "Validate that overlap is smaller than size (otherwise the window never advances). Split into words, then repeatedly take a window from the current start, stop once the window reaches the end, and otherwise advance by size − overlap.",
 "Raise ValueError if <code>overlap &gt;= size</code>; <code>while start &lt; len(words)</code>: append <code>' '.join(words[start:start + size])</code>; break if <code>start + size &gt;= len(words)</code>; <code>start += size - overlap</code>."]});
@@ -935,7 +935,7 @@ setup:R`def demo():
     ix.upsert("b", [0.9, 0.1], {"lang": "fr"})
     ix.upsert("c", [0, 1], {"lang": "en"})
     return ix`,
-T:[["demo().query([1, 0], 2)","['a', 'b']"],["demo().query([1, 0], 2, where=lambda m: m['lang'] == 'en')","['a', 'c']"],["(lambda ix: (ix.delete('a'), ix.query([1, 0], 1))[1])(demo())","['b']"],["(lambda ix: (ix.delete('zzz'), len(ix.items))[1])(demo())","3"],["(lambda ix: (ix.upsert('c', [5, 0], {}), ix.query([1, 0], 1))[1])(demo())","['c']"]],
+T:[["demo().query([1, 0], 2)","['a', 'b']"],["demo().query([1, 0], 2, where=lambda m: m['lang'] == 'en')","['a', 'c']"],["(lambda ix: (ix.delete('a'), ix.query([1, 0], 1))[1])(demo())","['b']"],["(lambda ix: (ix.delete('zzz'), len(ix.query([1, 0], 10)))[1])(demo())","3"],["(lambda ix: (ix.upsert('c', [5, 0], {}), ix.query([1, 0], 1))[1])(demo())","['c']"]],
 h:["Store the metadata with the vector.","pop with a default doesn't raise.","Call the filter on the metadata; keep k."],
 hz:["A vector database stores (id, vector, metadata) and answers 'top k most similar, optionally filtered'. A flat index compares the query with every vector: exact but O(n) per query. ANN indexes like HNSW and IVF exist to avoid that scan.","Upserting stores a pair of the vector and its metadata under the id, replacing any previous value. Deleting should use pop with a default so missing ids are ignored. The filter is a function applied to each item's metadata. Return the first k ids after sorting by score descending.","Blanks, in order: <code>meta</code>, <code>None</code>, <code>where</code>, <code>k</code>."],
 sol:R`def dot(a, b):

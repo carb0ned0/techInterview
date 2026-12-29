@@ -12,7 +12,7 @@ lo7: paid ≥ 0 | prices are > 0 | item can be one that isn't sold
 blld-vending-1: amount ≥ 0 | counts in box are ≥ 0 and can be 0
 blld-vending-2: coins are in cents and > 0 | item can be one that isn't sold
 blld-vending-3: 0 ≤ len(purchases) ≤ 1000 | every day starts with a fresh machine
-xc16: prices are > 0 | counts in coins are ≥ 0 | an item can be one that isn't sold
+xc16: prices are > 0 | counts in coins are ≥ 0 | every item asked for is one that is sold
 x2: 1 ≤ capacity ≤ 3000 | up to 2 × 10⁵ calls | get and put must be O(1)
 ld29: 0 ≤ capacity ≤ 10⁴ | up to 2 × 10⁵ calls | with capacity 0 nothing is ever stored
 lo18: 1 ≤ capacity ≤ 1000 | 0 ≤ len(ops) ≤ 10⁴
@@ -104,7 +104,7 @@ xc19: at least one player | size ≥ 1 | dice is a function that returns a roll 
 ld21: 1 ≤ n ≤ 100 | 0 ≤ row, col < n | every move is on a free cell
 ld22: 4 ≤ rows, cols ≤ 100 | 0 ≤ column < cols | a move can be into a full column
 lo11: the board is 3 × 3 | every cell is "X", "O" or "." | at most one player has three in a row
-lo42: board has exactly 9 characters | the game isn't over yet
+lo42: board has exactly 9 characters | the game isn't over yet | at least two squares are taken
 blld-tictactoe-1: 1 ≤ k ≤ 10 | all rows have the same length | both players can have k in a row
 blld-tictactoe-2: 1 ≤ rows, cols ≤ 20 | k ≥ 1 | a move can be one that isn't allowed
 blld-tictactoe-3: 1 ≤ k ≤ 10 | all rows have the same length | nobody has won yet
@@ -186,7 +186,7 @@ xf2: pid 1 always exists and never exits | ppid is a living process
 xf14: cap ≥ 1 | n ≥ 0 | write can get more data than fits
 xf12: field ≥ 1, and every line has that field | n ≥ 0
 xf16: quota > 0 | limit > 0 | allocations come in time order
-xf3: tasks can be empty | waits aren't empty and are ≥ 0 | 0 ≤ p ≤ 1 | n ≥ 1
+xf3: tasks can be empty | waits can be empty (the total is then 0) and are ≥ 0 | 0 ≤ p ≤ 1 | n ≥ 1
 xf4: n ≥ 0 | balance ≥ 0 | another thread can change the cell between a read and a write
 xf7: 0 ≤ len(bursts) ≤ 1000 | burst ≥ 1 | q ≥ 1 | names are unique
 xf9: limit ≥ 1 | n ≥ 1 | release gets a block that is in use

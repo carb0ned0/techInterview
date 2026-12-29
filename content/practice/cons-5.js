@@ -212,7 +212,7 @@ xd24: n ≥ 0 | start ≥ 0 | ttl is None or > 0
 bdist-intro-1: base ≥ 1 | cap ≥ 1 | attempt ≥ 0
 bdist-intro-2: max_attempts ≥ 1 | base and cap are ≥ 1 | results can be shorter than max_attempts
 bdist-intro-3: amount > 0 | max_attempts ≥ 1 | a fate is "lost_request", "lost_reply" or "ok"
-xe1: attempt ≥ 0 | 0 ≤ jitter ≤ 1 | total ≥ 1
+xe1: attempt ≥ 0 | 0 ≤ jitter ≤ 1 | cluster_size ≥ 1
 bdist-consistency-1: 0 ≤ upto ≤ len(log) | a key can be written many times
 bdist-consistency-2: a replica has applied at most len(log) entries | reads can be empty
 bdist-consistency-3: 0 ≤ last ≤ len(log) | order has only replicas from progress

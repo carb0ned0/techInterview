@@ -47,7 +47,7 @@ def mean_ci(xs, z=1.96):
 why:`A metric without an interval invites over-reading noise. The interval shrinks with √n: four times the data halves its width. (For small samples, the t-distribution gives slightly wider, more honest intervals than z = 1.96.)`,
 w:["Reporting a sample mean as if it were exact.","Mean ± z × standard error.",["Mean and sample standard deviation","SE = s/√n","mean ± z·SE"],"A 95% CI means the procedure captures the true mean 95% of the time, not that there's a 95% chance this interval contains it."]});
 
-P({id:"ml58",tp:"ml",c:"data.stats",t:"Two-proportion z-test",d:"M",pr:1,p:`Write <code>z_test(conv_a, n_a, conv_b, n_b)</code> comparing conversion rates with a pooled two-proportion z-test. Return <code>(z, p_value)</code> with z rounded to 3 decimals and the two-sided p-value rounded to 4 decimals. Use <code>math.erfc</code>: p = erfc(|z| / √2).`,
+P({id:"ml58",tp:"ml",c:"data.stats",t:"Two-proportion z-test",d:"M",pr:1,p:`Write <code>z_test(conv_a, n_a, conv_b, n_b)</code> comparing conversion rates with a pooled two-proportion z-test. Return <code>(z, p_value)</code> with z rounded to 3 decimals and the two-sided p-value rounded to 4 decimals. z is positive when B converts better than A. Compute the p-value from the unrounded z. Use <code>math.erfc</code>: p = erfc(|z| / √2).`,
 sig:"z_test(conv_a, n_a, conv_b, n_b)",
 T:[["z_test(200, 2000, 250, 2000)","(2.502, 0.0124)"],["z_test(100, 1000, 100, 1000)","(0.0, 1.0)"],["z_test(50, 1000, 58, 1000)","(0.791, 0.4287)"]],
 h:[`Pooled p = (conv_a + conv_b) / (n_a + n_b). SE = √(p(1 − p)(1/n_a + 1/n_b)). z = (p_b − p_a) / SE.`],

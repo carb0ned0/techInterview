@@ -336,7 +336,7 @@ sol:R`def check(is_palindrome):
 w:["","Think like a bug hunter: for each rule (case, spaces, the whole string), add a case that a buggy version would get wrong.",["True cases: 'racecar', 'Racecar' (case), 'never odd or even' (spaces), ''.","False cases: 'ab', 'abca' (same first and last letter), 'hello'.","Return all(f(s) == want ...)."],"Without False cases, 'always return True' passes."]});
 
 // ---------- pydeep.memory ----------
-P({id:"pd14",tp:"pyl",c:"pydeep.memory",t:"Reference counting",d:"M",pr:3,p:`Simulate reference counting. Operations: ("new", name, obj) creates obj with that name pointing at it; ("alias", new, old) makes new point at the same object; ("del", name) removes a name. Return the objects freed (refcount reached 0), in order.`,
+P({id:"pd14",tp:"pyl",c:"pydeep.memory",t:"Reference counting",d:"M",pr:3,p:`Simulate reference counting. Operations: ("new", name, obj) creates obj with that name pointing at it; ("alias", new, old) makes new point at the same object; ("del", name) removes a name. A name that already exists can be used again: then it no longer points at its old object. Return the objects freed (refcount reached 0), in order.`,
 sig:"freed(ops)",
 T:[["freed([('new', 'a', 'X'), ('del', 'a')])","['X']"],["freed([('new', 'a', 'X'), ('alias', 'b', 'a'), ('del', 'a')])","[]"],["freed([('new', 'a', 'X'), ('alias', 'b', 'a'), ('del', 'a'), ('del', 'b'), ('new', 'c', 'Y')])","['X']"],["freed([('new', 'a', 'X'), ('new', 'a', 'Y')])","['X']","rebinding a name drops its old object"]],
 h:[`Track name → object and object → count.`,`When a name is rebound or deleted, decrement its old object's count.`],

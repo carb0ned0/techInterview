@@ -269,7 +269,7 @@ why:`Builders construct complex objects step by step with readable calls and val
 w:["A constructor with ten optional arguments is unreadable.","Chainable setters, then one build().",["Each method stores its part and returns self","build checks required parts","Assemble in SQL's fixed order"],"Return self from every method, or chaining breaks with AttributeError on None."]});
 
 // ---------- lld.strategy ----------
-P({id:"ld7",tp:"lld",c:"lld.strategy",t:"Choose a shipping strategy",d:"E",pr:1,p:`Shipping prices come from interchangeable strategies, each a function <code>(weight_kg, distance_km) → price</code>. Write the three strategies: <code>standard</code> = 5 + 1 per kg; <code>express</code> = 10 + 2 per kg + 0.01 per km; <code>freight</code> = 50 flat, only for 30 kg or more (otherwise None, meaning unavailable). Then <code>cheapest(weight, distance, strategies)</code> returns <code>(name, price)</code> of the cheapest available one, given a dict name → function.`,
+P({id:"ld7",tp:"lld",c:"lld.strategy",t:"Choose a shipping strategy",d:"E",pr:1,p:`Shipping prices come from interchangeable strategies, each a function <code>(weight_kg, distance_km) → price</code>. Write the three strategies: <code>standard</code> = 5 + 1 per kg; <code>express</code> = 10 + 2 per kg + 0.01 per km; <code>freight</code> = 50 flat, only for 30 kg or more (otherwise None, meaning unavailable). Then <code>cheapest(weight, distance, strategies)</code> returns <code>(name, price)</code> of the cheapest available one, given a dict name → function, or None if none is available.`,
 sig:"cheapest(weight, distance, strategies)",st:R`def standard(w, d):
     pass
 
@@ -731,7 +731,7 @@ sig:"Lockers(sizes)",st:R`class Lockers:
 setup:R`def scenario():
     L = Lockers({1: "S", 2: "L", 3: "M"})
     a = L.deposit("S", 0); b = L.deposit("M", 0); c = L.deposit("M", 1); d = L.deposit("S", 2)
-    return [a, b, c, d, L.pickup(a, 5), L.pickup(a, 6), L.pickup(b, 80), L.deposit("S", 81), L.pickup("bogus", 1)]`,
+    return [a, b, c, d, L.pickup(a, 5), L.pickup(a, 6), L.pickup(b, 80), L.deposit("S", 81), L.pickup("bogus", 82)]`,
 T:[["scenario()","['C1-1', 'C3-2', 'C2-3', None, 1, 'invalid', 'expired', 'C1-4', 'invalid']"],["Lockers({}).deposit('S', 0)","None"],["(lambda L: L.pickup(L.deposit('L', 0), 72))(Lockers({9: 'L'}))","9"]],
 h:[`codes: code → (locker, deposit time). Remove the code when picked up.`],
 sol:R`class Lockers:
