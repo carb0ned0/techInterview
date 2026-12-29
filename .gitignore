@@ -9,3 +9,5 @@ vendor/pyodide/
 
 # Helper-agent worktrees
 .claude/worktrees/
+
+__pycache__/
