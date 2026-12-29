@@ -32,8 +32,8 @@ JUDGE = {}
 exec(re.search(r"const H=R`(.*?)`;", PRE_SRC, re.S).group(1), JUDGE)
 eq = JUDGE["_eq"]
 
-def judge(src, tests, setup="", norm="", pre=""):
-    r = json.loads(JUDGE["_run"](json.dumps({"src": src, "tests": tests, "setup": setup, "norm": norm, "pre": pre})))
+def judge(src, tests, setup="", norm="", pre="", strict=False):
+    r = json.loads(JUDGE["_run"](json.dumps({"src": src, "tests": tests, "setup": setup, "norm": norm, "pre": pre, "strict": strict})))
     return r["err"] or [t["ok"] for t in r["tests"]]
 
 def check_judge():
@@ -47,6 +47,14 @@ def check_judge():
         ("text and numbers stay different", [F, F], ("def f(): return 5", [["f()", "'5'"], ["f()", "None"]])),
         ("own helper with a name the tests use", [T, T], ("def run(x): return x + 1\ndef f(x): return run(x)", [["run(3)", "4"], ["K", "5"]], "K = 5\ndef run(x): return f(x)")),
         ("own variable with a name the tests use", [T], ("order = [1, 2]\ndef f(): return order", [["f()", "[1, 2]"]], "for order in 'ab': pass")),
+        ("an answer that uses up its input", [T, T, T, T], ("def f(x):\n    s = 0\n    while x: s += x.pop()\n    return s", [["f(D)", "6"], ["f(D)", "6"], ["[f(D), f(D)]", "[6, 6]"], ["twice()", "[6, 6]"]], "D = [1, 2, 3]\ndef twice(): return [f(D), f(D)]")),
+        ("a function that answers wrong the first time", [F], ("n = [0]\ndef f(): n[0] += 1; return n[0]", [["f()", "2"]], "D = [1]")),
+        ("a change in place is seen", [T, F], ("def f(x): x.sort()\ndef h(x): return sorted(x)", [["(f(D), D)[1]", "[1, 2]"], ["(h(D), D)[1]", "[1, 2]"]], "D = [2, 1]")),
+        ("a tree in the tests is new each time", [T, T], ("def f(n):\n    n.v += 1\n    return n.v", [["f(N)", "2"], ["f(N)", "2"]], "class Node:\n    def __init__(self, v): self.v = v\nN = Node(1)")),
+        ("objects keep what was done to them", [T, T], ("class S:\n    def __init__(self): self.a = []\n    def add(self, x): self.a.append(x); return len(self.a)", [["s.add(1)", "1"], ["s.add(1)", "2"]], "s = S()")),
+        ("names that need no import", [T, T], ("def f(x: List[int]) -> int: return Counter(x)[1] + heapq.nlargest(1, x)[0]\nclass Q: pass", [["f([1, 1, 5])", "7"], ["deque([1])", "[1]"]])),
+        ("class Solution", [T], ("class Solution:\n    def f(self, x): return x + 1", [["f(1)", "2"]])),
+        ("other kinds of list", [T, T, T, F, F], ("def f(): return {1: 'a', 2: 'b'}", [["f().keys()", "[1, 2]"], ["map(str, f())", "['1', '2']"], ["range(3)", "[0, 1, 2]"], ["{1, 2}", "[1, 2]"], ["range(4)", "[0, 1, 2]"]])),
         ("data from the tests stays visible", [T, T], ("seen = []\ndef f(): seen.append(DATA); return DATA", [["f()", "7"], ["seen", "[7]"]], "DATA = 7")),
     ]:
         got = judge(*args)

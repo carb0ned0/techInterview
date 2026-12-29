@@ -3,14 +3,15 @@
 (() => {
   // place in the plan, minutes, what it rests on, [short name], [sentence], [what you get out of it]
   const S = {
-    req: { n: 1, t: 5, on: [], name: ["Ask", "Requirements"], v: ["\"How many are you? Do you want to sit in it or lie down?\"", "\"Cars only, or vans too? Can we leave out online booking?\""], got: ["Five cousins, and they want to lie down. Everything after this depends on it.", "Cars and vans, one entry, no online booking. Now you both mean the same parking lot."] },
-    ent: { n: 2, t: 2, on: ["req"], name: ["List", "Entities"], v: ["\"We need blankets, chairs and a lamp.\"", "\"My nouns: lot, floor, spot, ticket.\""], got: ["A short list, made for five people. You won't fetch things that nobody needs.", "The nouns become your classes. A detail like colour is only a field of one of them."] },
-    rel: { n: 3, t: 3, on: ["ent"], name: ["Connect", "Relationships"], v: ["\"The chairs hold up the big blanket.\"", "\"A lot has floors, a floor has spots.\""], got: ["Every thing has its place and its job, so nothing hangs in the air later.", "You settle who owns whom, and each class gets one clear job."] },
-    api: { n: 4, t: 5, on: ["ent"], name: ["Use", "APIs"], v: ["\"You come in here, on this side.\"", "\"park(vehicle) gives back a ticket.\""], got: ["You know how people will use it before you build it. Moving a door later is much harder.", "The verbs become methods: what goes in, what comes out, what can go wrong."] },
-    pat: { n: 5, t: 5, on: ["rel", "api"], name: ["Trick", "Patterns"], v: ["\"The roof has to come off again, so pegs are better than tape.\"", "\"Prices will change, so I'd make pricing a Strategy.\""], got: ["You chose a trick you know because there is a reason for it. A trick without a reason only costs time.", "The word \"so\" matters: the pattern solves a problem you really have. Without one, leave it out."] },
-    code: { n: 6, t: 15, on: ["pat"], name: ["Build", "Code"], v: ["\"I'm building the big room now.\"", "\"I'll write park() and unpark() first.\""], got: ["The big room stands. One room you can use is better than three half-finished ones.", "The main flow runs from start to end. That's worth more than five half-finished classes."] },
-    walk: { n: 7, t: 5, on: ["code"], name: ["Try out", "Walk through"], v: ["\"Everybody in! Does it hold? What else would you like?\"", "\"Let me follow one van through it. What should we add?\""], got: ["It holds. They ask for a window, and that's one peg more, not a new fort.", "You trace one van through the code. A new wish, like charging spots, lands in one place."] },
+    req: { n: 1, t: 5, on: [], name: ["Ask", "Requirements"], v: ["\"How many? Sit or lie down?\"", "\"Cars only, or vans too? No online booking?\""], got: ["Five cousins, and they want to lie down. Everything after this depends on it.", "Cars and vans, one entry, no online booking. Now you both mean the same parking lot."] },
+    ent: { n: 2, t: 2, on: ["req"], name: ["List", "Entities"], v: ["\"Blankets, chairs and a lamp.\"", "\"My nouns: lot, floor, spot, ticket.\""], got: ["A short list, made for five people. You won't fetch things that nobody needs.", "The nouns become your classes. A detail like colour is only a field of one of them."] },
+    rel: { n: 3, t: 3, on: ["ent"], name: ["Connect", "Relationships"], v: ["\"Chairs hold the blanket.\"", "\"A lot has floors with spots.\""], got: ["Every thing has its place and its job, so nothing hangs in the air later.", "You settle who owns whom, and each class gets one clear job."] },
+    api: { n: 4, t: 5, on: ["ent"], name: ["Use", "APIs"], v: ["\"You come in on this side.\"", "\"park() gives back a ticket.\""], got: ["You know how people will use it before you build it. Moving a door later is much harder.", "The verbs become methods: what goes in, what comes out, what can go wrong."] },
+    pat: { n: 5, t: 5, on: ["rel", "api"], name: ["Trick", "Patterns"], v: ["\"Pegs, so the roof comes off.\"", "\"Prices will change, so pricing is a Strategy.\""], got: ["You chose a trick you know because there is a reason for it. A trick without a reason only costs time.", "The word \"so\" matters: the pattern solves a problem you really have. Without one, leave it out."] },
+    code: { n: 6, t: 15, on: ["pat"], name: ["Build", "Code"], v: ["\"I'll build the big room.\"", "\"I'll write park() and unpark().\""], got: ["The big room stands. One room you can use is better than three half-finished ones.", "The main flow runs from start to end. That's worth more than five half-finished classes."] },
+    walk: { n: 7, t: 5, on: ["code"], name: ["Try out", "Walk through"], v: ["\"Everybody in! Does it hold?\"", "\"Let's follow one van through.\""], got: ["It holds. They ask for a window, and that's one peg more, not a new fort.", "You trace one van through the code. A new wish, like charging spots, lands in one place."] },
   };
+  const PIC = { req: "chat", ent: "checklist", rel: "chair", api: "door", pat: "bulb", code: "tent", walk: "people" };
   const IDS = Object.keys(S), SHOWN = ["code", "ent", "walk", "api", "req", "pat", "rel"], END = 45;   // SHOWN: the order on screen gives nothing away
   const and = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1], nm = (L, c) => and(L.map(k => c ? S[k].name[1] : `"${S[k].name[0]}"`)), mins = n => n + (n === 1 ? " minute" : " minutes");
   const rests = (k, on) => S[k].on.some(x => x === on || rests(x, on)), lost = s => s.bars.filter(b => b.st === "gone").reduce((a, b) => a + b.b - b.a, 0), fresh = s => Object.assign(s, { t: 0, kept: [], guess: [], bars: [], over: false, done: false, now: null, order: [] });
@@ -43,7 +44,9 @@
   PLAY({
     id: "lld.approach",
     name: { e: "45 minutes to build a blanket fort: what comes first?", c: "Seven steps, 45 minutes" },
-    story: { e: "Your little cousins come in 45 minutes and want a blanket fort. You could start building right now. Watch what happens then, and after that press the sentences in a better order.", c: "\"Design a parking lot.\" You have 45 minutes. This candidate starts typing at once. Watch where the time goes, then run the interview yourself: press the sentences in the order you'd say them." },
+    story: { e: "Your little cousins come in 45 minutes and want a blanket fort. You could start building right now.", c: "\"Design a parking lot.\" You have 45 minutes, and this candidate starts typing at once." },
+    task: { e: "See why the time runs out. Then press the sentences in an order that wastes no time.", c: "See why the time runs out. Then press the sentences in the order you would say them." },
+    press: { e: "Press a sentence to say it. That step then takes its minutes.", c: "Press a sentence to say it. That step then takes its minutes." },
     second: ["Interview", "speak"],
     start: { first: ["code", "req", "ent", "rel", "api", "pat", "code"] },
     tries: [
@@ -55,7 +58,7 @@
       const s = fresh({ id: 0 });
       add(null, s, "Seven sentences, seven steps. Some only make sense after others, and the clock doesn't wait.", "Seven sentences, one for each step of the interview. They are mixed up: finding the order is your job.");
       for (const k of first) press(s, k, add, true);
-      if (s.over) { s.now = null; add(null, s, "The fort wasn't too hard. The time went into work that had to be done twice. Now you: press the sentence you'd say <b>first</b>.", "The design was fine, but it came after the code. Now it's your interview: press the sentence you'd say <b>first</b>.",
+      if (s.over) { s.now = null; add(null, s, "The time went into work that had to be done twice. Now you: press the sentence you'd say <b>first</b>.", "The design was fine, but it came after the code. Now it's your interview: press the sentence you'd say <b>first</b>.",
         { q: { e: "The fort isn't finished. Which minutes were the mistake?", c: "The code isn't finished. Which minutes were the mistake?" }, opts: [{ e: "The first 15, building on a guess", c: "The first 15, coding on a guess" }, { e: "The 20 in the middle, all that asking and planning", c: "The 20 in the middle, all those questions and that design" }, { e: "The last 10, because building was too slow", c: "The last 10, because the typing was too slow" }], a: 0, why: { e: "Asking and planning took 20 minutes, and building needs 15. That fits into 45, if nothing is built twice.", c: "Questions and design took 20 minutes, and the code needs 15. That fits into 45, if nothing is written twice." } }); }
       return outOf(s);
     },
@@ -65,8 +68,8 @@
       const c = code ? 1 : 0, st = k => s.kept.includes(k) ? "ok" : s.guess.includes(k) ? "wait" : "", bars = f => s.bars.filter(b => b.st === f).map(b => ({ k: b.id, a: b.a, b: b.b, v: String(S[b.k].n), cls: f === "kept" ? "ok" : f === "guess" ? "wait" : "bad" }));
       const seen = k => s.bars.some(b => b.k === k);
       return [
-        { t: "time", max: END, tick: 5, rh: 26, cap: `${s.t} of 45 minutes used${s.over ? ": time is up" : s.done ? ": finished" : ""}`, alt: "Where the minutes went", now: s.t, lanes: [{ n: code ? "Holds" : "Fits", bars: bars("kept") }, { n: "Guess", bars: bars("guess") }, { n: "Lost", bars: bars("gone") }] },
-        { t: "lines", prose: true, cap: "What you say (press one)", items: SHOWN.map(k => ({ k, v: S[k].v[c], tap: k, lbl: `Say: ${S[k].v[c]}`, sub: seen(k) ? `${S[k].n}. ${S[k].name[c]}` : `${S[k].t} min`, cls: s.now === k ? "on" : st(k) })) },
+        { t: "time", k: "clock", more: true, max: END, tick: 5, rh: 26, cap: "Which step took which minutes", alt: "Where the minutes went", now: s.t, lanes: [{ n: code ? "Holds" : "Fits", bars: bars("kept") }, { n: "Guess", bars: bars("guess") }, { n: "Lost", bars: bars("gone") }] },
+        { t: "lines", k: "says", prose: true, can: "Press a sentence to say it", cap: s.over ? `Time is up. ${lost(s)} of 45 minutes lost` : `${s.t} of 45 minutes used${lost(s) ? `, ${lost(s)} of them lost` : ""}`, items: SHOWN.map(k => ({ k, pic: code ? undefined : PIC[k], v: S[k].v[c], tap: k, lbl: `Say: ${S[k].v[c]}`, sub: s.kept.includes(k) ? `${S[k].n}. ${S[k].name[c]}` : s.guess.includes(k) ? "a guess" : seen(k) ? "lost" : `${S[k].t} min`, cls: s.now === k ? "on" : st(k) })) },
       ];
     },
     tap: k => ({ act: k }),
@@ -110,6 +113,7 @@ def interview(says):
 })();
 // ==== lld.parking ====
 {
+{
 // A car park: which spot does each vehicle get, and what does it pay? Both rules can be swapped without touching the car park itself.
 (() => {
   const FITS = { bike: ["bike", "car", "truck"], car: ["car", "truck"], truck: ["truck"] }, RATE = { bike: 1, car: 2, truck: 5 }, KINDS = ["bike", "car", "truck"];
@@ -123,15 +127,11 @@ def interview(says):
   function press(s, key, add, inp) {
     const small = inp.rule === "smallest", hourly = inp.pay === "hourly"; s.gate = null; s.out = null; s.aim = null; s.no = null; s.fresh = null;
     if (key === "wait") { s.now += 40; add(null, s, !s.cars.length ? `40 minutes go by. It's ${clock(s.now)}, and nobody is parked, so nobody pays for it.` : hourly ? `40 minutes go by. It's ${clock(s.now)}, and everyone still parked will pay for that time when they leave.` : `40 minutes go by. It's ${clock(s.now)}. On this price rule, time costs nothing extra.`, `<code>now</code> is ${s.now} minutes. Nothing in the lot changes: a ticket stores only its start time, never how long.`); return; }
-    if (key[0] === "s") {
-      const n = +key.slice(1), k = inp.layout[n - 1]; s.aim = n;
-      add(null, s, `Spot ${n} is free, and big enough for ${k === "truck" ? "anything" : k === "car" ? "a car or a bike" : "a bike"}. Drivers don't choose here, your rule does. Let somebody in with the buttons.`, `Spot ${n} has size <code>${k}</code> and waits in <code>free["${k}"]</code>. Call <code>park()</code> with a button to see who gets it.`); return;
-    }
     if (key[0] === "v") {
       const id = +key.slice(1), t = s.cars.find(c => c.id === id);
       if (!t) { add(null, s, `No vehicle with ticket ${id} is parked here now. Press one that is still parked, or let a new one in.`, `Ticket ${id} isn't in <code>tickets</code>. Press a vehicle that is still parked.`); return; }
       const min = s.now - t.at, h = hours(min), fee = hourly ? h * RATE[t.size] : 3, L = fee === 3 ? [2, 5] : [hourly && h > 1 ? (h - 1) * RATE[t.size] : fee + 1, h * RATE[t.kind], fee + 3];
-      const q = min % 60 && ask(s, "fee", { q: { e: `The ${t.kind} stood in a ${t.size} spot for ${long(min)}. What does it pay, in dollars?`, c: `leave(${id}): size "${t.size}", ${min} minutes. What does self.price() return?` }, ...pick(fee, [...new Set(L)]), why: hourly ? { e: `A started hour counts as a full one: ${h} hour${h > 1 ? "s" : ""}, at $${RATE[t.size]} each. The spot sets the price, not the vehicle.`, c: `ceil(${min} / 60) is ${h}, and RATE["${t.size}"] is ${RATE[t.size]}. The rate belongs to the spot's size, not to the vehicle.` } : { e: "On this price rule the time and the spot don't matter: one visit is $3.", c: "weekend() ignores both arguments and returns 3." } });
+      const q = min % 60 && ask(s, "fee", { q: { e: `The ${t.kind} stood in a ${t.size} spot for ${long(min)}. ${hourly ? `That spot costs $${RATE[t.size]} for each started hour` : "The price is $3 a visit"}. How many dollars does it pay?`, c: `leave(${id}): size "${t.size}", ${min} minutes. ${hourly ? `RATE["${t.size}"] is ${RATE[t.size]}. ` : ""}What does self.price() return?` }, ...pick(fee, [...new Set(L)]), why: hourly ? { e: `A started hour counts as a full one: ${h} hour${h > 1 ? "s" : ""}, at $${RATE[t.size]} each. The spot sets the price, not the vehicle.`, c: `ceil(${min} / 60) is ${h}, and RATE["${t.size}"] is ${RATE[t.size]}. The rate belongs to the spot's size, not to the vehicle.` } : { e: "On this price rule the time and the spot don't matter: one visit is $3.", c: "weekend() ignores both arguments and returns 3." } });
       s.cars = s.cars.filter(c => c !== t); s.free[t.size] = s.free[t.size].concat(t.spot).sort((a, b) => a - b); s.out = { ...t, fee }; s.sum += fee; s.log.push({ k: "leave", v: t.kind, size: t.size, fee }); s.said.push(fee);
       add([23, 24, 25, 9], s, hourly ? `It pays <b>$${fee}</b>: ${h} started hour${h > 1 ? "s" : ""} at $${RATE[t.size]}, the price of a ${t.size} spot. Spot ${t.spot} is free for the next one.` : `It pays <b>$3</b>, however long it stayed. Spot ${t.spot} is free for the next one.`, `The ticket knows <code>("${t.size}", ${t.spot}, ${t.at})</code>. Spot ${t.spot} goes back to <code>free["${t.size}"]</code>, and <code>${inp.pay}("${t.size}", ${min})</code> returns ${fee}.`, q || null); return;
     }
@@ -157,7 +157,9 @@ def interview(says):
   PLAY({
     id: "lld.parking",
     name: { e: "Which parking spot do you get?", c: "A parking lot with two swappable rules" },
-    story: { e: "A small car park with a guard at the gate. The guard needs two rules: who gets which spot, and what it costs. Watch the morning, then change a rule and see who is turned away.", c: "<code>Lot</code> hands out spots and tickets. Which spot and which price come from two functions it is given: that's the <b>Strategy</b> pattern. Swap one, and <code>Lot</code> stays the same." },
+    story: { e: "A small car park has a guard at the gate. A rule tells the guard which spot each vehicle gets.", c: "<code>Lot</code> hands out spots and tickets. Two functions it is given choose the spot and the price: the <b>Strategy</b> pattern." },
+    task: { e: "Guess the spot before each Next. Then let vehicles in until one of them is turned away.", c: "Say which spot park() hands out. Then call it yourself until it returns \"full\"." },
+    press: { e: "Press a parked vehicle to let it leave and pay.", c: "Press a parked vehicle to call leave() with its ticket." },
     start: { rule: "smallest", pay: "hourly", layout: LAYOUT, first: FIRST },
     inputs: [
       { k: "rule", n: { e: "Which spot?", c: "choose" }, t: "pick", opts: [["smallest", { e: "Smallest that fits", c: "smallest" }], ["nearest", { e: "Nearest that fits", c: "nearest" }]] },
@@ -207,28 +209,29 @@ class Lot:
       add([13, 14], s, `It's 9:00 and the car park is empty. The guard keeps one list of free spots for each size, so finding one never means walking around.`, `<code>free</code> has one heap of spot numbers per size, lowest (nearest) first. <code>choose</code> is <code>${inp.rule}</code> and <code>price</code> is <code>${inp.pay}</code>.`);
       for (const k of inp.first) press(s, k, add, inp);
       s.gate = s.out = s.aim = s.no = null;
-      add(null, s, inp.rule === "smallest" ? "Now the gate is yours. Let vehicles in, press a parked one to let it leave, or change a rule further down and see who gets in." : "Now the gate is yours. Can a truck still get in? Press parked vehicles to let them leave.", `Your turn: call <code>park()</code> and <code>leave()</code>. Or swap <code>choose</code> or <code>price</code> below, and see that <code>Lot</code> itself doesn't change.`);
+      add(null, s, inp.rule === "smallest" ? "Now the gate is yours. Let vehicles in, or press a parked one to let it leave. For another rule, open <b>Change it</b>." : "Now the gate is yours. Can a truck still get in? Press parked vehicles to let them leave.", `Your turn: call <code>park()</code> and <code>leave()</code>. To swap <code>choose</code> or <code>price</code>, open <b>Change it</b>: <code>Lot</code> itself stays the same.`);
       return outOf(s);
     },
     act(s, key, add, inp, o) {
       let E = o && o.skipped ? "What was still going on is finished first. " : "";
       press(s, key, (l, st, e, c, q) => { add(l, st, E + e, E + c, q); E = ""; }, inp);
     },
-    acts: (s, { code }) => [...KINDS.map(k => ({ k, n: { e: cap(k), c: `park("${k}")` }, ic: code ? "" : "plus" })), { k: "wait", n: { e: "40 min later", c: "now += 40" }, ic: code ? "" : "clock" }],
+    acts: (s, { code }) => [...KINDS.map(k => ({ k, n: { e: cap(k), c: `park("${k}")` }, ic: code ? "" : "plus" })), { k: "wait", more: true, n: { e: "40 min later", c: "now += 40" }, ic: code ? "" : "clock" }],
     draw(s, { inp, code }) {
       const slim = inp.layout.length > 4 && inp.layout.filter(k => k === "truck").length > 1 ? 14 : 0, W = { bike: 52, car: 62, truck: 92 - slim }, V = { bike: 46, car: 54, truck: 80 - slim }, tot = inp.layout.reduce((a, k) => a + W[k] + 3, -3); let x = (360 - tot) / 2;
-      const at = inp.layout.map(k => { const c = x + W[k] / 2; x += W[k] + 3; return c; }), tried = s.gate || s.no;
-      const spots = inp.layout.map((k, i) => { const c = s.cars.find(q => q.spot === i + 1), free = !c; return { k: "s" + (i + 1), x: at[i], y: 26, v: free ? "free" : "", sub: free ? `${i + 1} ${k}` : "", box: true, bw: W[k], cls: s.aim === i + 1 ? "on" : free && tried && !FITS[tried].includes(k) ? "dim" : free ? "wait" : "dim", ...(free ? { tap: "s" + (i + 1), lbl: `Spot ${i + 1}, ${k} size, free` } : {}) }; });
-      const cars = s.cars.map(c => ({ k: "c" + c.id, x: at[c.spot - 1], y: 26, v: `${c.kind} ${c.id}`, sub: `${c.spot} ${c.size}`, box: true, bw: V[c.kind], cls: s.fresh === c.id ? "ok" : "seen", tap: "v" + c.id, lbl: `${cap(c.kind)} with ticket ${c.id} leaves` }));
-      const gk = s.gate && s.aim ? "c" + s.next : "gate", gate = { k: gk, x: 50, y: 106, v: s.gate ? s.gate : code ? "park" : "gate", box: true, bw: 74, sub: s.no ? "turned away" : s.gate ? "arriving" : "", cls: s.no ? "bad" : s.gate ? "on" : "" };
-      const exit = s.out ? { k: "c" + s.out.id, x: 306, y: 106, v: `${s.out.kind} ${s.out.id}`, box: true, bw: 80, sub: code ? "returns " + s.out.fee : "pays $" + s.out.fee, cls: "ok" } : { k: "exit", x: 306, y: 106, v: code ? "leave" : "exit", box: true, bw: 74 };
+      const SY = code ? 26 : 30, GY = code ? 106 : 136, art = p => code ? {} : { pic: p, pw: 46 }, at = inp.layout.map(k => { const c = x + W[k] / 2; x += W[k] + 3; return c; }), tried = s.gate || s.no;
+      const spots = inp.layout.map((k, i) => { const c = s.cars.find(q => q.spot === i + 1), free = !c; if (c && !code) return null; return { k: "s" + (i + 1), x: at[i], y: SY, v: free ? "free" : "", sub: !free ? "" : code ? `${i + 1} ${k}` : `${k} spot ${i + 1}`, box: true, bw: W[k], cls: s.aim === i + 1 ? "on" : free && tried && !FITS[tried].includes(k) ? "dim" : free ? "wait" : "dim" }; });
+      const cars = !code ? s.cars.map(c => ({ k: "c" + c.id, x: at[c.spot - 1], y: SY, v: c.kind, sub: `${c.size} spot ${c.spot}`, pic: c.kind, pw: 46, cls: s.fresh === c.id ? "ok" : "seen", tap: "v" + c.id, lbl: `${cap(c.kind)} with ticket ${c.id} leaves` })) : s.cars.map(c => ({ k: "c" + c.id, x: at[c.spot - 1], y: 26, v: `${c.kind} ${c.id}`, sub: `${c.spot} ${c.size}`, box: true, bw: V[c.kind], cls: s.fresh === c.id ? "ok" : "seen", tap: "v" + c.id, lbl: `${cap(c.kind)} with ticket ${c.id} leaves` }));
+      const gk = s.gate && s.aim ? "c" + s.next : "gate", gate = { k: gk, x: 50, y: GY, v: s.gate || (code ? "park" : s.no || "gate"), box: true, bw: 74, ...art(s.gate || s.no || "gate"), sub: s.no ? "turned away" : s.gate ? "arriving" : "", cls: s.no ? "bad" : s.gate ? "on" : "" };
+      const exit = s.out ? { k: "c" + s.out.id, x: 306, y: GY, v: code ? `${s.out.kind} ${s.out.id}` : s.out.kind, box: true, bw: 80, ...art(s.out.kind), sub: code ? "returns " + s.out.fee : "pays $" + s.out.fee, cls: "ok" } : { k: "exit", x: 306, y: GY, v: code ? "leave" : "exit", box: true, bw: 74, ...art("signpost") };
       const E = s.gate && s.aim ? [{ a: gk, b: "aim", dir: true, cls: "on" }] : s.out ? [{ a: "aim", b: "c" + s.out.id, dir: true, cls: "ok" }] : [];
-      const to = s.gate ? s.aim : s.out && s.out.spot, aim = to ? [{ k: "aim", x: at[to - 1], y: 66, v: "", r: .1 }] : [];
+      const to = s.gate ? s.aim : s.out && s.out.spot, aim = to ? [{ k: "aim", x: at[to - 1], y: code ? 66 : 92, v: "", r: .1 }] : [];
       return [
-        { t: "graph", h: 142, mw: 520, cap: code ? "spots (number and size)" : "Spots by number and size (press a vehicle)", alt: "Parking spots in a row, with the gate and the exit below", nodes: [...spots, ...cars, gate, exit, ...aim], edges: E },
-        { t: "vars", cap: code ? "free" : "The guard's lists of free spots", items: KINDS.map(k => [code ? `"${k}"` : cap(k) + " spots", code ? `[${s.free[k].join(", ")}]` : s.free[k].join(", ") || "none", s.aim && s.free[k][0] === s.aim ? "on" : ""]) },
-        { t: "list", kind: "plain", half: true, cap: code ? "tickets: size, spot, start" : "Tickets handed out", items: s.cars.map(c => ({ v: c.id, k: "t" + c.id, sub: code ? `${c.size}, ${c.spot}, ${c.at}` : `spot ${c.spot}, ${clock(c.at)}`, cls: s.fresh === c.id ? "on" : "" })), empty: code ? "{}" : "none" },
-        { t: "vars", half: true, items: [[code ? "now" : "Time", code ? s.now : clock(s.now)], [code ? "fees so far" : "Earned", code ? s.sum : "$" + s.sum]] },
+        { t: "graph", h: code ? 142 : 192, mw: 520, can: "Press a parked vehicle to let it leave", cap: code ? "spots (number and size)" : "Spots, number 1 is nearest to the gate", alt: "Parking spots in a row, with the gate and the exit below", nodes: [...spots.filter(Boolean), ...cars, gate, exit, ...aim], edges: E },
+        { t: "vars", k: "rule", items: [[code ? "choose" : "Rule", code ? inp.rule : cap(inp.rule) + " that fits"], [code ? "now" : "Time", code ? s.now : clock(s.now)]] },
+        { t: "vars", k: "free", more: true, cap: code ? "free" : "The guard's lists of free spots", items: KINDS.map(k => [code ? `"${k}"` : cap(k) + " spots", code ? `[${s.free[k].join(", ")}]` : s.free[k].join(", ") || "none", s.aim && s.free[k][0] === s.aim ? "on" : ""]) },
+        { t: "list", k: "tickets", more: true, kind: "plain", half: true, cap: code ? "tickets: size, spot, start" : "Tickets handed out", items: s.cars.map(c => ({ v: c.id, k: "t" + c.id, sub: code ? `${c.size}, ${c.spot}, ${c.at}` : `spot ${c.spot}, ${clock(c.at)}`, cls: s.fresh === c.id ? "on" : "" })), empty: code ? "{}" : "none" },
+        { t: "vars", k: "sum", more: true, half: true, items: [[code ? "price" : "Price", code ? inp.pay : inp.pay === "hourly" ? "by the hour" : "$3 a visit"], [code ? "fees so far" : "Earned", code ? s.sum : "$" + s.sum]] },
       ];
     },
     tap: k => ({ act: k }),
@@ -244,12 +247,13 @@ class Lot:
     pre: "from heapq import heappush, heappop\nfrom itertools import count\nfrom math import ceil",
     py(inp, acts) {
       let now = 0; const free = {}; for (const k of KINDS) free[k] = inp.layout.map((x, i) => x === k ? i + 1 : 0).filter(Boolean);
-      const L = [...inp.first, ...acts].map(k => k === "wait" ? (now += 40, "") : k[0] === "s" ? "" : k[0] === "v" ? `if ${k.slice(1)} in lot.tickets: log.append(lot.leave(${k.slice(1)}, ${now}))` : `log.append(lot.park("${k}", ${now}))`).filter(Boolean);
+      const L = [...inp.first, ...acts].map(k => k === "wait" ? (now += 40, "") : k[0] === "v" ? `if ${k.slice(1)} in lot.tickets: log.append(lot.leave(${k.slice(1)}, ${now}))` : `log.append(lot.park("${k}", ${now}))`).filter(Boolean);
       return `lot = Lot(${JSON.stringify(free)}, ${inp.rule}, ${inp.pay})\nlog = []\n${L.join("\n")}\nRESULT = [log, {k: sorted(v) for k, v in lot.free.items()}, [[t, *v] for t, v in sorted(lot.tickets.items())]]`;
     },
     out: R => outOf(R.steps[R.steps.length - 1].s),
   });
 })();
+}
 }
 // ==== lld.library ====
 // A small library: two copies of one title, one of another. A waiting list belongs to the title, and a returned copy belongs to whoever waits first.
@@ -257,12 +261,13 @@ class Lot:
   const WHO = ["Ana", "Ben", "Cy", "Dee"], COPIES = { D1: "Dune", D2: "Dune", E1: "Emma" }, NAME = { D1: "Dune, copy 1", D2: "Dune, copy 2", E1: "Emma" }, TITLES = ["Dune", "Emma"];
   const FIRST = ["b:Dune:Ana", "b:Dune:Ben", "b:Dune:Cy", "w:20", "r:D1", "b:Dune:Dee", "b:Dune:Cy"];
   const and = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1], usd = v => "$" + v.toFixed(2), days = n => n + (n === 1 ? " day" : " days"), py = L => "[" + L.join(", ") + "]";
+  const FACE = { Ana: "woman", Ben: "man", Cy: "person", Dee: "child" }, nth = n => ["1st", "2nd", "3rd", "4th"][n - 1];
   const ask = (s, k, q) => { if (s.asked.includes(k)) return null; s.asked.push(k); return q; };
 
   function press(s, key, add, inp) {
     const [op, x, by] = key.split(":"), hold = inp.rule === "hold"; s.hot = null;
     if (op === "w") { s.day += +x; const late = Object.entries(s.loans).filter(([, l]) => l.due < s.day); add(null, s, `${x} days go by. ${late.length ? `${and([...new Set(late.map(([, l]) => l.who))])} should have brought a book back by now.` : "Nobody is late yet."}`, `<code>today</code> is ${s.day}. ${late.length ? "Past its due date: " + and(late.map(([b]) => `<code>${b}</code>`)) + "." : "No due date has passed."} Nothing is stored for this: <code>checkin</code> compares the dates later.`); return; }
-    if (op === "m") { s.desk = x; const n = Object.values(s.loans).filter(l => l.who === x).length, q = TITLES.filter(t => s.holds[t].includes(x)); add(null, s, `${x} steps up to the desk.${n ? ` They have ${n === 1 ? "one book" : n + " books"} at home${q.length ? ` and are waiting for ${and(q)}` : ""}.` : q.length ? ` They are waiting for ${and(q)}.` : ""} Press a button to ask for a title.`, `The next <code>checkout()</code> is for <code>"${x}"</code>.${q.length ? ` ${x} is in <code>holds</code> for ${and(q)}.` : ""}`); return; }
+    if (op === "m") { s.desk = x; const n = Object.values(s.loans).filter(l => l.who === x).length, q = TITLES.filter(t => s.holds[t].includes(x)); add(null, s, `${x} steps up to the desk.${n ? ` They have ${n === 1 ? "one book" : n + " books"} at home${q.length ? ` and are waiting for ${and(q)}` : ""}.` : q.length ? ` They are waiting for ${and(q)}.` : ""} Now they can ask for a title.`, `The next <code>checkout()</code> is for <code>"${x}"</code>.${q.length ? ` ${x} is in <code>holds</code> for ${and(q)}.` : ""}`); return; }
     if (op === "r") {
       const l = s.loans[x], title = COPIES[x];
       if (!l) { s.hot = x; const k = keptFor(s, inp, x); add(null, s, k ? `That copy waits on a separate shelf with ${k}'s name on it. When ${k} comes to the desk and asks for ${title}, it goes home with them.` : `${NAME[x]} is on the shelf. Choose a person, then press a button to lend it.`, `<code>${x}</code> is in <code>available["${title}"]</code>, so there is no loan to end.${k ? ` The first place in <code>holds</code> is taken by ${k}.` : ""}`); return; }
@@ -292,7 +297,9 @@ class Lot:
   PLAY({
     id: "lld.library",
     name: { e: "Who gets the book that just came back?", c: "Titles, copies, loans and a queue" },
-    story: { e: "A small library has two copies of Dune and one of Emma. Four people want to read. Watch what happens when a book comes back that someone else has been waiting for.", c: "A <b>title</b> is not a <b>copy</b>. Loans belong to a copy (its barcode), reservations wait in one queue per title. The rules live in one class." },
+    story: { e: "A small library has two copies of Dune and one of Emma. Four people want to read them.", c: "A <b>title</b> is not a <b>copy</b>. A loan belongs to one copy (its barcode), but people wait in one queue per title." },
+    task: { e: "Guess who gets the book that comes back. Then run the desk and make somebody wait.", c: "Say who gets a returned copy. Then call checkout() yourself until somebody has to wait." },
+    press: { e: "Press a person to bring them to the desk. Press the arrow next to a lent book to bring it back.", c: "Press a member to choose who calls checkout(). Press the arrow of a copy to call checkin()." },
     start: { rule: "hold", max: 2, days: 14, first: FIRST },
     inputs: [
       { k: "rule", n: { e: "A returned book", c: "checkout looks at" }, t: "pick", opts: [["hold", { e: "Is kept for the list", c: "the queue" }], ["shelf", { e: "Goes on the shelf", c: "free copies only" }]] },
@@ -338,7 +345,7 @@ class Lot:
       add([4, 5, 6, 7, 8], s, "It's day 0 and all three books are in. Two of them are the same story, so the library writes a number into each copy to tell them apart.", "Three barcodes, two titles. <code>available</code> and <code>holds</code> are kept per title, <code>loans</code> per barcode.");
       for (const k of inp.first) press(s, k, add, inp);
       s.hot = null;
-      add(null, s, "Now you run the desk. Press a person, let them ask for a book, or press a book that is out to bring it back.", "Your turn: press a member, then a <code>checkout</code> button. Press a copy that is out to call <code>checkin()</code>.");
+      add(null, s, "Now you run the desk. Press a person and let them ask for a book. Press an arrow to bring a book back.", "Your turn: press a member, then a <code>checkout</code> button. Press an arrow to call <code>checkin()</code>.");
       return outOf(s);
     },
     act(s, key, add, inp, o) {
@@ -347,12 +354,12 @@ class Lot:
     },
     acts: (s, { code }) => [...TITLES.map(t => ({ k: "b:" + t, n: { e: "Ask for " + t, c: `checkout ${t}` } })), { k: "w:10", n: { e: "10 days later", c: "today += 10" }, ic: code ? "" : "clock" }],
     draw(s, { inp, code }) {
-      const n = w => Object.values(s.loans).filter(l => l.who === w).length, q = w => TITLES.some(t => s.holds[t].includes(w));
+      const n = w => Object.values(s.loans).filter(l => l.who === w).length, q = w => TITLES.some(t => s.holds[t].includes(w)), line = w => { const T = TITLES.filter(t => s.holds[t].includes(w)); return T.length > 1 ? "waits for both" : `${nth(s.holds[T[0]].indexOf(w) + 1)} for ${T[0]}`; };
       return [
-        { t: "cells", cap: code ? "member (press to choose who calls)" : "The readers (press one)", items: WHO.map(w => ({ k: w, v: w, sub: w === s.desk ? (code ? "calls" : "at the desk") : q(w) ? "waiting" : n(w) ? (code ? `has ${n(w)}` : n(w) + (n(w) === 1 ? " book" : " books")) : code ? "has 0" : "no book", cls: w === s.desk ? "on" : q(w) ? "wait" : "", tap: "m:" + w, lbl: `${w} comes to the desk` })) },
-        { t: "table", cap: code ? "copies" : "Books (the arrow brings one back)", cols: code ? ["bc", "title", "state"] : ["Book", "Where is it?"], rows: Object.keys(COPIES).map(b => { const l = s.loans[b], k = l ? "" : keptFor(s, inp, b), late = l && s.day > l.due; const st = l ? code ? late ? `${l.who}, late (${l.due})` : `${l.who}, due ${l.due}` : `${l.who}, ${late ? days(s.day - l.due) + " late" : "until day " + l.due}` : k ? (code ? `held for ${k}` : `kept for ${k}`) : code ? "available" : "on the shelf"; return { k: b, cells: code ? [b, COPIES[b], st] : [NAME[b], st], cls: s.hot === b ? "on" : late ? "bad" : k ? "wait" : "", ic: l ? "back" : "info", tap: "r:" + b, lbl: l ? `${l.who} brings back ${NAME[b]}` : `About ${NAME[b]}` }; }) },
-        { t: "buckets", cap: code ? "holds: one queue per title" : "Waiting lists, first in line on top", cols: TITLES.map(t => ({ n: code ? `"${t}"` : t, items: s.holds[t].map((v, i) => ({ v: `${i + 1}. ${v}`, k: t + v, cls: v === s.desk ? "on" : "" })) })) },
-        { t: "vars", items: [[code ? "today" : "Day", s.day], [code ? "fines so far" : "Fines paid", code ? s.fines.toFixed(1) : usd(s.fines)]] },
+        { t: "cells", can: code ? "Press a member to choose who calls" : "Press a person to bring them to the desk", cap: code ? "members" : "The readers", items: WHO.map(w => ({ k: w, v: w, pic: code ? undefined : FACE[w], sub: w === s.desk ? (code ? "calls" : "at the desk") : q(w) ? line(w) : n(w) ? (code ? `has ${n(w)}` : n(w) + (n(w) === 1 ? " book" : " books")) : code ? "has 0" : "no book", cls: w === s.desk ? "on" : q(w) ? "wait" : "", tap: "m:" + w, lbl: `${w} comes to the desk` })) },
+        { t: "table", can: code ? "Press an arrow to call checkin()" : "Press an arrow to bring a book back", cap: code ? `copies (today is ${s.day})` : `The books on day ${s.day}`, cols: code ? ["bc", "title", "state"] : ["Book", "Where is it?"], rows: Object.keys(COPIES).map(b => { const l = s.loans[b], k = l ? "" : keptFor(s, inp, b), late = l && s.day > l.due; const st = l ? code ? late ? `${l.who}, late (${l.due})` : `${l.who}, due ${l.due}` : `${l.who}, ${late ? days(s.day - l.due) + " late" : "until day " + l.due}` : k ? (code ? `held for ${k}` : `kept for ${k}`) : code ? "available" : "on the shelf"; return { k: b, pic: code ? undefined : "book", cells: code ? [b, COPIES[b], st] : [NAME[b], st], cls: s.hot === b ? "on" : late ? "bad" : k ? "wait" : "", ...(l ? { ic: "back", tap: "r:" + b, lbl: `${l.who} brings back ${NAME[b]}` } : {}) }; }) },
+        { t: "buckets", more: true, cap: code ? "holds: one queue per title" : "Waiting lists, first in line on top", cols: TITLES.map(t => ({ n: code ? `"${t}"` : t, items: s.holds[t].map((v, i) => ({ v: `${i + 1}. ${v}`, k: t + v, cls: v === s.desk ? "on" : "" })) })) },
+        { t: "vars", more: true, items: [[code ? "today" : "Day", s.day], [code ? "fines so far" : "Fines paid", code ? s.fines.toFixed(1) : usd(s.fines)]] },
       ];
     },
     tap: k => ({ act: k }),
@@ -381,7 +388,7 @@ def back(lib, bc, day): return lib.checkin(bc, day) if bc in lib.loans else None
 // ==== lld.lru ====
 // LRU cache: a full desk, and the book nobody touched for longest goes back. Looking counts as touching.
 (() => {
-  const K = ["A", "B", "C", "D", "E", "F"], BOOK = { A: "Art", B: "Bee", C: "Cat", D: "Dog", E: "Elf", F: "Fox" }, FIRST = ["A", "B", "C", "A", "D", "C"];
+  const K = ["A", "B", "C", "D", "E", "F"], BOOK = { A: "Art", B: "Bee", C: "Cat", D: "Dog", E: "Egg", F: "Fish" }, PIC = { A: "brush", B: "bee", C: "cat", D: "dog", E: "egg", F: "fish" }, FIRST = ["A", "B", "C", "A", "D", "C"];
   const code = k => `<code>"${k}"</code>`, ask = (s, k, q) => { if (s.asked.includes(k)) return null; s.asked.push(k); return q; }, val = (k, n) => k.toLowerCase() + n;
   const opts = (right, L, all) => { const o = [...new Set([right, ...L])].slice(0, 3).sort(); return { opts: o.map(k => ({ e: BOOK[k], c: `"${k}"` })), a: o.indexOf(right) }; };
 
@@ -419,7 +426,9 @@ def back(lib, bc, day): return lib.checkin(bc, day) if bc in lib.loans else None
   PLAY({
     id: "lld.lru",
     name: { e: "The desk is full. Which book goes back?", c: "An LRU cache: dict plus linked list" },
-    story: { e: "Your desk holds only a few books, and the bookshelf is down the hall. The books lie in a row, last used first. Press any book you need and see which one has to leave.", c: "<code>map</code> finds a node by its key. The doubly linked list keeps the order of use between two empty end nodes, <code>head</code> and <code>tail</code>. A <code>Node</code> holds k, v, prev and next." },
+    story: { e: "Your desk holds only a few books, and the shelf is down the hall. The books lie in a row, the last used one first.", c: "<code>map</code> finds a node by its key. The linked list between <code>head</code> and <code>tail</code> keeps the order of use." },
+    task: { e: "Guess which book goes back to the shelf. Then press any book you need, and guess again.", c: "Say which key is evicted. Then press any key to look it up, and say it again." },
+    press: { e: "Press any book, on the desk or in the list below it, when you need it.", c: "Press a key to look it up. If it is missing, it is loaded and put in front." },
     start: { cap: 3, first: FIRST },
     inputs: [
       { k: "cap", n: { e: "Room on the desk", c: "cap" }, t: "range", min: 1, max: 4, step: 1 },
@@ -461,28 +470,28 @@ def back(lib, bc, day): return lib.checkin(bc, day) if bc in lib.loans else None
             del self.map[lru.k]`,
     run(inp, add) {
       const s = { row: [], vals: {}, up: null, link: ["H-T"], miss: null, gone: null, now: null, next: 1, hits: 0, misses: 0, log: [], said: [], asked: [] };
-      add([3, 4, 5], s, `The desk is empty and has room for ${inp.cap === 1 ? "one book" : inp.cap + " books"}. Every book you need from the shelf costs a walk, so the desk should keep the ones you'll want again soon.`, `<code>map</code> is empty, and <code>head</code> and <code>tail</code> point at each other. These two never leave, so no step has to ask "is the list empty?".`);
+      add([3, 4, 5], s, `The desk is empty. Every book from the shelf costs a walk, so the desk should keep the ones you'll want again soon.`, `<code>map</code> is empty, and <code>head</code> and <code>tail</code> point at each other. These two never leave, so no step has to ask "is the list empty?".`);
       for (const k of inp.first) press(s, k, add, inp);
       s.up = s.miss = s.gone = s.now = null; s.link = [];
-      add(null, s, `${s.misses} ${s.misses === 1 ? "walk" : "walks"} to the shelf, ${s.hits} saved. Now you choose: press any book, and guess who leaves <b>before</b> you press.`, `${s.misses} ${s.misses === 1 ? "miss" : "misses"}, ${s.hits} ${s.hits === 1 ? "hit" : "hits"}. Your turn: press a key, and say which one will be evicted before you do.`);
+      add(null, s, `${s.misses} ${s.misses === 1 ? "walk" : "walks"} to the shelf, ${s.hits} saved. Now you choose: press any book, and guess which one leaves <b>before</b> you press.`, `${s.misses} ${s.misses === 1 ? "miss" : "misses"}, ${s.hits} ${s.hits === 1 ? "hit" : "hits"}. Your turn: press a key, and say which one will be evicted before you do.`);
       return outOf(s);
     },
     act(s, key, add, inp, o) {
       let E = o && o.skipped ? "What was still going on is finished first. " : "";
       press(s, key, (l, st, e, c, q) => { add(l, st, E + e, E + c, q); E = ""; }, inp);
     },
-    acts: (s, { code }) => [{ k: "put", n: { e: "Renew last book", c: "put(last key)" }, ic: code ? "" : "sync" }],
+    acts: (s, { code }) => [{ k: "put", more: true, n: { e: s.row.length > 1 ? "New edition of " + BOOK[s.row[s.row.length - 1].k] : "New edition", c: "put(last key)" }, ic: code ? "" : "sync" }],
     draw(s, { inp, code }) {
-      const n = s.row.length, gap = !code ? 66 : n > 4 ? 52 : n > 3 ? 62 : 74, w = !code ? 52 : n > 4 ? 34 : n > 3 ? 38 : 42, x0 = 180 - (n - 1) * gap / 2, xs = s.row.map((_, i) => x0 + i * gap), y = 78;
-      const place = (x, i, more) => ({ k: "b" + x.id, x: xs[i], y, v: code ? x.k : BOOK[x.k], box: true, bw: w, sub: code ? val(x.k, x.n) : x.n > 1 ? "new" : "", tap: x.k, lbl: code ? `get ${x.k}` : `Use ${BOOK[x.k]}`, cls: s.now === x.k ? "on" : i === n - 1 && n >= inp.cap ? "wait" : "seen", ...more });
+      const n = s.row.length, gap = !code ? 66 : n > 4 ? 52 : n > 3 ? 62 : 74, w = !code ? 52 : n > 4 ? 34 : n > 3 ? 38 : 42, x0 = 180 - (n - 1) * gap / 2, xs = s.row.map((_, i) => x0 + i * gap), y = code ? 78 : 104, top = code ? 22 : 27, art = k => code ? {} : { pic: PIC[k], pw: 46 };
+      const place = (x, i, more) => ({ k: "b" + x.id, x: xs[i], y, v: code ? x.k : BOOK[x.k], box: true, bw: w, ...art(x.k), sub: code ? val(x.k, x.n) : x.n > 1 ? "new" : "", tap: x.k, lbl: code ? `get ${x.k}` : `Use ${BOOK[x.k]}`, cls: s.now === x.k ? "on" : i === n - 1 && n >= inp.cap ? "wait" : "seen", ...more });
       const off = n > 3 ? gap : 70, small = { box: true, bw: n > 4 ? 35 : 40 }, H = { k: "H", x: n ? xs[0] - off : 100, y, v: "head", ...small }, T = { k: "T", x: n ? xs[n - 1] + off : 260, y, v: "tail", ...small };
-      const N = s.row.map((x, i) => place(x, i)); if (s.up) N.push({ ...place(s.up, 0), x: 180, y: 22, cls: "on" }); if (s.gone) N.push({ ...place(s.gone, 0), x: 316, y: 22, cls: "bad", tap: undefined, sub: "" });
+      const N = s.row.map((x, i) => place(x, i)); if (s.up) N.push({ ...place(s.up, 0), x: 180, y: top, cls: "on" }); if (s.gone) N.push({ ...place(s.gone, 0), x: 316, y: top, cls: "bad", tap: undefined, sub: "" });
       const ids = ["H", ...s.row.map(x => x.id), "T"], nm = i => i === "H" || i === "T" ? i : "b" + i, E = [];
       if (code) for (let i = 0; i + 1 < ids.length; i++) { const a = ids[i], b = ids[i + 1], c = s.link.includes(a + "-" + b) ? "on" : ""; E.push({ k: `n${a}-${b}`, a: nm(a), b: nm(b), bend: -9, dir: true, cls: c }, { k: `p${a}-${b}`, a: nm(b), b: nm(a), bend: -9, dir: true, cls: c }); }
       return [
-        { t: "graph", h: 118, mw: 520, cap: code ? "linked list, most recently used first" : `Desk, room for ${inp.cap}. Last used on the left`, alt: "Books in a row, the last used one first", nodes: code ? [...N, H, T] : N.length ? N : [{ k: "none", x: 180, y, v: "empty desk", box: true, bw: 110, cls: "dim" }], edges: E },
-        { t: "cells", cap: code ? "map (press a key to look it up)" : "Which book do you need? Press it", items: K.map(k => { const on = s.row.some(x => x.k === k) || s.up && s.up.k === k; return { k, v: code ? k : BOOK[k], sub: on ? (code ? "node" : "desk") : code ? "-" : "shelf", cls: s.now === k ? "on" : s.gone && s.gone.k === k ? "bad" : on ? "seen" : "", tap: k, lbl: `${code ? "Look up" : "I need"} ${code ? k : BOOK[k]}` }; }) },
-        { t: "vars", items: [[code ? "hits" : "Found here", s.hits], [code ? "misses" : "Walks", s.misses]] },
+        { t: "graph", h: code ? 118 : 162, mw: 520, can: code ? "Press a key to look it up" : "Press the book you need", cap: code ? `linked list, last used first (cap ${inp.cap})` : `Your desk has room for ${inp.cap}. Last used on the left`, alt: "Books in a row, the last used one first", nodes: code ? [...N, H, T] : N.length ? N : [{ k: "none", x: 180, y, v: "empty desk", pic: "table", pw: 56, cls: "dim" }], edges: E },
+        { t: "cells", can: code ? "Press a key to look it up" : "Press the book you need", cap: code ? "map" : "Which book do you need?", items: K.map(k => { const on = s.row.some(x => x.k === k) || s.up && s.up.k === k; return { k, v: code ? k : BOOK[k], pic: code ? undefined : PIC[k], sub: on ? (code ? "node" : "desk") : code ? "-" : "shelf", cls: s.now === k ? "on" : s.gone && s.gone.k === k ? "bad" : on ? "seen" : "", tap: k, lbl: `${code ? "Look up" : "I need"} ${code ? k : BOOK[k]}` }; }) },
+        { t: "vars", more: true, items: [[code ? "hits" : "Found here", s.hits], [code ? "misses" : "Walks", s.misses]] },
       ];
     },
     tap: k => ({ act: k }),
@@ -515,11 +524,12 @@ RESULT = [log, [[n.k, n.v] for n in order()], sorted(c.map)]`,
 })();
 // ==== lld.decorator ====
 {
+{
 // Decorator pattern: a gift in layers. Each layer answers the same question by asking the one inside, then does its own little job.
 (() => {
   const T = {
-    box: { e: "box", c: "Box", job: "+4", at: [11], lab: "Box +4" }, ribbon: { e: "ribbon", c: "Ribbon", job: "+2", at: [15], lab: "Ribbon +2" },
-    half: { e: "half-price sticker", c: "HalfPrice", job: "/2", at: [19], lab: "Half price" }, tag: { e: "price tag", c: "PriceTag", at: [24, 25], lab: "Price tag" },
+    box: { e: "box", c: "Box", job: "+4", at: [11], lab: "Box +4", pic: "box" }, ribbon: { e: "ribbon", c: "Ribbon", job: "+2", at: [15], lab: "Ribbon +2", pic: "gift" },
+    half: { e: "half-price sticker", c: "HalfPrice", job: "/2", at: [19], lab: "Half price" }, tag: { e: "price tag", c: "PriceTag", at: [24, 25], lab: "Price tag", pic: "tag" },
   }, KINDS = Object.keys(T), MAX = 5, c = x => `<code>${x}</code>`, cap = w => w[0].toUpperCase() + w.slice(1);
   const coins = v => v === 1 ? "1 coin" : (Number.isInteger(v) ? v : v.toFixed(2)) + " coins", num = v => Number.isInteger(v) ? String(v) : v.toFixed(2);
   const py = (v, f) => f && Number.isInteger(v) ? v + ".0" : String(v);                 // Python's / always gives a float
@@ -577,7 +587,9 @@ RESULT = [log, [[n.k, n.v] for n in order()], sorted(c.map)]`,
   PLAY({
     id: "lld.decorator",
     name: { e: "What does the whole gift cost?", c: "Layers around an object that has price()" },
-    story: { e: "A mug costs 8 coins. You can put layers around it, in any order. Every layer can answer one question: \"What do you cost, with everything inside you?\"", c: `${c("Mug")} has a method ${c("price()")}. Each decorator has the same method and keeps another object in ${c("self.inner")}. So you can wrap a wrapped object again.` },
+    story: { e: "A mug costs 8 coins and gets wrapped in layers. Each layer can say what it costs, with everything inside it.", c: `Each decorator has the same ${c("price()")} as ${c("Mug")}, and keeps the object it wraps in ${c("self.inner")}.` },
+    task: { e: "Guess the price before the gift says it. Then put a half-price sticker outside and ask again.", c: "Say what price() will return. Then wrap the gift in one more HalfPrice and call it again." },
+    press: { e: "Press the mug or a layer to ask only that one what it costs.", c: "Press an object to call price() on that one only." },
     start: START,
     tries: [
       { n: { e: "Sticker on the outside", c: "HalfPrice outside" }, inp: { layers: ["box", "ribbon", "half"], asks: 1 } },
@@ -621,9 +633,9 @@ class PriceTag(Layer):
       const q2 = first ? { q: { e: "Mug 8, box 4, half-price sticker, then ribbon 2. What will the whole gift cost?", c: "What will Ribbon(HalfPrice(Box(Mug()))).price() return?" }, opts: [{ e: "7, half of all 14", c: "7.0, half of all 14" }, { e: "14, because the sticker is hidden under the ribbon", c: "14, only the outermost class counts" }, { e: "8, because the ribbon isn't halved", c: "8.0, the ribbon isn't halved" }], a: 2, why: { e: "The sticker halves what is inside it: mug and box, 12, become 6. The ribbon came later and adds its full 2.", c: "HalfPrice only sees its inner object: 12 / 2 is 6.0. Ribbon is outside it and adds 2 afterwards." } } : null;
       for (let k = 0; k < inp.asks; k++) price(s, N - 1, add, !k, k ? null : { first: q1, total: q2 });
       s.now = "";
-      const v = s.last.v, h = inp.layers.indexOf("half"), paid = t => t === "box" || t === "ribbon", late = h >= 0 && inp.layers.slice(h + 1).some(paid);
-      add(null, s, !N ? "That was easy, because nobody else had to be asked. Now press Box or Ribbon, then ask again." : late ? `${coins(v)[0].toUpperCase() + coins(v).slice(1)} for the whole gift. Now it's your turn: take layers off, put the <b>same ones</b> on in another order, and ask again.` : h >= 0 && !inp.layers.some(paid) ? `${cap(coins(v))}, because only the mug was there to halve. Put a box on top: will it be halved too?` : h >= 0 ? `The sticker is outside the paid layers here, so it halves them all. Take it off, put it on earlier, and ask again.` : `${cap(coins(v))} in all, and each layer did one small job. Put a sticker on, ask again, or press a layer to ask only that one.`,
-        `${!N ? `${c("Mug")} works without any decorator.` : `${N === 1 ? "One small class" : `${new Set(inp.layers).size === 1 ? "One small class" : "A few small classes"}`} made this mix, and no class was written for the mix itself.`} ${h >= 0 && inp.layers.some(paid) ? "Order counts, so try the same layers in another order." : `${N ? "Wrap it once more" : "Wrap it"} and call ${c("price()")} again.`}`);
+      const v = s.last.v, h = inp.layers.indexOf("half"), paid = t => t === "box" || t === "ribbon", late = h >= 0 && inp.layers.slice(h + 1).some(paid), room = N < MAX && count(s.layers, "half") < 3;
+      add(null, s, !N ? "That was easy, because nobody else had to be asked. Now press Half price, then ask again." : late ? `${coins(v)[0].toUpperCase() + coins(v).slice(1)} for the whole gift. Now it's your turn: ${room ? "put a <b>half-price sticker</b> outside and ask again. What does it halve now?" : "take the outer layer off and ask again."}` : h >= 0 && !inp.layers.some(paid) ? `${cap(coins(v))}, because only the mug was there to halve. ${room ? "Put another half-price sticker on" : "Take one off"} and ask again.` : h >= 0 ? `The sticker is outside the paid layers here, so it halves them all. Take one off and ask again: what did it change?` : `${cap(coins(v))} in all, and each layer did one small job. Put a half-price sticker on and ask again, or press a layer to ask only that one.`,
+        `${!N ? `${c("Mug")} works without any decorator.` : `${N === 1 ? "One small class" : `${new Set(inp.layers).size === 1 ? "One small class" : "A few small classes"}`} made this mix, and no class was written for the mix itself.`} ${h >= 0 && inp.layers.some(paid) ? room ? `Order counts: put a ${c("HalfPrice")} outside now and call ${c("price()")} again.` : `Order counts: take one off and call ${c("price()")} again.` : `${N ? "Wrap it once more" : "Wrap it"} and call ${c("price()")} again.`}`);
       return res(s);
     },
     act(s, key, add, inp, o) {
@@ -634,19 +646,22 @@ class PriceTag(Layer):
         if (i < 0 && key !== "mug" && key !== "ask") { s.run = null; s.now = ""; return add(null, s, "That layer has been taken off since then. Press one that is still on the gift.", "That object isn't part of the gift any more. Press one that still is."); }
         price(s, i, put, false); }
     },
-    acts: (s, { code }) => [...KINDS.map(k => ({ k, n: { e: k === "half" ? "Half price" : cap(T[k].e), c: T[k].c }, ic: "plus" })), { k: "off", n: { e: "Take one off", c: "gift.inner" }, ic: "minus", off: !s.layers.length }, { k: "ask", n: { e: "Ask the price", c: "gift.price()" }, ic: code ? "play" : "speak" }],
+    acts: (s, { code }) => [...["half", "box", "ribbon", "tag"].map(k => ({ k, more: k !== "half", n: { e: k === "half" ? "Half price" : cap(T[k].e), c: T[k].c }, ic: "plus" })), { k: "off", n: { e: "Take one off", c: "gift.inner" }, ic: "minus", off: !s.layers.length }, { k: "ask", n: { e: "Ask the price", c: "gift.price()" }, ic: code ? "play" : "speak" }],
     draw(s, { code }) {
-      const L = s.layers, n = Math.max(3, L.length), dx = 108 / n, top = n * 27 + 6, R = s.run, sh = [];
+      const L = s.layers, n = Math.max(3, L.length), dx = 98 / n, top = n * 29 + 6, R = s.run, sh = [];
       const say = k => !R ? "" : k in R.got ? (code ? R.py[k] : num(R.got[k])) : R.wait.includes(k) ? "?" : "", cls = k => s.now === k ? "on" : R && k in R.got ? "seen" : R && R.wait.includes(k) ? "wait" : "";
-      const rect = (k, d, lab, lbl, h) => { const x0 = 112 - d * dx, x1 = 234 + d * dx, y0 = top - d * 27, y1 = top + 32 + d * 8, v = say(k);
-        sh.push({ s: "poly", k, pts: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], cls: cls(k), tap: k, lbl: `Ask the ${lbl}: what do you cost?` });
-        sh.push({ s: "text", k: k + "n", x: x0 + 12 + lab.length * 3.6, y: y0 + h, v: lab }); if (v) sh.push({ s: "text", k: k + "v", x: x1 - 10 - v.length * 3.8, y: y0 + h, v }); };
-      for (let i = L.length - 1; i >= 0; i--) { const l = L[i], t = T[l.t]; rect(l.k, i + 1, (code ? t.c : t.lab) + (l.t === "tag" && l.saved !== null ? ": " + (code ? py(l.saved, l.f) : num(l.saved)) : ""), code ? t.c : t.e, 14); }
-      rect("mug", 0, "Mug", "mug", 16);
+      // the small hand sits in the middle of a shape's points: extra points on the top and left edge bring it next to the price, so hands never pile up
+      const edge = (x0, y0, x1, y1, hx, hy) => { const P = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], m = Math.max(0, Math.ceil(2 * (y1 - y0) / (hy - y0)) - 5), px = Math.min(x1 - 1, (hx * (m + 5) - 2 * (x0 + x1) - x0) / Math.max(1, m)), ly = hy * (m + 5) - 2 * (y0 + y1) - m * y0; return [P[0], ...Array(m).fill([px, y0]), P[1], P[2], P[3], [x0, Math.min(y1, Math.max(y0, ly))]]; };
+      const rect = (k, d, lab, lbl, h, pic) => { const x0 = 104 - d * dx, x1 = 242 + d * dx, y0 = top - d * 29, y1 = top + 34 + d * 7, v = say(k), z = k === "mug" ? 26 : 20, in0 = pic ? z + 6 : 0;
+        sh.push({ s: "poly", k, pts: k === "mug" ? [[x0, y0], [x1, y0], ...Array(4).fill([x1, y0 + 17]), [x1, y1], [x0, y1]] : edge(x0, y0, x1, y1, x1 - 58, y0 + h), cls: cls(k), tap: k, lbl: `Ask the ${lbl}: what do you cost?` });
+        if (pic) sh.push({ s: "pic", k: k + "p", pic, r: z, x: x0 + 7 + z / 2, y: y0 + h });
+        sh.push({ s: "text", k: k + "n", x: x0 + 12 + in0 + lab.length * 3.2, y: y0 + h, v: lab }); if (v) sh.push({ s: "text", k: k + "v", x: x1 - 10 - v.length * 3.8, y: y0 + h, v }); };
+      for (let i = L.length - 1; i >= 0; i--) { const l = L[i], t = T[l.t]; rect(l.k, i + 1, (code ? t.c : t.lab) + (l.t === "tag" && l.saved !== null ? ": " + (code ? py(l.saved, l.f) : num(l.saved)) : ""), code ? t.c : t.e, 15, code ? "" : t.pic); }
+      rect("mug", 0, "Mug", "mug", 17, code ? "" : "cup");
       return [
-        { t: "scene", h: top + 32 + n * 8 + 18, x: [0, 346], y: [0, top + 32 + n * 8 + 4], down: true, mw: 440, alt: "The gift, layer around layer", shapes: sh },
+        { t: "scene", h: top + 34 + n * 7 + 18, x: [0, 346], y: [0, top + 34 + n * 7 + 4], down: true, mw: 440, ...(code ? {} : { cap: "The gift: on the right, the price in coins" }), can: code ? "Press an object to call price() on it" : "Press a layer to ask only its price", alt: "The gift, layer around layer", shapes: sh },
         code ? { t: "text", cap: "gift", v: expr(L) } : null,
-        { t: "lines", k: "log", cap: code ? "price() returned" : "Prices so far, from the inside out", items: s.log.map(x => ({ v: code ? x.c : x.e, k: x.k })), empty: code ? "not called yet" : "nobody has asked yet" },
+        { t: "lines", k: "log", more: true, cap: code ? "price() returned" : "Prices so far, from the inside out", items: s.log.map(x => ({ v: code ? x.c : x.e, k: x.k })), empty: code ? "not called yet" : "nobody has asked yet" },
       ];
     },
     tap: k => ({ act: k }),
@@ -665,11 +680,14 @@ class PriceTag(Layer):
   });
 })();
 }
+}
 // ==== lld.state ====
+{
 {
 // State machines: an order card that hangs in exactly one place, next to an old slip with one tick box for each button.
 (() => {
-  const E = { CREATED: "New", PAID: "Paid", SHIPPED: "On its way", DELIVERED: "Delivered", CANCELLED: "Cancelled" }, POS = { CREATED: [42, 24], PAID: [180, 24], SHIPPED: [318, 24], DELIVERED: [302, 166], CANCELLED: [150, 166] };
+  const E = { CREATED: "New", PAID: "Paid", SHIPPED: "On its way", DELIVERED: "Delivered", CANCELLED: "Cancelled" }, POS = { CREATED: [42, 24], PAID: [180, 24], SHIPPED: [318, 24], DELIVERED: [312, 166], CANCELLED: [120, 166] };
+  const WALL = { CREATED: [40, 48], PAID: [180, 48], SHIPPED: [314, 48], DELIVERED: [316, 194], CANCELLED: [120, 194] }, PICS = { CREATED: "shop", PAID: "coins", SHIPPED: "truck", DELIVERED: "house", CANCELLED: "hand" };
   const EV = { pay: "Pay", ship: "Send", deliver: "Arrive", cancel: "Cancel" }, FLAG = { pay: "paid", ship: "shipped", deliver: "delivered", cancel: "cancelled" }, FE = { paid: "Paid", shipped: "Sent", delivered: "Arrived", cancelled: "Cancelled" };
   const RULES = { "CREATED:pay": "PAID", "CREATED:cancel": "CANCELLED", "PAID:ship": "SHIPPED", "PAID:cancel": "CANCELLED", "SHIPPED:deliver": "DELIVERED", "SHIPPED:cancel": "CANCELLED" }, ALL = Object.keys(RULES), BASE = ALL.slice(0, 5);
   const c = x => `<code>${x}</code>`, and = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1], q = w => `"${w}"`;
@@ -702,7 +720,9 @@ class PriceTag(Layer):
   PLAY({
     id: "lld.state",
     name: { e: "Can this order still be cancelled?", c: "An order as a state machine" },
-    story: { e: "A small shop sends out kites. Each order is a card that hangs in <b>one</b> place on the wall, and arrows show where it may go. The old way was a paper slip with four boxes to tick. See which of the two you can trust.", c: `${c("Order")} keeps one ${c("state")}, and the table ${c("TRANSITIONS")} says which event leads where. Next to it: what four separate flags would say after the same events.` },
+    story: { e: "A shop sells kites. It keeps each order twice: as a card that hangs in one place, and as an old slip with four boxes.", c: `${c("TRANSITIONS")} says which event leads where. Below: what four flags would say after the same events.` },
+    task: { e: "Before each Next, say if the card may move. Then start a new order and cancel it yourself.", c: "Say if fire() will accept the event. Then create a new order and call it yourself." },
+    press: { e: "Press an arrow to take that rule away, and again to bring it back.", c: "Press an arrow to delete its entry from TRANSITIONS, or to add it." },
     start: { first: ["pay", "ship", "cancel", "deliver"] },
     tries: [
       { n: { e: "Send before paying", c: "ship, pay, ship" }, inp: { first: ["ship", "pay", "ship"] } },
@@ -743,7 +763,7 @@ class Order:
       for (const ev of inp.first) fire(s, ev, add, { quiz: true });
       const bad = wrong(s), on = Object.keys(FE).filter(f => s.slip.includes(f)); s.edge = ""; s.fresh = "";
       const qe = s.state === "DELIVERED" ? { q: { e: "The kite is delivered. Which button could still move the card?", c: "state is DELIVERED. Which event would still be accepted?" }, opts: [{ e: "Cancel", c: "cancel" }, { e: "None of them", c: "None of them" }, { e: "Pay", c: "pay" }], a: 1, why: { e: "No arrow leaves Delivered. If the shop wants to take kites back, it has to draw a new one.", c: "No key begins with S.DELIVERED. Returns would need a new event and a new entry." } } : null;
-      add(null, s, `${bad.length ? `The slip says ${and(on.map(x => FE[x].toLowerCase()))}${on.length > 1 ? ", all at once" : ""}, and the card says it in one word: ${q(E[s.state])}.` : s.no ? "The card and the slip agree in the end, but only by luck." : "The card and the slip agree, because every call came at a good moment."} Now you answer the phone: press a button.`, `${bad.length ? `Four flags have 16 mixes, and most make no sense. One ${c("state")} has 5 values, and each is possible.` : s.no ? `The flags agree with ${c("state")} in the end, but nothing made sure of it.` : `The flags agree with ${c("state")}, because no event was refused.`} Now call ${c("fire()")} yourself.`, qe);
+      add(null, s, `${bad.length ? `The slip says ${and(on.map(x => FE[x].toLowerCase()))}${on.length > 1 ? ", all at once" : ""}, and the card says it in one word: ${q(E[s.state])}.` : s.no ? "The card and the slip agree in the end, but only by luck." : "The card and the slip agree, because every call came at a good moment."} Your turn: start a new order, then press Pay or Cancel.`, `${bad.length ? `Four flags have 16 mixes, and most make no sense. One ${c("state")} has 5 values, and each is possible.` : s.no ? `The flags agree with ${c("state")} in the end, but nothing made sure of it.` : `The flags agree with ${c("state")}, because no event was refused.`} Now create a new ${c("Order()")} and fire events yourself.`, qe);
       return res(s);
     },
     act(s, key, add, inp, o) {
@@ -756,16 +776,16 @@ class Order:
       put(null, s, on ? `You take away the arrow from ${q(E[from])} to ${q(E[to])}. ${n ? "The other arrows stay as they were." : `Now nothing leaves ${q(E[from])}, so a card that gets there is stuck.`}` : `You draw an arrow: from ${q(E[from])}, ${q(EV[ev].toLowerCase())} now leads to ${q(E[to])}. Nothing else had to change.`,
         on ? `As if you deleted the line ${c(`(S.${from}, ${q(ev)}): S.${to}`)}. ${n ? `${c("fire()")} stays the same.` : `No key begins with ${c("S." + from)} now, so it became a final state.`}` : `As if you added the line ${c(`(S.${from}, ${q(ev)}): S.${to}`)}. ${c("fire()")} stays the same, only the data grew.`);
     },
-    acts: (s, { code }) => [...Object.keys(EV).map(k => ({ k, n: { e: EV[k], c: `"${k}"` } })), { k: "new", n: { e: "New order", c: "Order()" }, ic: "plus" }],
+    acts: () => [{ k: "new", n: { e: "New order", c: "Order()" }, ic: "plus" }, ...["pay", "cancel", "ship", "deliver"].map(k => ({ k, more: k === "ship" || k === "deliver", n: { e: EV[k], c: `"${k}"` } }))],
     draw(s, { code }) {
-      const [x, y] = POS[s.state], bad = wrong(s).filter(f => !s.ev || f !== s.fresh);          // a new tick isn't judged before the shop has answered
+      const at = k => code ? POS[k] : WALL[k], [x, y] = at(s.state), low = y > 90, dy = code ? 31 : 37, bad = wrong(s).filter(f => !s.ev || f !== s.fresh);          // a new tick isn't judged before the shop has answered
       return [
-        { t: "graph", h: 186, mw: 470, cap: code ? "TRANSITIONS (press an arrow)" : "The wall (press an arrow to change a rule)", alt: "Five places for the card, and the arrows between them",
-          nodes: [...Object.entries(POS).map(([k, [a, b]]) => ({ k, x: a, y: b, v: code ? k : E[k], box: true, bw: b > 90 ? 90 : 78, cls: k === s.state ? "on" : "" })), { k: "card", x, y: y < 90 ? y + 25 : y - 25, v: code ? "state" : "Order " + s.no1, box: true, bw: 62, cls: "seen" }],
-          edges: ALL.map(r => { const [a, ev] = r.split(":"), on = s.rules.includes(r), w = code ? ev : EV[ev].toLowerCase(); return { a, b: RULES[r], k: r, dir: true, v: on ? w : "no " + w, tap: r, cls: !on ? "dim" : r === s.edge ? "on" : "", lbl: `${E[a]} to ${E[RULES[r]]}, ${EV[ev]}: ${on ? "allowed, press to take it away" : "not allowed, press to allow it"}` }; }) },
-        { t: "text", cap: code ? "What fire() did" : "What the shop says", v: code ? s.msg.c : s.msg.e, cls: s.look },
-        { t: "vars", half: true, cap: code ? "The same with four flags" : "The old slip, four boxes", items: Object.keys(FE).map(f => [code ? "is_" + f : FE[f], code ? (s.slip.includes(f) ? "True" : "False") : s.slip.includes(f) ? "ticked" : "empty", bad.includes(f) ? "bad" : f === s.fresh ? "on" : ""]) },
-        { t: "list", kind: "plain", half: true, cap: code ? "history" : "Where the card has been", items: s.hist.map((h, i) => ({ v: code ? h : E[h], k: s.no1 + "h" + i, cls: i === s.hist.length - 1 ? "on" : "" })) },
+        { t: "graph", h: code ? 188 : 240, mw: 470, can: code ? "Press an arrow to change the table" : "Press an arrow to change a rule", alt: "Five places for the card, and the arrows between them",
+          nodes: [...Object.keys(POS).map(k => { const [a, b] = at(k); return { k, x: a, y: b, v: code ? k : E[k], ...(code ? { box: true, bw: b > 90 ? 90 : 72 } : { pic: PICS[k], ...(b < 90 ? { lab: "top" } : {}) }), cls: k === s.state ? "on" : "" }; }), { k: "card", x, y: low ? y - dy : y + dy, v: code ? "state" : "Order " + s.no1, box: true, bw: 54, cls: "seen" }],
+          edges: ALL.map(r => { const [a, ev] = r.split(":"), on = s.rules.includes(r), w = code ? ev : EV[ev].toLowerCase(); return { a, b: RULES[r], k: r, dir: true, ...(r === "SHIPPED:cancel" ? { bend: -34 } : {}), v: on ? w : "no " + w, tap: r, cls: !on ? "dim" : r === s.edge ? "on" : "", lbl: `${E[a]} to ${E[RULES[r]]}, ${EV[ev]}: ${on ? "allowed, press to take it away" : "not allowed, press to allow it"}` }; }) },
+        { t: "text", k: "says", more: true, cap: code ? "What fire() did" : "What the shop says", v: code ? s.msg.c : s.msg.e, cls: s.look },
+        { t: "vars", k: "slip", cap: code ? "The same with four flags" : "The old slip, four boxes", items: Object.keys(FE).map(f => [code ? "is_" + f : FE[f], code ? (s.slip.includes(f) ? "True" : "False") : s.slip.includes(f) ? "ticked" : "empty", bad.includes(f) ? "bad" : f === s.fresh ? "on" : ""]) },
+        { t: "list", k: "hist", kind: "plain", more: true, cap: code ? "history" : "Where the card has been", items: s.hist.map((h, i) => ({ v: code ? h : E[h], k: s.no1 + "h" + i, cls: i === s.hist.length - 1 ? "on" : "" })) },
       ];
     },
     tap: k => ({ act: k }),
@@ -783,6 +803,7 @@ class Order:
     out: R => res(R.steps[R.steps.length - 1].s),
   });
 })();
+}
 }
 // ==== lld.adapter ====
 // Adapter: Ines always writes the same note; an interpreter turns it into what each mill needs. Leave one translation out and see what breaks.
@@ -825,8 +846,10 @@ def pay(amount, account):
 
   PLAY({
     id: "lld.adapter",
-    name: { e: "Same note, foreign mill: who translates?", c: "An adapter between checkout and a library" },
-    story: { e: "Ines sews curtains. For years she has written the same note: so many <b>metres</b>, and tell me <b>yes or no</b>. Now her cloth comes from abroad, so an interpreter stands in between.", c: "<code>checkout()</code> only knows <code>charge(amount, account)</code>, and expects <code>(ok, ref)</code> back. The payment library has other names, units and answers. An <b>adapter</b> translates." },
+    name: { e: "Who translates the order?", c: "An adapter between checkout and a library" },
+    story: { e: "Ines orders cloth in metres and wants a yes or no back. The cloth mill abroad does things its own way, so an interpreter helps.", c: "<code>checkout()</code> calls <code>charge(amount, account)</code> and expects <code>(ok, ref)</code>. The library works differently." },
+    task: { e: "Find out where the order goes wrong. Then switch on the card that is still off, and look again.", c: "Find out where the call goes wrong. Then press the missing part of the adapter, and look again." },
+    press: { e: "Press a card to let the interpreter translate that too, or to stop it.", c: "Press a card to put that translation into the adapter, or to take it out." },
     start: { mill: "north", parts: ["name", "answer"], money: "yes", n: 3 },
     inputs: [
       { k: "mill", n: { e: "Cloth from", c: "Library" }, t: "pick", opts: [["north", { e: "North mill", c: "StripeLike" }], ["south", { e: "South mill", c: "PayPalLike" }]] },
@@ -838,7 +861,7 @@ def pay(amount, account):
       { n: { e: "The mill says no", c: "Payment refused" }, inp: { mill: "north", parts: ["name", "units", "answer"], money: "no", n: 3 } },
     ],
     random(r) { return { mill: r() < .5 ? "north" : "south", parts: ["name", "units", "answer"].filter((k, i) => r() < (i ? .6 : .85)), money: r() < .7 ? "yes" : "no", n: 1 + Math.floor(r() * 9) }; },
-    hint: { e: "Press one of the three cards to switch a translation on or off. Then change to the other mill.", c: "Press a card to put a translation into the adapter or take it out: the code changes too. Then swap the library." },
+    hint: { e: "Press one of the three cards to switch a translation on or off. Then choose the other mill here.", c: "Press a card to put a translation into the adapter or take it out: the code changes too. Then swap the library." },
     code,
     run(inp, add) {
       const { mill, n } = inp, north = mill === "north", on = k => has(inp, k), src = code(inp).split("\n"), L = (...T) => T.map(t => src.findIndex(l => l.includes(t)) + 1);
@@ -849,7 +872,7 @@ def pay(amount, account):
         on("name") ? `<code>pay()</code> wraps a <code>${MC}</code> in the adapter. This is the <b>only</b> line that decides which library is used.` : `<code>pay()</code> hands the <code>${MC}</code> object itself to <code>checkout()</code>.`);
       if (!on("name")) {
         row(0, 2, `Send ${M}`, `charge(${n}, …)`, { cls: "bad", stop: .8 }); row(2, undefined, "What does that say?", "AttributeError", { cls: "bad" }); s.told = ["nothing", "crash"]; s.got = 0; s.look = "bad";
-        add(L("    checkout(gateway", "ok, ref ="), s, "Her note is in a language the mill doesn't read, so nothing happens at all. She could learn every mill's language, or press the first card and let someone translate.", `<code>${MC}</code> has no method called <code>charge</code>, so this line raises <code>AttributeError</code>. Don't rewrite <code>checkout()</code> or their library: press the first card.`,
+        add(L("    checkout(gateway", "ok, ref ="), s, "Her note is in a language the mill doesn't read, so nothing happens at all. Press \"The words\" and let someone translate.", `<code>${MC}</code> has no method called <code>charge</code>, so this line raises <code>AttributeError</code>. Don't rewrite <code>checkout()</code> or their library: press the first card.`,
           { q: { e: "Ines sends her usual note straight to the mill abroad. What happens?", c: `checkout() calls gateway.charge(), and gateway is a ${MC}. What happens?` }, opts: [{ e: "The mill works out what she means", c: "Python picks the closest method" }, { e: "Nothing: they can't read it", c: "An error: it has no charge()" }, { e: "Cloth comes, but the wrong length", c: "It charges the wrong amount" }], a: 1, why: { e: "The mill can do the job. It's only asked in a way it doesn't know.", c: `The library can take payments, but under another name: ${north ? "create_charge" : "make_payment"}. Python never guesses.` } });
         return end("AttributeError");
       }
@@ -887,21 +910,21 @@ def pay(amount, account):
       const okay = T ? paid : true, ref = T ? id[1] : paid ? "COMPLETED" : "DECLINED"; s.told = okay ? ["it worked", "paid"] : ["it failed", "failed"]; s.look = (okay === paid) && T && (!paid || s.got === n * 100) ? "ok" : "bad";
       row(0, undefined, okay ? "Great, it worked!" : "So it failed.", `${okay ? "paid" : "failed"} ${ref}`, { cls: s.look });
       const bad = `She looks at the first thing, sees something written there, and takes it for a yes.`;
-      add(L('print("paid"'), s, !T ? `${bad} ${paid ? "This time it's true, by pure luck. What if she has no money?" : "But the mill refused! She'll wait for cloth that never comes."}` : !paid ? `The mill's ${north ? "red form" : "REFUSED"} reached Ines as a clear no. She knows what to do, and she didn't have to learn a new language.` : on("units") ? `She has a clear yes, and ${cm(s.got)} ${n === 1 ? "is" : "are"} on the way. Now change to the ${north ? "south" : "north"} mill: her note stays the same.` : `She was told yes, and ${cm(s.got)} of cloth ${s.got === 1 ? "is" : "are"} coming for her curtains. Nobody made a fuss, so nobody noticed. Press "The length".`,
-        !T ? `<code>ok</code> is <code>"PAY-9"</code>, and any text that isn't empty counts as true. ${paid ? "It prints the right word by luck: try <code>acct_empty</code>." : `So it prints <code>paid DECLINED</code>, and no money was taken.`}` : !paid ? `It prints <code>failed ${ref}</code>. A refusal is an ordinary answer here, in the same shape for every library.` : on("units") ? `It prints <code>paid ${ref}</code>, and ${n * 100} cents were taken. Now swap the library: <code>checkout()</code> stays as it is, letter for letter.` : `It prints <code>paid ${ref}</code>, but only ${s.got} cent${s.got === 1 ? " was" : "s were"} taken. No error, no warning. Press the "amount" card.`,
+      add(L('print("paid"'), s, !T ? `${bad} ${paid ? "This time it's true, by pure luck. Open <b>Change it</b> and take her money away." : "But the mill refused! She'll wait for cloth that never comes."}` : !paid ? `The mill's ${north ? "red form" : "REFUSED"} reached Ines as a clear no. She knows what to do, and she didn't have to learn a new language.` : on("units") ? `She has a clear yes, and ${cm(s.got)} ${n === 1 ? "is" : "are"} on the way. Open <b>Change it</b> and take the ${north ? "south" : "north"} mill: her note stays the same.` : `She was told yes, and ${cm(s.got)} of cloth ${s.got === 1 ? "is" : "are"} coming for her curtains. Nobody made a fuss, so nobody noticed. Press "The length".`,
+        !T ? `<code>ok</code> is <code>"PAY-9"</code>, and any text that isn't empty counts as true. ${paid ? "It prints the right word by luck: open <b>Change it</b> and take <code>acct_empty</code>." : `So it prints <code>paid DECLINED</code>, and no money was taken.`}` : !paid ? `It prints <code>failed ${ref}</code>. A refusal is an ordinary answer here, in the same shape for every library.` : on("units") ? `It prints <code>paid ${ref}</code>, and ${n * 100} cents were taken. Open <b>Change it</b> and swap the library: <code>checkout()</code> stays as it is.` : `It prints <code>paid ${ref}</code>, but only ${s.got} cent${s.got === 1 ? " was" : "s were"} taken. No error, no warning. Press the "amount" card.`,
         on("units") ? (!T ? { q: { e: "What will Ines think?", c: `ok gets "PAY-9" and ref gets "${ref}". What does checkout() print?` }, opts: [{ e: "It worked", c: `paid ${ref}` }, { e: "It failed", c: `failed ${ref}` }, { e: "She can't tell", c: "Nothing, it stops with an error" }], a: 0, why: { e: bad, c: "Two values fit into ok and ref, so there's no error. But ok holds an id, not True or False." } } : null) : { q: { e: "What will Ines believe now?", c: "What does checkout() print?" }, opts: [{ e: "Something went wrong", c: `failed ${ref}` }, { e: okay ? "Everything is fine" : "The mill can't be trusted", c: okay ? `paid ${ref}` : "It stops with an error" }].concat(okay ? [{ e: "She'll measure and find out", c: "It stops with an error" }] : [{ e: "Everything is fine", c: `paid ${ref}` }]), a: okay ? 1 : 0, why: okay ? { e: "The mill said yes, and it did what it was asked. Only the question was wrong.", c: "The library succeeded in charging the wrong amount, so ok is true." } : { e: "The mill said no, and the interpreter passed that on correctly.", c: "The payment was refused, and the adapter reports that correctly." } });
       return end(`${okay ? "paid" : "failed"} ${ref}`);
     },
     draw(s, { inp, code: C }) {
-      const north = inp.mill === "north", nm = has(inp, "name"), card = (k, e, c, on, off) => ({ k, tap: k, v: C ? c : e, sub: has(inp, k) ? on : off, cls: has(inp, k) ? "on" : "dim", lbl: `${C ? c : e}: ${has(inp, k) ? "switched on, press to take it out" : "missing, press to add it"}` });
+      const north = inp.mill === "north", nm = has(inp, "name"), card = (k, e, c, on, off, pic) => ({ k, tap: k, ...(C ? {} : { pic }), v: C ? c : e, sub: has(inp, k) ? on : off, cls: has(inp, k) ? "on" : "dim", lbl: `${C ? c : e}: ${has(inp, k) ? "switched on, press to take it out" : "missing, press to add it"}` });
       const len = c => C ? `${c} cent${c === 1 ? "" : "s"}` : c >= 100 ? c / 100 + " m" : c + " cm";
       return [
-        { t: "cells", cap: C ? "What the adapter translates (press to change)" : "What the interpreter translates (press to change)", items: [
-          card("name", "The words", "method", C ? "renamed" : "translated", C ? "no adapter" : "nobody there"),
-          card("units", "The length", "amount", C ? (north ? "$ to cents" : "to \"3.00\"") : north ? "m to cm" : "3 to 3.00", C ? "as it is" : "just copied"),
-          card("answer", "The answer", "answer", C ? "(ok, ref)" : "to yes or no", C ? "as it is" : "just copied")] },
+        { t: "cells", cap: C ? "What the adapter translates" : "What the interpreter translates", can: C ? "Press a part to add it or take it out" : "Press a card to switch it on or off", items: [
+          card("name", "The words", "method", C ? "renamed" : "translated", C ? "no adapter" : "nobody there", "chat"),
+          card("units", "The length", "amount", C ? (north ? "$ to cents" : "to \"3.00\"") : north ? "m to cm" : "3 to 3.00", C ? "as it is" : "just copied", "ruler"),
+          card("answer", "The answer", "answer", C ? "(ok, ref)" : "to yes or no", C ? "as it is" : "just copied", "letter")] },
         { t: "seq", rh: 33, mw: 460, alt: "Who says what to whom", who: [C ? "checkout" : "Ines", { v: nm ? (C ? "Adapter" : "Interpreter") : C ? "(none)" : "(nobody)", cls: nm ? "on" : "dim" }, C ? NAME[inp.mill][1] : north ? "North mill" : "South mill"], msgs: s.rows.map(r => ({ a: r.a, b: r.b, v: C ? r.c : r.e, cls: r.cls, stop: r.stop, k: r.k })) },
-        { t: "vars", items: [[C ? "wanted" : "she ordered", len(inp.n * 100)], [C ? "sdk.taken" : "the mill cut", s.got === null ? "…" : s.got ? len(s.got) : "nothing", s.told ? (inp.money === "yes" ? s.got === inp.n * 100 : !s.got) ? "ok" : "bad" : ""], [C ? "printed" : "she was told", s.told ? s.told[C ? 1 : 0] : "…", s.told ? s.look : ""]] },
+        { t: "vars", more: true, items: [[C ? "wanted" : "she ordered", len(inp.n * 100)], [C ? "sdk.taken" : "the mill cut", s.got === null ? "…" : s.got ? len(s.got) : "nothing", s.told ? (inp.money === "yes" ? s.got === inp.n * 100 : !s.got) ? "ok" : "bad" : ""], [C ? "printed" : "she was told", s.told ? s.told[C ? 1 : 0] : "…", s.told ? s.look : ""]] },
       ];
     },
     tap(k, s, inp) {
@@ -923,6 +946,7 @@ def pay(amount, account):
   });
 })();
 // ==== lld.proxy ====
+{
 {
 // Proxy: a doorkeeper stands in front of a busy director. Four habits to switch on and off, and the same day with each of them.
 (() => {
@@ -957,7 +981,9 @@ ${on(inp, "note") ? `        if not self.saved: self.saved = self.real().read(us
   PLAY({
     id: "lld.proxy",
     name: { e: "Ask the doorkeeper, not the director", c: "A proxy in front of a slow document" },
-    story: { e: "Actors come to the stage door and ask: what time do we rehearse? Tom, the doorkeeper, knows only what the director tells him. He decides when she must be <b>disturbed</b>.", c: `${c("DocumentProxy")} has the same ${c("read")} and ${c("write")} as ${c("Document")}, so callers can't tell them apart. It decides which calls reach the real object.` },
+    story: { e: "Actors ask at the stage door: what time do we rehearse? Only the director knows, but Tom at the door decides who disturbs her.", c: `${c("DocumentProxy")} has the same methods as ${c("Document")}. It decides which calls reach the real object.` },
+    task: { e: "Find the person who gets a wrong answer. Then change Tom's habits so that it can't happen again.", c: "Find the call that returns something wrong. Then change the proxy so that it can't happen." },
+    press: { e: "Press one of Tom's four habits to switch it on or off. The same day then starts again.", c: "Press a card to add that part to the proxy or take it out. The same calls then run again." },
     start: START,
     tries: [
       { n: { e: "Tom only passes questions on", c: "Only forward calls" }, inp: { parts: [], day: START.day } },
@@ -965,8 +991,8 @@ ${on(inp, "note") ? `        if not self.saved: self.saved = self.real().read(us
       { n: { e: "The plan keeps changing", c: "Many writes" }, inp: { parts: ["guard", "lazy", "note", "clear"], day: ["ada", "new", "ben", "new", "ada", "ben"] } },
     ],
     random(r) { return { parts: ["guard", "lazy", "note", "clear"].filter(() => r() < .6), day: ["ada", ...Array.from({ length: 5 }, () => NEXT[Math.floor(r() * 5)])] }; },
-    check: inp => inp.day.every(d => d === "-") ? "Nobody comes today. Press a visitor card to send somebody." : "",
-    hint: { e: "Press one of Tom's four habits to switch it on or off. Press a card in the day to change who comes.", c: "Press a card to add that part to the proxy or take it out: the code changes too. Press a call to change it." },
+    check: inp => inp.day.every(d => d === "-") ? "Nobody comes today. Press a card in the day to send somebody." : "",
+    hint: { e: "Press one of Tom's four habits to switch it on or off. In <b>Details</b> you can also change who comes to the door.", c: "Press a card to add that part to the proxy or take it out: the code changes too. In <b>Details</b> you can also change the calls." },
     code,
     run(inp, add) {
       const src = code(inp).split("\n"), P = src.findIndex(l => l.startsWith("class DocumentProxy")), L = (...T) => T.map(t => { const p = t[0] === "!"; return src.findIndex((l, i) => (p ? i < P : i > P) && l.includes(p ? t.slice(1) : t)) + 1; }).filter(Boolean);
@@ -1019,27 +1045,28 @@ ${on(inp, "note") ? `        if not self.saved: self.saved = self.real().read(us
         : s.stale ? [`${D} But an old time was given out ${times(s.stale)}. Press "New plan", and Tom will tear up his note when the plan changes.`, `${DC} But ${s.stale === 1 ? "one answer was" : s.stale + " answers were"} stale. Press the "clear" card, so that ${c("write")} empties the cache.`]
         : !lazy && !s.asks && !inp.day.includes("new") ? [`The director came all the way for nothing: nobody needed her. Press "Call her" and look at the start of the day.`, `The slow ${c("Document()")} was created and never used. Press the "lazy" card.`]
         : !note && reads > 1 ? [`${D} Tom wrote nothing down. Press "Note" and see how often she is asked then.`, `${DC} Nothing was cached. Press the "cache" card and compare.`]
-        : !s.loads ? ["The director stayed at home all day, and nobody missed her. Press a card in the day: when does she have to come?", `The ${c("Document")} was never created, and no caller noticed. Press a call to change it: which one creates it?`]
-        : !s.heard.some(x => x) ? ["Nobody asked for the time today, the plan only changed. Press a card in the day and send an actor.", `Only ${c("write")} was called, and every call reached the ${c("Document")}. Press a call and turn it into a ${c("read")}.`]
-        : [`${D} Everybody heard what they should. Now press a card in the day and send somebody else.`, `${DC} Every caller got what they should, through the same ${c("read()")}. Now press a call and change it.`];
+        : !s.loads ? ["The director stayed at home all day, and nobody missed her. Press \"List\" to switch it off: does she have to come then?", `The ${c("Document")} was never created, and no caller noticed. Press the "guard" card to switch it off: is it created then?`]
+        : !s.heard.some(x => x) ? ["Nobody asked for the time today, the plan only changed. Open <b>Details</b> and send an actor.", `Only ${c("write")} was called, and every call reached the ${c("Document")}. Open <b>Details</b> and turn a call into a ${c("read")}.`]
+        : [`${D} Everybody heard what they should. Now switch one of Tom's habits off and see who notices.`, `${DC} Every caller got what they should, through the same ${c("read()")}. Now take one part out and see what breaks.`];
       add(null, s, T[0], T[1]);
       return [s.heard.filter(x => x), s.loads, s.asks];
     },
     draw(s, { inp, code: C }) {
-      const h = (k, e, cc, y, n) => { const o = on(inp, k); return { k, tap: k, v: C ? cc : e, sub: o ? y : n, cls: o ? "on" : "dim", lbl: `${C ? cc : e}: ${o ? "on, press to switch off" : "off, press to switch on"}` }; };
+      const h = (k, e, cc, y, n, pic) => { const o = on(inp, k); return { k, tap: k, ...(C ? {} : { pic }), v: C ? cc : e, sub: o ? y : n, cls: o ? "on" : "dim", lbl: `${C ? cc : e}: ${o ? "on, press to switch off" : "off, press to switch on"}` }; };
+      const Y = C ? 54 : 64, pic = p => C ? {} : { pic: p };
       let r = 0; const res = inp.day.map(d => d === "-" ? "" : s.heard[r++]), done = i => inp.day.slice(0, i + 1).filter(d => d !== "-").length <= s.heard.length;
       return [
-        { t: "cells", cap: C ? "What the proxy does (press to change)" : "Tom's habits (press to change)", items: [
-          h("guard", "List", "guard", C ? "check ACL" : "actors only", C ? "no check" : "lets all in"), h("lazy", "Call her", "lazy", C ? "if used" : "if needed", C ? "at once" : "every day"),
-          h("note", "Note", "cache", C ? "saved" : "writes it", C ? "no cache" : "asks again"), h("clear", "New plan", "clear", C ? "on write" : "tears note", C ? "not done" : "keeps note")] },
-        { t: "graph", h: 92, mw: 460, alt: "The visitor, the doorkeeper and the director", nodes: [
-          { k: "who", x: 44, y: 54, v: s.who === "new" ? (C ? "owner" : "Owner") : s.who ? (C ? s.who : NAME[s.who]) : C ? "caller" : "Visitor", box: true, bw: 70, cls: s.who ? "on" : "dim" },
-          { k: "door", x: 178, y: 54, v: C ? "Proxy" : "Tom", box: true, bw: 70, cls: s.msgs.length ? "on" : "", sub: on(inp, "note") ? (C ? `saved: ${s.saved ? pm(s.saved) : "None"}` : s.saved ? "his note: " + pm(s.saved) : "no note yet") : C ? "no cache" : "keeps no note" },
-          { k: "real", x: 312, y: 54, v: C ? "Document" : "Director", box: true, bw: 84, cls: s.here ? s.msgs.some(m => m.a === "real" || m.b === "real") ? "on" : "" : "dim", sub: s.here ? (C ? "text: " : "her plan: ") + pm(s.plan) : C ? "None" : "at home" },
-          ...[["who", 44], ["door", 178], ["real", 312]].map(([k, x]) => ({ k: k + "2", x, y: 16, v: "", r: .1, cls: "dim" }))],   // what is said floats above the boxes
+        { t: "cells", k: "habits", cap: C ? "What the proxy does" : "Tom's habits", can: C ? "Press a part to add it or take it out" : "Press a habit to switch it on or off", items: [
+          h("guard", "List", "guard", C ? "check ACL" : "actors only", C ? "no check" : "lets all in", "checklist"), h("lazy", "Call her", "lazy", C ? "if used" : "if needed", C ? "at once" : "every day", "call"),
+          h("note", "Note", "cache", C ? "saved" : "writes it", C ? "no cache" : "asks again", "notebook"), h("clear", "New plan", "clear", C ? "on write" : "tears note", C ? "not done" : "keeps note", "calendar")] },
+        { t: "graph", k: "door", h: C ? 92 : 138, mw: 460, alt: "The visitor, the doorkeeper and the director", nodes: [
+          { k: "who", x: 44, y: Y, ...pic({ ben: "man", new: "call" }[s.who] || "person"), v: s.who === "new" ? (C ? "owner" : "Owner") : s.who ? (C ? s.who : NAME[s.who]) : C ? "caller" : "Visitor", box: true, bw: 70, cls: s.who ? "on" : "dim" },
+          { k: "door", x: 178, y: Y, ...pic("worker"), v: C ? "Proxy" : "Tom", box: true, bw: 70, cls: s.msgs.length ? "on" : "", sub: on(inp, "note") ? (C ? `saved: ${s.saved ? pm(s.saved) : "None"}` : s.saved ? "his note: " + pm(s.saved) : "no note yet") : C ? "no cache" : "keeps no note" },
+          { k: "real", x: 312, y: Y, ...pic(s.here ? "woman" : "house"), v: C ? "Document" : "Director", box: true, bw: 84, cls: s.here ? s.msgs.some(m => m.a === "real" || m.b === "real") ? "on" : "" : "dim", sub: s.here ? (C ? "text: " : "her plan: ") + pm(s.plan) : C ? "None" : "at home" },
+          ...[["who", 44], ["door", 178], ["real", 312]].map(([k, x]) => ({ k: k + "2", x, y: 16, v: "", hide: true }))],   // what is said floats above the boxes
           edges: [{ a: "who", b: "door" }, { a: "door", b: "real", cls: s.here ? "" : "dim" }], msgs: s.msgs.map(m => ({ ...m, a: m.a + "2", b: m.b + "2", v: C ? m.v.c : m.v.e })) },
-        { t: "cells", cap: C ? "The calls (press to change)" : "The day (press to change who comes)", items: inp.day.map((d, i) => ({ v: C ? { new: "write", "-": "none" }[d] || d : d === "new" ? "Later" : d === "-" ? "None" : NAME[d], sub: d === "-" ? "" : done(i) ? res[i] ? res[i] : "done" : "…", tap: "d" + i, lbl: `Card ${i + 1}: ${d === "new" ? "the plan changes to an hour later" : NAME[d]}. Press to change`, cls: i === s.i ? "on" : d === "-" ? "dim" : done(i) ? "seen" : "" })) },
-        { t: "vars", items: [[C ? "loads" : "she came in", C ? s.loads : s.loads ? "yes" : "no"], [C ? "real reads" : "she was asked", C ? s.asks : s.asks + "×"], [C ? "stale" : "old answers", s.stale, s.stale ? "bad" : ""], [C ? "leaked" : "told a stranger", s.leaks, s.leaks ? "bad" : ""]] },
+        { t: "cells", k: "day", more: true, cap: C ? "The calls" : "The day", can: C ? "Press a call to change it" : "Press a card to change who comes", items: inp.day.map((d, i) => ({ v: C ? { new: "write", "-": "none" }[d] || d : d === "new" ? "Later" : d === "-" ? "None" : NAME[d], sub: d === "-" ? "" : done(i) ? res[i] ? res[i] : "done" : "…", tap: "d" + i, lbl: `Card ${i + 1}: ${d === "new" ? "the plan changes to an hour later" : NAME[d]}. Press to change`, cls: i === s.i ? "on" : d === "-" ? "dim" : done(i) ? "seen" : "" })) },
+        { t: "vars", k: "sum", more: true, items: [[C ? "loads" : "she came in", C ? s.loads : s.loads ? "yes" : "no"], [C ? "real reads" : "she was asked", C ? s.asks : s.asks + "×"], [C ? "stale" : "old answers", s.stale, s.stale ? "bad" : ""], [C ? "leaked" : "told a stranger", s.leaks, s.leaks ? "bad" : ""]] },
       ];
     },
     tap(k, s, inp) {
@@ -1061,4 +1088,5 @@ ${on(inp, "note") ? `        if not self.saved: self.saved = self.real().read(us
     py: inp => { let t = 5; return "p = DocumentProxy()\n" + inp.day.filter(d => d !== "-").map(d => d === "new" ? `p.write("${pm(++t)}")` : `ask(p, "${d}")`).join("\n") + "\nRESULT = [heard, naps.count(5), naps.count(1)]"; },
   });
 })();
+}
 }

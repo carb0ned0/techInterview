@@ -1096,7 +1096,7 @@ why:`Fixed-width integer semantics differ from Python's: truncating division, tr
 w:["Use Python's // and %.","Trap cases first, then compute on absolute values and restore the sign.",["b == 0 → trap","MIN / −1 → overflow trap","quotient sign: negative if signs differ","remainder sign: the dividend's"],"Using //, which gives -4 for -7 // 2 instead of -3."]});
 
 P({id:"nb18",tp:"pyl",c:"lang.wasm",t:"WebAssembly control flow: block, loop and br_if",d:"H",pr:2,
-p:`Write <code>run_wasm(code, args)</code> for a Wasm-style stack machine with structured control flow. Instructions: <code>("i32.const", n)</code>, <code>("local.get", i)</code>, <code>("local.set", i)</code>, <code>("i32.add",)</code>, <code>("i32.sub",)</code>, <code>("i32.mul",)</code>, <code>("i32.lt_s",)</code> (push 1 if a &lt; b else 0), <code>("i32.eqz",)</code> (push 1 if the popped value is 0, else 0), <code>("block",)</code>, <code>("loop",)</code>, <code>("end",)</code>, <code>("br", n)</code> and <code>("br_if", n)</code> (pop; branch if non-zero). A branch with depth <code>n</code> targets the n-th enclosing block or loop (0 = innermost): branching to a <code>block</code> continues after its matching <code>end</code>; branching to a <code>loop</code> continues at the loop's first instruction. Locals start as <code>args</code> padded with zeros to 4 slots. Arithmetic wraps to signed 32 bits. Raise <code>RuntimeError</code> after 100,000 instructions. Return the top of the stack at the end, or <code>None</code>.`,
+p:`Write <code>run_wasm(code, args)</code> for a Wasm-style stack machine with structured control flow. Instructions: <code>("i32.const", n)</code>, <code>("local.get", i)</code>, <code>("local.set", i)</code>, <code>("i32.add",)</code>, <code>("i32.sub",)</code>, <code>("i32.mul",)</code>, <code>("i32.lt_s",)</code> (push 1 if a &lt; b else 0), <code>("i32.eqz",)</code> (push 1 if the popped value is 0, else 0), <code>("block",)</code>, <code>("loop",)</code>, <code>("end",)</code>, <code>("br", n)</code> and <code>("br_if", n)</code> (pop; branch if non-zero). A branch with depth <code>n</code> targets the n-th enclosing block or loop (0 = innermost): branching to a <code>block</code> continues after its matching <code>end</code>; branching to a <code>loop</code> continues at the loop's first instruction. Locals start as <code>args</code> padded with zeros to 4 slots. Arithmetic wraps to signed 32 bits. Raise <code>RuntimeError</code> after 10,000 instructions. Return the top of the stack at the end, or <code>None</code>.`,
 sig:"run_wasm(code, args)",st:R`def run_wasm(code, args):
     pass`,
 setup:R`def err(f):
@@ -1129,7 +1129,7 @@ sol:R`def run_wasm(code, args):
     stack, ctrl, pc, steps = [], [], 0, 0
     while pc < len(code):
         steps += 1
-        if steps > 100000:
+        if steps > 10000:
             raise RuntimeError("step limit")
         ins = code[pc]
         op = ins[0]

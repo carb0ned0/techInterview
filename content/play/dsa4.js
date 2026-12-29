@@ -408,7 +408,9 @@
   PLAY({
     id: "dsa.fastslow",
     name: { e: "Does this path in the fog ever end?", c: "Fast and slow pointers: find where a cycle starts" },
-    story: { e: "The fog is so thick that you only see the next post. Does the path end, or do you go round forever? A walker and a runner start together at A. The runner is <b>exactly twice as fast</b>.", c: "Each post is a node with a " + c("next") + ". " + c("slow") + " takes one step, " + c("fast") + " takes two. If they meet, there is a cycle, and two variables were enough to find it." },
+    story: { e: "In thick fog you only see the next post. A walker and a runner start at A. The runner is <b>exactly twice as fast</b>.", c: "Each node has one " + c("next") + ". " + c("slow") + " takes one step, " + c("fast") + " takes two. If they meet, there is a cycle." },
+    task: { e: "Guess: will the runner meet the walker again? Then press a post to change where the loop begins.", c: "Guess: will the two pointers meet? Then press a node to change where the cycle starts." },
+    press: { e: "Press a post: the last post then leads back to it. Press the same one again, and the path just ends.", c: "Press a node to point the last <code>next</code> at it. Press it again to make that <code>next</code> None." },
     start: { n: 9, to: 3 },
     inputs: [{ k: "n", n: { e: "Posts on the path", c: "Nodes" }, t: "range", min: 3, max: 12 }],
     fix(p) { if (p.to >= p.n) p.to = p.n - 1; return p; },
@@ -434,7 +436,7 @@
     run({ n, to }, add) {
       const C = to < 0 ? 0 : n - to, nx = i => i < n - 1 ? i + 1 : C ? to : n, st = { slow: 0, fast: 0, w: 0, phase: 1, gap: null, meet: null, found: null };
       let asked = false, ahead = 0;
-      add(2, st, "Both stand at A. In each round the walker goes 1 post further and the runner goes 2. Press any post, and the last post will lead there.", `${c("slow")} and ${c("fast")} both start at the head. You don't know the length of the list, and you store nothing else.`);
+      add(2, st, "Both stand at post A. In each round the walker goes 1 post further and the runner goes 2.", `${c("slow")} and ${c("fast")} both start at the head. You don't know the length of the list, and you store nothing else.`);
       while (st.fast < n && nx(st.fast) < n) {
         const was = st.gap; st.slow = nx(st.slow); st.fast = nx(nx(st.fast)); st.w++;
         const inLoop = C && st.slow >= to; st.gap = inLoop ? ((st.slow - st.fast) % C + C) % C : null;
@@ -453,7 +455,7 @@
             add([8, 9, 10], st, left ? `${st.w2 === 1 ? "One post each" : "Same speed, so nobody gets ahead"}. The walker still has ${posts(left)} to go to the loop.` : `The walker enters the loop, and the runner arrives at that very post.`, left ? `Both move one node. ${c("slow")} is ${steps(left)} away from the cycle.` : `Both arrive at ${L(st.slow)}, after ${steps(to)} each.`, q);
           }
           st.found = st.slow; const m = st.w / C;
-          add([8, 11], st, to ? `The loop begins at ${L(to)}. At ${L(st.meet)}, the runner had gone ${st.w} posts more than the walker, ${m === 1 ? "exactly one lap" : `exactly ${m} laps`}. That's why ${posts(to)} from ${L(st.meet)} or from A lead to the same place. Press another post!` : `Both stand on A already, so the loop begins right there. The whole path is one loop. Press another post to change that.`,
+          add([8, 11], st, to ? `The loop begins at ${L(to)}. At ${L(st.meet)}, the runner had gone ${st.w} posts more than the walker, ${m === 1 ? "exactly one lap" : `exactly ${m} laps`}. That's why ${posts(to)} from ${L(st.meet)} or from A lead to the same place.` : `Both stand on A already, so the loop begins right there. The whole path is one loop.`,
             to ? `a = ${steps(to)} to the cycle, b = ${st.w - to} inside it. a + b = ${st.w} is ${m === 1 ? "one lap" : m + " laps"} of c = ${C}, so ${steps(to)} more from ${L(st.meet)} ${to === 1 ? "ends" : "end"} at ${L(to)}. O(n) time, O(1) space.` : `${c("slow")} and ${c("fast")} are both at the head, so the inner loop doesn't run. The whole list is the cycle, c = ${C}. O(n) time, O(1) space.`);
           return L(to);
         }
@@ -461,19 +463,21 @@
           st.fast >= n ? `${c("fast")} is None. The loop must check ${c("fast")} and ${c("fast.next")} before it takes two steps, or this would crash.` : inLoop ? `${c("fast")} has to catch up ${steps(st.gap)}. ${was === null ? "Both are in the cycle now." : "Each round takes 1 off the gap."}` : `${c("slow")} is at ${L(st.slow)}, ${c("fast")} at ${L(st.fast)}. ${C && st.fast >= to ? `${c("slow")} isn't in the cycle yet.` : "No sign of a cycle yet."}`, ask);
       }
       st.phase = 3;
-      add([3, 12], st, `The path ends, so there is no loop. And the walker stands in the middle, because they went half as far. Press a post, and the last one leads back there.`, `${st.fast < n ? c("fast.next") : c("fast")} is None: no cycle, return None. ${c("slow")} is at the middle node, which helps to split a list in half. Press a node to make a cycle.`,
+      add([3, 12], st, `The path ends, so there is no loop. And the walker stands in the middle, because they went half as far.`, `${st.fast < n ? c("fast.next") : c("fast")} is None: no cycle, return None. ${c("slow")} is at the middle node, which helps to split a list in half.`,
         { q: { e: "The runner has reached the end. What is special about the post where the walker is now?", c: "fast has reached the end. What is special about the node where slow is now?" }, opts: [{ e: "Nothing, it's chance", c: "Nothing, it's chance" }, { e: "A loop begins there", c: "A cycle starts there" }, { e: "It's the middle of the path", c: "It's the middle node" }], a: 2, why: { e: "The runner went twice as far, all the time.", c: "slow took half as many steps as fast." } });
       return null;
     },
     draw(s, { inp: { n, to }, code }) {
       const P = lay(n, to), C = to < 0 ? 0 : n - to, who = (k, i, side) => { const [x, y, a, b] = P[i], d = i === s.found ? 33 : 27; return { k, x: Math.max(11, Math.min(349, x + a * d - b * side)), y: y + b * d + a * side, r: 10, v: code ? (k === "W" ? "s" : "f") : k, cls: k === "W" ? "seen" : "on" }; };
       const both = s.slow === s.fast && (s.meet !== null || s.found !== null), nodes = Array.from({ length: n }, (_, i) => ({ k: "p" + i, x: P[i][0], y: P[i][1], r: 15, v: L(i), tap: "p" + i, lbl: i === to ? `${L(i)}: the last post leads here, press to let the path end` : `Let the last post lead to ${L(i)}`, cls: i === s.found || (s.phase === 3 && i === s.slow) ? "ok" : i === s.meet && s.found === null ? "wait" : "" }));
-      if (!C) nodes.push({ k: "end", x: P[n][0], y: P[n][1], r: 15, v: "", lbl: "The end", cls: "dim" });
+      if (!C) nodes.push({ k: "end", x: P[n][0], y: P[n][1], v: code ? "None" : "end", box: true, bw: code ? 38 : 34, lbl: "The end", cls: "dim" });
       return [
-        { t: "graph", h: P.h, mw: 480, cap: code ? "s = slow, f = fast" + (C ? "" : ", empty circle = None") : "W = walker, R = runner" + (C ? "" : ", empty circle = the end"), alt: "The path, post by post", nodes: [...nodes, who("W", s.slow, 11), who("R", s.fast, -11)],
+        { t: "graph", h: P.h, mw: 480, can: code ? "Press a node to move the cycle" : "Press a post to change the loop", cap: code ? "s = slow, f = fast" : undefined, alt: "The path, post by post", nodes: [...nodes, who("W", s.slow, 11), who("R", s.fast, -11)],
           edges: Array.from({ length: n }, (_, i) => { const b = i < n - 1 ? "p" + (i + 1) : C ? "p" + to : "end"; return { k: i === n - 1 ? "last" : "e" + i, a: "p" + i, b, dir: true, bend: C === 2 && i >= to ? 16 : undefined, cls: i === n - 1 ? "wait" : "" }; }) },
-        { t: "vars", items: s.phase === 2 ? [[code ? "slow" : "Walker, from A", code ? L(s.slow) : posts(s.w2)], [code ? "fast" : `Runner, from ${L(s.meet)}`, code ? L(s.fast) : posts(s.w2)], ...(s.found !== null ? [[code ? "return" : "The loop begins at", L(s.found), "ok"]] : [])]
-          : [[code ? "slow" : "Walker went", code ? L(s.slow) : posts(s.w)], [code ? "fast" : "Runner went", code ? (s.fast >= n ? "None" : L(s.fast)) : posts(Math.min(2 * s.w, C ? 2 * s.w : n))], [code ? "gap in the cycle" : "Behind by", s.gap === null ? "-" : both ? 0 : s.gap, both ? "ok" : s.gap === null ? "" : "on"]] },
+        // who is who, and how far each one has gone
+        !code && { t: "cells", k: "who", items: [{ k: "W", pic: "walker", v: "W, the walker", sub: s.phase === 2 ? `${posts(s.w2)} from A` : posts(s.w), cls: "seen" }, { k: "R", pic: "runner", v: "R, the runner", sub: s.phase === 2 ? `${posts(s.w2)} from ${L(s.meet)}` : posts(Math.min(2 * s.w, C ? 2 * s.w : n)), cls: "on" }] },
+        { t: "vars", k: "v", more: true, items: s.phase === 2 ? [...(code ? [["slow", L(s.slow)], ["fast", L(s.fast)]] : [["Loop begins at", s.found !== null ? L(s.found) : "?", s.found !== null ? "ok" : ""]]), ...(code && s.found !== null ? [["return", L(s.found), "ok"]] : [])]
+          : [...(code ? [["slow", L(s.slow)], ["fast", s.fast >= n ? "None" : L(s.fast)]] : []), [code ? "gap in the cycle" : "Behind by", s.gap === null ? "-" : both ? 0 : s.gap, both ? "ok" : s.gap === null ? "" : "on"]] },
       ];
     },
     tap(k, s, inp) { const i = +k.slice(1); inp.to = i === inp.to ? -1 : i; return { inp }; },
@@ -521,7 +525,7 @@ def solve(n, to):
       add([7, 8], s, `${L.length === 1 ? "The only cheaper hotel must be the one." : `The ${cheap(e)} must be among the ${L.length} cheaper ones.`} ${n - L.length} ${n - L.length === 1 ? "hotel drops" : "hotels drop"} out, and nobody ever compares ${n - L.length === 1 ? "it" : "them"} again.${goOn}`, `${k} &lt; ${L.length}, so the answer is in ${c("less")}. ${c("k")} stays ${k}, and ${n - L.length} ${n - L.length === 1 ? "price is" : "prices are"} thrown away unsorted.${next ? " Press the next pivot." : ""}`, ask);
     } else if (k < skip) {
       s.live = []; s.p = null; s.parts = null; s.won = at; const so = sortLooks(a), all = s.lo + e, plain = a.length < 5 || s.rounds === 1;
-      add([7, 9, 10], s, `$${p} is the ${cheap(all)} of all ${a.length}. That took ${s.looks} looks, and sorting them all takes ${so}. ${s.looks < so ? "Search again and pick badly on purpose." : s.looks === so && !plain ? "That's no better than sorting. Search again with other picks." : plain ? "For a list like this, sorting is just as quick. Type more prices." : "Bad picks are expensive. Search again and pick better."}`, `${c("k")} = ${k} falls on the pivot, so return ${p}. ${s.looks} looks against ${so} comparisons in a merge sort. ${s.looks < so ? "" : plain ? "For a list like this, sorting is just as quick. " : "A pivot near the edge removes too little. "}Search again with other pivots.`);
+      add([7, 9, 10], s, `$${p} is the ${cheap(all)} of all ${a.length}. That took ${s.looks} looks, and sorting them all takes ${so}. ${s.looks < so ? "Search again and pick badly on purpose." : s.looks === so && !plain ? "That's no better than sorting. Search again with other picks." : plain ? "For a list like this, sorting is just as quick. Open <b>Change it</b> and type more prices." : "Bad picks are expensive. Search again and pick better."}`, `${c("k")} = ${k} falls on the pivot, so return ${p}. ${s.looks} looks against ${so} comparisons in a merge sort. ${s.looks < so ? "" : plain ? "For a list like this, sorting is just as quick. " : "A pivot near the edge removes too little. "}Search again with other pivots.`);
     } else {
       const nk = k - skip;
       if (quiz) { const o = [...new Set([nk + 1, e, nk || e + 1, e + 1])].slice(0, 3).sort((x, y) => x - y); ask = { q: { e: `You look for the ${cheap(e)}. ${skip === 1 ? `$${p} drops` : `${skip} cheaper hotels drop`} out. Which one do you look for among the rest?`, c: `${skip} ${skip === 1 ? "price leaves" : "prices leave"} on the left. ${c("k")} was ${k}. What is it in ${c("more")}?` }, opts: o.map(v => ({ e: "The " + cheap(v), c: String(v - 1) })), a: o.indexOf(nk + 1), why: { e: `${skip === 1 ? "One cheaper hotel is" : skip + " cheaper hotels are"} gone, so you have to count ${skip} fewer.`, c: `${skip} smaller ${skip === 1 ? "item is" : "items are"} no longer in the list, so positions shift: ${k} - ${skip} = ${nk}.` } }; }
@@ -530,7 +534,7 @@ def solve(n, to):
     }
   }
   const mid = s => s.live[s.live.length >> 1];
-  const start = (a, k, add, again) => { const s = fresh(a, k); add(null, s, `You see ${a.length} hotels. Which is the ${cheap(k)}? ${again ? "Press the hotel you want to compare the others with." : "Sorting all of them would work, but you only need one. Press any hotel, or follow the example."}`, `Find the item that would be at position ${c("k")} = ${k - 1} if ${c("a")} were sorted. ${again ? "Press a price: you are <code>random.choice</code> now." : "Sorting would answer that, and a lot that nobody asked. Press any price to use it as the pivot."}`); return s; };
+  const start = (a, k, add, again) => { const s = fresh(a, k); add(null, s, `${again ? `All ${a.length} hotels are back. Press the hotel you want to compare the others with.` : `Sorting all ${a.length} hotels would show the ${cheap(k)}, but there is a shorter way. Press any hotel, or follow the example.`}`, `Find the item that would be at position ${c("k")} = ${k - 1} if ${c("a")} were sorted. ${again ? "Press a price: you are <code>random.choice</code> now." : "Sorting would answer that, and a lot that nobody asked. Press any price to use it as the pivot."}`); return s; };
   // plays the learner's presses again and gives the picks of every search, for the check in Python
   const quiet = () => {}, searches = ({ a, k }, acts) => {
     const all = []; let s, now; const go = at => { now.push([s.live.indexOf(at), s.live.length]); round(a, s, at, quiet); }, begin = () => { s = fresh(a, k); all.push(now = []); };
@@ -542,8 +546,10 @@ def solve(n, to):
 
   PLAY({
     id: "dsa.quickselect",
-    name: { e: "Which hotel is the third cheapest?", c: "Quickselect: the k-th smallest without sorting" },
-    story: { e: "A booking site shows prices in no order. The two cheapest look too good to be true, so you want the third. Compare all of them with <b>one</b> hotel, and forget every hotel that can't be the one.", c: "Like quicksort, but going on with <b>one side only</b>. After a split, the pivot stands at its final position, and that tells you which side holds position k." },
+    name: ({ k }) => ({ e: `Which hotel is the ${cheap(k)}?`, c: "Quickselect: the k-th smallest without sorting" }),
+    story: { e: "A booking site shows prices in no order. You only need one of these hotels, so sorting them all is too much work.", c: "Like quicksort, but going on with <b>one side only</b>. After a split, the pivot stands at its final position." },
+    task: ({ k }) => ({ e: `Find the ${cheap(k)} with few looks. On your turn, press the hotel to compare the others with.`, c: `Find position ${k - 1} with few looks. On your turn, press the price that will be the pivot.` }),
+    press: { e: "Press a hotel to compare the others with it, or a number below to look for that place.", c: "Press a price to make it the pivot, or an index below to set <code>k</code>." },
     start: { a: LIST, k: 3 },
     inputs: [
       { k: "k", n: { e: "I look for the", c: "k (from 0)" }, t: "range", min: 1, max: 9, fmt: (v, code) => code ? String(v - 1) : cheap(v) },
@@ -577,7 +583,7 @@ def solve(n, to):
       if (s.won === null) add(null, s, `Your turn. ${s.live.length} hotels are still in play, and you look for the ${cheap(s.k + 1)} of them. Press one of them.`, `Your turn: ${c("a")} has ${s.live.length} prices, and ${c("k")} is ${s.k}. Press one to be the next pivot.`);
       return a.slice().sort((x, y) => x - y)[k - 1];
     },
-    acts: s => s.won !== null ? [{ k: "again", n: "Search again", ic: "repeat" }] : [{ k: "mid", n: "Middle one", ic: "target" }, { k: "all", n: "Finish for me", ic: "play" }],
+    acts: s => s.won !== null ? [{ k: "again", n: "Search again", ic: "repeat" }] : [{ k: "mid", n: { e: "Take the middle one", c: "Middle one" }, ic: "target" }, { k: "all", n: "Finish for me", ic: "play" }],
     act(s, key, add, { a, k }) {
       if (key === "again") { start(a, k, add, true); return; }
       if (key[0] === "n") { round(a, fresh(a, k), +key.slice(1), add, false, true); return; }   // a new search with this hotel first
@@ -587,14 +593,14 @@ def solve(n, to):
     },
     tap(k, s, inp) { if (k[0] === "k") { inp.k = +k.slice(1); return { inp }; } return { act: k[0] === "n" || s.live.includes(+k.slice(1)) ? k : "n" + k.slice(1) }; },
     draw(s, { inp: { a, k }, code }) {
-      const n = a.length, X = i => 180 - n * 20 + 20 + i * 40, part = i => s.parts ? s.parts.findIndex(q => q.includes(i)) : -1, need = sortLooks(a);
+      const n = a.length, up = code ? 26 : 23, mid0 = code ? 59 : 69, low = code ? 92 : 115, X = i => 180 - n * 20 + 20 + i * 40, part = i => s.parts ? s.parts.findIndex(q => q.includes(i)) : -1, need = sortLooks(a);
       return [
-        { t: "graph", h: 160, mw: 540, cap: code ? "less is lower, more is higher, thrown away is pale" : "Cheaper: down. More expensive: up.", alt: "The prices in a row, with places below", nodes: [
-          ...s.row.map((id, i) => { const q = part(id), live = s.live.includes(id); return { k: "h" + id, x: X(i), y: id === s.p && !s.parts ? 26 : q === 0 ? 92 : q === 2 ? 26 : 59, v: a[id], box: true, bw: 36, tap: live ? (s.rounds ? "c" : "n") + id : undefined, lbl: `${a[id]}: compare the others with this one`, cls: id === s.won ? "ok" : id === s.p ? "on" : q === 1 ? "on" : !live ? "dim" : q >= 0 ? "seen" : "" }; }),
-          ...a.map((_, i) => ({ k: "s" + i, x: X(i), y: 142, r: 15, v: code ? i : i + 1, tap: "k" + (i + 1), lbl: code ? `Set k to ${i}` : `Look for the ${cheap(i + 1)}`, cls: i === k - 1 ? "wait" : "" })),
+        { t: "graph", h: code ? 160 : 196, mw: 540, can: code ? "Press a price or an index" : "Press a hotel, or another place", cap: code ? (s.parts ? "less is lower, more is higher, thrown away is pale" : `indexes below, k = ${k - 1} is dashed`) : s.parts ? "Cheaper ones: down. More expensive: up." : `Places below: 1 is the cheapest, you want ${k}`, alt: "The prices in a row, with places below", nodes: [
+          ...s.row.map((id, i) => { const q = part(id), live = s.live.includes(id); return { k: "h" + id, x: X(i), y: id === s.p && !s.parts ? up : q === 0 ? low : q === 2 ? up : mid0, v: code ? a[id] : "$" + a[id], ...(code ? { box: true, bw: 36 } : { pic: "office", pw: 34 }), tap: live ? (s.rounds ? "c" : "n") + id : undefined, lbl: `${a[id]}: compare the others with this one`, cls: id === s.won ? "ok" : id === s.p ? "on" : q === 1 ? "on" : !live ? "dim" : q >= 0 ? "seen" : "" }; }),
+          ...a.map((_, i) => ({ k: "s" + i, x: X(i), y: code ? 142 : 178, r: 15, v: code ? i : i + 1, tap: "k" + (i + 1), lbl: code ? `Set k to ${i}` : `Look for the ${cheap(i + 1)}`, cls: i === k - 1 ? "wait" : "" })),
         ], edges: [] },
-        { t: "vars", half: true, cap: code ? "Now" : "What you are doing", items: code ? [["k", s.k], ["len(a)", s.live.length], ["p", s.p === null ? "-" : a[s.p], s.p === null ? "" : "on"]] : s.won !== null ? [["Found", "$" + a[s.won], "ok"]] : [["Look for", cheap(s.k + 1)], ["Still in play", s.live.length]] },
-        { t: "bars", half: true, cap: code ? "Items looked at, and what a sort needs" : "Looks at a price", max: Math.max(n * (n + 1) / 2, need), items: [{ k: "me", n: code ? "quickselect" : "So far", v: s.looks, cls: s.looks > need ? "bad" : "on" }, { k: "so", n: code ? "merge sort" : "Sorting", v: need }] },
+        { t: "vars", k: "now", half: true, more: true, cap: code ? "Now" : "What you are doing", items: code ? [["k", s.k], ["len(a)", s.live.length], ["p", s.p === null ? "-" : a[s.p], s.p === null ? "" : "on"]] : s.won !== null ? [["Found", "$" + a[s.won], "ok"]] : [["Look for", cheap(s.k + 1)], ["Still in play", s.live.length]] },
+        { t: "bars", k: "looks", half: true, cap: code ? "Items looked at, and what a sort needs" : "Looks at a price: yours, and what sorting needs", max: Math.max(n * (n + 1) / 2, need), items: [{ k: "me", n: code ? "quickselect" : "So far", v: s.looks, cls: s.looks > need ? "bad" : "on" }, { k: "so", n: code ? "merge sort" : "Sorting", v: need }] },
       ];
     },
     goals: [
@@ -638,7 +644,7 @@ def play(a, k, searches):
     const { from, list } = inp, dist = Object.fromEntries(T.map(t => [t, INF])), before = {}, asked = {}; dist[from] = 0;
     const st = { dist, round: 0, legs: [], fresh: null, neg: false, done: false, rounds: 0, end: false }, s = o => Object.assign(st, { legs: [], fresh: null }, o);
     const once = (k, q) => asked[k] ? null : (asked[k] = 1, q);
-    add([2, 3], s({}), `You are in ${from}, so being there costs nothing. How to reach the other towns isn't known yet.`, `${C(`dist[${from}] = 0`)}, every other entry is infinite. No path has been found yet.`);
+    add([2, 3], s({}), `You are in ${from}, so being there costs nothing. The other towns have no price yet. You will read the list of rides in rounds, again and again.`, `${C(`dist[${from}] = 0`)}, every other entry is infinite. No path has been found yet.`);
     let changed = true, r = 0;
     while (r < 4 && changed) {
       r++; changed = false; st.round = r; let idle = [], head = [4, 5], say = `Round ${r}. `;
@@ -647,7 +653,7 @@ def play(a, k, searches):
         const blind = idle.every(k => dist[RIDE[k][0]] === INF), one1 = idle.length === 1, stop = last && !changed;
         const ask = stop ? once("stop", { q: { e: "Can you be sure now that no price will fall any more?", c: "How does the program find out that it can stop early?" }, opts: [{ e: "Yes, every town that can be reached has a price", c: "Every node has a finite dist" }, { e: "Only after a full round in which nothing changes", c: "A full round leaves changed at False" }], a: 1, why: { e: "Having a price isn't enough, it could still fall. If a whole round changes nothing, the next one would read the same numbers and change nothing either.", c: "A finite dist can still get smaller. But a round without a change means every later round would do exactly the same." } }) : null;
         add([...head, 6, 7, ...(stop ? [10, 11] : [])], s({ legs: idle.slice() }),
-          stop ? `${say}The whole list, and not one price falls. Another round would read the same numbers, so you can stop here.` : blind ? `${say}${one1 ? "This ride starts" : `These ${idle.length} rides start`} in ${one1 ? "a town" : "towns"} you can't reach yet, so ${one1 ? "it doesn't" : "they don't"} help. ${one1 ? "Its" : "Their"} turn comes in a later round.` : `${say}${one1 ? "This ride doesn't" : `These ${idle.length} rides don't`} make any price on the board better, so nothing changes.`,
+          stop ? `${say}The whole list, and not one price falls. Another round would read the same numbers, so you can stop here.` : blind ? `${say}${one1 ? "This ride starts" : `These ${idle.length} rides start`} in ${one1 ? "a town" : "towns"} you can't reach yet, so ${one1 ? "it doesn't" : "they don't"} help. ${one1 ? "Its" : "Their"} turn comes in a later round.` : `${say}${one1 ? "This ride doesn't" : `These ${idle.length} rides don't`} make any price better, so nothing changes.`,
           stop ? `${say}${C("changed")} is still False after all ${idle.length} edges, so ${C("break")}: later rounds would change nothing.` : blind ? `${say}${C("dist[u]")} is infinite for ${one1 ? "this edge" : "these edges"}, and infinity plus ${C("w")} isn't smaller than anything.` : `${say}${C("dist[u] + w")} isn't smaller than ${C("dist[v]")} for ${one1 ? "this edge" : `these ${idle.length} edges`}.`, ask);
         idle = []; head = []; say = "";
       };
@@ -655,7 +661,7 @@ def play(a, k, searches):
         const [u, v] = RIDE[k], w = cost(inp, k), now = dist[u] + w, old = dist[v]; if (!(now < old)) { idle.push(k); continue; }
         flush(false); const again = old !== INF && before[v] === u, sum = C(`${n(dist[u])} ${w < 0 ? "-" : "+"} ${Math.abs(w)} &lt; ${n(old)}`);
         const ask = again ? once("again", { q: { e: `${u} got cheaper after ${v} was worked out from it. What happens to the ${$(old)} at ${v}?`, c: `dist[${u}] has fallen since dist[${v}] = ${n(old)} was set from it. What now?` }, opts: [{ e: `It stays, ${v} is finished`, c: `Nothing, ${v} is already done` }, { e: `This round brings it down to ${$(now)}`, c: `This round lowers it to ${n(now)}` }], a: 1, why: { e: "No town is ever finished here. That is why the list is read again and again: good news needs time to travel on.", c: "Unlike in Dijkstra, no node is ever closed. Every round lets an improvement travel at least one edge further." } })
-          : old !== INF && w < 0 && dist[u] > old ? once("pay", (o => ({ q: { e: `${v} is on the board for ${$(old)}. ${u} costs ${$(dist[u])}, and the ride from there pays you ${$(-w)}. Which price does ${v} get?`, c: `dist[${v}] is ${n(old)}, dist[${u}] is ${n(dist[u])} and the edge weighs ${w}. What is dist[${v}] afterwards?` }, opts: o, a: o.findIndex(x => x.e === $(now)), why: { e: `The way by ${u} looked worse at first, but its last ride pays. In a world with such rides, the best price so far is never safe.`, c: `${n(dist[u])} - ${-w} = ${now}, which is less than ${n(old)}. Between ${n(old)} and ${n(dist[u])}, Dijkstra would close the node with ${n(old)} first, and a closed node never gets better.` } }))(money([old, now, dist[u]]))) : null;
+          : old !== INF && w < 0 && dist[u] > old ? once("pay", (o => ({ q: { e: `${v} costs ${$(old)} so far. ${u} costs ${$(dist[u])}, and the ride from there pays you ${$(-w)}. Which price does ${v} get?`, c: `dist[${v}] is ${n(old)}, dist[${u}] is ${n(dist[u])} and the edge weighs ${w}. What is dist[${v}] afterwards?` }, opts: o, a: o.findIndex(x => x.e === $(now)), why: { e: `The way by ${u} looked worse at first, but its last ride pays. In a world with such rides, the best price so far is never safe.`, c: `${n(dist[u])} - ${-w} = ${now}, which is less than ${n(old)}. Between ${n(old)} and ${n(dist[u])}, Dijkstra would close the node with ${n(old)} first, and a closed node never gets better.` } }))(money([old, now, dist[u]]))) : null;
         dist[v] = now; before[v] = u; changed = true; st.rounds = r;
         add([...head, 6, 7, 8, 9], s({ legs: [k], fresh: v }),
           old === INF ? `${say}${u} costs ${$(dist[u])}, and from there you can ride on. So now there is a way to ${v}, for ${$(now)}.` : again ? `${say}${v} was worked out from ${u}, and ${u} has become cheaper since. So ${v} falls from ${$(old)} to ${$(now)}.` : `${say}${w < 0 ? `This ride pays you ${$(-w)}. ` : ""}Going by ${u} brings ${v} down from ${$(old)} to ${$(now)}.`,
@@ -676,7 +682,7 @@ def play(a, k, searches):
     const d = Object.fromEntries(T.map(i => [i, Object.fromEntries(T.map(j => [j, i === j ? 0 : INF]))])), st = { d, k: null, fresh: [], legs: [], neg: false, end: false }, s = o => Object.assign(st, { fresh: [], legs: [] }, o); let asked = 0;
     add([2, 3, 4], s({}), "Now you want the best price from every town (the rows) to every town (the columns). Staying where you are costs nothing.", `${C("d[i][j]")} is the best cost from ${C("i")} to ${C("j")} so far. It starts with 0 on the diagonal and infinity everywhere else.`);
     for (const k of inp.list) d[RIDE[k][0]][RIDE[k][1]] = cost(inp, k);
-    add([5, 6], s({ legs: inp.list.slice(), fresh: inp.list.map(k => RIDE[k][0] + RIDE[k][1]) }), "First only the direct rides. Changing buses isn't allowed yet.", "Every edge goes in as it is. These are the paths without any node in between.");
+    add([5, 6], s({ legs: inp.list.slice(), fresh: inp.list.map(k => RIDE[k][0] + RIDE[k][1]) }), "First only the direct rides count. Changing buses isn't allowed yet.", "Every edge goes in as it is. These are the paths without any node in between.");
     for (const k of T) {
       const into = T.filter(i => i !== k && d[i][k] < INF), out = T.filter(j => j !== k && d[k][j] < INF);
       if (!into.length || !out.length) { add([7, 8, 9, 10], s({ k }), `${k} as a place to change buses: ${!into.length ? "no bus arrives there" : "no bus leaves from there"}, so it helps nobody.`, `${C(`k = ${k}`)}: ${!into.length ? `the column ${k} is infinite` : `the row ${k} is infinite`} apart from its own 0, so no sum gets smaller.`); continue; }
@@ -700,7 +706,9 @@ def play(a, k, searches):
   PLAY({
     id: "dsa.shortest",
     name: { e: "What if some bus rides pay you?", c: "Bellman-Ford and Floyd-Warshall" },
-    story: { e: "You want the cheapest trips between five towns. To fill their empty buses, some lines pay a bonus of $6 for each ride, so a $3 ride gives you $3 back. Press any price to give that ride a bonus or take it away.", c: "A directed graph with some negative weights. Dijkstra closes a node too early here, so <b>Bellman-Ford</b> relaxes every edge in rounds, and <b>Floyd-Warshall</b> works out all pairs." },
+    story: { e: "You want the cheapest trips between five towns. Empty buses give you a $6 bonus. A price of -$3 means you get $3.", c: "Some edges have a negative weight. Dijkstra closes nodes too early here. These two don't." },
+    task: ({ mode }) => mode === "one" ? { e: "Before each Next, guess which town gets a new price. Then press a ride to give it a bonus.", c: "Guess which dist entry gets smaller next. Then press an edge to make its weight negative." } : { e: "Guess which prices in the table fall next. Then press a ride to give it a bonus.", c: "Guess which entries of d get smaller for each k. Then press an edge to make its weight negative." },
+    press: ({ mode }) => mode === "one" ? { e: "Press a ride: bonus on or off. Press a town to start there, or a card to read that ride first.", c: "Press an edge: 6 less or back. Press a node to start there, or a card to read that edge first." } : { e: "Press a ride to give it a $6 bonus, and again to take it away.", c: "Press an edge to take 6 off its weight, and again to put it back." },
     start: START,
     inputs: [{ k: "mode", n: { e: "Find prices", c: "Algorithm" }, t: "pick", opts: [["one", { e: "From one town", c: "Bellman-Ford" }], ["all", { e: "Between all towns", c: "Floyd-Warshall" }]] }],
     tries: [
@@ -735,14 +743,14 @@ def play(a, k, searches):
     return d`,
     run: (inp, add) => (inp.mode === "one" ? one : all)(inp, add),
     draw(s, { inp, code }) {
-      const f = v => code ? n(v) : v === INF && s.end ? "none" : $(v), single = inp.mode === "one", L = lap(inp), loop = [`${code ? "Cycle" : "Loop"} C\u2192B\u2192D`, f(L), L < 0 ? "bad" : ""];
-      const graph = { t: "graph", h: 226, mw: 500, alt: "Five towns and the bus rides between them", nodes: T.map(t => ({ k: t, x: POS[t][0], y: POS[t][1], box: true, bw: single ? 80 : 58, v: single ? `${t} ${f(s.dist[t])}` : t, tap: single ? "n" + t : undefined, lbl: `Start in ${t}`, cls: single ? (s.neg && t !== "Ash" ? "bad" : t === s.fresh ? "on" : s.dist[t] < INF ? "seen" : "") : t === s.k ? "on" : "" })),
+      const f = v => code ? n(v) : v === INF && s.end ? "none" : $(v), single = inp.mode === "one", L = lap(inp), town = !code, TOP = ["Bay", "Dale"], at = ([x, y]) => single ? [x, 50 + (y - 34) * (y > 150 ? 1.02 : .98)] : [x, 46 + (y - 34) * .84], loop = [`${code ? "Cycle" : "Loop"} C\u2192B\u2192D`, f(L), L < 0 ? "bad" : ""];
+      const graph = { t: "graph", k: "map", h: code ? 226 : single ? 263 : 224, mw: 500, can: code ? single ? "Press an edge, or a node to start there" : "Press an edge to change its weight" : single ? "Press a ride, or a town to start there" : "Press a ride to give it a bonus", alt: "Five towns and the bus rides between them", nodes: T.map(t => ({ k: t, x: town && t === "Ash" ? 32 : POS[t][0], y: town ? at(POS[t])[1] : POS[t][1], ...(town ? { pic: "city", pw: single ? 48 : 40, lab: TOP.includes(t) ? "top" : undefined } : { box: true, bw: single ? 80 : 58 }), v: single ? `${t} ${f(s.dist[t])}` : t, tap: single ? "n" + t : undefined, lbl: `Start in ${t}`, cls: single ? (s.neg && t !== "Ash" ? "bad" : t === s.fresh ? "on" : s.dist[t] < INF ? "seen" : "") : t === s.k ? "on" : "" })),
         edges: LUCKY.map(k => ({ k, a: RIDE[k][0], b: RIDE[k][1], dir: true, v: f(cost(inp, k)), tap: "e" + k, lbl: `${RIDE[k][0]} to ${RIDE[k][1]}, ${f(cost(inp, k))}. Press to ${inp.bonus.includes(k) ? "take the bonus away" : "add a bonus"}`, cls: s.legs.includes(k) ? s.neg ? "bad" : "on" : "" })) };
       if (single) return [graph,
-        { t: "vars", items: [[code ? "round" : "Round", `${s.round} of 4`], loop] },
-        { t: "cells", cap: code ? "edges, in the order they are read" : "The list of rides, read from left to right", items: inp.list.map(k => ({ k, v: `${k[0]}\u2192${k[1]}`, sub: f(cost(inp, k)), tap: "l" + k, lbl: `${RIDE[k][0]} to ${RIDE[k][1]}: move to the front of the list`, cls: s.legs.includes(k) ? s.neg ? "bad" : "on" : "" })) }];
-      return [graph, { t: "vars", items: [[code ? "k" : "Change in", s.k || (s.end ? code ? "done" : "any town" : "not yet")], loop] },
-        { t: "grid", cap: code ? "d: from the row to the column" : "Best price from the row to the column", rows: T, cols: T, cells: T.map(i => T.map(j => ({ v: f(s.d[i][j]), cls: s.fresh.includes(i + j) ? s.neg ? "bad" : "on" : s.k && (i === s.k || j === s.k) ? "wait" : s.d[i][j] === INF ? "dim" : "" }))) }];
+        { t: "vars", k: "v", more: true, items: [[code ? "round" : "Round", `${s.round} of 4`], loop] },
+        { t: "cells", k: "list", can: code ? "Press an edge to read it first" : "Press a ride to read it first", cap: code ? "edges, in the order they are read" : "The list of rides, read in this order (A is Ash)", items: inp.list.map(k => ({ k, v: `${k[0]}\u2192${k[1]}`, sub: f(cost(inp, k)), tap: "l" + k, lbl: `${RIDE[k][0]} to ${RIDE[k][1]}: move to the front of the list`, cls: s.legs.includes(k) ? s.neg ? "bad" : "on" : "" })) }];
+      return [graph, { t: "vars", k: "v", more: true, items: [[code ? "k" : "Change in", s.k || (s.end ? code ? "done" : "any town" : "not yet")], loop] },
+        { t: "grid", k: "d", cap: code ? "d: from the row to the column" : "Best price from the row to the column", rows: T, cols: T, cells: T.map(i => T.map(j => ({ v: f(s.d[i][j]), cls: s.fresh.includes(i + j) ? s.neg ? "bad" : "on" : s.k && (i === s.k || j === s.k) ? "wait" : s.d[i][j] === INF ? "dim" : "" }))) }];
     },
     tap(key, s, inp) {
       const k = key.slice(1);
@@ -756,7 +764,7 @@ def play(a, k, searches):
     ],
     think: ["Ask first: <b>can a step give something back?</b> If yes, \"nearest first\" (Dijkstra) is out, because a later step can still make an old answer better.", "One paying step is harmless. A <b>loop</b> that pays in total means that there is no best answer at all.", "\"At most k stops\" is the same idea stopped early: k + 1 rounds, each one reading a copy of the prices from the round before.", "No loops at all? Then go through the towns in an order in which every arrow points forward, and one round is enough."],
     life: ["Changing money: if a chain of exchanges ends with more than you began with, that is a loop with a negative total (after taking logarithms of the rates).", "RIP, an old way for internet routers to find routes: neighbours keep telling each other their distances until nothing improves."],
-    map: [["A town", "A node"], ["A bus ride and its price", "An edge <code>(u, v, w)</code>"], ["A ride that pays you", "A negative weight"], ["The price on the board", "<code>dist[v]</code>"], ["Reading the whole list once", "One round of relaxing all edges"], ["A loop that earns money", "A negative cycle, <code>neg</code> is True"], ["A town where you may change buses", "<code>k</code> in Floyd-Warshall"]],
+    map: [["A town", "A node"], ["A bus ride and its price", "An edge <code>(u, v, w)</code>"], ["A ride that pays you", "A negative weight"], ["The price next to a town", "<code>dist[v]</code>"], ["Reading the whole list once", "One round of relaxing all edges"], ["A loop that earns money", "A negative cycle, <code>neg</code> is True"], ["A town where you may change buses", "<code>k</code> in Floyd-Warshall"]],
     limit: "No real bus company would pay you again and again for riding in circles: the bonus is there to make negative weights visible. In real tasks they come from things like refunds, energy won back downhill, or logarithms of exchange rates.",
     pre: `INF = float("inf")\nclean = lambda d: {k: None if v == INF else v for k, v in d.items()}`,
     py(inp) {
@@ -768,7 +776,7 @@ def play(a, k, searches):
 // ==== dsa.unionfind ====
 // Union-find: villages, footpaths and signposts. The map shows the paths, the second picture shows who points at whom (the parents).
 (() => {
-  const V = "ABCDEFG".split(""), POS = { A: [20, 46], B: [68, 89], C: [78, 18], D: [282, 18], E: [340, 46], F: [180, 110], G: [291, 88] };   // no path between two of them touches a third
+  const V = "ABCDEFG".split(""), POS = { A: [20, 46], B: [68, 89], C: [78, 18], D: [282, 18], E: [340, 46], F: [180, 110], G: [291, 88] }, MAP = { A: [20, 60], B: [72, 114], C: [84, 36], D: [276, 36], E: [338, 66], F: [180, 132], G: [291, 112] };   // no path between two of them touches a third
   const C = t => `<code>${t}</code>`, num = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`, and = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1];
   const code = ({ tricks }) => R`class DSU:
     def __init__(self, items):
@@ -815,7 +823,9 @@ def play(a, k, searches):
     s.way = []; s.turned = [];
     return x;
   }
-  function op(s, [kind, a, b], inp, add) {
+  // kind: what is being done now. next: what the picture announces, once this one is finished
+  function op(s, [kind, a, b], inp, add, after) {
+    s.kind = kind; s.next = null;
     s.sel = []; s.pair = [a, b]; s.verdict = null; s.now = null; s.way = []; s.turned = [];
     const join = kind === "join", same = top(s.parent, a) === top(s.parent, b), known = s.paths.some(p => p === a + b || p === b + a);
     if (join && !known) s.paths.push(a + b); s.now = join ? a + b : null;
@@ -824,16 +834,17 @@ def play(a, k, searches):
     const rb = find(s, b, inp, add, ask); if (s.hops > before) ask = null;
     s.way = [...new Set([ra, rb])];
     if (!join) {
+      s.next = after || null;
       s.verdict = ra === rb; s.out.push(s.verdict);
       add(at(inp, "return root"), s, s.verdict ? `${a} and ${b} lead to the same head village, ${ra}. So yes, you can walk between them, and nobody had to search the map.` : `${a} leads to ${ra}, ${b} leads to ${rb}. Different head villages mean that no chain of paths joins them.`, `${C(`find("${a}") == find("${b}")`)} is ${s.verdict ? "True" : "False"}. ${s.verdict ? "Compare the roots, never the parents: two nodes of one group can have different parents." : "Two roots, two groups."}`); return;
     }
     if (ra === rb) {
-      s.out.push(false); s.waste++;
+      s.out.push(false); s.waste++; s.next = after || null;
       return add(at(inp, "if ra == rb", "return False"), s, `Both lead to ${ra}, so you could already walk from ${a} to ${b}. ${known ? "The path was even there before." : "The new path only closes a loop."} No sign changes.`, `${C("ra == rb")}, so ${C("union")} returns False: this edge would close a <b>cycle</b>. Nothing is merged and ${C("groups")} stays ${s.groups}.`);
     }
     const swap = inp.tricks.includes("size") && s.size[ra] > s.size[rb], lo = swap ? rb : ra, hi = swap ? ra : rb;
     if (!ask && !swap && lo !== a && !s.asked.link) { s.asked.link = 1; const team = and(V.filter(v => top(s.parent, v) === lo)); ask = { q: { e: `The path between ${a} and ${b} is ready. ${a}'s group will now belong to ${hi}. Who has to change their sign?`, c: `union("${a}", "${b}") puts the first group under ${hi}. For which nodes is parent set?` }, opts: [{ e: `Only ${a}, where the path starts`, c: `Only ${a}, the argument` }, { e: `Only ${lo}, the head village`, c: `Only ${lo}, the root` }, { e: `The whole group: ${team}`, c: `The whole group: ${team}` }], a: 1, why: { e: `Everyone in the group already finds ${lo}, so one new sign there leads all of them on. If only ${a} changed its sign, others would be left behind.`, c: `Roots are linked, not the two arguments. Every other node in the group reaches ${hi} through ${lo}, so one pointer is enough.` } }; }
-    s.parent[lo] = hi; s.size[hi] += s.size[lo]; s.groups--; s.out.push(true); s.turned = [lo]; s.way = [lo, hi];
+    s.parent[lo] = hi; s.size[hi] += s.size[lo]; s.groups--; s.out.push(true); s.turned = [lo]; s.way = [lo, hi]; s.next = after || null;
     add(at(inp, ...LINK), s, `${lo === a && hi === b ? `${a} and ${b} are both head villages.` : `The head villages are ${ra} and ${rb}.`} ${swap ? `${lo} has the smaller group, so its` : `So ${lo}'s`} sign now points to ${hi}, and ${s.size[lo] === 1 ? `${lo} belongs to that group` : `everyone who follows signs to ${lo} ends up in ${hi} too`}.`,
       `The roots are ${ra} and ${rb}. ${swap ? `Size ${s.size[lo]} goes under the bigger one: ` : ""}${C(`parent["${lo}"] = "${hi}"`)}, one pointer for the whole group. ${num(s.groups, "group")} left.`, ask);
   }
@@ -844,7 +855,9 @@ def play(a, k, searches):
   PLAY({
     id: "dsa.unionfind",
     name: { e: "Can you walk from here to there?", c: "Union-find: roots and parent pointers" },
-    story: { e: "Seven villages, and new footpaths are built one by one. Each village has one sign. If you follow the signs, you reach the head village of your group. Same head village means that you can walk there. Press two villages at any time to build a path or ask.", c: "Each node has one <code>parent</code>. <code>find</code> follows it to the root, <code>union</code> hangs one root under another. Same root means same group." },
+    story: { e: "New footpaths join seven villages. Each village has one sign, and the signs lead to the head village of its group.", c: "Each node has one <code>parent</code>. <code>find</code> follows it to the root, <code>union</code> hangs one root under another." },
+    task: { e: "Read the next path, and guess which sign will turn. Then press two villages to build your own.", c: "Read the next call, and guess which parent changes. Then press two nodes and call union yourself." },
+    press: { e: "Press two villages on the map. Then build a path between them, or only ask if you can walk there.", c: "Press two nodes in the upper graph. Then call union, or only compare their roots." },
     start: { tricks: ["flat"], ops: OPS },
     inputs: [{ k: "tricks", n: { e: "Tricks for short walks", c: "Speed-ups" }, t: "many", opts: [["flat", { e: "Turn signs you pass", c: "Path compression" }], ["size", { e: "Small group joins big", c: "Union by size" }]] }],
     tries: [
@@ -853,19 +866,19 @@ def play(a, k, searches):
       { n: { e: "The same with both tricks", c: "Same calls, both on" }, inp: { tricks: ["flat", "size"], ops: J("AB BC CD DE EF FG AG?") } },
     ],
     random(r) { const n = 3 + Math.floor(r() * 5), ops = []; while (ops.length < n) { const a = V[Math.floor(r() * 7)], b = V[Math.floor(r() * 7)]; if (a !== b) ops.push([r() < .8 ? "join" : "ask", a, b]); } return { tricks: ["flat", "size"].filter(() => r() < .5), ops }; },
-    hint: { e: "Press two villages, in either picture. Then press a button under the picture.", c: "Press two nodes, in either picture. Then press <code>union</code> or <code>same group?</code>" },
+    hint: { e: "Press two villages on the map. Then press a button under the picture.", c: "Press two nodes in the upper graph. Then press <code>union</code> or <code>same group?</code>" },
     code,
     run(inp, add) {
-      const s = { parent: Object.fromEntries(V.map(v => [v, v])), size: Object.fromEntries(V.map(v => [v, 1])), groups: 7, paths: [], out: [], hops: 0, most: 0, waste: 0, sel: [], pair: [], way: [], turned: [], now: null, verdict: null, asked: {} };
+      const s = { parent: Object.fromEntries(V.map(v => [v, v])), size: Object.fromEntries(V.map(v => [v, 1])), groups: 7, paths: [], out: [], hops: 0, most: 0, waste: 0, sel: [], pair: [], way: [], turned: [], now: null, verdict: null, asked: {}, kind: null, next: inp.ops[0] || null };
       add(at(inp, "self.parent = {", "self.groups = len", "self.size = {"), s, `No paths yet, so each village is a group of its own. Every sign just says "here": each one is its own head village.${inp.ops.length ? "" : " " + invite.e}`, `${C('parent["A"]')} is A, and so on: every node is a root. Seven groups of one.${inp.ops.length ? "" : " " + invite.c}`);
-      for (const o of inp.ops) op(s, o, inp, add);
+      inp.ops.forEach((o, i) => op(s, o, inp, add, inp.ops[i + 1]));
       if (inp.ops.length) { s.pair = []; s.way = []; s.turned = []; s.now = null; add(null, s, `${num(s.groups, "group")}, and the longest single walk followed ${num(s.most, "sign")}. ${invite.e}`, `${C("groups")} is ${s.groups}; the longest ${C("find")} took ${num(s.most, "step")}. ${inp.tricks.length > 1 ? "With both tricks on, a call is close to O(1) on average. " : ""}${invite.c}`); }
       return null;
     },
     acts: s => { const two = s.sel.length === 2; return [{ k: "join", n: { e: "Build a path", c: "union" }, ic: "plus", off: !two }, { k: "ask", n: { e: "Can I walk?", c: "same group?" }, ic: "search", off: !two }]; },
     act(s, key, add, inp) {
       if (key[0] === "n") {
-        s.sel = pick(s.sel, key.slice(1)); s.pair = []; s.way = []; s.turned = []; s.now = null; const [a, b] = s.sel;
+        s.sel = pick(s.sel, key.slice(1)); s.next = null; s.pair = []; s.way = []; s.turned = []; s.now = null; const [a, b] = s.sel;
         return add(null, s, b ? `${a} and ${b}. Do you want to build a path between them, or only ask if you can already walk?` : a ? `${a} is chosen. Now press a second village.` : "Nothing is chosen. Press two villages.", b ? `${C(`union("${a}", "${b}")`)}, or only compare ${C(`find("${a}")`)} with ${C(`find("${b}")`)}?` : a ? `The first argument is ${a}. Press a second node.` : "Press two nodes.");
       }
       if (s.sel.length < 2) return add(null, s, "First press two villages, so that it's clear which ones you mean.", "First press two nodes: both calls need two arguments.");
@@ -873,14 +886,15 @@ def play(a, k, searches):
     },
     tap: k => ({ act: k }),
     draw(s, { inp, code }) {
-      const kids = v => V.filter(x => x !== v && s.parent[x] === v), wide = v => Math.max(1, kids(v).reduce((a, k) => a + wide(k), 0)), roots = V.filter(v => s.parent[v] === v), U = Math.min(62, 352 / roots.reduce((a, v) => a + wide(v), 0)), at = {}, most = Math.max(1, ...V.map(v => deep(s.parent, v))), dy = Math.max(45, Math.min(58, 135 / most));
-      const put = (v, x, d) => { at[v] = [x + wide(v) * U / 2, 20 + d * dy]; let q = x; for (const k of kids(v)) { put(k, q, d + 1); q += wide(k) * U; } };
+      const kids = v => V.filter(x => x !== v && s.parent[x] === v), wide = v => Math.max(1, kids(v).reduce((a, k) => a + wide(k), 0)), roots = V.filter(v => s.parent[v] === v), U = Math.min(62, 352 / roots.reduce((a, v) => a + wide(v), 0)), at = {}, most = Math.max(1, ...V.map(v => deep(s.parent, v))), tight = !code && most > 3, y0 = code || tight ? 20 : 42, dy = tight ? Math.max(33, 160 / most) : Math.max(45, Math.min(58, 135 / most));
+      const put = (v, x, d) => { at[v] = [x + wide(v) * U / 2, y0 + d * dy]; let q = x; for (const k of kids(v)) { put(k, q, d + 1); q += wide(k) * U; } };
       let x = (360 - U * roots.reduce((a, v) => a + wide(v), 0)) / 2; for (const v of roots) { put(v, x, 0); x += wide(v) * U; }
       const hot = v => s.sel.includes(v) || s.pair.includes(v), lbl = v => (code ? "Node " : "Village ") + v + (hot(v) ? ", chosen" : ""), big = inp.tricks.includes("size");
+      const say = ([kind, a, b], e, q) => kind === "join" ? (code ? `union("${a}", "${b}")` : `${e} ${a} to ${b}`) : code ? `find("${a}") == find("${b}")` : `${q} ${a} to ${b}?`;
       return [
-        { t: "graph", h: 128, mw: 480, cap: code ? "The edges so far" : "The map: footpaths", alt: "Map of seven villages and the paths between them", nodes: V.map(v => ({ k: v, x: POS[v][0], y: POS[v][1], r: 15, v, tap: "n" + v, lbl: lbl(v), cls: hot(v) ? "on" : "" })), edges: s.paths.map(p => ({ a: p[0], b: p[1], cls: p === s.now || s.now && p === s.now[1] + s.now[0] ? "on" : "" })) },
-        { t: "graph", h: Math.max(172, 37 + dy * most), mw: 480, cap: (code ? "parent pointers, a box is a root" : "The signs: a box is a head village") + (big ? code ? ", with its size" : " (group size)" : ""), alt: "Which village's sign points to which", nodes: V.map(v => ({ k: v, x: at[v][0], y: at[v][1], r: 15, box: s.parent[v] === v, bw: 44, v: big && s.parent[v] === v ? `${v} (${s.size[v]})` : v, tap: "n" + v, lbl: lbl(v), cls: s.way.includes(v) || s.sel.includes(v) ? "on" : "" })), edges: V.filter(v => s.parent[v] !== v).map(v => ({ k: "p" + v, a: v, b: s.parent[v], dir: true, cls: s.turned.includes(v) || s.way.includes(v) && s.way.includes(s.parent[v]) ? "on" : "" })) },
-        { t: "vars", items: [[code ? "groups" : "Groups", s.groups], [code ? "steps" : "Signs read", s.hops], [code ? "longest find" : "Longest", s.most]] },
+        { t: "graph", k: "map", h: code ? 128 : 170, mw: 480, can: code ? "Press two nodes" : "Press two villages on the map", cap: s.next ? (code ? "Next: " : "") + say(s.next, "Next path:", "Next: can you walk from") : s.pair.length ? (code ? "Now: " : "") + say([s.kind, ...s.pair], "New path:", "Can you walk from") : code ? "The edges so far" : "The footpaths so far", alt: "Map of seven villages and the paths between them", nodes: V.map(v => ({ k: v, x: (code ? POS : MAP)[v][0], y: (code ? POS : MAP)[v][1], ...(code ? { r: 15 } : { pic: "house", pw: 34, lab: "ACDE".includes(v) ? "top" : undefined }), v, tap: "n" + v, lbl: lbl(v), cls: hot(v) ? "on" : "" })), edges: s.paths.map(p => ({ a: p[0], b: p[1], cls: p === s.now || s.now && p === s.now[1] + s.now[0] ? "on" : "" })) },
+        { t: "graph", k: "signs", h: Math.max(code ? 172 : 160, y0 + 17 + dy * most), mw: 480, cap: (code ? "parent pointers, a box is a root" : "Arrows are signs. A flag marks a head village") + (big ? code ? ", with its size" : " (group size)" : ""), alt: "Which village's sign points to which", nodes: V.map(v => ({ k: v, x: at[v][0], y: at[v][1], r: tight ? 10 : 15, ...(s.parent[v] !== v ? {} : code ? { box: true, bw: 44 } : { pic: "flag", pw: 34, lab: tight ? "right" : "top" }), v: big && s.parent[v] === v ? `${v} (${s.size[v]})` : v, cls: s.way.includes(v) || s.sel.includes(v) ? "on" : "" })), edges: V.filter(v => s.parent[v] !== v).map(v => ({ k: "p" + v, a: v, b: s.parent[v], dir: true, cls: s.turned.includes(v) || s.way.includes(v) && s.way.includes(s.parent[v]) ? "on" : "" })) },
+        { t: "vars", k: "v", more: true, items: [[code ? "groups" : "Groups", s.groups], [code ? "steps" : "Signs read", s.hops], [code ? "longest find" : "Longest", s.most]] },
       ];
     },
     goals: [
@@ -902,7 +916,7 @@ def play(a, k, searches):
 // ==== dsa.mst ====
 // Minimum spanning trees: trenches between the huts of a camp. Kruskal takes the cheapest anywhere, Prim grows one net from one hut.
 (() => {
-  const POS = { A: [34, 108], B: [120, 30], C: [120, 186], D: [240, 30], E: [240, 186], F: [326, 108] }, H = Object.keys(POS), START = { AB: 3, AC: 4, BC: 2, BD: 7, CD: 8, CE: 9, DE: 1, DF: 6, EF: 5 }, E = Object.keys(START);
+  const POS = { A: [34, 108], B: [120, 30], C: [120, 186], D: [240, 30], E: [240, 186], F: [326, 108] }, HUT = { A: [32, 124], B: [120, 48], C: [120, 200], D: [240, 48], E: [240, 200], F: [328, 124] }, H = Object.keys(POS), START = { AB: 3, AC: 4, BC: 2, BD: 7, CD: 8, CE: 9, DE: 1, DF: 6, EF: 5 }, E = Object.keys(START);
   const C = t => `<code>${t}</code>`, and = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1], num = (n, w, p) => `${n} ${n === 1 ? w : p || w + "s"}`, nm = k => `${k[0]} to ${k[1]}`, far = (k, v) => k[0] === v ? k[1] : k[0];
   // the way from a to b along trenches that are already dug (there is at most one)
   const way = (net, a, b, from) => { if (a === b) return []; for (const k of net) if (k !== from && k.includes(a)) { const r = way(net, far(k, a), b, k); if (r) return [k, ...r]; } return null; };
@@ -912,7 +926,7 @@ def play(a, k, searches):
   function finish(s, inp, add, line) {
     const one = group(s.used, inp.mode === "prim" ? inp.from : "A"), miss = H.filter(v => !one.includes(v)), ways = E.filter(k => inp.cost[k] && !s.used.includes(k)).map(k => { const w = way(s.used, k[0], k[1]); return w && { k, w, sum: w.reduce((a, x) => a + inp.cost[x], 0) }; }).filter(x => x && x.sum > inp.cost[x.k]), x = ways[0];
     Object.assign(s, { now: null, bad: null, loop: [], done: true, miss });
-    add(line, s, miss.length ? `Rock blocks every way across, so the camp stays in separate parts: ${and(miss)} can't be joined to ${one[0]}. No plan can fix that. Press a blocked line to clear the rock.` : `${s.used.length} trenches join 6 huts for $${s.total}, and no plan is cheaper.${x ? ` But the cable from ${nm(x.k)} runs along $${x.sum} of trenches, though a direct one costs $${inp.cost[x.k]}: the whole net is cheap, not each route.` : ""} Press a line to change its cost.`,
+    add(line, s, miss.length ? `Rock blocks every way across, so the camp stays in separate parts: ${and(miss)} can't be joined to ${one[0]}. No plan can fix that. Press a blocked line to clear the rock.` : `${s.used.length} trenches join 6 huts for $${s.total}, and no plan is cheaper.${x ? ` But from ${nm(x.k)} the cable runs through $${x.sum} of trenches, and a direct one costs $${inp.cost[x.k]}: the net is cheap, not each route.` : ""}`,
       miss.length ? `Only ${num(s.used.length, "edge")} instead of ${C("V - 1 = 5")}: the graph isn't connected, so there is <b>no spanning tree</b>. Always check this before you trust ${C("total")}.` : `V - 1 = 5 edges, no cycle, ${C(`total = ${s.total}`)}. ${x ? `The path from ${nm(x.k)} costs ${x.sum}, the direct edge ${inp.cost[x.k]}: an MST isn't a shortest-path tree. ` : ""}${inp.mode === "prim" ? "O(E log V)." : "Sorting decides the time: O(E log E)."}`);
   }
 
@@ -969,7 +983,9 @@ def play(a, k, searches):
   PLAY({
     id: "dsa.mst",
     name: { e: "Power for every hut, for the least money", c: "Minimum spanning tree: Kruskal, Prim" },
-    story: { e: "Six huts in a holiday camp need electricity. Each line is a trench you could dig for a cable, with its price. Which ones do you dig, so that all huts are joined for as little as possible? Press a line to change its price.", c: "Pick edges that connect all nodes for the smallest total weight. <b>Kruskal</b> takes the lightest edge anywhere, <b>Prim</b> the lightest edge leaving one growing tree." },
+    story: { e: "Six huts need electricity. Each line is a trench you could dig for a cable. Join all huts for as little as possible.", c: "Pick edges that connect all nodes for the smallest total weight. An edge that closes a cycle is wasted." },
+    task: ({ mode }) => mode === "kruskal" ? { e: "Say if the next cheapest trench is worth digging. Then press a line to change its price.", c: "Say if the lightest edge left will be used or skipped. Then press an edge to change its weight." } : { e: "Before each Next, guess where the net grows. Then press a line to change its price.", c: "Guess which edge leaves the heap next. Then press an edge to change its weight." },
+    press: { e: "Press a line to change its price. Press a hut to grow the net from there.", c: "Press an edge to change its weight. Press a node to run Prim from there." },
     start: base,
     inputs: [{ k: "mode", n: { e: "How to choose", c: "Algorithm" }, t: "pick", opts: [["kruskal", { e: "Cheapest anywhere", c: "Kruskal" }], ["prim", { e: "Grow from one hut", c: "Prim" }]] }],
     tries: [
@@ -1014,11 +1030,11 @@ def play(a, k, searches):
     draw(s, { inp, code }) {
       const P = inp.mode === "prim", $ = v => (code ? "" : "$") + v, c = inp.cost, inNet = v => P ? s.seen.includes(v) : s.used.some(k => k.includes(v)), cls = k => k === s.bad ? "bad" : k === s.now || s.loop.includes(k) ? "on" : s.used.includes(k) ? "seen" : !c[k] || s.out.includes(k) || s.done ? "dim" : "";
       return [
-        { t: "graph", h: 216, mw: 480, alt: "Six huts and the trenches that could join them", nodes: H.map(v => ({ k: v, x: POS[v][0], y: POS[v][1], r: 19, v, tap: "n" + v, lbl: code ? `Run Prim from ${v}` : `Grow the net from hut ${v}`, cls: s.miss.includes(v) ? "bad" : s.now && s.now.includes(v) ? "on" : inNet(v) ? "seen" : "" })),
+        { t: "graph", k: "map", h: code ? 216 : 246, mw: 480, can: code ? "Press an edge to change its weight" : "Press a line to change its price", cap: code ? `total = ${s.total}` : `Paid so far: $${s.total}`, alt: "Six huts and the trenches that could join them", nodes: H.map(v => ({ k: v, x: (code ? POS : HUT)[v][0], y: (code ? POS : HUT)[v][1], ...(code ? { r: 19 } : { pic: "house", pw: 44, lab: "BD".includes(v) ? "top" : undefined }), v, tap: "n" + v, lbl: code ? `Run Prim from ${v}` : `Grow the net from hut ${v}`, cls: s.miss.includes(v) ? "bad" : s.now && s.now.includes(v) ? "on" : inNet(v) ? "seen" : "" })),
           edges: E.map(k => ({ a: k[0], b: k[1], v: c[k] ? $(c[k]) : code ? "none" : "rock", tap: "e" + k, lbl: `${nm(k)}, ${c[k] ? $(c[k]) : code ? "no edge" : "rock in the way"}. Press to change`, cls: cls(k) })) },
-        { t: "vars", items: [[code ? "total" : "Paid so far", $(s.total)], [code ? P ? "len(seen)" : "len(used)" : P ? "Huts with power" : "Trenches dug", `${P ? s.seen.length : s.used.length} of ${P ? 6 : 5}`]] },
-        P ? { t: "cells", cap: code ? "heap, smallest first: (w, node)" : "The list: trenches from the net, cheapest first", items: s.heap.map(([w, v, k]) => ({ k: k || "start", v: code ? `${w}, ${v}` : k ? far(k, v) + v : v, sub: code ? undefined : $(w) })), empty: code ? "empty" : "none" }
-          : { t: "cells", cap: code ? "sorted(edges)" : "All possible trenches, cheapest first", items: s.list.map(k => ({ k, v: k, sub: $(c[k]), cls: s.bad === k ? "bad" : s.now === k ? "on" : s.used.includes(k) ? "seen" : s.out.includes(k) ? "dim" : "" })), empty: "none" },
+        { t: "vars", k: "v", more: true, items: [[code ? "total" : "Paid so far", $(s.total)], [code ? P ? "len(seen)" : "len(used)" : P ? "Huts with power" : "Trenches dug", `${P ? s.seen.length : s.used.length} of ${P ? 6 : 5}`]] },
+        P ? { t: "cells", k: "heap", cap: code ? "heap, smallest first: (w, node)" : "The list: trenches from the net, cheapest first", items: s.heap.map(([w, v, k]) => ({ k: k || "start", v: code ? `${w}, ${v}` : k ? far(k, v) + v : v, sub: code ? undefined : $(w) })), empty: code ? "empty" : "none" }
+          : { t: "cells", k: "list", cap: code ? "sorted(edges)" : "All possible trenches, cheapest first", items: s.list.map(k => ({ k, v: k, sub: $(c[k]), cls: s.bad === k ? "bad" : s.now === k ? "on" : s.used.includes(k) ? "seen" : s.out.includes(k) ? "dim" : "" })), empty: "none" },
       ];
     },
     tap(key, s, inp) { const k = key.slice(1); if (key[0] === "n") { inp.mode = "prim"; inp.from = k; } else inp.cost[k] = next(inp.cost[k]); return { inp }; },

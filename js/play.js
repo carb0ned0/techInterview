@@ -61,7 +61,7 @@ const PLAYER = (() => {
       return `${cap(b)}<div class="pz-scroll"><div class="pz-grid${b.cols ? " nm" : ""}${b.cells.every(r => r.every(x => String(x.v === undefined ? "" : x.v).length < 5)) && (b.cols || []).every(x => String(x).length < 7) ? " eq" : ""}" style="--cols:${(b.cols || b.cells[0]).length}${b.rows ? ";--rl:auto" : ""}">${b.cols ? `${b.rows ? "<i></i>" : ""}${b.cols.map(x => `<i>${at(x)}</i>`).join("")}` : ""}${b.cells.map((r, y) => (b.rows ? `<i class="r">${at(b.rows[y])}</i>` : "") + r.map((x, i) => `<${x.tap ? `button type="button" ${tapA(x.tap, x.lbl || x.v)}` : "div"} class="pz-g ${x.cls || ""}">${pic(x)}${at(x.v === undefined ? "" : x.v)}${mark(x.cls)}${state(x.cls)}</${x.tap ? "button" : "div"}>`).join("")).join("")}</div></div>`;
     },
     table(b, id) {
-      return `${cap(b)}<div class="pz-scroll"><table class="pz-t"><thead><tr>${b.cols.map(c => `<th>${at(c)}</th>`).join("")}${b.rows.some(r => r.tap) ? "<th></th>" : ""}</tr></thead><tbody>${b.rows.map((r, i) => `<tr class="${r.cls || ""}" data-k="${at(id + "-" + (r.k === undefined ? i : r.k))}" data-f>${r.cells.map((c, j) => c === null ? `<td class="nul">NULL</td>` : `<td>${j ? "" : pic(r)}${at(c)}</td>`).join("")}${r.tap ? `<td class="pz-tt"><button type="button" ${tapA(r.tap, r.lbl)}>${Ic(r.ic || "close")}</button></td>` : ""}</tr>`).join("")}</tbody></table>${b.rows.length ? "" : `<span class="pz-empty">${at(b.empty || "no rows")}</span>`}</div>`;
+      return `${cap(b)}<div class="pz-scroll"><table class="pz-t"><thead><tr>${b.cols.map(c => `<th>${at(c)}</th>`).join("")}${b.rows.some(r => r.tap) ? "<th></th>" : ""}</tr></thead><tbody>${b.rows.map((r, i) => `<tr class="${r.cls || ""}" data-k="${at(id + "-" + (r.k === undefined ? i : r.k))}" data-f>${r.cells.map((c, j) => c === null ? `<td class="nul">NULL</td>` : `<td>${j ? "" : pic(r)}${at(c)}</td>`).join("")}${r.tap ? `<td class="pz-tt"><button type="button" ${tapA(r.tap, r.lbl)}>${Ic(r.ic || "close")}</button></td>` : b.rows.some(x => x.tap) ? "<td></td>" : ""}</tr>`).join("")}</tbody></table>${b.rows.length ? "" : `<span class="pz-empty">${at(b.empty || "no rows")}</span>`}</div>`;
     },
     // circles or boxes joined by lines. Positions are in a picture 360 wide and b.h high.
     graph(b, id) {
@@ -79,7 +79,7 @@ const PLAYER = (() => {
         return `<g class="pz-e ${e.cls || ""}" data-k="${at(id + "-e-" + k)}" ${e.tap ? `role="button" tabindex="0" ${tapA(e.tap, e.lbl || `${A.v} to ${Z.v}${t ? ", " + t : ""}`)}` : ""}>${e.tap ? `<path class="hit" d="${D}"/>` : ""}<path class="cv" d="${D}"/>${e.dir ? `<path class="ah" d="M-7,-4.5L1,0L-7,4.5Z" transform="translate(${f(q[0])},${f(q[1])}) rotate(${f(Math.atan2(q[1] - c2[1], q[0] - c2[0]) * 180 / Math.PI)})"/>` : ""}${t ? `<rect class="lb" x="${f(lx - w / 2)}" y="${f(ly - 9)}" width="${f(w)}" height="18" rx="6"/><text x="${f(lx)}" y="${f(ly + 4.3)}">${at(t)}</text>` : ""}${e.tap ? HAND(lx + (t ? w / 2 + 6 : 0), ly) : ""}</g>`; };
       const E = (b.edges || []).map(e => { if (e.bend || e.a === e.b) { const t = e.v === undefined ? "" : String(e.v); return bent(e, e.k || e.a + "-" + e.b, t, t.length * 7.5 + 10); } const p = edge(N[e.a], N[e.b]), q = edge(N[e.b], N[e.a], e.dir ? 5 : 0), mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, k = e.k || e.a + "-" + e.b, t = e.v === undefined ? "" : String(e.v), w = t.length * 7.5 + 10;
         return `<g class="pz-e ${e.cls || ""}" data-k="${at(id + "-e-" + k)}" ${e.tap ? `role="button" tabindex="0" ${tapA(e.tap, e.lbl || `${N[e.a].v} to ${N[e.b].v}${t ? ", " + t : ""}`)}` : ""}>${e.tap ? `<line class="hit" x1="${f(p[0])}" y1="${f(p[1])}" x2="${f(q[0])}" y2="${f(q[1])}"/>` : ""}<line x1="${f(p[0])}" y1="${f(p[1])}" x2="${f(q[0])}" y2="${f(q[1])}"/>${e.dir ? `<path class="ah" d="M-7,-4.5L1,0L-7,4.5Z" transform="translate(${f(q[0])},${f(q[1])}) rotate(${f(Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI)})"/>` : ""}${t ? `<rect class="lb" x="${f(mx - w / 2)}" y="${f(my - 9)}" width="${f(w)}" height="18" rx="6"/><text x="${f(mx)}" y="${f(my + 4.3)}">${at(t)}</text>` : ""}${e.tap ? HAND(mx + (t ? w / 2 + 6 : 0), my) : ""}</g>`; }).join("");
-      const label = (n, q) => { const two = n.sub !== undefined && n.sub !== "", up = n.lab === "top", lf = n.lab === "left", x = up ? 0 : (q[0] / 2 + 6) * (lf ? -1 : 1), y = up ? -q[1] / 2 - (two ? 20 : 6) : two ? -2 : 4.6, st = up ? "" : ` style="text-anchor:${lf ? "end" : "start"}"`, lw = Math.max(String(n.v).length * 7.4, two ? String(n.sub).length * 6.4 : 0) + 8; return `${n.tap && !up ? `<rect class="lh" x="${lf ? x - lw + 4 : x - 8}" y="-14" width="${lw}" height="28"/>` : ""}<text class="pn" x="${x}" y="${y}"${st}>${at(n.v)}</text>${two ? `<text class="sub" x="${x}" y="${y + 14}"${st}>${at(n.sub)}</text>` : ""}`; };
+      const label = (n, q) => { const two = n.sub !== undefined && n.sub !== "", up = n.lab === "top", lf = n.lab === "left", x = up ? 0 : (q[0] / 2 + 6) * (lf ? -1 : 1), y = up ? -q[1] / 2 - (two ? 20 : 6) : two ? -2 : 4.6, st = up ? "" : ` style="text-anchor:${lf ? "end" : "start"}"`, lw = Math.max(String(n.v).length * 7.4, two ? String(n.sub).length * 6.4 : 0) + 16; return `${n.tap && !up ? `<rect class="lh" x="${lf ? x - lw + 4 : x - 8}" y="-14" width="${lw}" height="28"/>` : ""}<text class="pn" x="${x}" y="${y}"${st}>${at(n.v)}</text>${two ? `<text class="sub" x="${x}" y="${y + 14}"${st}>${at(n.sub)}</text>` : ""}`; };
       const ND = b.nodes.filter(n => !n.hide).map(n => { const q = box(n), sy = q ? q[1] / 2 + (n.pic ? 28 : 14) : r(n) + 14;
         return `<g class="pz-n ${n.cls || ""}" data-k="${at(id + "-n-" + n.k)}" style="transform:translate(${f(n.x)}px,${f(n.y)}px)" ${n.tap ? `role="button" tabindex="0" ${tapA(n.tap, n.lbl || (n.sub ? n.v + ", " + n.sub : n.v))}` : ""}>${q ? `<rect x="${-q[0] / 2}" y="${-q[1] / 2}" width="${q[0]}" height="${q[1]}" rx="9"/>` : `<circle r="${r(n)}"/>`}${n.ic ? Ic(n.ic).replace("<svg ", '<svg x="-9" y="-20" width="18" height="18" ') : ""}${n.pic ? picAt(n.pic, -q[0] / 2 + 6, -q[1] / 2 + 6, q[0] - 12) : ""}${n.pic && n.lab ? label(n, q) : `<text${n.pic ? ' class="pn"' : ""} y="${n.pic ? q[1] / 2 + 14 : n.ic ? 16 : 4.6}">${at(n.v)}</text>${n.sub !== undefined && n.sub !== "" ? `<text class="sub" y="${sy}">${at(n.sub)}</text>` : ""}`}${n.cls === "ok" || n.cls === "bad" ? `<g class="mk" transform="translate(${q ? q[0] / 2 - 2 : r(n) * .74},${q ? -q[1] / 2 + 2 : -r(n) * .74})"><circle r="7"/><path d="${n.cls === "ok" ? "M-3,0L-1,2.4L3,-2.4" : "M-2.4,-2.4L2.4,2.4M2.4,-2.4L-2.4,2.4"}"/></g>` : ""}${n.tap ? HAND(q ? 1 - q[0] / 2 : -r(n) * .76, q ? 1 - q[1] / 2 : -r(n) * .76) : ""}</g>`; }).join("");
       // messages travelling along a line; the key must be new each time one is sent, so that it moves again
@@ -154,8 +154,9 @@ const PLAYER = (() => {
     if (b.t === "table") return "the button in a row"; if (b.t !== "graph") return ({ cells: "any box", grid: "any square", buckets: "any card", lines: "any line", scene: "a part of the picture" })[b.t] || "any of these";
     const N = b.nodes.filter(n => n.tap), k = [N.some(n => n.pic) && "a picture", N.some(n => !n.box && !n.pic) && "a circle", N.some(n => n.box && !n.pic) && "a box", (b.edges || []).some(e => e.tap) && "a line"].filter(Boolean); return k.join(" or ");
   };
+  const crowd = (b, n) => n > (b.can && (b.t === "grid" || b.t === "cells") ? 4 : 6);   // hands on small boxes side by side are in the way sooner
   const boardsHTML = (list, hide, signs) => list.filter(Boolean).map((b, i) => {
-    const id = "b" + (b.k || i), h = B[b.t](b, id), n = (h.match(/ data-tap=/g) || []).length, any = h.includes(" data-plot="), many = n > 6 || any || n && b.t === "table" || n && signs && signs.has(id); if (hide && hide(b, i, n || any)) return "";
+    const id = "b" + (b.k || i), h = B[b.t](b, id), n = (h.match(/ data-tap=/g) || []).length, any = h.includes(" data-plot="), many = crowd(b, n) || any || n && b.t === "table" || n && signs && signs.has(id); if (hide && hide(b, i, n || any)) return "";
     return `<div class="pz-b t-${b.t}${b.half ? " half" : ""}${n || any ? " can" : ""}${many ? " many" : ""}" data-k="${at(id)}">${many ? `<div class="pz-can">${Ic("press")} ${b.can ? at(b.can) : any ? "Press anywhere in the picture" : "Press " + kinds(b)}</div>` : ""}${h}</div>`; }).join("");
 
   // ---------- drawing: change only what is different, so that things glide instead of jumping ----------
@@ -316,7 +317,7 @@ const PLAYER = (() => {
     };
     const go = (k, by) => { asking = false; if (by !== "answer") verdict = ""; i = Math.max(0, Math.min(R.steps.length - 1, k)); show(); };
     const next = () => {
-      if (i >= R.steps.length - 1) { stop(); go(0); return; }
+      if (i >= R.steps.length - 1) { stop(); forget(); go(0); return; }
       const A = R.steps[i + 1].ask;
       if (A && QUIZ && !asking && !answered.has(i + 1)) { clearTimeout(timer); asking = true; verdict = ""; show(); return; }
       if (asking) answered.add(i + 1);
@@ -324,7 +325,7 @@ const PLAYER = (() => {
     };
     // time to read the sentence, then on to the next step; leaving the page or the tab stops it
     const tick = () => { clearTimeout(timer); if (i >= R.steps.length - 1) return stop(); timer = setTimeout(() => { if (!root.isConnected || root.offsetParent === null || document.hidden) { if (root.isConnected) stop(); return; } next(); }, (900 + Math.min(110, q(".pz-say").textContent.length) * 24) / SPEED); };
-    const play = () => { if (playing) return stop(); if (i >= R.steps.length - 1) go(0); playOn(); next(); };
+    const play = () => { if (playing) return stop(); if (i >= R.steps.length - 1) { forget(); go(0); } playOn(); next(); };
     const load = (inp, keep) => {
       const e = P.check ? P.check(inp) : ""; err = e || ""; const box = q(".pz-err"); if (box) { box.textContent = err; box.hidden = !err; }
       if (err) return false;
@@ -356,7 +357,7 @@ const PLAYER = (() => {
     const tip = (h, ms = 2600) => { const t = q(".pz-tip"); clearTimeout(tipT); t.innerHTML = h; t.hidden = false; tipT = setTimeout(() => { t.hidden = true; }, ms); };
     const signsOf = () => {
       if (!P.tap) return null; const o = R.signs = R.signs || { 0: new Set(), 1: new Set(), n: [0, 0] }, c = +CODE;
-      for (; o.n[c] < R.steps.length; o.n[c]++) P.draw(copy(R.steps[o.n[c]].s), { inp: R.inp, code: CODE, i: o.n[c], end: o.n[c] === R.steps.length - 1 }).filter(Boolean).forEach((b, k) => { const id = "b" + (b.k || k); if ((B[b.t](b, id).match(/ data-tap=/g) || []).length > 6) o[c].add(id); });
+      for (; o.n[c] < R.steps.length; o.n[c]++) P.draw(copy(R.steps[o.n[c]].s), { inp: R.inp, code: CODE, i: o.n[c], end: o.n[c] === R.steps.length - 1 }).filter(Boolean).forEach((b, k) => { const id = "b" + (b.k || k); if (crowd(b, (B[b.t](b, id).match(/ data-tap=/g) || []).length)) o[c].add(id); });
       return o[c];
     };
     const pressable = () => [...stage.querySelectorAll("[data-tap],[data-plot]")].filter(e => e.getClientRects().length);

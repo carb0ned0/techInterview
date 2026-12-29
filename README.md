@@ -195,5 +195,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) to add a concept, a problem or a design.
 
 - Code: [MIT](LICENSE)
 - Course text, problems and solutions: [CC BY 4.0](LICENSE-CONTENT)
+- Fonts in `vendor/fonts`: SIL Open Font License (see the file there)
 
 The problem statements are written in our own words and link to LeetCode for reference.

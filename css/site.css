@@ -1,3 +1,8 @@
+/* our own copies, so the text looks the same everywhere, works offline and asks nobody else */
+@font-face{font-family:"Hanken Grotesk";src:url(../vendor/fonts/hanken-grotesk.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url(../vendor/fonts/jetbrains-mono.woff2) format("woff2");font-weight:100 800;font-display:swap}
+@font-face{font-family:"Atkinson Hyperlegible";src:url(../vendor/fonts/atkinson-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Atkinson Hyperlegible";src:url(../vendor/fonts/atkinson-700.woff2) format("woff2");font-weight:700;font-display:swap}
 :root{color-scheme:light;--bg:#fdfcf9;--ink:#14202b;--mute:#56616b;--plane:#e5e1d6;--soft:#f4f2eb;--line:#14202b;
 --p1:#e03131;--p2:#f08c00;--p3:#1c7ed6;--p4:#868e96;--ok:#237032;--okbg:#ebfbee;--bad:#c92a2a;--badbg:#fff5f5;--warn:#a85600;--warnbg:#fff4e6;
 --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;--edbg:#1e1e1e;--hh:56px;--sw:264px;

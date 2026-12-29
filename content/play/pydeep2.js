@@ -1,5 +1,6 @@
 // ==== pydeep.async ====
 {
+{
 // async / await: one person, several chores. Machines run alone, so one pair of hands can keep many chores going.
 (() => {
   const JOBS = [["laundry", "load the washing machine", "hang up the clothes", "The washing machine"], ["soup", "put the soup on the stove", "fill the bowls", "The pot of soup"], ["toast", "put bread into the toaster", "butter the toast", "The toaster"], ["dishes", "load the dishwasher", "put the plates away", "The dishwasher"]];
@@ -58,7 +59,7 @@
       const W = all.filter(i => watch[i]), long = all.reduce((a, b) => wait[b] > wait[a] ? b : a), w2 = watch.slice(); w2[long] = 1; const alt = work({ way, n, wait, watch: w2 }, null)[0];
       const q = gather && !W.length && n > 1 && alt > t ? { q: { e: `Everything was done after ${min(t)}. Now imagine you stand and watch the ${nm(long)} the whole time. When are you done?`, c: `This took ${t} s. Now imagine ${c(nm(long))} used ${c("time.sleep(" + wait[long] + ")")}. How long would it take?` }, ...nums(alt, [t, seq, t + 1, alt + 3]), why: { e: "While you watch, no other chore can go on. One chore that won't let you go holds up all of them.", c: "One blocking call freezes every task on the loop, not only its own." } } : null;
       const best = gather ? "" : work({ way: "gather", n, wait, watch: watch.map(() => 0) }, null)[0];
-      say(gather ? [13] : [12, 14], S(null, true), `All done after <b>${min(t)}</b>. ${n < 2 ? "With a single chore there's nothing to switch to." : !gather ? `If you let the machines run side by side, it takes ${best}.` : t < seq ? `One by one, it would take ${seq}. ${W.length ? `Watching the ${and(names(W))} was a choice. Press "watch it" to walk away instead.` : `You didn't work faster, you only stopped waiting. Press "walk away" to stay and watch.`}` : `That's no better than one by one, because no machine ever ran while you did something else.`}`,
+      say(gather ? [13] : [12, 14], S(null, true), `All done after <b>${min(t)}</b>. ${n < 2 ? "With a single chore there's nothing to switch to." : !gather ? `If you let the machines run side by side, it takes ${best}.` : t < seq ? `One by one, it would take ${seq}. ${W.length ? `Watching the ${and(names(W))} was a choice. Press "watch it" to walk away instead.` : `You didn't work faster, you only stopped waiting. Press a "walk away" to stay and watch instead.`}` : `That's no better than one by one, because no machine ever ran while you did something else.`}`,
         `${c("main()")} took <b>${t} s</b>. ${n < 2 ? "One task gains nothing from async." : !gather ? `The code is async, but nothing overlaps. With ${c("gather")} and only ${c("await")}, it takes ${best} s.` : t < seq ? `One after the other: ${seq} s. ${W.length ? `Replace ${c("time.sleep")} by ${c("await asyncio.sleep")} and the loop is free again.` : `Still one thread: only the waits overlap. Press an ${c("await")} to make it block.`}` : "No faster: no wait ever overlapped with other work."}`, q);
     }
     return [t, fin, idle];
@@ -67,7 +68,9 @@
   PLAY({
     id: "pydeep.async",
     name: { e: "One pair of hands, many chores", c: "async, await and the event loop" },
-    story: { e: "You are alone at home with some chores. Each one needs your hands for a minute, then a machine runs by itself, then it needs your hands for another minute. How fast can one person be?", c: `Each chore is a coroutine. At ${c("await")} it pauses, and the <b>event loop</b> runs another one that is ready. All of it happens in a single thread.` },
+    story: { e: "You are alone at home. Each chore needs your hands for a minute, then a machine runs, then it needs your hands again.", c: `Each chore is a coroutine. At ${c("await")} it pauses, and the <b>event loop</b> runs another one that is ready. One thread does it all.` },
+    task: ({ way, n, watch }) => way === "gather" ? { e: `Guess which chore needs you next. At the end, press "${watch.slice(0, n).every(Boolean) ? "watch it" : "walk away"}" and see what changes.`, c: watch.slice(0, n).every(Boolean) ? "Guess which task runs next. At the end, press a time.sleep to turn it into an await." : "Guess which task runs next. At the end, press an await to make that call block." } : { e: "Look for the minutes when you only wait. Then open \"Change it\" and do the chores side by side.", c: "Look for the seconds when nothing runs. Then open \"Change it\" and use gather." },
+    press: { e: "Press \"walk away\" to stay and watch a machine instead. Press the minutes to make it run longer.", c: "Press an await to turn it into a blocking call. Press the seconds to add one." },
     start: START, keep: true,
     inputs: [
       { k: "way", n: { e: "How you do them", c: "main()" }, t: "pick", opts: [["gather", { e: "Side by side", c: "gather" }], ["loop", { e: "One by one", c: "await in a loop" }]] },
@@ -105,11 +108,11 @@ asyncio.run(main(chores))`),
       const all = Array.from({ length: inp.n }, (_, i) => i), max = s.seq, px = 288 / max, T = { start: code ? "run" : "do", end: code ? "run" : "do", watch: code ? "sleep" : "watch", runs: code ? "await" : "runs" };
       const v = b => { const x = T[b.v]; return x && (b.b - b.a) * px - 2 > x.length * 7 ? x : undefined; }, lane = B => B.map((b, k) => ({ a: b.a, b: b.b, cls: b.cls === "bad" ? "on" : b.cls, v: v(b), k }));
       return [
-        { t: "grid", cap: code ? "chores (press to change)" : "While the machine runs, you ... (press to change)", rows: all.map(i => nm(i)),
-          cells: all.map(i => [{ v: code ? inp.wait[i] + " s" : inp.wait[i] + " min", tap: "m" + i, lbl: `${nm(i)}: ${code ? inp.wait[i] + " s, press to add one" : min(inp.wait[i]) + ", press to add one"}` }, { v: inp.watch[i] ? (code ? "time.sleep" : "watch it") : code ? "await" : "walk away", cls: inp.watch[i] ? "bad" : "", tap: "w" + i, lbl: `${nm(i)}: ${inp.watch[i] ? (code ? "blocking, press for await" : "you watch it, press to walk away") : code ? "await, press for a blocking call" : "you walk away, press to watch it"}` }]) },
-        { t: "time", rh: 24, max, now: s.t, tick: max > 30 ? 5 : max > 10 ? 2 : 1, cap: code ? "Filled: runs. Outlined: awaits. Dashed: ready" : "Filled: you. Outlined: machine. Dashed: waits", alt: "What happens to every chore, over time", lanes: all.map(i => ({ n: nm(i), bars: lane(s.bars[i]) })).concat({ n: code ? "the loop" : "you", bars: lane(s.you) }) },
-        { t: "list", kind: "queue", half: true, cap: code ? "Ready, in line for the loop" : "Needs your hands next", items: s.ready.map(i => ({ v: nm(i), k: nm(i) })), empty: code ? "empty" : "nothing" },
-        { t: "vars", half: true, items: [[code ? "time" : "minute", code ? s.t + " s" : s.t], [code ? "loop idle" : "free minutes", code ? s.idle + " s" : s.idle]] },
+        { t: "grid", k: "chores", cap: code ? "chores: how long they wait, and how" : "How long the machine runs, and what you do", can: code ? "Press the seconds or an await" : "Press the minutes, or what you do", rows: all.map(i => nm(i)),
+          cells: all.map(i => [{ v: code ? inp.wait[i] + " s" : inp.wait[i] + " min", tap: "m" + i, lbl: `${nm(i)}: ${code ? inp.wait[i] + " s, press to add one" : min(inp.wait[i]) + ", press to add one"}` }, { pic: code ? undefined : inp.watch[i] ? "hourglass" : "shoe", v: inp.watch[i] ? (code ? "time.sleep" : "watch it") : code ? "await" : "walk away", cls: inp.watch[i] ? "bad" : "", tap: "w" + i, lbl: `${nm(i)}: ${inp.watch[i] ? (code ? "blocking, press for await" : "you watch it, press to walk away") : code ? "await, press for a blocking call" : "you walk away, press to watch it"}` }]) },
+        { t: "time", k: "time", rh: 24, max, now: s.t, tick: max > 30 ? 5 : max > 10 ? 2 : 1, cap: code ? "Filled: runs. Outlined: awaits. Dashed: ready" : "Filled: you. Outlined: machine. Dashed: waits", alt: "What happens to every chore, over time", lanes: all.map(i => ({ n: nm(i), bars: lane(s.bars[i]) })).concat({ n: code ? "the loop" : "you", bars: lane(s.you) }) },
+        { t: "list", k: "ready", more: true, kind: "queue", half: true, cap: code ? "Ready, in line for the loop" : "Needs your hands next", items: s.ready.map(i => ({ v: nm(i), k: nm(i) })), empty: code ? "empty" : "nothing" },
+        { t: "vars", k: "free", more: true, half: true, items: [[code ? "time" : "minute", code ? s.t + " s" : s.t], [code ? "loop idle" : "free minutes", code ? s.idle + " s" : s.idle]] },
       ];
     },
     tap(k, s, inp) { const i = +k.slice(1); if (k[0] === "m") inp.wait[i] = inp.wait[i] % 8 + 1; else inp.watch[i] = inp.watch[i] ? 0 : 1; return { inp }; },
@@ -151,7 +154,9 @@ chores = []`,
   });
 })();
 }
+}
 // ==== pydeep.typing ====
+{
 {
 // Type hints: labels on jars. A checker compares labels before anything runs; the robot (Python) never reads them.
 (() => {
@@ -174,8 +179,10 @@ chores = []`,
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   PLAY({
     id: "pydeep.typing",
-    name: { e: "Who reads the labels on the jars?", c: "Type hints: who checks them, and when" },
-    story: { e: "A robot makes pudding from three jars. It can't read labels: it just uses what is inside. Kim can read, and looks along the shelf before the robot starts. Put the wrong things in the jars and see who notices.", c: "A dataclass with three hints, and a function that uses it. A type checker such as mypy reads the hints <b>before</b> the program runs. Python itself runs the program. Change values and hints, and see which of the two notices." },
+    name: { e: "Who reads the labels on the jars?", c: "Who checks type hints, and when?" },
+    story: { e: "A robot makes pudding from three jars. It <b>can't read</b> labels. Kim can, and looks at the jars before the robot starts.", c: "A type checker such as mypy reads the hints <b>before</b> the program runs. Then Python runs it." },
+    task: { e: "Guess who notices a wrong jar: Kim or the robot. Then swap what is in a jar and look again.", c: "Guess who notices a wrong value: the checker or Python. Then change a value and look again." },
+    press: { e: "Press what is inside a jar to swap it. Press a label to change it to \"anything\".", c: "Press a value to change it. Press a hint to turn it into Any, and again to put it back." },
     start: { has: [0, 0, 1], any: [false, false, false], door: false },
     inputs: [{ k: "door", n: { e: "The robot", c: "Check at runtime" }, t: "pick", opts: [[false, { e: "Just starts", c: "No check" }], [true, { e: "Tests each jar first", c: "__post_init__" }]] }],
     tries: [
@@ -246,7 +253,7 @@ def main() -> str:
           opts: i === 0 ? [{ e: "It skips them and goes on", c: "It gives None" }, { e: "The machine jams", c: "It raises an error" }, { e: "It puts in real eggs", c: "It gives \"NONE\"" }] : i === 1 ? [{ e: "It stops, because it's the wrong thing", c: "It raises an error" }, { e: "It pours it in and goes on", c: x.sour ? "-15, without a complaint" : "\"33333\", without a complaint" }, { e: "It tastes it first", c: "15" }] : [{ e: "It pours it in and goes on", c: "Something true, so express" }, { e: "It stops, because it isn't sugar", c: "The wrong type, so an error" }, { e: "It leaves it out", c: "\"no\", so normal" }], a: i === 2 ? 0 : 1,
           why: i === 0 ? { e: "Stones don't crack open. Trouble comes only when the wrong thing is really used.", c: "None has no method upper(). The error appears where the value is used, which can be far from where it came in." } : i === 1 ? { e: "It can be poured, so nothing stops it. A wrong jar without an alarm is the nastiest kind.", c: x.sour ? "It is an int, so * works as always. Only a check of the value could help." : "* also works for text and a number. So the mistake travels on without an error." } : { e: "It can be poured, so nothing stops it. You find out at dinner.", c: "Python doesn't read the word. Every text except the empty one counts as true." } } : null;
         if (stop) { s.stop = "AttributeError"; s.out = s.stop; s.end = true; }
-        const t = TXT[i][inp.has[i]]; add(line(i), s, t[0] + (stop ? " Swap them for eggs, or let the robot test first." : ""), t[1], ask);
+        const t = TXT[i][inp.has[i]]; add(line(i), s, t[0] + (stop ? " Swap them for eggs, or open <b>Change it</b> and let the robot test first." : ""), t[1], ask);
         if (stop) return { warn, out: "AttributeError" };
       }
       const price = ["15", "33333", "-15"][inp.has[1]], out = `MIA: ${price} by ${inp.has[2] ? "express" : "normal"}`; s.at = null; s.out = out; s.end = true;
@@ -259,13 +266,19 @@ def main() -> str:
     draw(s, { inp, code }) {
       const v = (e, c) => code ? c : e, X = F.map((_, i) => thing(inp, i));
       const said = i => !s.kim[i] ? { v: v("...", "...") } : s.kim[i] === "bad" ? { v: v(`${X[i].e}: not ${F[i].label}!`, `${F[i].k}: ${X[i].t}, not ${F[i].type}`), cls: "bad" } : { v: v(inp.any[i] ? "anything goes" : `${F[i].label}: fine`, `${F[i].k}: ${inp.any[i] ? "not checked" : "fine"}`), cls: "seen" };
+      // who said what, short, under the jar it is about
+      const kim = i => !s.kim[i] ? { v: "not yet", cls: "dim" } : s.kim[i] === "bad" ? { v: v("wrong", "error"), cls: "bad" } : { v: inp.any[i] ? v("it fits", "no check") : v("it fits", "ok"), cls: "seen" };
+      const tests = s.who === "door" || s.stop && inp.door, rob = i => !s.use[i] ? { v: s.end ? "not used" : "not yet", cls: "dim" } : s.use[i] === "stop" ? { v: v(tests ? "refused" : "jams", "error"), cls: "bad" } : { v: v(tests ? "tested" : "went in", tests ? "passed" : i === 0 ? "MIA" : i === 1 ? ["15", "33333", "-15"][inp.has[1]] : inp.has[2] ? "express" : "normal"), cls: "seen" };
+      // the same width in every step, so that the columns stay where they are
+      const wide = x => { const n = Math.max(0, 7 - x.v.length), l = n >> 1; return { ...x, v: "\u00a0".repeat(l) + x.v + "\u00a0".repeat(n - l) }; };
       return [
-        { t: "grid", cap: v("The jars (press a label, or what is inside)", "The order (press a hint or a value)"), cols: F.map((f, i) => v("jar " + (i + 1), f.k)), rows: [v("label", "hint"), v("inside", "value")], cells: [
-          F.map((f, i) => ({ v: v(inp.any[i] ? "anything" : f.label, inp.any[i] ? "Any" : f.type), tap: "l" + i, lbl: v(`Label ${lab(inp, i)}: press to change it`, `Hint ${lab(inp, i, true)}: press to change it`), cls: s.who === "kim" && s.at === i ? "on" : "" })),
-          F.map((f, i) => ({ v: v(X[i].e, X[i].c), tap: "v" + i, lbl: v(`${X[i].e}: press to swap`, `${X[i].c}: press to change`), cls: s.at === i ? s.use[i] === "stop" ? "bad" : "on" : s.use[i] === "stop" ? "bad" : s.use[i] ? "seen" : "" }))] },
-        { t: "lines", half: true, cap: v("Kim, before it starts", "Type checker, before running"), items: F.map((f, i) => ({ k: f.k, ...said(i) })) },
-        { t: "lines", half: true, prose: false, cap: v("The robot, while it cooks", "Python, while running"), items: F.map((f, i) => { const u = s.use[i], w = s.who === "door" || s.stop && inp.door; return { k: f.k, v: !u ? "..." : u === "stop" ? v(w ? `${X[i].e}: refused` : `${X[i].e}: jammed`, `${f.k}: ${s.stop}`) : v(w ? `${X[i].e}: tested` : `${X[i].e}: in the bowl`, w ? `${f.k}: check passed` : i === 0 ? "to = \"MIA\"" : i === 1 ? `price = ${["15", "\"33333\"", "-15"][inp.has[1]]}` : `how = ${inp.has[2] ? "\"express\"" : "\"normal\""}`), cls: u === "stop" ? "bad" : u ? "seen" : "" }; }) },
-        s.end ? { t: "text", cap: v("On the table", "Result"), v: s.stop ? v("No pudding today", s.stop) : v(X.some(x => x.does === "odd") ? "A pudding nobody wants" : "A good pudding", `"${s.out}"`), cls: s.stop || X.some(x => x.does === "odd") ? "bad" : "ok" } : null,
+        { t: "grid", k: "jars", cap: v("The jars, and what Kim and the robot do", "The order, the checker and the run"), can: v("Press a label, or what is inside", "Press a hint or a value"), cols: F.map((f, i) => v("jar " + (i + 1), f.k)), rows: [v("label", "hint"), v("inside", "value"), v("Kim", "mypy"), v("robot", "run")], cells: [
+          F.map((f, i) => ({ pic: code ? undefined : "jar", v: v(inp.any[i] ? "anything" : f.label, inp.any[i] ? "Any" : f.type), tap: "l" + i, lbl: v(`Label ${lab(inp, i)}: press to change it`, `Hint ${lab(inp, i, true)}: press to change it`), cls: s.who === "kim" && s.at === i ? "on" : "" })),
+          F.map((f, i) => ({ v: v(X[i].e, X[i].c), tap: "v" + i, lbl: v(`${X[i].e}: press to swap`, `${X[i].c}: press to change`), cls: s.at === i ? s.use[i] === "stop" ? "bad" : "on" : s.use[i] === "stop" ? "bad" : s.use[i] ? "seen" : "" })),
+          F.map((f, i) => wide(kim(i))), F.map((f, i) => wide(rob(i)))] },
+        { t: "lines", k: "kim", more: true, half: true, cap: v("Kim, before it starts", "Type checker, before running"), items: F.map((f, i) => ({ k: f.k, ...said(i) })) },
+        { t: "lines", k: "robot", more: true, half: true, prose: false, cap: v("The robot, while it cooks", "Python, while running"), items: F.map((f, i) => { const u = s.use[i], w = s.who === "door" || s.stop && inp.door; return { k: f.k, v: !u ? "..." : u === "stop" ? v(w ? `${X[i].e}: refused` : `${X[i].e}: jammed`, `${f.k}: ${s.stop}`) : v(w ? `${X[i].e}: tested` : `${X[i].e}: in the bowl`, w ? `${f.k}: check passed` : i === 0 ? "to = \"MIA\"" : i === 1 ? `price = ${["15", "\"33333\"", "-15"][inp.has[1]]}` : `how = ${inp.has[2] ? "\"express\"" : "\"normal\""}`), cls: u === "stop" ? "bad" : u ? "seen" : "" }; }) },
+        s.end ? { t: "text", k: "end", cap: v("On the table", "Result"), v: s.stop ? v("No pudding today", s.stop) : v(X.some(x => x.does === "odd") ? "A pudding nobody wants" : "A good pudding", `"${s.out}"`), cls: s.stop || X.some(x => x.does === "odd") ? "bad" : "ok" } : null,
       ];
     },
     tap(k, s, inp) { const i = +k[1]; if (k[0] === "l") inp.any[i] = !inp.any[i]; else inp.has[i] = (inp.has[i] + 1) % F[i].opts.length; return { inp }; },
@@ -291,6 +304,7 @@ def play(values):
     py: inp => `play([${F.map((_, i) => thing(inp, i).c).join(", ")}])`,
   });
 })();
+}
 }
 // ==== pydeep.pytest ====
 // Tests as a card of checks: choose which numbers to check, run them on a till someone has changed, and see which faults slip through.
@@ -326,7 +340,9 @@ def play(values):
   PLAY({
     id: "pydeep.pytest",
     name: { e: "All checks are fine. Is the till?", c: "Which tests catch which bug?" },
-    story: { e: "A pen costs 10. From 10 pens on, a tenth comes off. A number below 0 must be refused. Someone has changed the till, and Noor goes through a card of checks. You decide which numbers are on the card.", c: "<code>total(qty)</code> comes in six versions, and most of them have a bug. The tests stay the same and run after every change. You choose the test cases, and see which bugs get through." },
+    story: { e: "Pens cost 10 each, a tenth less from 10 pens on. Below 0 is refused. Noor tests a changed till with the numbers on a card.", c: "<code>total(qty)</code> comes in six versions, and most have a bug. The same tests run after every change." },
+    task: { e: "Guess if Noor's card can find a fault in this till. Then press another number to put it on the card.", c: "Guess if these tests can find a bug in this version. Then press another qty to test it too." },
+    press: { e: "Press a number of pens to put it on the card or take it off. At the end, press a till to check it.", c: "Press a qty to add or remove a test case. At the end, press a letter to load that version." },
     start: { ver: "B", tests: [3, 9, 20] },
     inputs: [],
     check: n => n.tests.length ? "" : "Leave at least one number on the list. Without any checks you would learn nothing.",
@@ -376,14 +392,14 @@ def play(values):
     draw(s, { inp, code }) {
       const v = (e, c) => code ? c : e, on = q => inp.tests.includes(q), word = x => x === "err" ? v("no", "err") : x;
       return [
-        { t: "grid", cap: v("Which till is being checked?", "Which version is loaded?"), rows: [v("till", "ver"), v("card", "tests")], cells: [
-          VER.map(k => ({ v: k, tap: "v" + k, lbl: v(`Check till ${k}`, `Load version ${k}`), cls: k === inp.ver ? "on" : "" })),
-          VER.map(k => ({ v: s.all ? s.all[k] ? "ok" : "bad" : k === inp.ver && s.said ? s.said.includes("failed") ? "bad" : "ok" : "", cls: s.all ? s.all[k] ? "" : "bad" : "" }))] },
-        { t: "grid", cap: v("Pens (marked: on the card). \"no\" means refused", "Cases (marked: in the tests). err: ValueError"), rows: [v("pens", "qty"), v("right", "want"), v("asks", "got")], cells: [
+        { t: "grid", k: "pens", can: v("Press a number of pens", "Press a qty"), cap: v("Pens (marked: on the card). \"no\" means refused", "Cases (marked: in the tests). err: ValueError"), rows: [v("pens", "qty"), v("correct", "want"), v("till asks", "got")], cells: [
           NUM.map(q => ({ v: q, tap: "n" + q, lbl: v(`${q} pens: ${on(q) ? "take it off the card" : "put it on the card"}`, `qty ${q}: ${on(q) ? "remove this case" : "add this case"}`), cls: s.now === q ? "on" : on(q) ? "seen" : "" })),
           NUM.map(q => ({ v: word(want(q)), cls: on(q) ? "seen" : "" })),
           NUM.map(q => { const g = s.got[q], ok = g === want(q); return { v: g === undefined ? on(q) ? "?" : "" : word(g), cls: g === undefined ? "" : ok ? on(q) ? "ok" : "" : "bad" }; })] },
-        { t: "text", cap: v("Result of the card", "pytest says"), v: s.said ? code ? s.said : s.said.replace("passed", "fine").replace("failed", "wrong") : v("still checking", "running") },
+        { t: "grid", k: "tills", more: !s.all, can: v("Press a till to check it", "Press a version to load it"), cap: v("What this card says about each till", "The same tests on each version"), rows: [v("till", "ver"), v("card", "tests")], cells: [
+          VER.map(k => ({ v: k, tap: "v" + k, lbl: v(`Check till ${k}`, `Load version ${k}`), cls: k === inp.ver ? "on" : "" })),
+          VER.map(k => ({ v: s.all ? s.all[k] ? "ok" : "bad" : k === inp.ver && s.said ? s.said.includes("failed") ? "bad" : "ok" : "", cls: s.all ? s.all[k] ? "" : "bad" : "" }))] },
+        code ? { t: "text", k: "said", more: !!s.all, cap: "pytest says", v: s.said || "running" } : { t: "lines", k: "said", more: !!s.all, prose: true, items: [{ pic: "woman", v: "Noor", sub: s.said ? s.said.replace("passed", "fine").replace("failed", "wrong") : s.now === null ? "is about to start" : "is checking" }] },
       ];
     },
     tap(k, s, inp) { if (k[0] === "v") inp.ver = k.slice(1); else { const q = +k.slice(1); inp.tests = inp.tests.includes(q) ? inp.tests.filter(x => x !== q) : NUM.filter(x => x === q || inp.tests.includes(x)); } return { inp }; },
@@ -437,7 +453,7 @@ def play(versions):
 // ==== pydeep.memory ====
 // Dogs on leads: a dog whose lead nobody holds goes home at once. Two dogs that hold each other's lead need somebody who walks round and looks.
 (() => {
-  const P = { a: "Ana", b: "Ben", c: "Cleo" }, D = { R: "Rex", L: "Luna", M: "Milo" }, NO = { R: "#1", L: "#2", M: "#3" }, AT = { a: [40, 58], b: [40, 124], c: [40, 196], R: [178, 58], L: [302, 124], M: [178, 196] }, MAX = 10;
+  const P = { a: "Ana", b: "Ben", c: "Cleo" }, D = { R: "Rex", L: "Luna", M: "Milo" }, NO = { R: "#1", L: "#2", M: "#3" }, AT = { a: [40, 58], b: [40, 124], c: [40, 196], R: [178, 58], L: [302, 124], M: [178, 196] }, PLACE = { a: [36, 34], b: [36, 128], c: [36, 222], R: [180, 60], L: [274, 128], M: [180, 222] }, WHO = { a: "woman", b: "man", c: "person" }, MAX = 10;
   const T = x => `<code>${x}</code>`, and = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1];
   const START = { ops: ["RL", "LR", "cR", "a-", "b-"] };
   // the real thing in small: who holds which lead (one each at most), and which dogs are still there
@@ -461,9 +477,11 @@ def play(versions):
   PLAY({
     id: "pydeep.memory",
     name: { e: "Who holds the dog's lead?", c: "Reference counts, and a cycle" },
-    story: { e: "One rule in this park: a dog whose lead <b>nobody holds</b> is taken home at once. Dogs can carry a lead in their mouth too. That is where the rule goes wrong.", c: "An object lives as long as something refers to it: a name, or an attribute such as <code>other</code>. At a count of zero it is freed at once. A cycle never gets to zero." },
+    story: { e: "One rule in this park: a dog whose lead <b>nobody holds</b> goes home at once. Dogs can hold a lead in their mouth too.", c: "An object lives as long as something refers to it: a name, or an attribute such as <code>other</code>. At a count of zero it is freed." },
+    task: { e: "Guess which dogs will have to go home. At the end, press a lead to let go of it.", c: "Guess which objects will be freed. At the end, press an arrow to remove that reference." },
+    press: { e: "Press a lead to let go. To take one: press who takes it, then the dog. The keeper looks for lost dogs.", c: "Press an arrow to remove it. To add one: press a name or object, then an object. gc.collect() finds leaks." },
     start: START, inputs: [], keep: true,
-    check: n => n.no ? "No person or name leads to this one any more, so nobody can use it. Only a walk through everything (gc.collect) can still find it." : n.ops.length > MAX ? "Ten changes are plenty. Take the last one back, or press Start over." : "",
+    check: n => n.no ? "No person or name leads to this one any more, so nobody can use it. Only a walk through everything (gc.collect) can still find it." : n.ops.length > MAX ? "Ten changes are plenty. Take the last one back, or open Change it and start over." : "",
     tries: [
       { n: { e: "Two dogs, no people", c: "A cycle that leaks" }, inp: { ops: ["RL", "LR", "a-", "b-"] } },
       { n: { e: "A row of dogs", c: "A chain, no cycle" }, inp: { ops: ["RL", "LM", "b-", "c-", "a-"] } },
@@ -474,7 +492,7 @@ def play(versions):
     code: ({ ops }) => HEAD.concat(rest(ops)).join("\n"),
     run({ ops }, add) {
       const s = Object.assign(begin(), { n: 0, now: null, seen: null }), asked = {};
-      const turn = last => { if (!last) return ["", ""]; if (lost(s).length) return [" <b>Your turn:</b> let the keeper walk round.", ` <b>Your turn:</b> press ${T("gc.collect()")}.`]; if (!live(s).length) return [" The park is empty. Press Start over to play again.", " Nothing is left. Press Start over to play again."];
+      const turn = last => { if (!last) return ["", ""]; if (lost(s).length) return [" <b>Your turn:</b> let the keeper walk round.", ` <b>Your turn:</b> press ${T("gc.collect()")}.`]; if (!live(s).length) return [" The park is empty. Take it back, or open <b>Change it</b> to start over.", " Nothing is left. Remove the last line, or open <b>Change it</b> to start over."];
         return s.hold.R === "L" && s.hold.L === "R" ? [" <b>Your turn:</b> press the last lead that a person holds. What happens to the two dogs?", " <b>Your turn:</b> press the last arrow that comes from a name. What happens to the cycle?"] : [" <b>Your turn:</b> press a lead, or a person.", " <b>Your turn:</b> press an arrow, or a name."]; };
       const say = (l, e, c, q, last) => { const t = turn(last); add(l, s, e + t[0], c + t[1], q); };
       say([5, 6, 7], "Three people, three dogs, and every lead is held by one hand. So all the dogs may stay.", `Three objects, and one name refers to each. Every reference count is 1. (${T("sys.getrefcount")} would show one more, for its own argument.)`, null, !ops.length);
@@ -507,18 +525,18 @@ def play(versions):
     },
     draw(s, { inp, code, end }) {
       const v = (e, c) => code ? c : e, R = reach(s), sel = inp.sel && inp.sel[0] === s.n ? inp.sel[1] : null, L = lost(s), none = !live(s).length, key = x => s.n + ":" + x, name = x => code ? P[x] ? x : NO[x] : P[x] || D[x], o = s.now || "";
-      const nodes = Object.entries(AT).map(([k, [x, y]]) => {
-        if (P[k]) return { k, x, y, r: 21, v: name(k), tap: none ? undefined : key(k), lbl: v(`${P[k]}: press, then a dog, to take its lead`, `${k}: press, then an object, to make ${k} refer to it`), cls: k === sel || o[0] === k ? "on" : s.hold[k] ? "" : "dim", sub: s.hold[k] ? undefined : v("free hands", "deleted") };
+      const nodes = Object.entries(code ? AT : PLACE).map(([k, [x, y]]) => {
+        if (P[k]) return { k, x, y, r: 21, pic: code ? undefined : WHO[k], v: name(k), tap: none ? undefined : key(k), lbl: v(`${P[k]}: press, then a dog, to take its lead`, `${k}: press, then an object, to make ${k} refer to it`), cls: k === sel || o[0] === k ? "on" : s.hold[k] ? "" : "dim", sub: s.hold[k] ? undefined : v("free hands", "deleted") };
         const g = s.gone.includes(k), n = count(s, k), cut = L.includes(k);
-        return { k, x, y, box: true, bw: 74, v: g ? name(k) : `${name(k)}: ${n}`, tap: g ? undefined : key(k), lbl: v(`${D[k]}, held by ${n}`, `${NO[k]}, reference count ${n}`), sub: g ? v("gone home", "freed") : cut ? v("lost", "leaked") : undefined, cls: k === sel ? "on" : g ? "dim" : cut ? "bad" : s.seen && s.seen.includes(k) ? "seen" : !n ? "wait" : "" };
+        return { k, x, y, box: true, bw: 74, pic: code ? undefined : "dog", lab: { R: "top", L: "right" }[k], v: g ? name(k) : `${name(k)}: ${n}`, tap: g ? undefined : key(k), lbl: v(`${D[k]}, held by ${n}`, `${NO[k]}, reference count ${n}`), sub: g ? v("gone home", "freed") : cut ? v("lost", "leaked") : undefined, cls: k === sel ? "on" : g ? "dim" : cut ? "bad" : s.seen && s.seen.includes(k) ? "seen" : !n ? "wait" : "" };
       });
       const edges = Object.entries(s.hold).filter(([h, t]) => t).map(([h, t]) => ({ k: h + t, a: h, b: t, dir: true, bend: D[h] ? 24 : undefined, tap: P[h] || R.includes(h) ? key(h + "-") : undefined, lbl: v(`${name(h)} holds ${name(t)}'s lead: press to let go`, `${h in P ? h : NO[h] + ".other"} refers to ${NO[t]}: press to remove`), cls: o === h + t ? "on" : s.seen && (P[h] || R.includes(h)) ? "on" : "" }));
-      const mine = !end && inp.mine === s.n, b = [{ k: "gc", v: v("Keeper walks round", "gc.collect()"), tap: key("gc") }];
+      const mine = !end && inp.mine === s.n, b = [{ k: "gc", pic: code ? undefined : "worker", v: v("Keeper walks round", "gc.collect()"), tap: key("gc") }];
       if (inp.ops.length && end) b.push({ k: "u", v: v("Take it back", "Remove last line"), tap: "undo" });
       return [
-        { t: "graph", h: 238, mw: 480, cap: v("Press a lead. Number: how many hold it", "Press an arrow. Number: the reference count"), alt: v("People and dogs, and who holds which lead", "Names and objects, and what refers to what"), nodes, edges },
-        { t: "cells", k: "do", items: b },
-        { t: "text", v: sel ? v(`${name(sel)} takes a lead. Now press the dog.`, `${P[sel] ? sel : NO[sel] + ".other"} = ... Now press an object.`) : mine ? "Press Next to see your change" : L.length ? v("Lost: no person leads there", "Leaked: no name leads there") : v(`Dogs in the park: ${live(s).length}`, `Objects in memory: ${live(s).length}`) },
+        { t: "graph", k: "park", h: code ? 238 : 284, mw: 480, can: v("Press a lead, a person or a dog", "Press an arrow, a name or an object"), cap: sel ? v(`${name(sel)} takes a lead. Now press the dog.`, `${P[sel] ? sel : NO[sel] + ".other"} = ... Now press an object.`) : mine ? "Press Next to see your change" : v("Arrow: holds the lead. Number: how many hold it", "Arrow: refers to. Number: the reference count"), alt: v("People and dogs, and who holds which lead", "Names and objects, and what refers to what"), nodes, edges },
+        { t: "cells", k: "do", more: !end, items: b },
+        { t: "text", k: "left", more: true, v: L.length ? v("Lost: no person leads there", "Leaked: no name leads there") : v(`Dogs in the park: ${live(s).length}`, `Objects in memory: ${live(s).length}`) },
       ];
     },
     tap(k, s, inp) {
@@ -580,7 +598,9 @@ def go(src):
   PLAY({
     id: "pydeep.bytecode",
     name: { e: "One pile of cards works out any sum", c: "Bytecode on a stack machine" },
-    story: { e: "Nia writes a sum as a list of tiny orders. Omar follows the list, but knows only two things: <b>put a card on the pile</b>, or <b>take the top two and put back the result</b>.", c: "CPython compiles source code to <b>bytecode</b>, a list of small instructions. Its virtual machine runs them one by one. Values wait on a <b>stack</b>. Below is such a machine, written in Python." },
+    story: { e: "Nia turns a sum into tiny orders. Omar knows only two: <b>put a card on the pile</b>, or <b>swap the top two for their result</b>.", c: "CPython compiles code to <b>bytecode</b>: small instructions. A virtual machine runs them, and values wait on a <b>stack</b>." },
+    task: { e: "Guess which number lands on the pile next. At the end, press a sign in the sum to change it.", c: "Guess which value comes on top of the stack next. At the end, press an operator to change it." },
+    press: { e: "Press a sign, a number or a letter in the sum to change it. The sum is there at the start and the end.", c: "Press an operator, a name or a number to change it. You see them at the start and the end." },
     start: { expr: "a - b * (c + 1)", a: 20, b: 3, c: 4 },
     inputs: [
       { k: "expr", n: { e: "Your own sum", c: "return ..." }, t: "text" },
@@ -630,7 +650,7 @@ def run(code, names):
             pre ? `The compiler saw only constants here and stored the result, ${T(v)}. This is called constant folding.` : op === "LOAD_FAST" ? `${T("LOAD_FAST " + arg)} pushes the value of the local variable ${T(arg)}. ${first ? "Locals sit in fixed places, so this is quick. A global has to be looked up by its name." : n > 2 ? "What is below stays and waits." : ""}`.trim() : `${T("LOAD_CONST " + v)} pushes a number that is written in the code itself.`);
         } else if (op === "BINARY_OP") {
           const r = P.pop(), l = P.pop(), res = CALC[arg](l[0], r[0]), X = l[0], Y = r[0], br = v => v < 0 ? `(${v})` : v, m = t => t.replace(/-/g, "−"), again = asked.take; asked.take = 1; s.hand = [l[0], arg, r[0]];
-          add([5, 6, 8, 10, 11, 12], s, again ? `Again the top two. ${m(String(Y))} was on top, so it goes on the right of the sign, and ${m(String(X))} goes on the left.` : `Omar takes two cards. The <b>top one goes on the right</b> of the sign, because it was put down last.`, `Two times ${T("pop()")}. ${again ? `${T("right = " + Y)} came off first, then ${T("left = " + X)}.` : `The first one is ${T("right")}: it was pushed last.`} ${P.length ? `The ${P.length === 1 ? "value" : P.length + " values"} below ${P.length === 1 ? "stays" : "stay"}.` : "The stack is empty for a moment."}`,
+          add([5, 6, 8, 10, 11, 12], s, again ? `Again the top two. ${m(String(Y))} was on top, so it goes on the right of the sign, and ${m(String(X))} goes on the left.` : `Omar takes the top two, ${m(String(Y))} and then ${m(String(X))}. The <b>top one goes on the right</b> of the sign, because it was put down last.`, `Two times ${T("pop()")}. ${again ? `${T("right = " + Y)} came off first, then ${T("left = " + X)}.` : `The first one is ${T("right")}: it was pushed last.`} ${P.length ? `The ${P.length === 1 ? "value" : P.length + " values"} below ${P.length === 1 ? "stays" : "stay"}.` : "The stack is empty for a moment."}`,
             arg === "-" && X !== Y && !asked.minus ? (asked.minus = 1, { q: { e: `The next order is "take away". On the pile, ${m(String(Y))} lies on top of ${m(String(X))}. What will Omar work out?`, c: `Next: BINARY_OP -. On the stack, ${Y} is on top of ${X}. What does it calculate?` }, opts: [{ e: m(`${br(Y)} - ${br(X)} = ${Y - X}`), c: `${Y} - ${br(X)} = ${Y - X}` }, { e: m(`${br(X)} - ${br(Y)} = ${X - Y}`), c: `${X} - ${br(Y)} = ${X - Y}` }], a: 1, why: { e: "The card below was put down earlier, so it stands on the left in the sum.", c: "The left value was pushed first, so it lies deeper and comes off second. With + and * you would never notice a mix-up." } })
               : P.length && !asked.two ? (asked.two = 1, { q: { e: `The order is "${WORD[arg]}". There are ${P.length + 2} cards on the pile. Which does Omar take?`, c: `Next: BINARY_OP ${arg}. The stack holds ${P.length + 2} values. Which two are used?` }, opts: [{ e: "The first two that were put down", c: "The two at the bottom" }, { e: "The two on top", c: "The two on top" }, { e: "All of them", c: "All of them" }], a: 1, why: { e: "Nia wrote the list so that the right two are always on top at the right moment.", c: "A stack gives back only what is on top. The compiler puts the instructions in an order where that is always the right pair." } }) : null);
           P.push([res, id++]); s.hand = [l[0], arg, r[0], res]; const [x, y] = [l[0], r[0]], par = v => v < 0 ? `(${v})` : v, E = `${par(x)} ${SIGN[arg]} ${par(y)}`.replace(/-/g, "−"), C = `${x} ${arg} ${par(y)}`;
@@ -644,15 +664,16 @@ def run(code, names):
       return { code: L.map(([o, x]) => [o, x]), value: s.out };
     },
     draw(s, { inp, code }) {
-      const v = (e, c) => code ? c : e, show = x => code || typeof x === "number" ? String(x) : SIGN[x] || x, num = x => s.list && x[0] === "LOAD_FAST" ? `${x[1]}` : String(x[1]);
+      const v = (e, c) => code ? c : e, show = x => code || typeof x === "number" ? String(x) : SIGN[x] || x, num = x => code && x[0] === "LOAD_FAST" ? `${x[1]} (${inp[x[1]]})` : String(x[1]);
+      const run = s.at >= 0 && s.out === null;   // Omar at work: he sees the list and the pile, not the sum
       // brackets are drawn together with the number or letter next to them, so that the sum fits on one line
       const parts = []; let open = ""; toks(inp.expr).forEach((x, i) => { if (x === "(") open += x; else if (x === ")") parts[parts.length - 1].v += x; else { parts.push({ v: open + show(x), k: "p" + i, tap: "t" + i, sub: x in inp ? String(inp[x]) : undefined, lbl: `${x}: press to change it` }); open = ""; } });
       return [
-        { t: "cells", k: "sum", cap: v("Nia's sum (press any part to change it)", "return ... (press any part to change it)"), items: parts },
-        s.list ? { t: "cells", k: "code", cap: v("Omar's list of orders", "Bytecode"), items: s.list.map((x, i) => ({ k: "i" + i, v: x[0] === "RETURN_VALUE" ? v("done", "RETURN") : x[0] === "BINARY_OP" ? show(x[1]) : num(x), sub: x[0] === "RETURN_VALUE" ? v("hand over", "VALUE") : x[0] === "BINARY_OP" ? v("top two", x[0]) : v("put", x[0]), cls: i === s.at ? "on" : i < s.at ? "seen" : "" })) }
-          : { t: "text", cap: v("Omar's list of orders", "Bytecode"), v: v("not written yet", "not compiled yet") },
-        { t: "list", kind: "stack", half: true, cap: v("The pile, top card first", "stack, top first"), items: s.pile.map(([x, k]) => ({ v: x, k: "c" + k })), empty: v("no cards", "empty") },
-        s.out === null && !s.hand ? null : { t: "vars", half: true, items: s.out !== null ? [[v("answer", "returned"), s.out, "ok"]] : [[v("in Omar's hands", "left, right"), `${s.hand[0]} ${show(s.hand[1])} ${s.hand[2] < 0 ? `(${s.hand[2]})` : s.hand[2]}${s.hand.length > 3 ? " = " + s.hand[3] : ""}`]] },
+        { t: "cells", k: "sum", more: run, can: v("Press any part of the sum to change it", "Press any part to change it"), cap: v("Nia's sum", "return ..."), items: parts },
+        s.list ? { t: "cells", k: "code", cap: v("Omar's list of orders", "Bytecode"), items: s.list.map((x, i) => ({ k: "i" + i, v: x[0] === "RETURN_VALUE" ? v("done", "RETURN") : x[0] === "BINARY_OP" ? show(x[1]) : num(x), sub: x[0] === "RETURN_VALUE" ? v("hand over", "VALUE") : x[0] === "BINARY_OP" ? v("top two", x[0]) : v(x[0] === "LOAD_FAST" ? `put ${inp[x[1]]}` : "put", x[0]), cls: i === s.at ? "on" : i < s.at ? "seen" : "" })) }
+          : code ? { t: "text", k: "none", cap: "Bytecode", v: "not compiled yet" } : { t: "cells", k: "who", items: [{ k: "n", pic: "woman", v: "Nia", sub: "writes the list", cls: "seen" }, { k: "o", pic: "man", v: "Omar", sub: "waits for it" }] },
+        { t: "list", k: "pile", more: !run, kind: "stack", half: true, cap: v("The pile, top card first", "stack, top first"), items: s.pile.map(([x, k]) => ({ v: x, k: "c" + k })), empty: v("no cards", "empty") },
+        s.out === null && !s.hand ? null : { t: "vars", k: "hands", more: true, half: true, items: s.out !== null ? [[v("answer", "returned"), s.out, "ok"]] : [[v("in Omar's hands", "left, right"), `${s.hand[0]} ${show(s.hand[1])} ${s.hand[2] < 0 ? `(${s.hand[2]})` : s.hand[2]}${s.hand.length > 3 ? " = " + s.hand[3] : ""}`]] },
       ];
     },
     tap(k, s, inp) { const L = toks(inp.expr), i = +k.slice(1), x = L[i]; L[i] = /\d/.test(x) ? String(+x % 9 + 1) : ({ "+": "-", "-": "*", "*": "+", a: "b", b: "c", c: "a" })[x]; inp.expr = tidy(L); return { inp }; },

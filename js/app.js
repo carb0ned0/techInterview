@@ -471,6 +471,35 @@ def _call(f, ev, a):
     if f.f_code.co_filename == "solution.py":
         return _line
     return None
+def _yes():
+    yield
+import collections as _cs
+_LISTY = (type({}.keys()), type({}.values()), type({}.items()), range, map, filter, zip, enumerate, reversed, type(reversed([])), type(_yes()), _cs.deque)
+def _names():
+    # ready without an import, as on LeetCode; found only when the code has nothing of that name itself
+    import builtins, collections, heapq, math, bisect, functools, itertools, string, random, re, operator, typing
+    d = dict(vars(builtins))
+    for m in (collections, heapq, math, bisect, functools, itertools, string, random, re, operator, typing):
+        d.setdefault(m.__name__, m)
+    for m, names in ((collections, "defaultdict Counter deque OrderedDict namedtuple"), (heapq, "heappush heappop heapify heappushpop heapreplace nlargest nsmallest"), (math, "inf sqrt ceil floor gcd lcm comb"), (bisect, "bisect_left bisect_right insort"), (functools, "lru_cache cache reduce cmp_to_key partial"), (itertools, "accumulate chain combinations permutations product groupby zip_longest count cycle islice pairwise"), (string, "ascii_lowercase ascii_uppercase digits"), (typing, "List Dict Set Tuple Optional Any Union Callable Iterable Iterator Deque")):
+        for n in names.split():
+            if hasattr(m, n):
+                d.setdefault(n, getattr(m, n))
+    return d
+def _solution(g, tests, setup):
+    # class Solution: the way LeetCode writes it, works for functions too
+    c = g.get("Solution")
+    if not isinstance(c, type):
+        return
+    used = {n.id for t in [x[0] for x in tests] + [setup] for n in ast.walk(ast.parse(t)) if isinstance(n, ast.Name)}
+    def bind(n):
+        def f(*a, **k):
+            return getattr(c(), n)(*a, **k)
+        f.__name__ = n
+        return f
+    for n in used:
+        if n not in g and callable(getattr(c, n, None)):
+            g[n] = bind(n)
 def _eq(a, b):
     # equal, but tiny rounding differences in decimals are fine, also inside lists and dicts,
     # and so is a tuple where the answer shows a list with the same values
@@ -481,6 +510,9 @@ def _eq(a, b):
         if isinstance(a, float) or isinstance(b, float):
             return abs(a - b) <= 1e-6 * max(1.0, min(abs(a), abs(b))) < float("inf")
         return False
+    if type(b) in (list, tuple) and type(a) in _LISTY:   # d.keys(), map(...), range(...): the right values in the right order
+        import itertools
+        a = list(itertools.islice(a, len(b) + 1))
     if type(a) in (list, tuple) and type(b) in (list, tuple):
         return len(a) == len(b) and all(_eq(x, y) for x, y in zip(a, b))
     if isinstance(a, dict) and isinstance(b, dict):
@@ -504,6 +536,85 @@ def _clash(setup, g, before):
                     out.add(k)
     walk(ast.parse(setup).body)
     return out
+def _fresh(names, g, mine):
+    # the data the tests' own code made: every test gets it as new, so an answer may sort, empty or
+    # change what it is given without spoiling the next test. Objects of the learner's classes keep their state.
+    import copy, collections
+    plain = (int, float, complex, str, bytes, bool, type(None), range)
+    box = (list, tuple, set, frozenset, dict, collections.deque, collections.Counter, collections.defaultdict, collections.OrderedDict)
+    def data(v, seen):
+        if id(v) in seen or isinstance(v, plain) or isinstance(v, type):
+            return True
+        seen.add(id(v))
+        if type(v) in box:
+            return all(data(x, seen) for x in (list(v) + list(v.values()) if isinstance(v, dict) else v))
+        c = type(v)
+        if c.__module__ != "__main__" or c.__name__ in mine or not hasattr(v, "__dict__"):
+            return callable(v) and type(v) is type(_fresh) and v.__name__ not in mine
+        return all(data(x, seen) for x in vars(v).values())
+    old = sys.getrecursionlimit()
+    keep = {}
+    try:
+        sys.setrecursionlimit(max(old, 5000))
+        keep = {k: g[k] for k in names if k in g and not isinstance(g[k], plain) and not callable(g[k]) and data(g[k], set())}
+        first = copy.deepcopy(keep)
+    except Exception:
+        return lambda: None
+    finally:
+        sys.setrecursionlimit(old)
+    def again():
+        for k, v in copy.deepcopy(first).items():   # the same list, filled again: a helper may hold on to it
+            x = keep[k]
+            if type(x) is type(v) and type(x) in (list, collections.deque):
+                x.clear()
+                x.extend(v)
+            elif type(x) is type(v) and isinstance(x, (dict, set)):
+                x.clear()
+                x.update(v)
+            else:
+                x = v
+            g[k] = x
+    again.names = set(keep)
+    return again
+class _Own(ast.NodeTransformer):
+    # f(DATA) == f(DATA): each call of the learner's function gets a copy of the tests' data
+    def __init__(self, tree, mine, data):
+        self.mine, self.n = mine, 0
+        self.data = data | {x.id for c in ast.walk(tree) if isinstance(c, ast.comprehension) for x in ast.walk(c.target) if isinstance(x, ast.Name)}
+    def hers(self, c):
+        return isinstance(c, ast.Call) and isinstance(c.func, ast.Name) and c.func.id in self.mine
+    def own(self, a):
+        x = a
+        while isinstance(x, (ast.Subscript, ast.Attribute)):
+            x = x.value
+        if isinstance(x, ast.Name) and x.id in self.data:
+            self.n += 1
+            return ast.copy_location(ast.Call(ast.Name("_own_copy", ast.Load()), [a], []), a)
+        return a
+    def visit_Call(self, c):
+        self.generic_visit(c)
+        if self.hers(c):
+            c.args = [self.own(a) for a in c.args]
+            for k in c.keywords:
+                k.value = self.own(k.value)
+        return c
+def _wrapped(f):
+    # the tests' helpers may call the learner's function several times with the same data
+    import functools
+    @functools.wraps(f)
+    def w(*a, **k):
+        if sys._getframe(1).f_code.co_filename == "<setup>":
+            a, k = [_own_copy(x) for x in a], {n: _own_copy(x) for n, x in k.items()}
+        return f(*a, **k)
+    return w
+_copies = [0]
+def _own_copy(v):
+    import copy
+    _copies[0] += type(v) in (list, dict, set) or type(v).__name__ in ("deque", "Counter", "defaultdict", "OrderedDict")
+    try:
+        return copy.deepcopy(v) if type(v) in (list, dict, set) or type(v).__name__ in ("deque", "Counter", "defaultdict", "OrderedDict") else v
+    except Exception:
+        return v
 def _einfo(e):
     ln = None
     for fr in traceback.extract_tb(e.__traceback__):
@@ -531,7 +642,7 @@ def _run(job_json):
     _LIM = job.get("limit", 2000000)
     out = _Cap()
     res = {"tests": [], "err": None, "out": ""}
-    g = {"__name__": "__main__"}
+    g = {"__name__": "__main__", "__builtins__": _names()}
     old = sys.stdout
     sys.stdout = out
     try:
@@ -541,12 +652,14 @@ def _run(job_json):
             before = dict(g)
             code = compile(job["src"], "solution.py", "exec")
             _traced(lambda: exec(code, g))
+            _solution(g, job.get("tests", []), job.get("setup") or "")
         except BaseException as e:
             res["err"] = _einfo(e)
             return json.dumps(res)
         res["out"] = out.getvalue()
+        again, learned = (lambda: None), {k for k, v in g.items() if k not in before or before[k] is not v}
         if job.get("setup"):
-            setup = compile(job["setup"], "<tests>", "exec")
+            setup = compile(job["setup"], "<setup>", "exec")
             clash = _clash(job["setup"], g, before)
             if clash:   # keep the learner's helpers working: the tests get names of their own
                 mine, g = g, dict(g)
@@ -554,11 +667,15 @@ def _run(job_json):
                 mine.update({k: v for k, v in g.items() if k not in clash and k != "__builtins__"})
             else:
                 exec(setup, g)
+            if not job.get("keep"):
+                made = {x.id for x in ast.walk(ast.parse(job["setup"])) if isinstance(x, ast.Name) and isinstance(x.ctx, ast.Store)}
+                again = _fresh(made, g, learned - set(clash))
         nf = eval(job["norm"], g) if job.get("norm") else None
         for t in job.get("tests", []):
             pos = out.tell()
             r = {"call": t[0], "label": t[2] if len(t) > 2 else None}
             try:
+                again()
                 exp = eval(t[1], g)
                 r["exp"] = repr(exp)
                 got = _traced(lambda: eval(compile(t[0], "<tests>", "eval"), g))
@@ -570,6 +687,27 @@ def _run(job_json):
             except BaseException as e:
                 r["ok"] = False
                 r["err"] = _einfo(e)
+            if not r["ok"] and learned and (job.get("setup") or " for " in t[0]) and not job.get("strict") and (r.get("err") or {}).get("type") != "TLE":
+                # the answer may have used up the data in its first call: once more, with a copy for each call
+                fns = {k: g[k] for k in learned if type(g.get(k)) is type(_run)}
+                end, _copies[0] = out.tell(), 0
+                try:
+                    tree = ast.parse(t[0], mode="eval")
+                    own = _Own(tree, learned, getattr(again, "names", set()))
+                    tree = compile(ast.fix_missing_locations(own.visit(tree)), "<tests>", "eval")
+                    again()
+                    g["_own_copy"] = _own_copy
+                    g.update({k: _wrapped(f) for k, f in fns.items()})
+                    exp = eval(t[1], g)
+                    got = _traced(lambda: eval(tree, g))
+                    if _copies[0] and bool(_eq(nf(got), nf(exp)) if nf else _eq(got, exp)):
+                        r = {"call": r["call"], "label": r["label"], "exp": repr(exp), "got": repr(got), "ok": True}
+                except BaseException:
+                    pass
+                finally:
+                    g.update(fns)
+                    out.seek(end)   # what the second try printed isn't shown
+                    out.truncate()
             r["out"] = out.getvalue()[pos:]
             res["tests"].append(r)
             if r.get("err") and (r["err"]["type"] == "TLE" or "Output limit" in r["err"]["msg"]):
@@ -741,8 +879,8 @@ function jsWorkerMain(){
     const d=e.data,res={tests:[],err:null,out:""};let buf="";
     const log=(...a)=>{buf+=a.map(x=>typeof x==="string"?x:fmt(x)).join(" ")+"\n";if(buf.length>20000){buf=buf.slice(0,20000);throw new Error("Output limit reached: more than 20,000 characters logged (console.log inside an endless loop?)")}};
     const con={log,error:log,warn:log,info:log};
-    let ev;
-    try{ev=new Function("console",d.src+"\n;"+(d.setup||"")+"\n;return (__c)=>eval(__c)")(con)}
+    let ev;const make=()=>new Function("console",d.src+"\n;"+(d.setup||"")+"\n;return (__c)=>eval(__c)")(con);
+    try{ev=make()}
     catch(err){res.err=einfo(err);res.out=buf;postMessage(res);return}
     res.out=buf;
     const nf=d.norm?ev("("+d.norm+")"):null;
@@ -750,6 +888,11 @@ function jsWorkerMain(){
       try{const exp=ev("("+t[1]+")");r.exp=fmt(exp);const got=ev(t[0]);r.got=fmt(got);
         const a=nf?nf(got):got,b=nf?nf(exp):exp;r.ok=JSON.stringify(canon(a))===JSON.stringify(canon(b))&&fmt(a)!=="undefined"===(fmt(b)!=="undefined")}
       catch(err){r.ok=false;r.err=einfo(err)}
+      const end=buf.length;
+      if(!r.ok&&d.setup)try{   // an earlier test may have used up shared data: once more with everything new
+        const e2=make(),n2=d.norm?e2("("+d.norm+")"):null,exp=e2("("+t[1]+")"),got=e2(t[0]),a=n2?n2(got):got,b=n2?n2(exp):exp;
+        if(JSON.stringify(canon(a))===JSON.stringify(canon(b))&&(fmt(a)!=="undefined")===(fmt(b)!=="undefined")){r.ok=true;r.exp=fmt(exp);r.got=fmt(got);delete r.err}}catch(err){}
+      buf=buf.slice(0,end);   // what the second try logged isn't shown
       r.out=buf.slice(pos);res.tests.push(r)}
     postMessage(res);
   };
@@ -820,7 +963,7 @@ function mountExercise(box,p,onDone){
   const out=$(".out",box),b=$('[data-a="chk"]',box),bStop=$('[data-a="stop"]',box);
   const go=async()=>{
     if(ACTIVE)return;b.disabled=true;bStop.hidden=false;out.innerHTML=spinner("Checking…");const t0=performance.now();
-    try{const r=lang==="js"?await runJS({src:ed.get(),tests:p.T,setup:p.setup||"",norm:p.norm||""}):await runPy({src:ed.get(),tests:p.T,norm:p.norm||"",setup:p.setup||"",pre:preOf(p)},t=>{out.innerHTML=spinner(t)});
+    try{const r=lang==="js"?await runJS({src:ed.get(),tests:p.T,setup:p.setup||"",norm:p.norm||""}):await runPy({src:ed.get(),tests:p.T,norm:p.norm||"",setup:p.setup||"",pre:preOf(p),strict:strictOf(p)},t=>{out.innerHTML=spinner(t)});
       out.innerHTML=resultHTML(r,true,Math.round(performance.now()-t0),p.T.length);wireCases(out);
       if(!r.err&&r.tests.length===p.T.length&&r.tests.every(t=>t.ok)){if(!solved[p.id]){solved[p.id]=true;store.set("solved",solved);logActivity("s");drawHeader()}
         $(".exst",box).innerHTML=Ic("done")+" Done";if(p.why)out.insertAdjacentHTML("beforeend",`<div class="call tip"><b>Why it works:</b> ${p.why}</div>`);
@@ -1600,7 +1743,6 @@ function setupSyncBtn(){
 }
 const ACCENTS=new Set(["blue","teal","violet","pink","orange"]),OLDAC={green:"teal",purple:"violet"};   // deep (blue) is the default and has no attribute
 const TS={s:15,m:16.5,l:18,xl:19.5};
-function loadFont(f){if(f!=="atkinson"||$("#font-atk"))return;const l=document.createElement("link");l.id="font-atk";l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap";document.head.appendChild(l)}
 function applySettings(){
   const th=SET.theme,dark=DARKTH.has(th)||(th==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);
   const r=document.documentElement;r.dataset.theme=dark?"dark":"light";
@@ -1608,7 +1750,7 @@ function applySettings(){
   const f=FS[SET.fs]||FS.m;r.style.setProperty("--edfs",f[0]+"px");r.style.setProperty("--edlh",f[1]+"px");
   SET.accent=OLDAC[SET.accent]||(ACCENTS.has(SET.accent)?SET.accent:"deep");if(SET.accent==="deep")delete r.dataset.accent;else r.dataset.accent=SET.accent;
   r.style.setProperty("--tfs",(TS[SET.ts]||TS.m)+"px");
-  loadFont(SET.font);r.dataset.font=SET.font;r.dataset.width=SET.width;r.dataset.density=SET.density;
+  r.dataset.font=SET.font;r.dataset.width=SET.width;r.dataset.density=SET.density;
   const anim=SET.anim==="auto"?(matchMedia("(prefers-reduced-motion: reduce)").matches?"off":"full"):SET.anim;r.dataset.anim=anim;
   const cls={"no-prio":!SET.prio,"no-diff":!SET.diff,"no-hero":!SET.hero,"ask-open":SET.ask==="open","no-timer":!SET.timer,
     "no-hc-solved":!SET.hdr_solved,"no-hc-cd":!SET.hdr_cd,"no-hc-mock":!SET.hdr_mock,"no-hc-sync":!SET.hdr_sync,

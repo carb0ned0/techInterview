@@ -1,11 +1,12 @@
 // ==== lld.command ====
 {
+{
 // Command: every move on a letter sign becomes a card that knows how to do it and how to take it back. Two piles make undo and redo.
 (() => {
   const c = x => `<code>${x}</code>`, q = t => `"${t}"`, MAX = 14, FIRST = [["i", 0, "HOT SOUP"], ["d", 0, 4], ["i", 4, "S"], "u", "u", "r", ["i", 0, "NO "]];
   const text = L => L.map(x => x.v).join(""), show = s => text(s.tiles) ? `The sign says ${q(text(s.tiles))}.` : "The sign is empty.";
   const nm = m => m.t === "i" ? { e: `Put in ${m.text}`, c: `Insert(${m.pos}, ${q(m.text)})` } : { e: `Take out ${m.n === 1 ? "1 letter" : m.n}`, c: `Delete(${m.pos}, ${m.n})` };
-  const sub = m => m.t === "i" ? { e: "at place " + (m.pos + 1), c: "" } : { e: `kept: ${q(text(m.gone))}`, c: `gone=${q(text(m.gone))}` };
+  const sub = m => m.t === "i" ? { e: m.pos || m.stale ? "at place " + (m.pos + 1) : "", c: "" } : { e: `kept: ${q(text(m.gone))}`, c: `gone=${q(text(m.gone))}` };
   const cut = (L, p, n) => L.slice(0, p).concat(L.slice(p + n)), put = (L, p, X) => L.slice(0, p).concat(X, L.slice(p));
   // tiles keep their number, so they glide back to where they were
   const fresh = (s, X) => X.map(x => s.tiles.some(t => t.k === x.k) ? { k: s.next++, v: x.v } : x);
@@ -52,8 +53,10 @@
 
   PLAY({
     id: "lld.command",
-    name: { e: "How can a sign take back its last change?", c: "Undo and redo with command objects" },
-    story: { e: "Nia has a sign with loose letters outside her soup bar. For each move she writes a <b>card</b>, and keeps two piles: moves that are done, and moves she took back.", c: `Each change is an <b>object</b> with ${c("execute()")} and ${c("undo()")}. The editor keeps two stacks of them. ${c("Delete")} is shown here, and ${c("Insert")} is its mirror image.` },
+    name: { e: "How do you take back a change?", c: "Undo and redo with command objects" },
+    story: { e: "Nia's soup bar has a sign with loose letters. She writes a card for each move, so that she can take it back later.", c: `Each change is an <b>object</b> with ${c("execute()")} and ${c("undo()")}. The editor keeps two stacks of them.` },
+    task: { e: "Guess what happens to the cards. Then press a letter, and take your own move back.", c: "Guess what happens to both stacks. Then press a letter and undo your own command." },
+    press: { e: "Press a letter on the sign to take it out.", c: "Press a letter to delete it with a Delete command." },
     start: { clear: 1, first: FIRST },
     inputs: [{ k: "clear", n: { e: "Old cards after a new move", c: "run() clears redos" }, t: "pick", num: true, opts: [[1, { e: "Thrown away", c: "Yes" }], [0, { e: "Kept", c: "No" }]] }],
     tries: [
@@ -97,7 +100,7 @@ class Delete:
       add([3], s, "The sign is empty, and so are both piles. Nia could simply move letters around, but then she would soon forget how it was before.", `A new ${c("Editor")} has an empty text and two empty stacks. Changing ${c("s")} directly would leave nothing to undo.`);
       for (const op of inp.first) go(s, op, add, inp, true);
       s.msg = ""; s.now = null;
-      add(null, s, `${show(s)} ${s.redos.some(r => r.stale) ? `An old card is still on the second pile. Press "Do again" and see what it does.` : `Now it's your turn: press ${s.tiles.length ? "a letter to take it out" : `"Put NO first"`}, then "Take back".`}`, `${s.redos.some(r => r.stale) ? `${c("redos")} still holds an outdated command. Call ${c("redo()")} and see what it does.` : `The editor never looks inside a command, so new kinds can be added without changing it. Now ${s.tiles.length ? "press a letter" : "insert something"}, then ${c("undo()")}.`}`);
+      add(null, s, `${s.redos.some(r => r.stale) ? `${show(s)} An old card is still on the second pile. Press "Do again" and see what it does.` : `Now it's your turn: press ${s.tiles.length ? "a letter to take it out" : `"Put NO first"`}, then press "Take back".`}`, `${s.redos.some(r => r.stale) ? `${c("redos")} still holds an outdated command. Call ${c("redo()")} and see what it does.` : `The editor never looks inside a command, so new kinds need no change in it. Now ${s.tiles.length ? "press a letter" : "insert something"}, then ${c("undo()")}.`}`);
       return res(s);
     },
     act(s, key, add, inp, o) {
@@ -105,13 +108,14 @@ class Delete:
       if (!valid(s, key)) { s.msg = ""; s.now = null; const [e, x] = key[0] === "t" ? ["That letter isn't on the sign any more. Press one that you can see now.", "That letter isn't in the text any more. Press one that you can see now."] : key === "all" ? ["The sign is empty already. Put something in, or press Take back.", `The text is empty, so there's nothing to delete. Insert something, or call ${c("undo()")}.`] : ["The sign is full. Take a letter out first, or press Take back.", `This little sign stops at ${MAX} letters. Delete one first, or call ${c("undo()")}.`]; return say(null, s, e, x); }
       go(s, move(s, key), say, inp);
     },
-    acts: (s, { code }) => [{ k: "u", n: { e: "Take back", c: "undo()" }, ic: code ? "" : "back", off: !s.undos.length }, { k: "r", n: { e: "Do again", c: "redo()" }, ic: code ? "" : "fwd", off: !s.redos.length }, { k: "no", n: { e: "Put NO first", c: 'Insert "NO "' }, off: !valid(s, "no") }, { k: "end", n: { e: "Put ! last", c: 'Insert "!"' }, off: !valid(s, "end") }, { k: "all", n: { e: "Take all out", c: "Delete all" }, off: !valid(s, "all") }],
+    acts: (s, { code }) => [{ k: "u", n: { e: "Take back", c: "undo()" }, ic: code ? "" : "back", off: !s.undos.length }, { k: "r", n: { e: "Do again", c: "redo()" }, ic: code ? "" : "fwd", off: !s.redos.length }, { k: "no", n: { e: "Put NO first", c: 'Insert "NO "' }, off: !valid(s, "no") }, { k: "end", more: true, n: { e: "Put ! last", c: 'Insert "!"' }, off: !valid(s, "end") }, { k: "all", more: true, n: { e: "Take all out", c: "Delete all" }, off: !valid(s, "all") }],
     draw(s, { code: C }) {
-      const pile = (L, cap, empty) => { const T = L.slice(-4), more = L.length - T.length; return { t: "list", kind: "stack", half: true, cap: cap + (more ? ` (${more} more below)` : ""), empty, items: T.map(m => { const b = C ? sub(m).c : sub(m).e; return { k: m.k, v: C ? nm(m).c : nm(m).e, ...(b ? { sub: b } : {}), cls: m.stale ? "bad" : m.k === s.now ? "on" : "" }; }) }; };
+      const pile = (L, name, empty) => { const T = L.slice(-2).reverse(), more = L.length - T.length; return { n: name + (more ? ` (+${more} below)` : ""), empty, items: T.map(m => { const b = C ? sub(m).c : sub(m).e; return { k: m.k, v: C ? nm(m).c : nm(m).e, ...(b ? { sub: b } : {}), cls: m.stale ? "bad" : m.k === s.now ? "on" : "" }; }) }; };
       return [
-        { t: "cells", cap: C ? "doc.s (press a letter to delete it)" : "The sign (press a letter to take it out)", idx: C ? true : s.tiles.map((_, i) => i + 1), empty: C ? '""' : "no letters yet", items: s.tiles.map((t, i) => ({ v: t.v === " " ? "\u00a0" : t.v, k: "t" + t.k, tap: "t" + t.k, lbl: `Take out ${t.v === " " ? "the space" : t.v} at ${i + 1}` })) },
+        { t: "cells", ...(s.tiles.length > 6 ? {} : { cap: C ? "doc.s" : "The sign" }), can: C ? "doc.s: press a letter to delete it" : "The sign: press a letter to take it out", idx: C ? true : s.tiles.map((_, i) => i + 1), empty: C ? '""' : "no letters yet", items: s.tiles.map((t, i) => ({ v: t.v === " " ? "\u00a0" : t.v, k: "t" + t.k, tap: "t" + t.k, lbl: `Take out ${t.v === " " ? "the space" : t.v} at ${i + 1}` })) },
+        { t: "buckets", k: "piles", cols: [
         pile(s.undos, C ? "undos" : "Done", C ? "[]" : "no cards"),
-        pile(s.redos, C ? "redos" : "Taken back", s.msg === "gone" ? (C ? "[] cleared" : "thrown away") : C ? "[]" : "no cards"),
+        pile(s.redos, C ? "redos" : "Taken back", s.msg === "gone" ? (C ? "[] cleared" : "thrown away") : C ? "[]" : "no cards")] },
       ];
     },
     tap: k => ({ act: k }),
@@ -123,7 +127,7 @@ class Delete:
     think: ["When someone may want to <b>undo, repeat, queue or log</b> an action, make the action a thing you can keep.", "For each action ask: what must I write down <b>now</b>, so that I can reverse it later? It may be gone a moment afterwards.", "Two piles are enough for undo and redo. A new action always empties the second one.", "<b>Chain of Responsibility</b> is the other idea in this lesson: a request goes to the first helper, and whoever can't deal with it passes it on. Always decide what happens when nobody can."],
     life: ["Ctrl+Z in text and drawing programs, and redo right next to it.", "A waiter writes an order on a slip. It can wait in a line, be changed, or be cancelled before anyone cooks.", "Many databases write each change into a log first. After a crash they can repeat changes, or take back unfinished ones."],
     map: [["A card about one move", "A command object: <code>Insert</code> or <code>Delete</code>"], ["Following the card", "<code>execute()</code>"], ["Doing the opposite of the card", "<code>undo()</code>"], ["The letters noted on the card", "<code>self.gone</code>"], ["The Done pile", "The stack <code>undos</code>"], ["The Taken back pile", "The stack <code>redos</code>"], ["Throwing old cards away", "<code>self.redos.clear()</code>"]],
-    limit: "The sign stops at 14 letters, and the caller checks that a pile isn't empty before it calls <code>undo()</code> or <code>redo()</code>. Real editors usually join quick typing into one command, and drop the oldest ones to save memory.",
+    limit: "Only <code>Delete</code> is shown in the code, and <code>Insert</code> is its mirror image. The sign stops at 14 letters, and the caller checks that a pile isn't empty before it calls <code>undo()</code> or <code>redo()</code>. Real editors usually join quick typing into one command, and drop the oldest ones to save memory.",
     pre: "class Insert:\n    def __init__(self, doc, pos, text): self.doc, self.pos, self.text = doc, pos, text\n    def execute(self): self.doc.s = self.doc.s[:self.pos] + self.text + self.doc.s[self.pos:]\n    def undo(self): self.doc.s = self.doc.s[:self.pos] + self.doc.s[self.pos + len(self.text):]",
     py(inp, acts) {   // presses are written out as moves; a pressed letter becomes its position
       const s = zero(), out = []; const none = () => { };
@@ -135,16 +139,18 @@ class Delete:
   });
 })();
 }
+}
 // ==== lld.template ====
+{
 {
 // Template method and hooks: one fixed plan for the sports news, and presenters who only bring their own words.
 (() => {
   const ROWS = [["Blue", 3], ["Red", 1], ["Green", 2], ["Gold", 5]], c = x => `<code>${x}</code>`, esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   // every presenter is a subclass. e: what they say, c: what the class returns, has: what they bring at first
   const WHO = {
-    Csv: { e: "Noor", has: ["header", "row"], header: ["The results.", "team,points", '"team,points"'], row: [(t, p) => `${t}, ${p}.`, (t, p) => `${t},${p}`, 'f"{team},{points}"'], footer: ["That was all.", "end", '["end"]'] },
-    Html: { e: "Sam", has: ["header", "row", "footer"], header: ["Good morning, sports fans!", "<table>", '"<table>"'], row: [(t, p) => `Team ${t} got ${p}!`, (t, p) => `<tr><td>${t}</td><td>${p}</td></tr>`, 'f"<tr><td>{team}</td><td>{points}</td></tr>"'], footer: ["Have a great day!", "</table>", '["</table>"]'] },
-    Markdown: { e: "Kim", has: ["header", "row"], header: ["Hi, Kim here with the scores.", "# Results", '"# Results"'], row: [(t, p) => `${p} for ${t}.`, (t, p) => `- ${t}: ${p}`, 'f"- {team}: {points}"'], footer: ["Now back to the music.", "---", '["---"]'] },
+    Csv: { e: "Noor", pic: "woman", has: ["header", "row"], header: ["The results.", "team,points", '"team,points"'], row: [(t, p) => `${t}, ${p}.`, (t, p) => `${t},${p}`, 'f"{team},{points}"'], footer: ["That was all.", "end", '["end"]'] },
+    Html: { e: "Sam", pic: "man", has: ["header", "row", "footer"], header: ["Good morning, sports fans!", "<table>", '"<table>"'], row: [(t, p) => `Team ${t} got ${p}!`, (t, p) => `<tr><td>${t}</td><td>${p}</td></tr>`, 'f"<tr><td>{team}</td><td>{points}</td></tr>"'], footer: ["Have a great day!", "</table>", '["</table>"]'] },
+    Markdown: { e: "Kim", pic: "person", has: ["header", "row"], header: ["Hi, Kim here with the scores.", "# Results", '"# Results"'], row: [(t, p) => `${p} for ${t}.`, (t, p) => `- ${t}: ${p}`, 'f"- {team}: {points}"'], footer: ["Now back to the music.", "---", '["---"]'] },
   };
   const PART = { header: "Opening", row: "Each result", footer: "Closing" }, KEYS = ["header", "row", "footer"], NO = "There are no results today.";
   const START = { who: "Csv", n: 2, plan: "shared", check: false, has: ["header", "row"] };
@@ -177,7 +183,9 @@ class ${who}(Exporter):
   PLAY({
     id: "lld.template",
     name: { e: "One plan for every presenter", c: "Template method, abstract steps and a hook" },
-    story: { e: "A school radio reads the sports results. The <b>plan</b> on the studio wall is the same for everyone and says what comes when. Each presenter only brings their own words. Press a card on the right to take words away or bring them.", c: `${c("Exporter.export()")} fixes the order of the steps once. A subclass fills in ${c("header()")} and ${c("row()")}, and may override the hook ${c("footer()")}. Press a method on the right to remove it or write it.` },
+    story: { e: "A school radio reads the sports results. The plan on the wall says what comes when. Presenters bring only their own words.", c: `${c("Exporter.export()")} fixes the order of the steps once. A subclass fills in the steps.` },
+    task: { e: "Press a card on the right to take those words away. Can the show still go on without them?", c: "Press a method on the right to remove it. Does export() still run without it?" },
+    press: { e: "Right side: take words away or bring them. \"No results?\": change the plan itself.", c: "Right side: remove or write a method. \"if not rows\": change the base class itself." },
     start: START, keep: true,
     inputs: [
       { k: "who", n: { e: "Presenter", c: "Subclass" }, t: "pick", opts: Object.keys(WHO).map(k => [k, { e: WHO[k].e, c: k }]) },
@@ -198,7 +206,7 @@ class ${who}(Exporter):
       const W = WHO[inp.who], P = W.e, own = inp.plan === "own", L = finder(inp), has = k => inp.has.includes(k), rows = ROWS.slice(0, inp.n), s = { at: null, said: [], end: "", id: 0, done: [] }, out = [];
       const line = (e, cc, from) => { s.said.push({ e, c: cc, k: s.id++, from }); out.push(cc); };
       const lack = ["header", "row"].filter(k => !has(k)), and = own ? `${P} brought an old copy of the plan` : `The plan is on the wall`;
-      add(null, s, own ? `${and}, made some time ago. So ${P} won't look at the wall. ${inp.check ? `The step "No results?" was added there later, so it's missing in the copy.` : "Whatever is changed there from now on won't be in the copy."}` : `${and}. The left side is the same for every presenter. The right side is what ${P} brings.`,
+      add(null, s, own ? `${and}, made some time ago. So ${P} won't look at the wall. ${inp.check ? `The step "No results?" was added there later, so it's missing in the copy.` : "Whatever is changed there from now on won't be in the copy."}` : `${and}. The left side is the same for every presenter. The right side is what ${P} brings.${inp.check && has("footer") && !lack.length ? "" : " Grey cards are missing."}`,
         own ? `${c(inp.who)} has its own ${c("export()")}, a copy of an old version. Python finds it first, so the one in ${c("Exporter")} is never used${inp.check ? `, and neither is its check ${c("if not rows")}` : ""}.` : `${c("export()")} is written once, in the base class. ${c(inp.who)} inherits it and only adds the methods on the right.`);
       const miss = k => k === "header" ? "opening" : "words for each result", list = lack.map(miss).join(" and no ");
       const Q0 = { q: { e: `${P} has no ${list}. When does somebody notice?`, c: `${inp.who} doesn't define ${lack.map(k => k + "()").join(" and ")}. When does it go wrong?` }, opts: [{ e: "When the show gets to that step", c: "When export() reaches that call" }, { e: "Never, that step stays silent", c: "Never, the call returns nothing" }, { e: "Before the show starts", c: "When the object is created" }], a: 2, why: { e: "The plan can't guess these words. So it's checked before anyone is on air.", c: "An abstract method must be written. Python checks that when you create the object, before any step runs." } };
@@ -211,7 +219,7 @@ class ${who}(Exporter):
       if (!own && inp.check) {
         if (!rows.length) {
           s.at = "check"; s.end = "none"; line(NO, "no results", "plan");
-          add([L("if not rows"), L('return ["no results"]')], s, `No results today, and the plan says what to do then. It stands in the plan <b>once</b>, so it works for Noor, Sam and Kim. Try another presenter.`, `${c("rows")} is empty, so ${c("export()")} returns early. The fix is in the base class <b>once</b>, and every subclass that inherits it has it. Try another one.`,
+          add([L("if not rows"), L('return ["no results"]')], s, `No results today, and the plan says what to do then. It stands in the plan <b>once</b>, so it works for Noor, Sam and Kim. Open <b>Change it</b> and take another presenter.`, `${c("rows")} is empty, so ${c("export()")} returns early. The fix is in the base class <b>once</b>, and every subclass that inherits it has it. Open <b>Change it</b> and try another one.`,
             { q: { e: "There are no results today. Who takes care of that?", c: "rows is empty. Which code handles that?" }, opts: [{ e: `${P}, with special words for it`, c: `A method in ${inp.who}` }, { e: "The plan, for every presenter", c: "The base class, for every subclass" }], a: 1, why: { e: "A step that's the same for everyone belongs in the plan. Nobody has to bring it.", c: "Not every step is left open. What is the same for all stays in the template." } });
           return out;
         }
@@ -229,8 +237,8 @@ class ${who}(Exporter):
       const f = has("footer"), hollow = !rows.length;
       if (own) {
         s.at = null; s.end = "own";
-        add([L("return out", 1)], s, `The old copy ends here. ${f ? `${P}'s closing is <b>never asked for</b>` : "It knows no closing"}${hollow ? ", and it has no idea what to do on a day without results" : ""}. Switch back to the plan on the wall.`,
-          `This ${c("export()")} is an old version. ${f ? `It never calls ${c("footer()")}` : `It never calls the hook ${c("footer()")}`}${hollow ? ", and it has no check for empty rows" : ""}. Fixes in ${c("Exporter")} don't reach it. Switch back to the inherited one.`);
+        add([L("return out", 1)], s, `The old copy ends here. ${f ? `${P}'s closing is <b>never asked for</b>` : "It knows no closing"}${hollow ? ", and it has no idea what to do on a day without results" : ""}. Open <b>Change it</b> and go back to the plan on the wall.`,
+          `This ${c("export()")} is an old version. ${f ? `It never calls ${c("footer()")}` : `It never calls the hook ${c("footer()")}`}${hollow ? ", and it has no check for empty rows" : ""}. Fixes in ${c("Exporter")} don't reach it. Open <b>Change it</b> and go back to the inherited one.`);
         return out;
       }
       s.at = "footer"; s.done.push("footer"); if (f) line(W.footer[0], W.footer[1]);
@@ -239,17 +247,17 @@ class ${who}(Exporter):
         f ? `${c(inp.who)} overrides the hook, so its ${c("footer()")} runs and not the default.` : `${c(inp.who)} has no ${c("footer()")}, so Python goes up to the base class and runs the default. It returns ${c("[]")}, which adds nothing.`,
         { q: { e: f ? `The plan asks for a closing. What do we hear?` : `${P} brought no closing. What happens now?`, c: f ? `${inp.who} overrides footer(). What does self.footer() run?` : `${inp.who} has no footer(). What does self.footer() do?` }, opts: f ? [{ e: `${P}'s own closing`, c: `footer() in ${inp.who}` }, { e: "The plan's silence, then the closing", c: "Both, the default first" }] : [{ e: "The show stops with an error", c: "It raises an error" }, { e: "Nothing is said, and it goes on", c: "It runs the default in Exporter" }, { e: "They borrow someone else's closing", c: "It runs another subclass's footer()" }], a: f ? 0 : 1, why: f ? { e: "Own words replace the silence.", c: "The subclass version replaces the default. The default would only run too if you called super().footer()." } : { e: "This step is optional, and silence is what happens when nobody brings anything.", c: "A hook is a step with a default. A subclass may override it, but doesn't have to." } });
       s.at = null; s.end = hollow ? "hollow" : "ok";
-      add(null, s, hollow ? `That was a strange show: no results, and nobody said so. Press <b>"No results?"</b> in the plan on the left to repair it for all three presenters at once.` : `The order came from the plan, the words from ${P}. ${broken ? "Sam's show now ends a bit suddenly, but nothing stopped it. " : ""}Now press a card on the right, or change the presenter.`,
-        hollow ? `With no rows, the output is an empty shell. Press ${c("if not rows")} on the left to add the check in the base class: one fix for all three subclasses.` : broken ? `No error, and yet ${c(esc("</table>"))} is missing. A forgotten hook is silent. If a step is vital, make it abstract. Press ${c("footer")} to write it.` : `The order came from ${c("Exporter")}, the formatting from ${c(inp.who)}. Now press a method on the right, or change the subclass.`);
+      add(null, s, hollow ? `That was a strange show: no results, and nobody said so. Press <b>"No results?"</b> in the plan on the left to repair it for all three presenters at once.` : `The order came from the plan, the words from ${P}. ${broken ? "Sam's show now ends a bit suddenly, but nothing stopped it. " : ""}Now take a card on the right away: which one can the show do without?`,
+        hollow ? `With no rows, the output is an empty shell. Press ${c("if not rows")} on the left to add the check in the base class: one fix for all three subclasses.` : broken ? `No error, and yet ${c(esc("</table>"))} is missing. A forgotten hook is silent. If a step is vital, make it abstract. Press ${c("footer")} to write it.` : `The order came from ${c("Exporter")}, the formatting from ${c(inp.who)}. Now remove a method on the right: which one can the class do without?`);
       return out;
     },
     draw(s, { inp, code }) {
-      const W = WHO[inp.who], own = inp.plan === "own", X = 90, Z = 272, Y = { check: 22, header: 68, row: 114, footer: 160 }, v = k => code ? "self." + k + "()" : PART[k], gone = k => own && (k === "check" || k === "footer") || k === "check" && !inp.check;
+      const W = WHO[inp.who], own = inp.plan === "own", X = 90, Z = 272, top = code ? 22 : 72, Y = { check: top, header: top + 46, row: top + 92, footer: top + 138 }, v = k => code ? "self." + k + "()" : PART[k], gone = k => own && (k === "check" || k === "footer") || k === "check" && !inp.check;
       const left = ["check", ...KEYS].map(k => ({ k: "p" + k, x: X, y: Y[k], box: true, bw: 132, v: k === "check" ? (code ? "if not rows" : "No results?") : v(k), cls: gone(k) ? "dim" : s.at === k ? "on" : s.done.includes(k) ? "seen" : "", ...(k === "check" ? { tap: "check", lbl: inp.check ? "Take this step out of the plan" : "Add this step to the plan" } : {}) }));
       const right = KEYS.map(k => { const h = inp.has.includes(k); return { k: "m" + k, x: Z, y: Y[k], box: true, bw: 148, v: h ? (code ? inp.who + "." + k : k === "footer" ? "own closing" : k === "row" ? "words per result" : "own opening") : k === "footer" ? (code ? "Exporter.footer" : "silence") : code ? "not written" : "nothing yet", tap: k, lbl: (code ? k : PART[k]) + (h ? ": press to take it away" : ": press to add it"), cls: s.at === k ? "on" : h ? (own && k === "footer" ? "dim" : "") : k === "footer" ? "dim" : s.end === "no" ? "bad" : "dim" }; });
       const line = (a, b, k) => ({ a, b, dir: true, k: a + b, cls: gone(k) ? "dim" : "" });
       return [
-        { t: "graph", h: 184, mw: 480, cap: code ? `Left: ${own ? inp.who + ".export (override)" : "Exporter.export"}. Right: what runs` : `Left: ${own ? "an old copy of the plan" : "the plan on the wall"}. Right: ${W.e}`, alt: "The steps of the plan on the left, and who does each one on the right", nodes: [...left, ...right],
+        { t: "graph", h: top + 162, mw: 480, ...(code ? { cap: `Left: ${own ? inp.who + ".export (override)" : "Exporter.export"}. Right: what runs` } : {}), can: code ? "Press a method to remove it or write it" : "Press a card to take it away or bring it", alt: "The steps of the plan on the left, and who does each one on the right", nodes: [...(code ? [] : [{ k: "plan", x: 45, y: 24, pw: 42, pic: "checklist", lab: "right", v: own ? "An old copy" : "The plan" }, { k: "pres", x: 219, y: 24, pw: 42, pic: W.pic, lab: "right", v: W.e, sub: "brings words" }]), ...left, ...right],
           edges: [line("pcheck", "pheader", "check"), line("pheader", "prow"), line("prow", "pfooter", "footer"), ...KEYS.map(k => ({ a: "p" + k, b: "m" + k, dir: true, k: "c" + k, cls: s.at === k ? "on" : "dim" }))] },
         { t: "lines", cap: code ? (s.end === "no" ? `${inp.who}()` : "out") : "On air", items: s.end === "no" ? [{ v: code ? `TypeError: Can't instantiate abstract class ${inp.who}` : `${W.e} is not allowed to start`, cls: "bad" }] : s.said.map((x, i) => ({ v: code ? x.c : x.e, k: "l" + x.k, cls: i === s.said.length - 1 && s.at && s.at !== "footer" ? "on" : "" })), empty: code ? "nothing yet" : "nobody has spoken yet" },
       ];
@@ -269,11 +277,13 @@ class ${who}(Exporter):
   });
 })();
 }
+}
 // ==== lld.composite ====
+{
 {
 // Composite and Iterator: gifts and boxes inside boxes. Everything answers the same question, and a box answers by asking what's inside it.
 (() => {
-  const COST = { tea: 4, mug: 8, pen: 1, soap: 2, jam: 5, book: 9, lamp: 3, sock: 6, cake: 7 }, BOXES = ["red", "blue", "gold", "grey"], c = x => `<code>${x}</code>`;
+  const COST = { tea: 4, mug: 8, pen: 1, soap: 2, jam: 5, book: 9, lamp: 3, sock: 6, cake: 7 }, PICS = { tea: "cup", mug: "cup", pen: "pencil", soap: "bottle", jam: "jar", book: "book", lamp: "lamp", sock: "sock", cake: "cake" }, BOXES = ["red", "blue", "gold", "grey"], c = x => `<code>${x}</code>`;
   const isBox = t => Array.isArray(t.in), B = (n, ...i) => ({ n, in: i }), G = n => ({ n });
   const START = { mode: "price", tool: "ask", ask: "big", want: "soap", tree: B("big", G("tea"), B("red", G("mug"), B("blue", G("pen"), G("soap"))), G("jam")) };
   // every thing in the tree, with the box it is in and how deep it lies
@@ -321,8 +331,14 @@ def find(root, name):
     return None`;
   PLAY({
     id: "lld.composite",
-    name: { e: "What does a box full of boxes cost?", c: "Composite and Iterator: a tree of objects" },
-    story: { e: "A gift shop packs gifts into boxes, and boxes into bigger boxes. You ask one thing: \"What do you cost?\" A gift knows. A box has to ask what's inside it. Press any gift or box to ask it.", c: `${c("Product")} and ${c("Box")} share one interface. ${c("price()")} runs down the tree and the totals come back up. ${c("__iter__")} walks the same tree, one thing at a time. Press any object to call it.` },
+    name: ({ mode }) => ({ e: mode === "find" ? "Where is one gift in a box full of boxes?" : "What does a box full of boxes cost?", c: "Composite and Iterator: a tree of objects" }),
+    story: ({ mode }) => mode === "find" ? { e: "A gift shop packs gifts into boxes, and boxes into bigger boxes. You can look at one thing at a time.", c: `${c("Product")} and ${c("Box")} both have ${c("__iter__")}. It walks the tree and hands out one object at a time.` }
+      : { e: "A gift shop packs gifts into boxes, and boxes into bigger boxes. Only gifts have a price.", c: `${c("Product")} and ${c("Box")} both have ${c("price()")}. A box asks its items and adds up.` },
+    task: ({ mode, tool, want }) => tool !== "ask" ? { e: "Change what is packed where, and see if the right answer still comes out.", c: "Change the tree, and see that the same code still gives the right result." }
+      : mode === "find" ? { e: `Say which thing you look at next, until you know where the ${want} is.`, c: `Say which object the loop gets next, until it finds "${want}".` }
+      : { e: "Guess what each box costs. Then press another box, or a gift, to ask its price.", c: "Guess what each Box returns. Then press another object to call price() on it." },
+    press: ({ mode, tool }) => ({ gift: { e: "Press a box to put a gift in it.", c: "Press a Box to add a Product to it." }, box: { e: "Press a box to put another box in it.", c: "Press a Box to add another Box to it." }, out: { e: "Press a gift or a box to take it out.", c: "Press an object to remove it." } })[tool]
+      || (mode === "find" ? { e: "Press a gift to look for it, or a box to start looking there.", c: "Press a Product to search for it, or a Box to start there." } : { e: "Press a box or a gift to ask what it costs.", c: "Press an object to call price() on it." }),
     start: START,
     inputs: [
       { k: "mode", n: { e: "I want to", c: "Call" }, t: "pick", opts: [["price", { e: "know the price", c: "price()" }], ["find", { e: "find one gift", c: "find()" }]] },
@@ -395,7 +411,7 @@ def find(root, name):
         else if (up && d > 2 && !q3++) qq = { q: { e: `${Say(t)} has its total: ${v}. Who gets this answer?`, c: `${t.n}.price() returns ${v}. Where does the value go?` }, opts: [{ e: `You, because you asked first`, c: "To the first caller, outside" }, { e: `${Say(up)}, which asked it`, c: `To the ${up.n} call, which is waiting` }, { e: `${Say(top)}, because it's the outermost`, c: `Straight to ${top.n}.total` }], a: 1, why: { e: "An answer goes back to the one who asked. From there it goes up one layer at a time.", c: "A return value goes to the line that made the call, one level up." } };
         s.stack.pop(); s.done.push(t.n); s.now = t.n;
         if (up) { s.sum[up.n] += v; s.up = t.n; add([14, 13], s, `${Say(t)} answers ${v}. ${Say(up)} adds it like the price of any gift: it can't tell the difference, and doesn't need to.`, `${c(`return total`)} gives ${c(v)} to the ${up.n} call, which goes on with ${c("total += ...")} where it had paused.`, qq); }
-        else { s.now = t.n; s.up = null; s.end = true; add([14], s, t.in.length ? `The answer is ${v}. Now it's your turn: press a different box, or choose "add box" and pack one deeper.` : `The answer is 0: nothing inside, nothing to add. Now it's your turn: choose "add gift" and press it.`, `Returns ${c(v)}. ${t.in.length ? `${many(inner + 1, "object")}, ${many(inner + 1, "call")}: every object was asked once. Now press another object, or add a ${c("Box")}.` : `The loop ran zero times. Now add a ${c("Product")} to it.`}`, qq); }
+        else { s.now = t.n; s.up = null; s.end = true; add([14], s, t.in.length ? `The answer is ${v}. Now press a different box, or open <b>Change it</b> and add a box of your own.` : `The answer is 0: nothing inside, nothing to add. Now open <b>Change it</b>, choose "add gift" and press the box.`, `Returns ${c(v)}. ${t.in.length ? `${many(inner + 1, "object")}, ${many(inner + 1, "call")}: every object was asked once. Now press another object.` : `The loop ran zero times. Open <b>Change it</b> to add a ${c("Product")}.`}`, qq); }
         return v;
       };
       return go(top, null, 1);
@@ -405,11 +421,11 @@ def find(root, name):
       const inside = new Set(all(at(inp.tree, inp.ask).t).map(x => x.t.n)), verb = { ask: "ask", gift: "add a gift here", box: "add a box here", out: "take it out" }[inp.tool];
       const cls = n => s.found === n ? "ok" : s.now === n ? "on" : s.stack.includes(n) ? "wait" : s.done.includes(n) || s.looks.includes(n) ? "seen" : !inside.has(n) || s.end ? "dim" : "";
       const nodes = L.map(({ t }) => { const n = t.n, [x, y] = P[n], done = s.done.includes(n), no = s.looks.indexOf(n) + 1; return { k: n, x, y, tap: n, cls: cls(n), lbl: `${n}: ${find && inp.tool === "ask" ? (isBox(t) ? "start here" : "look for this") : verb}`,
-        ...(isBox(t) ? { box: true, bw: find ? 60 : 76, v: find ? (no ? no + ". " : "") + n : done ? `${n} = ${s.sum[n]}` : n in s.sum ? `${n} ${s.sum[n]}+` : n + " ?" } : { r: 20, v: n, sub: find ? (no ? "look " + no : "") : String(COST[n]) }) }; });
+        ...(isBox(t) ? { box: true, bw: find ? 60 : 76, v: find ? (no ? no + ". " : "") + n : done ? `${n} = ${s.sum[n]}` : n in s.sum ? `${n} ${s.sum[n]}+` : n + " ?" } : code ? { r: 20, v: n, sub: find ? (no ? "look " + no : "") : String(COST[n]) } : { pic: PICS[n], pw: 38, v: find ? (no ? no + ". " : "") + n : `${n}: ${COST[n]}` }) }; });
       return [
-        { t: "graph", h: 24 + 62 * (Math.max(...L.map(x => x.d)) - 1) + 44, mw: 480, alt: "Boxes with the things that are inside them, one layer below", nodes, edges: L.filter(x => x.up).map(({ t, up }) => ({ a: up.n, b: t.n, k: t.n, cls: s.up === t.n || s.now === t.n ? "on" : "", v: !find && s.done.includes(t.n) && inside.has(up.n) && s.done.length ? "+" + (isBox(t) ? s.sum[t.n] : COST[t.n]) : undefined })) },
-        find ? { t: "list", kind: "plain", cap: code ? "Received by the loop so far" : `Looking for the ${inp.want}. Looked at so far:`, items: s.looks.map(n => ({ v: n, k: n, cls: n === s.found ? "ok" : n === s.now ? "on" : "" })), empty: "nothing yet" }
-          : { t: "list", kind: "plain", cap: code ? "Open Box.price() calls and their total" : "Boxes still waiting for answers", items: s.stack.map(n => ({ v: n, k: n, sub: (code ? "= " : "so far ") + s.sum[n], cls: n === s.now ? "on" : "" })), empty: code ? "none" : s.end ? "nobody, all is answered" : "nobody" },
+        { t: "graph", h: 24 + 62 * (Math.max(...L.map(x => x.d)) - 1) + 44, mw: 480, can: { ask: find ? (code ? "Press a Product to search for it" : "Press a gift to look for it") : code ? "Press an object to call price()" : "Press a box or a gift to ask its price", gift: code ? "Press a Box to add a Product" : "Press a box to add a gift", box: code ? "Press a Box to add a Box" : "Press a box to put a box in it", out: code ? "Press an object to remove it" : "Press a thing to take it out" }[inp.tool], alt: "Boxes with the things that are inside them, one layer below", nodes, edges: L.filter(x => x.up).map(({ t, up }) => ({ a: up.n, b: t.n, k: t.n, cls: s.up === t.n || s.now === t.n ? "on" : "", v: !find && s.done.includes(t.n) && inside.has(up.n) && s.done.length ? "+" + (isBox(t) ? s.sum[t.n] : COST[t.n]) : undefined })) },
+        find ? { t: "list", kind: "plain", more: true, cap: code ? "Received by the loop so far" : `Looking for the ${inp.want}. Looked at so far:`, items: s.looks.map(n => ({ v: n, k: n, cls: n === s.found ? "ok" : n === s.now ? "on" : "" })), empty: "nothing yet" }
+          : { t: "list", kind: "plain", more: true, cap: code ? "Open Box.price() calls and their total" : "Boxes still waiting for answers", items: s.stack.map(n => ({ v: n, k: n, sub: (code ? "= " : "so far ") + s.sum[n], cls: n === s.now ? "on" : "" })), empty: code ? "none" : s.end ? "nobody, all is answered" : "nobody" },
       ];
     },
     tap(k, s, inp) {
@@ -436,7 +452,9 @@ def find(root, name):
   });
 })();
 }
+}
 // ==== lld.concurrency ====
+{
 {
 // Check, then act: two sellers, one free seat, and the learner decides who moves when.
 (() => {
@@ -491,7 +509,10 @@ def save(seat, seen, user):
   PLAY({
     id: "lld.concurrency",
     name: { e: "One free seat, two sellers", c: "Check-then-act: a race for one seat" },
-    story: { e: "Ana and Ben each sell tickets at their own window. The seat plan hangs in the back room. To sell a seat, they first go and <b>look</b>, then talk to the customer, and later go back and <b>stick</b> their sticker on it. Press a card to swap who moves.", c: `Two threads call ${c('book("A1", user)')} at the same time. You are the scheduler: press a turn to give it to the other thread. Then protect ${c("owner")} with a lock or a version number.` },
+    story: { e: "Two sellers, one seat plan in the back room. They go there to <b>look</b>, and later go back to <b>stick</b> their sticker on the seat.", c: `Two threads call ${c('book("A1", user)')} at the same time. You are the scheduler: you decide whose turn it is.` },
+    task: ({ rule }) => rule === "none" || rule === "write" ? { e: "Guess if the seat is sold twice. Then press the turn cards until only one customer gets it.", c: "Guess if both calls return True. Then press the turns until only one of them does." }
+      : { e: "Press the turn cards and try to sell the seat twice. Does the rule stop you every time?", c: "Press the turns and try to make both calls return True. Is there any order that does it?" },
+    press: { e: "Press a turn card to give that turn to the other seller.", c: "Press a turn to give it to the other thread." },
     start: S(),
     inputs: [{ k: "rule", n: { e: "Rule for the back room", c: "Protection" }, t: "pick", opts: [["none", { e: "No rule", c: "none" }], ["write", { e: "Key to stick", c: "lock write" }], ["both", { e: "Key for all", c: "lock both" }], ["version", { e: "Counter", c: "version" }]] }],
     tries: [
@@ -550,25 +571,25 @@ def save(seat, seen, user):
       cards.forEach((w, i) => { if (s[w].said !== null) return; tokens.push(w); turn(w, i); });
       for (let g = 0; !doneNow() && g < 20; g++) { let w = s.a.said === null ? "a" : "b"; if (locked && s.key && s.key !== w) w = other(w); tokens.push(w); turn(w, -1); }
       s.turn = -1; s.last = null; s.end = true; const two = wins() === 2, win = NAME[s.owner];
-      add(null, s, two ? `Both customers were promised A1, but only ${win}'s sticker counts. ${rule === "write" ? "Choose \"Key for all\", so that looking is behind the door too." : "Now press the cards: can you find an order that goes well? Then choose a rule that works for every order."}`
+      add(null, s, two ? `Both customers were promised A1, but only ${win}'s sticker counts. ${rule === "write" ? "Open <b>Change it</b> and choose \"Key for all\", so that looking is behind the door too." : "Press the cards to find an order that goes well. Then open <b>Change it</b> for a rule that always works."}`
         : { none: `This time it went well, but only because one was finished before the other looked. Swap one card and it can go wrong again.`, write: `This time it went well, by luck: the second look came after the sticker was up. Swap the second card and the key won't save you.`, both: `One seat, one promise. Swap any cards you like: with looking and sticking behind the same key, it can't go wrong.`, version: `One seat, one promise, and nobody ever stood at a locked door. Swap any cards you like: the counter catches every old look.` }[rule],
-        two ? `Two calls returned ${c("True")}, but the owner is ${c(win)}. ${rule === "write" ? `Choose "lock both", so that the check is inside the lock too.` : "Press the turns to find an order that works. Then choose a protection that works in every order."}`
+        two ? `Two calls returned ${c("True")}, but the owner is ${c(win)}. ${rule === "write" ? `Open <b>Change it</b> and choose "lock both", so that the check is inside the lock too.` : "Press the turns to find an order that works. Then open <b>Change it</b> for a protection that always works."}`
         : { none: `Correct, but only because the two calls didn't overlap. A test can pass a thousand times and the bug is still there.`, write: `Correct only because one check ran after the other write. The check and the write are still two separate steps.`, both: `Exactly one ${c("True")} in every order. Check and write have become one step that can't be split.`, version: `Exactly one ${c("True")} in every order. This is <b>optimistic</b> locking: good when conflicts are rare, because then hardly anyone has to retry.` }[rule]);
       return { Ana: s.a.said, Ben: s.b.said, owner: win, turns: tokens.join("") };
     },
     draw(s, { inp, code }) {
       const two = s.a.said && s.b.said, seat = s.owner ? NAME[s.owner] : code ? "None" : "free", n = CARDS[inp.rule], lock = inp.rule === "write" || inp.rule === "both", ver = inp.rule === "version";
       const mind = w => { const m = s[w]; return m.said === true ? (code ? "returned True" : "\"It's yours!\"") : m.said === false ? (code ? "returned False" : "\"Sorry, it's gone\"") : m.wait ? (code ? "blocked" : "waits at the door") : m.again && !m.saw ? (code ? "retry" : "must look again") : m.saw ? (code ? (ver ? `seen = ${m.seen}` : "free = True") : ver ? `saw: free, at ${m.seen}` : "saw: free") : code ? "not started" : "hasn't looked"; };
-      const who = (w, x) => ({ k: w, x, y: 118, box: true, bw: 84, v: NAME[w], sub: mind(w), cls: s.end && two ? (s.owner === w ? "ok" : "bad") : s.end && s[w].said ? "ok" : s.last === w ? "on" : s[w].wait ? "wait" : s[w].said !== null ? "seen" : "" });
+      const who = (w, x) => ({ k: w, x, y: 114, ...(code ? { box: true, bw: 84 } : { pic: w === "a" ? "woman" : "man" }), v: NAME[w], sub: mind(w), cls: s.end && two ? (s.owner === w ? "ok" : "bad") : s.end && s[w].said ? "ok" : s.last === w ? "on" : s[w].wait ? "wait" : s[w].said !== null ? "seen" : "" });
       const word = { look: code ? "check" : "looks", stick: code ? "write" : "sticks", key: code ? "lock" : "key", wait: "waits", retry: code ? "retry" : "again" };
       return [
-        { t: "graph", h: 152, mw: 460, alt: "Two sellers and the seat plan they share", nodes: [
-          { k: "seat", x: 180, y: 28, box: true, bw: ver ? 206 : 150, v: (code ? `"A1": ${seat}` : s.owner ? `A1: ${seat}'s sticker` : "A1: free") + (ver ? (code ? ", version " : ", counter ") + s.ver : ""), cls: s.end ? (two ? "bad" : "ok") : s.owner ? "seen" : "" },
+        { t: "graph", h: code ? 152 : 176, mw: 460, alt: "Two sellers and the seat plan they share", nodes: [
+          { k: "seat", x: 180, y: 28, ...(code ? { box: true, bw: ver ? 206 : 150, v: `"A1": ${seat}${ver ? ", version " + s.ver : ""}` } : { pic: "seat", lab: "right", v: s.owner ? `A1: ${seat}'s sticker` : "A1: free", sub: ver ? "counter: " + s.ver : "" }), cls: s.end ? (two ? "bad" : "ok") : s.owner ? "seen" : "" },
           who("a", 64), who("b", 296),
-          ...(lock ? [{ k: "key", x: s.key === "a" ? 132 : s.key === "b" ? 228 : 180, y: s.key ? 118 : 82, r: 17, v: code ? "lock" : "key", cls: s.key ? "wait" : "" }] : [])],
+          ...(lock ? [{ k: "key", x: s.key === "a" ? 128 : s.key === "b" ? 232 : 180, y: s.key ? 114 : code ? 82 : 100, ...(code ? { r: 17, v: "lock" } : { pic: "key", pw: 38, v: "key" }), cls: s.key ? "wait" : "" }] : [])],
           edges: ["a", "b"].map(w => ({ a: w, b: "seat", k: w, dir: true, cls: s.last === w && !s[w].wait ? "on" : "dim" })) },
-        { t: "cells", cap: code ? "Who runs next? Press a turn to swap" : "Who moves next? Press a card to swap", items: inp.order.slice(0, n).map((w, i) => ({ k: i, v: NAME[w], tap: "t" + i, lbl: `Turn ${i + 1}: ${NAME[w]}. Press to give it to ${NAME[other(w)]}`, sub: s.did[i] ? word[s.did[i]] : s.end || s[w].said !== null ? "done" : i + 1 + ".", cls: i === s.turn ? "on" : s.did[i] ? "seen" : s.end || s[w].said !== null ? "dim" : "" })) },
-        { t: "vars", items: [[code ? "calls that returned True" : "customers who were promised A1", ["a", "b"].filter(w => s[w].said).length, two ? "bad" : ""]] },
+        { t: "cells", cap: code ? "Who runs next?" : "Who goes to the back room next?", items: inp.order.slice(0, n).map((w, i) => ({ k: i, v: NAME[w], tap: "t" + i, lbl: `Turn ${i + 1}: ${NAME[w]}. Press to give it to ${NAME[other(w)]}`, sub: s.did[i] ? word[s.did[i]] : s.end || s[w].said !== null ? "done" : i + 1 + ".", cls: i === s.turn ? "on" : s.did[i] ? "seen" : s.end || s[w].said !== null ? "dim" : "" })) },
+        { t: "vars", more: true, items: [[code ? "calls that returned True" : "customers who were promised A1", ["a", "b"].filter(w => s[w].said).length, two ? "bad" : ""]] },
       ];
     },
     tap(k, s, inp) { const i = +k.slice(1); inp.order[i] = other(inp.order[i]); return { inp }; },
@@ -630,7 +651,9 @@ def race(book, turns, stops):
   });
 })();
 }
+}
 // ==== lld.locker ====
+{
 {
 // A parcel station: the smallest free locker that fits, a code that works once, and a deadline that empties forgotten lockers.
 (() => {
@@ -645,11 +668,6 @@ def race(book, turns, stops):
 
   function press(s, key, add, inp) {
     s.cart = s.gone = s.thief = s.hot = null; s.par.forEach(p => { if (p.st === "out" || p.st === "back" || p.st === "no") p.st = "past"; });
-    if (key[0] === "a") {
-      const i = +key.slice(1), l = s.lock[i], p = l && live(s).find(x => x.l === i); s.hot = i;
-      if (!l) { s.hot = null; return add(null, s, "That locker isn't there. Press another one.", "No such locker. Press another one."); }
-      return add(null, s, p ? `The door of ${l.n} stays shut. There is no handle: only the code sent to ${who(p.i)} opens it.` : `${l.n} is a ${SZ[l.size]} locker, and it's empty. The courier can't choose it: the station does. Press one of the parcel buttons.`, p ? `${l.n} isn't in ${c("self.free")}. It opens only through ${c(`pickup("${p.code}")`)}, or when the deadline has passed.` : `${c(`free["${l.n}"]`)} is ${c(`"${l.size}"`)}. The caller of ${c("deposit()")} gives a size, never a locker.`);
-    }
     if (key === "day") {
       s.day++; s.wrong = 0; const late = live(s).filter(p => p.until < s.day), names = late.map(p => who(p.i)).join(" and "), many = late.length > 1, were = late.map(p => s.lock[p.l].n).join(" and ");
       const q = late.length ? ask(s, "late", { q: { e: `${names} could pick up until day ${late[0].until}, but nobody came. Day ${s.day} begins. What should the station do?`, c: `sweep(${s.day}) finds a package with deadline ${late[0].until}. What should it do?` }, opts: [{ e: `Leave the parcel in, ${who(late[0].i)} may still come`, c: "Leave it, and check again the next day" }, { e: "Send the parcel back and free the locker", c: "Take the entry out and free the locker" }, { e: "Move the parcel to a bigger locker", c: "Assign a larger locker" }], a: 1, why: { e: "A forgotten parcel would block its locker for ever. After a few months the whole station would be full of them.", c: "Without expiry, self.free only shrinks. release() also deletes the code, so a late customer can't open someone else's locker." } }) : null;
@@ -695,7 +713,9 @@ def race(book, turns, stops):
   PLAY({
     id: "lld.locker",
     name: { e: "Which locker opens for your parcel?", c: "A locker station: best fit, one-time codes, expiry" },
-    story: { e: "A wall of parcel lockers stands outside a supermarket. Nobody works there, so the wall must choose the locker, send the code and clear out forgotten parcels by itself.", c: "<code>LockerSite</code> keeps the free lockers and one entry per code. <code>deposit</code> picks a locker, <code>pickup</code> uses up the code, and <code>sweep</code> runs once a day." },
+    story: { e: "Parcel lockers stand outside a supermarket. Nobody works there: the station itself chooses a locker and sends the code.", c: "<code>LockerSite</code> keeps the free lockers and one entry for each code. A code opens a locker once." },
+    task: { e: "Guess which locker each parcel gets. Then bring more, and press a code to open a locker.", c: "Guess which locker deposit() picks. Then deposit more, and press a code to call pickup()." },
+    press: { e: "Press a code to type it into the keypad.", c: "Press a code to call pickup() with it." },
     start: START,
     inputs: [
       { k: "rule", n: { e: "Which locker?", c: "locker rule" }, t: "pick", opts: [["smallest", { e: "Smallest that fits", c: "Best fit" }], ["first", { e: "First free one", c: "First fit" }]] },
@@ -739,25 +759,30 @@ class LockerSite:
         return [self.release(c) for c in late]`,
     run(inp, add) {
       const s = fresh(inp), made = [], n = inp.wall.length;
-      add([4], s, `${n === 2 ? "Both" : "All " + num(n)} lockers are empty. A wider box in the picture is a bigger locker. ${inp.first.length ? "Press Next to watch, or bring a parcel yourself." : "Bring a parcel with the buttons."}`, `${c("free")} holds every locker and its size. ${c("by_code")} is empty: no code opens anything yet. ${inp.first.length ? "Press Next, or call" : "Call"} a method with the buttons.`);
+      add([4], s, `${n === 2 ? "Both" : "All " + num(n)} lockers are empty. ${inp.first.length ? "The first courier is on the way." : "Bring a parcel with the buttons."}`, `${c("free")} holds every locker and its size. ${c("by_code")} is empty: no code opens anything yet. ${inp.first.length ? "" : "Call a method with the buttons."}`);
       for (const k of inp.first) press(s, k, (...a) => { a[1] = JSON.parse(JSON.stringify(a[1])); made.push(a); }, inp);
       const z = made[made.length - 1]; if (z) { z[2] += " <b>Your turn:</b> bring a parcel, or press a code."; z[3] += " <b>Your turn.</b>"; }
       made.forEach(a => add(...a)); return outOf(s);
     },
     act(s, key, add, inp, o) { let E = o && o.skipped ? "The steps before were finished first. " : ""; press(s, key, (l, st, e, d, q) => { add(l, st, E + e, E + d, q); E = ""; }, inp); },
-    acts: (s, { code }) => [...["S", "M", "L"].map(k => ({ k, n: { e: cap(SZ[k]) + " parcel", c: `deposit ${k}` }, ic: "box" })), { k: "guess", n: { e: "Guess a code", c: "guess a code" }, ic: "eye" }, { k: "day", n: { e: "Next day", c: "sweep()" }, ic: "clock" }],
+    acts: (s, { code }) => [...["S", "M", "L"].map(k => ({ k, n: { e: cap(SZ[k]) + " parcel", c: `deposit ${k}` }, ic: "box" })), { k: "guess", more: true, n: { e: "Guess a code", c: "guess a code" }, ic: "eye" }, { k: "day", more: true, n: { e: "Next day", c: "sweep()" }, ic: "clock" }],
     tap: k => ({ act: k }),
     draw(s, { inp, code }) {
-      const bw = inp.wall.map(z => ({ S: 48, M: 72, L: 100 })[z]), full = bw.reduce((a, b) => a + b, 0), room = 352 - 8 * (bw.length - 1), f = Math.min(1, room / full), W = bw.map(b => b * f), tot = W.reduce((a, b) => a + b, 0) + 8 * (W.length - 1); let x = (360 - tot) / 2;
+      const bw = inp.wall.map(z => ({ S: 50, M: 66, L: 86 })[z]), full = bw.reduce((a, b) => a + b, 0), room = 352 - 8 * (bw.length - 1), f = Math.min(1, room / full), W = bw.map(b => b * f), tot = W.reduce((a, b) => a + b, 0) + 8 * (W.length - 1); let x = (360 - tot) / 2;
       const X = W.map(w => { const m = x + w / 2; x += w + 8; return m; }), cart = s.cart !== null, inIt = k => s.par.find(p => p.st === "in" && p.l === k), late = s.par.filter(p => p.st === "back");
-      const node = p => { const at = p.st === "in" ? [X[p.l], 84] : p.st === "out" ? [242, 22] : [106 + 42 * Math.max(0, late.indexOf(p)), 22]; return { k: "p" + p.i, x: at[0], y: at[1], v: code ? "P" + p.i : who(p.i), r: { S: 15, M: 16, L: 18 }[p.size], cls: p.st === "no" ? "bad" : p.st === "out" ? s.thief ? "bad" : "ok" : p.st === "cart" ? "on" : "seen", ...(p.st === "in" ? { tap: "a" + p.l, lbl: `The locker with ${who(p.i)}'s parcel` } : {}) }; };
+      // a locker is three lines on top of its name plate. The parcel stands inside, so wasted room can be seen
+      const TOP = 156, tall = z => ({ S: 44, M: 54, L: 64 })[z], node = p => { const inside = p.st === "in", pw = Math.min({ S: 32, M: 42, L: 52 }[p.size], inside ? W[p.l] - 6 : 52), at = inside ? [X[p.l], TOP - 3 - pw / 2] : p.st === "out" ? [242, 30] : [118 + 56 * Math.max(0, late.indexOf(p)), 30]; return { k: "p" + p.i, x: at[0], y: at[1], pic: "parcel", pw, v: inside ? "" : code ? "P" + p.i : who(p.i), cls: p.st === "no" ? "bad" : p.st === "out" ? s.thief ? "bad" : "ok" : p.st === "cart" ? "on" : "seen" }; };
+      const look = k => { const p = inIt(k); return s.hot === k ? "on" : cart && s.fits.includes(k) ? "wait" : cart && !p ? "dim" : ""; }, corner = (k, n, x, y) => ({ k: n + k, x, y, v: "", hide: true });
       const sent = s.par.filter(p => p.code), use = sent.filter(p => p.st === "in"), old = sent.filter(p => p.st !== "in").slice(-Math.max(1, 6 - use.length)), show = sent.filter(p => use.includes(p) || old.includes(p));
       return [
-        { t: "graph", h: 128, mw: 500, alt: "The locker wall, with the courier on the left and the customer on the right", nodes: [{ k: "cour", x: 44, y: 22, v: "Courier", box: true, bw: 74 }, { k: "cust", x: 310, y: 22, v: s.thief ? "Stranger" : "Customer", box: true, bw: 86 },
-          ...s.lock.map((l, k) => { const p = inIt(k), ok = cart && s.fits.includes(k); return { k: "a" + k, x: X[k], y: 84, v: p ? "" : "free", box: true, bw: W[k], sub: l.n + " " + (code ? l.size : SZ[l.size]), tap: "a" + k, lbl: `Locker ${l.n}, ${SZ[l.size]}, ${p ? "taken" : "free"}`, cls: s.hot === k ? "on" : ok ? "wait" : cart && !p ? "dim" : "" }; }),
-          ...s.par.filter(p => p.st !== "past").map(node)] },
-        { t: "vars", items: code ? [["today", s.day], ["wrong", s.wrong, s.wrong === 3 ? "bad" : ""], ["free", Object.keys(s.free).length + " of " + s.lock.length]] : [["Day", s.day], ["Wrong codes today", s.wrong === 3 ? "3, locked" : s.wrong + " of 3", s.wrong === 3 ? "bad" : ""]] },
-        { t: "cells", cap: code ? "codes sent (dashed: no longer in by_code)" : "Codes on people's phones (press one to type it in)", empty: code ? "none" : "no messages yet", items: show.map(p => ({ k: "c" + p.i, v: p.code, sub: p.st === "in" ? (code ? `P${p.i}, until ${p.until}` : `${who(p.i)}, until day ${p.until}`) : `${code ? "P" + p.i : who(p.i)}, ${p.how === "back" || p.st === "back" ? "too late" : p.how === "stolen" ? "stolen" : "used"}`, cls: p.st === "in" ? "" : "dim", tap: "k" + p.i, lbl: `Type in ${p.code}, sent to ${who(p.i)}` })) },
+        { t: "graph", h: 202, mw: 500, cap: code ? `today = ${s.day}, wrong = ${s.wrong}` : `Day ${s.day}${s.wrong === 3 ? ", keypad locked" : s.wrong ? `, ${s.wrong} of 3 wrong codes` : ""}`, alt: "The locker wall, with the courier on the left and the customer on the right", nodes: [
+          { k: "cour", x: 46, y: 28, pw: 46, pic: "worker", v: "Courier" }, { k: "cust", x: 312, y: 28, pw: 46, pic: s.thief ? "thief" : "person", v: s.thief ? "Stranger" : "Customer" },
+          ...s.lock.flatMap((l, k) => { const p = inIt(k), h = TOP - tall(l.size), a = X[k] - W[k] / 2 + 1, b = X[k] + W[k] / 2 - 1; return [corner(k, "tl", a, h), corner(k, "tr", b, h), corner(k, "bl", a, TOP + 6), corner(k, "br", b, TOP + 6),
+            { k: "a" + k, x: X[k], y: TOP + 17, v: p ? code ? "P" + p.i : who(p.i) : "free", box: true, bw: W[k], sub: l.n + " " + (code ? l.size : SZ[l.size]), cls: look(k) }]; }),
+          ...s.par.filter(p => p.st !== "past").map(node)],
+          edges: s.lock.flatMap((l, k) => [["bl", "tl"], ["tl", "tr"], ["tr", "br"]].map(([a, b]) => ({ a: a + k, b: b + k, k: a + b + k, cls: s.hot === k ? "on" : "" }))) },
+        { t: "vars", more: true, items: code ? [["today", s.day], ["wrong", s.wrong, s.wrong === 3 ? "bad" : ""], ["free", Object.keys(s.free).length + " of " + s.lock.length]] : [["Day", s.day], ["Wrong codes today", s.wrong === 3 ? "3, locked" : s.wrong + " of 3", s.wrong === 3 ? "bad" : ""], ["Free lockers", Object.keys(s.free).length + " of " + s.lock.length]] },
+        { t: "cells", can: code ? "Press a code to call pickup()" : "Press a code to type it in", cap: code ? "codes sent (dashed: no longer in by_code)" : "Codes on people's phones", empty: code ? "none" : "no messages yet", items: show.map(p => ({ k: "c" + p.i, v: p.code, sub: p.st === "in" ? (code ? `P${p.i}, until ${p.until}` : `${who(p.i)}, until day ${p.until}`) : `${code ? "P" + p.i : who(p.i)}, ${p.how === "back" || p.st === "back" ? "too late" : p.how === "stolen" ? "stolen" : "used"}`, cls: p.st === "in" ? "" : "dim", tap: "k" + p.i, lbl: `Type in ${p.code}, sent to ${who(p.i)}` })) },
       ];
     },
     goals: [
@@ -774,6 +799,7 @@ class LockerSite:
     out: R => outOf(R.steps[R.steps.length - 1].s),
   });
 })();
+}
 }
 // ==== lld.elevator ====
 // Two lifts get the same button presses: one finishes its direction before it turns (LOOK), one obeys the order of the presses.
@@ -840,11 +866,13 @@ class LockerSite:
     else press(s, +k.slice(1), add);
   }
   const outOf = s => [s.stops, s.a.floor, s.a.dir, s.a.up, s.a.down, s.a.travel, s.stopsB, s.b.travel];
-  const n = (r, k) => Math.floor(r() * k), Y = f => 60 + (TOP - f) * 32;
+  const n = (r, k) => Math.floor(r() * k), Y = f => 72 + (TOP - f) * 32;
   PLAY({
     id: "lld.elevator",
     name: { e: "Which floor does the lift go to next?", c: "One elevator with LOOK scheduling" },
-    story: { e: "Two lifts stand side by side, and every press counts for both. The left one keeps going in one direction until nobody waits ahead. The right one simply follows the order of the presses.", c: "<code>Elevator</code> keeps two sets, <code>up</code> and <code>down</code>, and a direction. On the right, a plain queue (first come, first served, not in the code) gets the same requests." },
+    story: { e: "Two lifts get the same calls. The left one turns only when nobody waits ahead. The right one obeys the order of the presses.", c: "<code>Elevator</code> has a direction and two sets of stops. The queue on the right isn't in the code: it serves the oldest request first." },
+    task: { e: "Guess each lift's next stop. Then press floors to make the right lift drive further than the left.", c: "Guess what step() returns. Then press floors to make the queue travel further than LOOK." },
+    press: { e: "Press a floor number on the left to call both lifts there.", c: "Press a floor number on the left to call request(f)." },
     start: START,
     inputs: [{ k: "at", n: { e: "Both lifts start at floor", c: "start floor" }, t: "range", min: 0, max: TOP }],
     tries: [
@@ -878,7 +906,7 @@ class LockerSite:
         return nxt`,
     run(inp, add) {
       const s = fresh(inp), L = inp.first;
-      add([3, 4], s, `Both lifts wait at floor ${inp.at}. ${L.length ? "Press a floor yourself, or press Next and watch some other people first." : "<b>Your turn:</b> press some floors, then \"Next stop\"."}`, `A new car has <code>dir = 0</code> (idle) and two empty sets. ${L.length ? "Press a floor, or Next to see some requests first." : "Press some floors, then <code>step()</code>."}`);
+      add([3, 4], s, `Both lifts wait at floor ${inp.at}. ${L.length ? "The arrows will mark the left lift's stops, the numbers the right lift's list." : "<b>Your turn:</b> press some floors, then \"Next stop\"."}`, `A new car has <code>dir = 0</code> (idle) and two empty sets. ${L.length ? "A stop will show as an arrow on the left, and as its place in the queue on the right." : "Press some floors, then <code>step()</code>."}`);
       for (const k of L) key(s, k, add);
       if (L.length) { s.hot = null; s.went = false; add(null, s, `<b>Your turn.</b> Press floors in the picture, in any order, and send the lifts to their next stop. Can you make the right one drive much further?`, `<b>Your turn.</b> Press floors to call <code>request()</code>, and use <code>step()</code> when you like. Requests may come at any time.`); }
       return outOf(s);
@@ -889,14 +917,14 @@ class LockerSite:
     draw(s, { code }) {
       const { a, b } = s, F = Array.from({ length: TOP + 1 }, (_, f) => f), ar = d => d > 0 ? "↑ " : d < 0 ? "↓ " : "", bd = b.q.length ? b.q[0] - b.floor : 0, X = 160, Z = 284;
       return [
-        { t: "graph", h: 336, mw: 430, cap: code ? "press a floor on the left: request(f)" : "Press a floor on the left", alt: "Nine floors and two lift shafts", nodes: [
-          { k: "ha", x: X, y: 18, v: code ? "LOOK" : "Keeps going", box: true, bw: 104 }, { k: "hb", x: Z, y: 18, v: code ? "queue" : "In order", box: true, bw: 104 },
+        { t: "graph", h: 348, mw: 430, can: code ? "Press a floor number: request(f)" : "Press a floor number to call the lifts", alt: "Nine floors and two lift shafts", nodes: [
+          { k: "ha", x: X, y: 18, v: code ? "LOOK" : "Keeps going", sub: code ? "travel = " + a.travel : "drove " + fl(a.travel), box: true, bw: 104 }, { k: "hb", x: Z, y: 18, v: code ? "queue" : "In order", sub: code ? "travel = " + b.travel : "drove " + fl(b.travel), box: true, bw: 104 },
           ...F.map(f => ({ k: "f" + f, x: 40, y: Y(f), v: f, r: 15, tap: "f" + f, lbl: "Press floor " + f, cls: s.hot === f ? "on" : a.up.includes(f) || a.down.includes(f) || b.q.includes(f) ? "wait" : "" })),
           ...F.map(f => { const p = a.up.includes(f) ? "↑" : a.down.includes(f) ? "↓" : ""; return { k: "a" + f, x: X, y: Y(f), v: p, r: p ? 12 : 4, cls: p ? "seen" : "" }; }),
           ...F.map(f => { const i = b.q.indexOf(f); return { k: "b" + f, x: Z, y: Y(f), v: i < 0 ? "" : i + 1, r: i < 0 ? 4 : 12, cls: i < 0 ? "" : "seen" }; }),
-          { k: "A", x: X, y: Y(a.floor), v: ar(a.dir) + a.floor, box: true, bw: 50, cls: "on" }, { k: "B", x: Z, y: Y(b.floor), v: ar(bd) + b.floor, box: true, bw: 50, cls: "on" }],
+          { k: "A", x: X, y: Y(a.floor), v: ar(a.dir) + a.floor, pic: "lift", pw: 38, lab: "right", cls: "on" }, { k: "B", x: Z, y: Y(b.floor), v: ar(bd) + b.floor, pic: "lift", pw: 38, lab: "right", cls: "on" }],
           edges: [{ a: "a8", b: "a0" }, { a: "b8", b: "b0" }] },
-        { t: "vars", items: code ? [["dir", a.dir], ["up", set(a.up)], ["down", set(a.down)], ["travel", a.travel], ["queue travel", b.travel]] : [["Left drove", fl(a.travel)], ["Right drove", fl(b.travel)]] },
+        { t: "vars", more: true, items: code ? [["dir", a.dir], ["up", set(a.up)], ["down", set(a.down)], ["travel", a.travel], ["queue travel", b.travel]] : [["Left lift, on the way up", a.up.join(", ") || "nobody"], ["on the way down", a.down.slice().reverse().join(", ") || "nobody"], ["Right lift's list", b.q.join(", ") || "empty"]] },
       ];
     },
     goals: [
@@ -915,9 +943,10 @@ class LockerSite:
 })();
 // ==== lld.snake ====
 {
+{
 // Snakes and Ladders: one list of "land here, go there", a queue of players, and dice that come from outside.
 (() => {
-  const SIZE = 30, NAMES = ["Ana", "Ben", "Cy"], c = x => `<code>${x}</code>`, FAIR = "4 1 6 3 2 5 5 3 1 6 2 4 3 6 4 1 5 2 2 6 1 4 5 3".split(" ").map(Number);   // a fixed list that looks random, so that every run can be checked
+  const SIZE = 30, NAMES = ["Ana", "Ben", "Cy"], FACE = { Ana: "woman", Ben: "man", Cy: "child" }, c = x => `<code>${x}</code>`, FAIR = "4 1 6 3 2 5 5 3 1 6 2 4 3 6 4 1 5 2 2 6 1 4 5 3".split(" ").map(Number);   // a fixed list that looks random, so that every run can be checked
   const JUMPS = [[3, 22], [5, 8], [20, 29], [17, 4], [27, 1]], START = { players: 2, jumps: JUMPS, first: [3, 4, 5, 6, 2, 1, 6, 6, 3, 2] };
   const low = p => p.toLowerCase(), kind = (a, b) => b > a ? "ladder" : "snake", row = n => Math.floor((n - 1) / 6), X = n => { const k = (n - 1) % 6; return 34 + 58.4 * (row(n) % 2 ? 5 - k : k); }, Y = n => 26 + (4 - row(n)) * 48;
   const ask = (s, k, q) => { if (!q || s.asked.includes(k)) return null; s.asked.push(k); return q; };
@@ -983,7 +1012,9 @@ class LockerSite:
   PLAY({
     id: "lld.snake",
     name: { e: "Who wins Snakes and Ladders?", c: "Snakes and Ladders with injectable dice" },
-    story: { e: "Family game night. Land at the foot of a ladder and climb up, land on a snake and slide down. The first player exactly on 30 wins, and you may build the board and even choose the dice.", c: "<code>Board</code> holds one map, <code>jumps</code>, for snakes and ladders alike. <code>Game</code> takes players from a <code>deque</code> and gets its <code>dice</code> from outside, so you can decide the rolls." },
+    story: { e: "Land at the foot of a ladder and climb up. Land on a snake and slide down. The first player exactly on 30 wins.", c: "<code>Board</code> has one map, <code>jumps</code>, for snakes and ladders. <code>Game</code> gets its <code>dice</code> from outside, so you can decide the rolls." },
+    task: { e: "Say where each roll will lead. Then press numbers on the die and win the game.", c: "Say what each move() returns. Then press what dice() gives, until a player wins." },
+    press: { e: "Press a number on the die to roll it. Press two squares to build a ladder or a snake.", c: "Press a number: dice() returns it. Press two squares to call board.add(a, b)." },
     start: START,
     inputs: [{ k: "players", n: { e: "Players", c: "players" }, t: "pick", num: true, opts: [[2, "2"], [3, "3"]] }],
     restart: true,
@@ -1021,7 +1052,7 @@ class Game:
             self.turns.append(p)`,
     run(inp, add) {
       const s = fresh(inp), made = [], n = inp.jumps.length;
-      add([3, 16, 17, 18], s, `Everybody waits at the start, and ${s.turns[0]} is first in line. ${n ? "Solid green lines are ladders, dashed red lines are snakes." : "This board has no snakes or ladders yet."}${inp.first.length ? " Press Next to watch, or roll yourself with the die." : " <b>Your turn:</b> press a number on the die."}`, `Every player starts at position 0, before the first square. ${n ? `${c("jumps")} has ${n === 1 ? "one entry" : `${n} entries, snakes and ladders mixed`}.` : `${c("jumps")} is empty.`}`);
+      add([3, 16, 17, 18], s, `Everybody waits at the start, and ${s.turns[0]} is first in line. ${n ? "Solid green lines are ladders, dashed red lines are snakes." : "This board has no snakes or ladders yet."}${inp.first.length ? "" : " <b>Your turn:</b> press a number on the die."}`, `Every player starts at position 0, before the first square. ${n ? `${c("jumps")} has ${n === 1 ? "one entry" : `${n} entries, snakes and ladders mixed`}.` : `${c("jumps")} is empty.`}`);
       for (const r of inp.first) if (!s.won) turn(s, r, (...a) => { a[1] = JSON.parse(JSON.stringify(a[1])); made.push(a); });
       if (made.length && !s.won) { const z = made[made.length - 1], p = s.turns[0], d = SIZE - s.pos[p]; z[2] += ` <b>Now you:</b> press a number for ${p}${d <= 6 ? `, who needs a ${d}` : ""}.`; z[3] += " <b>Your turn.</b>"; }
       made.forEach(a => add(...a)); return outOf(s);
@@ -1030,15 +1061,16 @@ class Game:
     acts: (s, { code }) => [{ k: "roll", n: { e: "Roll for me", c: "random roll" }, ic: "dice", off: !!s.won }, { k: "new", n: { e: "New game", c: "new Game" }, ic: "sync" }],
     tap: k => ({ act: k }),
     draw(s, { code }) {
-      const all = Object.keys(s.pos), P = [[-14, -14], [14, -14], [0, 19]];
+      const B0 = code ? 264 : 272, all = Object.keys(s.pos), P = [[-14, -14], [14, -14], [0, 19]];
       return [
-        { t: "graph", h: 284, mw: 480, alt: "A board of 30 squares with snakes and ladders", nodes: [
+        { t: "graph", h: code ? 284 : 300, mw: 480, can: code ? "To call add(a, b), press two squares" : "To change the board, press two squares", alt: "A board of 30 squares with snakes and ladders", nodes: [
           ...Array.from({ length: SIZE }, (_, i) => i + 1).map(n => ({ k: "s" + n, x: X(n), y: Y(n), v: n, r: 15, tap: "s" + n, lbl: `Square ${n}${s.jumps[n] ? `, ${kind(n, s.jumps[n])} to ${s.jumps[n]}` : ""}`, cls: s.pick === n ? "on" : s.hot === n ? "wait" : n === SIZE ? "seen" : "" })),
-          { k: "start", x: 34, y: 264, v: "Start", box: true, bw: 56 },
-          ...all.map((p, i) => { const n = s.pos[p]; return { k: p, x: n ? X(n) + P[i][0] : 76 + 24 * i, y: n ? Y(n) + P[i][1] : 264, v: p[0], r: 10, cls: s.won === p ? "ok" : s.now === p || !s.now && !s.won && s.turns[0] === p ? "on" : "seen" }; })],
+          { k: "start", x: 34, y: B0, v: "Start", box: true, bw: 56 },
+          ...(code ? [] : all.map((p, i) => ({ k: "who" + p, x: all.length > 2 ? 160 + i * 72 : 172 + i * 96, y: B0, pic: FACE[p], pw: all.length > 2 ? 30 : 38, lab: "right", v: p, sub: s.won === p ? "won" : s.pos[p] ? "on " + s.pos[p] : all.length > 2 ? "start" : "at start", cls: s.won === p ? "ok" : s.now === p || !s.now && !s.won && s.turns[0] === p ? "on" : "" }))),
+          ...all.map((p, i) => { const n = s.pos[p]; return { k: p, x: n ? X(n) + P[i][0] : 76 + 24 * i, y: n ? Y(n) + P[i][1] : B0, v: p[0], r: 10, cls: s.won === p ? "ok" : s.now === p || !s.now && !s.won && s.turns[0] === p ? "on" : "seen" }; })],
           edges: Object.entries(s.jumps).map(([a, b]) => ({ a: "s" + a, b: "s" + b, dir: true, bend: b > a ? 0 : 24, cls: b > a ? "ok" : "bad" })) },
-        { t: "cells", half: true, cap: code ? "dice() returns (press one)" : "The die (press a number to decide)", items: [1, 2, 3, 4, 5, 6].map(v => ({ k: "d" + v, v, tap: "d" + v, lbl: "Roll a " + v, cls: s.roll === v ? "on" : "" })) },
-        { t: "list", kind: "queue", half: true, cap: code ? "turns (front on the left)" : s.now ? `${s.now} is playing, then` : "Whose turn (next on the left)", items: s.turns.map(p => ({ v: code ? low(p) : p, k: p })), empty: "empty" },
+        { t: "cells", half: true, cap: code ? s.won ? "dice()" : s.now ? `dice() returned a number for ${low(s.now)}` : `dice() returns a number for ${low(s.turns[0])}` : s.won ? "The die" : s.now ? `The die: ${s.now} has rolled` : `The die: ${s.turns[0]} rolls next`, items: [1, 2, 3, 4, 5, 6].map(v => ({ k: "d" + v, v, tap: "d" + v, lbl: "Roll a " + v, cls: s.roll === v ? "on" : "" })) },
+        { t: "list", kind: "queue", half: true, more: true, cap: code ? "turns (front on the left)" : s.now ? `${s.now} is playing, then` : "Whose turn (next on the left)", items: s.turns.map(p => ({ v: code ? low(p) : p, k: p })), empty: "empty" },
       ];
     },
     goals: [
@@ -1055,6 +1087,7 @@ class Game:
     out: R => { const [pos, turns, jumps, won] = outOf(R.steps[R.steps.length - 1].s); return [Object.fromEntries(Object.entries(pos).map(([p, n]) => [low(p), n])), turns.map(low), jumps, won && low(won)]; },
   });
 })();
+}
 }
 // ==== lld.tictactoe ====
 // Noughts and crosses with a running tally at the end of every line; Connect Four counts outward from the disc that just landed.
@@ -1162,8 +1195,12 @@ class Game:
         return "next"`;
   PLAY({
     id: "lld.tictactoe",
-    name: { e: "Who has won? Don't search the whole page", c: "Tic-tac-toe with an O(1) win check" },
-    story: { e: "Kim writes X and Lou writes O. At the end of every line they keep a tally: each X adds 1, each O takes 1 away. Watch the first moves, then press a square and play on.", c: "One counter for every row, every column and both diagonals. <code>move()</code> checks the rules, then changes only the counters of the lines through that cell." },
+    name: ({ game }) => game === "c4" ? { e: "Four in a row? Look where the disc fell", c: "Connect Four: count outward from the last disc" } : { e: "Who has won? Don't search the whole page", c: "Tic-tac-toe with an O(1) win check" },
+    story: ({ game }) => game === "c4" ? { e: "Kim and Lou drop discs into a frame. Four in a row wins: across, down or on a slope.", c: "<code>drop(c)</code> finds the lowest empty row, then <code>run()</code> counts equal marks in four directions." }
+      : { e: "Kim writes X, Lou writes O. Each line has a tally at its end: every X adds 1, every O takes 1 away.", c: "One counter for every row, every column and both diagonals. <code>move()</code> changes only those of the lines through the cell." },
+    task: ({ game }) => game === "c4" ? { e: "Say where the disc will stop, and if it wins. Then press columns and play for both sides.", c: "Say in which row the disc lands. Then press columns to call drop(c) for both sides." }
+      : { e: "Before each Next, say which tallies will change. Then press squares and play for both sides.", c: "Before each Next, say which counters will change. Then press cells and play for both sides." },
+    press: ({ game }) => game === "c4" ? { e: "Press anywhere in a column to drop a disc there.", c: "Press a column to call drop(c)." } : { e: "Press an empty square to write the next mark there.", c: "Press a cell to call move(r, c)." },
     start: { game: "3", first: FIRST[3] },
     inputs: [{ k: "game", n: { e: "Game", c: "Board" }, t: "pick", opts: [["3", "3 × 3"], ["4", "4 × 4"], ["c4", "Connect Four"]] }],
     fix(n, k) { if (k === "game") n.first = FIRST[n.game]; return n; },
@@ -1177,7 +1214,7 @@ class Game:
     code: ({ game }) => game === "c4" ? C4 : TTT,
     run(inp, add) {
       const s = { asked: [], said: [] }; fresh(s, inp);
-      if (s.c4) add([3, 4], s, "In Connect Four you drop discs into a frame, and four in a row <b>anywhere</b> wins. A tally for a whole line can't see that: 4 of the 7 discs could be apart.", "A run of 4 is shorter than a row of 7, so one counter for each line isn't enough. Instead, count outward from the last disc.");
+      if (s.c4) add([3, 4], s, "Four in a row wins <b>anywhere</b> in the frame. The 3 × 3 game keeps a tally for each line. That's not enough here: 4 of the 7 discs in a row could be apart.", "A run of 4 is shorter than a row of 7, so one counter for each line isn't enough. Instead, count outward from the last disc.");
       else add([3, 4, 5, 6, 7], s, `The page is empty, so all ${2 * s.n + 2} tallies say 0. Every line has one: ${s.n} rows, ${s.n} columns and 2 slanted lines.`, `<code>rows</code>, <code>cols</code>, <code>diag</code> and <code>anti</code> start at 0. That's 2n + 2 counters, and here n is ${s.n}.`);
       for (const k of inp.first) play(s, k, add);
       if (!s.winner && s.moves < s.board.length * s.n) { const near = s.c4 ? "" : Object.keys(s.T).find(k => Math.abs(s.T[k]) === s.n - 1); add(null, s, near ? `Now it's your move: you play ${WHO[s.turn]}, and then the other side too. ${sg(s.T[near])} at the end of ${nm(near)} tells you where to look first.` : `Now it's your move: you play ${WHO[s.turn]}, and then the other side too.`, `Your move: <code>turn</code> is <code>"${s.turn}"</code>. Press a ${s.c4 ? "column" : "cell"}.${near ? ` <code>${py(near)}</code> is ${s.T[near]}, one short of ±${s.n}.` : ""}`); }
@@ -1190,19 +1227,24 @@ class Game:
     acts: () => [{ k: "new", n: "New game", ic: "reset" }],
     draw(s, { code }) {
       const cur = (r, c) => s.last && s.last[0] === r && s.last[1] === c, turn = s.winner ? (code ? s.winner : `${WHO[s.winner]} won`) : code ? s.turn : `${WHO[s.turn]} (${s.turn})`, nodes = [], edges = [];
+      // whose turn it is, above the board
+      const full0 = !s.winner && s.moves === s.board.length * s.n, P0 = s.winner || s.turn, up = s.c4 ? 46 : 0, next = (x, y) => code ? { k: "next", x, y, box: true, bw: 118, v: full0 ? "draw" : `${s.winner ? "winner" : "turn"} = "${P0}"`, cls: s.winner ? "ok" : "" }
+        : { k: "next", x: x - 24, y, pic: full0 ? "people" : P0 === "X" ? "woman" : "man", pw: 38, lab: "right", v: full0 ? "It's a draw" : `${WHO[P0]}, ${P0}`, sub: full0 ? "" : s.winner ? "has won" : "is next", cls: s.winner ? "ok" : "" };
       if (s.c4) {
-        s.board.forEach((R0, r) => R0.forEach((v, c) => nodes.push({ k: `${r}${c}`, x: 26 + c * 51, y: 20 + r * 42, r: 18, v: v === "." ? "" : v, tap: "" + c, lbl: `Column ${c + 1}, ${v === "." ? "empty" : v}`, cls: s.won.includes(`${r}${c}`) ? "ok" : cur(r, c) ? "on" : s.hit.includes(`${r}${c}`) ? "seen" : "" })));
-        return [{ t: "graph", h: 252, mw: 430, cap: code ? "grid" : "The frame (press a column)", alt: "A frame with six rows and seven columns", nodes },
-          { t: "vars", items: [[code ? (s.winner ? "winner" : "turn") : s.winner ? "Result" : "Next", turn, s.winner ? "ok" : ""], ...DIRS.map((d, i) => [code ? d[2] : d[3], s.runs ? s.runs[i] || "not needed" : "…", s.runs && s.runs[i] >= 4 ? "ok" : ""])] }];
+        s.board.forEach((R0, r) => R0.forEach((v, c) => nodes.push({ k: `${r}${c}`, x: 26 + c * 51, y: up + 20 + r * 42, r: 18, v: v === "." ? "" : v, tap: "" + c, lbl: `Column ${c + 1}, ${v === "." ? "empty" : v}`, cls: s.won.includes(`${r}${c}`) ? "ok" : cur(r, c) ? "on" : s.hit.includes(`${r}${c}`) ? "seen" : "" })));
+        nodes.push(next(180, 24));
+        return [{ t: "graph", h: up + 252, mw: 430, can: code ? "Press a column to call drop(c)" : "Press a column to drop a disc", alt: "A frame with six rows and seven columns", nodes },
+          { t: "vars", more: true, items: [[code ? (s.winner ? "winner" : "turn") : s.winner ? "Result" : "Next", turn, s.winner ? "ok" : ""], ...DIRS.map((d, i) => [code ? d[2] : d[3], s.runs ? s.runs[i] || "not needed" : "…", s.runs && s.runs[i] >= 4 ? "ok" : ""])] }];
       }
       const n = s.n, P = 46, x = c => 24 + c * P, y = r => 24 + (r + 1) * P, st = k => s.won.includes(k) ? "ok" : s.hit.includes(k) ? "on" : "";
       s.board.forEach((R0, r) => R0.forEach((v, c) => nodes.push({ k: `${r}${c}`, x: x(c), y: y(r), box: true, bw: 36, v: v === "." ? "" : v, tap: `${r}${c}`, lbl: `Row ${r + 1}, column ${c + 1}, ${v === "." ? "empty" : v}`, cls: cur(r, c) && s.no ? "bad" : linesOf(r, c, n).some(k => s.won.includes(k)) ? "ok" : cur(r, c) ? "on" : "" })));
       const tally = (k, X, Y, a) => { nodes.push({ k, x: X, y: Y, r: 15, v: sg(s.T[k]), cls: s.won.includes(k) ? "ok" : s.hit.includes(k) ? "seen" : Math.abs(s.T[k]) === n - 1 ? "wait" : "" }); edges.push({ a, b: k, cls: st(k) || "dim" }); };
       for (let i = 0; i < n; i++) { tally("r" + i, x(n), y(i), i + "0"); tally("c" + i, x(i), y(n), "0" + i); }
       tally("d", x(n), y(n), "00"); tally("a", x(n), y(-1), n - 1 + "0");
+      nodes.push(next(66, 24));
       const full = n * (2 * n + 2);
-      return [{ t: "graph", w: 48 + n * P, h: 48 + (n + 1) * P, mw: n === 3 ? 270 : 300, cap: code ? "board, with a counter for each line" : "The page, with a tally for each line", alt: "The board and the tally of every row, column and diagonal", nodes, edges },
-        { t: "vars", items: [[code ? (s.winner ? "winner" : "turn") : s.winner ? "Result" : "Next", s.moves === n * n && !s.winner ? "draw" : turn, s.winner ? "ok" : ""], [code ? "counters changed" : "Tallies changed", s.hit.length], [code ? "cells in a full scan" : "Squares, if you check every line", full]] }];
+      return [{ t: "graph", w: 48 + n * P, h: 48 + (n + 1) * P, mw: n === 3 ? 270 : 300, can: code ? "Press a cell to call move(r, c)" : "Press an empty square to write there", alt: "The board and the tally of every row, column and diagonal", nodes, edges },
+        { t: "vars", more: true, items: [[code ? (s.winner ? "winner" : "turn") : s.winner ? "Result" : "Next", s.moves === n * n && !s.winner ? "draw" : turn, s.winner ? "ok" : ""], [code ? "counters changed" : "Tallies changed", s.hit.length], [code ? "cells in a full scan" : "Squares, if you check every line", full]] }];
     },
     tap: k => ({ act: k }),
     goals: [

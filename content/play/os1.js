@@ -95,7 +95,9 @@
   PLAY({
     id: "os.scheduling",
     name: { e: "One teacher, many raised hands", c: "CPU scheduling: FCFS, SJF and round robin" },
-    story: { e: "Pupils raise a hand at different times, and some need more help than others. The teacher can help only one at a time. Choose the rule and see who waits, and for how long.", c: "One CPU, several jobs. A job is <code>(name, arrival, need)</code>. The rule decides which ready job runs next, and that alone changes the waiting times." },
+    story: { e: "Pupils raise a hand at different times. The teacher can help only one at a time.", c: "One CPU, several jobs. A rule decides which ready job runs next." },
+    task: { e: "Guess who is helped next. Who waits longest? Then open Change it and try another rule.", c: "Guess which job runs next. Which waits longest? Then open Change it and try another rule." },
+    press: { e: "Open Details. There you can press a number in the table to add a minute.", c: "Open Details. There you can press an arrival or a need to add 1." },
     start: S0, keep: true,
     inputs: [
       { k: "rule", n: { e: "Rule", c: "Rule" }, t: "pick", opts: [["fcfs", { e: "First come", c: "FCFS" }], ["sjf", { e: "Quickest first", c: "SJF" }], ["rr", { e: "Short turns", c: "Round robin" }]] },
@@ -114,7 +116,7 @@
       { n: { e: "A quiet moment", c: "CPU idle" }, inp: { rule: "fcfs", q: 2, arr: [0, 5, 6], need: [2, 4, 1] } },
     ],
     random(r) { const k = 3 + Math.floor(r() * 3), arr = [0], need = []; while (arr.length < k) arr.push(Math.floor(r() * 9)); while (need.length < k) need.push(1 + Math.floor(r() * r() * 9)); return { rule: ["fcfs", "sjf", "rr"][Math.floor(r() * 3)], q: 1 + Math.floor(r() * 4), arr, need }; },
-    hint: { e: "Press a number in the table to add a minute. Go to the last step first, and you see the average change at once. To add a pupil, type one more number in a list.", c: "Press a number under <code>arrival</code> or <code>need</code> to add 1. On the last step you see the average change at once. To add a job, type one more number in a list." },
+    hint: { e: "<b>Details</b> has a table with all the numbers: press one to add a minute. On the last step you see the average change at once. To add a pupil, type one more number in a list.", c: "<b>Details</b> has a table: press a number under <code>arrival</code> or <code>need</code> to add 1. On the last step you see the average change at once. To add a job, type one more number in a list." },
     code: ({ rule }) => rule === "fcfs" ? R`def fcfs(jobs):
     jobs = sorted(jobs, key=lambda j: j[1])  # arrival
     time, wait, response = 0, {}, {}
@@ -171,9 +173,9 @@
       const both = code || inp.rule === "rr";   // without interruptions, the first help comes when the waiting ends: one column is enough
       const cell = (o, n) => ({ v: has(o, n) ? o[n] : "–", cls: has(o, n) ? "seen" : "" });
       return [
-        { t: "time", cap: code ? "Filled: running. Dashed: ready, but waiting" : "Minutes. Filled: being helped. Dashed: hand up, waiting", alt: "Who is helped when, one line for each pupil", max: s.max, now: s.now, tick: s.max > 24 ? 5 : s.max > 14 ? 2 : 1, lanes },
-        { t: "list", kind: inp.rule === "sjf" ? "plain" : "queue", half: true, cap: code ? (inp.rule === "rr" ? "queue (front on the left), with left" : "Ready, in order of arrival, with need") : inp.rule === "rr" ? "Waiting in line, front on the left" : "Hands up, earliest on the left", items: s.queue.map(n => ({ v: n, k: n, sub: code ? s.left[n] : s.left[n] + " min", cls: s.fresh.includes(n) ? "seen" : "" })), empty: code ? "empty" : "nobody" },
-        { t: "grid", half: true, cap: code ? "Press arrival or need to add 1" : "Press \"hand up\" or \"needs\" to add a minute", cols: code ? ["arrival", "need", "wait", "response"] : ["hand up", "needs", "waited"].concat(both ? "first help after" : []), rows: J.map(j => j.n).concat("average"),
+        { t: "time", cap: code ? "Filled: running. Dashed: ready, but waiting" : "Minutes. Filled: helped. Dashed: waiting", alt: "Who is helped when, one line for each pupil", max: s.max, now: s.now, tick: s.max > 24 ? 5 : s.max > 14 ? 2 : 1, lanes },
+        { t: "list", kind: inp.rule === "sjf" ? "plain" : "queue", cap: code ? (inp.rule === "rr" ? "queue (front on the left), with left" : "Ready, in order of arrival, with need") : inp.rule === "rr" ? "In line, front on the left, with minutes left" : "Hands up, earliest first, with minutes needed", items: s.queue.map(n => ({ v: n, k: n, pic: code ? undefined : "hand", sub: code ? s.left[n] : s.left[n] + " min", cls: s.fresh.includes(n) ? "seen" : "" })), empty: code ? "empty" : "nobody" },
+        { t: "grid", more: true, can: code ? "Press an arrival or a need to add 1" : "Press \"hand up\" or \"needs\" to add a minute", cap: code ? "All the numbers" : "All the minutes", cols: code ? ["arrival", "need", "wait", "response"] : ["hand up", "needs", "waited"].concat(both ? "first help after" : []), rows: J.map(j => j.n).concat("average"),
           cells: J.map(j => [{ v: j.a, tap: "a" + j.i, lbl: `${j.n}: hand up at minute ${j.a}, press to add 1` }, { v: j.len, tap: "n" + j.i, lbl: `${j.n} needs ${min(j.len)}, press to add 1` }, cell(s.wait, j.n)].concat(both ? cell(s.resp, j.n) : [])).concat([[{ v: "", cls: "dim" }, { v: "", cls: "dim" }, { v: all ? two(avg(s.wait)) : "–", cls: s.done ? "on" : "" }].concat(both ? { v: allR ? two(avg(s.resp)) : "–", cls: s.done ? "on" : "" } : [])]) },
       ];
     },
@@ -256,7 +258,7 @@
     const back = (e, c) => { s.answer = [e, c]; s.said.push(c); };
     if (kind === "n") {
       s.who = arg; const up = s.alive.includes(arg);
-      return add(null, s, up ? `Now you act for ${HOME[arg]}. Press a button, a locker or a stored thing.` : `${HOME[arg]} doesn't live here at the moment. ${on ? "Press \"Move in again\" first." : "The whole house is closed. Press \"Open again\" first."}`, up ? `Now you are the ${cd(arg)} program. Press a button, a memory page or a file.` : `${cd(arg)} isn't running. ${on ? "Start it first." : "The whole computer has stopped. Restart it first."}`);
+      return add(null, s, up ? `Now you act for ${HOME[arg]}. Press a locker or a button.` : `${HOME[arg]} doesn't live here at the moment. ${on ? "Press \"Move in again\" first." : "The whole house is closed. Press \"Open again\" first."}`, up ? `Now you are the ${cd(arg)} program. Press a memory page or a button.` : `${cd(arg)} isn't running. ${on ? "Start it first." : "The whole computer has stopped. Restart it first."}`);
     }
     if (kind === "start") {
       if (alive) return add(null, s, `${H} lives here already.`, `${cd(who)} is running already.`);
@@ -317,7 +319,9 @@
   PLAY({
     id: "os.intro",
     name: { e: "Why does a big house need a caretaker?", c: "Three programs and the kernel" },
-    story: { e: "Three people share a house. Each has a flat, but lockers and storeroom are shared, and only the caretaker has all the keys. Watch one day, then act for them yourself.", c: "Programs run in <b>user mode</b>. Memory and files are shared, so they are handed out by the <b>kernel</b>, the core of the operating system. Then switch the kernel off." },
+    story: ({ kernel }) => kernel === "on" ? { e: "Three people share a house with six lockers. Only the caretaker has all the keys.", c: "Programs run in <b>user mode</b>. Only the <b>kernel</b> hands out memory and files." } : { e: "The same three people and six lockers, but now the house has no caretaker.", c: "The same three programs, but now without a kernel." },
+    task: ({ kernel }) => kernel === "on" ? { e: "Guess what is allowed. Then press a locker that isn't yours: what happens to you?", c: "Guess what the kernel allows. Then press a page you don't own: what happens?" } : { e: "Guess who gets hurt. Then press someone else's locker: what happens to their things?", c: "Guess what breaks. Then press another program's page and see what happens to its data." },
+    press: { e: "Press a person to act for them. Press a locker to go for it.", c: "Press a program to act as it. Press a memory page to write to it." },
     start: { kernel: "on", first: DAY },
     inputs: [{ k: "kernel", n: { e: "The same day", c: "Same day, same programs" }, t: "pick", opts: [["on", { e: "With a caretaker", c: "With a kernel" }], ["off", { e: "Without one", c: "Without one" }]] }],
     restart: true,
@@ -326,7 +330,7 @@
       { n: { e: "Asking for someone else's skis", c: "Someone else's file" }, inp: { kernel: "on", first: [["game", "f:mail"], ["game", "f:level"]] } },
     ],
     random(r) { const K = ["calc", "mmap", "mmap", "f:song", "f:mail", "f:level", "p:0", "p:1", "p:2", "p:3"], p = L => L[Math.floor(r() * L.length)]; return { kernel: r() < .6 ? "on" : "off", first: Array.from({ length: 2 + Math.floor(r() * 3) }, () => [p(W), p(K)]) }; },
-    hint: { e: "Press a person to act for them. Then press a locker or a stored thing to go for it, or use the buttons.", c: "Press a program to act as that program. Then press a memory page or a file, or use the buttons." },
+    hint: { e: "Press a person to act for them. Then press a locker, or use the buttons. <b>Details</b> shows the storeroom too: press a thing to go for it.", c: "Press a program to act as that program. Then press a memory page, or use the buttons. <b>Details</b> shows the files too: press one to open it." },
     code: ({ kernel }) => kernel === "on" ? ON : OFF,
     run({ kernel, first }, add) {
       const on = kernel === "on", s = { who: first[0][0], alive: W.slice(), pages: W.concat([null, null, null]), spoiled: [], said: [], asked: [], quiz: true, answer: ["", ""], msg: null, msgv: ["", ""], hot: -1, file: "", kernel: false, crash: false, last: "" };
@@ -338,22 +342,22 @@
       if (fell) { s.alive = W.slice(); s.pages = W.concat([null, null, null]); s.spoiled = []; }
       const n = s.alive.length, hurt = s.spoiled.length;
       if (!n) { add(null, s, `Nobody lives here now, but the house still stands. Press "Move in again" to bring ${HOME[s.who]} back, then try things yourself.`, `No program is left, but the kernel still runs. Start ${cd(s.who)} again, then try things yourself.`); return outOf(s); }
-      add(null, s, on ? `Now it's your turn. You act for ${HOME[s.who]}: go for any locker or thing you like. Can you harm the others?` : !fell ? `${hurt ? `${and(s.spoiled.map(w => HOME[w]))} lost things without doing anything wrong.` : "It went well, by luck."} Now you act for ${HOME[s.who]}: what else can you ruin?` : `One careless tenant was enough to close the house. Now it opens again, and you act for ${HOME[s.who]}: what can you ruin?`,
-        on ? `Now you are ${cd(s.who)}. Try any page or file. Can you damage another program?` : !fell ? `${hurt ? `${and(s.spoiled.map(cd))} lost data through no bug of ${hurt > 1 ? "their" : "its"} own.` : "Nothing broke, by luck."} Now you are ${cd(s.who)}: what else can you break?` : `One bug in one program took everything down. After a restart you are ${cd(s.who)}: what can you break?`);
+      add(null, s, on ? `Now it's your turn. You act for ${HOME[s.who]}${n > 1 ? "" : ", the only one left"}. ${n > 1 ? `Press a locker that isn't ${HOME[s.who]}'s. Can you harm the others?` : `What happens if you press a locker that isn't ${HOME[s.who]}'s?`}` : !fell ? `${hurt ? `${and(s.spoiled.map(w => HOME[w]))} lost things without doing anything wrong.` : "It went well, by luck."} Now you act for ${HOME[s.who]}: what else can you ruin?` : `One careless tenant was enough to close the house. Now it opens again, and you act for ${HOME[s.who]}: what can you ruin?`,
+        on ? `Now you are ${cd(s.who)}. ${n > 1 ? "Write to a page it doesn't own. Can you damage another program?" : "No other program is left. What happens if you write to a page it doesn't own?"}` : !fell ? `${hurt ? `${and(s.spoiled.map(cd))} lost data through no bug of ${hurt > 1 ? "their" : "its"} own.` : "Nothing broke, by luck."} Now you are ${cd(s.who)}: what else can you break?` : `One bug in one program took everything down. After a restart you are ${cd(s.who)}: what can you break?`);
       return outOf(s);
     },
     act: (s, key, add, inp) => doIt(s, key, add, inp.kernel === "on"),
-    acts(s, { inp }) { const up = s.alive.includes(s.who), on = inp.kernel === "on"; return [{ k: "calc", n: { e: "Cook at home", c: "Add 2 + 2" }, off: !up }, { k: "mmap", n: { e: on ? "Ask for a locker" : "Take a locker", c: on ? "mmap (memory)" : "Take a page" }, ic: "plus", off: !up }, { k: "crash", n: { e: "Flood the flat", c: "Crash" }, ic: "warn", off: !up }, { k: "start", n: on ? { e: "Move in again", c: "Start again" } : { e: "Open again", c: "Restart" }, ic: "reset", off: up }]; },
+    acts(s, { inp }) { const up = s.alive.includes(s.who), on = inp.kernel === "on"; return [{ k: "calc", more: true, n: { e: "Cook at home", c: "Add 2 + 2" }, off: !up }, { k: "mmap", n: { e: on ? "Ask for a locker" : "Take a locker", c: on ? "mmap (memory)" : "Take a page" }, ic: "plus", off: !up }, { k: "crash", n: { e: "Flood the flat", c: "Crash" }, ic: "warn", off: !up }, { k: "start", n: on ? { e: "Move in again", c: "Start again" } : { e: "Open again", c: "Restart" }, ic: "reset", off: up, more: up }]; },
     draw(s, { inp, code }) {
-      const on = inp.kernel === "on", nm = w => code ? w : HOME[w], X = { music: 62, browser: 180, game: 298 }, a = s.answer[code ? 1 : 0];
+      const on = inp.kernel === "on", nm = w => code ? w : HOME[w], PIC = code ? { music: "music", browser: "browser", game: "game" } : { music: "woman", browser: "man", game: "woman" }, X = { music: 62, browser: 180, game: 298 }, a = s.answer[code ? 1 : 0];
       return [
-        { t: "graph", h: 156, mw: 440, alt: "Three programs, and the kernel below them", nodes: [...W.map(w => { const up = s.alive.includes(w), hurt = up && s.spoiled.includes(w); return { k: w, x: X[w], y: 24, v: nm(w), box: true, bw: 96, tap: "n:" + w, lbl: `Act for ${nm(w)}`, sub: !up ? (code ? "not running" : "moved out") : hurt ? (w === s.who ? "your turn, " : "") + (code ? "spoiled" : "ruined") : w === s.who ? "your turn" : code ? "running" : "at home", cls: !up ? "dim" : hurt ? "bad" : w === s.who ? "on" : "seen" }; }),
-          { k: "K", x: 180, y: 134, v: on ? (code ? "kernel" : "Caretaker") : code ? "no kernel" : "no caretaker", box: true, bw: 150, cls: !on ? "dim" : s.kernel ? "on" : "" }, ...W.map(w => ({ k: "_" + w, x: X[w], y: 62, v: "", hide: true }))],
+        { t: "graph", h: on ? 180 : 136, mw: 440, alt: code ? "Three programs, and the kernel below them" : "Three people, and the caretaker below them", nodes: [...W.map(w => { const up = s.alive.includes(w), hurt = up && s.spoiled.includes(w); return { k: w, x: X[w], y: 30, v: nm(w), pic: PIC[w], tap: "n:" + w, lbl: `Act for ${nm(w)}`, sub: !up ? (code ? "not running" : "moved out") : hurt ? (w === s.who ? "your turn, " : "") + (code ? "spoiled" : w === s.who ? "ruined" : "things ruined") : w === s.who ? "your turn" : code ? "running" : "at home", cls: !up ? "dim" : hurt ? "bad" : w === s.who ? "on" : "seen" }; }),
+          { k: "K", x: 180, y: on ? 152 : 114, v: on ? (code ? "kernel" : "Caretaker") : code ? "no kernel" : "no caretaker", ...(on && !code ? { pic: "worker", lab: "right" } : { box: true, bw: 150 }), cls: !on ? "dim" : s.kernel ? "on" : "" }, ...W.map(w => ({ k: "_" + w, x: X[w], y: 88, v: "", hide: true }))],
           edges: on ? W.map(w => ({ a: "_" + w, b: "K", cls: s.kernel && w === s.who ? "on" : s.alive.includes(w) ? "" : "dim" })) : [],
           msgs: s.msg && on ? [{ k: s.said.length + s.msg, a: s.msg === "ask" ? "_" + s.who : "K", b: s.msg === "ask" ? "K" : "_" + s.who, v: s.msgv[code ? 1 : 0], stop: .5 }] : [] },
-        { t: "vars", items: [[code ? "CPU mode" : "All keys", !on ? (code ? "none, all allowed" : "everyone") : code ? (s.kernel ? "kernel" : "user") : "caretaker", s.kernel ? "on" : ""], ["Result", a || "…"]] },
-        { t: "grid", cap: code ? "Memory pages, and who owns each" : "Lockers, and whose they are", cells: [0, 3].map(r => [0, 1, 2].map(c => { const i = r + c, p = s.pages[i], t = p ? nm(p) : "free"; return { v: `${code ? i : i + 1}: ${t}`, tap: "p:" + i, lbl: `${code ? "Write to page " + i : "Go for locker " + (i + 1)}, ${t}`, cls: i === s.hot ? (s.crash ? "wait" : "on") : p ? "" : "dim" }; })) },
-        { t: "cells", cap: code ? "Files on the disk, and who owns each" : "In the storeroom", items: Object.keys(FILES).map(f => ({ v: code ? f : THING[f], sub: code ? FILES[f] : HOME[FILES[f]] + "'s", tap: "f:" + f, lbl: `${code ? "Open" : "Get"} the ${code ? f : THING[f]}, ${nm(FILES[f])}`, cls: s.file === f ? "on" : "" })) },
+        { t: "vars", k: "v", more: true, items: [[code ? "CPU mode" : "All keys", !on ? (code ? "none, all allowed" : "everyone") : code ? (s.kernel ? "kernel" : "user") : "caretaker", s.kernel ? "on" : ""], ["Result", a || "…"]] },
+        { t: "grid", k: "g", can: code ? "Press a page to write to it" : "Press a locker to go for it", cap: code ? "Memory pages, and who owns each" : "Lockers, and whose they are", cells: [0, 3].map(r => [0, 1, 2].map(c => { const i = r + c, p = s.pages[i], t = p ? nm(p) : "free"; return { v: `${code ? i : i + 1}: ${t}`, tap: "p:" + i, lbl: `${code ? "Write to page " + i : "Go for locker " + (i + 1)}, ${t}`, cls: i === s.hot ? (s.crash ? "wait" : "on") : p ? "" : "dim" }; })) },
+        { t: "cells", k: "f", more: true, cap: code ? "Files on the disk, and who owns each" : "In the storeroom", items: Object.keys(FILES).map(f => ({ pic: !code && { song: "bike", level: "tent" }[f] || undefined, v: code ? f : THING[f], sub: code ? FILES[f] : HOME[FILES[f]] + "'s", tap: "f:" + f, lbl: `${code ? "Open" : "Get"} the ${code ? f : THING[f]}, ${nm(FILES[f])}`, cls: s.file === f ? "on" : "" })) },
       ];
     },
     tap: k => ({ act: k }),
@@ -432,7 +436,7 @@ def go(k, first, acts):
         `${near ? `Every thread of process ${p.pid} now reads ${p.eggs}: it's the same variable.` : `Process ${p.pid} now has ${p.eggs}.`} ${cd("used")} is a local variable on ${who}'s own <b>stack</b>${away ? ", and other processes keep their own numbers" : ""}.`, q);
     }
     if (kind === "thread" || kind === "fork") {
-      if (all(s).length >= MAXW || kind === "thread" && Object.keys(p.threads).length >= 3 || kind === "fork" && s.procs.length >= MAXP) return add(null, s, "That's as many as fit in this picture. Take an egg, or start a fire to make room.", "This picture holds three processes, with up to three threads each and six in all. End some first.");
+      if (all(s).length >= MAXW || kind === "thread" && Object.keys(p.threads).length >= 3 || kind === "fork" && s.procs.length >= MAXP) return add(null, s, "That's as many as fit in this picture. Start a fire to make room.", "This picture holds three processes, with up to three threads each and six in all. End some first.");
       const n = name(s);
       if (kind === "thread") {
         p.threads[n] = 0; s.hot = "t" + n;
@@ -453,7 +457,9 @@ def go(k, first, acts):
   PLAY({
     id: "os.process",
     name: { e: "One big kitchen, or a kitchen for each cook?", c: "Threads in one process, or more processes" },
-    story: { e: "Ana cooks alone and needs help. A helper can come into the same kitchen, or get a new one next door. Watch who shares the eggs, and who gets out when there's a fire. Then run it yourself.", c: "A <b>process</b> has its own memory. Its <b>threads</b> share that memory, but each has its own stack. Add threads, fork, change a variable, and crash one." },
+    story: { e: "Ana cooks alone and needs help. A helper can come into the same kitchen, or get a new one next door.", c: "A <b>process</b> has its own memory. Its <b>threads</b> share that memory, but each has its own stack." },
+    task: { e: "Guess who shares eggs, and who must leave in a fire. Then add helpers and start a fire.", c: "Guess who sees a change, and who ends in a crash. Then add a thread, fork, and crash one." },
+    press: { e: "Press a cook to act for them.", c: "Press a thread to act as that thread." },
     start: { eggs: 6, first: START },
     inputs: [{ k: "eggs", n: { e: "Eggs at the start", c: "eggs at the start" }, t: "num", min: 1, max: 9 }],
     tries: [
@@ -461,7 +467,7 @@ def go(k, first, acts):
       { n: { e: "A kitchen for each", c: "Three processes" }, inp: { eggs: 6, first: [["Ana", "fork"], ["Ana", "fork"], ["Ben", "egg"], ["Cho", "egg"], ["Ben", "crash"]] } },
     ],
     random(r) { const add = () => r() < .5 ? "thread" : "fork", any = L => L[Math.floor(r() * L.length)]; return { eggs: 1 + Math.floor(r() * 9), first: [["Ana", add()], [any(["Ana", "Ben"]), add()], [any(["Ana", "Ben", "Cho"]), "egg"], [any(["Ana", "Ben", "Cho"]), "egg"], [any(["Ben", "Cho"]), r() < .6 ? "crash" : "egg"]] }; },
-    hint: { e: "Press a cook to act for them. Then use the buttons under the picture.", c: "Press a thread to act as that thread. Then use the buttons under the picture." },
+    hint: { e: "Press a cook to act for them. Then use the buttons under the picture. <b>Details</b> adds a button for taking an egg.", c: "Press a thread to act as that thread. Then use the buttons under the picture. <b>Details</b> adds <code>use_egg</code>." },
     code: R`class Process:
     def __init__(self, pid, memory, threads):
         self.pid, self.memory = pid, memory
@@ -486,18 +492,18 @@ def go(k, first, acts):
       add([3, 4], s, `Ana works alone, with ${egg(eggs)} on the shelf. The shelf belongs to the kitchen, the notes belong to Ana.`, `Process 1 has one thread, ${cd("Ana")}. ${cd("eggs")} lives in the memory of the process, ${cd("used")} on Ana's own stack.`);
       for (const [w, k] of first) { if (!home(s, w)) continue; s.who = w; doIt(s, k, add); }
       s.quiz = false; s.hot = s.from = ""; s.dead = []; s.log = []; const left = all(s);
-      add(null, s, left.length ? `Now it's your turn, and you are ${s.who}. Bring in helpers, take eggs, start a fire. Who should share a kitchen, and who shouldn't?` : "One fire was enough for all of them. Open a new kitchen and try to do better.", left.length ? `Now you are ${cd(s.who)}. Add threads or fork, then crash one. When would you want threads, and when processes?` : "One crash ended every thread. Start a new process and try to survive the next one.");
+      add(null, s, left.length ? `Now it's your turn, and you are ${s.who}. Bring in helpers, then start a fire. Who should share a kitchen, and who shouldn't?` : "One fire was enough for all of them. Open a new kitchen and try to do better.", left.length ? `Now you are ${cd(s.who)}. Add threads or fork, then crash one. When would you want threads, and when processes?` : "One crash ended every thread. Start a new process and try to survive the next one.");
       return outOf(s);
     },
     act: (s, key, add) => doIt(s, key, add),
     acts(s) {
       const p = home(s, s.who); if (!p) return [{ k: "new", n: { e: "Open a kitchen", c: "Start a process" }, ic: "plus" }];
-      const n = all(s).length; return [{ k: "egg", n: { e: "Take an egg", c: "use_egg" }, ic: "minus", off: !p.eggs }, { k: "crash", n: { e: "Start a fire", c: "crash" }, ic: "fire" }, { k: "thread", n: { e: "Help in here", c: "new_thread" }, ic: "plus", off: n >= MAXW || Object.keys(p.threads).length > 2 }, { k: "fork", n: { e: "Help next door", c: "fork" }, ic: "copy", off: n >= MAXW || s.procs.length >= MAXP }];
+      const n = all(s).length; return [{ k: "egg", more: true, n: { e: "Take an egg", c: "use_egg" }, ic: "minus", off: !p.eggs }, { k: "crash", n: { e: "Start a fire", c: "crash" }, ic: "fire" }, { k: "thread", n: { e: "Help in here", c: "new_thread" }, ic: "plus", off: n >= MAXW || Object.keys(p.threads).length > 2 }, { k: "fork", n: { e: "Help next door", c: "fork" }, ic: "copy", off: n >= MAXW || s.procs.length >= MAXP }];
     },
     draw(s, { code }) {
-      return [{ t: "buckets", cap: code ? "Processes that are running" : "The kitchens", cols: [...s.procs.map(p => ({ n: code ? `Process ${p.pid}` : `Kitchen ${p.pid}`, cls: s.who in p.threads ? "on" : "", items: [{ k: "m" + p.pid, v: code ? `eggs = ${p.eggs}` : egg(p.eggs), sub: code ? "process memory" : "the shelf for all", cls: s.hot === "m" + p.pid || s.from === "m" + p.pid ? "seen" : "" },
-        ...Object.entries(p.threads).map(([w, used]) => ({ k: "t" + w, v: w + (w === s.who ? " (you)" : ""), sub: code ? `stack: used = ${used}` : `own notes: took ${used}`, tap: "w:" + w, lbl: `Act as ${w}`, cls: w === s.who ? "on" : s.hot === "t" + w ? "seen" : "" }))] })),
-      ...s.dead.map(([pid, L]) => ({ n: code ? `Process ${pid}` : `Kitchen ${pid}`, cls: "bad", items: L.map(w => ({ k: "x" + w, v: w, sub: code ? "ended" : "had to leave", cls: "dim" })) }))] }];
+      return [{ t: "buckets", cols: [...s.procs.map(p => ({ n: code ? `Process ${p.pid}` : `Kitchen ${p.pid}`, cls: s.who in p.threads ? "on" : "", items: [{ k: "m" + p.pid, pic: code ? undefined : "egg", v: code ? `eggs = ${p.eggs}` : egg(p.eggs), sub: code ? "process memory" : "shelf for all", cls: s.hot === "m" + p.pid || s.from === "m" + p.pid ? "seen" : "" },
+        ...Object.entries(p.threads).map(([w, used]) => ({ k: "t" + w, pic: code ? undefined : "cook", v: w + (w === s.who ? " (you)" : ""), sub: code ? `stack: used = ${used}` : `notes: took ${used}`, tap: "w:" + w, lbl: `Act as ${w}`, cls: w === s.who ? "on" : s.hot === "t" + w ? "seen" : "" }))] })),
+      ...s.dead.map(([pid, L]) => ({ n: code ? `Process ${pid}` : `Kitchen ${pid}`, pic: code ? undefined : "fire", cls: "bad", items: L.map(w => ({ k: "x" + w, pic: code ? undefined : "cook", v: w, sub: code ? "ended" : "had to leave", cls: "dim" })) }))] }];
     },
     tap: k => ({ act: k }),
     goals: [
@@ -689,20 +695,31 @@ def add_one(page):
   const outOf = (s, m) => m === "pipe" ? [text(s.buf), text(s.rest), s.got, s.closed, s.rule ? whole(s) : []] : m === "shared" ? [s.val, s.adds, s.copy] : [s.jobs, s.done, s.lost, s.running, s.alive];
   const FRESH = { pipe: () => ({ buf: [], rest: [], got: [], closed: false, eof: false, next: 0, id: 0, ana: "", ben: "", fresh: -1 }), shared: () => ({ val: 3, adds: 0, copy: { a: null, b: null }, at: { a: 0, b: 0 }, waited: "", lock: "", hot: "", wait: "", wiped: 0 }), signal: () => ({ jobs: [1, 2], done: [], lost: [], running: true, alive: true, next: 3, sig: "", sigs: 0, no: false }) };
   const HELLO = {
-    pipe: [`Ana sends Ben a shopping list through a tube, letter by letter. It holds only ${SIZE} tiles.`, "They haven't agreed on anything else.", "They agreed on a / tile after every word.", `The kernel keeps a buffer of ${SIZE} bytes for the pipe. One process writes, the other reads.`, "They haven't agreed how messages end.", `They agreed that ${cd("/")} ends every message.`],
-    shared: ["A board hangs between the houses: 3 bottles of milk to order. Both can read it and write on it, and both want one bottle more.", "They haven't agreed on any order.", "They agreed: only who holds the one pen may read and change it.", "One page of memory belongs to both processes. No copying through the kernel, so it's the fastest way.", "But nobody controls who writes when.", "A lock says who may use it."],
-    signal: ["Ben sells home-made cakes, and two are in the oven. Ana can only ring the bell.", "They never agreed what a ring means.", "They agreed: a ring means \"please close for today\".", "A server has two jobs in progress. Another process can send it a signal.", "It has no handler for SIGTERM.", "It has a handler for SIGTERM."],
+    pipe: ["The tube is empty. Ana stands at one end and Ben at the other.", "They haven't agreed on anything.", "They agreed on a / tile after every word.", `The kernel keeps a buffer of ${SIZE} bytes for the pipe. One process writes, the other reads.`, "They haven't agreed how messages end.", `They agreed that ${cd("/")} ends every message.`],
+    shared: ["The board says 3 bottles. Both can read it and write on it.", "They haven't agreed on any order.", "They agreed: only who holds the one pen may read and change it.", "One page of memory belongs to both processes. No copying through the kernel, so it's the fastest way.", "But nobody controls who writes when.", "A lock says who may use it."],
+    signal: ["Ben is open, and two cakes are in the oven.", "They never agreed what a ring means.", "They agreed: a ring means \"please close for today\".", "A server has two jobs in progress. Another process can send it a signal.", "It has no handler for SIGTERM.", "It has a handler for SIGTERM."],
   };
   const BYE = {
     pipe: ["Now it's your turn: press Ana to send, Ben to take. Can Ben ever be sure what the list says?", "Now it's your turn: press Ana to send, Ben to take. How does Ben find whole words now?", "Now it's your turn: write and read. Could a reader ever find the messages in this stream?", "Now it's your turn: write, read and close. How does the reader find the messages now?"],
     shared: ["Now it's your turn: press Ana or Ben for their next move. How many bottles can get lost at once?", "Now it's your turn: press Ana or Ben for their next move. Can you still lose a bottle?", "Now you are the scheduler: press a process to let it run. How many updates can one write destroy?", "Now you are the scheduler: press a process to let it run. Can you still lose an update?"],
-    signal: ["That's what happens without an agreement. Open again, or choose \"With a rule\".", "Now it's your turn: finish the cakes, or cut the power and see what's lost.", "That's the default action. Start the server again, or give it a rule.", "Now it's your turn: finish the jobs, or send SIGKILL and see what's lost."],
+    signal: ["That's what happens without an agreement. Open <b>Change it</b> and choose \"With a rule\".", "Now it's your turn: finish the cakes, or cut the power and see what's lost.", "That's the default action. Open <b>Change it</b> and give the server a rule.", "Now it's your turn: finish the jobs, or send SIGKILL and see what's lost."],
   };
 
   PLAY({
     id: "os.ipc",
     name: { e: "How do you work together through a wall?", c: "A pipe, shared memory and a signal" },
-    story: { e: "Ana and Ben are neighbours, and neither may enter the other's house. They have a tube for letter tiles, a board outside, and a doorbell. See what goes wrong when they haven't agreed on a rule.", c: "Processes can't see each other's memory, so the system offers ways to talk. Try three of them, without and with a <b>protocol</b>: an agreement between the two sides." },
+    story: ({ mode }) => ({
+      pipe: { e: `Ana sends the neighbour, Ben, a shopping list through a tube. It holds only ${SIZE} letter tiles.`, c: `Two processes can't see each other's memory. A pipe carries bytes from one to the other.` },
+      shared: { e: "Ana and Ben share a board that says how much milk to order. Both want one bottle more.", c: "Two processes use the same page of memory. Both want to add 1 to <code>milk</code>." },
+      signal: { e: "Ben bakes cakes to sell. Ana, next door, can't come in. All Ana can do is ring the bell.", c: "A server is busy with jobs. All another process can do is send it a signal." } })[mode],
+    task: ({ mode }) => ({
+      pipe: { e: "Guess which tiles Ben gets. Then send some yourself: can Ben tell where a word ends?", c: "Guess what each read returns. Then write and read yourself: can the reader find whole words?" },
+      shared: { e: "Watch what each one remembers. Is a bottle lost? Then choose yourself who goes next.", c: "Watch each copy. Is an update lost? Then choose yourself which process runs next." },
+      signal: { e: "Guess what the bell does to the cakes in the oven. Then decide yourself how the day ends.", c: "Guess what SIGTERM does to the jobs. Then decide yourself how the server ends." } })[mode],
+    press: ({ mode }) => ({
+      pipe: { e: `Press Ana to send a word. Press Ben to take out ${TAKE} tiles.`, c: `Press Ana to write. Press Ben to read ${TAKE} bytes.` },
+      shared: { e: "Press Ana or Ben. The first press looks at the board, the next one writes.", c: "Press Ana or Ben to let that process run: first it reads, then it writes." },
+      signal: { e: "Press Ana to ring the bell. Press Ben to finish a cake, or to open again.", c: "Press Ana to send SIGTERM. Press Ben to finish a job, or to start again." } })[mode],
     start: { mode: "pipe", rule: "no" },
     inputs: [
       { k: "mode", n: { e: "They use", c: "Way to talk" }, t: "pick", opts: [["pipe", { e: "The tube", c: "Pipe" }], ["shared", { e: "The board", c: "Shared memory" }], ["signal", { e: "The bell", c: "Signal" }]] },
@@ -715,7 +732,7 @@ def add_one(page):
       { n: { e: "The power goes off", c: "SIGKILL" }, inp: { mode: "signal", rule: "yes", first: ["n", "t", "j", "k"] } },
     ],
     random(r) { const mode = ["pipe", "shared", "signal"][Math.floor(r() * 3)], K = { pipe: ["w", "w", "r", "r", "c"], shared: ["a", "b"], signal: ["n", "n", "j", "j", "t", "k"] }[mode]; return { mode, rule: r() < .5 ? "no" : "yes", first: Array.from({ length: 4 + Math.floor(r() * 4) }, () => K[Math.floor(r() * K.length)]) }; },
-    hint: { e: "Press Ana or Ben in the picture. Then choose another way to talk, and add a rule.", c: "Press a process in the picture. Then choose another way to talk, and add a protocol." },
+    hint: { e: "Choose another way to talk, and add a rule. Then press Ana or Ben in the picture.", c: "Choose another way to talk, and add a protocol. Then press a process in the picture." },
     code: ({ mode, rule }) => SRC[mode][+(rule === "yes")],
     run(inp, add) {
       const m = inp.mode, rule = inp.rule === "yes", s = Object.assign(FRESH[m](), { rule, quiz: true, asked: [] }), H = HELLO[m];
@@ -723,37 +740,40 @@ def add_one(page):
       for (const k of firstOf(inp)) { if (m === "signal" && !s.alive) break; DO[m](s, k, add, rule); }
       s.quiz = false; s.hot = s.wait = s.sig = ""; s.fresh = -1; s.wiped = 0; s.no = false;
       if (m === "pipe" && s.closed) { add(null, s, "Ana's end is closed for good, so this list is finished. Press \"New tube\" to send another one.", "The write end is closed for good, so this stream is finished. Press \"New pipe\" to begin again."); return outOf(s, m); }
-      const B = BYE[m], shut = m === "signal" && !s.alive && rule; add(null, s, shut ? "The bakery is closed. Open again, take orders, and choose how the day ends." : B[+rule], shut ? "The process has ended. Start it again, send requests, and choose how it ends." : B[2 + rule]);
+      const B = BYE[m], shut = m === "signal" && !s.alive && rule;
+      if (m === "signal" && s.alive && s.running) { add(null, s, "Now it's your turn: take an order, finish a cake, or ring the bell.", "Now it's your turn: send a request, finish a job, or send SIGTERM."); return outOf(s, m); }
+      add(null, s, shut ? "The bakery is closed. Open again, take orders, and choose how the day ends." : B[+rule], shut ? "The process has ended. Start it again, send requests, and choose how it ends." : B[2 + rule]);
       return outOf(s, m);
     },
     act: (s, key, add, inp) => DO[inp.mode](s, key, add, inp.rule === "yes"),
     acts(s, { inp, code }) {
       if (inp.mode === "pipe") return [{ k: "w", n: { e: "Ana: send word", c: "write()" }, ic: "write", off: s.closed || s.rest.length > 0 }, { k: "r", n: { e: `Ben: take ${TAKE} tiles`, c: `read(${TAKE})` }, ic: "read" }, s.closed ? { k: "z", n: { e: "New tube", c: "New pipe" }, ic: "reset" } : { k: "c", n: { e: "Ana: close it", c: "close()" }, ic: "close", off: s.rest.length > 0 }];
       if (inp.mode === "shared") return ["b", "a"].map(n => ({ k: n, n: { e: `${n === "a" ? "Ana" : "Ben"}: ${s.copy[n] !== null ? "write" : "look"}`, c: `${n === "a" ? "Ana" : "Ben"}: ${s.copy[n] !== null ? "write" : "read"}` }, ic: s.copy[n] !== null ? "write" : "eye" }));
-      return s.alive ? [{ k: "t", n: { e: "Ring the bell", c: "SIGTERM" }, ic: "speak" }, { k: "k", n: { e: "Cut the power", c: "SIGKILL" }, ic: "quick" }, { k: "n", n: { e: "New order", c: "New request" }, ic: "plus" }, { k: "j", n: { e: "Finish a cake", c: "Finish a job" }, ic: "check", off: !s.jobs.length }] : [{ k: "o", n: { e: "Open again", c: "Start again" }, ic: "reset" }];
+      return s.alive ? [{ k: "t", n: { e: "Ring the bell", c: "SIGTERM" }, ic: "speak" }, { k: "k", n: { e: "Cut the power", c: "SIGKILL" }, ic: "quick", more: s.running }, { k: "n", n: { e: "New order", c: "New request" }, ic: "plus", more: !s.running }, { k: "j", n: { e: "Finish a cake", c: "Finish a job" }, ic: "check", off: !s.jobs.length }] : [{ k: "o", n: { e: "Open again", c: "Start again" }, ic: "reset" }];
     },
     draw(s, { inp, code }) {
-      const m = inp.mode, P = (k, x, sub, cls, lbl) => ({ k, x, y: 28, v: k === "a" ? "Ana" : "Ben", box: true, bw: 88, sub, cls, tap: k, lbl });
+      const m = inp.mode, Y = code ? 28 : 32, H = code ? 70 : 96, P = (k, x, sub, cls, lbl) => ({ k, x, y: Y, v: k === "a" ? "Ana" : "Ben", ...(code ? { box: true, bw: 88 } : { pic: k === "a" ? "woman" : m === "signal" ? "cook" : "man" }), sub, cls, tap: k, lbl });
       if (m === "pipe") {
         const W = whole(s), free = Array.from({ length: SIZE - s.buf.length }, (_, i) => ({ v: "", k: "f" + (s.buf.length + i), cls: "dim" }));
         return [
-          { t: "graph", h: 70, mw: 440, alt: "Ben and Ana with the tube between them", nodes: [P("b", 56, s.ben ? "waits" : s.eof ? "knows it's the end" : code ? "reads" : "takes out", s.ben ? "wait" : s.fresh >= 0 ? "on" : "", code ? "read" : "Ben takes tiles"), P("a", 304, s.closed ? "closed" : s.rest.length ? (code ? "blocked" : "hands full") : code ? "writes" : "puts in", s.rest.length ? "wait" : s.closed ? "dim" : "", code ? "write" : "Ana sends a word")], edges: [{ a: "a", b: "b", v: code ? "pipe" : "tube", dir: true, cls: s.closed ? "dim" : "" }] },
+          { t: "graph", h: H, mw: 440, alt: "Ben and Ana with the tube between them", nodes: [P("b", 56, s.ben ? "waits" : s.eof ? "knows it's all" : s.got.length ? `${code ? "got" : "has"} ${s.got.slice(-3).join(" ")}` : code ? "reads" : "has nothing", s.ben ? "wait" : s.fresh >= 0 ? "on" : "", code ? "read" : "Ben takes tiles"), P("a", 304, s.closed ? "closed" : s.rest.length ? `${code ? "blocked with" : "still holds"} ${text(s.rest)}` : code ? "writes" : "puts in", s.rest.length ? "wait" : s.closed ? "dim" : "", code ? "write" : "Ana sends a word")], edges: [{ a: "a", b: "b", v: code ? "pipe" : "tube", dir: true, cls: s.closed ? "dim" : "" }] },
           { t: "cells", cap: code ? `buf in the kernel (${SIZE} bytes, front on the left)` : `In the tube (Ben's end is on the left)`, items: [...s.buf.map(x => ({ v: x.v, k: x.k, cls: "seen" })), ...free] },
-          { t: "list", kind: "plain", half: true, cap: code ? "what each read returned" : "What Ben took out, each time", items: s.got.slice(-6).map((v, i) => { const n = Math.max(0, s.got.length - 6) + i; return { v, k: n, cls: n === s.fresh ? "on" : "" }; }), empty: "nothing yet" },
-          { t: "vars", half: true, items: [[code ? "rest" : "Ana still holds", text(s.rest) || (code ? "\"\"" : "nothing"), s.rest.length ? "bad" : ""], [code ? "whole words" : "Whole words", s.rule ? W.slice(-3).join(", ") || "none yet" : "can't tell", W.length && s.rule ? "ok" : ""]] },
+          { t: "list", kind: "plain", half: true, more: true, cap: code ? "what each read returned" : "What Ben took out, each time", items: s.got.slice(-6).map((v, i) => { const n = Math.max(0, s.got.length - 6) + i; return { v, k: n, cls: n === s.fresh ? "on" : "" }; }), empty: "nothing yet" },
+          { t: "vars", half: true, more: true, items: [[code ? "rest" : "Ana still holds", text(s.rest) || (code ? "\"\"" : "nothing"), s.rest.length ? "bad" : ""], [code ? "whole words" : "Whole words", s.rule ? W.slice(-3).join(", ") || "none yet" : "can't tell", W.length && s.rule ? "ok" : ""]] },
         ];
       }
       if (m === "shared") {
         const sub = n => s.wait === n ? (code ? "waits for lock" : "waits for pen") : s.copy[n] !== null ? (code ? `copy = ${s.copy[n]}` : `remembers ${s.copy[n]}`) : code ? "no copy" : "at home", want = 3 + s.adds;
         return [
-          { t: "graph", h: 84, mw: 440, alt: "Ben and Ana with the board between them", nodes: [...["b", "a"].map(n => P(n, n === "b" ? 56 : 304, sub(n), s.wait === n ? "wait" : s.hot === n ? "on" : s.copy[n] !== null ? "seen" : "", `${n === "a" ? "Ana" : "Ben"}: next step`)), { k: "p", x: 180, y: 28, v: code ? `milk = ${s.val}` : `Milk: ${s.val}`, box: true, bw: 104, sub: s.rule ? (code ? (s.lock ? "locked" : "unlocked") : s.lock ? "pen is taken" : "pen on its hook") : code ? "shared memory" : "the board", cls: s.wiped ? "bad" : "" }], edges: ["b", "a"].map(n => ({ a: n, b: "p", cls: s.hot === n && !s.wait ? "on" : "" })) },
+          { t: "graph", h: H, mw: 440, alt: "Ben and Ana with the board between them", nodes: [...["b", "a"].map(n => P(n, n === "b" ? 56 : 304, sub(n), s.wait === n ? "wait" : s.hot === n ? "on" : s.copy[n] !== null ? "seen" : "", `${n === "a" ? "Ana" : "Ben"}: next step`)), { k: "p", x: 180, y: Y, v: code ? `milk = ${s.val}` : `Milk: ${s.val}`, box: true, bw: 104, sub: s.rule ? (code ? (s.lock ? "locked" : "unlocked") : s.lock ? "pen is taken" : "pen on its hook") : code ? "shared memory" : "the board", cls: s.wiped ? "bad" : "" }], edges: ["b", "a"].map(n => ({ a: n, b: "p", cls: s.hot === n && !s.wait ? "on" : "" })) },
           { t: "bars", cap: code ? "milk: what it should be, and what it is" : "What the board should say, and what it says", max: Math.max(8, want), items: [{ k: "w", n: code ? "should be" : "should say", v: want }, { k: "v", n: code ? "is" : "says", v: s.val, cls: s.val < want ? "bad" : "ok" }] },
         ];
       }
-      const job = i => code ? "req-" + i : "cake " + i, L = (cap, a, cls) => ({ t: "list", kind: "plain", half: true, cap, items: a.slice(-5).map(i => ({ v: job(i), k: i, cls })), empty: "none" });
+      const job = i => code ? "req-" + i : "cake " + i, few = (L, k) => (L.length > 4 ? [{ v: `${L.length - 3} more`, k }] : []).concat(L.slice(L.length > 4 ? -3 : 0)), card = (i, cls, sub) => ({ v: job(i), k: i, pic: code ? undefined : "cake", cls, sub }),
+        out = s.done.map(i => card(i, "ok", code ? "done" : "sold")).concat(s.lost.map(i => card(i, "bad", code ? "lost" : "spoilt")));
       return [
-        { t: "graph", h: 70, mw: 440, alt: "Ben's bakery, and Ana at the bell", nodes: [P("b", 56, !s.alive ? (code ? "ended" : "closed") : s.running ? (code ? "running" : "open") : code ? "shutting down" : "closing", !s.alive ? "dim" : s.running ? "on" : "wait", s.alive ? "Ben: finish one" : "Ben: open again"), P("a", 304, code ? "other process" : "at the bell", "", code ? "Send SIGTERM" : "Ana rings the bell")], edges: [{ a: "a", b: "b", dir: true }], msgs: s.sig ? [{ k: s.sigs, a: "a", b: "b", v: code ? "SIG" + s.sig : s.sig === "KILL" ? "power off" : "ring", stop: .5, cls: s.sig === "KILL" ? "bad" : "" }] : [] },
-        L(code ? "jobs in progress" : "In the oven", s.jobs, "seen"), L(code ? "done" : "Finished", s.done, "ok"), L(code ? "lost" : "Spoilt", s.lost, "bad"),
+        { t: "graph", h: H, mw: 440, alt: "Ben's bakery, and Ana at the bell", nodes: [P("b", 56, !s.alive ? (code ? "ended" : "closed") : s.running ? (code ? "running" : "open") : code ? "shutting down" : "closing", !s.alive ? "dim" : s.running ? "on" : "wait", s.alive ? "Ben: finish one" : "Ben: open again"), P("a", 304, code ? "other process" : "at the bell", "", code ? "Send SIGTERM" : "Ana rings the bell")], edges: [{ a: "a", b: "b", dir: true }], msgs: s.sig ? [{ k: s.sigs, a: "a", b: "b", v: code ? "SIG" + s.sig : s.sig === "KILL" ? "power off" : "ring", stop: .5, cls: s.sig === "KILL" ? "bad" : "" }] : [] },
+        { t: "buckets", cols: [{ n: code ? "jobs" : "In the oven", empty: "none", items: few(s.jobs.map(i => card(i)), "m1") }, { n: code ? "done or lost" : "Out of the oven", empty: "none", items: few(out, "m2") }] },
       ];
     },
     tap: k => ({ act: k }),

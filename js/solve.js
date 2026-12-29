@@ -20,6 +20,8 @@ function trapOf(p){const w=p.w||(typeof WALK!=="undefined"&&WALK[p.id]);return w
 function helpersHTML(p){if(!p.setup||!p.setup.trim())return"";const n=p.setup.trim().split("\n").length;const only=[...dataOf(p)].reduce((k,[,v])=>k+v.split("\n").length,0)>=p.setup.split("\n").filter(l=>l.trim()).length;   // only data, and the examples show it
   return`<details class="helpers"${n<=14&&!only?" open":""}><summary>${Ic("tool")} ${only?"Data":"Helpers and data"} the tests use <span class="small">(${n} line${n>1?"s":""}, already defined for you)</span></summary><pre><code>${hl(p.setup.trim(),"py")}</code></pre><p class="small">You don't write these. The tests call them, so read them to see exactly what is being checked.</p></details>`}
 // What runs before the learner's code: list/tree helpers, and the functions of a set that are given.
+// the text says that the input must stay as it is: then the tests look at that, and the checker hands out no copies
+const strictOf=p=>/don't modif|not (modif|mutat|touch)|(mutat|modif)\w* (the|its|any|your)|never (mutat|modif|chang)|unchanged|untouched|(must|may|does|do|can)(n't| not| never) change|new (list|dict|copy|state|object)|deep copy|\balone\b|pure func/i.test(p.p.replace(/<[^>]+>/g,"").replace(/&#39;|’/g,"'"));
 const preOf=p=>[p.pre?PRE[p.pre]:"",p.given||""].filter(Boolean).join("\n\n");
 // The given functions: how to call them and what they do (their own problem's words), never their code.
 function givenHTML(p){if(!(p.gv||[]).length)return"";
@@ -207,7 +209,7 @@ function openSolve(id){
     const b=e.target.closest(".wcases [data-c]");if(b){cur=+b.dataset.c;drawCases()}});
   drawCases();
   const bRun=$("#ws-run"),bSub=$("#ws-sub"),bStop=$("#ws-stop");
-  const job=(src,tests)=>js?runJS({src,tests,setup:p.setup||"",norm:p.norm||""}):runPy({src,tests,norm:p.norm||"",setup:p.setup||"",pre:preOf(p)},x=>{if(x==="Running…")ran=performance.now();con.innerHTML=spinner(x)});   // the time shown starts when the code does, not while Python loads
+  const job=(src,tests)=>js?runJS({src,tests,setup:p.setup||"",norm:p.norm||""}):runPy({src,tests,norm:p.norm||"",setup:p.setup||"",pre:preOf(p),strict:strictOf(p)},x=>{if(x==="Running…")ran=performance.now();con.innerHTML=spinner(x)});   // the time shown starts when the code does, not while Python loads
   let ran=0;
   async function doRun(all){
     if(ACTIVE)return;

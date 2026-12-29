@@ -257,7 +257,7 @@
   const outOf = s => [Object.fromEntries(s.counts), s.voted.slice().sort(), s.out, s.dict, s.pile];
 
   const FACE = x => "Ana Cleo Fay Mia Noa Tia".split(" ").includes(x) ? "woman" : "Ben Dev Eli Raj Wes Gil Hal".split(" ").includes(x) ? "man" : "person";
-  const SIGN = { zoo: "elephant", lake: "lake", park: "tree", farm: "barn", castle: "flag", pizza: "pizza", soup: "bowl", salad: "leaf" };
+  const SIGN = { zoo: "elephant", lake: "lake", park: "tree", farm: "barn", castle: "castle", pizza: "pizza", soup: "bowl", salad: "salad" };
   // the learner can also let the class vote on food: then the words follow
   const FOOD = ["pizza", "soup", "salad"], thing = inp => inp.places.every(p => FOOD.includes(p)) ? "dish" : "place";
   PLAY({

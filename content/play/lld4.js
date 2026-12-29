@@ -1,5 +1,6 @@
 // ==== lld.chess ====
 {
+{
 // A chess referee: first how a piece moves, then the rule every piece shares. A move is played on a copy, and refused if the own king stands under attack there.
 (() => {
   const N = 6, ST = [[1, 0], [-1, 0], [0, 1], [0, -1]], SL = [[1, 1], [1, -1], [-1, 1], [-1, -1]], JU = [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]];
@@ -52,7 +53,7 @@
       add([30, 32, 26, 27, 28, 18, 19], s, `The referee imagines the ${nm(me)} on ${sq(key)}. ${king ? `There the ${and(A.map(full))} could take it` : `Then the ${and(A.map(full))} could take the king`}.`, `<code>after</code> is a copy with the ${nm(me)} on <code>${py(key)}</code>. There <code>in_check(after, "${T}")</code> is <code>True</code>, because of the ${and(A.map(full))}.`);
       const q = ask(s, "back", { q: { e: `So this move is refused. Where is the ${nm(me)} now?`, c: `try_move() returns None. Where is the ${nm(me)} in self.board?` }, opts: [{ e: `On ${sq(key)}, and ${P} loses a turn`, c: `On ${py(key)}, and the turn changes` }, { e: "Off the board, as a punishment", c: "Gone: pop() removed it" }, { e: `Still on ${sq(a)}, it never really moved`, c: `Still on ${py(a)}, only the copy changed` }], a: 2, why: { e: "The referee only imagined the move. The real board was never touched, so there's nothing to put right.", c: "after is a copy. Try moves on the real board and forget to undo one, and the game is broken." } });
       s.trial = null; s.fresh = ""; s.log.push("own king in check"); s.say = ["Refused: your king would be attacked", "own king in check", "bad"];
-      add([33], s, `Refused. The ${nm(me)} stays on ${sq(a)}, and it's still ${P}'s turn. ${stuck(s.board, T) ? "But no move is left at all, so the game is over. Take the last move back" : "Choose a square with a tick, or another piece"}.`, `<code>after</code> is <code>None</code>, so <code>move()</code> returns before it changes <code>board</code> or <code>turn</code>.`, q); return;
+      add([33], s, `Refused. The ${nm(me)} stays on ${sq(a)}, and it's still ${P}'s turn. ${stuck(s.board, T) ? "But no move is left at all, so the game is over. Take the last move back" : `${P} can choose a square with a tick, or another piece`}.`, `<code>after</code> is <code>None</code>, so <code>move()</code> returns before it changes <code>board</code> or <code>turn</code>.`, q); return;
     }
     const got = s.board[key], F = foe(T), chk = attackers(b2, F), end = stuck(b2, F), mate = end && chk.length, res = mate ? "checkmate" : end ? "stalemate" : chk.length ? "check" : "next";
     const q = end && !mate ? ask(s, "stale", { q: { e: `After this move ${SIDE[F]}'s king isn't attacked, but ${SIDE[F]} has no allowed move at all. Who wins?`, c: `check is False and can_move() is False for ${F}. What does move() return?` }, opts: [{ e: `${P} wins, ${SIDE[F]} is stuck`, c: "\"checkmate\"" }, { e: "Nobody, it's a draw", c: "\"stalemate\"" }, { e: `${SIDE[F]} just misses a turn`, c: "\"next\", and the turn passes" }], a: 1, why: { e: "To win, the king must be under attack. Stuck without an attack is a draw, and many beginners lose a sure win like this.", c: "Both endings mean no legal moves. Only in_check() tells them apart." } }) : null;
@@ -65,7 +66,9 @@
   PLAY({
     id: "lld.chess",
     name: { e: "Why does the referee refuse that chess move?", c: "Chess: a piece's moves and the king check" },
-    story: { e: "Two friends play chess on a small board, and a referee checks every move. The sun marks White, the moon marks Black. You win by attacking the other king so that nothing can save it. Watch, then move the pieces yourself.", c: "Each <code>Piece</code> subclass knows how it moves. <code>Game</code> knows the rule they all share: play the move on a copy, and refuse it if your own king is in check there." },
+    story: { e: "Two friends play chess on a small board. You win by attacking the other king so that nothing can save it.", c: "A <code>Piece</code> knows how it moves. <code>Game</code> adds one rule for all: never leave your own king in check." },
+    task: { e: "Guess which moves the referee refuses, and why. Then make your own moves.", c: "Guess which moves try_move() refuses. Then call move() yourself, for both sides." },
+    press: { e: "Press a piece to see where it may go. Then press a square, also one with a cross.", c: "Press a piece to call moves(), then a square to call move(at, to)." },
     start: { pos: "pin", ...POS.pin },
     inputs: [{ k: "pos", n: { e: "Situation", c: "Position" }, t: "pick", opts: [["pin", { e: "A guard", c: "Pin" }], ["check", { e: "King attacked", c: "Check" }], ["last", { e: "Last move", c: "Mate or not" }]] }],
     restart: true,
@@ -127,15 +130,15 @@ class Game:
     act(s, key, add) { press(s, key, add); },
     acts: s => [{ k: "undo", n: { e: "Take it back", c: "Undo" }, ic: "back", off: !s.past.length }],
     draw(s, { code }) {
-      const b = s.trial || s.board, nodes = [], edges = [], at = k => ({ x: 30 + k[1] * 60, y: 28 + k[0] * 53 }), A = c => attackers(b, c), T = s.turn;
+      const ART_OF = { K: "chessking", R: "rook", B: "bishop", N: "knight" }, b = s.trial || s.board, nodes = [], edges = [], dy = code ? 53 : 60, at = k => ({ x: 30 + k[1] * 60, y: (code ? 28 : 24) + k[0] * dy }), A = c => attackers(b, c), T = s.turn;
       const cls = k => s.trial ? "" : s.can.includes(k) ? s.no ? s.no.includes(k) ? "bad" : "ok" : "seen" : s.fresh === k && !b[k] ? "bad" : "";
       const word = k => cls(k) === "ok" ? ", allowed" : cls(k) === "bad" ? ", refused" : "";
       const hot = A(T), K = where(b, T + "K"), way = k => hot.some(p => { const q = where(b, p), y = K[0] - q[0], x = K[1] - q[1], a = k[0] - q[0], c = k[1] - q[1]; return y * c === x * a && a * (K[0] - k[0]) >= 0 && c * (K[1] - k[1]) >= 0; });
       for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const k = "" + r + c; if (!b[k]) nodes.push({ k: "s" + k, ...at(k), box: true, bw: 54, v: code ? `${r},${c}` : sq(k), tap: k, lbl: `${sq(k)}, empty${word(k)}`, cls: cls(k) || (s.trial && k === s.sel ? "wait" : way(k) ? "" : "dim") }); }
-      for (const k of Object.keys(b)) { const p = b[k], hit = p === T + "K" && hot.length; nodes.push({ k: p, ...at(k), box: true, bw: 54, ic: p[0] === "W" ? "sun" : "moon", v: KIND[p[1]][0], tap: k, lbl: `${Up(full(p))} on ${sq(k)}${hit ? ", under attack" : ""}${word(k)}`, cls: (!s.trial && k === s.sel) || k === s.fresh ? "on" : hit ? "bad" : cls(k) || (hot.includes(p) ? "wait" : "") }); }
+      for (const k of Object.keys(b)) { const p = b[k], hit = p === T + "K" && hot.length; nodes.push({ k: p, ...at(k), ...(code ? { box: true, bw: 54, ic: p[0] === "W" ? "sun" : "moon", v: KIND[p[1]][0] } : { pic: ART_OF[p[1]], pw: 40, v: p[0] + " " + nm(p) }), tap: k, lbl: `${Up(full(p))} on ${sq(k)}${hit ? ", under attack" : ""}${word(k)}`, cls: (!s.trial && k === s.sel) || k === s.fresh ? "on" : hit ? "bad" : cls(k) || (hot.includes(p) ? "wait" : "") }); }
       for (const p of hot) edges.push({ a: p, b: T + "K", dir: true, cls: "bad" });
-      return [{ t: "graph", w: 360, h: 321, mw: 400, cap: s.trial ? (code ? "after (the copy)" : "Only in the referee's head") : code ? "self.board" : "The board", alt: "A small chess board, six by six", nodes, edges },
-        { t: "text", cap: code ? "result" : "The referee", v: code ? s.say[1] : s.say[0], cls: s.say[2] }];
+      return [{ t: "graph", w: 360, h: code ? 321 : 364, mw: 400, can: "Press a piece, then a square", cap: s.trial ? (code ? "after (the copy)" : "Only in the referee's head") : code ? "self.board (sun: W, moon: B)" : "W is White, B is Black", alt: "A small chess board, six by six", nodes, edges },
+        { t: "text", more: true, cap: code ? "result" : "The referee", v: code ? s.say[1] : s.say[0], cls: s.say[2] }];
     },
     tap: k => ({ act: k }),
     goals: [
@@ -179,6 +182,7 @@ def play(b, keys):
   });
 })();
 }
+}
 // ==== lld.splitwise ====
 // Shared costs: one number for each person instead of a web of small debts, then the biggest debtor pays the biggest creditor until all are at zero.
 (() => {
@@ -193,7 +197,9 @@ def play(b, keys):
   PLAY({
     id: "lld.splitwise",
     name: { e: "Four friends, three bills: who pays whom?", c: "Expense sharing: net balances, then settle up" },
-    story: { e: "Ana, Ben, Cho and Dev are on a trip. Each bill is paid by one of them and shared by some. Instead of a list of who owes whom, they keep <b>one number</b> for each person. Change the bills in the table and see who has to pay.", c: "<code>balances</code> holds one net number in cents for each person: above 0 they get money, below 0 they owe. <code>settle()</code> matches the largest debtor with the largest creditor." },
+    story: { e: "Ana, Ben, Cho and Dev are on a trip. They keep <b>one number</b> for each person instead of a list of debts.", c: "<code>balances</code> has one number for each person, in cents. Above 0 they get money, below 0 they owe." },
+    task: { e: "Guess who must pay whom in the end. Then change a bill in the table.", c: "Say which two people settle() takes next. Then change an expense in the table." },
+    press: { e: "Press a mark to add or remove someone. Press a name under \"paid\" and the next person pays.", c: "Press a mark to change people. Press a name under \"payer\" to change who paid." },
     start: START,
     inputs: [{ k: "cost", n: { e: "Hotel, taxi, food", c: "Amounts" }, t: "list", raw: true, max: 24 }],
     check: n => !Array.isArray(n.cost) || n.cost.length !== 3 || !n.cost.every(x => /^\d{1,3}(\.\d{1,2})?$/.test(x) && +x >= 1) ? "Give three amounts from 1 to 999.99, for the hotel, the taxi and the food." : n.who.some(w => !w.length) ? "Someone has to share each bill. Add another person to it first, then take this one out." : "",
@@ -231,7 +237,7 @@ def settle(bal):
     run({ cost, paid, who }, add) {
       const bal = Object.fromEntries(P.map(p => [p, 0])), s = { bal, bill: -1, shares: null, side: null, pays: [], pair: [], done: false };
       const single = sum(who.map((w, i) => w.filter(p => p !== paid[i]).length)); let asked = false;
-      add(null, s, "The trip begins, and everybody is at 0. Money you put in for the group counts as plus, and your own part of each bill counts as minus.", "Every balance is 0. All amounts are whole cents, because a float can't hold most amounts exactly.");
+      add(null, s, "The trip begins, and everybody is at 0. What you pay for the group counts as plus, your own part of a bill as minus.", "Every balance is 0. All amounts are whole cents, because a float can't hold most amounts exactly.");
       cost.forEach((x, i) => {
         const c = cents(x), w = who[i], S = split(c, w), extra = c % w.length, at = w.indexOf(paid[i]), own = at < 0 ? 0 : S[at], W = WHAT[i].toLowerCase(), p = paid[i];
         s.bill = i; s.shares = null; let q = null, q2 = null;
@@ -264,12 +270,14 @@ def settle(bal):
     },
     draw(s, { inp, code }) {
       const nm = p => code ? key(p) : p, ref = s.side || s.bal, col = p => Math.sign(ref[p]), byCol = [-1, 0, 1].map(c => P.filter(p => col(p) === c).sort((a, b) => Math.abs(ref[b]) - Math.abs(ref[a]) || (a < b ? -1 : 1))), B = s.bill, now = B >= 0 ? inp.who[B] : [];
-      const nodes = P.map(p => { const c = col(p), L = byCol[c + 1], i = L.indexOf(p); return { k: p, x: 58 + (c + 1) * 122, y: 92 + (i - (L.length - 1) / 2) * [44, 44, 84, 60, 44][c ? L.length : 4], box: true, bw: 106, v: `${nm(p)} ${code ? s.bal[p] : sg(s.bal[p])}`, cls: s.pair.includes(p) ? "on" : s.side && !s.bal[p] ? "ok" : B >= 0 && inp.paid[B] === p ? "on" : now.includes(p) ? "seen" : "" }; });
+      const PIC = { Ana: "woman", Ben: "man", Cho: "person", Dev: "worker" }, step = code ? 46 : 62, rows = Math.max(byCol[0].length, byCol[2].length), Z = byCol[1].length, low = s.side && Z && Z < 4, off = low ? step / 2 : 0;   // people at 0 stand in the middle, and below the others once lines run across
+      const b = P.map(() => 0), most = Math.max(...inp.cost.map((x, i) => { split(cents(x), inp.who[i]).forEach((v, j) => { b[P.indexOf(inp.who[i][j])] -= v; }); b[P.indexOf(inp.paid[i])] += cents(x); const n = b.filter(v => !v).length, r = Math.max(b.filter(v => v > 0).length, b.filter(v => v < 0).length); return n === 4 ? 1 : i === 2 ? r + (n ? 1 : 0) : Math.max(r, n); })), mid = (code ? 20 : 22) + (most - 1) / 2 * step;   // rows needed at any step, so the height never jumps
+      const nodes = P.map(p => { const c = col(p), L = byCol[c + 1], i = L.indexOf(p); return { k: p, x: c ? 180 + c * 126 : Z === 4 || low ? 180 + (i - (Z - 1) / 2) * 90 : 180, y: c || !(Z === 4 || low) ? mid - off + (i - (L.length - 1) / 2) * step : Z === 4 ? mid : mid - off + (rows + 1) / 2 * step, ...(code ? { box: true, bw: c ? 100 : 84 } : { pic: PIC[p], pw: 40 }), v: `${nm(p)} ${code ? s.bal[p] : sg(s.bal[p])}`, cls: s.pair.includes(p) ? "on" : s.side && !s.bal[p] ? "ok" : B >= 0 && inp.paid[B] === p ? "on" : now.includes(p) ? "seen" : "" }; });
       const edges = s.pays.map(([a, b, v], i) => ({ a, b, k: "p" + i, dir: true, v: code ? v : m(v), cls: s.pair.length && i === s.pays.length - 1 ? "on" : "" }));
       return [
-        { t: "graph", h: 184, mw: 430, cap: code ? "balances in cents (below 0 left, above 0 right)" : "Must pay: left. Gets money: right.", alt: "Each person with how much they owe or are owed", nodes, edges },
-        { t: "vars", items: s.shares ? [[code ? "cents" : WHAT[B], code ? cents(inp.cost[B]) : m(cents(inp.cost[B]))], [code ? "shares" : "Parts", s.shares.map(x => code ? x : m(x)).join(" + ")]] : s.side ? [[code ? "len(payments)" : "Payments", s.pays.length, s.done ? "ok" : ""], [code ? "without balances" : "If paid bill by bill", s.count]] : [[code ? "sum(balances)" : "All together", sum(P.map(p => s.bal[p]))]] },
-        { t: "grid", cap: code ? "expenses (press to change)" : "Who shares each bill? Press to change", cols: P.map(nm).concat(code ? "payer" : "paid"), rows: WHAT.map((w, i) => { const t = `${code ? key(w) : w} ${inp.cost[i]}`; return t.length > 9 ? t.split(" ")[0] : t; }),
+        { t: "graph", h: (most - 1) * step + (code ? 42 : 66), mw: 430, cap: code ? "balances in cents (below 0 left, above 0 right)" : "Must pay: left. Gets money: right.", alt: "Each person with how much they owe or are owed", nodes, edges },
+        { t: "vars", more: true, items: s.shares ? [[code ? "cents" : WHAT[B], code ? cents(inp.cost[B]) : m(cents(inp.cost[B]))], [code ? "shares" : "Parts", s.shares.map(x => code ? x : m(x)).join(" + ")]] : s.side ? [[code ? "len(payments)" : "Payments", s.pays.length, s.done ? "ok" : ""], [code ? "without balances" : "If paid bill by bill", s.count]] : [[code ? "sum(balances)" : "All together", sum(P.map(p => s.bal[p]))]] },
+        { t: "grid", k: "bills", can: code ? "Press a square to change an expense" : "Press a square to change a bill", cap: code ? "expenses: who is in people, who paid" : "Who shares each bill, and who paid it", cols: P.map(nm).concat(code ? "payer" : "paid"), rows: WHAT.map((w, i) => { const t = `${code ? key(w) : w} ${inp.cost[i]}`; return t.length > 9 ? t.split(" ")[0] : t; }),
           cells: WHAT.map((w, i) => P.map((p, j) => { const inn = inp.who[i].includes(p); return { v: inn ? "✓" : "–", tap: `w${i}${j}`, lbl: `${w}: ${p} ${inn ? "shares it, press to leave out" : "doesn't share it, press to add"}`, cls: inn ? (i === B ? "seen" : "") : "dim" }; }).concat({ v: nm(inp.paid[i]), tap: "p" + i, lbl: `${w}: ${inp.paid[i]} paid, press for the next person`, cls: i === B ? "on" : "" })) },
       ];
     },
@@ -292,6 +300,7 @@ def settle(bal):
   });
 })();
 // ==== lld.movie ====
+{
 {
 // Cinema seats: free, held for a few minutes, booked. A hold covers all the seats or none, runs out by itself, and must be one single step.
 (() => {
@@ -320,7 +329,7 @@ def settle(bal):
       return add(null, s, had ? `${me} doesn't want seat ${n} any more. Nothing on the plan changes: only the desk writes there.` : `${me} points at seat ${n}. ${ok ? "That alone keeps nobody else away from it: it has to be written on the plan." : "It isn't free, but pointing is allowed. The desk will look at the plan."}`, `${c(`seats = ${py(s.want[u])}`)}, only on the phone of ${c(id)} so far. ${c("state")} doesn't change, so nobody else can see it.`);
     }
     if (k[0] === "t") {
-      if (s.now >= 2700) return add(null, s, "The film starts soon, so the clock stops here. Go on with the seats, or press Start over for a new evening.", "The picture has no later time than this. Go on with the calls, or press Start over.");
+      if (s.now >= 2700) return add(null, s, "The film starts soon, so the clock stops here. Go on with the seats, or open <b>Change it</b> and press Start over.", "The picture has no later time than this. Go on with the calls, or open <b>Change it</b> and press Start over.");
       const m = +k.slice(1), old = s.now; s.now += m * 60; const out = s.seats.map((x, i) => x.st === "HELD" && x.until > old && x.until <= s.now ? i + 1 : 0).filter(Boolean), who = out.length ? N[s.seats[out[0] - 1].u] : "", keep = s.seats.map((x, i) => x.st === "HELD" && x.until > s.now ? i + 1 : 0).filter(Boolean);
       const q = out.length ? ask(s, "out", { q: { e: `It's ${clock(s.now)} now. ${who}'s marks were good until ${clock(s.seats[out[0] - 1].until)}, and no money has come. What happens on the plan?`, c: `The hold on ${and(out.map(n => "A" + n))} has run out. What changes in state at that moment?` }, opts: [{ e: "Somebody rubs the marks out", c: "A timer sets them to FREE" }, { e: "Nothing: the marks stay, but no longer count", c: "Nothing at all" }, { e: "The marks turn into pen", c: "They become BOOKED" }], a: 1, why: { e: "Nobody has to watch the clock. Whoever looks at the mark next reads the time on it and sees that it's over.", c: "The expiry time is stored with the hold. _free() compares it with now, so no background timer is needed." } }) : null;
       return add(null, s, out.length ? `It's ${clock(s.now)}. The ${out.length > 1 ? "marks" : "mark"} on ${seat(out)} ${out.length > 1 ? "are" : "is"} still there, but ${out.length > 1 ? "their" : "its"} time is over. From now on ${out.length > 1 ? "they <b>don't count</b>" : "it <b>doesn't count</b>"}.` : `It's ${clock(s.now)}. ${keep.length ? `The pencil mark${keep.length > 1 ? "s" : ""} on ${seat(keep)} still count${keep.length > 1 ? "" : "s"}.` : "No mark is waiting for money."}`, out.length ? `${c(`now = ${s.now}`)}. ${and(out.map(n => c("A" + n)))} still say${out.length > 1 ? "" : "s"} ${c("HELD")}, but ${c("expires <= now")}, so ${c("_free")} returns True for ${out.length > 1 ? "them" : "it"}.` : `${c(`now = ${s.now}`)}. No code runs when time passes. The next call compares ${c("expires")} with it.`, q);
@@ -365,7 +374,9 @@ def settle(bal):
   PLAY({
     id: "lld.movie",
     name: { e: "Who gets seat 3?", c: "Holding cinema seats while someone pays" },
-    story: { e: "A cinema desk has a paper plan of one row for tonight's film. A name in <b>pencil</b> keeps a seat for a few minutes, until the money is there. A name in <b>pen</b> means sold.", c: "Every seat of a show is <code>FREE</code>, <code>HELD</code> until a time, or <code>BOOKED</code>. <code>hold</code> takes all the seats or none, and <code>confirm</code> books only what is still held." },
+    story: { e: "One row of a cinema, on paper. A name in <b>pencil</b> keeps a seat for a few minutes. A name in <b>pen</b> means sold.", c: "Each seat is <code>FREE</code>, <code>HELD</code> until a time, or <code>BOOKED</code>. A call gets all its seats or none." },
+    task: ({ way }) => way === "one" ? { e: "Guess who gets the seats, and for how long. Then keep seats yourself, and pay.", c: "Guess what each call returns. Then call hold() and confirm() for ana or ben." } : { e: "Find the mistake this desk makes. Then try to sell one seat to two people.", c: "Find what goes wrong between look() and take(). Then try to book one seat twice." },
+    press: { e: "Press a seat to choose it. Press Ana or Ben to say who is at the desk.", c: "Press seats for the next call. Press ana or ben to change the user." },
     start: { way: "one", hold: 5, first: SAFE },
     inputs: [
       { k: "way", n: { e: "Looking and writing", c: "Check and hold" }, t: "pick", opts: [["one", { e: "In one go", c: "One step: hold()" }], ["two", { e: "Look now, write later", c: "Two: look(), take()" }]] },
@@ -417,7 +428,7 @@ class Show:
       for (const k of inp.first) press(s, k, add, inp);
       s.mark = {}; s.back = null; s.on = 0; s.want = [[], []]; s.saw = ["", ""];
       const open = s.seats.map((x, i) => free(x, s.now) ? i + 1 : 0).filter(Boolean);
-      add(null, s, `Your turn. ${open.length ? cap(seat(open)) + (open.length > 1 ? " are" : " is") + " free now. " : ""}Press seats for Ana, keep them, pay, or let the time run out. Then press Ben and try to get in the way.`, `Your turn: press seats for ${c("ana")}, then call ${c(inp.way === "one" ? "hold()" : "look()")} and ${c("confirm()")}. Switch to ${c("ben")} at any moment, and let time pass.`);
+      add(null, s, `Your turn. Press seats for Ana and use the buttons. Then press Ben and try to get in the way.${open.length ? ` ${cap(seat(open))} ${open.length > 1 ? "are" : "is"} free now.` : ""}`, `Your turn: press seats for ${c("ana")}, then call ${c(inp.way === "one" ? "hold()" : "look()")} and ${c("confirm()")}. Switch to ${c("ben")} at any moment, and let time pass.`);
       s.quiz = false;
       return [s.calls.length, s.seats.map(x => x.st)];
     },
@@ -430,7 +441,7 @@ class Show:
       return [
         { k: "h", n: two ? sure ? { e: "Write it down", c: "take()" } : { e: "Is it free?", c: "look()" } : { e: "Keep the seats", c: "hold()" }, ic: code ? "" : "write" },
         { k: "p", n: { e: "Pay", c: "confirm()" }, ic: code ? "" : "check" },
-        { k: "t1", n: { e: "1 min later", c: "now += 60" }, ic: code ? "" : "clock" },
+        { k: "t1", more: true, n: { e: "1 min later", c: "now += 60" }, ic: code ? "" : "clock" },
         { k: "t5", n: { e: "5 min later", c: "now += 300" }, ic: code ? "" : "clock" },
       ];
     },
@@ -438,12 +449,12 @@ class Show:
     draw(s, { code }) {
       const w = s.want[s.on];
       return [
-        { t: "cells", big: true, cap: code ? "state of one show (status, user, expires)" : "The plan: one row, tonight at 8 (press a seat)", idx: s.seats.map(x => x.st === "FREE" ? "–" : code ? U[x.u] + (x.st === "HELD" ? " " + x.until : "") : N[x.u] + (x.st === "HELD" ? " " + clock(x.until) : "")),
-          items: s.seats.map((x, i) => { const n = i + 1, over = x.st === "HELD" && x.until <= s.now, e = x.st === "FREE" ? "free" : x.st === "BOOKED" ? "pen" : over ? "over" : "pencil"; return { v: code ? "A" + n : n, sub: code ? x.st : e, tap: "s" + n, lbl: `Seat ${n}, ${e}. ${w.includes(n) ? "Don't choose it" : "Choose it"} for ${N[s.on]}`, cls: s.mark[n] || (w.includes(n) ? "on" : x.st === "BOOKED" ? "seen" : over ? "dim" : x.st === "HELD" ? "wait" : "") }; }) },
-        { t: "text", cap: code ? "returned" : "The desk says", v: s.back ? (code ? s.back.c : s.back.e) : code ? "nothing yet" : "Good evening", cls: s.back && s.back.ok ? "ok" : s.back && /No|Keep|False/.test(s.back.e + s.back.c) ? "bad" : "" },
-        { t: "cells", half: true, cap: code ? "user and seats" : "At the desk (press a name)", items: N.map((v, i) => ({ v: code ? U[i] : v, sub: s.want[i].length ? (code ? s.want[i].map(n => "A" + n).join(" ") : "wants " + s.want[i].join(", ")) : code ? "[ ]" : "no wish yet", tap: "AB"[i], lbl: `${v} is at the desk`, cls: i === s.on ? "on" : "" })) },
-        { t: "vars", half: true, items: [[code ? "now" : "Time", code ? s.now : clock(s.now)]] },
-        { t: "list", kind: "plain", half: true, cap: code ? "tickets paid for" : "Tickets sold", items: s.sold.map((t, i) => ({ v: code ? U[t.u] : N[t.u], sub: t.seats.map(n => code ? "A" + n : n).join(", "), k: "t" + i, cls: s.sold.some((z, j) => j !== i && z.seats.some(n => t.seats.includes(n))) ? "bad" : "" })), empty: "none" },
+        { t: "cells", big: true, cap: code ? `state (status, user, expires) at now = ${s.now}` : `The seat plan at ${clock(s.now)}`, idx: s.seats.map(x => x.st === "FREE" ? "\u00a0" : code ? U[x.u] + (x.st === "HELD" ? " " + x.until : "") : N[x.u] + (x.st === "HELD" ? " " + clock(x.until) : "")),
+          items: s.seats.map((x, i) => { const n = i + 1, over = x.st === "HELD" && x.until <= s.now, e = x.st === "FREE" ? "free" : x.st === "BOOKED" ? "pen" : over ? "time over" : "pencil"; return { pic: code ? undefined : "seat", v: code ? "A" + n : n, sub: code ? x.st : e, tap: "s" + n, lbl: `Seat ${n}, ${e}. ${w.includes(n) ? "Don't choose it" : "Choose it"} for ${N[s.on]}`, cls: s.mark[n] || (w.includes(n) ? "on" : x.st === "BOOKED" ? "seen" : over ? "dim" : x.st === "HELD" ? "wait" : "") }; }) },
+        { t: "text", more: true, cap: code ? "returned" : "The desk says", v: s.back ? (code ? s.back.c : s.back.e) : code ? "nothing yet" : "Good evening", cls: s.back && s.back.ok ? "ok" : s.back && /No|Keep|False/.test(s.back.e + s.back.c) ? "bad" : "" },
+        { t: "cells", k: "who", half: true, cap: code ? "user and seats" : "At the desk", items: N.map((v, i) => ({ pic: code ? undefined : i ? "man" : "woman", v: code ? U[i] : v, sub: s.want[i].length ? (code ? s.want[i].map(n => "A" + n).join(" ") : "wants " + s.want[i].join(", ")) : code ? "[ ]" : "no wish yet", tap: "AB"[i], lbl: `${v} is at the desk`, cls: i === s.on ? "on" : "" })) },
+        { t: "vars", half: true, more: true, items: [[code ? "now" : "Time", code ? s.now : clock(s.now)]] },
+        { t: "list", kind: "plain", half: true, more: true, cap: code ? "tickets paid for" : "Tickets sold", items: s.sold.map((t, i) => ({ v: code ? U[t.u] : N[t.u], sub: t.seats.map(n => code ? "A" + n : n).join(", "), k: "t" + i, cls: s.sold.some((z, j) => j !== i && z.seats.some(n => t.seats.includes(n))) ? "bad" : "" })), empty: "none" },
       ];
     },
     goals: [
@@ -464,12 +475,14 @@ class Show:
   });
 })();
 }
+}
 // ==== lld.hotel ====
+{
 {
 // A guest house sells nights: a stay needs every night from arrival up to the night before leaving, or it gets none.
 (() => {
   const DAY = ["Thu", "Fri", "Sat", "Sun", "Mon", "Tue"], LONG = ["Thursday", "Friday", "Saturday", "Sunday", "Monday", "Tuesday"], RATE = [100, 150, 150, 150, 100, 100], WHO = ["Ana", "Ben", "Cho", "Dev", "Eli", "Fay", "Gus", "Hal"];
-  const X = i => 32 + 59 * i, c = t => `<code>${t}</code>`, and = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1], N = n => ["no", "one", "two", "three", "four", "five", "six"][n], sum = L => L.reduce((a, b) => a + b, 0);
+  const c = t => `<code>${t}</code>`, and = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1], N = n => ["no", "one", "two", "three", "four", "five", "six"][n], sum = L => L.reduce((a, b) => a + b, 0);
   const nights = (a, b, rule) => { const L = []; for (let d = a; rule === "open" ? d < b : d <= b; d++) L.push(d); return L; };
   const names = L => and(L.map(d => LONG[d])), ngt = L => names(L) + (L.length > 1 ? " nights" : " night");
   const ask = (s, k, q) => { if (!s.quiz || s.asked.includes(k)) return null; s.asked.push(k); return q; };
@@ -495,7 +508,7 @@ class Show:
     add([17, 14, 2, 3], s, `The desk looks at ${L.length > 1 ? "every one of those nights" : "that night"} first. ${touch && open ? `${who} leaves on ${LONG[a]} morning, before ${g} arrives, so there's <b>no clash</b>.` : L.length > 1 ? "There's a room on each of them, so nothing stands in the way." : "There's a room."}`, `${c("available")} is True: ${c("booked[d] &lt; rooms")} for ${L.length > 1 ? `all ${L.length} nights` : "that night"}. ${touch && open ? `${who}'s end is ${12 + a} and ${g}'s start is ${12 + a}, and ${c(`${12 + a} &lt; ${12 + a}`)} is False: no overlap.` : "Nothing has changed yet."}`, touch && open ? ask(s, "touch", turn) : null);
     const cost = sum(L.map(d => RATE[d])), flat = RATE[a] * L.length, alt = open ? cost + RATE[b] : sum(sleep.map(d => RATE[d])), q2 = new Set([cost, flat, alt]).size === 3 ? ask(s, "price", { q: { e: `Friday, Saturday and Sunday nights cost 150, the others 100. What does ${g} pay?`, c: `rate() is 150 from Friday to Sunday, else 100. What does book() return for ${g}?` }, opts: [flat, cost, alt].map(String), a: 1, why: { e: `Every night has its own price: ${L.map(d => RATE[d]).join(" + ")}. The price of the first night says nothing about the others.${open ? "" : " One of them is never slept in."}`, c: `One rate(d) for each night: ${L.map(d => RATE[d]).join(" + ")}. Taking the first night's rate for all of them is a common mistake.` } }) : null;
     L.forEach(d => s.cnt[d]++); s.res.push({ g, a, b }); s.req = null; s.bill = L.map(d => ({ d, v: RATE[d] })); s.mark = {}; s.fresh = g; s.back = { e: `Welcome! That's ${cost}`, c: String(cost), ok: 1 }; s.log.push({ k: "yes", a, b }); s.calls.push(["book", g, a, b]); s.said.push(cost);
-    add([18, 2, 3, 19, 20, 21, 7], s, s.res.length > 1 ? `${g} is in the diary too. The house has now sold ${sum(s.cnt)} of its ${5 * inp.rooms + (open ? 0 : inp.rooms)} nights on this page.` : `Now ${g} is in the diary for ${L.length > 1 ? "all the nights at once" : "that night"}. The bill adds up the nights one by one, because weekend nights cost more.`, `${L.length > 1 ? "Every night" : "That night"} gets ${c("booked[d] += 1")}. The price is ${c(L.map(d => RATE[d]).join(" + ") + (L.length > 1 ? " = " + cost : ""))}, one ${c("rate(d)")} per night.`, q2);
+    add([18, 2, 3, 19, 20, 21, 7], s, s.res.length > 1 ? `${g} is in the diary too and pays ${cost}. The house has now sold ${sum(s.cnt)} of its ${5 * inp.rooms + (open ? 0 : inp.rooms)} nights on this page.` : `Now ${g} is in the diary for ${L.length > 1 ? "all the nights at once" : "that night"}. The bill is ${cost}, added up night by night, because weekend nights cost more.`, `${L.length > 1 ? "Every night" : "That night"} gets ${c("booked[d] += 1")}. The price is ${c(L.map(d => RATE[d]).join(" + ") + (L.length > 1 ? " = " + cost : ""))}, one ${c("rate(d)")} per night.`, q2);
   }
   function press(s, k, add, inp) {
     if (k[0] === "b") return book(s, +k[1], +k[2], add, inp);
@@ -519,7 +532,9 @@ class Show:
   PLAY({
     id: "lld.hotel",
     name: { e: "One leaves on Sunday, one arrives on Sunday", c: "Hotel bookings: nights, not days" },
-    story: { e: "A small guest house writes its guests in a diary. All its rooms are alike. A guest comes in the afternoon and leaves in the morning.", c: "One room type with <code>rooms</code> rooms. <code>booked</code> counts the rooms taken for each night, and <code>book</code> takes every night of a stay or none. All dates are in March 2026." },
+    story: { e: "A small guest house rents rooms by the night. Guests come in the afternoon and leave in the morning.", c: "<code>booked</code> counts the rooms taken for each night in March. <code>book</code> takes every night of a stay or none." },
+    task: { e: "Guess if the desk says yes or no. Then press two days to book a stay yourself.", c: "Guess what book() returns for each guest. Then press two days to call it yourself." },
+    press: { e: "Press the day someone arrives, then the day they leave. Press a guest to cancel their stay.", c: "Press two days to call book(). Press a guest to call cancel()." },
     start: wrap(["b03", "b24", "b35"]),
     inputs: [
       { k: "rule", n: { e: "The day a guest leaves", c: "In nights()" }, t: "pick", opts: [["open", { e: "Is free again", c: "start < end" }], ["shut", { e: "Counts as taken", c: "start <= end" }]] },
@@ -564,7 +579,7 @@ class Hotel:
       for (const k of inp.first) press(s, k, add, inp);
       s.req = null; s.mark = {}; s.bill = []; s.back = null; s.turn = 0; s.fresh = "";
       const free = s.cnt.map((n, d) => n < inp.rooms && d < 5 ? d : -1).filter(d => d >= 0);
-      add(null, s, `Your turn. Press the day someone arrives and the day they leave. Or press ${s.res[0].g} to cancel, and see who fits in then. ${free.length ? `${ngt(free)} ${free.length > 1 ? "have" : "has"} space.` : "Right now every night is full."}`, `Your turn: press two days to call ${c("book()")}, or a guest to call ${c("cancel()")}. Then change ${inp.rule === "open" ? `${c("&lt;")} to ${c("&lt;=")}` : `${c("&lt;=")} to ${c("&lt;")}`} below and compare.`);
+      add(null, s, `Your turn. Press the day someone arrives and the day they leave. Or press ${s.res[0].g} to cancel, and see who fits in then. ${free.length ? `${ngt(free)} ${free.length > 1 ? "have" : "has"} space.` : "Right now every night is full."}`, `Your turn: press two days to call ${c("book()")}, or a guest to call ${c("cancel()")}. Then change ${inp.rule === "open" ? `${c("&lt;")} to ${c("&lt;=")}` : `${c("&lt;=")} to ${c("&lt;")}`} with <b>Change it</b> and compare.`);
       s.quiz = false;
       return [s.said, s.cnt];
     },
@@ -572,15 +587,16 @@ class Hotel:
     acts: (s, { code }) => [{ k: "undo", n: { e: "Cancel newest", c: "cancel newest" }, ic: code ? "" : "close", off: !s.res.length }, { k: "clear", n: { e: "Choose again", c: "clear the choice" }, ic: code ? "" : "sync", off: s.pick === null }],
     tap: k => ({ act: k }),
     draw(s, { inp, code }) {
-      const open = inp.rule === "open", L = s.res.map(r => ({ ...r, cls: r.g === s.fresh ? "on" : "seen" })).concat(s.req || []), rows = Math.max(3, L.length), h = 72 + rows * 40;
+      const open = inp.rule === "open", L = s.res.map(r => ({ ...r, cls: r.g === s.fresh ? "on" : "seen" })).concat(s.req || []), rows = Math.max(3, L.length), h = 114 + rows * 36, nn = open ? 5 : 6, W = open ? 60 : 54, X = i => 28 + W * i;
       return [
-        { t: "graph", h, mw: 520, cap: code ? "days in March, and booked[d] of rooms" : "The diary (press two days)", alt: "Six days, and below them one bar for each guest",
-          nodes: [...DAY.map((v, d) => ({ k: "d" + d, x: X(d), y: 20, box: true, bw: 55, v: v + " " + (12 + d), sub: d === 5 && open ? (code ? "end only" : "leave only") : code ? `${s.cnt[d]} of ${inp.rooms}` : s.cnt[d] >= inp.rooms ? "full" : inp.rooms - s.cnt[d] + " free", tap: "d" + d, lbl: `${LONG[d]}, ${s.cnt[d]} of ${inp.rooms} rooms taken for the night. Press to ${s.pick === null || d <= s.pick ? "arrive" : "leave"}`, cls: s.pick === d ? "on" : s.mark[d] || "" })),
+        { t: "graph", h, mw: 520, can: "Press two days, or a guest", cap: code ? "days in March, and booked[d] of rooms" : "The diary: days, and a bed for each night", alt: "Six days, the nights between them, and below them one bar for each guest",
+          nodes: [...DAY.map((v, d) => ({ k: "d" + d, x: X(d), y: 20, box: true, bw: code ? 53 : 50, v: code ? v + " " + (12 + d) : v, tap: "d" + d, lbl: `${LONG[d]}, ${s.cnt[d]} of ${inp.rooms} rooms taken for the night. Press to ${s.pick === null || d <= s.pick ? "arrive" : "leave"}`, cls: s.pick === d ? "on" : "" })),
+            ...DAY.slice(0, nn).map((_, d) => ({ k: "n" + d, x: X(d) + W / 2, y: 66, ...(code ? { box: true, bw: 46 } : { pic: "bed", pw: 38 }), v: code ? `${s.cnt[d]} of ${inp.rooms}` : s.cnt[d] >= inp.rooms ? "full" : inp.rooms - s.cnt[d] + " free", cls: s.mark[d] || (s.cnt[d] >= inp.rooms ? "seen" : "") })),
             ...DAY.map((_, d) => ({ k: "z" + d, x: X(d), y: h - 2, r: 1, v: "", cls: "dim" })),
-            ...L.map((r, i) => { const x0 = X(r.a) + 7, x1 = open ? X(r.b) - 7 : X(r.b) + 26; return { k: "g" + r.g, x: (x0 + x1) / 2, y: 86 + i * 40, box: true, bw: x1 - x0, v: r.g, cls: r.cls, tap: r === s.req ? undefined : "x" + r.g, lbl: `${r.g}, from ${LONG[r.a]} to ${LONG[r.b]}. Press to cancel` }; })],
+            ...L.map((r, i) => { const x0 = X(r.a) + 7, x1 = open ? X(r.b) - 7 : X(r.b) + 47; return { k: "g" + r.g, x: (x0 + x1) / 2, y: 128 + i * 36, box: true, bw: x1 - x0, v: r.g, cls: r.cls, tap: r === s.req ? undefined : "x" + r.g, lbl: `${r.g}, from ${LONG[r.a]} to ${LONG[r.b]}. Press to cancel` }; })],
           edges: DAY.map((_, d) => ({ a: "d" + d, b: "z" + d, cls: "dim" })) },
-        { t: "text", half: true, cap: code ? "returned" : "The desk says", v: s.back ? (code ? s.back.c : s.back.e) : s.pick !== null ? (code ? `start = ${12 + s.pick}, end = ?` : `From ${LONG[s.pick]} until…?`) : s.req ? (code ? "…" : "Let me look…") : code ? "nothing yet" : "When would you like to come?", cls: s.back ? (s.back.ok ? "ok" : s.back.c === "False" ? "bad" : "") : "" },
-        { t: "list", kind: "plain", half: true, cap: s.bill.length && s.bill[0].v ? (code ? "rate(d) for each night" : "The bill, night by night") : code ? "available(): night by night" : "Looking at each night", items: s.bill.map(b => ({ v: code ? 12 + b.d : DAY[b.d], sub: b.v ? b.v : b.bad ? "full" : "free", k: "n" + b.d, cls: b.bad ? "bad" : b.v ? "" : "ok" })), empty: code ? "no call" : "nothing to look at" },
+        { t: "text", half: true, more: true, cap: code ? "returned" : "The desk says", v: s.back ? (code ? s.back.c : s.back.e) : s.pick !== null ? (code ? `start = ${12 + s.pick}, end = ?` : `From ${LONG[s.pick]} until…?`) : s.req ? (code ? "…" : "Let me look…") : code ? "nothing yet" : "When would you like to come?", cls: s.back ? (s.back.ok ? "ok" : s.back.c === "False" ? "bad" : "") : "" },
+        { t: "list", kind: "plain", half: true, more: true, cap: s.bill.length && s.bill[0].v ? (code ? "rate(d) for each night" : "The bill, night by night") : code ? "available(): night by night" : "Looking at each night", items: s.bill.map(b => ({ v: code ? 12 + b.d : DAY[b.d], sub: b.v ? b.v : b.bad ? "full" : "free", k: "n" + b.d, cls: b.bad ? "bad" : b.v ? "" : "ok" })), empty: code ? "no call" : "nothing to look at" },
       ];
     },
     goals: [
@@ -599,6 +615,7 @@ class Hotel:
   });
 })();
 }
+}
 // ==== lld.ratelimiter ====
 // A guard at a rope bridge: 3 people in any 6 seconds. Three ways to keep count, and the same people for all of them.
 (() => {
@@ -612,7 +629,9 @@ class Hotel:
   PLAY({
     id: "lld.ratelimiter",
     name: { e: "How does a guard keep a bridge from filling up?", c: "Rate limiter: 3 requests per 6 seconds" },
-    story: { e: "An old rope bridge can take about 3 people every 6 seconds. A guard says yes or no to everyone who comes, and can count in <b>three ways</b>. They don't let the same people in.", c: `${c("allow(key)")} answers True or False for each request. A fixed window, a sliding log and a token bucket get the <b>same requests</b>, so you can compare what they let through.` },
+    story: { e: "An old rope bridge can take about 3 people every 6 seconds. A guard says yes or no to everyone who comes.", c: `${c("allow(key)")} says True or False to each request. The three ways to count don't let the same ones through.` },
+    task: { e: "Guess who gets in. Then press a second to send one more person.", c: "Guess what allow() returns each time. Then press a second to add a request." },
+    press: { e: "Press a second to send one more person then. The fifth press empties it.", c: "Press a second to add a request then. The fifth press empties it." },
     start: { algo: "fixed", times: T0 },
     inputs: [
       { k: "algo", n: { e: "How the guard counts", c: "Algorithm" }, t: "pick", opts: [["fixed", { e: "Clean page", c: "Fixed window" }], ["log", { e: "Notebook", c: "Sliding log" }], ["bucket", { e: "Tokens", c: "Token bucket" }]] },
@@ -623,7 +642,7 @@ class Hotel:
       const L = n.times; if (!Array.isArray(L) || !L.length) return "Somebody has to come. Press another second first, or type one from 0 to 17.";
       if (!L.every(t => Number.isInteger(t) && t >= 0 && t < END)) return "Use whole seconds from 0 to 17.";
       if (L.some(t => L.filter(x => x === t).length > 4)) return "Four in one second is the most that fits in a box.";
-      return L.length > 12 ? "Twelve is the most here. Press a box with four in it to empty it, or take some out of the list below." : "";
+      return L.length > 12 ? "Twelve is the most here. Press a second with four in it to empty it, or open Change it and take some out." : "";
     },
     tries: [
       { n: { e: "A crowd around second 6", c: "Burst at the boundary" }, inp: { algo: "fixed", times: [5, 5, 5, 6, 6, 6] } },
@@ -689,7 +708,7 @@ limiter = TokenBucket(capacity=3, rate=0.5, clock=clock)`,
           if (ok && near >= LIM) q = ask("edge", { q: { e: `Second ${t}. In the last few seconds, ${people(near)} went in. Does the guard let one more in?`, c: `now = ${t}, and ${near} requests passed in the last 6 seconds. What does allow() return?` }, ...yn(0, `The guard only counts the marks on this page. Whoever went in on the page before is forgotten.`, `slot is (key, ${w}), with a counter of its own. The count of window ${w - 1} is never looked at.`, { e: "Yes, but only after a wait", c: "It waits, then returns True" }) });
           else if (!ok) q = ask("rule", { q: { e: `The page has 3 marks, and one more person comes at second ${t}. What does the guard do?`, c: `used is 3 when the next request comes at now = ${t}. What happens to it?` }, opts: [{ e: "Starts a new page right now", c: "A new window starts at once" }, { e: "Sends them away", c: "It's refused" }, { e: `Lets them in and marks it on the next page`, c: `It passes and counts for window ${w + 1}` }], a: 1, why: { e: "A new page only starts at 6, 12 and so on. Until then the answer is no, and they can come again.", c: "used < limit is False. A web service answers 429 and says when to try again." } });
           s.mem = Array(used + (ok ? 1 : 0)).fill("x"); s.wait = ok ? 0 : (w + 1) * WIN - t; s.res.push(ok);
-          add(ok ? [7, 8, 9, 10, 11] : [7, 8, 9, 12], s, ok ? near >= LIM ? `${used ? "The page isn't full yet, so one more goes in" : "The page is clean, so the answer is yes"}. That's <b>${word(near + 1)} people</b> within 6 seconds, ${near === 5 ? "<b>twice</b> as many as the bridge is meant for" : "on a bridge meant for 3"}.` : clean ? "A new page has started, so there's space for a mark again." : `${used ? "There's still space on the page." : "The page is empty."} One mark for this person, and in they go.` : `${gap > 2 ? `Nobody came for a while, but it's still the same page, and it's full.` : "The page is full."} This person has to wait for the next one at second ${(w + 1) * WIN}.`,
+          add(ok ? [7, 8, 9, 10, 11] : [7, 8, 9, 12], s, ok ? near >= LIM ? `${used ? "The page isn't full yet, so one more goes in" : "The page is clean, so the answer is yes"}. That's <b>${word(near + 1)} people</b> within 6 seconds, ${near === 5 ? "<b>twice</b> as many as the bridge is meant for" : "on a bridge meant for 3"}.` : clean ? "A new page has started, so there's space for a mark again." : `${used ? "There's still space on the page." : "The page is empty."} One mark for this person, and in they go.` : `${gap > 2 ? `Nobody came for a while, but it's still the same page, and it's full.` : "The page is full."} This person has to wait for the next page, at second ${(w + 1) * WIN}.`,
             ok ? near >= LIM ? `${c("slot")} is ${c(`(key, ${w})`)}, where ${c("used")} is only ${used}. So ${near + 1} requests pass within 6 seconds: the <b>burst at the boundary</b>.` : `${c(`${t} // 6 = ${w}`)}, and ${c("used")} is ${used}. The count of window ${w} goes up to ${used + 1}.` : `${c("used")} is 3 in window ${w}, so ${c("allow")} returns False. The next window starts at ${(w + 1) * WIN}: that's what ${c("Retry-After")} can say.`, q);
         } else if (algo === "log") {
           const old = s.mem.filter(p => p <= t - WIN), keep = s.mem.filter(p => p > t - WIN); ok = keep.length < LIM;
@@ -709,20 +728,20 @@ limiter = TokenBucket(capacity=3, rate=0.5, clock=clock)`,
         }
       });
       const m = most(pass()), no = s.res.filter(x => !x).length; s.end = true; s.wait = 0;
-      add(null, s, `${no ? `${people(no)[0].toUpperCase() + people(no).slice(1)} got a "no".` : "Everyone got in."} In the busiest 6 seconds, <b>${word(m)}</b> went in${m > LIM ? ", and the bridge is meant for 3" : ""}. Press any second to send someone, or change how the guard counts.`,
-        `${algo === "fixed" ? "Cheap: one number per key. But up to twice the limit can pass around a boundary." : algo === "log" ? "Exact: never more than 3 in any 6 seconds. The price is one stored time per request." : "Two numbers per key: short bursts up to the capacity, and 0.5 per second on average."} Press seconds, then change the algorithm.`);
+      add(null, s, `${no ? `${people(no)[0].toUpperCase() + people(no).slice(1)} got a "no".` : "Everyone got in."} In the busiest 6 seconds, <b>${word(m)}</b> went in${m > LIM ? ", and the bridge is meant for 3" : ""}. Press a second to send someone, or open <b>Change it</b> for another way to count.`,
+        `${algo === "fixed" ? "Cheap: one number per key. But up to twice the limit can pass around a boundary." : algo === "log" ? "Exact: never more than 3 in any 6 seconds. The price is one stored time per request." : "Two numbers per key: short bursts up to the capacity, and 0.5 per second on average."} Press seconds, or open <b>Change it</b> for another algorithm.`);
       return s.res;
     },
     draw(s, { inp, code }) {
       const T = inp.times, n = s.res.length, P = T.filter((_, i) => s.res[i]), m = most(P), last = s.res[n - 1], inWin = t => s.now !== null && !s.end && (inp.algo === "fixed" ? row(t) === row(s.now) && t <= s.now : inp.algo === "log" ? t <= s.now && t > s.now - WIN : false);
       const cell = t => { const I = T.map((x, i) => x === t ? i : -1).filter(i => i >= 0), v = I.map(i => i >= n ? "?" : s.res[i] ? "✓" : "×").join(""), y = I.filter(i => i < n && s.res[i]).length, x = I.filter(i => i < n && !s.res[i]).length; return { k: "s" + t, x: 35 + 58 * (t % 6), y: 20 + 58 * Math.floor(t / 6), box: true, bw: 53, v, sub: t, tap: "t" + t, lbl: `Second ${t}: ${I.length} came${y ? `, ${y} in` : ""}${x ? `, ${x} refused` : ""}. Press to ${I.length > 3 ? "empty it" : "add one"}`, cls: t === s.now && !s.end ? "on" : inWin(t) ? "seen" : I.length ? "" : "dim" }; };
-      const slots = [0, 1, 2].map(i => inp.algo === "bucket" ? (x => ({ v: x >= 1 ? 1 : x > 0 ? "½" : "–", sub: x >= 1 ? "token" : x > 0 ? "growing" : "empty", cls: x >= 1 ? "seen" : "dim" }))(Math.max(0, s.mem - i)) : inp.algo === "log" ? { v: s.mem[i] === undefined ? "–" : s.mem[i], sub: s.mem[i] === undefined ? "empty" : "went in", cls: s.mem[i] === undefined ? "dim" : "seen" } : { v: s.mem[i] ? "I" : "–", sub: s.mem[i] ? "used" : "free", cls: s.mem[i] ? "seen" : "dim" });
+      const slots = [0, 1, 2].map(i => inp.algo === "bucket" ? (x => ({ pic: code ? undefined : "coin", v: x >= 1 ? 1 : x > 0 ? "½" : "–", sub: x >= 1 ? "token" : x > 0 ? "growing" : "empty", cls: x >= 1 ? "seen" : "dim" }))(Math.max(0, s.mem - i)) : inp.algo === "log" ? { pic: code ? undefined : "person", v: s.mem[i] === undefined ? "–" : s.mem[i], sub: s.mem[i] === undefined ? "empty" : "went in", cls: s.mem[i] === undefined ? "dim" : "seen" } : { ...(code ? { v: s.mem[i] ? "I" : "–", sub: s.mem[i] ? "used" : "free" } : { pic: "person", v: s.mem[i] ? "mark" : "free" }), cls: s.mem[i] ? "seen" : "dim" });
       const w = row(s.now || 0);
       return [
-        { t: "graph", h: 176, mw: 480, cap: code ? "Requests at each second (press one)" : "Seconds 0 to 17: who comes when (press one)", alt: "Eighteen seconds, and who came in each of them", nodes: Array.from({ length: END }, (_, t) => cell(t)), edges: [] },
+        { t: "graph", h: 176, mw: 480, can: code ? "Press a second to add a request" : "Press a second to send one more person", cap: code ? "Requests: ? waiting, ✓ True, × False" : "Each second: ? comes, ✓ got in, × sent away", alt: "Eighteen seconds, and who came in each of them", nodes: Array.from({ length: END }, (_, t) => cell(t)), edges: [] },
         { t: "cells", half: true, cap: inp.algo === "fixed" ? (code ? `count of window ${w / WIN}` : `The page for seconds ${w} to ${w + 5}`) : inp.algo === "log" ? (code ? "q, oldest first" : "The notebook: who went in when") : code ? `tokens = ${s.mem}` : "The bowl", items: slots },
-        { t: "text", half: true, cap: code ? "allow() returned" : "The guard says", v: s.end ? (code ? `${P.length} True, ${n - P.length} False` : `${P.length} in, ${n - P.length} sent away`) : !n ? (code ? "no call yet" : "Good morning") : last ? (code ? "True" : "Go ahead") : code ? `False (Retry-After: ${s.wait})` : `Not now. Try in ${secs(s.wait)}`, cls: s.end || !n ? "" : last ? "ok" : "bad" },
-        { t: "bars", cap: code ? "Most passed in any 6 seconds (limit 3)" : "Most let in within any 6 seconds", items: [{ n: code ? "passed" : "went in", v: m, show: m, cls: m > LIM ? "bad" : "" }, { n: code ? "limit" : "meant for", v: LIM, show: LIM }], max: 8 },
+        { t: "text", half: true, more: true, cap: code ? "allow() returned" : "The guard says", v: s.end ? (code ? `${P.length} True, ${n - P.length} False` : `${P.length} in, ${n - P.length} sent away`) : !n ? (code ? "no call yet" : "Good morning") : last ? (code ? "True" : "Go ahead") : code ? `False (Retry-After: ${s.wait})` : `Not now. Try in ${secs(s.wait)}`, cls: s.end || !n ? "" : last ? "ok" : "bad" },
+        { t: "bars", more: true, cap: code ? "Most passed in any 6 seconds (limit 3)" : "Most let in within any 6 seconds", items: [{ n: code ? "passed" : "went in", v: m, show: m, cls: m > LIM ? "bad" : "" }, { n: code ? "limit" : "meant for", v: LIM, show: LIM }], max: 8 },
       ];
     },
     tap(k, s, inp) { const t = +k.slice(1), n = inp.times.filter(x => x === t).length; inp.times = n > 3 ? inp.times.filter(x => x !== t) : inp.times.concat(t).sort((a, b) => a - b); return { inp }; },
@@ -740,6 +759,7 @@ limiter = TokenBucket(capacity=3, rate=0.5, clock=clock)`,
   });
 })();
 // ==== lld.logger ====
+{
 {
 // A logger at a summer camp: every note has a level from 1 to 4. The leader's rule filters first, then each place has its own rule.
 (() => {
@@ -793,7 +813,7 @@ class Logger:
     s.at = ["pay"]; s.no = ok("pay") ? [] : ["pay"]; s.msgs = [m("src", "pay", ok("pay"))];
     if (!ok("pay")) {
       s.hist.push({ k: key, to: [], gate: true });
-      add([L.gate], s, `Level ${nr}, but the leader only passes on ${s.lv.pay === 3 ? "level 4" : `level ${s.lv.pay + 1} and up`}. So it ends here: nobody writes anything, and nobody loses time.${last || ""}`, `<code>${name}</code> is below <code>${LV[s.lv.pay]}</code>, so <code>log()</code> returns in its first line. No record is made and nothing is formatted: that's cheap.`, q1); return;
+      add([L.gate], s, `"${ev[2]}" is only level ${nr}, and the leader passes on ${s.lv.pay === 3 ? "level 4" : `level ${s.lv.pay + 1} and up`}. So it ends here: nobody writes anything, and nobody loses time.${last || ""}`, `<code>${name}</code> is below <code>${LV[s.lv.pay]}</code>, so <code>log()</code> returns in its first line. No record is made and nothing is formatted: that's cheap.`, q1); return;
     }
     add([L.gate, L.rec], s, s.met ? `"${ev[2]}" is level ${nr}, so it gets past the leader. Now it's up to each place.` : `"${ev[2]}." That's level ${nr}, and the leader passes on ${s.lv.pay ? "level " + (s.lv.pay + 1) + (s.lv.pay < 3 ? " and up" : "") : "everything"}. So it goes on, but no place has taken it yet.`, s.met ? `<code>${name}</code> gets past the first check, and <code>log()</code> makes a new record. The same walk begins again.` : `<code>${name}</code> isn't below <code>${LV[s.lv.pay]}</code>, so <code>log()</code> makes a record <code>r</code>. Now the handlers decide, one by one.`, q1);
     const had = s.out.file.length, got = [], put = k => { if (!ok(k)) { s.no.push(k); return; } got.push(k); s.count[k]++; s.out[k].push({ k: k + n, v: { e: wr(k, ev)[0], c: wr(k, ev)[1] } }); };
@@ -815,7 +835,9 @@ class Logger:
   PLAY({
     id: "lld.logger",
     name: { e: "Which news from the cabin reaches whom?", c: "One logger, its parent and three handlers" },
-    story: { e: "At a summer camp, every piece of news has a level from 1 (tiny) to 4 (emergency). The cabin leader decides what to pass on. Then the diary, the notice board and the director's phone each follow their own rule.", c: "<code>app.pay</code> writes to <code>file</code>. Its parent <code>app</code> has the handlers <code>screen</code> and <code>alert</code>. Every logger and every handler has its own level." },
+    story: { e: "At a summer camp, news has a level from 1 (tiny) to 4 (emergency). The leader hears it first and may pass it on.", c: "<code>app.pay</code> writes to <code>file</code>. Its parent <code>app</code> has two handlers: <code>screen</code> and <code>alert</code>." },
+    task: { e: "Guess where each piece of news ends up. Then change a rule and try again.", c: "Guess which handlers write each record. Then change a level and log again." },
+    press: { e: "Press a picture to make its rule stricter. After \"4\" it starts again with \"1+\".", c: "Press a logger or a handler to raise its level. After ERROR it starts again with DEBUG." },
     start: START,
     tries: [
       { n: { e: "Everything goes everywhere", c: "All levels at DEBUG" }, inp: { first: ["D", "I"], pay: 0, app: 0, file: 0, screen: 0, alert: 0 } },
@@ -823,30 +845,30 @@ class Logger:
       { n: { e: "Passed on, written nowhere", c: "No handler accepts" }, inp: { first: ["D"], pay: 0, app: 0, file: 2, screen: 2, alert: 3 } },
     ],
     random(r) { const n = () => Math.floor(r() * 4); return { first: [0, 0].map(() => "DIWE"[n()]), pay: Math.floor(r() * 3), app: n(), file: n(), screen: n(), alert: n() }; },
-    hint: { e: "Press a box in the picture to make its rule stricter. After \"4\" it starts again with 1.", c: "Press a logger or a handler to raise its level. After <code>ERROR</code> it starts again with <code>DEBUG</code>." },
+    hint: { e: "Press the leader, the office or a place to make its rule stricter. After \"4\" it starts again with \"1+\".", c: "Press a logger or a handler to raise its level. After <code>ERROR</code> it starts again with <code>DEBUG</code>." },
     code: CODE,
     run(inp, add) {
       const s = { lv: { pay: inp.pay, app: inp.app, file: inp.file, screen: inp.screen, alert: inp.alert }, out: { file: [], screen: [], alert: [] }, count: { file: 0, screen: 0, alert: 0 }, n: 0, ev: null, at: [], no: [], msgs: [], hist: [], changes: [], asked: [], met: false, quiz: true };
-      add(null, s, `Each box shows its rule. "2+" means: levels 2, 3 and 4 are fine, a 1 is not.`, "Each box shows its level, the lowest one it lets through. <code>file</code> keeps full lines, <code>screen</code> and <code>alert</code> only the message.");
-      inp.first.forEach((k, i) => press(s, k, add, i === inp.first.length - 1 ? " Now change a rule: press a box." : ""));
+      add(null, s, `Everyone here has a rule. "2+" means: levels 2, 3 and 4 are fine, a 1 is not.`, "Each box shows its level, the lowest one it lets through. <code>file</code> keeps full lines, <code>screen</code> and <code>alert</code> only the message.");
+      inp.first.forEach((k, i) => press(s, k, add, i === inp.first.length - 1 ? " Now press a picture to change its rule." : ""));
       return outOf(s);
     },
     act(s, key, add, inp, { skipped }) { let E = skipped ? ["First the news before this one was passed on. ", "First the call before this one ran to its end. "] : ["", ""]; s.quiz = false; press(s, key, (l, st, e, c, q) => { add(l, st, E[0] + e, E[1] + c, q); E = ["", ""]; }); },
-    acts: () => Object.keys(EV).map(k => ({ k, n: { e: EV[k][1], c: "log " + LV[EV[k][0]] } })),
+    acts: () => Object.keys(EV).map(k => ({ k, more: k === "W", n: { e: EV[k][1], c: "log " + LV[EV[k][0]] } })),
     tap: k => ({ act: k }),
     draw(s, { code }) {
-      const c = code ? 1 : 0, node = (k, x, y, bw) => ({ k, x, y, v: NM[k][c] + ": " + (code ? LV[s.lv[k]] : sg(s.lv[k])), box: true, bw, tap: k, lbl: `${NM[k][c]}, ${code ? "from " + LV[s.lv[k]] : up(s.lv[k])}. Change it`, cls: s.no.includes(k) ? "bad" : s.at.includes(k) ? "on" : "" }), to = x => s.msgs.some(m => m.a + m.b === x) ? "on" : "";
+      const c = code ? 1 : 0, PIC = { pay: "worker", app: "office", file: "notebook", screen: "sign", alert: "phone" }, AT = { pay: [126, 82], app: [220, 82], file: [232, 178], screen: [322, 30], alert: [322, 130] }, node = (k, x, y, bw) => ({ k, x: code ? x : AT[k][0], y: code ? y : AT[k][1], v: NM[k][c] + ": " + (code ? LV[s.lv[k]] : sg(s.lv[k])), ...(code ? { box: true, bw } : { pic: PIC[k] }), tap: k, lbl: `${NM[k][c]}, ${code ? "from " + LV[s.lv[k]] : up(s.lv[k])}. Change it`, cls: s.no.includes(k) ? "bad" : s.at.includes(k) ? "on" : "" }), to = x => s.msgs.some(m => m.a + m.b === x) ? "on" : "";
       return [
-        { t: "graph", h: 192, mw: 480, cap: code ? "Press a logger or a handler" : "Press a box to change its rule", alt: "A logger, its parent and three places that take messages",
-          nodes: [node("app", 62, 44, 120), node("pay", 62, 110, 120), node("screen", 292, 20, 126), node("alert", 292, 65, 126), node("file", 292, 110, 126), { k: "src", x: 62, y: 172, v: code ? "log(…)" : "The cabin", box: true, bw: 88, cls: s.ev && s.at[0] === "pay" ? "on" : "" }],
+        { t: "graph", h: code ? 192 : 230, mw: 480, can: "Press one to change its rule", cap: code ? "Two loggers and three handlers" : "Who hears the news, and their rules", alt: "A logger, its parent and three places that take messages",
+          nodes: [node("app", 62, 44, 120), node("pay", 62, 110, 120), node("screen", 292, 20, 126), node("alert", 292, 65, 126), node("file", 292, 110, 126), { k: "src", ...(code ? { x: 62, y: 172, v: "log(…)", box: true, bw: 88 } : { x: 32, y: 82, v: "Cabin", pic: "house" }), cls: s.ev && s.at[0] === "pay" ? "on" : "" }],
           edges: [["src", "pay"], ["pay", "app"], ["pay", "file"], ["app", "screen"], ["app", "alert"]].map(([a, b]) => ({ a, b, dir: true, cls: to(a + b) })), msgs: s.msgs.map(m => ({ ...m, v: code ? m.v.c : m.v.e })) },
-        { t: "buckets", cap: code ? "handler.out, the last two lines of each" : "What is written there (the last two)", cols: OUT.map(k => ({ n: `${NM[k][c]}: ${s.count[k]}`, empty: code ? "[]" : "nothing", items: s.out[k].slice(-2).map(x => ({ k: x.k, v: code ? x.v.c : x.v.e, cls: s.ev && x.k === k + s.n && s.at.includes(k) ? "on" : "" })) })) },
+        { t: "buckets", more: true, cap: code ? "handler.out, the last two lines of each" : "What is written there (the last two)", cols: OUT.map(k => ({ n: `${NM[k][c]}: ${s.count[k]}`, empty: code ? "[]" : "nothing", items: s.out[k].slice(-2).map(x => ({ k: x.k, v: code ? x.v.c : x.v.e, cls: s.ev && x.k === k + s.n && s.at.includes(k) ? "on" : "" })) })) },
       ];
     },
     goals: [
       { n: { e: "Get a level 1 note into the diary", c: "Get a DEBUG record into the file" }, ok: x => { const h = lastTo(x.s, "D"); return !!h && x.s.changes.length > 0 && h.to.includes("file"); }, by: { acts: ["pay", "pay", "pay", "D"] } },
       { n: { e: "The lake trip goes into the diary only, but a fever still reaches all three", c: "With one setting: INFO goes to file only, ERROR to all three" }, ok: x => { const a = lastTo(x.s, "I"), b = lastTo(x.s, "E"); return !!a && !!b && a.to.join() === "file" && b.to.length === 3; }, by: { acts: ["screen", "I", "E"] } },
-      { n: { e: "Start over. With one press on one box, stop all level 2 news, and send one to prove it", c: "Start over. With one change, drop INFO for every handler, and log one to prove it" }, ok: x => { const h = lastTo(x.s, "I"); return x.s.changes.length === 1 && !!h && !!h.gate; }, by: { acts: ["pay", "I"] } },
+      { n: { e: "In \"Change it\", press Start over. With one press on one picture, stop all level 2 news, and send one to prove it", c: "In \"Change it\", press Start over. With one change, drop INFO for every handler, and log one to prove it" }, ok: x => { const h = lastTo(x.s, "I"); return x.s.changes.length === 1 && !!h && !!h.gate; }, by: { acts: ["pay", "I"] } },
     ],
     think: ["Ask three questions separately: <b>keep it or not</b>, <b>what does it look like</b>, <b>where does it go</b>. Each gets a part you can swap.", "Put the cheap check first. What will be thrown away anyway shouldn't cost any work.", "\"I can't see my message\": walk its way from the start, and check the rule at every stop.", "Ring the alarm only for what someone must act on now. If it rings for everything, nobody runs any more."],
     life: ["Python's <code>logging</code> module has the same parts: loggers with names like <code>app.pay</code>, handlers, formatters and levels.", "Your phone: some apps may ring, others only show a silent message in the list.", "A shop's servers write a lot to files, and wake up a person only for errors."],
@@ -858,7 +880,9 @@ class Logger:
   });
 })();
 }
+}
 // ==== lld.atm ====
+{
 {
 // A cash machine: three states, notes planned before the account is touched, and the money put back when the notes get stuck.
 (() => {
@@ -910,24 +934,27 @@ class ATM:
   const PLAN = [L("plan = plan_notes"), 2, 3, 4, 5, 3, 4, 5, 3, 4, 5, 6];
   const ask = (s, k, q) => { if (s.asked.includes(k)) return null; s.asked.push(k); return q; };
 
+  // something travels: a card, a yes from the bank, money
+  const move = (s, a, b, v, bad) => { s.mv = { k: "m" + ++s.n, a, b, v, bad }; };
+
   function press(s, key, add, inp) {
-    s.via = ""; s.was = s.state; s.use = null; s.gave = false; s.want = null; const old = s.look; s.look = "";
+    s.via = ""; s.mv = null; s.was = s.state; s.use = null; s.gave = false; s.want = null; const old = s.look; s.look = "";
     const log = (k, c, e, look) => { s.log.push(k); s.said.push(c); s.msg = { e, c }; s.look = look || ""; };
     if (key === "in") {
       if (s.state !== "IDLE") { log("no", "busy", "One card at a time", "bad"); add([L("return \"busy\"")], s, "There's already a card inside, so the slot stays shut. One visit has to end before the next begins.", "The state isn't <code>IDLE</code>, so <code>insert()</code> returns in its first line."); return; }
-      const nu = s.kept; s.kept = false; s.state = "CARD"; s.tries = 0; s.via = "in"; log("in", "enter PIN", "Enter your PIN");
+      const nu = s.kept; s.kept = false; s.state = "CARD"; s.tries = 0; s.via = "in"; log("in", "enter PIN", "Enter your PIN"); move(s, "you", "atm", "card");
       add([L("return \"busy\""), L("self.tries = card"), L("return \"enter PIN\"")], s, (nu ? "The bank has sent you a new card, and you put it in. " : "You put your card in. ") + "The machine knows <b>which</b> account this is, but not yet that it's really you.", `<code>insert()</code> moves the state from <code>IDLE</code> to <code>CARD</code> and sets <code>tries</code> to 0. A card alone allows nothing but <code>pin()</code>.`);
     } else if (key === "out") {
       if (s.state === "IDLE") { s.msg = { e: "No card inside", c: "" }; add(null, s, "There's no card inside, so nothing comes out.", "The state is <code>IDLE</code>: there's no card to eject, so nothing is called."); return; }
-      s.state = "IDLE"; s.via = "out"; log("out", "take your card", "Take your card");
+      s.state = "IDLE"; s.via = "out"; log("out", "take your card", "Take your card"); move(s, "atm", "you", "card");
       add([L("def eject") + 1, L("def eject") + 2], s, "Your card comes out and the machine is waiting again. The next person starts from the beginning, with their own card and PIN.", "<code>eject()</code> goes back to <code>IDLE</code> from any state. After that, <code>withdraw()</code> is refused until someone has signed in again.");
     } else if (key === "ok" || key === "bad") {
       const g = L("return \"not now\""), v = L("self.bank.verify");
       if (s.state !== "CARD") { log("no", "not now", s.state === "IDLE" ? "Insert your card" : "Choose an amount", "bad"); add([g], s, s.state === "IDLE" ? "A PIN without a card means nothing: the machine wouldn't know whose it is. Put your card in first." : "Your PIN was right already, so the machine isn't asking for one. Choose an amount, or take your card back.", `<code>pin()</code> works only in the state <code>CARD</code>. Now it's <code>${s.state}</code>, so the first line refuses.`); return; }
-      if (key === "ok") { s.state = "AUTH"; s.via = "ok"; log("ok", "choose an amount", "Choose an amount"); add([g, v, v + 1, v + 2], s, "The bank says the PIN is right. Only now may you do something with the money.", "<code>verify()</code> returns <code>True</code>, so the state becomes <code>AUTH</code>. The bank compares the PIN: the machine itself never stores it."); return; }
+      if (key === "ok") { s.state = "AUTH"; s.via = "ok"; log("ok", "choose an amount", "Choose an amount"); move(s, "bank", "atm", "yes"); add([g, v, v + 1, v + 2], s, "The bank says the PIN is right. Only now may you do something with the money.", "<code>verify()</code> returns <code>True</code>, so the state becomes <code>AUTH</code>. The bank compares the PIN: the machine itself never stores it."); return; }
       s.tries++;
-      if (s.tries < 3) { const left = 3 - s.tries; log("bad", "wrong PIN", `Wrong PIN. ${left === 1 ? "1 try" : left + " tries"} left`, "bad"); add([g, v, v + 3, v + 4], s, `Wrong. Anyone can mistype, so you may try again, but the machine <b>counts</b>.${left === 1 ? " One more mistake and the card is gone." : ""}`, `<code>tries</code> is now ${s.tries}. The state stays <code>CARD</code>, so <code>pin()</code> may be called again.`); return; }
-      s.state = "IDLE"; s.via = "kept"; s.kept = true; log("kept", "card kept", "Card kept", "bad");
+      if (s.tries < 3) { const left = 3 - s.tries; log("bad", "wrong PIN", `Wrong PIN. ${left === 1 ? "1 try" : left + " tries"} left`, "bad"); move(s, "bank", "atm", "no", 1); add([g, v, v + 3, v + 4], s, `Wrong. Anyone can mistype, so you may try again, but the machine <b>counts</b>.${left === 1 ? " One more mistake and the card is gone." : ""}`, `<code>tries</code> is now ${s.tries}. The state stays <code>CARD</code>, so <code>pin()</code> may be called again.`); return; }
+      s.state = "IDLE"; s.via = "kept"; s.kept = true; log("kept", "card kept", "Card kept", "bad"); move(s, "bank", "atm", "no", 1);
       add([g, v, v + 3, v + 4, v + 5, v + 6], s, "Three wrong tries, so the machine <b>keeps the card</b>. Someone who found it could otherwise go on guessing until a PIN fits.", "<code>tries</code> is 3, so the state goes back to <code>IDLE</code> and the card stays inside. Without this limit, 10,000 guesses would open any 4-digit PIN.");
     } else if (key === "jam") {
       s.jam = !s.jam; if (s.jam) s.look = old; else s.msg = { e: "Ready again", c: "" };
@@ -942,22 +969,24 @@ class ATM:
         add([g, ...PLAN, PLAN[0] + 1], s, `Biggest note first: ${sum(p) ? `it could give ${some(p)}, and then ${left} is missing` : "it has no note that fits"}. So it says no <b>before</b> touching your account.${alt ? ` (${some(alt).replace(/^./, c => c.toUpperCase())} would have worked, but it never goes back to try.)` : ""}`, `<code>plan_notes(${a}, …)</code> ends with ${left} left over and returns <code>None</code>. ${alt ? `<code>${dict(alt)}</code> would fit, but greedy never tries it.` : "So <code>withdraw</code> returns, and nothing was changed."}`, q); return;
       }
       add([g, ...PLAN], s, s.jam ? `${some(p).replace(/^./, c => c.toUpperCase())} would make ${a}, so the plan is fine. The machine can't see that the slot is blocked, because nothing has been pushed out yet.` : `First it only looks: with ${some(p)} it can make ${a}. The biggest notes are used first, and nothing has moved yet.`, `<code>plan_notes(${a}, …)</code> returns <code>${dict(p)}</code>. Each kind of note takes as many as it can and passes on the rest, like a chain.`, q);
-      if (s.bal < a) { log("poor", "not enough money", "Not enough money", "bad"); add([PLAN[0] + 1, PLAN[0] + 2, PLAN[0] + 3], s, `The notes are there, but only ${s.bal} is on your account. The bank says no, and the notes stay where they are.`, `<code>debit()</code> returns <code>False</code> and takes nothing: the bank checks the balance itself.`); return; }
-      s.bal -= a; s.msg = { e: "Please wait…", c: "" };
+      if (s.bal < a) { log("poor", "not enough money", "Not enough money", "bad"); move(s, "bank", "atm", "no", 1); add([PLAN[0] + 1, PLAN[0] + 2, PLAN[0] + 3], s, `The notes are there, but only ${s.bal} is on your account. The bank says no, and the notes stay where they are.`, `<code>debit()</code> returns <code>False</code> and takes nothing: the bank checks the balance itself.`); return; }
+      s.bal -= a; s.msg = { e: "Please wait…", c: "" }; move(s, "bank", "atm", a);
       add([PLAN[0] + 1, PLAN[0] + 2, PLAN[0] + 3], s, s.jam ? `The bank takes ${a} off your account. Now you have neither that money nor the notes, and the slot is blocked.` : `The bank takes ${a} off your account. For a moment you have <b>neither that money nor the notes</b>, so together it's too little.`, `<code>debit()</code> has worked, <code>give()</code> hasn't run yet. In this gap the bank and the drawer disagree.`);
-      if (!s.jam) { s.notes = s.notes.map((n, i) => n - p[i]); s.cash += a; s.gave = true; log("paid", "take " + a, `Take your ${a}`, "ok"); add([PLAN[0] + 4], s, `The notes come out. What left the account is now in your hand${s.lost ? `, but the ${s.lost} from before is still missing` : ", so it adds up again"}.`, `<code>give(plan)</code> returns <code>True</code>. The debit and the notes match, and the state stays <code>AUTH</code>.`); return; }
+      if (!s.jam) { s.notes = s.notes.map((n, i) => n - p[i]); s.cash += a; s.gave = true; log("paid", "take " + a, `Take your ${a}`, "ok"); move(s, "atm", "you", a); add([PLAN[0] + 4], s, `The notes come out. What left the account is now in your hand${s.lost ? `, but the ${s.lost} from before is still missing` : ", so it adds up again"}.`, `<code>give(plan)</code> returns <code>True</code>. The debit and the notes match, and the state stays <code>AUTH</code>.`); return; }
       const yes = inp.undo === "yes", q2 = yes ? ask(s, "jam", { q: { e: `The notes are stuck inside, and ${a} is already off your account. What should the machine do?`, c: `debit() has worked, but give() returns False. What should withdraw() do?` }, opts: [{ e: `Tell the bank to put ${a} back`, c: `credit() the same ${a}` }, { e: `Take another ${a} and try once more`, c: "Call debit() and give() again" }, { e: "Give the card back and end the visit", c: "Call eject() and return" }], a: 0, why: { e: "The notes can't be forced out, but the other half can be undone. Then it's as if you had never asked.", c: "Undoing a finished step with an opposite step is called a compensation. A second debit would charge twice." } }) : null;
-      s.msg = { e: "The notes are stuck", c: "" }; s.look = "bad"; s.stuck = true;
+      s.msg = { e: "The notes are stuck", c: "" }; s.look = "bad"; s.stuck = true; move(s, "atm", "you", "stuck", 1);
       add([PLAN[0] + 4], s, "The motor turns, but nothing comes out. The machine only notices <b>now</b>, after your account was charged.", "<code>give(plan)</code> returns <code>False</code>: the notes stay in the drawer. Asking earlier wouldn't help, it can jam at any moment."); s.stuck = false;
-      if (yes) { s.bal += a; log("back", "jammed, not charged", "Sorry. You were not charged", ""); add([PLAN[0] + 5, PLAN[0] + 6], s, `So it takes the first step back: the bank puts ${a} on your account again. No notes, but no money lost either.`, `<code>credit()</code> reverses the debit with the same amount. Now the bank and the drawer agree again.`, q2); }
-      else { s.lost += a; log("lost", "jammed, sorry", "Sorry", "bad"); add([PLAN[0] + 6], s, `And that's where this machine stops. You have no notes, and <b>${a} is missing</b> from your account.`, `Without <code>credit()</code> the method just returns. The balance is ${a} too low, and only a person can find out.`); }
+      if (yes) { s.bal += a; log("back", "jammed, not charged", "Sorry, you weren't charged", ""); move(s, "atm", "bank", a); add([PLAN[0] + 5, PLAN[0] + 6], s, `So it takes the first step back: the bank puts ${a} on your account again. No notes, but no money lost either.`, `<code>credit()</code> reverses the debit with the same amount. Now the bank and the drawer agree again.`, q2); }
+      else { s.lost += a; s.mv = null; log("lost", "jammed, sorry", "Sorry", "bad"); add([PLAN[0] + 6], s, `And that's where this machine stops. You have no notes, and <b>${a} is missing</b> from your account.`, `Without <code>credit()</code> the method just returns. The balance is ${a} too low, and only a person can find out.`); }
     }
   }
   const outOf = s => [s.said, s.state, s.bal, s.cash, s.notes];
   PLAY({
     id: "lld.atm",
     name: { e: "What if the cash machine charges you but gives no notes?", c: "An ATM: states, a note plan and a reversal" },
-    story: { e: "You're at a cash machine. The notes can get stuck at the worst moment. Watch the line \"Together\": your account plus the notes in your hand should always add up to the same.", c: "The ATM is in one <b>state</b>: <code>IDLE</code>, <code>CARD</code> or <code>AUTH</code>. A withdrawal plans the notes, debits the account, gives the notes, and reverses the debit if that fails." },
+    story: { e: "You want cash from a machine. Your account plus the notes in your hand should always add up to the same.", c: "An ATM plans the notes, debits the account, then gives the notes. If that fails, it must undo the debit." },
+    task: { e: "Watch \"Together\": when is it too low? Then press the machine to jam it, and ask for money.", c: "Watch \"sum\": when is it too low? Then press the drawer to jam it, and call withdraw()." },
+    press: { e: "Press the cash machine to make its notes get stuck, and again to repair it.", c: "Press the drawer to jam it, and again to repair it." },
     start: { undo: "yes", bal: 400, notes: [1, 2, 3], first: ["in", "bad", "ok", "w120", "jam", "w100"] },
     inputs: [
       { k: "undo", n: { e: "If the notes get stuck", c: "If give() fails" }, t: "pick", opts: [["yes", { e: "Put the money back", c: "credit()" }], ["no", { e: "Just say sorry", c: "only return" }]] },
@@ -971,28 +1000,34 @@ class ATM:
       { n: { e: "Only 40 on the account", c: "Balance too low" }, inp: { undo: "yes", bal: 40, notes: [1, 2, 3], first: ["in", "ok", "w100"] } },
     ],
     random(r) { const n = k => Math.floor(r() * k), w = () => "w" + AMOUNTS[n(4)]; return { undo: r() < .7 ? "yes" : "no", bal: 20 * n(30), notes: [n(3), n(4), n(5)], first: ["in", ...(r() < .5 ? ["bad"] : []), "ok", w(), ...(r() < .5 ? ["jam"] : []), w()] }; },
-    hint: { e: "Press an amount to ask for it. Press the slot to make the notes get stuck, and again to repair it.", c: "Press an amount to call <code>withdraw()</code>. Press <code>give()</code> to jam or repair the drawer." },
+    hint: { e: "Press the machine to make the notes get stuck, and again to repair it. <b>Details</b> has more amounts to ask for.", c: "Press the drawer to jam or repair it. <b>Details</b> has more amounts for <code>withdraw()</code>." },
     code: codeOf,
     run(inp, add) {
-      const s = { state: "IDLE", bal: inp.bal, from: inp.bal, notes: inp.notes.slice(), cash: 0, lost: 0, tries: 0, jam: false, stuck: false, kept: false, via: "", was: "IDLE", gave: false, use: null, want: null, short: 0, msg: { e: "Insert your card", c: "" }, look: "", log: [], said: [], asked: [] };
+      const s = { state: "IDLE", bal: inp.bal, from: inp.bal, notes: inp.notes.slice(), cash: 0, lost: 0, tries: 0, jam: false, stuck: false, kept: false, via: "", was: "IDLE", gave: false, use: null, want: null, short: 0, msg: { e: "Insert your card", c: "" }, look: "", mv: null, n: 0, log: [], said: [], asked: [] };
       add([L("def __init__") + 1, L("def __init__") + 2], s, "The machine is waiting for a card. In each situation it allows only a few things, and everything else gets a polite no.", "A new <code>ATM</code> starts in <code>IDLE</code>. It talks to a <code>bank</code> and a <code>drawer</code>, two objects of their own, so each can be swapped or tested.");
       inp.first.forEach(k => press(s, k, add, inp));
-      const z = s.state === "IDLE" ? ["Now it's yours: put a card in.", "Now it's yours: call <code>insert(card)</code>."] : s.state === "CARD" ? ["Now it's yours: enter a PIN, right or wrong.", "Now it's yours: call <code>pin()</code>, with the right code or a wrong one."] : s.jam ? ["Now it's yours: press the slot to repair it, or take the card back.", "Now it's yours: press <code>give()</code> to repair the drawer, or call <code>eject()</code>."] : ["Now it's yours: press the slot so that the notes get stuck, or try another amount.", "Now it's yours: press <code>give()</code> to jam the drawer, or try another amount."];
-      s.via = ""; s.want = null; s.use = null; add(null, s, z[0], z[1]);
+      const z = s.state === "IDLE" ? ["Now it's yours: put a card in.", "Now it's yours: call <code>insert(card)</code>."] : s.state === "CARD" ? ["Now it's yours: enter a PIN, right or wrong.", "Now it's yours: call <code>pin()</code>, with the right code or a wrong one."] : s.jam ? ["Now it's yours: ask for 100 while it's jammed, or press the machine to repair it.", "Now it's yours: call <code>withdraw(100)</code> while it's jammed, or press the drawer to repair it."] : ["Now it's yours: press the machine so that its notes get stuck, then ask for 100.", "Now it's yours: press the drawer to jam it, then call <code>withdraw(100)</code>."];
+      s.via = ""; s.mv = null; s.want = null; s.use = null; add(null, s, z[0], z[1]);
       return outOf(s);
     },
     act(s, key, add, inp, { skipped }) { let E = skipped ? ["First the machine finished what it was doing. ", "First the calls before this one ran to their end. "] : ["", ""]; press(s, key, (l, st, e, c, q) => { add(l, st, E[0] + e, E[1] + c, q); E = ["", ""]; }, inp); },
-    acts: s => [{ k: "in", n: { e: "Card in", c: "insert(card)" } }, { k: "out", n: { e: "Card back", c: "eject()" }, off: s.state === "IDLE" }, { k: "ok", n: { e: "Right PIN", c: "pin(right)" } }, { k: "bad", n: { e: "Wrong PIN", c: "pin(wrong)" } }],
+    // the simple view offers what makes sense now, and asking for money too early
+    acts: s => [{ k: "in", n: { e: "Card in", c: "insert(card)" }, more: s.state !== "IDLE" }, { k: "ok", n: { e: "Right PIN", c: "pin(right)" }, more: s.state !== "CARD" }, { k: "bad", n: { e: "Wrong PIN", c: "pin(wrong)" }, more: s.state !== "CARD" }, { k: "w100", n: { e: "Ask for 100", c: "withdraw(100)" } }, { k: "out", n: { e: "Card back", c: "eject()" }, off: s.state === "IDLE", more: s.state !== "AUTH" }],
     tap: k => ({ act: k }),
     draw(s, { code }) {
       const all = s.bal + s.cash, fine = all === s.from, on = k => s.via === k ? "on" : "", node = (k, x, e) => ({ k, x, y: 62, v: code ? k : e, box: true, bw: 78, cls: s.state === k ? "on" : "" });
+      const m = s.mv, gone = code && m && (m.a === "you" || m.v === "card");
       return [
-        { t: "graph", h: 116, mw: 460, cap: code ? "state" : "What the machine is waiting for", alt: "Three states and what moves the machine from one to the next", nodes: [node("IDLE", 42, "A card"), node("CARD", 180, "The PIN"), node("AUTH", 318, "Your wish"), { k: "t", x: 180, y: 12, v: "", r: 1, cls: on("out") }],
+        { t: "graph", k: "money", h: code ? 74 : 98, mw: 480, alt: code ? "The bank, the ATM and the drawer" : "Your account, the cash machine and your hand",
+          nodes: code ? [{ k: "bank", x: 48, y: 34, v: "bank", box: true, bw: 78, sub: "balance " + s.bal }, { k: "atm", x: 180, y: 34, v: "ATM", box: true, bw: 90, sub: "state " + s.state, cls: m && !gone ? "on" : "" }, { k: "you", x: 312, y: 34, v: "drawer", box: true, bw: 78, sub: s.jam ? "jammed" : "given " + s.cash, tap: "jam", lbl: s.jam ? "The drawer is jammed. Repair it" : "Jam the drawer", cls: s.jam ? "bad" : "" }]
+            : [{ k: "bank", x: 48, y: 34, pic: "bank", v: "Your account", sub: s.bal }, { k: "atm", x: 180, y: 34, pic: "atm", v: s.jam ? "Jammed" : "Cash machine", sub: s.msg.e, tap: "jam", lbl: s.jam ? "The cash machine is jammed. Repair it" : "Jam the cash machine", cls: s.jam ? "bad" : m ? "on" : "" }, { k: "you", x: 312, y: 34, pic: "wallet", v: "In your hand", sub: s.cash }],
+          edges: [{ a: "bank", b: "atm" }, { a: "atm", b: "you" }], msgs: m && !gone ? [{ k: m.k, a: m.a, b: m.b, v: m.v, stop: .5, cls: m.bad ? "bad" : "" }] : [] },
+        { t: "vars", k: "sum", items: [[code ? "sum" : "Together", fine ? all : `${all} (${s.from - all} missing)`, fine ? "ok" : "bad"]] },
+        { t: "graph", k: "state", more: true, h: 116, mw: 460, cap: code ? "state" : "What the machine is waiting for", alt: "Three states and what moves the machine from one to the next", nodes: [node("IDLE", 42, "A card"), node("CARD", 180, "The PIN"), node("AUTH", 318, "Your wish"), { k: "t", x: 180, y: 12, v: "", r: 1, cls: on("out") }],
           edges: [{ a: "IDLE", b: "CARD", dir: true, v: code ? "insert" : "in", cls: on("in") }, { a: "CARD", b: "AUTH", dir: true, v: code ? "pin" : "PIN", cls: on("ok") }, { a: "AUTH", b: "t", cls: s.was === "AUTH" ? on("out") : "" }, { a: "CARD", b: "t", cls: s.was === "CARD" ? on("out") : "" }, { a: "t", b: "IDLE", dir: true, v: code ? "eject" : "back", cls: on("out") }, { a: "CARD", b: "IDLE", dir: true, bend: -46, v: "3 wrong", cls: on("kept") }] },
-        { t: "text", cap: code ? "returned" : "Screen", v: code ? s.msg.c || "…" : s.msg.e, cls: code && !s.msg.c ? "" : s.look },
-        { t: "cells", half: true, cap: code ? "withdraw(…)" : "Take out (press one)", items: AMOUNTS.map(a => ({ v: a, tap: "w" + a, lbl: `Take out ${a}`, cls: s.want === a ? "on" : "" })) },
-        { t: "cells", half: true, cap: code ? "drawer.notes (press give to jam it)" : "Notes inside (press the slot to jam it)", items: NOTES.map((n, i) => ({ v: n, k: "n" + n, sub: s.use && s.use[i] ? `${s.use[i]} of ${s.notes[i] + (s.gave ? s.use[i] : 0)}` : "×" + s.notes[i], cls: s.use && s.use[i] ? (s.short ? "wait" : "on") : s.notes[i] ? "" : "dim" })).concat({ v: code ? "give()" : "Slot", k: "slot", sub: s.jam ? "jammed" : "works", tap: "jam", lbl: s.jam ? "Repair the slot" : "Jam the slot", cls: s.jam ? "bad" : "" }) },
-        { t: "vars", items: [[code ? "bank" : "Account", s.bal], [code ? "given" : "In your hand", s.cash], [code ? "sum" : "Together", fine ? all : `${all} (${s.from - all} missing)`, fine ? "ok" : "bad"]] },
+        { t: "text", k: "said", more: true, cap: code ? "returned" : "Screen", v: code ? s.msg.c || "…" : s.msg.e, cls: code && !s.msg.c ? "" : s.look },
+        { t: "cells", k: "amount", more: true, half: true, cap: code ? "withdraw(…)" : "Ask for", items: AMOUNTS.map(a => ({ v: a, tap: "w" + a, lbl: `Take out ${a}`, cls: s.want === a ? "on" : "" })) },
+        { t: "cells", k: "notes", more: true, half: true, cap: code ? "drawer.notes" : "Notes inside", items: NOTES.map((n, i) => ({ v: n, k: "n" + n, sub: s.use && s.use[i] ? `${s.use[i]} of ${s.notes[i] + (s.gave ? s.use[i] : 0)}` : "×" + s.notes[i], cls: s.use && s.use[i] ? (s.short ? "wait" : "on") : s.notes[i] ? "" : "dim" })).concat({ v: code ? "give()" : "Slot", k: "slot", sub: s.jam ? "jammed" : "works", tap: "jam", lbl: s.jam ? "Repair the slot" : "Jam the slot", cls: s.jam ? "bad" : "" }) },
       ];
     },
     goals: [
@@ -1025,7 +1060,9 @@ class Drawer:
   });
 })();
 }
+}
 // ==== lld.notify ====
+{
 {
 // A pizza shop's message desk: one note per way of reaching you, quiet hours, three tries, and a list of what has already been sent.
 (() => {
@@ -1092,11 +1129,11 @@ class Notifier:
         msg(s, "desk", j.name, n, true);
         if (j.attempt < 3) { jobs = jobs.concat({ ...j, attempt: j.attempt + 1 }); show(); add([...before, L.again, L.re], s, `${up(the[j.name])} doesn't get through. ${j.attempt === 1 ? "That's often over in a moment, so the note goes to the end of the line for <b>another try</b>." : "Two tries have failed. One more is allowed."}`, `<code>send()</code> returned <code>False</code> on attempt ${j.attempt}. A new job with attempt ${j.attempt + 1} joins the end, so the other channels don't have to wait.`,
           j.attempt === 1 ? ask(s, "retry", { q: { e: `${up(the[j.name])} is about to fail. What should the desk do then?`, c: `channels["${j.name}"].send() is about to return False. What should run() do?` }, opts: [{ e: "Start again with all the messages", c: "Call notify() again for all channels" }, { e: "Give up, you'll notice anyway", c: "Drop the job" }, { e: "Try only this one again later", c: "Queue this one job again" }], a: 2, why: { e: "The others are fine. Sending everything again would bother you twice with the same news.", c: "One job per channel means a retry touches only the channel that failed. The rest isn't sent twice." } }) : null); }
-        else { s.failed.push(j.key + "|" + j.name); s.got.push({ k: "f" + j.id, v: "Never got through", name: j.name, n, bad: true }); show(); add([...before, L.again, L.fail], s, `Three tries, and still nothing. The desk <b>gives up</b> on this way and writes it down, so that someone can look at it.`, `Attempt 3 failed too, so the pair goes into <code>failed</code>. Without a limit, a dead channel would keep the loop busy for ever.`); }
+        else { s.failed.push(j.key + "|" + j.name); s.got.push({ k: "j" + j.id, v: "Never got through", name: j.name, n, bad: true }); show(); add([...before, L.again, L.fail], s, `Three tries, and still nothing. The desk <b>gives up</b> on this way and writes it down, so that someone can look at it.`, `Attempt 3 failed too, so the pair goes into <code>failed</code>. Without a limit, a dead channel would keep the loop busy for ever.`); }
         continue;
       }
       s.sent.push(j.key + "|" + j.name); msg(s, "desk", j.name, n, false); if (s.failed.includes(j.key + "|" + j.name)) s.flags.push("rescued");
-      s.got.push({ k: "g" + j.id, v: T[j.event][j.name], name: j.name, n }); show();
+      s.got.push({ k: "j" + j.id, v: T[j.event][j.name], name: j.name, n }); show();
       const first = !s.seen.includes(j.name); if (first) s.seen.push(j.name);
       add([...before, L.ok], s, j.attempt > 1 ? `Try ${j.attempt} works. Only this message was sent again, so nothing arrives twice.` : j.held && !s.night ? `It's morning, so ${the[j.name]} may go now. It's a bit late, but it didn't wake you.` : j.event === "door" && s.night && s.quiet && rings ? `It's night, but the pizza is at the door <b>now</b>. That's urgent, so ${the[j.name]} may ring.` : s.night && rings && !s.quiet ? `It's 23:00 and ${the[j.name]} <b>rings</b>. You haven't asked for quiet, so the desk holds nothing back.` : j.name === "email" ? (s.night && j.event === "menu" ? "The email goes out at once: it makes no noise, so quiet hours don't matter for it. You read it when you like." : `The email goes out. It has room for a whole sentence${first ? ", so its wording is a little longer" : ""}.`) : `${up(the[j.name])} goes out. ${j.name === "push" ? "It has the shortest wording, because it has to fit on a locked screen." : "Its wording is short, and it reaches any phone."}`,
         j.attempt > 1 ? `Attempt ${j.attempt} returns <code>True</code>, so <code>("${j.key}", "${j.name}")</code> goes into <code>sent</code> now, and only now.` : j.held && !s.night ? `<code>night</code> is false now, so <code>hush</code> is false. The kept job is sent like any other.` : j.event === "door" && s.night && s.quiet && rings ? `<code>hush</code> is true, but <code>door</code> is in <code>URGENT</code>. So it's sent anyway.` : s.night && rings && !s.quiet ? `<code>self.quiet</code> is false, so <code>hush</code> is false too, even at night. The job is sent as in the daytime.` : j.name === "email" && s.night && j.event === "menu" ? `<code>email</code> isn't in <code>RINGS</code>, so <code>hush</code> is false. The text comes from <code>TEMPLATES["menu", "email"]</code>.` : `The wording comes from <code>TEMPLATES["${j.event}", "${j.name}"]</code>. After sending, the pair of key and channel goes into <code>sent</code>.`);
@@ -1135,7 +1172,9 @@ class Notifier:
   PLAY({
     id: "lld.notify",
     name: { e: "Who may wake you up at 23:00?", c: "One Notifier, three channels, one job each" },
-    story: { e: "A pizza shop has one message desk. The shop only says what happened. The desk knows how you want to hear it, when you want quiet, and what it has already told you.", c: "<code>notify()</code> turns an event into one job per wanted channel. <code>run()</code> checks wishes, duplicates and quiet hours, then sends, and tries again if that fails." },
+    story: { e: "A pizza shop has news for you. Its message desk knows how you want to hear it, and when you want quiet.", c: "<code>notify()</code> adds one job per channel. <code>run()</code> decides what happens to each job." },
+    task: { e: "For each note, guess: sent now, kept or thrown away? Then make news yourself, day and night.", c: "For each job, guess: send, keep, skip or try again? Then break a channel and call notify()." },
+    press: { e: "Press App, Text or Email. First it's busy for one try, then it's broken, then it works again.", c: "Press a channel: it fails once, then it's down, then it's up again." },
     start: { prefs: ["sms", "email"], quiet: true, night: true, fails: { push: 0, sms: 1, email: 0 }, first: ["menu", "door", "again", "clock"] },
     tries: [
       { n: { e: "Texts are broken", c: "sms is down" }, inp: { prefs: ["push", "sms"], quiet: true, night: false, fails: { push: 0, sms: 9, email: 0 }, first: ["door"] } },
@@ -1143,27 +1182,28 @@ class Notifier:
       { n: { e: "You want nothing", c: "Empty prefs" }, inp: { prefs: [], quiet: true, night: false, fails: { push: 0, sms: 0, email: 0 }, first: ["menu", "door"] } },
     ],
     random(r) { const n = k => Math.floor(r() * k), ev = () => ["door", "menu"][n(2)]; return { prefs: WAYS.filter(() => r() < .7), quiet: r() < .7, night: r() < .6, fails: Object.fromEntries(WAYS.map(w => [w, [0, 0, 1, 9][n(4)]])), first: [ev(), ["again", ev()][n(2)], "clock"] }; },
-    hint: { e: "Press a wish to switch it on or off. Press a way in the drawing: it fails once, then it's broken, then it works again.", c: "Press an item of <code>prefs</code> or <code>quiet</code> to switch it. Press a channel: one failure, then down, then up again." },
+    hint: { e: "Press App, Text or Email to break it or repair it. <b>Details</b> has your wishes, and a button for reporting the same news twice.", c: "Press a channel to break or repair it. <b>Details</b> has <code>prefs</code>, <code>quiet</code> and a second call with the same key." },
     code: CODE,
     run(inp, add) {
       const s = { prefs: inp.prefs.slice(), quiet: inp.quiet, night: inp.night, fails: { ...inp.fails }, queue: [], wait: [], sent: [], failed: [], got: [], seen: [], flags: [], asked: [], count: 0, ids: 0, n: 0, last: null, now: null, msgs: [] };
       add([5, 6, 7], s, `It's ${s.night ? "23:00" : "9:00"}. ${s.prefs.length ? `You want ${and(s.prefs.map(w => the[w]))}${s.quiet ? ", and quiet at night" : ""}` : "You don't want any messages"}. Soon the shop will have news for you.`, "The channels sit behind one interface: each has a <code>send(text)</code>. The <code>Notifier</code> doesn't know how an SMS works, so a new channel is just one more object.");
       inp.first.forEach(k => press(s, k, add));
       s.now = null; s.msgs = [];
-      add(null, s, "Now it's yours: change a wish, break one of the ways, or let the shop report some news.", "Now it's yours: change <code>prefs</code>, break a channel, or call <code>notify()</code>.");
+      add(null, s, "Now it's yours: break App, Text or Email, change day and night, and let the shop report some news.", "Now it's yours: break a channel, flip <code>night</code>, and call <code>notify()</code>.");
       return outOf(s);
     },
     act(s, key, add, inp, { skipped }) { let P = skipped ? ["First the desk finished its work. ", "First the calls before this one ran to their end. "] : ["", ""]; press(s, key, (l, st, e, c, q) => { add(l, st, P[0] + e, P[1] + c, q); P = ["", ""]; }); },
-    acts: () => [{ k: "door", n: { e: "Pizza at door", c: "notify door" } }, { k: "menu", n: { e: "New on menu", c: "notify menu" } }, { k: "again", n: { e: "Same news again", c: "same key again" } }, { k: "clock", n: { e: "Day or night", c: "flip night" }, ic: "clock" }],
+    acts: () => [{ k: "door", n: { e: "Pizza at door", c: "notify door" } }, { k: "menu", n: { e: "New on menu", c: "notify menu" } }, { k: "again", n: { e: "Same news again", c: "same key again" }, more: true }, { k: "clock", n: { e: "Day or night", c: "flip night" }, ic: "clock" }],
     tap: k => ({ act: k }),
     draw(s, { code }) {
-      const st = w => s.fails[w] === 0 ? (code ? "up" : "works") : s.fails[w] < 9 ? "fails once" : (code ? "down" : "broken"), nice = w => code ? w : E[w];
+      const st = w => s.fails[w] === 0 ? (code ? "up" : "works") : s.fails[w] < 9 ? (code ? "fails once" : "busy") : (code ? "down" : "broken"), nice = w => code ? w : E[w], PIC = { push: "phone", sms: "chat", email: "letter" };
       return [
-        { t: "graph", h: 158, mw: 480, cap: code ? "Press a channel to break or repair it" : "Press a way to break or repair it", alt: "The shop, the message desk and three ways to reach you", nodes: [{ k: "shop", x: 38, y: 70, v: code ? "caller" : "Shop", box: true, bw: 62 }, { k: "desk", x: 164, y: 70, v: code ? "Notifier" : "Desk", box: true, bw: 82, sub: s.night ? "23:00, night" : "9:00, day", cls: s.now || s.msgs.length ? "on" : "" }, ...WAYS.map((w, i) => ({ k: w, x: 312, y: 17 + i * 53, v: nice(w), box: true, bw: 78, sub: st(w), tap: "b" + w, lbl: `${nice(w)}: ${st(w)}. Change it`, cls: s.fails[w] >= 9 ? "bad" : s.now === w ? "on" : s.prefs.includes(w) ? "" : "dim" }))],
+        { t: "graph", h: code ? 148 : 160, mw: 480, alt: "The shop, the message desk and three ways to reach you", nodes: [{ k: "shop", x: 38, y: code ? 74 : 76, v: code ? "caller" : "Shop", ...(code ? { box: true, bw: 62 } : { pic: "shop" }) }, { k: "desk", x: code ? 144 : 152, y: code ? 74 : 76, v: code ? "Notifier" : "Desk", box: true, bw: 82, sub: s.night ? "23:00, night" : "9:00, day", cls: s.now || s.msgs.length ? "on" : "" }, ...WAYS.map((w, i) => ({ k: w, x: code ? 300 : 264, y: (code ? 22 : 23) + i * (code ? 52 : 56), v: code ? `${w}: ${st(w)}` : E[w], ...(code ? { box: true, bw: 116 } : { pic: PIC[w], pw: 42, lab: "right", sub: st(w) }), tap: "b" + w, lbl: `${nice(w)}: ${st(w)}. Change it`, cls: s.fails[w] >= 9 ? "bad" : s.now === w ? "on" : s.prefs.includes(w) ? "" : "dim" }))],
           edges: [{ a: "shop", b: "desk", dir: true }, ...WAYS.map(w => ({ a: "desk", b: w, dir: true, cls: s.prefs.includes(w) ? s.now === w ? "on" : "" : "dim" }))], msgs: s.msgs },
-        { t: "cells", cap: code ? "prefs, and quiet (press one)" : "Your wishes (press one)", items: WAYS.map(w => { const on = s.prefs.includes(w); return { v: nice(w), k: w, sub: on ? "on" : "off", tap: "p" + w, lbl: `${nice(w)} is ${on ? "on" : "off"}. Switch it`, cls: on ? "ok" : "dim" }; }).concat({ v: code ? "quiet" : "Quiet at night", k: "quiet", sub: s.quiet ? "on" : "off", tap: "quiet", lbl: `Quiet at night is ${s.quiet ? "on" : "off"}. Switch it`, cls: s.quiet ? "ok" : "dim" }) },
-        { t: "list", kind: "plain", half: true, cap: code ? "jobs still to do" : "Notes at the desk", items: (s.wait.length > 5 ? [{ v: `${s.wait.length - 4} more`, k: "more" }] : []).concat(s.wait.slice(s.wait.length > 5 ? -4 : 0).map(j => ({ v: code ? `${j.key} ${j.name}` : nm(j), k: "j" + j.id, sub: j.held ? (code ? "kept" : "for the morning") : j.attempt > 1 ? `try ${j.attempt}` : undefined, cls: j.held ? "wait" : "" }))), empty: code ? "[]" : "none" },
-        { t: "lines", half: true, cap: `${code ? "Delivered" : "What you got"}${s.got.length > 3 ? ", the last 3" : ""}`, items: s.got.slice(-3).map(g => ({ k: g.k, v: `${nice(g.name)} ${g.n}: ${g.v}`, cls: g.bad ? "bad" : "" })), empty: "nothing yet" },
+        { t: "buckets", cols: [
+          { n: code ? "Jobs still to do" : "Notes at the desk", empty: code ? "[]" : "none", items: (s.wait.length > 3 ? [{ v: `${s.wait.length - 2} more`, k: "more" }] : []).concat(s.wait.slice(s.wait.length > 3 ? -2 : 0).map(j => ({ v: code ? `${j.key} ${j.name}` : nm(j), k: "j" + j.id, sub: j.held ? (code ? "kept" : "for the morning") : j.attempt > 1 ? `try ${j.attempt}` : undefined, cls: j.held ? "wait" : "" }))) },
+          { n: `${code ? "Delivered" : "You got"}${s.got.length > 2 ? ", last 2" : ""}`, empty: "nothing yet", items: s.got.slice(-2).map(g => ({ k: g.k, v: `${nice(g.name)} ${g.n}`, sub: g.v, cls: g.bad ? "bad" : "seen" })) }] },
+        { t: "cells", more: true, cap: code ? "prefs, and quiet" : "Your wishes", items: WAYS.map(w => { const on = s.prefs.includes(w); return { v: nice(w), k: w, sub: on ? "on" : "off", tap: "p" + w, lbl: `${nice(w)} is ${on ? "on" : "off"}. Switch it`, cls: on ? "ok" : "dim" }; }).concat({ v: code ? "quiet" : "Quiet at night", k: "quiet", sub: s.quiet ? "on" : "off", tap: "quiet", lbl: `Quiet at night is ${s.quiet ? "on" : "off"}. Switch it`, cls: s.quiet ? "ok" : "dim" }) },
       ];
     },
     goals: [
@@ -1187,4 +1227,5 @@ class Notifier:
     out: R => outOf(R.steps[R.steps.length - 1].s),
   });
 })();
+}
 }

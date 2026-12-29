@@ -18,7 +18,8 @@ def read(rel):
 
 
 def inline_css(m):
-    return "<style>\n" + read(m.group(1)) + "\n</style>"
+    font = lambda f: "url(data:font/woff2;base64," + base64.b64encode((ROOT / f.group(1)).read_bytes()).decode() + ")"
+    return "<style>\n" + re.sub(r"url\(\.\./(vendor/fonts/[\w-]+\.woff2)\)", font, read(m.group(1))) + "\n</style>"
 
 
 def script(src):

@@ -56,7 +56,7 @@ People meet the **simple view**: title, story, "Your task", the picture, one sen
 - At most 3 action buttons without `more: true`: the ones the task speaks of. They appear when the demonstration has ended.
 - `task`, `press`, the sentences and the questions never speak of a board or a button that the simple view hides.
 - Picture, sentence and Next together fit one phone screen (690 px at 360 wide).
-- Things with `tap` get a coloured edge and a small hand by themselves (more than 6: one sign above the picture). Don't write "(press to …)" in captions.
+- Things with `tap` get a coloured edge and a small hand by themselves (more than 6, or more than 4 small boxes side by side: one sign above the picture). Don't write "(press to …)" in captions.
 - `can: "Press a song to swap it"` on a board is the text of that sign (45 letters at most; without it: "Press any box"). Give it whenever the things aren't called box, circle or square.
 - `name`, `story`, `task` and `press` can also be a function `inp => ({ e, c })`, for lessons whose input chooses another scene or job.
 - **Drawings**: `pic: "house"` puts a drawing from `js/art.js` on cells, list items, grid squares, graph nodes, cards and column names of

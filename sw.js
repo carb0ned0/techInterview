@@ -2,12 +2,12 @@
 // VERSION is replaced with the commit id on deploy, so each release gets a fresh app-shell cache.
 const VERSION = "dev";
 const SHELL = "tic-shell-" + VERSION;
-const RUNTIME = "tic-runtime";   // fonts and other same-site files fetched later
 const PYODIDE = "tic-pyodide";   // versioned CDN files: never change, kept across releases
 
 // Every script index.html loads (tests/content.js checks this list stays in sync).
 const SHELL_FILES = [
   "./", "index.html", "manifest.webmanifest", "css/site.css",
+  "vendor/fonts/hanken-grotesk.woff2", "vendor/fonts/jetbrains-mono.woff2", "vendor/fonts/atkinson-400.woff2", "vendor/fonts/atkinson-700.woff2",
   "vendor/codemirror.js", "content/dsa-a.js", "content/dsa-b.js",
   "content/dsa-c.js", "content/dsa-d.js", "content/lld.js", "content/topics.js",
   "content/lessons.js", "js/lesson.js", "content/learn/warm.js",
@@ -185,7 +185,7 @@ self.addEventListener("install", event => {
 
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k.startsWith("tic-shell-") && k !== SHELL) await caches.delete(k);
+    for (const k of await caches.keys()) if (k.startsWith("tic-shell-") && k !== SHELL || k === "tic-runtime") await caches.delete(k);
     await self.clients.claim();
   })());
 });
@@ -217,16 +217,6 @@ async function cacheFirst(req, name) {
   return res;
 }
 
-async function staleWhileRevalidate(req, name) {
-  const cache = await caches.open(name);
-  const hit = await caches.match(req);
-  const fresh = fetch(req).then(res => {
-    if (res.ok || res.type === "opaque") cache.put(req, res.clone());
-    return res;
-  }).catch(() => hit);
-  return hit || fresh;
-}
-
 self.addEventListener("fetch", event => {
   const req = event.request;
   if (req.method !== "GET") return;
@@ -238,8 +228,6 @@ self.addEventListener("fetch", event => {
     event.respondWith(fromShell(req, true));
   } else if (url.hostname === "cdn.jsdelivr.net" && url.pathname.startsWith("/pyodide/")) {
     event.respondWith(cacheFirst(req, PYODIDE));
-  } else if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") {
-    event.respondWith(staleWhileRevalidate(req, RUNTIME));
   } else if (url.origin === location.origin) {
     event.respondWith(fromShell(req, false));
   }
