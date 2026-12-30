@@ -58,6 +58,7 @@ function setForm(el, c, f, save) {
   // the video leads in Watch, and follows the picture in Read
   const v = $(".lvid", L), a = $(f === "watch" ? ".lvid-a" : ".lvid-b", L); if (v && a && a.nextElementSibling !== v) a.after(v);
   if (save && SET.form !== f) { SET.form = f; saveSettings(); }
+  if (save && typeof drawToc === "function") setTimeout(drawToc, 40);   // the page's contents follow what is shown
 }
 
 // ---------- more depth: a worked example step by step, questions people ask, mistaken ideas ----------
