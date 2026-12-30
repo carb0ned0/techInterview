@@ -14,6 +14,24 @@ const store = (() => {
   const INTERNAL = new Set(["_ts", "_migrated", "_sync", "_daily"]);
   // keys whose values are merged (both sides kept) instead of newest-wins
   const UNION = new Set(["solved", "done", "quiz", "score", "solvedAt"]);
+  // keys that hold one entry per lesson, question or day. Two devices can each add entries before they sync, so
+  // entries from both are kept. An entry both have: the one with the later time (t) wins, and without a time the
+  // device that saved the key later. Lesson ticks (cst) are joined field by field, day counts (alog) take the higher.
+  const MAPS = new Set(["cst", "mcq", "mcqx", "srs", "xatt", "xdone", "alog", "cp"]);
+  const isObj = x => !!x && typeof x === "object" && !Array.isArray(x);
+  // the other device's order of keys comes first, so that equal content gives the same text on both
+  const both = (r, l, f) => { const m = {}; for (const k of Object.keys(r)) m[k] = k in l ? f(l[k], r[k], k) : r[k]; for (const k of Object.keys(l)) if (!(k in r)) m[k] = l[k]; return m; };
+  function mergeMap(k, l, r, remoteNewer) {
+    const newer = (a, b) => remoteNewer ? b : a;
+    return both(r, l, (a, b) => {
+      if (typeof a === "number" && typeof b === "number") return Math.max(a, b);
+      if (!isObj(a) || !isObj(b)) return newer(a, b);
+      if (k === "alog") return both(b, a, (x, y) => Math.max(+x || 0, +y || 0));
+      if (k === "cst") return both(b, a, newer);
+      const ta = +a.t || 0, tb = +b.t || 0;
+      return ta === tb ? newer(a, b) : ta > tb ? a : b;
+    });
+  }
 
   // one-time migration from the first version of the course
   if (ls && !raw("_migrated")) {
@@ -45,6 +63,16 @@ const store = (() => {
         if (s === rv) { stamps[k] = Math.max(lt, rt); return "taken"; }
         stamps[k] = Math.max(lt, rt, Date.now()); return "merged";
       } catch (e) { return "local"; }
+    }
+    if (MAPS.has(k) && lv != null) {
+      try {
+        const r = JSON.parse(rv), l = JSON.parse(lv);
+        if (!isObj(r) || !isObj(l)) throw 0;
+        const s = JSON.stringify(mergeMap(k, l, r, rt > lt)); put(k, s);
+        if (s === rv) { stamps[k] = Math.max(lt, rt); return "taken"; }
+        if (s === lv && lt >= rt) return "local";
+        stamps[k] = Math.max(lt, rt, Date.now()); return "merged";
+      } catch (e) { /* not a map after all: the newer one wins, below */ }
     }
     if (k.startsWith("subs:") && lv != null) {   // past submissions: keep both devices' tries, newest first
       try {

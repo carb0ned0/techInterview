@@ -131,6 +131,34 @@ function liveDevice(fetchImpl) {
     }
     D.store.mergeRemote({ note: JSON.stringify("newer") }, { note: Date.now() + 10000 });
     check(D.store.get("note") === "newer", "the newer value wins (remote was newer)");
+    {
+      // two devices each finish a different lesson before they sync: both lessons must survive, whichever saved last
+      const M = device("M", fetchImpl), j = JSON.stringify, far = Date.now() + 60000;
+      const mine = { cst: { lessonA: { r: 1, sm: 1 }, both: { v: 1 } }, mcq: { "a#m0": { v: 1, ok: true, t: 50 }, "x#m0": { v: 0, ok: false, t: 90 } }, srs: { "a#0": { b: 3, t: 70 } }, xatt: { "a#1": "my answer" }, alog: { "2026-01-01": { l: 2, r: 1 } } };
+      const theirs = { cst: { lessonB: { r: 1 }, both: { sm: 1 } }, mcq: { "b#m0": { v: 2, ok: true, t: 60 }, "x#m0": { v: 1, ok: true, t: 80 } }, srs: { "b#0": { b: 1, t: 40 }, "a#0": { b: 1, t: 20 } }, xatt: { "b#1": "their answer" }, alog: { "2026-01-01": { l: 1, x: 4 }, "2026-01-02": { l: 1 } } };
+      for (const older of [true, false]) {
+        for (const [k, v] of Object.entries(mine)) M.store.set(k, v);
+        M.store.mergeRemote(Object.fromEntries(Object.entries(theirs).map(([k, v]) => [k, j(v)])), Object.fromEntries(Object.keys(theirs).map(k => [k, older ? 1 : far])));
+        const w = older ? "(the other device saved earlier)" : "(the other device saved later)", cst = M.store.get("cst"), mcq = M.store.get("mcq"), al = M.store.get("alog");
+        check(!!cst.lessonA && !!cst.lessonB, "lesson ticks from both devices are kept " + w, cst);
+        check(cst.both.v === 1 && cst.both.sm === 1, "ticks on the same lesson are joined " + w, cst.both);
+        check(!!mcq["a#m0"] && !!mcq["b#m0"] && mcq["x#m0"].t === 90, "answers from both devices are kept, and the later answer to the same question wins " + w, mcq);
+        check(M.store.get("srs")["a#0"].b === 3 && !!M.store.get("srs")["b#0"], "the review schedule keeps both, and the later rating of a card " + w, M.store.get("srs"));
+        check(M.store.get("xatt")["a#1"] === "my answer" && M.store.get("xatt")["b#1"] === "their answer", "written answers from both devices are kept " + w);
+        check(al["2026-01-01"].l === 2 && al["2026-01-01"].x === 4 && al["2026-01-01"].r === 1 && !!al["2026-01-02"], "activity days are joined " + w, al);
+      }
+      // the same content in another order must settle, not bounce between the devices for ever
+      const N = device("N", fetchImpl); N.store.set("cst", { p: { r: 1 }, q: { r: 1 } });
+      const changed = N.store.mergeRemote({ cst: j({ q: { r: 1 }, p: { r: 1 } }) }, { cst: far });
+      check(JSON.stringify(N.store.get("cst")) === j({ q: { r: 1 }, p: { r: 1 } }) && N.store.stamps().cst === far, "equal progress in another order is taken as it is", { changed, cst: N.store.get("cst") });
+      check(N.store.mergeRemote({ cst: j({ q: { r: 1 }, p: { r: 1 } }) }, { cst: far }) === false, "and a second sync changes nothing");
+      // a reset answer stays reset, although the other device still has it
+      N.store.set("mcq", {}); N.store.set("mcqx", { "x#m0": 100 });
+      N.store.mergeRemote({ mcq: j({ "x#m0": { v: 1, ok: true, t: 80 }, "y#m0": { v: 1, ok: true, t: 120 } }), mcqx: j({ "y#m0": 110, "x#m0": 30 }) }, { mcq: far, mcqx: 1 });
+      vm.runInContext("var mcqLive = " + /const mcqLive = ([^\n]+);\n/.exec(read("js/atlas.js"))[1], N);
+      const live = vm.runInContext("mcqLive()", N);
+      check(!live["x#m0"] && !!live["y#m0"] && N.store.get("mcqx")["x#m0"] === 100, "a reset answer doesn't come back from the other device, and one given after a reset stays", { live, x: N.store.get("mcqx") });
+    }
     D.store.mergeRemote({ _sync: JSON.stringify({ code: "X" }), bad: "{not json" }, { _sync: 9e15, bad: 9e15 });
     check(D.store.local("_sync") === null && D.store.get("bad", "none") === "none", "internal keys and broken values are ignored");
   }

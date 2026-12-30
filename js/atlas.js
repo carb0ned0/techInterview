@@ -22,7 +22,7 @@ let cst = {}, srs = {}, alog = {}, aiq = {};
 function atlasLoad() {
   PROGC = new Map();   // the remembered progress (course.js) belongs to the old data
   cst = store.get("cst", {}); srs = store.get("srs", {}); alog = store.get("alog", {}); aiq = store.get("aiq", {});
-  if (typeof mcqSt !== "undefined") { mcqSt = store.get("mcq", {}); xatt = store.get("xatt", {}); xdone = store.get("xdone", {}); }
+  if (typeof mcqSt !== "undefined") { mcqSt = mcqLive(); xatt = store.get("xatt", {}); xdone = store.get("xdone", {}); }
 }
 const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 function logActivity(kind, n = 1) {
@@ -48,7 +48,11 @@ function qScore(k) { const s = srs[k]; return s ? Math.min(s.b, 4) / 4 : 0; }
 // ---------- lesson progress: a lesson is done when everything in it is done ----------
 // Items: every practice problem (coding problems pass their tests, written tasks have an attempt),
 // the Learn exercise (if the lesson has one), and every Test-yourself question answered.
-let mcqSt = store.get("mcq", {}), xatt = store.get("xatt", {});
+// Test-yourself answers. A reset is written down (mcqx: question -> when), so that after a sync an answer another
+// device still has doesn't come back: answers given before the reset are left out.
+const mcqLive = () => { const m = store.get("mcq", {}), x = store.get("mcqx", {}); for (const k in x) if (m[k] && (+m[k].t || 0) <= x[k]) delete m[k]; return m; };
+const mcqReset = ks => { const x = store.get("mcqx", {}), now = Date.now(); for (const k of ks) { delete mcqSt[k]; x[k] = now; } store.set("mcqx", x); store.set("mcq", mcqSt); };
+let mcqSt = mcqLive(), xatt = store.get("xatt", {});
 // The four levels of practice, like getting good with a tool. Which problem sits where: content/practice/levels.js.
 const PLEVELS = [["Learn the tool", "Just this lesson's idea, on its own."], ["Use it", "The same idea in a new situation."],
   ["Combine it", "This lesson plus earlier ones."], ["Master it", "Unusual uses, few clues. A bonus."]];
@@ -411,10 +415,10 @@ function wireTest(root, c, onChange) {
     const o = e.target.closest(".mopt");
     if (o && !mcqSt[q.k]) return answer(q, +o.dataset.j, +o.dataset.j === q.a);
     if (e.target.closest(".chkb") && !mcqSt[q.k]) { const v = $(".chki", el).value; if (v.trim() === "") return; return answer(q, v, chkOK(q, v)); }
-    if (e.target.closest(".mreset")) { delete mcqSt[q.k]; store.set("mcq", mcqSt); redraw(); }
+    if (e.target.closest(".mreset")) { mcqReset([q.k]); redraw(); }
   });
   box.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.classList.contains("chki") && (e.target.tagName !== "TEXTAREA" || e.ctrlKey || e.metaKey)) { const b = $(".chkb", e.target.closest(".mcq")); if (b) b.click(); } });
-  $("#m-resetall", root).addEventListener("click", () => { qs.forEach(q => delete mcqSt[q.k]); store.set("mcq", mcqSt); redraw(); });
+  $("#m-resetall", root).addEventListener("click", () => { mcqReset(qs.map(q => q.k)); redraw(); });
 }
 // the lesson's section bar: jump to a section, and highlight the one you're reading
 function wireSteps(root) {
