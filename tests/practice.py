@@ -5,7 +5,7 @@ must fail at least one (so a test can't pass by accident). No test input may bre
 problem's own constraints. Problems come from
 content/**/*.js, extracted with node. Usage: python3 tests/practice.py [id ...]
 """
-import ast, builtins, json, math, re, subprocess, sys, traceback, signal, io, contextlib
+import ast, builtins, json, math, os, re, subprocess, sys, tempfile, traceback, signal, io, contextlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -116,6 +116,7 @@ def main():
     if sys.argv[1:2] == ["--dump"]:   # the problems as JSON, for tools/draft_constraints.py
         Path(sys.argv[2]).write_text(json.dumps({"pb": data, "pre": {k: pre_helpers(k) for k in ("ll", "tree")}})); return
     only = set(sys.argv[1:])
+    os.chdir(tempfile.mkdtemp(prefix="practice-"))   # problems that write files (x.json ...) must not leave them in the project
     fails = 0
     ids = set()
     for m in check_judge(): print(m); fails += 1
