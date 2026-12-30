@@ -21,6 +21,9 @@ real names, and highlights the line of Python that runs. Any text can be a plain
 | `name`, `story` | `{ e, c }`: a title (60 letters at most) and a story of 130 letters at most that sets the scene, no more |
 | `task` | `{ e, c }`, 110 letters at most: what the learner has to DO here. It stands above the picture as "Your task: …" |
 | `press` | `{ e, c }`, 110 letters: what pressing things in the picture does. Needed when there is `tap`. "What can I press?" and "How to play" show it |
+| `watch` | `{ e, c }`, 110 letters: what to look for while it moves. The start card shows it as "Watch for" |
+| `got` | `{ e, c }`, 220 letters: what the learner just saw, in one to three sentences. The end card shows it |
+| `quiz` | `{ q, opts: [2 to 4 of { e, c } or text], a: index of the right one, why }`: one question for the end card, which can be answered without the picture |
 | `tall` | only when the picture really can't be made smaller: why |
 | `start` | the first input: a plain object. It should already be interesting |
 | `inputs` | controls: `{ k, n, t }` with `t`: `"range"` / `"num"` (`min`, `max`, `step`, `fmt(v, code)`), `"text"`, `"list"` (numbers or words with commas; `raw: true` keeps "7.0" as typed), `"many"` (`opts` as for pick; the value is a list), `"pick"` (`opts: [[value, label], …]`, `num: true` for numbers) |
@@ -45,6 +48,18 @@ real names, and highlights the line of Python that runs. Any text can be a plain
 
 A question is `{ q, opts: [{ e, c } or text, …], a: index of the right one, why }`, asked just before its step is shown.
 `lines` are 1-based line numbers of `code`, in the order they run (`null`: none).
+
+## The start and the end
+
+People asked "what is this, what do I do, and when am I done?". So a part begins with a **start card** and finishes with an **end card**, and `js/play.js` builds both:
+
+- **Start card**, shown until the end has been reached once: *What this is* (`story`), *What you do* (`task`), *Watch for* (`watch`), *You're done when* (the last step, and the first challenge). The picture appears when the learner presses Start.
+- **End card**, on the last step: *What you just saw* (`got`), then the `quiz` question, then the next open challenge and the way to the practice. One thing at a time: the challenge appears once the question is answered.
+- Reaching the end by stepping is saved as **played** (store key `pzd`), together with the challenges that were done. The lesson's to-do line and the chapter list show it. It is a bonus, not one of the lesson's four steps.
+
+`watch`, `got` and `quiz` can be functions of the input, like `name` and `task`, for parts whose input chooses another scene. Until a part has them, stand-ins are shown: the first sentence of the first `think` point for `watch`, the first `think` point for `got`, and no question. Write them so that they are true for every input, without numbers from the starting input. A `quiz` asks about the idea, not about one step: "the list is twice as long: how many more checks?" works, "which half do you forget now?" doesn't.
+
+`node tests/play.js --report` lists the parts that still show stand-ins. A lesson whose part has all of them goes into `FULL` in `tests/play.js`; from then on the tests insist on them.
 
 ## Simple first
 

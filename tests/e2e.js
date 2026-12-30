@@ -489,7 +489,7 @@ lv: open ? [...open.querySelectorAll(".pgh")].map(x => x.textContent) : [] };
   {
     const cx = await browser.newContext({ viewport: { width: 390, height: 800 } }), g = await cx.newPage(); g.on("pageerror", e => errors.push(e.message));
     await g.route(/^https?:/, r => r.abort());
-    const open = async () => { await g.goto(pg.url().split("#")[0] + "#c-dsa.graph"); await g.waitForSelector(".pz-stage > *"); await g.evaluate(() => document.querySelector(".pz-pic").scrollIntoView({ block: "center" })); await g.waitForTimeout(600); };
+    const open = async () => { await g.goto(pg.url().split("#")[0] + "#c-dsa.graph"); await g.waitForSelector(".pz-box"); if (await g.isVisible("[data-p=start]")) await g.click("[data-p=start]"); await g.waitForSelector(".pz-stage > *"); await g.evaluate(() => document.querySelector(".pz-pic").scrollIntoView({ block: "center" })); await g.waitForTimeout(600); };
     await open(); check(await g.isVisible(".pz-guide"), "the first visit starts the guide of the interactive part");
     for (let k = 0; k < 4; k++) await g.click(".pz-guide [data-g=next]");
     check(!await g.$(".pz-guide") && !await g.$(".pz-ring"), "the guide ends after four steps and cleans up");

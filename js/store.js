@@ -13,7 +13,7 @@ const store = (() => {
   const keys = () => (ls ? Object.keys(ls).filter(k => k.startsWith(P)).map(k => k.slice(P.length)) : Object.keys(mem));
   const INTERNAL = new Set(["_ts", "_migrated", "_sync", "_daily"]);
   // keys whose values are merged (both sides kept) instead of newest-wins
-  const UNION = new Set(["solved", "done", "quiz", "score", "solvedAt"]);
+  const UNION = new Set(["solved", "done", "quiz", "score", "solvedAt", "pzd"]);
   // keys that hold one entry per lesson, question or day. Two devices can each add entries before they sync, so
   // entries from both are kept. An entry both have: the one with the later time (t) wins, and without a time the
   // device that saved the key later. Lesson ticks (cst) are joined field by field, day counts (alog) take the higher.

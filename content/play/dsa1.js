@@ -6,6 +6,10 @@ PLAY({
   story: { e: "You reach the bus stop some time after 8 and want the next bus. The timetable starts with the earliest one.", c: "In a sorted list, <code>lo</code> and <code>hi</code> mark the part that can still hold the answer. <code>mid</code> is the value being checked." },
   task: { e: "Before each Next, say which buses to forget. Then press a bus to arrive at its time.", c: "Before each Next, say if lo or hi moves, and where to. Then press a value to search for it." },
   press: { e: "Press a bus to arrive at exactly that time.", c: "Press a value to make it the target." },
+  watch: { e: "How many buses are still possible after each look. It should halve every time.", c: "The range from <code>lo</code> to <code>hi</code>. It halves on every pass of the loop." },
+  got: { e: "One look at the middle bus rules out half of the timetable, because the times are in order. Ten buses took 4 looks. A thousand would take about 10.", c: "Each pass compares <code>a[mid]</code> with <code>target</code> and moves <code>lo</code> or <code>hi</code>, so the range halves: O(log n). 10 values took 4 checks, and 1,000 take about 10." },
+  quiz: { q: { e: "The timetable grows from 10 buses to 20. How many more looks do you need at most?", c: "The list grows from 10 values to 20. How many more passes of the loop at most?" }, opts: ["One more", "Twice as many", "Ten more"], a: 0,
+    why: { e: "Twice as many buses means one more halving. That is why this stays fast on very long lists.", c: "Doubling n adds one halving. The cost grows with log n, not with n." } },
   start: { a: [4, 9, 13, 18, 24, 31, 37, 42, 48, 55], t: 33 },
   inputs: [
     { k: "t", n: { e: "I arrive at", c: "target" }, t: "range", min: 0, max: 59, fmt: (v, code) => code ? v : "8:" + String(v).padStart(2, "0") },
@@ -718,6 +722,10 @@ def dijkstra(graph, start, goal):
     story: { e: "Market stalls stand on ground you rent, each 5 metres wide. No gaps are allowed, and new stalls want to join.", c: `An array is one block of ${c("memory")}. Every cell has an address, and an item takes ${c("SIZE")} = 8 bytes.` },
     task: { e: "Before each Next, guess how many stalls have to move. Then press the buttons and try it yourself.", c: "Say how many items each call has to move. Then press the buttons and try it yourself." },
     press: { e: "Press a stall to go there, or a free plot to let the next stall in.", c: "Press an item to read it, or an empty cell to append the next one." },
+    watch: { e: "How many stalls move each time, and when the whole market has to move to a longer strip.", c: "How many items each call copies, and when <code>grow</code> copies all of them to a new block." },
+    got: { e: "Going to a stall by its number is one step. A new stall at the front makes every stall behind it move. When the strip is full, the whole market moves to a longer one.", c: "<code>read(i)</code> works out one address: O(1). <code>insert(i, item)</code> copies every item after <code>i</code>: O(n). A full block makes <code>grow</code> copy everything once." },
+    quiz: { q: { e: "A market has 1,000 stalls and one free plot at the end. Where can a new stall join so that nobody moves?", c: "An array holds 1,000 items and has room for one more. Where does an insert copy nothing?" }, opts: ["At the end", "At the front", "In the middle"], a: 0,
+      why: { e: "At the end nobody moves. At the front, all 1,000 stalls move one plot along.", c: "At the end no item is copied: O(1). At index 0, all 1,000 items are copied one cell along: O(n)." } },
     start: { items: ["Fish", "Tea", "Eggs", "Rice"], cap: 4, grow: "double" },
     inputs: [
       { k: "items", n: { e: "Stalls at the start", c: "Items at the start" }, t: "list", raw: true, max: 40 },
@@ -890,6 +898,10 @@ RESULT = [STARTS.index(a.start), a.capacity, [a.read(k) for k in range(a.length)
     story: { e: "A swimming club has a card with each swimmer's best time. The name alone tells you which drawer it's in.", c: `The key is a name, the value a time. ${c("hash_of")} makes a number from the key, and ${c("%")} makes a bucket index from that.` },
     task: { e: "Guess the drawer for each card. Then press more names, and see who shares a drawer.", c: "Say which bucket each key goes into. Then press more keys, and see which ones collide." },
     press: { e: "Press a name to file that card. Press it again to find it.", c: "Press a key to put it into the map. Press it again to get its value." },
+    watch: { e: "The name alone gives the drawer. Watch which drawers stay closed.", c: "<code>hash_of(key) % len(self.buckets)</code> gives the bucket. Watch which buckets are never read." },
+    got: { e: "The name tells you the drawer, so you open one drawer and leave the others closed. Two names can share a drawer. Then you look through that one drawer only.", c: "The hash of the key picks one bucket, so <code>get</code> and <code>put</code> skip all the others: O(1) on average. Keys that collide share a bucket, and only those are compared." },
+    quiz: { q: { e: "All 500 cards have ended up in the same drawer. How many cards might you look at to find one?", c: "All 500 keys landed in the same bucket. How many keys can one <code>get</code> compare?" }, opts: ["Up to 500", "Just 1", "About 9"], a: 0,
+      why: { e: "One drawer that holds everything is a plain pile again. The trick only works while the cards spread over the drawers.", c: "One bucket with every key is a list search: O(n). O(1) is the average, and it needs the keys to spread over the buckets." } },
     start: { names: ["Mia", "Leon", "Eli", "Noel", "Kofi", "Fay", "Cleo", "Rosa"], size: 4, rule: "sum" },
     inputs: [
       { k: "names", n: { e: "Swimmers (try your own)", c: "Keys (try your own)" }, t: "list", raw: true, max: 60 },
@@ -991,6 +1003,13 @@ RESULT = [got, m.buckets, m.count]`; },
       : { e: `A ${clean(s) === "apple" ? "fruit " : ""}shop closes and a ${clean(t) === "lapel" ? "tailor" : "new one"} moves in. The new sign should be made from the letter tiles of the old one.`, c: "Do <code>s</code> and <code>t</code> have the same letters? The order doesn't matter, so count them in 26 slots." },
     task: ({ ask }) => ask === "glass" ? { e: "Guess whether both read out the same letters. Then press a tile to take it away.", c: "Say what the function will return. Then press a character to remove it." } : { e: "Guess whether the sign will work. Then press tiles and drawers to change it.", c: "Say what the function will return. Then press characters and slots to change it." },
     press: ({ ask }) => ask === "glass" ? { e: "Press a tile to take it off the sign.", c: "Press a character to remove it." } : { e: "Press a tile to take it off a sign. Press a drawer to add that letter to the new sign.", c: "Press a character to remove it. Press a slot of count to add that letter to t." },
+    watch: ({ ask }) => ask === "glass" ? { e: "The two fingers that walk in from both ends, and what they skip.", c: "<code>left</code> and <code>right</code> walking towards each other, and what they skip." }
+      : { e: "What you keep about each sign: how many of each letter, not where the letters stand.", c: "What <code>count</code> holds: how many of each letter, never where it stood." },
+    got: ({ ask }) => ask === "glass" ? { e: "Two fingers read the sign from both ends at once. Spaces and marks are skipped. One pair of different letters is enough to say no.", c: "<code>left</code> and <code>right</code> meet in the middle after one pass: O(n), with no copy of the string. Anything that isn't a letter is skipped, and one mismatch returns False." }
+      : { e: "You counted the letters of the old sign, then took one away for each letter of the new sign. A letter that runs out, or one left over, means it can't be done.", c: "One pass over <code>s</code> fills <code>count</code>, and one pass over <code>t</code> takes letters away. A count that is already 0, or a sum that isn't 0 at the end, gives False: O(n)." },
+    quiz: { q: { e: "LISTEN and SILENT: which check tells you fastest that one can be made from the other?", c: "Which check for an anagram is O(n)?" },
+      opts: [{ e: "Count each letter on both signs", c: "Count the letters of both strings" }, { e: "Try every order of the letters", c: "Try every permutation of s" }, { e: "Compare the first letters", c: "Compare s[0] and t[0]" }], a: 0,
+      why: { e: "The order doesn't matter, so counting is enough: one walk along each sign. Trying every order of 6 letters means 720 signs.", c: "Counting is one pass over each string. Trying permutations is n! strings, and the first characters say nothing about the rest." } },
     start: { ask: "tiles", s: "Apple", t: "Lapel" },
     inputs: [
       { k: "ask", n: { e: "Question", c: "Function" }, t: "pick", opts: [["tiles", { e: "Same tiles?", c: "is_anagram" }], ["glass", { e: "Same from inside?", c: "is_palindrome" }]] },
