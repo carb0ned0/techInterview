@@ -148,6 +148,8 @@ function liveDevice(fetchImpl) {
         check(al["2026-01-01"].l === 2 && al["2026-01-01"].x === 4 && al["2026-01-01"].r === 1 && !!al["2026-01-02"], "activity days are joined " + w, al);
       }
       // the same content in another order must settle, not bounce between the devices for ever
+      for (const older of [true, false]) { const Q = device("Q" + older, fetchImpl); Q.store.set("cp", { 1: { start: 5, pass: 9 }, 2: { start: 7 } }); Q.store.mergeRemote({ cp: j({ 1: { start: 20 }, 3: { start: 8 } }) }, { cp: older ? 1 : far });
+        const cp = Q.store.get("cp"); check(cp[1].pass === 9 && cp[2] && cp[3], "a passed checkpoint stays passed after a sync " + (older ? "(the other device saved earlier)" : "(the other device saved later)"), cp); }
       const N = device("N", fetchImpl); N.store.set("cst", { p: { r: 1 }, q: { r: 1 } });
       const changed = N.store.mergeRemote({ cst: j({ q: { r: 1 }, p: { r: 1 } }) }, { cst: far });
       check(JSON.stringify(N.store.get("cst")) === j({ q: { r: 1 }, p: { r: 1 } }) && N.store.stamps().cst === far, "equal progress in another order is taken as it is", { changed, cst: N.store.get("cst") });

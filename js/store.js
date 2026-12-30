@@ -27,7 +27,7 @@ const store = (() => {
       if (typeof a === "number" && typeof b === "number") return Math.max(a, b);
       if (!isObj(a) || !isObj(b)) return newer(a, b);
       if (k === "alog") return both(b, a, (x, y) => Math.max(+x || 0, +y || 0));
-      if (k === "cst") return both(b, a, newer);
+      if (k === "cst" || k === "cp") return both(b, a, newer);   // cp: a checkpoint passed on one device stays passed
       const ta = +a.t || 0, tb = +b.t || 0;
       return ta === tb ? newer(a, b) : ta > tb ? a : b;
     });
