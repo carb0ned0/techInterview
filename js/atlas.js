@@ -658,6 +658,8 @@ function openConcept(id, sub) {
     if (!shut) mountConceptAI(c, b.dataset.m);   // clicking the open one again folds it away
     box.classList.toggle("open", !shut); box.inert = shut; });
   if (sub === "explain") setTimeout(() => { $("#c-aitabs button").click(); $("#explain").scrollIntoView(); }, 50);
+  // back from a problem: land on the practice list, where the problem is ticked and the next one stands
+  if (sub === "practice") setTimeout(() => { const t = $("#practice", el); if (t) jumpTo(t); }, 50);
 }
 // The whole lesson as plain text, for the AI prompts (Grade my explanation reads all of it).
 function lessonContext(c, max = 12000) {

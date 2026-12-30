@@ -188,6 +188,26 @@ const SEED = `window.seed = (id, how) => { const c = CI[id]; cst[id] = Object.as
     await ctx.close();
   }
 
+  console.log("8. The coding page says what to do next (needs the internet for Python)");
+  for (const size of ["phone", "desk"]) {
+    const { ctx, pg, go } = await open(size, "#c-dsa.bsearch");
+    const pid = await pg.evaluate(() => lessonList(CI["dsa.bsearch"]).find(x => x.p).p.id); await go("solve-" + pid);
+    const verdict = () => pg.waitForFunction(() => { const b = document.querySelector("#ws-sub"); return b && !b.disabled && document.querySelector("#ws-con .verdict"); }, null, { timeout: 120000 });
+    const press = async id => { await pg.evaluate(id => { document.querySelector("#ws-con").innerHTML = ""; document.querySelector(id).click(); }, id); await verdict(); await pg.waitForTimeout(300); };
+    await press("#ws-run"); const one = await pg.evaluate(() => !!document.querySelector("#ws-con .wnudge"));
+    await press("#ws-sub"); const two = await pg.evaluate(() => { const n = document.querySelector("#ws-con .wnudge"); return n ? [n.getBoundingClientRect().top < document.querySelector("#ws-con .wcases").getBoundingClientRect().top, !!n.querySelector(".ws-hint")] : null; });
+    check(!one && two && two[0] && two[1], `${size}: after a second miss, a line above the cases points to the hints and the lesson`, { one, two });
+    await pg.click("#ws-con .ws-hint"); check(await pg.evaluate(() => document.querySelector('#ws-ltabs button[data-t="hints"]').classList.contains("on") && document.querySelector("#solve .ws").dataset.pane === "desc"), `${size}: it opens the hints`);
+    await pg.evaluate(id => document.querySelector("#solve .edw-host")._ed.set(PBI[id].sol), pid); await press("#ws-sub"); await pg.waitForTimeout(600);
+    const acc = await pg.evaluate(() => { const d = document.querySelector("#ws-con .wdone"), c = document.querySelector("#ws-con"), k = [...d.children], go = d.querySelector(".go"); const cr = c.getBoundingClientRect(), gr = go.getBoundingClientRect();
+      return { first: go === k.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top || a.getBoundingClientRect().left - b.getBoundingClientRect().left)[0], above: d.getBoundingClientRect().top < document.querySelector("#ws-con .wcases").getBoundingClientRect().top, seen: gr.top >= cr.top && gr.bottom <= Math.min(cr.bottom, innerHeight), go: go.textContent.trim().slice(0, 40), n: k.length, nudge: !!document.querySelector("#ws-con .wnudge") }; });
+    check(acc.first && acc.above && acc.seen && /^Next:/.test(acc.go) && acc.n === 3 && !acc.nudge, `${size}: after Accepted, the next problem stands first and in view, above the cases`, acc);
+    await pg.click("#ws-con .wdone a[href$='/practice']"); await pg.waitForTimeout(1300);
+    const land = await pg.evaluate(() => [curView, Math.round(document.querySelector("#practice").getBoundingClientRect().top), document.querySelectorAll("#practice .pi.ok").length]);
+    check(land[0] === "c-dsa.bsearch/practice" && land[1] > 40 && land[1] < 260 && land[2] === 1, `${size}: Back to lesson lands on the practice list, with the problem ticked`, land);
+    await ctx.close();
+  }
+
   check(errors.length === 0, "no page errors", errors.slice(0, 5));
   await browser.close();
   console.log(failures ? `\n${failures} check(s) failed` : "\nAll checks passed");

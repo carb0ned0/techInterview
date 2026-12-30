@@ -203,6 +203,8 @@ function openSolve(id){
   $("#ws-ctabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)b.dataset.t==="cases"?drawCases():drawResult()});
   con.addEventListener("click",e=>{
     if(e.target.closest(".ws-showsol")){drawLeft("sol");pane("desc");return}
+    if(e.target.closest(".ws-hint")){drawLeft("hints");pane("desc");return}
+    if(e.target.closest(".ws-learn")){drawLeft("learn");pane("desc");return}
     if(e.target.closest("#ws-addcase")){const t=p.T[Math.min(cur,NS-1)],a=byName&&namedArgs(p,cur>=NS&&mine[cur-NS].call==null?callOf(mine[cur-NS]):t[0]);
       mine.push(a?{a:P.names.map(n=>(a.find(x=>x[0]===n.n)||[])[1]||"")}:{call:cur>=NS?callOf(mine[cur-NS]):t[0]});cur=NS+mine.length-1;KEEP.setCases(id,mine);drawCases();const x=$("textarea",con);if(x){x.focus();x.select()}return}
     if(e.target.closest("#ws-delcase")){mine.splice(cur-NS,1);KEEP.setCases(id,mine);cur=Math.max(0,cur-1);drawCases();return}
@@ -225,13 +227,21 @@ function openSolve(id){
       }
       ran=performance.now();const r=await job(code,tests),ms=Math.round(performance.now()-ran);
       if(r.tests)r.tests.forEach((t,i)=>{if(tests[i]&&tests[i][3])t.call=tests[i][3]});
-      html=(wrong.length?wrong.map(([i,m])=>`<div class="call warn"><b>Your case ${i+1} was skipped.</b> The reference solution can't run this input: ${esc(m)}</div>`).join(""):"")+resultHTML(r,all,ms,tests.length,p,wrong.length?0:cur);
+      // top: what to do next, straight under the verdict (not below the cases, where it had to be scrolled to). tail: what to take away.
+      let top="",tail="";
       if(all){WS.subs++;const k=r.err?0:r.tests.filter(t=>t.ok).length;entry={t:Date.now(),ok:!r.err&&k===p.T.length,v:VERD(r,p.T.length,true),k,n:p.T.length,ms,c:code}}
       if(all&&!r.err&&r.tests.length===p.T.length&&r.tests.every(t=>t.ok)){if(!solved[id]){solved[id]=true;store.set("solved",solved);logActivity("s");drawHeader()}
-        const rs=resolveAfterAC(p);if(rs)html+=`<div class="call tip">${rs}</div>`;
-        accepted=true;const tr=trapOf(p),nx=SET.afterAC==="next"?nextUnsolved(id):null;
-        html+=`<div class="wdone"><button type="button" class="ws-showsol">${Ic("done")} Compare with the reference solution</button>${nx?`<a class="btn go" href="#solve-${nx.id}">Next: ${esc(nx.t)} ${Ic("fwd")}</a>`:""}${L0?`<a class="btn" href="#c-${L0.c.id}">${Ic("lesson")} Back to lesson ${L0.num}</a>`:""}</div>`;
-        if(p.why)html+=`<div class="call tip"><b>Why it works:</b> ${p.why}</div>`;if(tr)html+=`<div class="call tip"><b>Watch out next time:</b> ${tr}</div>`}
+        const rs=resolveAfterAC(p);if(rs)tail+=`<div class="call tip">${rs}</div>`;
+        accepted=true;WS.miss=0;const tr=trapOf(p),nx=SET.afterAC==="next"?nextUnsolved(id):null;
+        // From a lesson, the one thing to do next is the lesson's own next step: another of its problems, or back to it
+        // for the questions once its practice is done. From the arena, it is the next problem.
+        const inL=PCTX==="lesson"&&L0,ls=inL&&typeof nextStep==="function"?nextStep(L0.c):null,same=nx&&inL&&lessonOfProb(nx.id)&&lessonOfProb(nx.id).c===L0.c,lead=!nx||(inL&&!same);
+        const nxt=nx?`<a class="btn${lead?"":" go"}" href="#solve-${nx.id}">${lead?"Another problem":"Next"}: ${esc(nx.t)} ${Ic("fwd")}</a>`:"",back=L0?`<a class="btn${lead?" go":""}" href="#c-${L0.c.id}/practice">${Ic("lesson")} Back to lesson ${L0.num}${lead&&ls&&ls.to?": "+esc(ls.t):""}</a>`:"";
+        top=`<div class="wdone">${lead?back+nxt:nxt+back}<button type="button" class="ws-showsol">${Ic("done")} Compare with the reference solution</button></div>`;
+        if(p.why)tail+=`<div class="call tip"><b>Why it works:</b> ${p.why}</div>`;if(tr)tail+=`<div class="call tip"><b>Watch out next time:</b> ${tr}</div>`}
+      else{WS.miss=(WS.miss||0)+1;   // two misses in a row: say where help is, without giving the answer away
+        if(WS.miss>=2&&((p.h||[]).length||L0))top=`<div class="wnudge">${Ic("idea")}<span>Stuck? That's part of it.${(p.h||[]).length?` <button type="button" class="ws-hint">Open a hint</button>`:""}${L0?` ${(p.h||[]).length?"or ":""}<button type="button" class="ws-learn">look at the lesson's idea again</button>`:""}. The solution opens when your code passes.</span></div>`}
+      html=(wrong.length?wrong.map(([i,m])=>`<div class="call warn"><b>Your case ${i+1} was skipped.</b> The reference solution can't run this input: ${esc(m)}</div>`).join(""):"")+resultHTML(r,all,ms,tests.length,p,wrong.length?0:cur,top)+tail;
     }catch(e){html=runFail(e)}
     finally{bRun.disabled=bSub.disabled=false;bStop.hidden=true}
     if(entry)KEEP.addSub(id,entry);
@@ -261,11 +271,11 @@ function VERD(r,n,all){
   if(r.tests.some(t=>t.err&&t.err.type==="TLE"))return"Time Limit Exceeded";if(r.tests.some(t=>t.err))return"Runtime Error";
   return r.tests.filter(t=>t.ok).length===n?all?"Accepted":"All cases passed":"Wrong Answer";
 }
-function resultHTML(r,all,ms,n,p,cur=0){
+function resultHTML(r,all,ms,n,p,cur=0,top=""){
   const v=VERD(r,n,all),cls=/Accepted|passed/.test(v)?"ok":/Time/.test(v)?"warn":"bad",head=x=>`<div class="wverd"><div class="verdict ${cls}">${Ic(cls==="ok"?"done":cls==="warn"?"alarm":"warn")} ${v}</div><span class="small">${x}</span></div>`;
-  if(r.err)return head("")+errHTML(r.err)+(r.out?`<div class="wins"><div><span>Printed</span><pre>${esc(r.out)}</pre></div></div>`:"");
+  if(r.err)return head("")+top+errHTML(r.err)+(r.out?`<div class="wins"><div><span>Printed</span><pre>${esc(r.out)}</pre></div></div>`:"");
   const ts=r.tests,pass=ts.filter(t=>t.ok).length,bad1=ts.findIndex(t=>!t.ok),first=bad1>=0?bad1:ts[cur]?cur:0;   // the first failing case, else the one you were on
-  let h=head(`${pass} / ${n} passed · ${ms} ms${ts.length<n?` · stopped at case ${ts.length}`:""}${!all&&pass===n?" · now Submit to check every test":""}`);
+  let h=head(`${pass} / ${n} passed · ${ms} ms${ts.length<n?` · stopped at case ${ts.length}`:""}${!all&&pass===n?" · now Submit to check every test":""}`)+top;
   h+=`<div class="wcases cases">${ts.map((t,i)=>`<button type="button" data-case="${i}" class="${t.ok?"ok":"bad"} ${i===first?"on":""}">${Ic(t.ok?"check":"wrong")} ${/^yours \d/.test(t.label||"")?"Yours"+t.label.slice(5):`Case ${i+1}`}</button>`).join("")}</div>`;
   h+=ts.map((t,i)=>`<div class="casebox" data-cbox="${i}" ${i===first?"":"hidden"}>${caseHTML(t,p)}</div>`).join("");
   if(r.out)h+=`<div class="wins"><div><span>Printed before the tests</span><pre>${esc(r.out)}</pre></div></div>`;
