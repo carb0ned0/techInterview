@@ -217,6 +217,10 @@ Every push to `main` runs the tests and deploys to GitHub Pages.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) to add a concept, a problem or a design.
 
+## What is left to do
+
+[TODO.md](TODO.md) lists everything that is still open, by lesson and by priority.
+
 ## License
 
 - Code: [MIT](LICENSE)
