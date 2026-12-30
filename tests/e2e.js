@@ -242,6 +242,13 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
     store.set("cst", cst); location.hash = "ch-" + ch.no; return ch.no;
   });
   await pg.waitForTimeout(400);
+  // a chapter needs two things: its lessons and its checkpoint
+  const left = await pg.evaluate(() => { const X = chState(courseChapters()[0]), h = document.querySelector("#chapter .cpleft"); return [X.all, X.done, !!document.querySelector("#chapter .donecard"), h ? h.innerText : "", !!(h && h.querySelector('a[href="#cp-1"]'))]; });
+  check(left[0] && !left[1] && !left[2] && /checkpoint/i.test(left[3]) && left[4], "With every lesson done the chapter isn't finished yet: it asks for the checkpoint", left.slice(0, 4));
+  await pg.evaluate(() => { location.hash = "course"; }); await pg.waitForTimeout(300);
+  const half = await pg.evaluate(() => { const c = document.querySelector('#course .chcard[href="#ch-1"]'); return [c.classList.contains("done"), /Checkpoint left/.test(c.innerText), /chapters/.test(document.querySelector("#course .cpstats").innerText) && /· 0 of/.test(document.querySelector("#course .cpstats").innerText)]; });
+  check(!half[0] && half[1] && half[2], "The course page marks that chapter as 'Checkpoint left', not complete", half);
+  await pg.evaluate(() => { const cp = store.get("cp", {}); cp[1] = { pass: Date.now() }; store.set("cp", cp); location.hash = "ch-1"; }); await pg.waitForTimeout(400);
   const cht = await pg.evaluate(() => document.querySelector("#chapter .donecard") ? document.querySelector("#chapter .donecard").innerText : "");
   check(/complete/i.test(cht) && /Start Chapter 2/.test(cht), "A finished chapter shows a Chapter complete card with a button to the next chapter", cht.slice(0, 100));
   await pg.evaluate(() => { location.hash = "course"; }); await pg.waitForTimeout(400);
@@ -261,6 +268,18 @@ const setCode = (pg, code) => pg.evaluate(c => $("#solve .edw-host")._ed.set(c),
   check(/Checkpoint/.test(await pg.textContent("#chapter h1")) && !!await pg.$("#cp-start"), "Chapter checkpoint page opens");
   await pg.click("#cp-start"); await pg.waitForTimeout(200);
   check(await pg.evaluate(() => document.querySelectorAll('#chapter .ladder a[href^="#solve-"]').length) >= 3, "Starting the checkpoint reveals its problems");
+  {
+    // passing it: enough of its problems solved again after the start. It stays passed after "Start over".
+    const r = await pg.evaluate(async () => {
+      const ch = courseChapters()[1], cp = store.get("cp", {}), at = store.get("solvedAt", {}), ps = cpProbs(ch), need = Math.ceil(ps.length * 5 / 6);
+      cp[ch.no] = { start: Date.now() - 1000 }; store.set("cp", cp); const before = cpPassed(ch);
+      ps.slice(0, need - 1).forEach(p => { at[p.id] = Date.now(); }); store.set("solvedAt", at); const short = cpPassed(ch);
+      at[ps[need - 1].id] = Date.now(); store.set("solvedAt", at); const pass = cpPassed(ch);
+      openCheckpoint(ch.no); const said = /Passed/.test(document.querySelector("#chapter").innerText), kept = !!store.get("cp", {})[ch.no].pass;
+      document.querySelector("#cp-reset").click(); return [before, short, pass, said, kept, cpPassed(ch), chState(ch).done];
+    });
+    check(!r[0] && !r[1] && r[2] && r[3] && r[4] && r[5] && !r[6], "A checkpoint is passed with 5 of 6 solved again, stays passed, and alone doesn't finish the chapter", r);
+  }
 
   console.log("7. Problem pages follow the lesson and its chapter");
   {

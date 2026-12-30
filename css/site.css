@@ -622,7 +622,7 @@ a.crow:hover{background:var(--hover,var(--plane))}
 a.crow .cn{font-weight:600}
 @media(max-width:600px){a.crow{grid-template-columns:22px minmax(0,1fr) 50px}a.crow .cx,a.crow .pp{display:none}}
 .pbar.sm{height:6px}
-.pip.std{width:16px;height:16px;vertical-align:-3px}
+.pip.std{width:18px;height:18px;vertical-align:-4px}
 .stsel{display:inline-flex;flex-wrap:wrap;gap:4px}.stsel button{min-height:32px;padding:3px 10px;font-size:13.5px;border-width:1px}
 .stsel button.on{background:var(--ink);color:var(--bg)}
 .pmeta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 14px}
@@ -725,11 +725,11 @@ a.dbar em{font-style:normal;font-size:13px;color:var(--mute);text-align:right}
 .chcard{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border:1.5px solid var(--pbd);border-radius:12px;background:var(--card);color:var(--ink);text-decoration:none}
 .chcard:hover{border-color:var(--line);background:var(--hover)}
 .chcard b{font-size:18px;line-height:1.25}.chcard .chno{align-self:flex-start;background:var(--soft);color:var(--ink);border:1px solid var(--pbd)}
-.chcard.done{border-color:var(--ok)}.chmeta{display:grid;gap:4px;margin-top:auto}
+.chcard.done,.lrow.done{border-color:var(--ok);background:color-mix(in srgb,var(--okbg) 60%,var(--card))}.chmeta{display:grid;gap:4px;margin-top:auto}
 h1 .chno{font-size:15px;margin-right:6px}
 .llist{list-style:none;padding:0;margin:16px 0;display:grid;gap:8px}
 .lrow{display:flex;align-items:center;gap:14px;padding:12px 16px;border:1.5px solid var(--pbd);border-radius:10px;background:var(--card);color:var(--ink);text-decoration:none}
-.lrow:hover{border-color:var(--line);background:var(--hover)}.lrow.done{border-color:var(--ok)}
+.lrow:hover{border-color:var(--line);background:var(--hover)}
 .lrow .lt{display:grid;flex:1}.lrow .lt b{font-size:17px}
 .lnum{font-weight:800;font-variant-numeric:tabular-nums;color:var(--mute);min-width:3ch}
 h1 .lnum{font-size:.7em;vertical-align:middle}
@@ -978,10 +978,19 @@ html:not([data-anim=off]) .tocflash{animation:tocflash 1.2s ease-out}
 .ring.done b{color:var(--ok)}
 html[data-anim=full] .ring .rfg{animation:ringin .9s cubic-bezier(.2,.7,.3,1)}
 @keyframes ringin{from{stroke-dasharray:0 100}}
-.pip{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none;border:2px solid var(--inbd);background:conic-gradient(var(--ok) calc(var(--f,0)*360deg),transparent 0)}
+/* One set of marks for a lesson or chapter, everywhere: empty ring (not started), part-filled ring (in progress),
+   green tick (done), green star (mastered). Done and mastered share the colour; the sign inside tells them apart. */
+.pip{position:relative;display:inline-block;width:12px;height:12px;border-radius:50%;flex:none;border:2px solid var(--inbd);background:conic-gradient(var(--ok) calc(var(--f,0)*360deg),transparent 0)}
 .pip.s0{background:none}
-.pip.s2{background:var(--ok);border-color:var(--ok)}
-.pip.s3{background:var(--ac);border-color:var(--ok)}
+.pip.s2,.pip.s3{background:var(--ok);border-color:var(--ok)}
+.pip.s2::after,.pip.s3::after{content:"";position:absolute;inset:-2px;background:var(--bg);-webkit-mask:var(--m) center/72% no-repeat;mask:var(--m) center/72% no-repeat}
+.pip.s2{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5.5 12.6l4.3 4.3L18.5 7.6' fill='none' stroke='%23000' stroke-width='3.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.pip.s3{--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.2l3 6.2 6.8.9-5 4.7 1.3 6.8L12 17.5l-6.1 3.3 1.3-6.8-5-4.7 6.8-.9z'/%3E%3C/svg%3E")}
+.markkey{display:flex;flex-wrap:wrap;gap:5px 18px;align-items:center;margin:14px 0 4px;color:var(--mute)}.markkey>span{display:inline-flex;align-items:center;gap:6px}.markkey .mkn{flex-basis:100%}
+.lrlab{font-size:13px;font-weight:750;color:var(--okink);margin-right:8px}.lrst .lrpct{margin-right:8px}
+@media(max-width:420px){.lrlab{display:none}}
+.chbadge.todo{color:var(--warnink);background:var(--warnbg);border-color:var(--warn)}.chbadge .ic{width:13px;height:13px;vertical-align:-2px}
+.cphero.cpleft{border-color:var(--warn)}.cphero.cpleft .cpstats b .ic{color:var(--ok);vertical-align:-3px}
 
 /* ---------- press feedback ---------- */
 .rip{position:absolute;border-radius:50%;background:currentColor;opacity:.16;transform:scale(0);pointer-events:none;animation:rip .55s ease-out forwards}
@@ -1037,7 +1046,7 @@ html[data-anim=full] .lmark input:checked+.lmbox{animation:tick .4s cubic-bezier
 .donecard .acts{margin:12px 0 4px}
 .dcpips{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 4px}
 .dcpip{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ok);color:var(--bg);font-size:13px;font-weight:900}
-.dcpip.m{background:var(--ac);color:var(--acink)}
+.dcpip .ic{width:15px;height:15px}
 html[data-anim=full] .donecard.pop{animation:dcpop .55s cubic-bezier(.3,1.4,.5,1)}
 html[data-anim=full] .donecard.pop .dcpip{animation:pipin .45s cubic-bezier(.3,1.6,.5,1) backwards;animation-delay:calc(var(--i,0)*45ms + .15s)}
 html[data-anim=full] .donecard.pop .dcbig{animation:dcwave 1s ease-in-out .2s}
@@ -1055,9 +1064,9 @@ html[data-anim=full] .donecard.pop .dcbig{animation:dcwave 1s ease-in-out .2s}
 .chtop{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .chbadge{font-size:12.5px;font-weight:800;color:var(--okink);background:var(--okbg);border:1px solid var(--ok);border-radius:999px;padding:1px 9px}
 .chpct{font-size:13px;font-weight:800;color:var(--mute);font-variant-numeric:tabular-nums}
-.chcard.going,.lrow.going{border-color:color-mix(in srgb,var(--ok) 45%,var(--pbd))}
+.chcard.going,.lrow.going{box-shadow:inset 4px 0 0 var(--ac)}
 .lpips{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
-.lpips .pip{width:11px;height:11px}
+.lpips .pip{width:14px;height:14px}
 .msegs{display:flex;gap:3px;margin-top:7px;max-width:240px}
 .msegs i{flex:1;height:5px;border-radius:3px;background:linear-gradient(90deg,var(--ok) calc(var(--f,0)*100%),var(--plane) 0)}
 .lrst{flex:none;display:flex;align-items:center}
@@ -1201,7 +1210,7 @@ body.edge-peek .scrim{opacity:0!important;pointer-events:none!important}
 .nic{width:18px;height:18px;stroke-width:1.8;color:var(--mute)}
 .side .on .nic{color:var(--ink)}
 .side a.si i{width:8px;height:8px;border-radius:50%;flex:none}
-.side .pip{width:12px;height:12px;margin:0 3px;border-width:1.5px}
+.side .pip{width:15px;height:15px;margin:0 1.5px;border-width:1.5px}
 .side summary .nic{transition:transform .18s var(--ease-emph)}
 .side details[open]>summary .nic{transform:rotate(90deg)}
 /* each level moves in by one icon column, so icons sit under the text above them */

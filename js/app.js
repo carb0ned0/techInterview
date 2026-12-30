@@ -1033,9 +1033,9 @@ function drawNav(cur){
     for(const id of vis){
       if(id==="@parts"){
         for(const x of courseTree()){const open=x.ch.some(ch=>act==="ch-"+ch.no),pcs=x.ch.flatMap(ch=>ch.ls),pf=avgF(pcs,M);
-          h+=`<details class="spart" ${open?"open":""}><summary title="${esc(x.p.n)}">${row(nic("chev"),esc(x.p.n),pf>=1?Ic("check"):pf>0?Math.round(pf*100)+"%":"")}</summary>`+x.ch.map(ch=>{
-            const d=ch.ls.filter(c=>M.get(c.id).s>=2).length,f=avgF(ch.ls,M),here=act==="ch-"+ch.no,on=here&&!curL;
-            let o=`<a class="si sub ${on?"on":here?"in":""}" href="#ch-${ch.no}" title="${esc(ch.ch.n)}"${on?' aria-current="page"':""}>${row(pip(d===ch.ls.length?2:f>0?1:0,f),`<span class="nno">${ch.no}</span>${esc(ch.ch.n)}`,d?d+"/"+ch.ls.length:"")}</a>`;
+          h+=`<details class="spart" ${open?"open":""}><summary title="${esc(x.p.n)}">${row(nic("chev"),esc(x.p.n),x.ch.every(ch=>chState(ch).done)?Ic("check"):pf>0?Math.min(99,Math.round(pf*100))+"%":"")}</summary>`+x.ch.map(ch=>{
+            const X=chState(ch),d=X.d,here=act==="ch-"+ch.no,on=here&&!curL;   // finished = every lesson and the checkpoint
+            let o=`<a class="si sub ${on?"on":here?"in":""}" href="#ch-${ch.no}" title="${esc(ch.ch.n)}${X.done?": finished":X.all?": lessons done, checkpoint left":""}"${on?' aria-current="page"':""}>${row(pip(X.s,Math.min(X.p,.8)),`<span class="nno">${ch.no}</span>${esc(ch.ch.n)}`,d?d+"/"+ch.ls.length+(X.all&&!X.done?" "+Ic("flag"):""):"")}</a>`;
             if(here&&curL)o+=`<div class="slessons">`+ch.ls.map((c,i)=>{const z=M.get(c.id);return`<a class="sl ${c.id===curL?"on":""}" href="#c-${c.id}" title="${esc(c.n)}"${c.id===curL?' aria-current="page"':""}>${row(pip(z.s>=2?z.s:z.S.f>0?1:0,z.S.f),`<span class="nno">${ch.no}.${i+1}</span>${esc(c.n)}`)}</a>`}).join("")+`</div>`;
             return o}).join("")+`</details>`}
         continue}

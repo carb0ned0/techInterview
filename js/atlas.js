@@ -177,7 +177,8 @@ function nextConcept() { const p = pathList().find(([, c]) => conStatus(c) < 2);
 
 // ---------- small render helpers ----------
 const lvBadge = lv => `<span class="lvb l${lv}" title="${LV[lv][2]}">${LV[lv][0]} · ${LV[lv][1]}</span>`;
-const stDot = s => `<i class="pip std s${s}" style="--f:${s >= 2 ? 1 : s ? .5 : 0}" role="img" aria-label="${STN[s]}" title="${STN[s]}"></i>`;
+// the one mark for a lesson's state: empty ring, part-filled ring, green tick (done), green star (mastered)
+const stDot = (s, f) => `<i class="pip std s${s}" style="--f:${s >= 2 ? 1 : f !== undefined ? f.toFixed(2) : s ? .5 : 0}" role="img" aria-label="${STN[s]}" title="${STN[s]}"></i>`;
 const pct = x => Math.round(x * 100) + "%";
 // Video cards. Not everyone can reach YouTube (blocked at work, school or in their country), so:
 //  - every card links to YouTube AND to an Invidious mirror (an open-source front-end that streams the
@@ -524,10 +525,13 @@ function doneHTML(c) {
   if (conStatus(c) < 2) return "";
   const L = lessonInfo(c.id), nx = L && L.next && L.next.c;
   if (L && L.ch.ls.every(x => conStatus(x) >= 2)) {
-    const chs = courseChapters(), nch = chs[chs.indexOf(L.ch) + 1];
-    return `<div class="donecard chdone" role="status"><div class="dctop"><span class="dcbig" aria-hidden="true">${Ic("party")}</span><div><p class="dctag">Chapter ${L.ch.no} complete</p><h2>${esc(L.ch.ch.n)}</h2><p class="small">All ${L.ch.ls.length} lessons done.${conStatus(c) < 3 ? " The level 4 problems are still there as a bonus." : ""}</p></div></div>
-    <div class="dcpips" aria-hidden="true">${L.ch.ls.map((x, i) => `<span class="dcpip${conStatus(x) === 3 ? " m" : ""}" style="--i:${i}">${Ic("check")}</span>`).join("")}</div>
-    <p class="acts">${nch ? `<a class="btn go" href="#ch-${nch.no}">Start Chapter ${nch.no}: ${esc(nch.ch.n)} →</a>` : `<a class="btn go" href="#course">${Ic("flag")} Course complete: see it all</a>`}${cpProbs(L.ch).length >= 3 ? `<a class="btn" href="#cp-${L.ch.no}">${Ic("flag")} Chapter checkpoint</a>` : ""}</p></div>`;
+    const chs = courseChapters(), nch = chs[chs.indexOf(L.ch) + 1], X = chState(L.ch);
+    // the lessons are one of the two things a chapter needs: the checkpoint is the other
+    if (!X.done) return `<div class="donecard" role="status"><div class="dctop"><span class="dcbig" aria-hidden="true">${Ic("done")}</span><div><p class="dctag">Lesson complete</p><h2>${esc(c.n)}</h2><p class="small">All ${L.ch.ls.length} lessons of Chapter ${L.ch.no} are done. One thing left to finish the chapter: its checkpoint, ${cpList(L.ch).length} mixed problems without the lessons open.</p></div></div>
+    <p class="acts"><a class="btn go" href="#cp-${L.ch.no}">${Ic("flag")} Take the checkpoint</a>${nch ? `<a class="btn" href="#ch-${nch.no}">Chapter ${nch.no}: ${esc(nch.ch.n)} →</a>` : ""}</p></div>`;
+    return `<div class="donecard chdone" role="status"><div class="dctop"><span class="dcbig" aria-hidden="true">${Ic("party")}</span><div><p class="dctag">Chapter ${L.ch.no} complete</p><h2>${esc(L.ch.ch.n)}</h2><p class="small">All ${L.ch.ls.length} lessons done${X.cp ? ", and the checkpoint passed" : ""}.${conStatus(c) < 3 ? " The level 4 problems are still there as a bonus." : ""}</p></div></div>
+    <div class="dcpips" aria-hidden="true">${L.ch.ls.map((x, i) => `<span class="dcpip${conStatus(x) === 3 ? " m" : ""}" style="--i:${i}">${Ic(conStatus(x) === 3 ? "star" : "check")}</span>`).join("")}</div>
+    <p class="acts">${nch ? `<a class="btn go" href="#ch-${nch.no}">Start Chapter ${nch.no}: ${esc(nch.ch.n)} →</a>` : `<a class="btn go" href="#course">${Ic("flag")} Course complete: see it all</a>`}</p></div>`;
   }
   return `<div class="donecard" role="status"><div class="dctop"><span class="dcbig" aria-hidden="true">${Ic("done")}</span><div><p class="dctag">Lesson complete</p><h2>${esc(c.n)}</h2>${L ? `<p class="small">Chapter ${L.ch.no}: ${L.ch.ls.filter(x => conStatus(x) >= 2).length} of ${L.ch.ls.length} lessons done.</p>` : ""}</div></div>
   ${nx ? `<p class="acts"><a class="btn go" href="#c-${nx.id}">Next lesson: ${esc(nx.n)} →</a></p>` : ""}</div>`;
@@ -781,7 +785,7 @@ function drawTracker() {
     return `<tr><td><a href="#dom-${d.id}">${Ic("d-" + d.id)} ${esc(d.n)}</a></td><td>${lv >= 0 ? lvBadge(lv) : '<span class="small">—</span>'}</td><td style="min-width:120px">${pbar(Math.round(domScore(d) * 100), 100)}<span class="small">${pct(domScore(d))}</span></td><td>${dueQs(c => c.d === d.id).length || ""}</td><td>${nx ? `<a href="#c-${nx.id}">${esc(nx.n)}</a>` : Ic("check")+" all learned"}</td></tr>`; }).join("")}</table></div>
   ${weak.length ? `<h2>Weak spots</h2><p class="meta">Concepts with questions you rated Again or Hard. Re-watch the video, then drill them.</p><div class="clist">${weak.map(crow).join("")}</div><p><button type="button" id="tr-weak" class="go">${Ic("drill")} Drill weak spots</button></p>` : ""}
   <h2>All concepts</h2>
-  <div class="seg" id="tr-st"><button data-v="" class="on">All</button>${STN.map((n, k) => `<button data-v="${k}">${STI[k]} ${n} (${cnt(k)})</button>`).join("")}</div>
+  <div class="seg" id="tr-st"><button data-v="" class="on">All</button>${STN.map((n, k) => `<button data-v="${k}">${stDot(k)} ${n} (${cnt(k)})</button>`).join("")}</div>
   <div class="clist" id="tr-list"></div>`;
   const list = $("#tr-list"), drawList = v => lazyRows(list, list, CONS.filter(c => v === "" || progOf(c).s === +v).sort((a, b) => a.d.localeCompare(b.d) || a.lv - b.lv), crow, "tracker", v);
   drawList("");
