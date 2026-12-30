@@ -62,6 +62,31 @@ A new concept joins the course automatically: `content/atlas/path.js` is the syl
 **Videos:** English only, from the best tutor for that topic. Add the query to `tools/videos/make_queries.py` (or a hand pick to `tools/videos/manual.json`), run `python3 tools/videos/apply.py`, then `npm run videos:check`. `node tests/content.js` checks everything else.
 
 
+## Add depth to a lesson
+
+Three sections make a lesson deeper. They show in **Read**, after the example. Add them with one `MORE({...})` call in a `content/atlas/w-*.js` file (copy `w-dsa.js`, and add a new file to `index.html` and to the list in `sw.js`):
+
+```js
+MORE({id:"dsa.bsearch",
+  wk:{t:"The smallest truck that ships everything in 3 days",          // a worked example, 3 to 7 steps
+      h:`<p>The task, with its input.</p>`,
+      steps:[["1. A question with a yes or no answer", `<p>HTML…</p>`], ["2. Trace it", `<table class="trace">…</table>`],
+             ["3. The code", `<pre><code class="py">def f(x): ...\n\nf(3)  # -> 6</code></pre>`]]},
+  faq:[["How do I know that I may binary search?", `<p>The answer, 80 to 560 letters.</p>`]],   // 3 to 5 questions people ask
+  myth:[["Binary search only finds a value in a list", `What is true, 50 to 360 letters.`]]});   // 2 to 4 mistaken ideas
+```
+
+| Field | Meaning |
+|---|---|
+| `wk` | One example on the lesson's basic idea, taken slowly: the slow way first, what to carry along, a trace of the input in a table, the code, the cost. Use an example the lesson doesn't already have. |
+| `faq` | Real questions a learner has after the lesson ("why is `append` O(1) if the list is sometimes copied?"), each with a short answer. |
+| `myth` | `[what people think, what is true]`. Ideas that sound right and aren't. Don't repeat the lesson's common mistakes. |
+| `tl` | Optional: a written short version for **Quick**, 80 to 700 letters. Without it, the plain-words opening is used. |
+
+End every code block of a worked example with a line `expression  # -> value`: `python3 tests/practice.py` runs the code and compares. Write `&lt;` and `&gt;` inside `<pre>`. Work out every number in a trace table by running the code, never by hand.
+
+When every lesson of a chapter has all three, add the chapter to `FULL` in `tests/content.js`: from then on the tests insist on them. The start and end text of interactive parts (`watch`, `got`, `quiz`) is explained in [`content/play/README.md`](content/play/README.md).
+
 ## Add an LLD design
 
 Add a `D({...})` call to `content/lld.js`. Copy an existing one such as `parking`: requirements, classes, runnable code and talking points.
@@ -71,6 +96,8 @@ Add a `D({...})` call to `content/lld.js`. Copy an existing one such as `parking
 ```bash
 npm install && npx playwright install chromium
 npm run test:content
+python3 tests/practice.py
+npm run test:walk
 npm test
 ```
 
