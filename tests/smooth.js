@@ -139,6 +139,7 @@ const check = (ok, name, info) => { console.log((ok ? "  ✓ " : "  ✗ ") + nam
     const ctx = await browser.newContext({ viewport: { width, height: 800 } }); await ctx.route(/^https?:/, r => r.abort());
     await ctx.addInitScript(() => localStorage.setItem("tic-device:pin", "0"));   // unpinned here; pinning has its own checks below
     const pg = await ctx.newPage(); pg.on("pageerror", e => errors.push("edge: " + e.message)); await pg.goto(URL + "#c-py.vars"); await pg.waitForTimeout(900);
+    await pg.click("#recall1 [data-rc]"); await pg.waitForTimeout(150);   // the summary is folded until asked for: these checks jump to its Glossary
     const mv = async (x, y = 400, ms = 700) => { await pg.mouse.move(x, y, { steps: 4 }); await pg.waitForTimeout(ms); };
     const st = () => pg.evaluate(() => { const r = q => document.querySelector(q).getBoundingClientRect(), s = r("#side"), t = r("#toc"); return { w: DRAWER.which(), side: getComputedStyle(document.querySelector("#side")).visibility === "visible" && s.width > 0 && s.left >= 0, toc: Math.round(t.right) <= innerWidth && getComputedStyle(document.querySelector("#toc")).visibility === "visible", dim: +getComputedStyle(document.querySelector("#scrim")).opacity, y: scrollY, foc: document.activeElement.id }; });
     const mid = width / 2;
@@ -186,6 +187,7 @@ const check = (ok, name, info) => { console.log((ok ? "  ✓ " : "  ✗ ") + nam
   {
     const ctx = await browser.newContext({ viewport: { width: 1180, height: 800 } }); await ctx.route(/^https?:/, r => r.abort());
     const pg = await ctx.newPage(); pg.on("pageerror", e => errors.push("pin: " + e.message)); await pg.goto(URL + "#c-py.strings"); await pg.waitForTimeout(1000);
+    await pg.click("#recall1 [data-rc]"); await pg.waitForTimeout(150);   // unfold the summary, for the jump to its Glossary
     const st = () => pg.evaluate(() => { const m = document.querySelector("main.wrap").getBoundingClientRect(), t = document.querySelector("#toc").getBoundingClientRect(); return { pin: PIN.on(), w: Math.round(m.width), over: Math.round(m.right - t.left), rail: getComputedStyle(document.querySelector("#toc-rail")).display !== "none", wide: document.documentElement.scrollWidth - innerWidth }; });
     // click, and on every frame note the page's width and how far the line being read has moved
     const run = sel => pg.evaluate(sel => new Promise(res => {

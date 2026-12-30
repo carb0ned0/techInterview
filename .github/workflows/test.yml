@@ -62,6 +62,8 @@ jobs:
         run: npm run test:quick
       - name: Settings apply and persist; guided lessons render
         run: node tests/settings.js
+      - name: The lesson as a walkthrough (forms, next step, recall cards, Today's plan, marks)
+        run: node tests/walk.js
       - name: Progress sync (encryption, merging, sync server)
         run: node tests/sync.js
       - name: Smooth swipes, long lists, sync without jumps, random taps

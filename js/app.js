@@ -367,7 +367,7 @@ const DEFSET={theme:"light",accent:"deep",ts:"m",font:"hanken",density:"comfy",w
   haptic:true,sb:true,edge:false,sub:true,hdr_solved:true,hdr_cd:true,hdr_mock:true,hdr_sync:true,hero:true,prio:true,diff:true,
   fs:"m",edTheme:"dark",ln:true,wrap:false,close:true,indent:0,activeLine:true,suggest:true,xkeys:"auto",
   timer:true,tmode:null,hints:"closed",guard:false,confirmReset:true,celebrate:true,hideSolved:false,afterAC:"next",
-  play:"simple",lesson:"full",ask:"tap",eli5:true,vfirst:false,date:"",vsrc:"auto",vinst:"yewtu.be"};
+  play:"simple",form:"read",recall:true,lesson:"full",ask:"tap",eli5:true,vfirst:false,date:"",vsrc:"auto",vinst:"yewtu.be"};
 const SET=Object.assign({},DEFSET,store.get("settings",{}));
 if(SET.tmode==null)SET.tmode=+store.get("tmode",0)||0;
 const PRN={1:"P1 Must do",2:"P2 Likely",3:"P3 Good to know",4:"P4 Rare",5:"Beyond DSA"};
@@ -1648,6 +1648,8 @@ const SETTABS=[
   ["hideSolved","Hide solved problems in lists","Topic lists and the arena show only what's left.","on",[[false,"Show them"],[true,"Hide them"]]]]],
  ["learn",Ic("lecture"),"Learning",[
   ["lesson","Lesson style","Full guided walks you from “like you're 5” to expert with practice at each step. Quick review shows only the summary card.","seg",[["full",Ic("course")+" Full guided"],["quick",Ic("quick")+" Quick review"]]],
+  ["form","Lessons open as","Every lesson can be taken in three ways, and you can switch on the lesson itself. <b>Quick</b> is a two-minute version: the idea in plain words, the few things to know, one example and the usual mistake. <b>Read</b> is the full text. <b>Watch</b> puts the video first.","seg",[["quick",Ic("quick")+" Quick"],["read",Ic("read")+" Read"],["watch",Ic("film")+" Watch"]]],
+  ["recall","Recall before the summary","The summary stays folded until you've tried to say what you remember. Trying first makes it stick better than reading it straight away.","on",ONOFF],
   ["play","Interactive parts","<b>Simple</b> shows your task, the picture and Next; plus buttons open the code, the numbers and the challenges. <b>Everything</b> starts with all of it open.","seg",[["simple",Ic("eye")+" Simple"],["all",Ic("layout")+" Everything"]]],
   ["ask","“Ask yourself” pauses","Lessons stop and ask you a question before showing the answer.","seg",[["tap","Tap to reveal"],["open","Always open"]]],
   ["vsrc","Videos","Can't open YouTube? Pick <b>University lectures</b>: lessons then lead with full lectures from Harvard CS50 and MIT OpenCourseWare that play on the page from cdn.cs50.net and archive.org, with the written summaries open. <b>Mirror</b> sends YouTube links through a volunteer Invidious server (these are often down). <b>Text only</b> hides all videos. <b>Automatic</b> checks whether YouTube works here and switches to university lectures if it doesn't.","seg",[["auto","Automatic"],["yt","YouTube"],["lec","University lectures"],["inv","Mirror"],["text","Text only"]]],

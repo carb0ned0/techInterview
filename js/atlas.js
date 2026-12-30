@@ -157,7 +157,7 @@ function domLevel(d) {
 }
 function dueQs(filter) {
   const now = Date.now(), out = [];
-  for (const c of CONS) { if (filter && !filter(c)) continue; for (const q of conQs(c)) { const s = srs[q.k]; if (s && s.due <= now) out.push(q); } }
+  for (const c of CONS) { if (filter && !filter(c)) continue; for (const q of conQs(c).concat(recallOf(c))) { const s = srs[q.k]; if (s && s.due <= now) out.push(q); } }
   return out.sort((a, b) => srs[a.k].due - srs[b.k].due);
 }
 function rate(k, r) { // r: 0 again, 1 hard, 2 good, 3 easy
@@ -311,29 +311,49 @@ addEventListener("scroll", () => {
 const videosOf = c => [c.id].concat(c.vx || []).map(k => VID[k]).filter(Boolean);
 
 // ---------- Today ----------
+// One list to go through from the top. First "Keep what you've learned": everything that is due so that what you
+// did before doesn't fade (cards, problems to solve again, lessons that didn't land, chapter checkpoints). Then
+// "Learn something new". Reviews come first on purpose: a few minutes just before something fades are worth more
+// than a new lesson on top of it.
+function todayList() {
+  const due = dueQs(), rsd = typeof resolveDue === "function" ? resolveDue() : [];
+  const shaky = CONS.filter(c => { const s = cst[c.id]; return s && s.u !== undefined && s.u < 2; }).sort((a, b) => (cst[a.id].ut || 0) - (cst[b.id].ut || 0));
+  const cps = courseChapters().filter(ch => { const X = chState(ch); return X.all && !X.done; });
+  return { due, rc: due.filter(q => q.rc).length, les: new Set(due.map(q => q.c)).size, rsd, shaky, cps, n: due.length + rsd.length + shaky.length + cps.length };
+}
 function drawHome() {
-  const el = $("#home"), nc = nextConcept(), due = dueQs().length, t = alog[today()] || {};
-  const rsd = typeof resolveDue === "function" ? resolveDue() : [];
+  const el = $("#home"), nc = nextConcept(), T = todayList(), due = T.due.length, t = alog[today()] || {};
   const nextP = sortedPB.find(p => !solved[p.id] && p.pr === 1) || sortedPB.find(p => !solved[p.id]);
-  const learned = CONS.filter(c => conStatus(c) >= 2).length, mast = CONS.filter(c => conStatus(c) === 3).length;
+  const learned = CONS.filter(c => conStatus(c) >= 2).length;
   const conf = CONS.filter(c => conStatus(c) >= 2); const expl = conf.length ? conf[(new Date().getDate()) % conf.length] : nc;
   const item = (ok, ic, title, sub, href, btn) => `<li class="tdo ${ok ? "ok" : ""}"><span class="tck">${ok ? Ic("check") : ic}</span><div><b>${title}</b><span class="small">${sub}</span></div>${href ? `<a class="btn ${ok ? "" : "go"}" href="${href}">${btn}</a>` : ""}</li>`;
-  const ph = nc ? pathList().find(([, c]) => c === nc)[0] : PATH[PATH.length - 1];
+  const ph = nc ? pathList().find(([, c]) => c === nc)[0] : PATH[PATH.length - 1], names = (L, f) => L.slice(0, 3).map(f).join(", ") + (L.length > 3 ? ` and ${L.length - 3} more` : "");
+  const mins = Math.max(1, Math.round(due * .6 + T.rsd.length * 12 + T.shaky.length * 3)), s = n => n === 1 ? "" : "s";
+  // what keeps it: each row disappears from tomorrow's list when it's done today
+  const keep = [
+    due ? item(false, Ic("drill"), `Review ${due} card${s(due)}`, `${T.rc ? `${T.rc} key point${s(T.rc)} and term${s(T.rc)}` : ""}${T.rc && due - T.rc ? ", " : ""}${due - T.rc ? `${due - T.rc} interview question${s(due - T.rc)}` : ""} from ${T.les} lesson${s(T.les)}, mixed. Say each answer before you show it.`, "#drill", "Start") : "",
+    T.rsd.length ? item(false, Ic("repeat"), `Solve ${T.rsd.length} problem${s(T.rsd.length)} again, from a blank editor`, `You solved ${T.rsd.length === 1 ? "it" : "them"} before, and ${T.rsd.length === 1 ? "it is" : "they are"} due: ${names(T.rsd, p => esc(p.t))}.`, "#solve-" + T.rsd[0].id, "Start") : "",
+    T.shaky.length ? item(false, Ic("eye"), `Look again at ${T.shaky.length === 1 ? "a lesson" : T.shaky.length + " lessons"} that didn't land`, `You marked ${T.shaky.length === 1 ? "it" : "them"} Shaky or Lost: ${names(T.shaky, c => `<a href="#c-${c.id}">${esc(c.n)}</a>`)}. Take the short version or the picture, then answer "Did it land?" again.`, "#c-" + T.shaky[0].id, "Open") : "",
+    T.cps.length ? item(false, Ic("flag"), `Take the checkpoint of Chapter ${T.cps[0].no}`, `Every lesson of “${esc(T.cps[0].ch.n)}” is done. The checkpoint is the last thing it needs${T.cps.length > 1 ? `, and ${T.cps.length - 1} more chapter${s(T.cps.length - 1)} wait${T.cps.length === 2 ? "s" : ""} for theirs` : ""}.`, "#cp-" + T.cps[0].no, "Open") : "",
+  ].filter(Boolean);
   el.innerHTML = `<div class="hero home-hero">
    <h1>Today</h1>
-   <p class="lede">One small loop every day beats a big push once a week. Do these four things, in order. They take 60–90 minutes.</p>
+   <p class="lede">${T.n ? `Go through this list from the top. The first part keeps what you've already learned: about ${mins} minute${s(mins)} today. Then comes one new lesson.` : "Nothing you've learned is due today, so go straight to something new."}</p>
    <div class="stats">
     <div class="stat"><b>${streak()}${Ic("fire")}</b><span>day streak</span></div>
     <div class="stat"><b>${due}</b><span>cards due</span></div>
     <div class="stat"><b>${learned}/${CONS.length}</b><span>concepts learned</span></div>
     <div class="stat"><b>${PB.filter(p => solved[p.id]).length}</b><span>problems solved</span></div>
    </div></div>
-  <ol class="todo">
-   ${item(due === 0 || (t.r || 0) >= Math.min(20, due), "1", due ? `Review ${due} card${due > 1 ? "s" : ""} that are due` : "Reviews: nothing due", due ? "Spaced repetition. Say each answer out loud before you reveal it." : "New cards appear here as you rate questions.", due ? "#drill" : "", "Start review")}
-   ${nc ? item((t.l || 0) > 0, "2", "Learn: " + esc(nc.n), `${esc(DI[nc.d].n)} · ${LV[nc.lv][0]} ${LV[nc.lv][1]}. Watch the video, read, then answer its questions.`, "#c-" + nc.id, "Open") : item(true, "2", "You've learned every concept on the path", "Keep reviewing and use the AI coach for new questions.", "", "")}
-   ${nextP ? item((t.s || 0) > 0, "3", "Code: " + esc(nextP.t), "Use the method: clarify, examples, brute force, improve, code, test. Talk out loud.", "#solve-" + nextP.id, "Solve") : ""}
-   ${rsd.length ? item(false, Ic("repeat"), `Re-solve ${rsd.length} problem${rsd.length > 1 ? "s" : ""} from scratch`, `Spaced review of problems you solved before: ${rsd.slice(0, 3).map(p => esc(p.t)).join(", ")}${rsd.length > 3 ? "…" : ""}. Blank editor, no peeking.`, "#solve-" + rsd[0].id, "Start") : ""}
-   ${expl ? item((t.x || 0) > 0, "4", "Explain out loud: " + esc(expl.n), "Two minutes, as if to an interviewer. Then let the AI grade your explanation.", "#c-" + expl.id + "/explain", "Explain") : ""}
+  <h2 class="hsh tdh">${Sh("keep")}Keep what you've learned</h2>
+  <ol class="todo" id="td-keep">
+   ${keep.join("") || item(true, "", "Nothing is due", (t.r || 0) ? `You reviewed ${t.r} card${s(t.r)} today. The next ones come back by themselves when it's time.` : learned || Object.keys(srs).length ? "Everything you've learned is on schedule. It comes back here just before you'd forget it." : "When you finish a lesson, its key points come back here after a day, then after 3, 7, 16 and 35 days.", "", "")}
+  </ol>
+  <h2 class="hsh tdh">${Sh("read")}Learn something new</h2>
+  <ol class="todo" id="td-new">
+   ${nc ? item((t.l || 0) > 0, Ic("course"), "Lesson: " + esc(nc.n), `${esc(DI[nc.d].n)} · ${LV[nc.lv][0]} ${LV[nc.lv][1]}. The lesson tells you what to do next at every step.`, "#c-" + nc.id, conStatus(nc) ? "Continue" : "Start") : item(true, "", "You've learned every lesson on the path", "Keep reviewing, and use the AI coach for new questions.", "", "")}
+   ${nextP ? item((t.s || 0) > 0, Ic("arena"), "Code: " + esc(nextP.t), "Use the method: clarify, examples, brute force, improve, code, test. Talk out loud.", "#solve-" + nextP.id, "Solve") : ""}
+   ${expl ? item((t.x || 0) > 0, Ic("speak"), "Explain out loud: " + esc(expl.n), "Two minutes, as if to an interviewer. Explaining shows you the gaps that reading hides.", "#c-" + expl.id + "/explain", "Explain") : ""}
   </ol>
   <div class="grid2 home-g">
    <div><h2>Where you are on the path</h2><div id="home-path"></div></div>
@@ -510,12 +530,12 @@ function progHTML(c) {
   const S = lessonSteps(c), s = conStatus(c), by = k => S.st.find(x => x.k === k), bits = [];
   const chip = (x, t) => { if (x) bits.push(`<span class="pchip${x.ok ? " ok" : ""}">${x.ok ? Ic("check")+" " : ""}${t}</span>`); };
   const pr = by("practice"), ts = by("test");
-  chip(by("learn"), S.lk === "v" ? "Watch the video" : "Read the lesson");
+  chip(by("learn"), "Learn the idea");
   chip(pr, `Practice ${pr ? pr.d + "/" + pr.t : ""}`);
   chip(ts, `Answer all questions ${ts ? ts.d + "/" + ts.t : ""}`);
   chip(by("recap"), "Read the summary");
   const hard = S.hard[1] ? `<span class="pchip bonus${S.hard[0] === S.hard[1] ? " ok" : ""}">${Ic("star")} Level 4: ${S.hard[0]}/${S.hard[1]} (bonus)</span>` : "";
-  return `<b>${s >= 2 ? (s === 3 ? Ic("trophy")+" Mastered" : Ic("done")+" Lesson done") : "To finish this lesson:"}</b> ${bits.join("")}${hard}`;
+  return `<div class="lnext">${nextHTML(c)}</div><div class="lneed"><b>${s >= 2 ? (s === 3 ? Ic("trophy")+" Mastered" : Ic("done")+" Lesson done") : "To finish this lesson:"}</b> ${bits.join("")}${hard}${playChip(c)}</div>`;
 }
 function markHTML(c, k, label) {
   const on = k === "sm" ? lessonSteps(c).st.find(x => x.k === "recap").ok : lessonSteps(c).st[0].ok;
@@ -553,6 +573,7 @@ function openConcept(id, sub) {
   const lead = hk && hk.from === "lead" ? String(c.lead).replace(/^\s*<p>[\s\S]*?<\/p>/, "") : c.lead || "";
   const tryCode = c.code || (main && main.code && (main.lang || "py") === "py" ? main.code : "");
   const wmin = Math.max(5, Math.round((((c.body || "") + (c.deep || "") + (c.lead || "")).replace(/<[^>]+>/g, " ").split(/\s+/).length) / 180 + ex.length * 4 + lessonList(c).filter(x => x.p).length * 10 + qs.length));
+  const play = typeof PLAYER !== "undefined" && PLAYER.has(c.id), vid = videoHTML(c), gate = recallGate(c);
   const exHTML = (x, k) => { const key = "ex:" + c.id + ":" + k; C[key] = x.code || ""; return `<div class="wex">${x.t ? `<h3>${esc(x.t)}</h3>` : ""}${x.h || ""}${x.code ? `<pre data-c="${key}" data-l="${x.lang || "py"}"></pre>` : ""}${x.after || ""}</div>`; };
   el.innerHTML = `<p class="crumb"><a href="#course">Course</a> › ${L ? `<a href="#ch-${L.ch.no}">Chapter ${L.ch.no}: ${esc(L.ch.ch.n)}</a> › Lesson ${L.num}` : `<a href="#dom-${d.id}">${Ic("d-" + d.id)} ${esc(d.n)}</a>`}</p>
   <h1>${L ? `<span class="lnum">${L.num}</span> ` : ""}${esc(c.n)}</h1>
@@ -561,27 +582,41 @@ function openConcept(id, sub) {
   <div class="lprog" id="c-prog">${progHTML(c)}</div>
   ${hookHTML(hk)}
   <div class="lgoal"><b>What you'll learn</b><ul>${objs.map(o => `<li>${o}</li>`).join("")}</ul>${pre ? `<p class="small">Builds on: ${stDot(conStatus(pre))} <a href="#c-${pre.id}">${esc(pre.n)}</a></p>` : ""}</div>
-  <section id="learn" class="lsec">
-  ${typeof PLAYER !== "undefined" && PLAYER.has(c.id) ? PLAYER.slot(c.id) : ""}
+  ${warmHTML(c)}
+  <section id="learn" class="lsec" data-form="${formOf()}">
+  ${formsHTML(c)}
+  <span class="lvid-a"></span>
+  ${quickHTML(c, exHTML)}
+  <div class="lf lf-r">
   ${c.eli5 && !(hk && hk.from === "eli5") ? `<div class="cbody basic">${c.eli5}</div>` : ""}
   ${lead ? `<div class="cbody">${lead}</div>` : ""}
   ${c.body ? `<div class="cbody">${c.body}</div>` : ""}
-  ${videoHTML(c)}
+  </div>
+  ${play ? `<p class="lbridge">${Sh("play")}<span><b>Now see it move.</b> The same idea as a picture you step through. It starts by saying what to do and what to look for.</span></p>${PLAYER.slot(c.id)}` : ""}
+  <span class="lvid-b"></span>
+  <div class="lvid lf lf-r lf-w">${vid || `<p class="call tip novid"><b>This lesson has no video.</b> The <button type="button" class="linkb" data-form="quick">short version</button> and the <button type="button" class="linkb" data-form="read">full text</button> teach the same thing${play ? ", and so does the picture below" : ""}.</p>`}</div>
+  <div class="lf lf-r">
   ${c.deep || c.steps ? `${H2("read", "Detailed explanation")}${c.deep ? `<div class="cbody">${c.deep}</div>` : ""}${c.steps ? `<ol class="csteps">${c.steps.map(([t, h], k) => `<li><details ${k === 0 ? "open" : ""}><summary><b>${esc(t)}</b></summary><div>${h}</div></details></li>`).join("")}</ol>` : ""}` : ""}
   ${main ? `${H2("read", "Example")}${exHTML(main, 0)}${ex.length > 1 ? `<details class="watch"><summary>More examples (${ex.length - 1})</summary>${ex.slice(1).map((x, k) => exHTML(x, k + 1)).join("")}</details>` : ""}` : ""}
+  ${depthHTML(c)}
+  </div>
   ${tryCode ? `${H2("solve", "Try it")}<p class="meta">Change the code and run it. Break it on purpose, predict what happens, then check.</p><div class="scratch" data-scratch="con-${c.id}" data-seed="con:${c.id}"></div>` : ""}
   ${exr ? `${H2("solve", "Exercise")}<div class="lexr" data-exr="${esc(exr.id)}"></div>` : ""}
-  ${(c.pit || []).length ? `<div class="call trap wsh">${Sh("careful", "wm")}<b>Common mistakes</b><ul>${c.pit.map(x => `<li>${x}</li>`).join("")}</ul></div>` : ""}
+  ${(c.pit || []).length ? `<div class="call trap wsh lf lf-r">${Sh("careful", "wm")}<b>Common mistakes</b><ul>${c.pit.map(x => `<li>${x}</li>`).join("")}</ul></div>` : ""}
   ${guides.map(tp => `<p><a class="btn" href="#t-${tp}">${Ic("course")} Step-by-step lesson: ${esc(TP[tp].n)}</a> <span class="small">the same pattern, taught one small step at a time</span></p>`).join("")}
-  ${markHTML(c, learnKey(c), learnKey(c) === "v" ? "I've watched the video (step 1 done)" : "I've read it (step 1 done)")}
+  ${landHTML(c)}
+  ${markHTML(c, learnKey(c), "I've been through it: read, watched or the short version (step 1 done)")}
+  <div class="lnext" data-next></div>
   </section>
-  ${pracHTML(c)}
-  ${testHTML(c)}
+  ${pracHTML(c).replace(/<\/section>$/, `<div class="lnext" data-next></div></section>`)}
+  ${testHTML(c).replace(/<\/section>$/, `<div class="lnext" data-next></div></section>`)}
   <section id="explain" class="lsec aisec">${H2("say", "Practise with AI")}
   <p class="small">${inArtifact() ? "Claude answers right here, using this whole lesson as context." : "Each button builds a prompt from this whole lesson. Press <b>Copy prompt</b> and paste it into any AI chat you like."}</p>
   <div class="aitabs seg" id="c-aitabs"><button data-m="explain">${Ic("behav")} Grade my explanation</button><button data-m="simpler">${Ic("sync")} Explain it differently</button><button data-m="new">${Ic("plus")} New question</button><button data-m="fups">${Ic("reply")} Follow-ups</button><button data-m="real">${Ic("world")} Real-world example</button></div>
   <div class="fold" id="c-aiw" inert><div><div id="c-ai"></div></div></div></section>
   <section id="recap" class="lsec">${H2("keep", "Summary")}
+  ${gate ? recallHTML() : ""}
+  <div class="rc-body"${gate ? " hidden" : ""}>
   ${c.sum ? `<div class="cbody">${c.sum}</div>` : ""}
   ${c.keys ? `<div class="call tip wsh">${Sh("keep", "wm")}<b>Remember these</b><ul>${c.keys.map(k => `<li>${k}</li>`).join("")}</ul></div>` : ""}
   ${(c.gl || []).length ? `<h3>Glossary</h3><dl class="gloss">${c.gl.map(([t, x]) => `<dt>${t}</dt><dd>${x}</dd>`).join("")}</dl>` : ""}
@@ -590,6 +625,7 @@ function openConcept(id, sub) {
     ${(rel.c || []).length ? `<div><h3>Related lessons</h3><ul>${rel.c.filter(x => CI[x]).map(x => `<li>${stDot(conStatus(CI[x]))} <a href="#c-${x}">${esc(CI[x].n)}</a></li>`).join("")}</ul></div>` : ""}
   </div>` : ""}
   ${lc.length ? `<details class="watch"><summary>Want more practice? ${lc.length} free LeetCode problem${lc.length > 1 ? "s" : ""}</summary><ul class="lprobs lcl">${lc.map(s => `<li><a href="https://leetcode.com/problems/${s}/" target="_blank" rel="noopener">${esc(LC[s][0])}${Ic("ext")}</a></li>`).join("")}</ul></details>` : ""}
+  </div>
   ${markHTML(c, "sm", "I've read the summary")}
   </section>
   <div id="c-fin">${doneHTML(c)}</div>
@@ -605,8 +641,9 @@ function openConcept(id, sub) {
     if (curView !== "c-" + c.id && !String(curView).startsWith("c-" + c.id + "/")) return false;
     const p = $("#c-prog", el); if (p) p.innerHTML = progHTML(c);
     const S = lessonSteps(c);
-    $$(".lseg", el).forEach(a => { const x = S.st.find(y => y.k === a.dataset.to); if (!x) return; a.style.setProperty("--f", x.f.toFixed(3)); a.classList.toggle("ok", x.ok); $(".lsi", a).innerHTML = x.ok ? Ic("check") : S.st.indexOf(x) + 1; a.setAttribute("aria-label", `Step ${S.st.indexOf(x) + 1}, ${x.n}: ${x.ok ? "done" : Math.round(x.f * 100) + "% done"}`); });
+    $$(".lseg", el).forEach(a => { const x = S.st.find(y => y.k === a.dataset.to); if (!x) return; a.style.setProperty("--f", x.f.toFixed(3)); a.classList.toggle("ok", x.ok); { const i = $(".lsi", a); i.innerHTML = x.ok ? Ic("check") : Sh(STEPSH[x.k]); i.classList.toggle("lsh", !x.ok); } a.setAttribute("aria-label", `Step ${S.st.indexOf(x) + 1}, ${x.n}: ${x.ok ? "done" : Math.round(x.f * 100) + "% done"}`); });
     const pc = $(".lpct", el); if (pc) pc.textContent = pct(S.f);
+    $$("[data-next]", el).forEach(x => { x.innerHTML = nextHTML(c); });
     $$("input[data-mark]", el).forEach(x => { x.checked = x.dataset.mark === "sm" ? S.st.find(y => y.k === "recap").ok : S.st[0].ok; });
     const now = conStatus(c) >= 2, box = $("#c-fin", el); box.innerHTML = doneHTML(c);
     if (now && !wasDone && quiet !== true) { const card = $(".donecard", box); if (card) { card.classList.add("pop"); if (typeof burst === "function") burst($(".dcbig", card) || card); toast(card.classList.contains("chdone") ? "Chapter complete!" : "Lesson complete!"); if (typeof haptic === "function") haptic(card.classList.contains("chdone") ? "celebrate" : "success"); } }
@@ -615,7 +652,7 @@ function openConcept(id, sub) {
   el._upd = upd;
   if (exr && typeof mountExercise === "function") { const box = $(".lexr", el); later.unshift(() => mountExercise(box, exr, upd)); }
   LATER = later; clearTimeout(laterT); laterT = setTimeout(laterNext, 170); if (sub) mountLater();
-  wireTest(el, c, upd); wirePrac(el, c, upd); wireSteps(el);
+  wireTest(el, c, upd); wirePrac(el, c, upd); wireSteps(el); wireWalk(el, c, upd); $$("[data-next]", el).forEach(x => { x.innerHTML = nextHTML(c); });
   $("#c-aitabs").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const shut = b.classList.contains("on"), box = $("#c-aiw");
     $$("#c-aitabs button").forEach(x => { x.classList.toggle("on", x === b && !shut); x.setAttribute("aria-expanded", x === b && !shut); });
     if (!shut) mountConceptAI(c, b.dataset.m);   // clicking the open one again folds it away
@@ -682,8 +719,8 @@ function drillPool() {
   const f = DR.f, now = Date.now();
   // only lessons you've started: the drill reviews what you've learned, it doesn't teach
   const okC = c => conStatus(c) >= 1 && (!f.d || c.d === f.d) && (!f.c || c.id === f.c) && (f.lv == null || f.lv === "" || c.lv <= +f.lv);
-  let qs = CONS.filter(okC).flatMap(conQs);
-  if (DR.mode === "due") qs = qs.filter(q => srs[q.k] && srs[q.k].due <= now).sort((a, b) => srs[a.k].due - srs[b.k].due);
+  let qs = CONS.filter(okC).flatMap(c => conQs(c).concat(recallOf(c)));
+  if (DR.mode === "due") qs = interleave(qs.filter(q => srs[q.k] && srs[q.k].due <= now).sort((a, b) => srs[a.k].due - srs[b.k].due));
   else if (DR.mode === "new") { const order = new Map(pathList().map(([, c], i) => [c.id, i])); qs = qs.filter(q => !srs[q.k]).sort((a, b) => order.get(a.c) - order.get(b.c)); }
   else if (DR.mode === "weak") qs = qs.filter(q => srs[q.k] && srs[q.k].b <= 1);
   else qs = qs.map(q => [Math.random(), q]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
@@ -694,7 +731,7 @@ function drawDrill() {
   const counts = { due: dueQs().length };
   if (DR.mode === "due" && !counts.due && !DR.picked) DR.mode = "new";
   el.innerHTML = `<h1 class="hsh">${Sh("check")}Question drill</h1>
-  <p class="lede">Interview questions from the lessons you've started, as flashcards. Say the answer out loud, reveal, try the follow-ups, rate yourself. The app brings each card back just before you'd forget it.</p>
+  <p class="lede">Key points, terms and interview questions from the lessons you've started, as flashcards. Say the answer out loud, reveal, try the follow-ups, rate yourself. The app brings each card back just before you'd forget it, with the lessons mixed.</p>
   <div class="filters">
    <div class="seg" id="dr-mode">${[["due", `Due (${counts.due})`], ["new", "New"], ["weak", "Weak spots"], ["all", "Shuffle all"]].map(([v, l]) => `<button data-v="${v}" class="${DR.mode === v ? "on" : ""}">${l}</button>`).join("")}</div>
    <select id="dr-d" aria-label="Domain"><option value="">All domains</option>${DOMS.map(d => `<option value="${d.id}" ${f.d === d.id ? "selected" : ""}>${esc(d.n)}</option>`).join("")}</select>
@@ -720,7 +757,7 @@ function drawCard(swap) {
   const c = CI[q.c], d = DI[c.d];
   box.innerHTML = `<div class="fcard">
    <div class="row small"><span><a href="#dom-${d.id}">${Ic("d-" + d.id)} ${esc(d.n)}</a> › <a href="#c-${c.id}">${esc(c.n)}</a> ${lvBadge(c.lv)}</span><span>${swap ? "another question" : `card ${DR.i + 1} of ${DR.q.length}`}</span></div>
-   <div class="fq">${q.ai ? '<span class="aitag">AI</span>' : ""}${q.q}</div>
+   <div class="fq">${q.ai ? '<span class="aitag">AI</span>' : ""}${q.rc ? '<span class="aitag rc">Recall</span>' : ""}${q.q}</div>
    <div class="acts"><button type="button" id="fc-timer">${Ic("speak")} 60-second answer timer</button><span class="fct" id="fc-t"></span></div>
    <textarea id="fc-in" rows="3" placeholder="Optional: type your answer, then let the AI grade it."></textarea>
    <div class="acts"><button type="button" class="go" id="fc-show">Show the answer</button><button type="button" id="fc-other">${Ic("shuffle")} Another question on this concept</button><button type="button" id="fc-skip">Skip ${Ic("skip")}</button></div>
@@ -867,8 +904,8 @@ function applyMore() {
     if (m.keys) c.keys = (c.keys || []).concat(m.keys);
     if (m.ex0) c.ex = m.ex0.concat(c.ex || []);
     if (m.lead) c.lead = (c.lead || "") + m.lead;
-    for (const k of ["obj", "pit", "chk", "mcq", "gl", "vmore"]) if (m[k]) c[k] = (c[k] || []).concat(m[k]);
-    for (const k of ["hook", "sum", "exr", "vbest"]) if (m[k]) c[k] = m[k];
+    for (const k of ["obj", "pit", "chk", "mcq", "gl", "vmore", "faq", "myth"]) if (m[k]) c[k] = (c[k] || []).concat(m[k]);
+    for (const k of ["hook", "sum", "exr", "vbest", "wk", "tl"]) if (m[k]) c[k] = m[k];
     for (const k in m.fx || {}) { const q = (c.q || [])[k]; if (q) q.f = (q.f || []).concat(m.fx[k]); else console.warn("MORE fx: no question", m.id, k); }
   }
 }
