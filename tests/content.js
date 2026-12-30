@@ -31,6 +31,8 @@ const TOPICS = vm.runInContext("TOPICS", ctx);
     if (m.ex) c.ex = (c.ex || []).concat(m.ex);
     if (m.deep) c.deep = (c.deep || "") + m.deep;
     if (m.keys) c.keys = (c.keys || []).concat(m.keys);
+    for (const k of ["faq", "myth"]) if (m[k]) c[k] = (c[k] || []).concat(m[k]);
+    for (const k of ["wk", "tl"]) if (m[k]) c[k] = m[k];
     for (const k in m.fx || {}) {
       const q = (c.q || [])[k];
       if (!q) { bad(`${m.id}: follow-ups for question ${k}, which doesn't exist`); continue; }
@@ -247,6 +249,21 @@ const novids = CONS.filter(c => ![c.id].concat(c.vx || []).some(k => VID[k])).ma
 console.log(`${DOMS.length} domains · ${CONS.length} concepts · ${qn} questions · ${fn} follow-ups · ${Object.keys(VID).length} videos · ${PB.length} problems · ${TRENDS.length} trends`);
 if (novids.length) console.log(`concepts without a video (${novids.length}): ${novids.join(", ")}`);
 if (novids.length > Math.max(3, CONS.length * 0.03)) bad("too many concepts without a video");
+// More depth (js/walk.js, depthHTML): a worked example in steps, questions people ask, mistaken ideas.
+// The lessons of a chapter finished in the walkthrough style must have all three. Add a chapter's selector here when it is done.
+{
+  const FULL = c => c.d === "dsa" && c.lv <= 1, plain = h => String(h).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(), len = (h, a, b) => { const n = plain(h).length; return n >= a && n <= b; };
+  let n = 0;
+  for (const c of CONS) {
+    const pair = (k, x, qa, qb, aa, ab) => { if (!Array.isArray(x) || x.length !== 2) return bad(`${c.id}: ${k} entries are [a, b]`); if (!len(x[0], qa, qb)) bad(`${c.id}: ${k} "${plain(x[0]).slice(0, 40)}": the first part needs ${qa} to ${qb} letters`); if (!len(x[1], aa, ab)) bad(`${c.id}: ${k} "${plain(x[0]).slice(0, 40)}": the second part needs ${aa} to ${ab} letters (it has ${plain(x[1]).length})`); };
+    if (c.faq) { n++; if (c.faq.length < 3 || c.faq.length > 5) bad(`${c.id}: faq needs 3 to 5 questions`); c.faq.forEach(x => pair("faq", x, 12, 110, 80, 560)); }
+    if (c.myth) { if (c.myth.length < 2 || c.myth.length > 4) bad(`${c.id}: myth needs 2 to 4 entries`); c.myth.forEach(x => pair("myth", x, 12, 110, 50, 360)); }
+    if (c.wk) { const w = c.wk; if (!w.t || !len(w.t, 10, 80)) bad(`${c.id}: wk needs a title of 10 to 80 letters`); if (!Array.isArray(w.steps) || w.steps.length < 3 || w.steps.length > 7) bad(`${c.id}: wk needs 3 to 7 steps`); else { w.steps.forEach(x => pair("wk step", x, 6, 70, 60, 1400)); if (!w.steps.some(x => /<pre><code class="py">/.test(x[1]))) bad(`${c.id}: a worked example shows its code`); if (!w.steps.some(x => /class="trace"|<code>[^<]*=/.test(x[1]))) bad(`${c.id}: a worked example traces its input step by step`); } }
+    if (c.tl && !len(c.tl, 80, 700)) bad(`${c.id}: tl (the short version) needs 80 to 700 letters`);
+    for (const k of ["faq", "myth", "wk"]) { if (FULL(c) && !c[k]) bad(`${c.id}: a lesson of a finished chapter needs ${k} (MORE({id, wk, faq, myth}))`); if (c[k] && /undefined|\$\{|\[object/.test(JSON.stringify(c[k]))) bad(`${c.id}: ${k} has "undefined" or an unfilled \${...}`); }
+  }
+  console.log(`more depth (worked example, questions people ask, mistaken ideas): ${n} lessons`);
+}
 // The interface uses icons (js/icons.js), never emojis. Ticks in comments and lesson text are fine.
 {
   const ui = ["index.html", "css/site.css", "content/atlas/domains.js"].concat(fs.readdirSync(path.join(root, "js")).map(f => "js/" + f), fs.readdirSync(path.join(root, "content/learn")).map(f => "content/learn/" + f));

@@ -17,7 +17,9 @@ const ctx={};vm.createContext(ctx);
 vm.runInContext(`var R=String.raw,PB=[],P=o=>{if(o.lang!=="js")PB.push(o)},DES=[],D=o=>DES.push(o);var DOMS=[],DOM=o=>DOMS.push(o),CONS=[],CON=o=>CONS.push(o),VID={},NOVID={},WALK={},PRACS={},PRAC=()=>{},LC={},PATH=[],TRENDS=[],MOREQ=[],MORE=o=>MOREQ.push(o);var LESSON=()=>{},LESSONS={};`,ctx);
 for(const f of files){try{vm.runInContext(fs.readFileSync(path.join(root,f),"utf8"),ctx,{filename:f})}catch(e){if(!/is not defined/.test(e.message))console.error(f,e.message)}}
 const mq=[];for(const m of ctx.MOREQ)(m.mcq||[]).forEach((x,i)=>{if(!Array.isArray(x)&&x.code&&(x.k==="out"||x.ev))mq.push(Object.assign({id:m.id+" question "+(i+1)},x))});
-process.stdout.write(JSON.stringify({pb:ctx.PB.map(p=>Object.assign({},p,{w:p.w||ctx.WALK[p.id]})),mq,badCons:ctx.CNS.bad}));
+const un=h=>h.replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,"&");
+const wk=[];for(const m of ctx.MOREQ)if(m.wk)m.wk.steps.forEach(([t,h],i)=>{for(const c of h.matchAll(/<pre><code class="py">([\s\S]*?)<\/code><\/pre>/g))wk.push({id:m.id+" worked example, step "+(i+1),code:un(c[1])})});
+process.stdout.write(JSON.stringify({pb:ctx.PB.map(p=>Object.assign({},p,{w:p.w||ctx.WALK[p.id]})),mq,wk,badCons:ctx.CNS.bad}));
 """
 PRE_SRC = (ROOT / "js" / "app.js").read_text()
 
@@ -178,7 +180,22 @@ def main():
             want = [str(a) for a in (q["a"] if isinstance(q["a"], list) else [q["a"]])]
             if not any(norm_ans(got) == norm_ans(a) for a in want):
                 fails += 1; print(f"✗ {q['id']}: the answer says {want[0]!r} but the code gives {got!r}")
-    print(f"{len(ids)} practice problems checked, {nq} output questions run, {fails} problem(s)")
+    # Worked examples (MORE({wk})): code that ends with "expression  # -> value" must really give that value.
+    nw = 0
+    if not only:
+        for w in allj["wk"]:
+            lines = w["code"].rstrip().split("\n"); m = re.match(r"^(\S.*?)\s+# -> (.+)$", lines[-1])
+            if not m: fails += 1; print(f"✗ {w['id']}: end the code with a line like: f(x)  # -> result"); continue
+            nw += 1; g = {"__name__": "__main__"}
+            try:
+                signal.alarm(5)
+                with contextlib.redirect_stdout(io.StringIO()):
+                    exec(compile("\n".join(lines[:-1]), "worked.py", "exec"), g); got = eval(m.group(1), g)
+                signal.alarm(0)
+            except Exception as e:
+                signal.alarm(0); fails += 1; print(f"✗ {w['id']}: the code raised {type(e).__name__}: {e}"); continue
+            if repr(got) != m.group(2).strip(): fails += 1; print(f"✗ {w['id']}: the page says {m.group(2).strip()} but the code gives {got!r}")
+    print(f"{len(ids)} practice problems checked, {nq} output questions run, {nw} worked examples run, {fails} problem(s)")
     sys.exit(1 if fails else 0)
 
 main()
