@@ -323,9 +323,15 @@ window.moving = sec => [...new Set(document.getAnimations().map(a => a.effect.ta
     await ctx.close();
   }
 
+  // what a page writes must be there to be read: the letters of the name once took the lesson titles along, as both had the same class
+  for (const size of ["desk", "phone"]) { const { ctx, pg, go } = await open(size, "#home"), un = [];
+    for (const id of ["home", "course", "ch-1", "ch-13", "cp-1", "tracker", "atlas", "dom-py", "c-py.vars", "arena", "drill", "topics", "t-heap", "designs", "coach", "mock", "trends", "roadmap"]) { await go(id); await pg.waitForTimeout(700);
+      un.push(...(await pg.evaluate(() => { const see = e => { for (let x = e; x && x !== document.body; x = x.parentElement) if (+getComputedStyle(x).opacity < .2) return false; return true; }, v = document.querySelector(".view.on"); return [...v.querySelectorAll("h1,h2,h3,b,a,button,p,span.small")].filter(e => e.textContent.trim() && e.getClientRects().length && !e.closest("[inert],[aria-hidden=true],[hidden],.pz,.vh,.live:not(.on)") && getComputedStyle(e).visibility === "visible" && !see(e)).map(e => e.textContent.trim().slice(0, 30)).slice(0, 3); })).map(x => id + ": " + x)); }
+    check(!un.length, size + ": no words on a page are invisible", un); await ctx.close(); }
+
   console.log("13. The name: TI, and the whole of it when you point at it");
   {
-    const at = pg => pg.evaluate(() => { const r = e => e.getBoundingClientRect(), o = [...document.querySelectorAll(".ti .lt")].map(e => +getComputedStyle(e).opacity); return { show: o.filter(x => x > .9).length, hid: o.filter(x => x < .05).length, n: o.length, find: Math.round(r(document.querySelector("#find-btn")).left), right: Math.round(Math.max(...[...document.querySelectorAll(".ti path")].filter(e => !e.matches(".lt") || getComputedStyle(e).opacity > .5).map(e => r(e).right))), name: document.querySelector(".brand").innerText.trim(), logo: !!document.querySelector(".brand .logo") }; });
+    const at = pg => pg.evaluate(() => { const r = e => e.getBoundingClientRect(), o = [...document.querySelectorAll(".ti .ti-l")].map(e => +getComputedStyle(e).opacity); return { show: o.filter(x => x > .9).length, hid: o.filter(x => x < .05).length, n: o.length, find: Math.round(r(document.querySelector("#find-btn")).left), right: Math.round(Math.max(...[...document.querySelectorAll(".ti path")].filter(e => !e.matches(".ti-l") || getComputedStyle(e).opacity > .5).map(e => r(e).right))), name: document.querySelector(".brand").innerText.trim(), logo: !!document.querySelector(".brand .logo") }; });
     for (const w of [1440, 800]) {
       const { ctx, pg } = await open("desk", "#home"); await pg.setViewportSize({ width: w, height: 800 }); await pg.mouse.move(600, 500); await pg.waitForTimeout(500); const a = await at(pg);
       await pg.hover(".brand"); await pg.waitForTimeout(900); const b = await at(pg); await pg.mouse.move(600, 500); await pg.waitForTimeout(600); const c = await at(pg);

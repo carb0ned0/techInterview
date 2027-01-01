@@ -353,14 +353,14 @@ header.top.scr::after{opacity:1}
 svg.logo{width:28px;height:28px;flex:none;border-radius:23%}
 /* The name: T and I in leaves. Pointing at it, or reaching it with the keyboard, opens it to the whole name. Its room is kept free (the margin), so nothing beside it moves */
 .brand-t{position:relative;display:block;font-size:16px;width:1.368em;line-height:1}
-.ti{display:block;width:1.368em;height:1.11em;overflow:visible;fill:currentColor;pointer-events:none}.ti .td{fill:var(--spark)}
-.tg{transform:translateX(-119.6px);transition:transform .26s var(--ease-step)}.lt{opacity:0;transform:translateX(-14px);transition:opacity .1s,transform .26s var(--ease-step)}
+.ti{display:block;width:1.368em;height:1.11em;overflow:visible;fill:currentColor;pointer-events:none}.ti .ti-d{fill:var(--spark)}
+.ti-g{transform:translateX(-119.6px);transition:transform .26s var(--ease-step)}.ti-l{opacity:0;transform:translateX(-14px);transition:opacity .1s,transform .26s var(--ease-step)}
 @media(hover:hover) and (min-width:761px){
  .brand{--free:131.6px;margin-right:var(--free)}.brand:is(:hover,:focus-visible){margin-right:0}.brand:is(:hover,:focus-visible) .brand-t{width:9.594em}
- .brand:is(:hover,:focus-visible) .tg{transform:none;transition-duration:.42s}
- .brand:is(:hover,:focus-visible) .lt{opacity:1;transform:none;transition:opacity .22s calc(50ms + var(--i)*16ms),transform .42s var(--ease-step) calc(var(--i)*12ms)}
+ .brand:is(:hover,:focus-visible) .ti-g{transform:none;transition-duration:.42s}
+ .brand:is(:hover,:focus-visible) .ti-l{opacity:1;transform:none;transition:opacity .22s calc(50ms + var(--i)*16ms),transform .42s var(--ease-step) calc(var(--i)*12ms)}
 }
-html[data-anim=off] :is(.tg,.lt){transition:none!important}html[data-anim=reduced] :is(.tg,.lt){transition:opacity .15s!important}
+html[data-anim=off] :is(.ti-g,.ti-l){transition:none!important}html[data-anim=reduced] :is(.ti-g,.ti-l){transition:opacity .15s!important}
 .chips-h{display:flex;gap:2px;margin-right:4px}
 .chips-h:has(+#toc-btn[hidden]){margin-right:calc(var(--hb) + 6px)}   /* a page without contents: the numbers keep their place */
 .hchip{display:inline-flex;align-items:center;gap:6px;min-height:var(--hb);padding:0 8px;border-radius:var(--r2);color:var(--mute);font-size:13.5px;font-weight:550;font-variant-numeric:tabular-nums;white-space:nowrap;text-decoration:none}
@@ -2331,7 +2331,7 @@ button.linkb{display:inline;border:0;background:none;padding:0;min-height:0;colo
 /* --- forced colours (Windows high contrast): the browser takes every ground and shadow away and colours the words itself. Small shapes keep
    their own colours, what floats gets an edge, and what is chosen gets the system's colour for it: a ground was all that said so --- */
 @media (forced-colors:active){
- ::before,::after,mark,.pls i,.pdgrip,.td,.pip,.pbar,.dcbar,.msegs,.stairs,.prm,.tpv,.swi,.lsf,.lscroll,.pz-dots,.pz-stage,.cmw,.wed,.updtile,.stepln,.dpl,.heat,.hleg,input[type=checkbox]{forced-color-adjust:none}
+ ::before,::after,mark,.pls i,.pdgrip,.ti-d,.pip,.pbar,.dcbar,.msegs,.stairs,.prm,.tpv,.swi,.lsf,.lscroll,.pz-dots,.pz-stage,.cmw,.wed,.updtile,.stepln,.dpl,.heat,.hleg,input[type=checkbox]{forced-color-adjust:none}
  dialog,.toast,.wpop,.side,.toc,.pside{outline:1px solid CanvasText}.updmodal{outline:0}.updcard{border:1px solid}#settings form::before,.lbar::before{background:Canvas}
  html[data-theme] :is([aria-current]:not([aria-current=false]),[aria-selected=true],[aria-pressed=true],[role=radio][aria-checked=true]){forced-color-adjust:none;background:Highlight;color:HighlightText;--ok:HighlightText;--mute:HighlightText;--pipbd:HighlightText;--bg:Highlight;--card:Highlight;--tbg:Highlight;--pbg:Highlight;--sparksoft:transparent}
  html[data-theme] :is([aria-current]:not([aria-current=false]),[aria-selected=true],[aria-pressed=true]) :not(.pip,.tpv,.tpv *){color:inherit}
