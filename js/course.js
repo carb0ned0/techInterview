@@ -87,7 +87,49 @@ function chState(ch) {
 const toChapter = (ch, s = chState(ch).s) => `<a class="btn go" href="#ch-${ch.no}">${s > 1 ? "Go to" : s ? "Continue with" : "Start"} Chapter ${ch.no}: ${esc(ch.ch.n)} ${Ic("fwd")}</a>`;
 // what the marks mean, in one line: the same four marks are used in the menu, the course, chapters and the tracker
 const markKeyHTML = more => `<p class="markkey small">${[0, 1, 2, 3].map(s => `<span${s === 3 ? ' title="Done, plus the level 4 problems and every question right"' : ""}>${eyeDot(s)} ${STN[s]}</span>`).join("")}${more || ""}</p>`;
-const nextLesson = () => courseLessons().find(l => !lessonDone(l.c));
+const nextLesson = () => pathLessons().find(l => !lessonDone(l.c));
+// ---------- your path: the chapters you want to do, in your order (edited in js/mypath.js) ----------
+// Saved as mypath: { c: [chapter keys] }. A key is what the chapter teaches (its `sel`), not its number, which changes when a chapter is added.
+// Nothing saved, or nothing in it that still exists: the whole course in its own order. Today, Continue and "next" follow the path; every lesson stays open.
+const chKey = ch => (ch.ch.sel || ["more"]).join(",");
+let MYP = null, MYPK = null;
+// A chapter that now teaches something else than when it was chosen has another key: then the chapter with most of the lessons the old key names
+function movedTo(key, all) {
+  const S = String(key).split(",").map(x => /^([a-z]+)(?::(\d)-(\d))?$/.exec(x)).filter(Boolean), n = ch => ch.ls.filter(c => S.some(([, d, a = 0, b = 9]) => c.d === d && c.lv >= a && c.lv <= b)).length;
+  let to = null, most = 0; for (const ch of all) { const k = n(ch); if (k > most) { most = k; to = ch; } } return to;
+}
+// the path was changed while a lesson or a passed checkpoint is open: its way on is drawn anew
+let NAVK = "";
+function freshNav() {
+  myPath(); if (NAVK === MYPK) return; NAVK = MYPK;
+  const id = (curView || "").split("/")[0], c = id.startsWith("c-") && CI[id.slice(2)], nav = $("#concept .cnav");
+  if (c && nav) nav.innerHTML = lessonNav(c); else if (id.startsWith("cp-") && cpState(id.slice(3)).pass) openCheckpoint(id.slice(3), 1);
+}
+function myPath() {
+  const want = store.get("mypath", {}).c, k = Array.isArray(want) ? want.join("|") : "";
+  if (MYP && MYPK === k) return MYP;
+  const all = courseChapters(), by = new Map(all.map(ch => [chKey(ch), ch])), L = Array.isArray(want) ? [...new Set(want)].map(x => by.get(x) || movedTo(x, all)).filter((x, i, a) => x && a.indexOf(x) === i) : [];
+  const own = L.length > 0 && !(L.length === all.length && L.every((ch, i) => ch === all[i])), ch = own ? L : all;
+  MYPK = k; return MYP = { own, ch, ls: ch.flatMap(c => c.ls.map(x => lessonInfo(x.id))) };
+}
+const pathLessons = () => myPath().ls;
+// The neighbours of a lesson or a chapter: on your own path those of the path, anywhere else those of the course
+function around(cid) { const P = myPath(), L = lessonInfo(cid), i = L && P.own ? P.ls.indexOf(L) : -1; return !L ? {} : i < 0 ? { prev: L.prev, next: L.next } : { prev: P.ls[i - 1], next: P.ls[i + 1] }; }
+function aroundCh(ch) { const P = myPath().ch, L = P.includes(ch) ? P : courseChapters(), i = L.indexOf(ch); return { prev: L[i - 1], next: L[i + 1] }; }
+const pathEnd = () => { const nl = nextLesson(); return myPath().own && nl ? `<a class="btn go" href="#c-${nl.c.id}">Back to your path: ${nl.num} ${esc(nl.c.n)} ${Ic("fwd")}</a>` : pathLast(); };   // from a chapter beside the path
+const pathLast = () => myPath().own ? `<a class="btn go" href="#home">${Ic("flag")} The end of your path: today's list</a>` : `<a class="btn go" href="#course">${Ic("flag")} Course complete</a>`;
+// The chapter you're in: the one with the next lesson, or else the first that only needs its checkpoint
+const pathNow = () => { const nl = nextLesson(); return nl ? nl.ch : myPath().ch.find(ch => !chState(ch).done); };
+// The path as one small line: a stop for each chapter, and a word about where you are. On Today, in the menu, or nowhere (Settings → Layout)
+const lineOn = where => SET.line === where || SET.line === "both";
+function pathLine(where) {
+  const P = myPath(), now = pathNow(), n = P.ch.length, d = P.ch.filter(ch => chState(ch).done).length, i = P.ch.indexOf(now), X = now && chState(now), nx = P.ch.slice(i + 1).find(ch => !chState(ch).done);
+  const side = where === "side", H = side ? "span" : "h2";
+  return `<section class="pline${side ? " inmenu" : ""}" aria-labelledby="pl-${where}"><div class="plhd"><${H} id="pl-${where}">${P.own ? "Your path" : "The whole course"}</${H}><span class="small">${d} of ${n}<span class="wd"> chapter${n === 1 ? "" : "s"} done</span></span><button type="button" class="plb" data-path-edit aria-label="${P.own || d || side ? "Edit your path" : "Make it yours: edit your path"}">${Ic("write")}<span>${P.own || d ? "Edit" : "Make it yours"}</span></button></div>
+  <div class="pls${n > 16 ? " many" : ""}" role="img" aria-label="${d} of ${n} chapters done${now ? `. You are at chapter ${i + 1} on the line, ${esc(now.ch.n)}` : ""}">${P.ch.map(ch => { const x = chState(ch); return `<i class="${x.done ? "ok" : x.s ? "part" : ""}${ch === now ? " now" : ""}" title="${esc(ch.ch.n)}${x.done ? ": finished" : x.d ? `: ${x.d} of ${x.n} lessons` : ""}"></i>`; }).join("")}</div>
+  <p class="plw">${now ? `<a href="#ch-${now.no}"><b>${esc(now.ch.n)}</b></a> <span class="small">· ${X.all ? "checkpoint left" : `${X.d} of ${X.n} lessons`}${nx && !side ? `, then ${esc(nx.ch.n)}` : ""}</span>` : `<b>Every chapter on ${P.own ? "your path" : "the path"} is finished</b>`}</p></section>`;
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-path-edit]"); if (b) { const s = $("#settings"); if (s && s.open) s.close(); if (typeof DRAWER !== "undefined" && DRAWER.which()) { DRAWER.close(); $("#sb-toggle").focus({ preventScroll: true }); } editPath(); } });
 
 // ---------- the outline ----------
 // Progress for many lessons at once: each lesson's 4 steps worked out once per drawing.
@@ -99,17 +141,17 @@ function progMap(cs) { const m = new Map(); for (const c of cs) m.set(c.id, prog
 const pipsHTML = (cs, M) => `<span class="lpips" aria-hidden="true">${cs.map(c => { const x = M.get(c.id), f = x.S.f; return `<i class="pip s${x.s >= 2 ? x.s : f > 0 ? 1 : 0}" style="--f:${f.toFixed(2)}" title="${esc(c.n)}: ${x.s >= 2 ? STN[x.s] : p100(f) + "%"}"${pipG(c.id, x.s, f)}></i>`; }).join("")}</span>`;
 const avgF = (cs, M) => cs.length ? cs.reduce((a, c) => a + M.get(c.id).S.f, 0) / cs.length : 0;
 function drawCourse() {
-  const el = $("#course"), all = courseLessons(), M = progMap(all.map(l => l.c)), done = all.filter(l => M.get(l.c.id).s >= 2).length, nx = all.find(l => M.get(l.c.id).s < 2);
+  const el = $("#course"), all = courseLessons(), M = progMap(all.map(l => l.c)), done = all.filter(l => M.get(l.c.id).s >= 2).length, nx = nextLesson() || all.find(l => M.get(l.c.id).s < 2);
   const f = avgF(all.map(l => l.c), M), chs = courseChapters(), chd = chs.filter(ch => chState(ch).done).length;
   const sv = typeof PB !== "undefined" ? PB.filter(p => solved[p.id]).length : 0;
   // one chapter is "where you are": the one with the next lesson, or else the first that only needs its checkpoint
   const now = nx ? nx.ch : chs.find(ch => !chState(ch).done);
   el.innerHTML = `<header class="chero cphero">
-    <div class="cpt"><h1>Tech Interview Course</h1>
+    <div class="cpt"><h1>Tech Interview</h1>
     <p class="lede">One course, in order: ${COURSE.length} parts, ${chs.length} chapters and ${all.length} lessons. Each lesson opens with a real problem, teaches it, and ends with you using it. Nothing is locked: start anywhere.</p></div>
     ${ringSVG(f, 184, "Course " + p100(f) + "% done", "course", "of the course")}
-    <div class="cps"><p class="cpstats">${now ? "" : `<b>${Ic("check")} Course complete</b>`}${f > 0 ? `<span><i>${done} of ${all.length} lessons done</i><u> · </u><i>${chd} of ${chs.length} chapters</i></span><span>${nf(sv)} problems solved</span>` : `<span>It begins with how to approach any problem: ${nx.num} ${esc(nx.c.n)}.</span>`}</p>
-    ${nx ? `<a class="btn go" href="#c-${nx.c.id}">${Ic("play")} ${f > 0 ? `Continue: ${nx.num} ${esc(nx.c.n)}` : "Start the course"}</a>` : now ? `<a class="btn go" href="#cp-${now.no}">${Ic("flag")} Take the checkpoint of Chapter ${now.no}</a>` : `<a class="btn go" href="#home">Keep it fresh: today's list ${Ic("fwd")}</a>`}</div>
+    <div class="cps"><p class="cpstats">${now ? "" : `<b>${Ic("check")} Course complete</b>`}${f > 0 ? `<span><i>${done} of ${all.length} lessons done</i><u> · </u><i>${chd} of ${chs.length} chapters</i></span><span>${nf(sv)} problems solved</span>` : `<span>${nx === all[0] ? "It begins with how to approach any problem" : "Your path begins with"}: ${nx.num} ${esc(nx.c.n)}.</span>`}</p>
+    ${nx ? `<a class="btn go" href="#c-${nx.c.id}">${Ic("play")} ${f > 0 ? `Continue: ${nx.num} ${esc(nx.c.n)}` : nx === all[0] ? "Start the course" : "Start your path"}</a>` : now ? `<a class="btn go" href="#cp-${now.no}">${Ic("flag")} Take the checkpoint of Chapter ${now.no}</a>` : `<a class="btn go" href="#home">Keep it fresh: today's list ${Ic("fwd")}</a>`}</div>
   </header>
   <div class="ckey">${shapesHTML()}${markKeyHTML()}</div>
   ${COURSE.map(P => { const pcs = P.ch.flatMap(ch => ch.ls), pd = pcs.filter(c => M.get(c.id).s >= 2).length, cl = P.ch.filter(ch => !chState(ch).done).length, pf = Math.min(cl ? 99 : 100, p100(avgF(pcs, M))); return `<section class="cpart">
@@ -129,7 +171,7 @@ function openChapter(no) {
   const chs = courseChapters(), ch = chs.find(x => x.no === +no), el = $("#chapter"); if (!ch) return;
   const prac = coursePractice(), np = ch.ls.reduce((a, c) => a + (prac[c.id] || []).length, 0), M = progMap(ch.ls);
   const X = chState(ch), ncp = cpList(ch).length;
-  const nx = ch.ls.find(c => M.get(c.id).s < 2), d = X.d, f = X.p, prev = chs[chs.indexOf(ch) - 1], next = chs[chs.indexOf(ch) + 1];
+  const nx = ch.ls.find(c => M.get(c.id).s < 2), d = X.d, f = X.p, { prev, next } = aroundCh(ch);
   if (nx && typeof PLAYER !== "undefined") PLAYER.load(nx.id).catch(() => {});   // ready before the lesson is opened
   const need = ncp ? cpNeed(cpList(ch)) : 0, part = nx && M.get(nx.id).S.f > 0, some = d || f > 0;
   // the facts of a lesson in a few quiet words. With a 1 behind it: only where there's room
@@ -143,7 +185,7 @@ function openChapter(no) {
     <a class="btn go" href="#cp-${ch.no}">${Ic("flag")} ${cpState(ch.no).start ? "Continue the checkpoint" : "Take the checkpoint"}</a></div>` : ""}</header>
   ${X.done ? `<div class="donecard chdone"><div class="dctop"><span class="dcbig" aria-hidden="true">${Ic("party")}</span><div><p class="dctag">Chapter ${ch.no} complete</p><h2>${esc(ch.ch.n)}</h2><p class="small">All ${ch.ls.length} lessons done${X.cp ? ", and the checkpoint passed" : ""}.</p></div></div>
     <div class="dcpips" aria-hidden="true">${ch.ls.map(c => `<span class="dcpip${M.get(c.id).s === 3 ? " m" : ""}">${Ic(M.get(c.id).s === 3 ? "star" : "check")}</span>`).join("")}</div>
-    <p class="acts">${next ? toChapter(next) : `<a class="btn go" href="#course">${Ic("flag")} Course complete</a>`}</p></div>` : ""}
+    <p class="acts">${next ? toChapter(next) : pathEnd()}</p></div>` : ""}
   <ol class="llist">${ch.ls.map((c, i) => { const x = M.get(c.id), on = c === nx; return `<li><a class="lrow${x.s >= 2 ? " done" : on ? " now" : x.S.f > 0 ? " going" : ""}" href="#c-${c.id}"${on ? ' aria-current="step"' : ""}>
     <span class="lnum">${ch.no}.${i + 1}</span><span class="lt"><b>${oneWord(esc(c.n))}</b><span class="small lfacts">${facts(c)}</span></span>${segsHTML(x.S)}<span class="lrst">${(x.s >= 2 ? eyeDot : stDot)(x.s, x.S.f, c.id)}<span class="lrlab">${x.s >= 2 ? STN[x.s] : on ? `${part ? "Continue" : "Next"} ${Ic("fwd")}` : x.S.f > 0 ? p100(x.S.f) + "%" : ""}</span></span></a></li>`; }).join("")}
    ${ncp >= 3 ? `<li><a class="cpcard${X.cp ? " done" : X.all ? " now" : ""}" href="#cp-${ch.no}"><span class="ltile">${Ic("flag")}</span><span class="lt"><b>Chapter checkpoint</b><span class="small">${ncp} problems mixed from across this chapter, in no particular order, so you have to recognise which idea each one needs. Pass ${need} of ${ncp}: with that and every lesson done, the chapter is finished.</span></span><span class="lrst">${stDot(X.cp ? 2 : cpState(ch.no).start ? 1 : 0)}<span class="lrlab">${X.cp ? "Passed" : cpState(ch.no).start ? "Continue" : X.all ? `Next ${Ic("fwd")}` : "Last step"}</span></span></a></li>` : ""}</ol>
@@ -172,7 +214,7 @@ function openCheckpoint(no, again) {
   const nd = ps.filter(done).length, need = cpNeed(ps), passed = !!st.pass || (st.start && nd >= need), fresh = passed && !st.pass;
   if (fresh) { st.pass = Date.now(); all[no] = st; store.set("cp", all); }   // passed stays passed, also after "Start over"
   const mins = st.start ? Math.round((Date.now() - st.start) / 60000) : 0, ago = mins < 120 ? mins + " min" : mins < 2880 ? Math.round(mins / 60) + " h" : Math.round(mins / 1440) + " days";
-  const open = ch.ls.filter(c => !lessonDone(c)), next = chs[chs.indexOf(ch) + 1], nxp = st.start && ps.findIndex(p => !done(p)), go = (h, t, i = "play") => `<a class="btn go" href="${h}">${Ic(i)} ${t}</a>`;
+  const open = ch.ls.filter(c => !lessonDone(c)), { next } = aroundCh(ch), nxp = st.start && ps.findIndex(p => !done(p)), go = (h, t, i = "play") => `<a class="btn go" href="${h}">${Ic(i)} ${t}</a>`;
   // the rule as leaves: one for each problem, filled for each one solved. The ones behind the gap are to spare
   const rule = `<div class="cprule" role="img" aria-label="${st.start ? `${nd} of ${ps.length} solved` : `${ps.length} problems`}, ${need} are enough to pass">${ps.map((p, i) => `<i${i === need ? ' class="spare"' : ""} data-mv="leaf" data-g="cp:${no}:${i}" data-v="${i < nd ? 1 : 0}">${i < nd ? "<b></b>" : ""}</i>`).join("")}</div>`;
   el.innerHTML = `<p class="crumb"><a href="#course">Course</a>&nbsp;› <a href="#ch-${ch.no}">Chapter ${ch.no}: ${esc(ch.ch.n)}</a>&nbsp;› Checkpoint</p>
@@ -182,7 +224,7 @@ function openCheckpoint(no, again) {
    <div class="cps">${rule}<p class="cpstats">${passed ? `<b>Passed. ${open.length ? "You know this chapter's ideas." : `Chapter ${ch.no} is finished.`}</b><span>${nd < need ? `You're going through it again: ${nd} of ${ps.length} solved. ` : ""}${open.length ? `Lessons count as done once you've done everything in them: ${open.length} to go.` : "Every lesson in it is done too."}</span>`
     : st.start ? `<b>${nd ? `${nd} of ${ps.length} solved, ${need - nd} more to pass` : `Solve ${need} of ${ps.length} to pass`}</b><span>${mins ? `You started ${ago} ago. ` : ""}Problems you solved before the checkpoint don't count: solve them again here.</span>`
     : `<b>Solve ${need} of ${ps.length} to pass</b><span>Aim for about ${ps.length * 15} minutes. The chapter is finished when every lesson is done and this is passed.</span>`}</p>
-    ${passed ? open.length ? go("#c-" + open[0].id, "Continue: " + esc(open[0].n)) : next ? toChapter(next) : go("#course", "Course complete", "flag") : !st.start ? "" : nxp < 0 ? "" : go("#solve-" + ps[nxp].id, `${nd ? "Continue with" : "Begin with"} problem ${nxp + 1}`)}${st.start ? "" : `<button type="button"${passed ? "" : ' class="go"'} id="cp-start">${Ic("play")} ${passed ? "Take it again" : "Start the checkpoint"}</button>`}</div></header>
+    ${passed ? open.length ? go("#c-" + open[0].id, "Continue: " + esc(open[0].n)) : next ? toChapter(next) : pathEnd() : !st.start ? "" : nxp < 0 ? "" : go("#solve-" + ps[nxp].id, `${nd ? "Continue with" : "Begin with"} problem ${nxp + 1}`)}${st.start ? "" : `<button type="button"${passed ? "" : ' class="go"'} id="cp-start">${Ic("play")} ${passed ? "Take it again" : "Start the checkpoint"}</button>`}</div></header>
   ${st.start ? "" : `<p class="small cphid">The problems stay hidden until you start.</p>`}
   <ol class="ladder">${ps.map((p, i) => `<li class="${done(p) ? "ok" : st.start ? "" : "hid"}"><span class="ldno"><span class="vh">Problem </span>${i + 1}</span>${st.start ? `<a href="#solve-${p.id}">${esc(p.t)}</a>` : `<span class="lhid" style="--w:${[46, 34, 55, 40, 62, 37][i % 6]}%"><span class="vh">Hidden until you start</span></span>`}<span class="df ${p.d}">${DFN[p.d]}</span>${st.start ? stDot(done(p) ? 2 : 0) : ""}</li>`).join("")}</ol>
   ${st.start ? `<p class="small cpre"><button type="button" id="cp-reset">${Ic("repeat")} Start over</button><span>${passed ? "The chapter keeps its pass." : "The count begins again at zero."}</span></p>` : ""}

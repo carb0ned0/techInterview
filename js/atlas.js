@@ -215,7 +215,9 @@ const nextIn = (k, r) => { const b = (srs[k] || { b: 0 }).b; return r === 0 ? "i
 // ---------- the learning path ----------
 // [part, concept, chapter] in course order (js/course.js builds the syllabus)
 function pathList() { return courseLessons().map(l => [l.P.p, l.c, l.ch]); }
-function nextConcept() { const p = pathList().find(([, c]) => conStatus(c) < 2); return p ? p[1] : null; }
+// the two buttons at the end of a lesson: on your own path, the neighbours there
+function lessonNav(c) { const A = around(c.id), prev = A.prev && A.prev.c, next = A.next && A.next.c; return `${prev ? `<a class="btn" href="#c-${prev.id}">${Ic("back")}<span><small>Previous lesson</small>${esc(prev.n)}</span></a>` : "<span></span>"}${next ? `<a class="btn" href="#c-${next.id}"><span><small>Next lesson</small>${esc(next.n)}</span>${Ic("fwd")}</a>` : `<a class="btn" href="#course">Back to the course</a>`}`; }
+const nextConcept = () => (nextLesson() || {}).c || null;
 
 // ---------- small render helpers ----------
 // a name in a card or a row, as text without tags: no line ends in the middle of "real-world" or "mid-level", and none begins with a slash
@@ -391,10 +393,12 @@ function todayList() {
 }
 // What was on the list when the day began, on this device only: a thing that gets done keeps its place and gets its tick.
 // A list grows during the day (more can become due), a single thing (the lesson, the problem) stays the one it was.
-function dayPlan(now) {
+function dayPlan(now, path, ok) {
   const K = "tic-device:today", d = today(); let P = null;
   try { P = JSON.parse(localStorage.getItem(K)); } catch (e) { /* storage blocked */ }
   if (!P || P.d !== d) P = { d };
+  if (P.path !== undefined && P.path !== path) for (const k of ["les", "code", "expl"]) if (P[k] && !ok(k, P[k])) delete P[k];   // the path was changed today: what isn't done is chosen again
+  P.path = path;
   for (const k in now) P[k] = Array.isArray(now[k]) ? [...new Set([].concat(P[k] || [], now[k]))] : typeof now[k] === "number" ? Math.max(P[k] || 0, now[k]) : P[k] || now[k];
   try { localStorage.setItem(K, JSON.stringify(P)); } catch (e) { /* then a thing leaves the list when it's done */ }
   return P;
@@ -403,13 +407,15 @@ function dayPlan(now) {
 const dayMark = (a, b, still, label) => `<svg class="daymark${still ? " still" : ""}" viewBox="14 -3 86 86" role="img" aria-label="${label || (a && b ? "Everything on today's list is done" : a ? "The first part of today's list is done" : b ? "The second part of today's list is done" : "Today's list has two parts")}">${!a === !b ? `<path class="dm0" d="${MARK}"/>` : ""}${LEAVES.map((d, i) => `<path class="dl${i + 1}${[a, b][i] ? " on" : ""}" d="${d}"/>`).join("")}${a && b ? `<path class="dm1" d="${MARK}"/>` : ""}<g class="dnx"><path transform="translate(70.4 -7) scale(.34)" d="${LEAVES[1]}"/></g></svg>`;
 const Stat = (n, key, label, more = "") => `<div class="stat"><b>${Cnt(n, key)}${more}</b><span>${label}</span></div>`;
 function drawHome() {
-  const el = $("#home"), all = courseLessons(), stOf = c => progOf(c).s, nl = all.find(l => stOf(l.c) < 2), nc = nl && nl.c, T = todayList(), due = T.due.length, t = alog[today()] || {};
-  const nextP = sortedPB.find(p => !solved[p.id] && p.pr === 1) || sortedPB.find(p => !solved[p.id]), nSolved = PB.filter(p => solved[p.id]).length;
+  const el = $("#home"), stOf = c => progOf(c).s, MP = myPath(), nl = nextLesson(), nc = nl && nl.c, T = todayList(), due = T.due.length, t = alog[today()] || {};
+  const onP = MP.own && new Set(MP.ls.flatMap(l => (coursePractice()[l.c.id] || []).map(p => p.id))), PS = onP ? sortedPB.filter(p => onP.has(p.id)) : sortedPB;   // your own path: its problems only
+  const nowP = onP && nl && new Set(nl.ch.ls.flatMap(c => (coursePractice()[c.id] || []).map(p => p.id)));   // there, from the chapter you're in first
+  const nextP = (nowP && PS.find(p => !solved[p.id] && nowP.has(p.id))) || PS.find(p => !solved[p.id] && p.pr === 1) || PS.find(p => !solved[p.id]);
   const conf = CONS.filter(c => stOf(c) >= 2), expl = conf.length ? conf[(new Date().getDate()) % conf.length] : nc;
   const s = n => n === 1 ? "" : "s", names = (L, f) => L.slice(0, 3).map(f).join(", ") + (L.length > 3 ? ` and ${L.length - 3} more` : "");
   const had = (() => { try { const P = JSON.parse(localStorage.getItem("tic-device:today")); return P.d === today() && [P.again, P.shaky, P.cp].some(L => L && L.length); } catch (e) { return false; } })();   // what was done today keeps its row and its tick
   const starting = !conf.length && !Object.keys(srs).length && !T.n && !had;   // no lesson finished yet: a welcome with one first step, not four zeros
-  const P = starting ? {} : dayPlan({ cards: due, again: T.rsd.map(p => p.id), shaky: T.shaky.map(c => c.id), cp: T.cps.map(ch => ch.no), les: nc && nc.id, code: nextP && nextP.id, expl: expl && expl.id });
+  const P = starting ? {} : dayPlan({ cards: due, again: T.rsd.map(p => p.id), shaky: T.shaky.map(c => c.id), cp: T.cps.map(ch => ch.no), les: nc && nc.id, code: nextP && nextP.id, expl: expl && expl.id }, MP.ch.map(chKey).join("|"), (k, id) => k === "code" ? solved[id] : k === "les" ? CI[id] && stOf(CI[id]) >= 2 : t.e > 0);
   // One row: k its name for grow(), ok done, more: another link once it's done. The whole row is one link, named by its title; the button is a picture of it.
   // Only the first open row has the filled button.
   let first = true;
@@ -438,34 +444,26 @@ function drawHome() {
     exc && { k: "expl:" + exc.id, ok: t.e > 0, ic: "speak", t: "Explain out loud: " + esc(exc.n), sub: "Two minutes, as if to an interviewer. Explaining shows you the gaps that reading hides.", href: "#c-" + exc.id + "/explain", btn: "Explain" },
   ].filter(Boolean);
   const newed = news.every(x => x.ok), mins = Math.max(1, Math.round(due * .6 + T.rsd.length * 12 + T.shaky.length * 3));
+  const nToday = dayActs(dayKey(new Date())).n;
   // the logo joins once, when the first part has just become done
   const joined = SHOWN.get("td:end") === 0; if (!starting) SHOWN.set("td:end", kept ? 1 : 0);
   const say = starting ? (nl && stOf(nc) ? "You've begun your first lesson. Finish it, and this page starts to look after what you've learned." : "Welcome. Every day this page has a short list for you, and today there is one thing on it: your first lesson.")
     : keep.every(x => x.ok) && newed ? `You've done everything on today's list. Come back tomorrow${nl ? ", or take one more lesson" : ""}.`
-    : !nl ? "You've finished every lesson. A few minutes of review a day keep them." : kept ? "Your review for today is done. What's left is new."
+    : !nl ? `You've finished ${MP.own ? "your path" : "every lesson"}. A few minutes of review a day keep ${MP.own ? "it" : "them"}.` : kept ? "Your review for today is done. What's left is new."
     : !T.n ? "Nothing you've learned is due today, so go straight to something new." : T.n === T.cps.length ? "A checkpoint is waiting, then one new lesson." : `About ${mins > 99 ? nf(Math.round(mins / 60)) + " hours" : `${mins} minute${s(mins)}`} of review, then one new lesson.`;
   el.innerHTML = `<header class="hero home-hero">
    <div class="hht"><p class="hhd">${new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</p><h1>Today</h1><p class="lede">${say}</p></div>
    ${dayMark(!starting && keep.every(x => x.ok), !starting && newed, Motion.view === el)}
-   ${starting ? "" : `<div class="stats">${Stat(streak(), "td:streak", "day streak", streak() ? Ic("fire") : "")}${Stat(due, "td:due", `card${s(due)} due`)}${Stat(conf.length, "td:les", `of ${CONS.length} lessons done`)}${Stat(nSolved, "td:sv", `problem${s(nSolved)} solved`)}</div>`}</header>
+   ${starting ? "" : `<div class="stats">${Stat(streak(), "td:streak", "day streak", streak() ? Ic("fire") : "")}${Stat(due, "td:due", `card${s(due)} due`)}${Stat(nToday, "td:act", "done today")}</div>`}</header>
   ${starting ? `<section class="tds"><h2 class="tdh">${Sh("start")}Your first step</h2>
-  <ol class="todo" id="td-new">${item({ k: "les:" + nc.id, ic: "course", t: `${nl.num} ${esc(nc.n)}`, sub: `The first chapter is <a href="#dom-method">the interview method</a>: how to approach a problem and talk through it.`, href: "#c-" + nc.id, btn: stOf(nc) ? "Continue" : "Start here" })}</ol></section>
+  <ol class="todo" id="td-new">${item({ k: "les:" + nc.id, ic: "course", t: `${nl.num} ${esc(nc.n)}`, sub: `Chapter ${nl.ch.no}, ${esc(nl.ch.ch.n)}: ${esc((nl.ch.ch.why || "").replace(/^[A-Z](?=[a-z ])/, x => x.toLowerCase()))}`, href: "#c-" + nc.id, btn: stOf(nc) ? "Continue" : "Start here" })}</ol></section>
   <section class="hiw"><h2 class="vh">How it works</h2><ol class="todo" id="td-keep">${[["read", "Learn", "One lesson at a time, from zero. It tells you what to do next at every step."], ["solve", "Practise", "Write code in the page, from easy to hard, and explain ideas out loud."], ["keep", "Keep", "When you finish a lesson, its key points come back here after a day, then after 3, 7, 16 and 35 days."]].map(([k, n, x]) => `<li>${Sh(k)}<b>${n}</b><span class="small">${x}</span></li>`).join("")}</ol></section>`
   : `<section class="tds"><h2 class="tdh">${Sh("keep")}Keep what you've learned</h2>
   <ol class="todo" id="td-keep">${keep.map(item).join("")}${kept ? `<li class="tdo end">${Lgo(joined ? "join" : "", 40)}<div role="status"><b>That's all of today's review</b><span class="small">The next cards come back by themselves when it's time.</span></div></li>`
     : keep.length ? "" : item({ k: "none", ok: 1, t: "Nothing is due", sub: t.r ? `You reviewed ${t.r} card${s(t.r)} today. The next ones come back by themselves when it's time.` : "Everything you've learned is on schedule. It comes back here just before you'd forget it." })}</ol></section>
   <section class="tds"><h2 class="tdh">${Sh("read")}Learn something new</h2>
-  <ol class="todo" id="td-new">${nl || lesOk ? "" : item({ k: "every", ok: 1, t: "You've learned every lesson on the path", sub: `Keep reviewing, and use the <a href="#coach">AI coach</a> for new questions.` })}${news.map(item).join("")}</ol></section>`}
-  <div class="${starting ? "home-g new" : "grid2 home-g"}">
-   <div><h2>${starting ? "The way ahead" : "Where you are on the path"}</h2><div id="home-path"></div>
-    <p class="acts"><a class="btn" href="#atlas">${Ic("atlas")} Whole tech map</a><a class="btn" href="#tracker">${Ic("tracker")} Tracker</a><a class="btn" href="#dom-method">${Ic("d-method")} Interview method</a></p></div>
-   ${starting ? "" : `<div><h2>Domains</h2><div class="dbars">${DOMS.map(d => { const f = domScore(d); return `<a class="dbar" href="#dom-${d.id}"><span>${esc(d.n)}</span>${Ic("d-" + d.id)}${pbar(p100(f), 100, "dom:" + d.id)}<em>${f > 0 ? p100(f) + "%" : ""}</em></a>`; }).join("")}</div></div>`}
-  </div>`;
-  const ph = nl ? nl.P : null;
-  $("#home-path").innerHTML = courseTree().map(p => {
-    const cs = p.ch.flatMap(ch => ch.ls), d = cs.filter(c => stOf(c) >= 2).length, to = p.ch.find(ch => !chState(ch).done) || p.ch[0], cur = p === ph;
-    return `<a class="phase${cur ? " cur" : ""}" href="#ch-${to.no}"${cur ? ' aria-current="step"' : ""}>${stDot(p.ch.every(ch => chState(ch).done) ? 2 : d || cs.some(c => progOf(c).S.f > 0) ? 1 : 0, Math.min(.95, avgF(cs, progMap(cs))))}<span><b>${esc(p.p.n)}</b><span class="small">${esc(p.p.why)}</span></span>${starting ? "" : pbar(d, cs.length, "ph:" + p.pi)}<em>${d ? `${d} of ${cs.length}` : cs.length + " lessons"}</em></a>`;
-  }).join("");
+  <ol class="todo" id="td-new">${nl || lesOk ? "" : item({ k: "every", ok: 1, t: `You've learned every lesson on ${MP.own ? "your" : "the"} path`, sub: MP.own ? `Keep reviewing, or <button type="button" class="lnk" data-path-edit>add more chapters</button>.` : `Keep reviewing, and use the <a href="#coach">AI coach</a> for new questions.` })}${news.map(item).join("")}</ol></section>`}
+  ${lineOn("today") ? pathLine("today") : ""}`;
   grow(el);
 }
 
@@ -733,16 +731,16 @@ function markHTML(c, k, label) {
 const chapBar = (d, n) => `<div class="dcbar" style="--f:${(d / n).toFixed(4)};--a:${(Math.max(0, d - 1) / n).toFixed(4)}" aria-hidden="true"><i></i></div>`;
 function doneHTML(c, live) {
   if (conStatus(c) < 2) return "";
-  const L = lessonInfo(c.id), nx = L && L.next && L.next.c, ls = L ? L.ch.ls : [], d = ls.filter(x => conStatus(x) >= 2).length;
+  const L = lessonInfo(c.id), nx = (around(c.id).next || {}).c, ls = L ? L.ch.ls : [], d = ls.filter(x => conStatus(x) >= 2).length;
   const card = (cls, tag, name, body, acts) => `<div class="donecard${cls}${live ? " live" : ""}"><div class="dctop"><span class="dcbig" aria-hidden="true">${Lgo(live ? "join" : "", cls ? 72 : live ? 56 : 44)}</span><div><p class="dctag">${tag}</p><h2>${esc(name)}</h2></div></div>${body}${acts ? `<p class="acts">${acts}</p>` : ""}</div>`;
   if (L && d === ls.length) {
-    const chs = courseChapters(), nch = chs[chs.indexOf(L.ch) + 1], X = chState(L.ch), top = ls.filter(x => conStatus(x) === 3).length;
+    const nch = aroundCh(L.ch).next, X = chState(L.ch), top = ls.filter(x => conStatus(x) === 3).length;
     // the lessons are one of the two things a chapter needs: the checkpoint is the other
     if (!X.done) return card("", "Lesson done", c.n, `${chapBar(d, d)}<p class="small">All ${d} lessons of Chapter ${L.ch.no} are done. One thing left to finish the chapter: its checkpoint, ${cpList(L.ch).length} mixed problems without the lessons open.</p>`,
       `<a class="btn go" href="#cp-${L.ch.no}">${Ic("flag")} Take the checkpoint</a>${nch ? `<a class="btn" href="#ch-${nch.no}">Chapter ${nch.no}: ${esc(nch.ch.n)} ${Ic("fwd")}</a>` : ""}`);
     return card(" chdone", `Chapter ${L.ch.no} complete`, L.ch.ch.n, `<div class="dcpips" aria-hidden="true" style="--of:${d}">${ls.map((x, i) => `<span class="dcpip${conStatus(x) === 3 ? " m" : ""}" style="--i:${i}">${Ic(conStatus(x) === 3 ? "star" : "check")}</span>`).join("")}</div>
     <p class="small">All ${d} lessons done${top ? `, ${top === d ? "all" : top} of them mastered` : ""}${X.cp ? ", and the checkpoint passed" : ""}.${conStatus(c) < 3 ? " The level 4 problems are still there as a bonus." : ""}</p>`,
-      nch ? toChapter(nch) : `<a class="btn go" href="#course">${Ic("flag")} Course complete: see it all</a>`);
+      nch ? toChapter(nch) : pathEnd());
   }
   return card("", "Lesson done", c.n, L ? `${chapBar(d, ls.length)}<p class="small">Chapter ${L.ch.no}: ${d} of ${ls.length} lessons</p>` : "", nx ? `<a class="btn go" href="#c-${nx.id}">Next lesson: ${esc(nx.n)} ${Ic("fwd")}</a>` : "");
 }
@@ -755,8 +753,8 @@ const paintCode = el => $$("pre:not([data-c]) > code.py", el).forEach(x => { x.i
 function openConcept(id, sub) {
   const c = CI[id], d = DI[c.d], el = $("#concept");
   if (!(cst[c.id] || {}).o) { cst[c.id] = Object.assign({}, cst[c.id], { o: Date.now() }); store.set("cst", cst); }
-  // a lesson of the course: previous / next follow the course order
-  const L = lessonInfo(c.id), prev = L && L.prev && L.prev.c, next = L && L.next && L.next.c;
+  // a lesson of the course: previous / next follow your path, or the course order
+  const L = lessonInfo(c.id);
   const rel = c.rel || {}, guides = guideFor(c.id), lc = (c.lc || []).filter(s => LC[s]);
   const objs = (c.obj || []).length ? c.obj : (c.keys || []).slice(0, 3);
   const pre = c.after && CI[c.after] ? CI[c.after] : null;
@@ -822,7 +820,7 @@ function openConcept(id, sub) {
   ${markHTML(c, "sm", "I've read the summary")}
   </section>
   <div id="c-fin"></div>
-  <div class="cnav">${prev ? `<a class="btn" href="#c-${prev.id}">${Ic("back")}<span><small>Previous lesson</small>${esc(prev.n)}</span></a>` : "<span></span>"}${next ? `<a class="btn" href="#c-${next.id}"><span><small>Next lesson</small>${esc(next.n)}</span>${Ic("fwd")}</a>` : `<a class="btn" href="#course">Back to the course</a>`}</div>`;
+  <div class="cnav">${lessonNav(c)}</div>`;
   if (tryCode) C["con:" + c.id] = tryCode;
   if (typeof PLAYER !== "undefined") PLAYER.fill(el, c.id);
   fillDepth(el, c);
@@ -1110,6 +1108,13 @@ function wireHeat(root) {
     e.preventDefault(); show(Math.max(first, Math.min(max, at + by)));
   });
 }
+// Where you are in the big picture: the nine parts of the course, or the chapters of your own path in your order
+function pathRows() {
+  const P = myPath(), now = pathNow(), stOf = c => progOf(c).s;
+  const row = (key, to, name, why, chs) => { const cs = chs.flatMap(ch => ch.ls), d = cs.filter(c => stOf(c) >= 2).length, cur = chs.includes(now);
+    return `<a class="phase${cur ? " cur" : ""}" href="#ch-${to.no}"${cur ? ' aria-current="step"' : ""}>${stDot(chs.every(ch => chState(ch).done) ? 2 : d || cs.some(c => progOf(c).S.f > 0) ? 1 : 0, Math.min(.95, avgF(cs, progMap(cs))))}<span><b>${esc(name)}</b><span class="small">${esc(why)}</span></span>${pbar(d, cs.length, key)}<em>${P.own && d === cs.length && !chState(to).done ? "checkpoint left" : d ? `${d} of ${cs.length}` : cs.length + " lessons"}</em></a>`; };
+  return P.own ? P.ch.map(ch => row("phc:" + ch.no, ch, ch.ch.n, ch.ch.why || "", [ch])).join("") : courseTree().map(p => row("ph:" + p.pi, p.ch.find(ch => !chState(ch).done) || p.ch[0], p.p.n, p.p.why, p.ch)).join("");
+}
 let trSt = "";   // which concepts the tracker lists. Kept on the way back and when the page is drawn anew
 function drawTracker() {
   if (!HIST.move && (history.state || {}).tic == null) trSt = "";
@@ -1123,6 +1128,8 @@ function drawTracker() {
   <p class="tmore">${[[by[3], "mastered"], [by[1], "in progress"], [Object.values(srs).filter(s => s.n).length, "questions practised"], [due.length, "due now"], [DES.filter(z => done["d-" + z.id]).length, `of ${DES.length} LLD designs`]].map(([k, t]) => `<span><b>${nf(k)}</b> ${t}</span>`).join("")}</p>
   <h2>Activity</h2>
   ${heatHTML()}
+  <div class="plt"><h2>${myPath().own ? "Your path" : "The whole course"}</h2><button type="button" class="plb" data-path-edit aria-label="Edit your path">${Ic("write")}<span>Edit your path</span></button></div>
+  <div id="tr-path">${pathRows()}</div>
   <h2>By domain</h2>
   <div class="scroll"><table class="dtab"><tr><th>Domain</th><th>Level reached</th><th>Progress</th><th>Due</th><th>Next up</th></tr>
   ${DOMS.map(d => { const cs = CBYD[d.id] || [], nx = domNext(cs), lv = domLevel(d), p = p100(domScore(d));

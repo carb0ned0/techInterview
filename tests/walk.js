@@ -590,7 +590,7 @@ const SEED = `window.seed = (id, how) => { const c = CI[id]; cst[id] = Object.as
     // and what was done today stays there with its tick
     await pg.evaluate(() => { localStorage.removeItem("tic-device:today"); cst = {}; srs = {}; for (const k of ["cst", "srs"]) store.set(k, {}); const p = sortedPB[0]; solved = { [p.id]: true }; resolve = { [p.id]: { n: 0, due: Date.now() - 1000 } }; store.set("solved", solved); store.set("resolve", resolve); }); await go("course"); await go("home"); const t3 = await td();
     await pg.evaluate(() => resolveAfterAC(sortedPB[0])); await go("course"); await go("home"); const t4 = [await td(), await pg.evaluate(() => [...document.querySelectorAll("#home .stats>*")].map(e => e.textContent.replace(/\s+/g, " ").trim()).join("|"))];
-    check(/Solve 1 problem again/.test(t3) && /Solve 1 problem again/.test(t4[0]) && /1 ?problem solved/.test(t4[1]), "what was due and is done today stays on the page, and one problem isn't \"1 problems\"", [t3, t4]);
+    check(/Solve 1 problem again/.test(t3) && /Solve 1 problem again/.test(t4[0]) && /cards? due/.test(t4[1]) && !/lessons done|solved/.test(t4[1]), "what was due and is done today stays on the page, and its numbers are about today", [t3, t4]);
     await ctx.close(); site.close();
   }
 

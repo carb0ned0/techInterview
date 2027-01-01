@@ -297,7 +297,7 @@ const SHELL_FILES = [
   "content/hints/web2.js",
   "content/hints/web3.js",
   "js/icons.js", "js/shapes.js", "js/motion.js", "js/store.js", "js/sync.js", "js/ai.js", "js/atlas.js", "js/course.js", "js/walk.js",
-  "js/examples.js", "js/solve.js", "js/app.js", "js/find.js",
+  "js/examples.js", "js/solve.js", "js/app.js", "js/find.js", "js/mypath.js",
   "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png",
   "icons/apple-touch-icon.png", "icons/favicon-32.png",
 ];

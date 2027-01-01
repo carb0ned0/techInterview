@@ -351,8 +351,16 @@ header.top.scr::after{opacity:1}
 .hbar button.icon:active{background:var(--fill)}
 .brand{display:flex;align-items:center;gap:10px;min-height:var(--hb);padding:0 10px 0 4px;border-radius:var(--r2);color:var(--ink);text-decoration:none}
 svg.logo{width:28px;height:28px;flex:none;border-radius:23%}
-.brand-t{font-size:16px;font-weight:680;letter-spacing:-.012em;white-space:nowrap}
-.brand-t .short-only{display:none}
+/* The name: T and I in leaves. Pointing at it, or reaching it with the keyboard, opens it to the whole name. Its room is kept free (the margin), so nothing beside it moves */
+.brand-t{position:relative;display:block;font-size:16px;width:1.368em;line-height:1}
+.ti{display:block;width:1.368em;height:1.11em;overflow:visible;fill:currentColor;pointer-events:none}.ti .td{fill:var(--spark)}
+.tg{transform:translateX(-119.6px);transition:transform .26s var(--ease-step)}.lt{opacity:0;transform:translateX(-14px);transition:opacity .1s,transform .26s var(--ease-step)}
+@media(hover:hover) and (min-width:761px){
+ .brand{--free:131.6px;margin-right:var(--free)}.brand:is(:hover,:focus-visible){margin-right:0}.brand:is(:hover,:focus-visible) .brand-t{width:9.594em}
+ .brand:is(:hover,:focus-visible) .tg{transform:none;transition-duration:.42s}
+ .brand:is(:hover,:focus-visible) .lt{opacity:1;transform:none;transition:opacity .22s calc(50ms + var(--i)*16ms),transform .42s var(--ease-step) calc(var(--i)*12ms)}
+}
+html[data-anim=off] :is(.tg,.lt){transition:none!important}html[data-anim=reduced] :is(.tg,.lt){transition:opacity .15s!important}
 .chips-h{display:flex;gap:2px;margin-right:4px}
 .chips-h:has(+#toc-btn[hidden]){margin-right:calc(var(--hb) + 6px)}   /* a page without contents: the numbers keep their place */
 .hchip{display:inline-flex;align-items:center;gap:6px;min-height:var(--hb);padding:0 8px;border-radius:var(--r2);color:var(--mute);font-size:13.5px;font-weight:550;font-variant-numeric:tabular-nums;white-space:nowrap;text-decoration:none}
@@ -388,7 +396,7 @@ body.sb-open:not(.edge-peek) #sb-toggle .ic+.ic{opacity:1;transform:none}
 @media(max-width:780px){html:not(.no-hc-mock) .hbar:has(#hc-mock:not([hidden])) :is(#hc-solved,#hc-cd),html:not(.no-hc-cd) .hbar:has(#hc-cd:not([hidden])) #hc-solved{display:none}}
 @media(max-width:600px){
  .hbar{gap:0;padding:0 4px}.brand{gap:9px;margin-right:-14px;padding-right:4px}
- .brand-t{padding-right:1px;overflow:hidden;font-size:15.5px;text-overflow:ellipsis}.brand-t .long,#hc-solved{display:none}.brand-t .short-only{display:inline}
+ #hc-solved{display:none}
  .chips-h,.chips-h:has(+#toc-btn[hidden]){margin-right:0}
  /* here a clock needs the room of the name as well (which stays for a screen reader) */
  html:not(.no-hc-mock) .hbar:has(#hc-mock:not([hidden])) .brand-t,html:not(.no-hc-cd) .hbar:has(#hc-cd:not([hidden])) .brand-t{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -1824,19 +1832,19 @@ html[data-anim=full] #ws-list.live .plesson::details-content{transition:height .
 :root{--tile:color-mix(in srgb,var(--ink) 6%,var(--bg));--track:color-mix(in srgb,var(--ink) 12%,transparent);--pipbd:color-mix(in srgb,var(--ink) 55%,var(--bg))}
 :is(#home,#course,#chapter,#tracker,#atlas,#domain,#cheat,#c-fin){container:page/inline-size}
 html[data-density=compact] :is(.todo,.llist,.ladder,.lvlegend,.tutors,.shkey) li{margin-block:0}
-html[data-density=compact] :is(.home-hero,.home-g) :is(h1,h2){margin-block:0 6px}
+html[data-density=compact] .home-hero :is(h1,h2){margin-block:0 6px}
 /* a leaf as a tile: a sign or a number stands on it */
 .ltile,.tck,.chcard .chno,.ladder .ldno{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:var(--leaf2);background:var(--tile);color:var(--ink)}
 :is(.ltile,.tck) .ic{width:20px;height:20px;vertical-align:0}
 /* progress that has a name is moved by grow(), so the kit's own first animation stays out of it */
 html .pbar[data-g] span{animation:none}html[data-anim] .num.by{animation:none}
 /* rows in a list: hairlines between them, a tint under the pointer. The tint is a little wider than the text, so the text stays in line with the page */
-.phase,.dbar,.crow,.lrow,.cpcard,.ladder li{position:relative;display:grid;align-items:center;justify-content:normal;margin:0 -12px;border-radius:var(--r2);background:none;color:var(--ink);text-decoration:none}
-:is(.phase,.dbar,.crow,.ladder li)+*::before{content:"";position:absolute;left:12px;right:12px;top:0;height:1px;background:var(--hair)}
-:is(.phase,.dbar,.crow) em{font-style:normal;font-size:13.5px;color:var(--mute);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-:is(.phase,.dbar,.dtab,.partprog) .pbar{height:4px;background:var(--track)}
-@media(hover:hover){:is(.phase,.dbar,.crow,.lrow,.cpcard):hover,:is(.tdo,.ladder li):has(a:hover){--tile:color-mix(in srgb,var(--ink) 12%,var(--bg));background:var(--fill)}.dtab tr:hover td{--tile:color-mix(in srgb,var(--ink) 12%,var(--bg));background:var(--fill);border-bottom-color:transparent}.dtab tr:hover td:first-child{border-radius:var(--r2) 0 0 var(--r2);box-shadow:-12px 0 var(--fill)}.dtab tr:hover td:last-child{border-radius:0 var(--r2) var(--r2) 0;box-shadow:12px 0 var(--fill)}}
-html[data-anim=full] :is(.phase,.dbar,.tdo,.cpcard,.ladder li){transition:background-color .2s}
+.phase,.crow,.lrow,.cpcard,.ladder li{position:relative;display:grid;align-items:center;justify-content:normal;margin:0 -12px;border-radius:var(--r2);background:none;color:var(--ink);text-decoration:none}
+:is(.phase,.crow,.ladder li)+*::before{content:"";position:absolute;left:12px;right:12px;top:0;height:1px;background:var(--hair)}
+:is(.phase,.crow) em{font-style:normal;font-size:13.5px;color:var(--mute);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+:is(.phase,.dtab,.partprog) .pbar{height:4px;background:var(--track)}
+@media(hover:hover){:is(.phase,.crow,.lrow,.cpcard):hover,:is(.tdo,.ladder li):has(a:hover){--tile:color-mix(in srgb,var(--ink) 12%,var(--bg));background:var(--fill)}.dtab tr:hover td{--tile:color-mix(in srgb,var(--ink) 12%,var(--bg));background:var(--fill);border-bottom-color:transparent}.dtab tr:hover td:first-child{border-radius:var(--r2) 0 0 var(--r2);box-shadow:-12px 0 var(--fill)}.dtab tr:hover td:last-child{border-radius:0 var(--r2) var(--r2) 0;box-shadow:12px 0 var(--fill)}}
+html[data-anim=full] :is(.phase,.tdo,.cpcard,.ladder li){transition:background-color .2s}
 /* numbers in one line with hairlines between them (Today, the tracker, the roadmap) */
 .stats{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin:28px 0}
 .stat{padding:2px 24px;border-inline-start:1px solid var(--hair);font-size:14px;line-height:1.4;color:var(--mute);text-wrap:balance}
@@ -1891,13 +1899,44 @@ html[data-anim=full] .tdo:has(.tdl:active)>.btn{transform:scale(.97)}
 .hiw{margin-top:40px;padding-top:26px;border-top:1px solid var(--hair)}
 .hiw .todo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:24px 36px}
 .hiw li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:2px 14px;align-items:center;align-content:start;max-width:none}.hiw .sh{width:26px;height:26px}.hiw .small{grid-column:2;font-size:14.5px;line-height:1.5}
-.home-g{margin-top:60px;gap:48px 56px}.home-g h2{margin:0 0 10px;font-size:22px}
 .phase{grid-template-columns:18px minmax(0,1fr) 84px 5em;gap:0 14px;padding:11px 12px}.phase>span>b{display:block;line-height:1.4;font-weight:600}.phase .small{display:block;line-height:1.4}
-.home-g.new #home-path{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:0 56px}.new .phase{grid-template-columns:18px minmax(0,1fr) minmax(5em,max-content)}.new .phase>span:nth-child(2){align-self:start}   /* two beside each other: their names stand level */
 .phase.cur{z-index:1;background:var(--acsoft);box-shadow:0 1px var(--acsoft)}.phase.cur>span>b{font-weight:700}.phase:is(.cur,.cur+*)::before{display:none}   /* the tint covers the hairline under it, or its ends would stick out at the round corners */
+/* your path as one line: a stop for each chapter. Small on purpose: Today is about today */
+.pline{margin-top:52px;padding-top:22px;border-top:1px solid var(--hair)}
+.plhd{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}.plhd>:first-child{flex:none;width:max-content;max-width:none;white-space:nowrap}.plhd h2{margin:0;font-size:17px;letter-spacing:-.01em}.plhd>.small{flex:1;color:var(--mute);font-variant-numeric:tabular-nums}
+.plb{gap:7px;min-height:34px;padding:0 10px;border:0;background:none;box-shadow:none;font-size:14px;color:var(--mute)}.plb .ic{width:16px;height:16px}@media(hover:hover){.plb:hover{background:var(--fill);color:var(--ink)}}
+.pls{position:relative;display:flex;align-items:center;justify-content:space-between;height:20px;margin:8px 0 6px}
+.pls::before{content:"";position:absolute;inset-inline:4px;top:50%;height:2px;margin-top:-1px;background:var(--track)}
+.pls i{position:relative;flex:none;width:9px;height:9px;border-radius:var(--leaf2);background:var(--bg);box-shadow:inset 0 0 0 1.6px var(--pipbd)}
+.pls i.part{box-shadow:inset 0 0 0 1.6px var(--ac)}.pls i.ok{background:var(--ac);box-shadow:none}
+.pls i.now{width:17px;height:17px;background:var(--ac);box-shadow:0 0 0 3px var(--bg),0 0 0 4.5px var(--ac)}
+.pls i:only-child{margin-inline:auto}
+.plw{margin:0;font-size:15px;line-height:1.45}.plw a{color:inherit;text-decoration:none}.plw a:hover{text-decoration:underline}.plw .small{color:var(--mute)}
+.pline.inmenu{margin:10px 8px 0;padding:10px 0 0}.pline.inmenu .plhd>span:first-child{font-size:13px;font-weight:600}.pline.inmenu .plhd{gap:8px}.pline.inmenu .plhd .small{font-size:12px;text-align:end}.pline.inmenu .plb span{display:none}.pline.inmenu .plb{min-width:32px;min-height:32px;padding:0;justify-content:center}
+.pline.inmenu .pls{height:16px;margin:4px 0;--bg:var(--side)}.pline.inmenu .pls i{width:6px;height:6px}.pline.inmenu .pls i.now{width:11px;height:11px;box-shadow:0 0 0 2px var(--side),0 0 0 3px var(--ac)}.pline.inmenu .plw{font-size:13px}.pline.inmenu .plw b{font-weight:600}
+.plt{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:44px 0 10px}.plt h2{margin:0}
+/* the window where it is chosen */
+dialog.pathdlg{padding:0;width:min(900px,96vw);height:min(760px,92vh);height:min(760px,92dvh);overflow:hidden}dialog.pathdlg[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.pdh{position:relative;padding:22px 64px 14px 26px}.pdh h3{margin:0 0 4px;font-size:21px}.pdh p{margin:0;max-width:64ch;font-size:15px;line-height:1.45;color:var(--mute)}.pdh .dx{position:absolute;top:14px;inset-inline-end:14px}
+.pdb{position:relative;overflow-y:auto;overscroll-behavior:contain;padding:4px 26px 22px;scrollbar-width:thin}
+.pdg{display:flex;flex-wrap:wrap;gap:8px}.pdg button{min-height:36px;padding:0 14px;border-radius:999px;font-size:14px}.pdg .on{background:var(--acsoft);border-color:var(--ac);color:var(--actext)}
+.pdc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 32px;margin-top:20px}.pdc h4{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 8px;font-size:15px}.pdc h4 .lnk{font-size:13.5px;font-weight:500}
+.pdall fieldset{margin:0 0 12px;padding:0;border:0;min-width:0}.pdall legend{padding:0;width:100%}.pdall label{display:flex;align-items:center;gap:10px;min-height:36px;padding:0 8px;border-radius:var(--r1);font-size:15px;line-height:1.3;cursor:pointer}@media(hover:hover){.pdall label:hover{background:var(--fill)}}
+.pdall fieldset>label{padding-inline-start:30px}.pdall label>span{flex:1;min-width:0}.pdall em{font-style:normal;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}.pdall input{flex:none;width:18px;height:18px;margin:0;accent-color:var(--ac)}
+.pdo{list-style:none;margin:0;padding:0;counter-reset:pd}.pdo li{position:relative;display:grid;grid-template-columns:30px minmax(0,1fr) 36px 36px;align-items:center;max-width:none;margin:0;padding:6px 0;border-bottom:1px solid var(--hair);background:var(--card)}
+.pdo li.none{display:block;padding:14px 0;border:0;color:var(--mute)}.pdn b{display:block;font-size:15px;line-height:1.3;font-weight:600}.pdn .small{font-size:13px;color:var(--mute)}.pdo .ok .pdn b{font-weight:500;color:var(--mute)}
+.pdgrip{height:44px;padding:13px 16px 13px 2px;background:radial-gradient(circle,var(--mute) 1.5px,transparent 2px) 2px 50%/6px 6px;background-clip:content-box;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}.pdo .drag{z-index:2;border-color:transparent;border-radius:var(--r2);box-shadow:var(--e3)}.drag .pdgrip{cursor:grabbing}
+.pdo .icon{width:36px;height:36px;min-height:0;border:0;background:none;color:var(--mute)}.pdo .icon:disabled{opacity:.25}.pdo [data-mv="-1"] .ic{transform:rotate(180deg)}
+.pdl{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;margin-top:22px;padding-top:18px;border-top:1px solid var(--hair);font-size:15px}
+.pdt{display:none}.pdf{display:flex;align-items:center;gap:10px;padding:12px 26px max(12px,env(safe-area-inset-bottom));border-top:1px solid var(--hair)}.pdf>span{flex:1;font-size:14px;color:var(--mute)}
+@media(pointer:coarse){.pdall label{min-height:44px}.pdg button,.pdf button,.plb{min-height:44px}.pdo li{grid-template-columns:36px minmax(0,1fr) 44px 44px}.pdo .icon{width:44px;height:44px}.pline.inmenu .plb{min-width:44px;min-height:44px}.plw a{display:inline-block;padding-block:12px;margin-block:-10px}.pdc h4 .lnk{min-height:44px;margin-block:-10px}}
+@media(max-width:700px){dialog.pathdlg{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border-radius:0}.pdh{padding:max(16px,env(safe-area-inset-top)) 60px 12px 18px}.pdb{padding-inline:18px}.pdc{grid-template-columns:minmax(0,1fr)}.pdf{padding-inline:18px}.pline{margin-top:36px}.pline:not(.inmenu) .plhd .wd{display:none}.pls.many i:not(.now){width:6px;height:6px}
+ .pdt{display:flex;margin-top:18px}.pdt button{flex:1;justify-content:center;min-height:40px}.pdc{margin-top:14px}.pdc:not(.ord)>:last-child,.pdc.ord>:first-child{display:none}
+ .home-hero .stats:not(.big){grid-template-columns:repeat(3,minmax(0,1fr))}.home-hero .stats:not(.big) .stat:nth-child(n){border-top:0;padding:13px 0 13px 14px;border-inline-start:1px solid var(--hair)}.home-hero .stats:not(.big) .stat:first-child{padding-inline-start:0;border-inline-start:0}}
+/* a phone held sideways: the words make room for the list */
+@media(max-height:500px){dialog.pathdlg{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border-radius:0}.pdh{padding-block:10px 6px}.pdh p{display:none}.pdf{padding-block:6px}}
 /* beside the menu of a tablet two columns are too narrow for a name, its sentence, a bar and a count */
-@container page (max-width:900px){.home-g{grid-template-columns:minmax(0,1fr)}.stat{padding-inline:20px}}
-.dbar{grid-template-columns:18px minmax(0,1fr) 84px 2.8em;gap:0 14px;padding:7px 12px;font-size:15px;line-height:1.4}.dbar>.ic{order:-1;width:18px;height:18px;color:var(--mute)}
+@container page (max-width:900px){.stat{padding-inline:20px}}
 /* ---- covers of the course, a chapter and a checkpoint: words at the left, the ring at the right ---- */
 .cphero{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"t r" "s r";gap:24px 56px;align-items:start}
 .cpt{grid-area:t}.cps{grid-area:s;display:grid;justify-items:start;gap:16px}.cphero>:is(.ring,.daymark){grid-area:r;align-self:center}
@@ -2011,7 +2050,7 @@ html[data-anim=full] :is(.lrow,.cpcard).now .lrlab .ic{transition:transform .3s 
 @container page (max-width:760px){.dtab :is(td,th){padding-inline-end:12px}.dtab td:nth-child(3){min-width:96px}}   /* beside the menu of a tablet the names need the room more than the bar */
 /* ---- fingers and phones ---- */
 @media(pointer:coarse){
- :is(#home,#course,#chapter,#domain,#tracker) :is(a.btn,button:not(.lnk)),.dbar{min-height:44px}
+ :is(#home,#course,#chapter,#domain,#tracker) :is(a.btn,button:not(.lnk)){min-height:44px}
  .dtab a{position:relative}.dtab a::after{content:"";position:absolute;inset:-13.5px 0}.dtab td:first-child a::after{inset:-6px 0}
 }
 @media(max-width:600px){
@@ -2019,7 +2058,7 @@ html[data-anim=full] :is(.lrow,.cpcard).now .lrlab .ic{transition:transform .3s 
  .tds{margin-top:34px}.tdh{gap:14px}.tdo{gap:0 14px}
  .tdo>.btn.go,.tdo>a.btn{grid-column:2;justify-self:start;margin-top:10px}
  .tdo>span.btn:not(.go){width:8px;height:8px;min-width:0;min-height:0;margin-right:4px;padding:0;border:solid var(--mute);border-width:1.6px 1.6px 0 0;border-radius:1px;transform:rotate(45deg);font-size:0}
- .home-g{margin-top:44px}.phase{grid-template-columns:18px minmax(0,1fr) minmax(4.6em,max-content)}.phase em{grid-area:1/3}.phase .pbar{grid-column:2/-1;margin-top:7px}.dbar{grid-template-columns:18px minmax(0,1fr) 56px minmax(2.8em,max-content)}
+ .phase{grid-template-columns:18px minmax(0,1fr) minmax(4.6em,max-content)}.phase em{grid-area:1/3}.phase .pbar{grid-column:2/-1;margin-top:7px}
  .cphero{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"t t" "r s";gap:20px 18px}.cphero>.ring{align-self:start}
  .cps{display:contents}.cpstats{grid-area:s;align-self:center}.cps>:is(.btn,button){grid-column:1/-1;justify-self:start}.cpstats i{display:block;white-space:normal}.cpstats u{display:none}.cpstats u+i{margin-top:3px}
  .chero .ring{--rk:.5;--rl:2.6}.chero .ring small{display:none}.cphero.sm .ring{--rk:.6;--rl:2.6}
@@ -2292,7 +2331,7 @@ button.linkb{display:inline;border:0;background:none;padding:0;min-height:0;colo
 /* --- forced colours (Windows high contrast): the browser takes every ground and shadow away and colours the words itself. Small shapes keep
    their own colours, what floats gets an edge, and what is chosen gets the system's colour for it: a ground was all that said so --- */
 @media (forced-colors:active){
- ::before,::after,mark,.pip,.pbar,.dcbar,.msegs,.stairs,.prm,.tpv,.swi,.lsf,.lscroll,.pz-dots,.pz-stage,.cmw,.wed,.updtile,.stepln,.dpl,.heat,.hleg,input[type=checkbox]{forced-color-adjust:none}
+ ::before,::after,mark,.pls i,.pdgrip,.td,.pip,.pbar,.dcbar,.msegs,.stairs,.prm,.tpv,.swi,.lsf,.lscroll,.pz-dots,.pz-stage,.cmw,.wed,.updtile,.stepln,.dpl,.heat,.hleg,input[type=checkbox]{forced-color-adjust:none}
  dialog,.toast,.wpop,.side,.toc,.pside{outline:1px solid CanvasText}.updmodal{outline:0}.updcard{border:1px solid}#settings form::before,.lbar::before{background:Canvas}
  html[data-theme] :is([aria-current]:not([aria-current=false]),[aria-selected=true],[aria-pressed=true],[role=radio][aria-checked=true]){forced-color-adjust:none;background:Highlight;color:HighlightText;--ok:HighlightText;--mute:HighlightText;--pipbd:HighlightText;--bg:Highlight;--card:Highlight;--tbg:Highlight;--pbg:Highlight;--sparksoft:transparent}
  html[data-theme] :is([aria-current]:not([aria-current=false]),[aria-selected=true],[aria-pressed=true]) :not(.pip,.tpv,.tpv *){color:inherit}

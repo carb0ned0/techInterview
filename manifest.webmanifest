@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Tech Interview Course",
-  "short_name": "Interview Prep",
+  "name": "Tech Interview",
+  "short_name": "Tech Interview",
   "description": "Coding and system design interview practice: run Python or JavaScript in the app, track your progress, and study offline.",
   "start_url": "./",
   "scope": "./",

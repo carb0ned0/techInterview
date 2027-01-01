@@ -133,7 +133,7 @@ const FS={s:[12.5,19],m:[13.5,21],l:[15,23],xl:[16.5,25]};
 const DEFSET={theme:"light",accent:"deep",ts:"m",font:"hanken",density:"comfy",width:"normal",anim:"auto",
   haptic:true,sb:true,edge:false,sub:true,hdr_solved:true,hdr_cd:true,hdr_mock:true,hdr_sync:true,hero:true,prio:true,diff:true,
   fs:"m",edTheme:"dark",ln:true,wrap:false,close:true,indent:0,activeLine:true,suggest:true,xkeys:"auto",
-  timer:true,tmode:null,hints:"closed",confirmReset:true,celebrate:true,hideSolved:false,afterAC:"next",
+  timer:true,tmode:null,hints:"closed",confirmReset:true,celebrate:true,hideSolved:false,line:"today",afterAC:"next",
   play:"simple",form:"read",recall:true,lesson:"full",ask:"tap",date:"",vsrc:"auto",vinst:"yewtu.be"};
 const SET=Object.assign({},DEFSET),takeSet=o=>{for(const k in SET)if(!(k in o)&&!(k in DEFSET))delete SET[k];for(const k in o)if(DEFSET[k]==null||typeof o[k]===typeof DEFSET[k])SET[k]=o[k]};takeSet(store.get("settings",{}));   // a value of another kind than the default is damaged
 if(SET.tmode==null)SET.tmode=+store.get("tmode",0)||0;
@@ -860,6 +860,8 @@ $(".brand").addEventListener("pointerenter",e=>{
   a.animate([{transform:"none",opacity:1},{opacity:1,offset:.5},{transform:"translate(28px,-28px)",opacity:0}],o);
   b.animate([{transform:"translate(-28px,28px)",opacity:0},{opacity:1,offset:.5},{transform:"none",opacity:1}],o).onfinish=()=>b.remove();
 });
+// The window for your own path (js/mypath.js) is fetched when it's asked for the first time.
+const editPath=()=>(typeof PATHED!=="undefined"?Promise.resolve():fetchContent("js/mypath.js")).then(()=>PATHED.open(),()=>toast("This couldn't load: you seem to be offline."));
 // The search (js/find.js) is fetched when it's asked for the first time: by the field in the bar, by Ctrl+K or ⌘K anywhere, by "/" where nothing is being typed.
 // What you type until it's there isn't lost and doesn't land on the page: the search opens with it.
 (()=>{
@@ -928,13 +930,13 @@ const NAVB=[],NV={nm:t=>`<span class="nm">${t}</span>`,ct:(t,cls="")=>t?`<span c
 let NAVC=-1;   // how far the ring in the head is filled
 function drawNav(cur){
   const {nm,ct}=NV,id=cur||"",act=navOf(id),L=navLesson(id),curL=L&&L.c.id,sv=PB.filter(p=>solved[p.id]).length,B=[];
-  const all=courseLessons(),M=progMap(all.map(l=>l.c)),ld=all.filter(l=>M.get(l.c.id).s>=2).length,cf=avgF(all.map(l=>l.c),M);
-  const nx=all.find(l=>M.get(l.c.id).s<2),due=dueQs().length,stk=streak(),here=!!nx&&nx.c.id===curL&&id.startsWith("c-");
+  const MP=myPath(),all=courseLessons(),M=progMap(all.map(l=>l.c)),mine=MP.ls,ld=mine.filter(l=>M.get(l.c.id).s>=2).length,cf=avgF(mine.map(l=>l.c),M);
+  const nx=mine.find(l=>M.get(l.c.id).s<2),due=dueQs().length,stk=streak(),here=!!nx&&nx.c.id===curL&&id.startsWith("c-");
   const now=` aria-current="${/^(c-|ch-)/.test(id)||id===act?"page":"location"}"`;
   const si=(to,mark,label,extra="",cls=to===act?" on":"")=>`<a class="si${cls}" href="#${to}"${cls===" on"?now:""}>${mark}${nm(label)}${extra}</a>`;
   // how far you are, and the way on
-  B.push(`<div class="sbcard"><div class="sbhd">${ringSVG(cf,46,"Course "+p100(cf)+"% done")}<a class="sbtop" href="#course">${ld} of ${all.length} lessons</a>${stk?`<span class="sbfl" title="${stk}-day streak">${Ic("fire")}${stk}<span class="vh">-day streak</span></span>`:""}<div class="sbst"><span title="${nf(sv)} of ${nf(PB.length)} problems solved">${nf(sv)} solved</span>${due?`<a href="#drill" data-due>${nf(due)} to review</a>`:""}</div></div>
-  ${nx?`<a class="sbgo${here?" here":""}" href="#c-${nx.c.id}" title="${nx.num} ${esc(nx.c.n)}">${nic(here?"lesson":"play")}<span><small>${here?"You're here":ld||cf>0?"Continue":"Start here"}</small><b>${nx.num} ${esc(nx.c.n)}</b></span></a>`:`<span class="sbgo done">${nic("party")}<span><small>All ${all.length} lessons</small><b>Course complete</b></span></span>`}</div>`);
+  B.push(`<div class="sbcard"><div class="sbhd">${ringSVG(cf,46,(MP.own?"Your path ":"Course ")+p100(cf)+"% done")}<a class="sbtop" href="${MP.own?"#tracker":"#course"}">${ld} of ${mine.length} lessons</a>${stk?`<span class="sbfl" title="${stk}-day streak">${Ic("fire")}${stk}<span class="vh">-day streak</span></span>`:""}<div class="sbst"><span title="${nf(sv)} of ${nf(PB.length)} problems solved">${nf(sv)} solved</span>${due?`<a href="#drill" data-due>${nf(due)} to review</a>`:""}</div></div>
+  ${nx?`<a class="sbgo${here?" here":""}" href="#c-${nx.c.id}" title="${nx.num} ${esc(nx.c.n)}">${nic(here?"lesson":"play")}<span><small>${here?"You're here":ld||cf>0?"Continue":"Start here"}</small><b>${nx.num} ${esc(nx.c.n)}</b></span></a>`:`<span class="sbgo done">${nic("party")}<span><small>All ${mine.length} lessons</small><b>${MP.own?"Your path is finished":"Course complete"}</b></span></span>`}${lineOn("side")?pathLine("side"):""}</div>`);
   for(const [g,ids] of SIDE){
     let h=g?`<div class="sgrp">${g}</div>`:"";
     for(const x of ids){
@@ -1012,7 +1014,7 @@ function route(){
   // The page's name goes into the window title. The keyboard and a screen reader go on from its heading.
   const h1=sec&&$("h1",sec);
   const name=h1?h1.textContent.trim().replace(/\s+/g," "):"";
-  document.title=name&&id!=="course"?name+" · Tech Interview Course":TITLE;
+  document.title=name&&id!=="course"?name+" · Tech Interview":TITLE;
   const from=histNote(PART&&!id.includes("/")?id+"/"+PART:id);   // a part that a link led to is a place of its own: Back returns to where you were on the page
   if(was!==null&&was!==id&&!$("dialog[open]"))landOn(id.startsWith("solve-")&&$("#solve .ws.max .wed")||from||(part?bh||part:headOf()));
   // Not after a reload: the browser finds the old place by the block that stood at the top of the screen. While that one still rises, the page would slip a few pixels, with every reload again
@@ -1180,7 +1182,7 @@ function drawToc(){
     const p=course&&t.el.closest(".cpart"),b=p&&$(".partprog b",p),f=b?parseInt(b.textContent)/100:0;return b?A(t,pip(f>=1?2:f?1:0,f),f>=1?said("done"):f?`<span class="tocchip">${pct(f)}</span>`:""):A(t)};
   const grp=({k,st,head:h,sub:s},i)=>`<div class="tocgrp${st&&st.ok?" ok":""}" data-key="${k}" style="--i:${i+1}"><div class="tocrow">${A(h,!st?($("svg.sh",h.el)||{}).outerHTML||"":st.ok?pip(2,1):st.f?pip(1,st.f):Sh(STEPSH[k]||"read"),!st?"":st.ok?said("done"):st.t>1?count(st.d,st.t):"",st?" tocstep":" tocalso")}${s.length?`<button type="button" class="toctog" aria-label="Parts of ${esc(h.n)}" aria-expanded="false" aria-controls="tocs-${k}">${Ic("chev")}</button>`:""}</div>${s.length?`<div class="tocsub" id="tocs-${k}">${s.map(sub).join("")}</div>`:""}</div>`;
   // what comes after this page
-  const ls=courseLessons(),me=c?ls.findIndex(l=>l.c.id===c.id):-1,nx=me>=0?ls[me+1]:chap?ls.find(l=>l.ch.no===chap.no&&M.get(l.c.id).s<2):course?ls.find(l=>M.get(l.c.id).s<2):null,ns=nx?conStatus(nx.c):0;
+  const ls=courseLessons(),me=c?ls.findIndex(l=>l.c.id===c.id):-1,nx=me>=0?around(c.id).next:chap?ls.find(l=>l.ch.no===chap.no&&M.get(l.c.id).s<2):course?nextLesson()||ls.find(l=>M.get(l.c.id).s<2):null,ns=nx?conStatus(nx.c):0;
   const f=S?S.f:chap?chState(chap).p:all.length?all.reduce((a,x)=>a+x.S.f,0)/all.length:0,done=S?S.st.filter(x=>x.ok).length:all.filter(x=>x.s>=2).length,tool=(k,ic,name)=>`<button type="button" class="toct" data-do="${k}" aria-label="${name}" title="${name}">${Ic(ic)}</button>`;
   const h=`<div class="tochead">${S||M?ringSVG(f,27,`${c?"This lesson":chap?"This chapter":"The course"}: ${p100(f)}% done`):""}<b>${S?`${done} of ${S.st.length} steps done`:M?`${done} of ${all.length} lessons done`:"On this page"}</b>${S?tocNext(c,S):M?`<span class="tocdo">${p100(f)}% of ${chap?"this chapter":"the course"}</span>`:""}<button type="button" class="tocpin">${Ic("pin")}</button></div>
   <div class="tocscr"${S?` style="--n0:${gs.length};--n1:${Math.max(0,...gs.map(g=>g.sub.length))}"`:chap?` style="--nw:${(chap.no+""+chap.ls.length).length}"`:""}><div class="tocbody"><i class="toctrk" aria-hidden="true"></i><i class="tocfil" aria-hidden="true"></i><i class="tocind" aria-hidden="true"></i>${S?gs.map(grp).join(""):TOC.map(one).join("")}</div></div>
@@ -1816,7 +1818,8 @@ const SETTABS=[
   ["sub","Topic lists in the sidebar","Show every topic and design under its section.","on"],
   ["nav","Sidebar sections","Untick the pages you don't need. The rest of the menu always stays.","checks",NAVOPT.map(([id,l])=>["nav_"+id,l])],
   ["hdr","","","checks",[["hdr_solved",Ic("done")+" Solved counter"],["hdr_cd",Ic("alarm")+" Interview countdown"],["hdr_mock",Ic("dot")+" Running mock timer"],["hdr_sync",Ic("sync")+" Sync button"]],"","Shown in the top bar"],
-  ["hero","Next problem on the Roadmap","The buttons at the top of the Roadmap: your next problem, Python basics and the arena.","on",0,"","On the pages"],
+  ["line","Your path as a line","One stop for each chapter, and where you are.","seg",[["today","On Today"],["side","In the menu"],["both","Both"],["off","Off"]],"","On the pages"],
+  ["hero","Next problem on the Roadmap","The buttons at the top of the Roadmap: your next problem, Python basics and the arena.","on"],
   ["prio","Priority colours","Red, orange, blue and grey tags and dots.","on"],
   ["diff","Difficulty labels","Easy, Medium, Hard.","on"]]],
  ["editor",Ic("keys"),"Editor",[
@@ -1838,6 +1841,7 @@ const SETTABS=[
   ["afterAC","After Accepted","","seg",[["next","Offer the next problem"],["stay","Just show the result"]]],
   ["hideSolved","Hide solved problems in lists","Topic lists and the arena show only what's left.","on"]]],
  ["learn",Ic("lecture"),"Learning",[
+  ["mypath","Your path","Pick the chapters you want, in your order. Today and Continue follow it.","html",`<button type="button" data-path-edit>${Ic("write")} Edit your path</button>`,"","Your path"],
   ["form","Lessons open as","","seg",[["quick",Ic("quick")+" Quick","Two minutes: the idea in plain words, the few things to know, an example and the usual mistake."],["read",Ic("read")+" Read","The full text, with an example and the common mistakes. You can also switch on the lesson itself."],["watch",Ic("film")+" Watch","The video first, the text after it. You can also switch on the lesson itself."]],"","Lessons"],
   ["lesson","Lesson style","","seg",[["full",Ic("course")+" Full guided","From “like you're 5” to expert, with practice at each step."],["quick",Ic("quick")+" Quick review","Only the summary card."]]],
   ["play","Interactive parts","","seg",[["simple",Ic("eye")+" Simple","Your task, the picture and Next. Plus buttons open the code, the numbers and the challenges."],["all",Ic("layout")+" Everything","Starts with all of it open: the code, the numbers and the challenges."]]],
@@ -1875,6 +1879,7 @@ function followSet(k){const sec=$(".view.on"),g=k==="recall"&&$("#recall1",sec);
   if(WS&&k==="hints"&&WS.setHints)WS.setHints();
   if((k==="hideSolved"||k==="lesson")&&$("[data-plist],#af-table,.lmode",sec))refreshView();
   if(g){g.hidden=!SET.recall;$(".rc-body",sec).hidden=SET.recall}
+  if(k==="line"){drawNavNow();if(sec&&sec.id==="home")refreshView()}
   if(k==="form"&&sec&&sec.id==="concept"){setForm(sec,CI[pageId().slice(2).split("/")[0]],SET.form,true);sec._upd(true)}
 }
 function setupSettings(){
@@ -2002,7 +2007,7 @@ const takeIn=()=>{
   takeMem();
   const v=SET.vsrc+SET.vinst;takeSet(store.get("settings",{}));applySettings();setupSettings.mark();if(v!==SET.vsrc+SET.vinst){refreshVids();checkYouTube()}drawHeader();
   for(const d of $$("[data-quiz],[data-done]")){const a=document.activeElement,on=d.contains(a),q=on&&a.closest("[data-q]");d.dataset.quiz?mountQuiz(d):mountDone(d);if(on)landOn(q?$(`[data-q="${q.dataset.q}"]`,d):$(a.localName,d)||d)}   // drawn once, not at each visit. The keyboard stays at its question
-  newCode();refreshView();if(typeof PLAYER!=="undefined")PLAYER.refresh();
+  newCode();refreshView();freshNav();if(typeof PLAYER!=="undefined")PLAYER.refresh();
 };
 store.onChange(takeIn);
 // Another tab saved something. Each tab keeps the progress in memory and saves it whole: without this, the next tick here would write
@@ -2202,7 +2207,7 @@ if(PWA.web&&"serviceWorker" in navigator){$("#set-update").hidden=false;$("#set-
 else $("#set-update").closest(".srow").hidden=true;
 drawUpd("idle");
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();if(INAPP)return;PWA.prompt=e;drawInstall()});
-addEventListener("appinstalled",()=>{PWA.prompt=null;drawInstall();toast("Installed! Open “Interview Prep” from your home screen.");keepData()});
+addEventListener("appinstalled",()=>{PWA.prompt=null;drawInstall();toast("Installed! Open “Tech Interview” from your home screen.");keepData()});
 function keepData(){try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}}
 if(PWA.standalone)keepData();
 drawInstall();
@@ -2210,7 +2215,7 @@ drawInstall();
 // The app keeps a small summary for its home-screen widget and daily notification: course %, the next lesson,
 // cards due and the streak. It stays on the phone.
 function appSummary(){
-  const all=courseLessons(),cs=all.map(l=>l.c),M=progMap(cs),nx=all.find(l=>M.get(l.c.id).s<2);
+  const all=pathLessons(),cs=all.map(l=>l.c),M=progMap(cs),nx=all.find(l=>M.get(l.c.id).s<2);
   return{pct:p100(avgF(cs,M)),done:cs.filter(c=>M.get(c.id).s>=2).length,total:cs.length,
     next:nx?{id:nx.c.id,num:nx.num,t:nx.c.n}:null,due:dueQs().length,streak:streak(),today:!!alog[today()],day:today()};
 }
@@ -2220,7 +2225,7 @@ function pushSummary(now){
   if(!HASAPP("setSummary"))return;clearTimeout(sumT);
   sumT=setTimeout(()=>{try{TICApp.setSummary(JSON.stringify(appSummary()))}catch(e){}},now?0:2000);
 }
-store.onSet(k=>{if(/^(cst|solved|mcq|srs|alog|xatt|xdone)$/.test(k))pushSummary()});
+store.onSet(k=>{if(/^(cst|solved|mcq|srs|alog|xatt|xdone|mypath)$/.test(k))pushSummary()});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)pushSummary(true)});
 // Settings → Data & app → Daily reminder (only in the app)
 function setupDaily(){

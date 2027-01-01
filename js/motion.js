@@ -34,7 +34,7 @@ const Motion = {
     return el.animate([{ opacity: 0, transform: `translate(${-7 * far}px,${16 * far}px)` }, { opacity: .75, transform: `translate(${-2 * far}px,${5 * far}px)`, offset: .38 }, { opacity: 1, transform: "none" }], { duration: 480, delay: i * 34, easing: this.EASE, fill: "backwards" });
   },
   // what counts as one block inside a list or a grid
-  LISTS: ".chcards,.llist,.stats,.todo,.cards,.dgrid,.tgrid,.cmodes,.plvls,.ladder,.grid2,.lesson,.lvl,.hero,.cphero,.cpart,.tds,.hiw,.idx,.home-g>div,.lvlegend,.themes",
+  LISTS: ".chcards,.llist,.stats,.todo,.cards,.dgrid,.tgrid,.cmodes,.plvls,.ladder,.grid2,.lesson,.lvl,.hero,.cphero,.cpart,.tds,.hiw,.idx,.lvlegend,.themes",
   ITEMS: ".chcard,.lrow,.tdh,.tdo,.stat,.dcard,.tcard,.card,.tcardx,.cphero,.phase,.parth,.partprog,.vcard,.wex,.plvl,.mcq,.chk,.landed,.recall1,.donecard,.cpcard,.pz-box,.lquick,.hook,.lgoal,.warm,.faq details,.csteps>li,.fcard,.aibox,.lstep,.call,.eli5,.heatw,.dtab",
   io: null, view: null,
   enter(view) {

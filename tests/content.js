@@ -84,7 +84,7 @@ const dom = new Set(DOMS.map(d => d.id)), ids = new Set(), pb = new Set(PB.map(p
 const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 for (const m of html.matchAll(/<script src="([^"]+)"><\/script>/g)) if (!sw.includes(`"${m[1]}"`)) bad(`sw.js SHELL_FILES is missing ${m[1]}`);
 for (const f of files) if (!sw.includes(`"${f}"`)) bad(`sw.js SHELL_FILES is missing ${f} (run python3 tools/play.py)`);
-for (const [f, when] of [["vendor/codemirror.js", "with the first editor"], ["js/find.js", "when the search is opened"]]) if (!sw.includes(`"${f}"`)) bad(`sw.js SHELL_FILES is missing ${f}: it loads ${when}, and offline too`);
+for (const [f, when] of [["vendor/codemirror.js", "with the first editor"], ["js/find.js", "when the search is opened"], ["js/mypath.js", "when the path is edited"]]) if (!sw.includes(`"${f}"`)) bad(`sw.js SHELL_FILES is missing ${f}: it loads ${when}, and offline too`);
 // Every problem has a written walkthrough (for people who can't watch videos): [start, idea, [steps], trap].
 for (const p of PB) if (!p.w && !WALK[p.id]) bad(`problem ${p.id} has no written walkthrough in content/walk-*.js`);
 for (const [k, w] of Object.entries(WALK)) {

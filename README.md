@@ -1,6 +1,6 @@
 <img src="icons/logo.svg" width="72" alt="">
 
-# Tech Interview Course
+# Tech Interview
 
 A free, open course that prepares you for tech interviews from zero: coding (Python), DSA, low-level and system design, core computer science, AI and the modern stack, and behavioural rounds. It runs entirely in your browser: no sign-up, no server.
 
@@ -103,14 +103,15 @@ A complete, Python-only preparation system that starts from zero and goes all th
   - **Test cases** shows each case by input name, and lets you add your own. A failed case shows your output beside the expected one, with the difference marked.
   - On a phone the problem, the code and the tests are three tabs, and **Run** and **Submit** stay at the bottom of the screen.
 - **Remembering it:** see [How the course makes things stick](#how-the-course-makes-things-stick) below. In short: a lesson's key points and terms come back as **recall cards** after a day, then after 3, 7, 16, 35 and 90 days; a lesson offers a **warm-up** first, two questions from the one before; the **summary** stays folded until you've tried to say it; solved problems come back as **Re-solve** after 3, 10 and 30 days, with a blank editor; and each chapter ends with a **checkpoint** of mixed problems.
-- **Today's plan:** one list to go through from the top. First **Keep what you've learned**: the cards that are due, problems to solve again, lessons you marked Shaky or Lost, and chapter checkpoints that are waiting. Then **Learn something new**: the next lesson, one coding problem, and one idea to explain out loud. The first open thing has the filled button; what you've done keeps its place with a tick until the next day. Somebody new sees one first step instead.
+- **Today's plan:** one list to go through from the top. First **Keep what you've learned**: the cards that are due, problems to solve again, lessons you marked Shaky or Lost, and chapter checkpoints that are waiting. Then **Learn something new**: the next lesson, one coding problem, and one idea to explain out loud. The first open thing has the filled button; what you've done keeps its place with a tick until the next day. Somebody new sees one first step instead. It shows today and nothing else: where you are is one small line at the end.
+- **Your own path:** pick a goal (coding round, system design round, backend, web and mobile, AI, interview skills) or single chapters, and drag them into your order. Today, Continue, the menu, the widget and the tracker follow it. Every other lesson stays open and no progress is lost. The line that shows the path can be on Today, in the menu, in both or off.
 - **Tech map (Atlas): 23 domains, 398 concepts, each graded L0 Zero → L4 Expert.** The five levels are a staircase, like the logo: the steps you've reached are filled.
   - Domains: interview method, Python from zero, Python in depth, languages and compilers, engineering practice, DSA, OOP and low-level design, system design, distributed systems, databases and SQL, operating systems, networking, hardware, machine learning, LLMs and AI engineering, web, mobile, cloud and DevOps, security, data engineering, graphics and games, behavioural, career.
   - Every concept has a **reference video from a top English-language tutor** (each one checked to exist on YouTube), a plain-words explanation, the full explanation, key points, runnable code (SQL runs too, with SQLite in the browser), and **interview questions with follow-ups**.
   - System design and LLD case studies go **step by step** (requirements → estimates → API → data → design → deep dives → trade-offs).
 - **Question drill:** interview questions from the lessons you've started (1,601 in all) and 1,500+ follow-ups with spaced repetition (Again / Hard / Good / Easy). Filter by domain, lesson or level. **Another on this lesson** shows another question from the same lesson. **New question** in a lesson's AI part writes a fresh one and saves it to the drill.
 - **AI coach:** an interviewer for coding, concepts, LLD, HLD and behavioural rounds, plus teach-me and code-review modes. It asks, follows up and gives feedback. Every lesson also ends with a small AI section: grade my explanation, explain it differently, new question, follow-ups, real-world example.
-- **Tracker:** streak, a calendar of up to a year (point at a day, tap it, or walk through the days with the arrow keys), level per domain, items due, weak spots, every concept by status.
+- **Tracker:** streak, a calendar of up to a year (point at a day, tap it, or walk through the days with the arrow keys), your path chapter by chapter, level per domain, items due, weak spots, every concept by status.
 - **Trends:** curated tools and shifts in AI, platforms, languages, security and hardware, a weekly routine, the best sources, and a **live AI briefing with web search**.
 - **283 runnable Python DSA problems** across 20 topics, with priorities, levels, three-level hints and a **walkthrough video** after you solve it (or the pattern's concept video). Guided lessons for six topics (warm-ups, arrays, strings, two pointers, sliding window and stacks), and fill-in, fix-the-bug and predict exercises.
 - **The editor:** Python (Pyodide) in the browser, Run and Submit, a Stop button with endless-loop protection, a VS Code-style editor (CodeMirror 6), and a timer.
@@ -202,6 +203,7 @@ js/icons.js           the icon set (Lucide), made by tools/make_ui_icons.py
 js/shapes.js          the signs: one abstract shape for each kind of thing in a lesson (read, watch, play, do it, careful...)
 js/motion.js          how things move: the logo's two soft steps up (loading, arriving, success), one switch in Settings
 js/app.js             router, top bar, menu, workspace, runners, views, settings
+js/mypath.js          the window where you choose your own path (chapters and their order), fetched when it's first opened
 js/find.js            the search for everything (Ctrl+K), fetched when it's first opened: what can be found, how it is ranked, its window
 js/sync.js            joins the progress of two devices
 js/lesson.js          guided lessons: steps, ask-yourself, visualizer, practice sets

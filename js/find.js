@@ -189,6 +189,7 @@ const FIND = (() => {
     const nx = nextLesson(), dark = document.documentElement.dataset.theme === "dark", sync = $("#sync-btn"), L = [];
     if (nx) L.push(["play", `Continue with ${nx.num} ${nx.c.n}`, "next lesson resume learn", () => { location.hash = "c-" + nx.c.id; }]);
     L.push(["dice", "A random problem you haven't solved", "surprise unsolved exercise", () => { const u = sortedPB.filter(p => !solved[p.id] && curView !== "solve-" + p.id), v = u.filter(p => p.pr <= 2), P = v.length ? v : u.length ? u : sortedPB; location.hash = "solve-" + P[Math.floor(Math.random() * P.length)].id; }, 1],
+      ["write", "Edit your path", "choose chapters order plan personal customise goal", () => editPath(), 1],
       ["drill", "Start the question drill", "flashcards review cards", () => { location.hash = "drill"; }, 1],
       [dark ? "sun" : "moon", dark ? "Switch to light" : "Switch to dark", "dark light mode night theme colours look", (x, y) => Motion.swap(() => { const t = SET[dark ? "themeL" : "themeD"], sys = matchMedia("(prefers-color-scheme: dark)").matches; SET[dark ? "themeD" : "themeL"] = SET.theme; SET.theme = t && (t !== "system" || sys !== dark) ? t : dark ? "light" : "dark"; saveSettings(); }, x, y), 1],
       ["set", "Open settings", "preferences options", () => OPEN_SETTINGS(), 1],

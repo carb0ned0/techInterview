@@ -32,9 +32,9 @@ def inline_js(m):
     src = m.group(1)
     if src.startswith(("http:", "https:", "//")):
         return m.group(0)
-    # The site fetches the editor, the search, the guided lessons, the interactive parts, the depth text and the hints when they are needed; one file has to hold them all.
+    # The site fetches the editor, the search, the path editor, the guided lessons, the interactive parts, the depth text and the hints when they are needed; one file has to hold them all.
     if src == "js/app.js":
-        return "\n".join(map(script, ["vendor/codemirror.js", src, "js/find.js"]))
+        return "\n".join(map(script, ["vendor/codemirror.js", src, "js/find.js", "js/mypath.js"]))
     folder = {"js/lesson.js": "learn", "js/play.js": "play", "content/depth/list.js": "depth", "content/hints/list.js": "hints"}.get(src)
     parts = sorted(p.name for p in (ROOT / "content" / folder).glob("*.js") if p.stem != "list") if folder else []
     return "\n".join([script(src)] + [script(f"content/{folder}/{p}") for p in parts])
