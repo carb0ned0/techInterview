@@ -110,7 +110,7 @@ const visited = c => { const s = cst[c.id] || {}; return !!(s.o || s.s || s.v ||
 const learnKey = c => bestVideo(c)[0] ? "v" : "r";
 const itemDone = (c, x) => x.p ? !!solved[x.p.id] : xrDone(c, x.i);
 function lessonSteps(c) {
-  const g = lessonProg(c), s = cst[c.id] || {}, L = lessonList(c), old = !(s.o > Date.UTC(2026, 11, 21)) && g.total > 0 && g.done === g.total;
+  const g = lessonProg(c), s = cst[c.id] || {}, L = lessonList(c), old = !(s.o > Date.UTC(2027, 0, 15)) && g.total > 0 && g.done === g.total;
   const tick = k => s[k] === undefined ? (old ? 1 : 0) : (s[k] ? 1 : 0);
   const lk = learnKey(c), core = L.filter(x => x.t < 3), hard = L.filter(x => x.t === 3), ex = c.exr && PBI[c.exr];
   const st = [
@@ -236,7 +236,7 @@ const inArtifact = () => !!(window.claude && typeof window.claude.use === "funct
 const INV_HOSTS = ["yewtu.be", "inv.nadeko.net", "invidious.nerdvpn.de", "invidious.tiekoetter.com"];
 let YT_OK = null;            // null = not checked yet, true / false after the check
 const vSet = k => (typeof SET !== "undefined" && SET[k]) || "";
-function invHost() { const h = String(vSet("vinst") || INV_HOSTS[0]).trim().replace(/^https?:\/\//, "").replace(/\/.*$/, ""); return /^[a-z0-9.-]+(:\d+)?$/i.test(h) ? h : INV_HOSTS[0]; }
+function invHost() { const h = vSet("vinst"); return INV_HOSTS.includes(h) ? h : INV_HOSTS[0]; }
 // "lec" = YouTube is out of reach: lectures and talks from open archives that play on the page itself.
 function vSrc() { const s = vSet("vsrc") || "auto"; return s === "auto" ? (YT_OK === false ? "lec" : "yt") : s; }
 const ytUrl = y => "https://www.youtube.com/watch?v=" + encodeURIComponent(y);

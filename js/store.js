@@ -28,6 +28,7 @@ const store = (() => {
   const whole = (k, p) => {
     if (/^(subs|cases):/.test(k)) return p.filter(isObj);   // past submissions, own test cases
     if (k in ENTRY) for (const x in p) if (kind(p[x]) !== ENTRY[k]) delete p[x]; else if (k === "aiq") p[x] = p[x].filter(isObj);
+      else if (k === "alog") for (const y in p[x]) if (!Number.isFinite(p[x][y])) delete p[x][y];   // counts of a day: numbers, and nothing that could stand on a page as text
     return p;
   };
   // the other device's order of keys comes first, so that equal content gives the same text on both

@@ -1,6 +1,6 @@
 // Does progress that was made with an older version still count in this one?
 //   git worktree add /tmp/old origin/main && node tests/upgrade.js /tmp/old
-// Two made-up learners use the older version: one has done everything, the other about half. Then this version opens their
+// Three made-up learners use the older version: two have done everything (one of them without the two ticks, as before December 2026), the other about half. Then this version opens their
 // saved data. A problem, a card, a challenge or an answer that no longer counts is a fault. A lesson or a chapter in another
 // state is only listed, because a lesson that gets one more problem really has one more thing to do.
 const path = require("path"), { name, browser } = require("./browser"), { serve } = require("./serve");
@@ -8,11 +8,11 @@ const old = process.argv[2], here = path.join(__dirname, "..");
 if (!old) { console.error("Which folder holds the older version? See the first lines of this file."); process.exit(2); }
 
 // In the older version: tick, answer, solve and rate, with the app's own keys. Returns everything that is saved then.
-const learn = all => {
+const learn = ([all, ticks]) => {
   let s = 7; const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff, yes = p => all || rnd() < p, now = Date.now(), pzd = {}, xt = {}, xd = {}, at = {}, cp = {}, sv = {}, ct = {}, mq = {}, sr = {};
   for (const c of CONS) {
     if (!yes(.7)) continue;
-    ct[c.id] = { o: now, [learnKey(c)]: yes(.8) ? 1 : 0, sm: yes(.5) ? 1 : 0 };
+    ct[c.id] = ticks ? { o: now, [learnKey(c)]: yes(.8) ? 1 : 0, sm: yes(.5) ? 1 : 0 } : { o: Date.UTC(2026, 11, 30) };
     for (const q of mcqOf(c)) if (yes(.6)) { const ok = yes(.7); mq[q.k] = { v: q.o ? (ok ? q.a : (q.a + 1) % q.o.length) : ok ? [].concat(q.ans)[0] : "wrong", ok, t: now }; }
     for (const x of lessonList(c)) if (yes(.6)) { if (x.p) sv[x.p.id] = true; else { xt[xrKey(c, x.i)] = "my text"; xd[xrKey(c, x.i)] = 1; } }
     if (c.exr && PBI[c.exr] && yes(.7)) sv[c.exr] = true;
@@ -42,13 +42,14 @@ const state = () => {
     await c.addInitScript(o => { if (o && !localStorage.getItem("tic:solved")) for (const k in o) localStorage.setItem(k, o[k]); }, data || null);
     await p.goto(url); await p.waitForFunction(() => typeof CONS !== "undefined" && typeof PLAYER !== "undefined" && document.readyState === "complete"); return { c, p, err };
   };
-  for (const all of [true, false]) {
-    const who = all ? "a learner who has done everything" : "a learner about halfway";
-    const o = await open(a.url), data = await o.p.evaluate(learn, all); await o.p.reload(); await o.p.waitForFunction(() => typeof CONS !== "undefined" && document.readyState === "complete"); const was = await o.p.evaluate(state); await o.c.close();
+  for (const [all, ticks] of [[true, true], [false, true], [true, false]]) {
+    const who = !ticks ? "a learner who has done everything without the two ticks" : all ? "a learner who has done everything" : "a learner about halfway";
+    const o = await open(a.url), data = await o.p.evaluate(learn, [all, ticks]); await o.p.reload(); await o.p.waitForFunction(() => typeof CONS !== "undefined" && document.readyState === "complete"); const was = await o.p.evaluate(state); await o.c.close();
     const n = await open(b.url, data), is = await n.p.evaluate(state);
     for (const x of is.no) if (!was.no.includes(x)) faults.push(`${who}: ${x}`);
     for (const id in was.lessons) if (!is.lessons[id]) faults.push(`${who}: the lesson ${id} is gone`);
     const moved = [["lessons", was.lessons, is.lessons], ["chapters", was.chapters, is.chapters]].map(([w, x, y]) => [w, Object.keys(x).filter(k => y[k] && x[k] !== y[k]).map(k => `${k}: ${x[k]}  =>  ${y[k]}`), Object.keys(x).length]);
+    if (!ticks) for (const l of moved[0][1]) faults.push(`${who}: the lesson is no longer finished: ${l}`);
     // every sixth lesson page, and the pages that show progress
     const ids = Object.keys(is.lessons).filter((_, i) => i % 6 === (all ? 0 : 3));
     for (const h of [...ids.map(id => "c-" + id), "home", "today", "course", "tracker", "drill"]) { await n.p.evaluate(h => { location.hash = h; }, h); await n.p.waitForTimeout(60); }

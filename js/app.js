@@ -1319,7 +1319,7 @@ const TOOLS={
   // a link to the part you're reading; at the very top, to the page
   async link(b){const t=CUR,top=!t||t===TOC[0]&&t.el.getBoundingClientRect().top>=stickyOffset()+innerHeight*.12,url=location.href.split("#")[0]+"#"+pageId()+(top?"":"/"+encodeURIComponent(t.part));
     let ok=true;try{await navigator.clipboard.writeText(url)}catch(e){ok=false;try{history.replaceState(history.state,"",url)}catch(e){}}
-    const say=$("#toc .tocsaid");haptic(ok?"tick":"warn");
+    const say=$("#toc .tocsaid");haptic(ok?"tick":"warn");if(!say)return;   // the contents were put away or drawn anew meanwhile
     say.textContent=ok?"Link copied":"Copy it from the address bar";if(ok){b.innerHTML=Ic("check");b.classList.add("ok")}
     clearTimeout(TOOLS.t);TOOLS.t=setTimeout(()=>{say.textContent="";b.innerHTML=Ic("link");b.classList.remove("ok")},ok?1800:5000)},
   practice(){tocJump((TOC.find(t=>t.part==="practice")||{}).el||$("#practice"))},
@@ -1672,7 +1672,7 @@ function addVids(sec,keys,title,note,alt){const h=vidBlock(keys,title,note,alt);
 function solHTML(p){
   if(!solved[p.id])return`<div class="sollock"><div class="lk">${Ic("lock")}</div><b>The solution unlocks when your code passes every test.</b><p class="small">Stuck? Take the next hint first: each one moves you closer without giving the answer away. Submit a passing solution and this tab opens with a reference answer and a walkthrough to compare with yours.</p></div>`;
   const w=p.w||(typeof WALK!=="undefined"&&WALK[p.id]);
-  return`<p class="small">${Ic("done")} You solved it, so here is a reference solution to compare with yours. Yours doesn't have to match: different and correct is fine.</p>${w?`<div class="walk"><p><b>Start simple:</b> ${w[0]}</p><p><b>The key idea:</b> ${w[1]}</p><ol>${w[2].map(x=>`<li>${x}</li>`).join("")}</ol>${w[3]?`<p><b>Watch out:</b> ${w[3]}</p>`:""}</div>`:""}<pre class="solcode"></pre>${p.why?`<div class="call tip"><b>Why it works:</b> ${p.why}</div>`:""}`;
+  return`<p class="small">${Ic("done")} You solved it, so here is a reference solution to compare with yours. Yours doesn't have to match: different and correct is fine.</p>${w?`<div class="walk">${w[0]?`<p><b>Start simple:</b> ${w[0]}</p>`:""}<p><b>The key idea:</b> ${w[1]}</p><ol>${w[2].map(x=>`<li>${x}</li>`).join("")}</ol>${w[3]?`<p><b>Watch out:</b> ${w[3]}</p>`:""}</div>`:""}<pre class="solcode"></pre>${p.why?`<div class="call tip"><b>Why it works:</b> ${p.why}</div>`:""}`;
 }
 function drawSol(el,p){el.innerHTML=solHTML(p);const pre=$(".solcode",el);if(pre)codeBlock(pre,p.sol||"",isJS(p)?"js":"py")}
 // the Learn tab of a problem: the concept's video, and the problem's own walkthrough once it's solved
@@ -1995,20 +1995,22 @@ applySettings();setupSettings();
 // The small editors on the page show the newest code. A problem's own page asks first when something was typed there (codeFromAfar)
 const newCode=()=>{dropEds();EDS.forEach(e=>{const v=e.key&&!(WS&&WS.ed===e)?store.get("code:"+e.key,null):null;if(typeof v==="string"&&v!==e.get())e.set(v)})};
 // Progress arrived from another device (or an import): take it in without disturbing what's on screen.
-const takeIn=()=>{
+const takeMem=()=>{   // only what this tab keeps in memory
   atlasLoad();done=store.get("done",{});solved=store.get("solved",{});resolve=store.get("resolve",{});solvedAt=store.get("solvedAt",{});
-  for(const k in qs)delete qs[k];Object.assign(qs,store.get("quiz",{}));
+  for(const k in qs)delete qs[k];Object.assign(qs,store.get("quiz",{}))};
+const takeIn=()=>{
+  takeMem();
   const v=SET.vsrc+SET.vinst;takeSet(store.get("settings",{}));applySettings();setupSettings.mark();if(v!==SET.vsrc+SET.vinst){refreshVids();checkYouTube()}drawHeader();
   for(const d of $$("[data-quiz],[data-done]")){const a=document.activeElement,on=d.contains(a),q=on&&a.closest("[data-q]");d.dataset.quiz?mountQuiz(d):mountDone(d);if(on)landOn(q?$(`[data-q="${q.dataset.q}"]`,d):$(a.localName,d)||d)}   // drawn once, not at each visit. The keyboard stays at its question
   newCode();refreshView();if(typeof PLAYER!=="undefined")PLAYER.refresh();
 };
 store.onChange(takeIn);
 // Another tab saved something. Each tab keeps the progress in memory and saves it whole: without this, the next tick here would write
-// this tab's older copy over it. A tab in the background waits until somebody looks at it. What belongs to one problem ("tic:code:h1")
+// this tab's older copy over it. A tab in the background reads it at once too, because a run may still end there and is saved then; it draws its page again when somebody looks at it. What belongs to one problem ("tic:code:h1")
 // is read when it's needed. If that problem is open here too, this tab takes it over when you come back to it.
 {let t=0,far=false;const take=()=>{t=document.hidden?-1:0;if(!t)store.tell()},here=()=>{if(far&&!document.hidden){far=false;newCode();if((curView||"").startsWith("solve-"))refreshView()}},
   open=k=>WS&&k.endsWith(":"+WS.id)||[...EDS].some(e=>e.key&&k==="tic:code:"+e.key);
- addEventListener("storage",e=>{const k=e.key||"";if(k.startsWith("tic:story:"))stories();else if(/^tic:[a-z]\w*$/i.test(k)){clearTimeout(t);t=setTimeout(take,120)}else if(/^tic:(code|note|cases|subs):/.test(k)&&open(k))far=true});
+ addEventListener("storage",e=>{const k=e.key||"";if(k.startsWith("tic:story:"))stories();else if(/^tic:[a-z]\w*$/i.test(k)){if(document.hidden)takeMem();clearTimeout(t);t=setTimeout(take,120)}else if(/^tic:(code|note|cases|subs):/.test(k)&&open(k))far=true});
  addEventListener("focus",here);document.addEventListener("visibilitychange",here);
  document.addEventListener("visibilitychange",()=>{if(t&&!document.hidden){clearTimeout(t);take()}});
  addEventListener("pageshow",e=>{if(e.persisted)take()})}   // back from another site, with the page as it was left: meanwhile nobody told it anything

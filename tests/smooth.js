@@ -194,6 +194,9 @@ const check = (ok, name, info) => { console.log((ok ? "  ✓ " : "  ✗ ") + nam
     check(kept.join(" ") === "dsa.two,py.vars l dsa.two,py.vars", "two tabs: what one saves isn't lost when the other saves", kept);
     const y0 = await one.evaluate(() => scrollY); await look(false); await size("s"); await one.waitForTimeout(500); const bg = await one.evaluate(() => SET.fs); await look(true); const fg = await one.evaluate(() => [SET.fs, document.documentElement.dataset.fs || "", scrollY]);
     check(bg === "l" && fg[0] === "s", "a tab in the background takes it in when somebody looks at it", [bg, fg, y0]);
+    // a run that ends in a tab nobody looks at must not save over what was solved in the other one meanwhile
+    { const ac = (t, id) => t.evaluate(id => { solved[id] = true; store.set("solved", solved); logActivity("s"); resolveAfterAC(PBI[id]); }, id); await look(false); await ac(two, "w5"); await one.waitForTimeout(300); await ac(one, "w6"); await one.waitForTimeout(200);
+      const both = await two.evaluate(() => ["solved", "solvedAt", "resolve"].map(k => { const o = JSON.parse(localStorage.getItem("tic:" + k)); return ["w5", "w6"].filter(i => o[i]).join(); }).join(" ")); check(both === "w5,w6 w5,w6 w5,w6", "a run that ends in a background tab keeps what the other tab solved", both); await look(true); }
     // What stood on a page before the other tab saved something: no buttons that do nothing, and nothing older written back
     const until = (t, f, a) => t.waitForFunction(f, a, { timeout: 9000, polling: 100 }).then(() => true, () => false), both = async h => { for (const t of tabs) { await t.evaluate(h => { location.hash = h; }, h); await until(t, h => curView === h, h); } };
     await one.evaluate(() => { solved = {}; store.set("solved", solved); }); await both("c-dsa.two");
@@ -446,6 +449,14 @@ const check = (ok, name, info) => { console.log((ok ? "  ✓ " : "  ✗ ") + nam
       return { moved, jumps };
     });
     check(r.moved > 3 && !r.jumps.length, "circles glide to their new place", r); await ctx.close();
+  }
+
+  if (mine("Colours, one after the other"))
+  { // the page grows in the new colour for half a second: what you press meanwhile counts, and the tab stays alive (Chrome 158 crashed)
+    const { ctx, pg } = await phone("#course"); let dead = false; pg.on("crash", () => { dead = true; });
+    await pg.evaluate(() => OPEN_SETTINGS("look")); await pg.waitForTimeout(600); const got = [];
+    for (const v of ["teal", "violet", "pink", "orange", "teal", "pink"]) { const b = await pg.evaluate(v => { const r = [...document.querySelectorAll('[data-set="accent"] button')].find(b => b.dataset.v === JSON.stringify(v)).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, v).catch(() => null); if (!b) break; await pg.mouse.click(...b).catch(() => {}); await pg.waitForFunction(v => SET.accent === v, v, { timeout: 1500, polling: 30 }).catch(() => {}); got.push(await pg.evaluate(() => SET.accent).catch(() => "crash")); }
+    check(!dead && got.join() === "teal,violet,pink,orange,teal,pink", "colours pressed quickly one after the other each take effect, and nothing crashes", got); await ctx.close().catch(() => {});
   }
 
   if (mine("Random taps"))

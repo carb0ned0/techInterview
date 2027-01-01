@@ -66,12 +66,15 @@ const Motion = {
   },
   // the look changes (theme, accent): the new page grows out of (x, y) in the shape of a leaf
   swap(fn, x = innerWidth / 2, y = innerHeight / 2) {
+    // the next colour while the last one still grows: shown at once, inside what grows
+    if (this.growing) { fn(); return; }
     if (!document.startViewTransition || !this.full()) { fn(); return; }
-    const t = document.startViewTransition(fn), W = innerWidth, H = innerHeight;
-    t.ready.then(() => document.documentElement.animate({ clipPath: [`inset(${y}px ${W - x}px ${H - y}px ${x}px round 60px 10px)`, `inset(${y * .5}px ${(W - x) * .5}px ${(H - y) * .5}px ${x * .5}px round 34vmax 5vmax)`, `inset(0px 0px 0px 0px round 0px 0px)`] }, { duration: 640, easing: "cubic-bezier(.45,.05,.2,1)", pseudoElement: "::view-transition-new(root)" })).catch(() => {});
+    const t = this.growing = document.startViewTransition(fn), W = innerWidth, H = innerHeight;
+    let grow = null; t.ready.then(() => { grow = document.documentElement.animate({ clipPath: [`inset(${y}px ${W - x}px ${H - y}px ${x}px round 60px 10px)`, `inset(${y * .5}px ${(W - x) * .5}px ${(H - y) * .5}px ${x * .5}px round 34vmax 5vmax)`, `inset(0px 0px 0px 0px round 0px 0px)`] }, { duration: 640, easing: "cubic-bezier(.45,.05,.2,1)", pseudoElement: "::view-transition-new(root)" }); }).catch(() => {});
     // while it grows, the browser gives every press to the page as a whole and not to a button. So a press ends the growing, and then what lies under it gets the press
-    const press = e => { if (e.target === document.documentElement) { t.skipTransition(); t.finished.then(() => { const el = document.elementFromPoint(e.clientX, e.clientY), b = el && (el.closest("button,a,label,summary,input,select") || el); if (b && b.click) b.click(); }); } };
-    addEventListener("click", press, true); t.finished.finally(() => removeEventListener("click", press, true)).catch(() => {});
+    // It ends by finishing its animation: t.skipTransition() in the middle of it crashes the tab in Chrome 158
+    const press = e => { if (e.target === document.documentElement) { if (grow) grow.finish(); t.finished.then(() => { const el = document.elementFromPoint(e.clientX, e.clientY), b = el && (el.closest("button,a,label,summary,input,select") || el); if (b && b.click) b.click(); }); } };
+    addEventListener("click", press, true); t.finished.finally(() => { this.growing = null; removeEventListener("click", press, true); }).catch(() => {});
   },
 };
 const burst = el => Motion.burst(el);
