@@ -183,7 +183,7 @@
       const drop = how === "drop", st = { left: 0, right: -1, best: 0, at: 0, counts: {}, twice: null, out: 0, end: false, miss: null };
       const nm = x => SONG[x], record = () => { const n = st.right - st.left + 1, up = n > st.best; if (up) { st.best = n; st.at = st.left; } return up; };
       let q1 = false, q2 = false;
-      add([2, 3], st, `${songs(s.length)}, one after the other. Your run starts empty and takes in one song at a time from the right.${drop ? "" : " This time you try something quick: at a repeat, you simply start again."}`,
+      add([2, 3], st, `${songs(s.length)}, one after the other. Your run starts empty and takes in one song at a time from the right.${drop ? "" : " This time you try something quick: at a repeat, you start again."}`,
         `${c("left")} is where the window starts, ${c("best")} is the longest one so far. ${c("counts")} says how often each character is in the window${drop ? "" : ". This version restarts at a repeat"}.`);
       for (let r = 0; r < s.length; r++) {
         const x = s[r]; st.right = r; st.counts[x] = (st.counts[x] || 0) + 1;
@@ -1125,7 +1125,7 @@ def merge(left, right):
           add(d.left ? [8, 9, 10, 11] : [8, 9, 13, 14], st({ a: d.a, now: d.x, done: d.out, two: [d.L.length, d.out.length] }), same ? `${d.l} and ${d.r} are equally tall. ${d.l} comes from the left line and goes first, so they keep their order.` : `${d.l} or ${d.r}? ${d.x} is shorter and goes into the new line. ${(d.left ? d.L : d.R).length ? `${d.left ? d.r : d.l} stays at the front of the other line and waits.` : "That line is now empty."}`,
             same ? `${CM[d.l]} &lt;= ${CM[d.r]} is true, so ${cd("left[i]")} goes first. The <code>=</code> is what keeps ties in order.` : `${CM[d.l]} &lt;= ${CM[d.r]} is ${d.left ? "true" : "false"}, so ${cd(d.left ? "left[i]" : "right[j]")} is appended.`, q); return;
         }
-        add([15], st({ a: d.a, done: d.a, now: null }), `One line is empty, so ${and(d.rest)} can simply join at the end. Nobody has to be compared any more.`, `One part is used up. The rest, ${cd(cm(d.rest))}, is sorted already and is added as it is.`);
+        add([15], st({ a: d.a, done: d.a, now: null }), `One line is empty, so ${and(d.rest)} can join at the end. Nobody has to be compared any more.`, `One part is used up. The rest, ${cd(cm(d.rest))}, is sorted already and is added as it is.`);
       };
     },
     qui(line, add, st) {

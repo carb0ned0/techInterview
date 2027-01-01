@@ -259,7 +259,7 @@ h:["Use merge: merge(iv + [new])."],
 sol:R`def insert(iv, new):
     return merge(list(iv) + [new])`,
 w:["Write a special-case loop.","Reuse merge on the list plus the new item.",["Append","Merge"],"Mutating the caller's list with append."]},
-{id:"bdsa-intervals-3",d:"M",t:"Free slots between bookings",p:`Write <code>free_slots(iv, day_start, day_end)</code>: the free gaps between day_start and day_end, given the busy intervals (which may stick out of the day).`,
+{id:"bdsa-intervals-3",d:"M",t:"Free slots between bookings",p:`Write <code>free_slots(iv, day_start, day_end)</code>: the free gaps between day_start and day_end, given the busy intervals (which may stick out of the day or lie completely outside it).`,
 sig:"free_slots(iv, day_start, day_end)",st:R`def free_slots(iv, day_start, day_end):
     pass`,
 T:[["free_slots([(10, 11), (9, 10), (13, 15)], 9, 17)","[(11, 13), (15, 17)]"],["free_slots([], 9, 17)","[(9, 17)]"],["free_slots([(8, 18)], 9, 17)","[]"],["free_slots([(12, 20)], 9, 17)","[(9, 12)]"]],
@@ -479,7 +479,7 @@ sol:R`def primes_upto(n):
 w:["Trial division for every number: O(n√n).","The sieve: O(n log log n).",["All True","Cross out multiples from p²","Collect survivors"],"Forgetting 0 and 1 are not prime."]}]);
 
 SER("bdsa.segtree", {c:"dsa.segtree", tp:"advanced", sn:"Range sums with updates"}, [
-{id:"bdsa-segtree-1",d:"M",t:"Build a Fenwick tree",p:`Write <code>fen_add(tree, i, delta)</code> (1-based i, climb with <code>i += i &amp; -i</code>) and <code>fen_build(a)</code> that returns a tree list of length len(a) + 1 by adding each a[i] at position i + 1.`,
+{id:"bdsa-segtree-1",d:"M",t:"Build a Fenwick tree",p:`Write <code>fen_add(tree, i, delta)</code>, which changes the list <code>tree</code> in place (1-based i, climb with <code>i += i &amp; -i</code>) and <code>fen_build(a)</code> that returns a tree list of length len(a) + 1 by adding each a[i] at position i + 1.`,
 sig:"fen_build(a)",st:R`def fen_add(tree, i, delta):
     pass
 

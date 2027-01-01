@@ -43,7 +43,7 @@ why:`Short sentences and short words make an explanation easy to follow out loud
 w:["Packing everything into one long sentence.","Measure sentence length and long-word share.",["Split sentences","Count words","Estimate syllables","Average and percentage"],"The syllable count is an estimate; it's good enough to compare drafts."]});
 
 // ---------- behav.tellme ----------
-P({id:"zb3",tp:"eng",c:"behav.tellme",t:"Time a 'tell me about yourself' pitch",d:"E",pr:2,p:`Write <code>pitch_time(text, wpm=150)</code> returning <code>(words, seconds, verdict)</code>: seconds = words / wpm × 60 rounded to whole numbers; verdict "too short" under 45 s, "too long" over 120 s, else "good".`,
+P({id:"zb3",tp:"eng",c:"behav.tellme",t:"Time a 'tell me about yourself' pitch",d:"E",pr:2,p:`Write <code>pitch_time(text, wpm=150)</code> returning <code>(words, seconds, verdict)</code>: seconds = words / wpm × 60 rounded to whole numbers; the verdict looks at these rounded seconds: "too short" under 45, "too long" over 120, else "good".`,
 sig:"pitch_time(text, wpm=150)",
 T:[["pitch_time('word ' * 200)","(200, 80, 'good')"],["[pitch_time('x ' * 100)[2], pitch_time('x ' * 400)[2], pitch_time('x ' * 400, wpm=220)[2]]","['too short', 'too long', 'good']"],["pitch_time('')","(0, 0, 'too short')"]],
 h:["len(text.split())."],
@@ -57,8 +57,8 @@ w:["Rambling for five minutes.","Count words and convert to speaking time.",["Co
 
 P({id:"zb4",tp:"eng",c:"behav.tellme",t:"Check the present → past → future order",d:"M",pr:2,p:`A good pitch goes present (what you do now), past (how you got here), future (why this role). Write <code>pitch_order(sentences)</code>: tag each sentence "future" if it contains looking, next, excited or want; else "present" if it contains currently, I'm, I am, now or today; else "past" if it contains before, previously, started, ago or was; otherwise None (case-insensitive, whole words). Return <code>(tags, ok)</code>: ok if the non-None tags, with consecutive repeats merged, are exactly ["present", "past", "future"].`,
 sig:"pitch_order(sentences)",
-setup:R`GOOD = ["I'm a backend engineer at a payments company.", "I started in QA five years ago.", "Before that I studied physics.", "Now I want to work on larger distributed systems.", "That's why I'm excited about this role."]
-BAD = ["I studied physics and was in QA before.", "Currently I build payment APIs.", "I want to grow."]`,
+setup:R`GOOD = ["I'm a backend engineer at a payments company.", "I started in sales five years ago.", "Before that I studied physics.", "Now I want to work on larger distributed systems.", "That's why I'm excited about this role."]
+BAD = ["I studied physics and was in sales before.", "Currently I build payment APIs.", "I want to grow."]`,
 T:[["pitch_order(GOOD)","(['present', 'past', 'past', 'future', 'future'], True)"],["pitch_order(BAD)","(['past', 'present', 'future'], False)"],["pitch_order([])","([], False)"]],
 h:["Use re.search(r'\\b(...)\\b', s, re.I) per tag, in order future, present, past: 'Now I want…' is about the future."],
 sol:R`import re
@@ -309,7 +309,7 @@ sol:R`def pick_questions(bank, role, n=2):
 why:`Asking an engineer about day-to-day work and a manager about how success is measured gets better answers than asking everyone the same thing, and shows you understand their roles.`,
 w:["Asking every interviewer 'what's the culture like?'","Prepare a bank and filter by who you're talking to.",["Filter by role","Sort by priority","Take the top few"],"Keep one 'any' question as a fallback."]});
 
-P({id:"zb16",tp:"eng",c:"behav.questions",t:"Filter out weak questions",d:"E",pr:2,p:`Write <code>weak(question, stage)</code> returning a sorted list of reasons: "yes/no" if it starts with is, are, do, does, can, will or did (case-insensitive); "on the website" if it contains what does the company do, mission or founded; "too early" if stage is "first" and it mentions salary, vacation, pto or bonus; "about me" if it contains how did I do or any concerns about me.`,
+P({id:"zb16",tp:"eng",c:"behav.questions",t:"Filter out weak questions",d:"E",pr:2,p:`Write <code>weak(question, stage)</code> returning a sorted list of reasons: "yes/no" if its first word is one of is, are, do, does, can, will, did (case-insensitive); "on the website" if it contains what does the company do, mission or founded; "too early" if stage is "first" and it mentions salary, vacation, pto or bonus; "about me" if it contains how did I do or any concerns about me. Apart from the first rule, look for the words anywhere in the question, also inside longer words.`,
 sig:"weak(question, stage)",
 T:[["weak('Do you like working here?', 'onsite')","['yes/no']"],["weak('Is there a bonus and how much PTO is there?', 'first')","['too early', 'yes/no']"],["[weak('What would make someone successful here in the first year?', 'first'), weak('So what does the company do?', 'onsite'), weak('Any concerns about me for this role?', 'onsite')]","[[], ['on the website'], ['about me']]"]],
 h:["question.lower().split()[0] for the first word."],
@@ -362,17 +362,17 @@ def overloaded(matrix, limit=2):
 why:`Leading without authority often means making ownership explicit: one accountable person per task, someone actually doing it, and nobody quietly holding everything.`,
 w:["'Everyone owns it' (so nobody does).","Check that each task has exactly one A and at least one R.",["Count A per task","Check R exists","Count R per person"],"Two accountable people is as bad as none."]});
 
-P({id:"zb18",tp:"eng",c:"behav.leadership",t:"Split mentoring time fairly",d:"M",pr:2,p:`Write <code>allocate(hours, mentees)</code>: mentees maps name → weight (need). Give each mentee hours in proportion to weight, in whole half-hours (0.5 units): first give each floor(share × 2) / 2, then hand out the remaining half-hours one at a time to mentees with the largest remainders (ties alphabetical). Return a dict name → hours.`,
+P({id:"zb18",tp:"eng",c:"behav.leadership",t:"Split mentoring time fairly",d:"M",pr:2,p:`Write <code>allocate(hours, mentees)</code>: mentees maps name → weight (need). Give each mentee hours in proportion to weight, in whole half-hours (0.5 units): first give each floor(share × 2) / 2, then hand out the remaining half-hours one at a time to mentees with the largest remainders (ties alphabetical). Return a dict name → hours. Compare the remainders exactly (whole numbers are enough for that), because decimals can make two equal remainders look different.`,
 sig:"allocate(hours, mentees)",
 T:[["allocate(4, {'raj': 3, 'mia': 2, 'tom': 1})","{'raj': 2.0, 'mia': 1.5, 'tom': 0.5}"],["allocate(3, {'a': 1, 'b': 1, 'c': 1})","{'a': 1.0, 'b': 1.0, 'c': 1.0}"],["allocate(2, {'a': 1, 'b': 1, 'c': 1})","{'a': 1.0, 'b': 0.5, 'c': 0.5}"]],
 h:["Work in half-hour units: units = hours × 2. This is the largest-remainder method."],
 sol:R`def allocate(hours, mentees):
     units = round(hours * 2)
     total = sum(mentees.values())
-    exact = {m: units * w / total for m, w in mentees.items()}
-    got = {m: int(v) for m, v in exact.items()}
+    got = {m: units * w // total for m, w in mentees.items()}
+    rest = {m: units * w % total for m, w in mentees.items()}      # whole numbers, so a tie is a tie
     left = units - sum(got.values())
-    for m in sorted(exact, key=lambda m: (-(exact[m] - got[m]), m))[:left]:
+    for m in sorted(rest, key=lambda m: (-rest[m], m))[:left]:
         got[m] += 1
     return {m: got[m] / 2 for m in mentees}`,
 why:`Mentoring several people means deciding where your limited time goes. Proportional allocation with a fair rounding rule is the same maths as splitting seats or budget.`,
@@ -467,7 +467,7 @@ why:`Receiving feedback well starts with sorting it: fix what blocks, answer que
 w:["Treating every comment as equally urgent.","Classify comments and handle blocking ones first.",["Define categories","Check in priority order","Count and list blockers"],"A question that mentions a bug is still blocking."]});
 
 // ---------- behav.weakness ----------
-P({id:"zb23",tp:"eng",c:"behav.weakness",t:"Check a weakness answer",d:"E",pr:2,p:`Write <code>weakness_check(answer)</code> returning a sorted list of problems: "humblebrag" if it contains perfectionist, work too hard, care too much or too detail-oriented; "no action" if none of started, practising, practicing, use, set up, asked, took, now appear; "no evidence" if there's no digit (no measurable progress); "core skill" if it contains coding, communication or teamwork together with "bad at" or "can't" (a weakness that rules you out). All case-insensitive.`,
+P({id:"zb23",tp:"eng",c:"behav.weakness",t:"Check a weakness answer",d:"E",pr:2,p:`Write <code>weakness_check(answer)</code> returning a sorted list of problems: "humblebrag" if it contains perfectionist, work too hard, care too much or too detail-oriented; "no action" if none of started, practising, practicing, use, set up, asked, took, now appear; "no evidence" if there's no digit (no measurable progress); "core skill" if it contains coding, communication or teamwork together with "bad at" or "can't" (a weakness that rules you out). All case-insensitive. Look for the words anywhere in the answer, also inside longer words.`,
 sig:"weakness_check(answer)",
 T:[["weakness_check(\"I'm a perfectionist and I work too hard.\")","['humblebrag', 'no action', 'no evidence']"],["weakness_check('I used to over-commit in sprint planning. I now use last sprint\\'s velocity and keep 20% buffer; we missed 1 sprint goal this quarter instead of 4.')","[]"],["weakness_check(\"Honestly I'm bad at communication.\")","['core skill', 'no action', 'no evidence']"]],
 h:["Build the list with independent ifs, then sort."],
@@ -486,7 +486,7 @@ sol:R`def weakness_check(answer):
 why:`A good weakness answer is real but not disqualifying, and shows a concrete habit you've built plus evidence it's working. Humblebrags are noticed immediately.`,
 w:["'I'm a perfectionist.'","Name a real weakness, the action you're taking and proof of progress.",["Spot humblebrags","Look for actions","Look for numbers","Avoid core-skill gaps"],"Self-awareness plus a fix is the point of the question."]});
 
-P({id:"zb24",tp:"eng",c:"behav.weakness",t:"Plan how to close skill gaps",d:"M",pr:2,p:`Write <code>gap_plan(required, have, hours_per_week)</code>: required maps skill → (importance 1–5, hours to learn); have is a set. For missing skills, order by importance descending then hours ascending, then schedule them back to back at hours_per_week. Return a list of <code>(skill, start_week, end_week)</code> with weeks starting at 1 (end_week = ceil of cumulative hours / hours_per_week, start_week = the week the skill's first hour falls in).`,
+P({id:"zb24",tp:"eng",c:"behav.weakness",t:"Plan how to close skill gaps",d:"M",pr:2,p:`Write <code>gap_plan(required, have, hours_per_week)</code>: required maps skill → (importance 1–5, hours to learn); have is a set. For missing skills, order by importance descending, then hours ascending, then name, then schedule them back to back at hours_per_week. Return a list of <code>(skill, start_week, end_week)</code> with weeks starting at 1 (end_week = ceil of cumulative hours / hours_per_week, start_week = the week the skill's first hour falls in).`,
 sig:"gap_plan(required, have, hours_per_week)",
 setup:R`REQ = {"python": (5, 40), "sql": (4, 15), "docker": (3, 10), "kubernetes": (3, 25), "system design": (5, 30)}`,
 T:[["gap_plan(REQ, {'python'}, 10)","[('system design', 1, 3), ('sql', 4, 5), ('docker', 5, 6), ('kubernetes', 6, 8)]"],["gap_plan(REQ, set(REQ), 5)","[]"],["gap_plan({'a': (1, 3)}, set(), 2)","[('a', 1, 2)]"]],
@@ -583,7 +583,7 @@ def due_followups(contacts, today):
 why:`Most referrals come from people you kept in touch with before you needed anything. A simple cadence keeps your network warm without it feeling transactional.`,
 w:["Contacting people only when job hunting.","Track the last contact and follow up on a cadence.",["Gap by relationship strength","Next due date","Overdue days","Sort"],"Due today counts as due."]});
 
-P({id:"zb28",tp:"eng",c:"career.network",t:"Review a cold outreach message",d:"E",pr:2,p:`Write <code>outreach_check(msg, name, company)</code> returning a sorted list of problems: "too long" over 120 words; "not personal" if neither the person's name nor the company appears; "no ask" if there's no question mark; "big ask" if it asks for a referral or job in the message (contains refer, referral or job opening) without also mentioning a short call or chat ("15 minutes", "20 minutes", "quick call", "quick chat"); "attachment" if it mentions attached or resume.`,
+P({id:"zb28",tp:"eng",c:"career.network",t:"Review a cold outreach message",d:"E",pr:2,p:`Write <code>outreach_check(msg, name, company)</code> returning a sorted list of problems: "too long" over 120 words; "not personal" if neither the person's name nor the company appears; "no ask" if there's no question mark; "big ask" if it asks for a referral or job in the message (contains refer, referral or job opening) without also mentioning a short call or chat ("15 minutes", "20 minutes", "quick call", "quick chat"); "attachment" if it mentions attached or resume. Look for the words and the names anywhere in the message, also inside longer words; upper and lower case count the same.`,
 sig:"outreach_check(msg, name, company)",
 setup:R`GOOD = "Hi Priya, I enjoyed your talk on Ledgerly's reconciliation pipeline. I'm building something similar and I'm stuck on idempotency keys. Would you have 15 minutes for a quick chat next week?"
 BAD = "Hello, I am looking for a job. Please refer me to a job opening at your company. My resume is attached."`,
@@ -684,7 +684,7 @@ why:`Leitner boxes are spaced repetition you can run with index cards: what you 
 w:["Reviewing every card every day.","Review a box on its schedule; move cards by result.",["Which boxes are due","Promote correct","Demote wrong","Leave others"],"Missing a card in box 4 sends it all the way back to box 1."]});
 
 // ---------- career.trends ----------
-P({id:"zb33",tp:"eng",c:"career.trends",t:"Which skills are growing in job postings?",d:"E",pr:2,p:`Write <code>growth(last_year, this_year, min_count=20)</code>: both map skill → number of postings. For skills with at least min_count postings this year, compute growth % = (this − last) / last × 100 (skills new this year, with last = 0, get "new"). Return a list of <code>(skill, growth)</code> sorted by growth descending, "new" first, ties by name; round growth to whole numbers.`,
+P({id:"zb33",tp:"eng",c:"career.trends",t:"Which skills are growing in job postings?",d:"E",pr:2,p:`Write <code>growth(last_year, this_year, min_count=20)</code>: both map skill → number of postings. For skills with at least min_count postings this year, compute growth % = (this − last) / last × 100 (skills new this year, with last = 0, get "new"). Return a list of <code>(skill, growth)</code> with growth rounded to a whole number. Sort by this rounded growth, highest first ("new" comes before all numbers), ties by name.`,
 sig:"growth(last_year, this_year, min_count=20)",
 setup:R`LY = {"python": 400, "kubernetes": 120, "rust": 15, "llm": 30, "jquery": 80, "terraform": 60}
 TY = {"python": 440, "kubernetes": 150, "rust": 24, "llm": 210, "jquery": 40, "terraform": 66, "vector db": 35, "cobol": 5}`,
@@ -721,7 +721,7 @@ why:`Collect 20 postings for the role you want and count. The skills that appear
 w:["Learning whatever is trending on social media.","Count demand across real postings and compare with your skills.",["Count skills across postings","Coverage per posting","Most-requested missing skills"],"One skill (here aws) can unlock most postings."]});
 
 // ---------- career.process ----------
-P({id:"zb35",tp:"eng",c:"career.process",t:"Your application funnel",d:"E",pr:2,p:`Applications are dicts with a <code>stage</code> (use only this key; there may be no company): one of applied, screen, technical, onsite, offer, or <code>rejected_at_</code> followed by a stage name, like <code>rejected_at_screen</code>. A stage reached counts for every earlier stage too (an offer also reached screen, technical and onsite; rejected_at_technical reached screen and technical). Write <code>funnel(apps)</code> returning a list of <code>(stage, count, pct_of_previous)</code> for applied, screen, technical, onsite, offer, where pct is rounded to whole numbers (None for applied).`,
+P({id:"zb35",tp:"eng",c:"career.process",t:"Your application funnel",d:"E",pr:2,p:`Applications are dicts with a <code>stage</code> (use only this key; there may be no company): one of applied, screen, technical, onsite, offer, or <code>rejected_at_</code> followed by a stage name, like <code>rejected_at_screen</code>. A stage reached counts for every earlier stage too (an offer also reached screen, technical and onsite; rejected_at_technical reached screen and technical). Write <code>funnel(apps)</code> returning a list of <code>(stage, count, pct_of_previous)</code> for applied, screen, technical, onsite, offer, where pct is rounded to whole numbers (None for applied). If nobody reached the previous stage, the percentage is 0.`,
 sig:"funnel(apps)",
 setup:R`APPS = [{"stage": "applied"}] * 20 + [{"stage": "rejected_at_screen"}] * 6 + [{"stage": "rejected_at_technical"}] * 5 + [{"stage": "rejected_at_onsite"}] * 3 + [{"stage": "offer"}] * 2 + [{"stage": "screen"}] * 2`,
 T:[["funnel(APPS)","[('applied', 38, None), ('screen', 18, 47), ('technical', 10, 56), ('onsite', 5, 50), ('offer', 2, 40)]"],["funnel([{'stage': 'offer'}])","[('applied', 1, None), ('screen', 1, 100), ('technical', 1, 100), ('onsite', 1, 100), ('offer', 1, 100)]"],["funnel([{'stage': 'applied'}])[1]","('screen', 0, 0)"]],

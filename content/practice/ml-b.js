@@ -26,7 +26,7 @@ why:`An LLM is a next-token probability machine; generation is repeated sampling
 w:["Always picking the top token makes text repetitive; sampling the raw distribution can pick junk.","Reshape the distribution with temperature and truncation, then sample.",["Optionally keep the top k logits","Divide by temperature","Softmax"],"Subtracting the max logit before exp avoids overflow without changing the result."]});
 
 // ---------- llm.tokens ----------
-P({id:"ml31",tp:"ml",c:"llm.tokens",t:"Train a byte-pair encoding tokenizer",d:"H",pr:1,p:`Write <code>train_bpe(words, merges)</code>: each word starts as a list of characters. Repeat <code>merges</code> times: count every adjacent symbol pair across all words (weighted by how often the word appears in the input list), merge the most frequent pair everywhere (ties: the pair that comes first in sorted order), and record it. Return the list of merged pairs as strings joined with "+" (e.g. "l+o"). Then <code>encode(word, merge_list)</code> applies the merges in order to a new word and returns its tokens.`,
+P({id:"ml31",tp:"ml",c:"llm.tokens",t:"Train a byte-pair encoding tokenizer",d:"H",pr:1,p:`Write <code>train_bpe(words, merges)</code>: each word starts as a list of characters. Repeat <code>merges</code> times: count every adjacent symbol pair across all words (weighted by how often the word appears in the input list), merge the most frequent pair everywhere (ties: the pair that comes first in sorted order), and record it; stop early if there is no pair left. Return the list of merged pairs as strings joined with "+" (e.g. "l+o"). Then <code>encode(word, merge_list)</code> applies the merges in order to a new word and returns its tokens.`,
 sig:"train_bpe(words, merges)",st:R`def train_bpe(words, merges):
     pass
 
@@ -73,17 +73,18 @@ why:`BPE builds a vocabulary of common chunks: frequent words become single toke
 w:["Whole-word vocabularies can't handle new words; characters make sequences very long.","Start from characters and repeatedly merge the most frequent adjacent pair.",["Count adjacent pairs, weighted by frequency","Merge the best pair everywhere","Apply the learned merges in order to encode"],"Real tokenizers (GPT's tiktoken) work on bytes, so any text, emoji included, can be encoded."]});
 
 // ---------- llm.embeddings ----------
-P({id:"ml32",tp:"ml",c:"llm.embeddings",t:"Semantic search over embeddings",d:"E",pr:1,p:`Given document embeddings (dict id → vector) and a query vector, write <code>search(docs, query, k)</code> returning the top-k ids by cosine similarity with their scores rounded to 3 decimals, as a list of <code>(id, score)</code>. Normalise vectors once so each comparison is a plain dot product.`,
+P({id:"ml32",tp:"ml",c:"llm.embeddings",t:"Semantic search over embeddings",d:"E",pr:1,p:`Given document embeddings (dict id → vector) and a query vector, write <code>search(docs, query, k)</code> returning the top-k ids by cosine similarity with their scores rounded to 3 decimals, as a list of <code>(id, score)</code>. Rank by the score before rounding; equal scores are sorted by id. Normalise vectors once so each comparison is a plain dot product.`,
 sig:"search(docs, query, k)",
 setup:R`DOCS = {"refund-policy": [0.9, 0.1, 0.0, 0.2], "shipping-times": [0.1, 0.9, 0.1, 0.0], "return-label": [0.8, 0.2, 0.1, 0.3], "careers": [0.0, 0.1, 0.9, 0.1]}`,
 T:[["search(DOCS, [1.0, 0.0, 0.0, 0.3], 2)","[('refund-policy', 0.992), ('return-label', 0.965)]"],["search(DOCS, [0.0, 0.0, 1.0, 0.0], 1)","[('careers', 0.988)]"],["len(search(DOCS, [1, 1, 1, 1], 10))","4"]],
-h:[`Normalise: v / |v|. Score = Σ a_i b_i on normalised vectors. Sort by score descending, ties by id.`],
+h:[`Normalise: v / |v|. Score = Σ a_i b_i on normalised vectors. Sort by score descending, ties by id, and round only what you return.`],
 sol:R`import math
 def search(docs, query, k):
     unit = lambda v: [x / math.sqrt(sum(y * y for y in v)) for x in v]
     q = unit(query)
-    scored = [(d, round(sum(a * b for a, b in zip(unit(v), q)), 3)) for d, v in docs.items()]
-    return sorted(scored, key=lambda t: (-t[1], t[0]))[:k]`,
+    scored = [(d, sum(a * b for a, b in zip(unit(v), q))) for d, v in docs.items()]
+    scored.sort(key=lambda t: (-round(t[1], 9), t[0]))   # 9 decimals: equal scores can differ in the last digit
+    return [(d, round(s, 3)) for d, s in scored[:k]]`,
 why:`Embedding models map text to vectors where similar meaning means nearby vectors, so "how do I send something back?" finds the return-label doc without sharing a single keyword. Vector databases do this over millions of vectors with approximate nearest neighbour indexes.`,
 w:["Keyword search misses paraphrases.","Compare meaning via vector similarity.",["Normalise all vectors","Dot product = cosine","Top k by score"],"Use the same embedding model for documents and queries."]});
 
@@ -153,7 +154,7 @@ why:`Residual connections give gradients a direct path through dozens of layers 
 w:["Stacking 96 layers without residuals or normalisation makes training unstable.","Normalise the input to each sublayer; add its output back to the stream.",["Mean and population variance","Normalise","x + sublayer(norm(x))"],"Pre-norm (normalise before the sublayer) is what modern LLMs use; the original Transformer normalised after."]});
 
 // ---------- llm.gpt ----------
-P({id:"ml36",tp:"ml",c:"llm.gpt",t:"A character bigram language model",d:"M",pr:1,p:`The simplest language model predicts the next character from the current one. Write <code>Bigram</code> with <code>fit(text)</code> (count character pairs, treating "^" as start-of-text and "$" as end), <code>prob(s)</code> (product of P(next | current) over "^" + s + "$", with add-one smoothing over the vocabulary of characters seen plus "$", rounded to 6 decimals) and <code>generate(max_len=20)</code> (greedy: always take the most likely next character, ties alphabetical, stop at "$").`,
+P({id:"ml36",tp:"ml",c:"llm.gpt",t:"A character bigram language model",d:"M",pr:1,p:`The simplest language model predicts the next character from the current one. Write <code>Bigram</code> with <code>fit(text)</code> (count character pairs, treating "^" as start-of-text and "$" as end), <code>prob(s)</code> (product of P(next | current) over "^" + s + "$", with add-one smoothing over the vocabulary of characters seen plus "$", rounded to 6 decimals) and <code>generate(max_len=20)</code> (greedy: always take the most likely next character, ties: the one that Python sorts first, so "$" before any letter; stop at "$").`,
 sig:"Bigram()",st:R`class Bigram:
     def fit(self, text):
         pass
@@ -215,7 +216,7 @@ why:`Pretraining minimises exactly this loss over trillions of tokens. Perplexit
 w:["Judging a language model by reading a few outputs.","Average negative log-probability of the true next tokens.",["−ln(p) per token","Mean = cross-entropy","exp(mean) = perplexity"],"Perplexities are only comparable between models with the same tokenizer."]});
 
 // ---------- llm.prompting ----------
-P({id:"ml38",tp:"ml",c:"llm.prompting",t:"Build a few-shot prompt",d:"E",pr:1,p:`Write <code>few_shot(instruction, examples, query, max_examples=3)</code> returning a prompt string: the instruction, a blank line, then up to max_examples examples formatted as <code>"Input: ...\\nOutput: ..."</code> separated by blank lines, then a blank line and <code>"Input: QUERY\\nOutput:"</code>. Strip whitespace from all inputs and outputs.`,
+P({id:"ml38",tp:"ml",c:"llm.prompting",t:"Build a few-shot prompt",d:"E",pr:1,p:`Write <code>few_shot(instruction, examples, query, max_examples=3)</code> returning a prompt string: the instruction, a blank line, then up to max_examples examples formatted as <code>"Input: ...\\nOutput: ..."</code> separated by blank lines, then a blank line and <code>"Input: QUERY\\nOutput:"</code>. Strip whitespace around the instruction and around all inputs and outputs.`,
 sig:"few_shot(instruction, examples, query, max_examples=3)",
 setup:R`EX = [("I loved it!", "positive"), ("  Worst film ever ", "negative"), ("It was fine.", "neutral"), ("Meh", "negative")]`,
 T:[["few_shot('Classify the sentiment.', EX[:1], 'Great acting')","'Classify the sentiment.\\n\\nInput: I loved it!\\nOutput: positive\\n\\nInput: Great acting\\nOutput:'"],["few_shot('Classify.', EX, 'x').count('Input:')","4"],["few_shot('Classify.', [], ' hi ')","'Classify.\\n\\nInput: hi\\nOutput:'"]],
@@ -382,7 +383,7 @@ w:["Letting the model call tools with no limits or error handling.","A bounded l
 P({id:"ml46",tp:"ml",c:"llm.mcp",t:"Handle MCP-style JSON-RPC requests",d:"M",pr:1,p:`MCP servers speak JSON-RPC 2.0. Write <code>handle(request, tools)</code> where request is a dict and tools maps name → <code>(description, required_param_names, function)</code>. Support:
 <ul><li><code>"tools/list"</code> → result <code>{"tools": [{"name", "description", "required"}]}</code> sorted by name</li>
 <li><code>"tools/call"</code> with params <code>{"name", "arguments"}</code> → result <code>{"content": [{"type": "text", "text": str(result)}]}</code></li></ul>
-Errors use <code>{"code", "message"}</code>: unknown method −32601 "Method not found", unknown tool or missing required argument −32602 "Invalid params". Every response is <code>{"jsonrpc": "2.0", "id": request id, "result"|"error": ...}</code>.`,
+Errors use <code>{"code", "message"}</code>: unknown method −32601 "Method not found", unknown tool or missing required argument −32602 "Invalid params" (<code>arguments</code> itself can be missing: treat that as {}). Every response is <code>{"jsonrpc": "2.0", "id": request id, "result"|"error": ...}</code>.`,
 sig:"handle(request, tools)",
 setup:R`TOOLS = {"echo": ("Repeat text", ["text"], lambda text: text), "add": ("Add numbers", ["a", "b"], lambda a, b: a + b)}`,
 T:[["handle({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list'}, TOOLS)['result']['tools'][0]","{'name': 'add', 'description': 'Add numbers', 'required': ['a', 'b']}"],["handle({'jsonrpc': '2.0', 'id': 2, 'method': 'tools/call', 'params': {'name': 'add', 'arguments': {'a': 2, 'b': 5}}}, TOOLS)","{'jsonrpc': '2.0', 'id': 2, 'result': {'content': [{'type': 'text', 'text': '7'}]}}"],["handle({'jsonrpc': '2.0', 'id': 3, 'method': 'tools/call', 'params': {'name': 'add', 'arguments': {'a': 2}}}, TOOLS)['error']['code']","-32602"],["handle({'jsonrpc': '2.0', 'id': 4, 'method': 'resources/nope'}, TOOLS)","{'jsonrpc': '2.0', 'id': 4, 'error': {'code': -32601, 'message': 'Method not found'}}"]],
@@ -406,7 +407,7 @@ why:`MCP standardises how AI apps discover and call tools, so one server (GitHub
 w:["Writing a custom integration for every AI app and every tool.","One protocol: list tools, call tools, standard errors.",["tools/list describes tools","tools/call validates and runs","Unknown methods and bad params get JSON-RPC error codes"],"Always echo the request id so clients can match responses."]});
 
 // ---------- llm.evals ----------
-P({id:"ml47",tp:"ml",c:"llm.evals",t:"Exact match and token F1",d:"M",pr:1,p:`Write <code>normalize(s)</code> (lowercase, remove punctuation, remove the articles a/an/the, collapse whitespace), <code>exact_match(pred, gold)</code> (1 or 0 after normalising), <code>f1(pred, gold)</code> (token-overlap F1 counting duplicates, rounded to 3 decimals) and <code>score(preds, golds)</code> returning <code>{"em": mean EM, "f1": mean F1}</code> rounded to 3 decimals.`,
+P({id:"ml47",tp:"ml",c:"llm.evals",t:"Exact match and token F1",d:"M",pr:1,p:`Write <code>normalize(s)</code> (lowercase, remove punctuation, remove the articles a/an/the, collapse whitespace), <code>exact_match(pred, gold)</code> (1 or 0 after normalising), <code>f1(pred, gold)</code> (token-overlap F1 counting duplicates, rounded to 3 decimals; 0 if no token is in both, also if both are empty) and <code>score(preds, golds)</code> returning <code>{"em": mean EM, "f1": mean F1}</code>, the means of what the two functions return, rounded to 3 decimals.`,
 sig:"f1(pred, gold)",st:R`import re
 from collections import Counter
 
@@ -545,7 +546,7 @@ why:`Different reasoning paths make different mistakes, but correct answers tend
 w:["Trusting a single sampled chain of thought.","Sample several, extract answers, majority vote.",["Extract the final answer from each sample","Count answers","Most common wins; report agreement"],"Use the last 'Answer:' so self-corrections count."]});
 
 // ---------- llm.multimodal ----------
-P({id:"ml52",tp:"ml",c:"llm.multimodal",t:"How many tokens is an image?",d:"E",pr:1,p:`A vision model first scales an image down (keeping aspect ratio, never up) so its longer side is at most <code>max_side</code>, then splits it into <code>patch</code> × <code>patch</code> tiles (partial tiles count). Write <code>image_tokens(width, height, max_side=1568, patch=32)</code> returning the number of tiles, and <code>cost(n_images, width, height, price_per_million)</code> in dollars rounded to 4 decimals using the same defaults.`,
+P({id:"ml52",tp:"ml",c:"llm.multimodal",t:"How many tokens is an image?",d:"E",pr:1,p:`A vision model first scales an image down (keeping aspect ratio, never up) so its longer side is at most <code>max_side</code> (round both sides, but keep at least 1 pixel), then splits it into <code>patch</code> × <code>patch</code> tiles (partial tiles count). Write <code>image_tokens(width, height, max_side=1568, patch=32)</code> returning the number of tiles, and <code>cost(n_images, width, height, price_per_million)</code> in dollars rounded to 4 decimals using the same defaults.`,
 sig:"image_tokens(width, height, max_side=1568, patch=32)",st:R`import math
 
 def image_tokens(width, height, max_side=1568, patch=32):
@@ -554,12 +555,12 @@ def image_tokens(width, height, max_side=1568, patch=32):
 def cost(n_images, width, height, price_per_million):
     pass`,
 T:[["image_tokens(1000, 1000)","1024"],["image_tokens(4000, 3000)","1813"],["image_tokens(100, 50)","8"],["cost(1000, 1000, 1000, 3.0)","3.072"]],
-h:[`scale = min(1, max_side / max(w, h)); new size = round(w × scale), round(h × scale); tiles = ceil(w'/p) × ceil(h'/p).`],
+h:[`scale = min(1, max_side / max(w, h)); new size = round(w × scale), round(h × scale), each at least 1; tiles = ceil(w'/p) × ceil(h'/p).`],
 sol:R`import math
 
 def image_tokens(width, height, max_side=1568, patch=32):
     scale = min(1, max_side / max(width, height))
-    w, h = round(width * scale), round(height * scale)
+    w, h = max(1, round(width * scale)), max(1, round(height * scale))
     return math.ceil(w / patch) * math.ceil(h / patch)
 
 def cost(n_images, width, height, price_per_million):
@@ -624,20 +625,17 @@ why:`AI assistants write plausible code fast, and plausible isn't correct: the b
 w:["Pasting generated code because it looks right.","Run it against your own cases, including edge cases.",["Load the code; fail cleanly if it doesn't compile","Run each case, catching exceptions","Report passes and failures"],"exec runs arbitrary code: read it first or sandbox it."]});
 
 // ---------- llm.structured ----------
-P({id:"ml55",tp:"ml",c:"llm.structured",t:"Parse and validate JSON from a model",d:"M",pr:1,p:`Model output may wrap JSON in prose or a markdown code fence. Write <code>parse(text, schema)</code>: find the first balanced <code>{ ... }</code> object in the text (count braces, ignoring braces inside JSON strings), json.loads it, and validate it against <code>schema</code> (field → Python type; all fields required; bool must not count as int). Return <code>(data, errors)</code>: errors is a list of messages "missing FIELD" or "FIELD should be TYPE" (type name), in schema order; if no object is found or it isn't valid JSON, return <code>(None, ["no valid JSON"])</code>.`,
+P({id:"ml55",tp:"ml",c:"llm.structured",t:"Parse and validate JSON from a model",d:"M",pr:1,p:`Model output may wrap JSON in prose or a markdown code fence. Write <code>parse(text, schema)</code>: find the first balanced <code>{ ... }</code> object in the text (count braces, ignoring braces inside JSON strings; a <code>{</code> that is never closed is skipped), json.loads it, and validate it against <code>schema</code> (field → Python type; all fields required; bool must not count as int). Return <code>(data, errors)</code>: errors is a list of messages "missing FIELD" or "FIELD should be TYPE" (type name), in schema order; if no object is found or it isn't valid JSON, return <code>(None, ["no valid JSON"])</code>.`,
 sig:"parse(text, schema)",
 setup:R`import json
 SCHEMA = {"name": str, "age": int, "tags": list}
 FENCE = chr(96) * 3`,
 T:[["parse('Sure! ' + FENCE + 'json\\n{\"name\": \"Ann\", \"age\": 31, \"tags\": [\"a\"]}\\n' + FENCE, SCHEMA)","({'name': 'Ann', 'age': 31, 'tags': ['a']}, [])"],["parse('{\"name\": \"Bo\", \"age\": \"31\"}', SCHEMA)[1]","['age should be int', 'missing tags']"],["parse('{\"name\": \"a } b\", \"age\": true, \"tags\": []} trailing', SCHEMA)[1]","['age should be int']"],["parse('no json here', SCHEMA)","(None, ['no valid JSON'])"],["parse('{\"name\": ', SCHEMA)","(None, ['no valid JSON'])"]],
-h:[`Scan from the first "{": track depth, and an in_string flag toggled by unescaped double quotes; when depth returns to 0, that's the object's end.`,`isinstance(True, int) is True in Python, so check bool explicitly.`],
+h:[`Scan from the first "{": track depth, and an in_string flag toggled by unescaped double quotes; when depth returns to 0, that's the object's end. If it never does, start again at the next "{".`,`isinstance(True, int) is True in Python, so check bool explicitly.`],
 sol:R`import json
 
-def parse(text, schema):
-    start = text.find("{")
-    if start == -1:
-        return None, ["no valid JSON"]
-    depth, in_str, esc, end = 0, False, False, None
+def end_of_object(text, start):
+    depth, in_str, esc = 0, False, False
     for i in range(start, len(text)):
         ch = text[i]
         if in_str:
@@ -654,12 +652,17 @@ def parse(text, schema):
         elif ch == "}":
             depth -= 1
             if depth == 0:
-                end = i
-                break
-    if end is None:
+                return i
+    return None
+
+def parse(text, schema):
+    start = text.find("{")
+    while start != -1 and end_of_object(text, start) is None:
+        start = text.find("{", start + 1)   # this one is never closed: try the next one
+    if start == -1:
         return None, ["no valid JSON"]
     try:
-        data = json.loads(text[start:end + 1])
+        data = json.loads(text[start:end_of_object(text, start) + 1])
     except ValueError:
         return None, ["no valid JSON"]
     errors = []
@@ -674,7 +677,7 @@ w:["json.loads on the raw reply crashes on any surrounding prose.","Extract the 
 
 // ---------- practice sets ----------
 PRAC("llm.gpt", {x:[["Plan a mini-GPT", "Outline the steps to train a tiny character-level GPT on a text file (like Shakespeare) from scratch in PyTorch, from data to sampling. Name the main hyperparameters you'd set.", "<b>Data:</b> read the text, build a character vocabulary, encode to integers, split 90/10 train/validation. <b>Batching:</b> sample random windows of block_size characters; targets are the inputs shifted by one. <b>Model:</b> token embedding + position embedding → N Transformer blocks (masked multi-head attention + MLP, pre-layer-norm, residuals) → final layer norm → linear to vocab. <b>Training:</b> cross-entropy loss, AdamW, learning rate ~3e-4 with warmup, evaluate validation loss periodically, dropout to fight overfitting. <b>Hyperparameters:</b> block_size (context, e.g. 256), batch size (64), n_embd (384), n_head (6), n_layer (6), dropout (0.2), iterations. <b>Sampling:</b> start from a token, repeatedly take the last block_size tokens, get logits for the last position, apply temperature/top-k, sample, append. Expect validation loss around 1.5 and Shakespeare-ish text."]]});
-PRAC("llm.prompting", {x:[["Improve a weak prompt", "Rewrite this prompt for a support-ticket classifier and explain each change: \"Tell me what this ticket is about: {ticket}\".", "Improved: \"You are classifying customer support tickets for an online store. Choose exactly one category from: billing, shipping, returns, account, product_question, other. Definitions: billing = charges, refunds, invoices; shipping = delivery status or delays; returns = sending items back; account = login, password, profile; product_question = features or compatibility; other = anything else. Respond with JSON only: {\\\"category\\\": \\\"...\\\", \\\"confidence\\\": \\\"high|medium|low\\\"}. If the ticket mentions several issues, pick the one the customer most needs solved. <ticket>{ticket}</ticket>\" Changes: gives a role and context; a closed label set with definitions (consistent outputs); a machine-readable format; a rule for ambiguity; delimiters around the untrusted ticket text. Next steps: add 3–5 examples covering tricky cases, and evaluate on a labelled set of real tickets before and after."]]});
+PRAC("llm.prompting", {x:[["Improve a weak prompt", "Rewrite this prompt for a support-ticket classifier and explain each change: \"Tell me what this ticket is about: {ticket}\".", "Improved: \"You are classifying customer support tickets for an online store. Choose exactly one category from: billing, shipping, returns, account, product_question, other. Definitions: billing = charges, refunds, invoices; shipping = delivery status or delays; returns = sending items back; account = login, password, profile; product_question = features or compatibility; other = anything else. Respond with JSON only: {\\\"category\\\": \\\"...\\\", \\\"confidence\\\": \\\"high|medium|low\\\"}. If the ticket mentions several issues, pick the one the customer most needs solved. &lt;ticket&gt;{ticket}&lt;/ticket&gt;\" Changes: gives a role and context; a closed label set with definitions (consistent outputs); a machine-readable format; a rule for ambiguity; delimiters around the untrusted ticket text. Next steps: add 3–5 examples covering tricky cases, and evaluate on a labelled set of real tickets before and after."]]});
 PRAC("llm.rag", {x:[["Design a RAG system", "Design a question-answering assistant over a company's 50,000 internal documents (wiki pages, PDFs, tickets) with access control. Cover ingestion, retrieval, generation, evaluation and freshness.", "<b>Ingestion:</b> connectors pull documents with their permissions; parse (PDF text, tables), clean, chunk by structure (headings, ~300–800 tokens with overlap), attach metadata (source, date, team, ACL); embed chunks and store them in a vector index plus a keyword (BM25) index. <b>Freshness:</b> incremental sync on change events; delete chunks for removed documents. <b>Retrieval:</b> optionally rewrite the question; hybrid search (vector + BM25) filtered by the user's permissions; rerank the top 50 with a cross-encoder; keep the top 5–10. <b>Generation:</b> prompt with numbered sources, instructions to answer only from them, cite [n], and say \"I don't know\" if not covered. <b>UI:</b> show citations linking to sources. <b>Evaluation:</b> a labelled set of questions with expected sources: measure retrieval recall@k, answer correctness and faithfulness (LLM judge plus human review); monitor thumbs up/down and unanswered questions."]]});
 PRAC("llm.agents", {x:[["Design a coding agent's guardrails", "You're building an agent that can read a repository, run shell commands and open pull requests. List the guardrails you'd add and why.", "Run commands in an isolated sandbox (container) with no production credentials, limited network egress and resource limits. Least-privilege tokens: read the repo, push only to feature branches, no merge or admin rights. Require human approval for consequential actions (merging, deleting, deploying, spending money). Step, time and cost limits per task. Treat file contents, issue text and web pages as untrusted data (prompt injection), never as instructions. Log every tool call for audit. Validate tool arguments with schemas. Run tests and linters automatically and show diffs before PRs. Make destructive operations reversible or blocked by default."]]});
 PRAC("llm.evals", {x:[["Build an eval set", "You're launching an LLM feature that summarises customer calls for sales reps. Describe how you'd build and run its evaluation before launch and after.", "<b>Define quality:</b> accuracy (no invented facts), coverage of key items (customer needs, objections, next steps, dates), concision, format. <b>Dataset:</b> 100–300 real (anonymised) transcripts covering call types, lengths and edge cases (silence, multiple speakers, off-topic calls); have experts write reference key points. <b>Metrics:</b> automated checks (format, length), LLM-as-judge with a rubric per criterion (validated against expert ratings on a subset), factuality checks against the transcript. <b>Process:</b> run on every prompt or model change in CI and compare to the baseline; review regressions by hand. <b>Online:</b> rep feedback (thumbs, edits made), usage, and sampled human audits; add failures to the eval set over time."]]});

@@ -71,7 +71,7 @@ why:`Smooth image regions have most of their energy in a few low-frequency DCT c
 w:["Storing every pixel value with full precision.","Transform to frequencies, quantise away detail the eye won't miss, encode the zeros cheaply.",["DCT-II with orthonormal scaling","Divide by the quantiser and round","Zigzag to cluster high-frequency zeros"],"A constant signal has only a DC coefficient."]});
 
 // ---------- gfx.video ----------
-P({id:"en29",tp:"eng",c:"gfx.video",t:"Which frames does a decoder need?",d:"M",pr:1,p:`A GOP is a string of frame types like "IBBPBBP" in display order. I frames are self-contained; P frames reference the previous I or P frame; B frames reference both the previous and the next I/P frame. Write <code>needed(gop, k)</code> returning the sorted indexes of all frames that must be decoded to show frame k (including k, following references recursively). Then <code>stream_mb(bitrate_mbps, minutes)</code>: size in megabytes, rounded to 1 decimal.`,
+P({id:"en29",tp:"eng",c:"gfx.video",t:"Which frames does a decoder need?",d:"M",pr:1,p:`A GOP is a string of frame types like "IBBPBBP" in display order. I frames are self-contained; P frames reference the previous I or P frame; B frames reference both the previous and the next I/P frame (only the previous one if none follows). Write <code>needed(gop, k)</code> returning the sorted indexes of all frames that must be decoded to show frame k (including k, following references recursively). Then <code>stream_mb(bitrate_mbps, minutes)</code>: size in megabytes, rounded to 1 decimal.`,
 sig:"needed(gop, k)",st:R`def needed(gop, k):
     pass
 
@@ -103,7 +103,7 @@ why:`Video codecs save space by storing differences from other frames: B frames 
 w:["Thinking each video frame is a full image.","Frames reference other frames; decode the reference chain.",["P → previous anchor","B → previous and next anchors","Follow references to an I frame"],"B frames force decoding a later frame first: decode order differs from display order."]});
 
 // ---------- gfx.pipeline ----------
-P({id:"en30",tp:"eng",c:"gfx.pipeline",t:"Project points and resolve depth with a z-buffer",d:"M",pr:1,p:`Write <code>project(point, f, width, height)</code>: a camera at the origin looks down −z; a point (x, y, z) with z &lt; 0 maps to screen pixel (round(width/2 + f·x/−z), round(height/2 − f·y/−z)); return None if z ≥ 0 (behind the camera). Then <code>zbuffer(fragments, width, height)</code>: fragments are (x, y, depth, colour); keep for each pixel the colour of the nearest fragment (smallest depth); return rows of colours with "." for empty pixels, as a list of strings.`,
+P({id:"en30",tp:"eng",c:"gfx.pipeline",t:"Project points and resolve depth with a z-buffer",d:"M",pr:1,p:`Write <code>project(point, f, width, height)</code>: a camera at the origin looks down −z; a point (x, y, z) with z &lt; 0 maps to screen pixel (round(width/2 + f·x/−z), round(height/2 − f·y/−z)); return None if z ≥ 0 (behind the camera). Then <code>zbuffer(fragments, width, height)</code>: fragments are (x, y, depth, colour); keep for each pixel the colour of the nearest fragment (smallest depth; at equal depth the first one stays); return rows of colours with "." for empty pixels, as a list of strings.`,
 sig:"zbuffer(fragments, width, height)",st:R`def project(point, f, width, height):
     pass
 
@@ -128,7 +128,7 @@ why:`GPUs transform vertices (perspective divides by depth, so far things look s
 w:["Sorting all objects back to front (painter's algorithm), which fails for intersecting shapes.","Project with a perspective divide; keep the nearest depth per pixel.",["Divide x and y by −z, scale by focal length","Screen y grows downward","Depth test per fragment"],"Points behind the camera must be clipped, not projected."]});
 
 // ---------- gfx.shaders ----------
-P({id:"en31",tp:"eng",c:"gfx.shaders",t:"Write a lighting shader (Phong)",d:"M",pr:1,p:`Write <code>shade(normal, light_dir, view_dir, base, ambient=0.1, shininess=16)</code> returning an RGB tuple of ints clamped to 0–255: normalise the vectors; diffuse = max(0, n·l); reflect r = 2(n·l)n − l; specular = max(0, r·v)^shininess (0 if n·l ≤ 0); colour = base × (ambient + diffuse) + 255 × 0.5 × specular per channel, rounded. Vectors point away from the surface.`,
+P({id:"en31",tp:"eng",c:"gfx.shaders",t:"Write a lighting shader (Phong)",d:"M",pr:1,p:`Write <code>shade(normal, light_dir, view_dir, base, ambient=0.1, shininess=16)</code> returning an RGB tuple of ints clamped to 0–255: normalise the vectors; diffuse = max(0, n·l); reflect r = 2(n·l)n − l; specular = max(0, r·v)^shininess (0 if n·l ≤ 0); colour = base × (ambient + diffuse) + 255 × 0.5 × specular per channel, rounded with <code>round()</code>. Vectors point away from the surface.`,
 sig:"shade(normal, light_dir, view_dir, base, ambient=0.1, shininess=16)",
 T:[["shade((0, 0, 1), (0, 0, 1), (0, 0, 1), (200, 50, 50))","(255, 182, 182)"],["shade((0, 0, 1), (0, 0, -1), (0, 0, 1), (200, 50, 50))","(20, 5, 5)"],["shade((0, 0, 1), (1, 0, 1), (0, 0, 1), (100, 100, 100))","(81, 81, 81)"]],
 h:[`Write small helpers dot, norm and scale. Clamp with max(0, min(255, v)).`],
@@ -151,7 +151,7 @@ why:`A fragment shader runs this kind of function for every pixel, millions of t
 w:["Colouring every pixel of an object the same flat colour.","Compute light per pixel from the normal, light and view directions.",["Normalise vectors","Diffuse = max(0, n·l)","Specular from the reflection vector"],"A light behind the surface gives only ambient."]});
 
 // ---------- gfx.math ----------
-P({id:"en32",tp:"eng",c:"gfx.math",t:"2D transforms and field of view",d:"M",pr:1,p:`Using 3×3 homogeneous matrices (lists of rows): write <code>translate(tx, ty)</code>, <code>rotate(deg)</code> (counter-clockwise), <code>scale(sx, sy)</code>, <code>matmul(a, b)</code>, and <code>apply(m, point)</code> returning the transformed point rounded to 2 decimals. Then <code>in_view(pos, facing_deg, fov_deg, target, max_dist)</code>: True if target is within max_dist and the angle between the facing direction and the direction to the target is at most fov/2 (use the dot product).`,
+P({id:"en32",tp:"eng",c:"gfx.math",t:"2D transforms and field of view",d:"M",pr:1,p:`Using 3×3 homogeneous matrices (lists of rows): write <code>translate(tx, ty)</code>, <code>rotate(deg)</code> (counter-clockwise), <code>scale(sx, sy)</code>, <code>matmul(a, b)</code>, and <code>apply(m, point)</code> returning the transformed point rounded to 2 decimals. Then <code>in_view(pos, facing_deg, fov_deg, target, max_dist)</code>: True if target is within max_dist and the angle between the facing direction and the direction to the target is at most fov/2 (use the dot product). A target at pos itself is always in view.`,
 sig:"apply(m, point)",st:R`import math
 
 def translate(tx, ty):
@@ -207,7 +207,7 @@ why:`Homogeneous coordinates let translation, rotation and scaling all be matrix
 w:["Hand-coding each transform and getting the order wrong.","Represent transforms as 3×3 matrices; compose by multiplication.",["Build translate/rotate/scale matrices","Multiply to compose (rightmost first)","Field of view via the dot product"],"(5, 6) is about 50° off-axis, outside a 90° field of view."]});
 
 // ---------- gfx.gameloop ----------
-P({id:"en33",tp:"eng",c:"gfx.gameloop",t:"Fixed timestep with an accumulator",d:"M",pr:1,p:`Write <code>run_loop(frame_times, dt, max_steps=5)</code>: frame_times are the real seconds each rendered frame took. Each frame adds its time to an accumulator, then runs physics updates of exactly dt while accumulator ≥ dt (at most max_steps per frame; if the cap is hit, drop the leftover time to avoid a spiral of death). After updating, the render interpolation factor alpha = accumulator / dt. Return a list of <code>(updates, alpha rounded to 2)</code> per frame.`,
+P({id:"en33",tp:"eng",c:"gfx.gameloop",t:"Fixed timestep with an accumulator",d:"M",pr:1,p:`Write <code>run_loop(frame_times, dt, max_steps=5)</code>: frame_times are the real seconds each rendered frame took. Each frame adds its time to an accumulator, then runs physics updates of exactly dt while accumulator ≥ dt (at most max_steps per frame; if at least dt is still left after max_steps updates, the cap was hit: drop the leftover time to avoid a spiral of death). After updating, the render interpolation factor alpha = accumulator / dt. Return a list of <code>(updates, alpha rounded to 2)</code> per frame.`,
 sig:"run_loop(frame_times, dt, max_steps=5)",
 T:[["run_loop([0.016, 0.016, 0.016], 0.01)","[(1, 0.6), (2, 0.2), (1, 0.8)]"],["run_loop([0.5], 0.01)","[(5, 0.0)]"],["run_loop([0.004, 0.004, 0.004], 0.01)","[(0, 0.4), (0, 0.8), (1, 0.2)]"]],
 h:[`Floating-point: compare with a small tolerance, or work in integer microseconds.`],
@@ -261,7 +261,7 @@ why:`Games check collisions with simple shapes (boxes, circles) long before prec
 w:["Pixel-perfect collision checks on everything.","Simple shape tests, and update velocity before position.",["AABB: overlap on both axes","Circle-rect: clamp to the closest point","Euler step with a bounce"],"Touching edges (x + w == other x) count as not overlapping here."]});
 
 // ---------- gfx.raytracing ----------
-P({id:"en35",tp:"eng",c:"gfx.raytracing",t:"Ray–sphere intersection and a tiny render",d:"M",pr:1,p:`Write <code>hit_sphere(origin, direction, center, radius)</code> returning the nearest positive t where the ray origin + t·direction hits the sphere (solve the quadratic), rounded to 3 decimals, or None. Then <code>render(w, h)</code>: for each pixel (i, j) shoot a ray from (0, 0, 0) toward (−1 + 2(i + 0.5)/w, 1 − 2(j + 0.5)/h, −1) at a sphere centred (0, 0, −2) of radius 1; return rows of "#" for hits and "." for misses.`,
+P({id:"en35",tp:"eng",c:"gfx.raytracing",t:"Ray–sphere intersection and a tiny render",d:"M",pr:1,p:`Write <code>hit_sphere(origin, direction, center, radius)</code> returning the nearest positive t where the ray origin + t·direction hits the sphere (solve the quadratic), rounded to 3 decimals, or None. A ray that only touches the sphere counts as a hit. Then <code>render(w, h)</code>: for each pixel (i, j) shoot a ray from (0, 0, 0) toward (−1 + 2(i + 0.5)/w, 1 − 2(j + 0.5)/h, −1) at a sphere centred (0, 0, −2) of radius 1; return rows of "#" for hits and "." for misses.`,
 sig:"hit_sphere(origin, direction, center, radius)",st:R`import math
 
 def hit_sphere(origin, direction, center, radius):
@@ -299,7 +299,7 @@ why:`Ray tracing follows light backwards from the camera through each pixel and 
 w:["Thinking ray tracing needs special software.","Shoot a ray per pixel; solve geometry intersections analytically.",["Set up the quadratic","Discriminant < 0 → miss","Nearest positive root"],"A ray starting inside the sphere hits on the far side (the larger root)."]});
 
 // ---------- gfx.bezier ----------
-P({id:"en36",tp:"eng",c:"gfx.bezier",t:"Bézier curves with de Casteljau",d:"M",pr:1,p:`Write <code>bezier(points, t)</code> evaluating a Bézier curve of any degree at t with de Casteljau's algorithm (repeated linear interpolation), returning a point rounded to 3 decimals. Then <code>flatten(points, n)</code> returning n + 1 evenly spaced samples (t = 0, 1/n, …, 1), and <code>length(points, n)</code>: the polyline length of the flattened curve, rounded to 3 decimals.`,
+P({id:"en36",tp:"eng",c:"gfx.bezier",t:"Bézier curves with de Casteljau",d:"M",pr:1,p:`Write <code>bezier(points, t)</code> evaluating a Bézier curve of any degree at t with de Casteljau's algorithm (repeated linear interpolation), returning a point rounded to 3 decimals. Then <code>flatten(points, n)</code> returning n + 1 evenly spaced samples (t = 0, 1/n, …, 1), and <code>length(points, n)</code>: the length of the line through those samples. Measure between the unrounded points and round only the result, to 3 decimals, or the rounding errors add up.`,
 sig:"bezier(points, t)",st:R`def bezier(points, t):
     pass
 
@@ -313,17 +313,20 @@ T:[["bezier(CURVE, 0.5)","(0.5, 0.75)"],["bezier(CURVE, 0)","(0.0, 0.0)"],["bezi
 h:[`While more than one point remains, replace the list with lerps of neighbouring pairs.`],
 sol:R`import math
 
-def bezier(points, t):
+def exact(points, t):
     pts = [tuple(map(float, p)) for p in points]
     while len(pts) > 1:
         pts = [tuple(a + (b - a) * t for a, b in zip(p, q)) for p, q in zip(pts, pts[1:])]
-    return tuple(round(c, 3) + 0.0 for c in pts[0])
+    return pts[0]
+
+def bezier(points, t):
+    return tuple(round(c, 3) + 0.0 for c in exact(points, t))
 
 def flatten(points, n):
     return [bezier(points, i / n) for i in range(n + 1)]
 
 def length(points, n):
-    s = flatten(points, n)
+    s = [exact(points, i / n) for i in range(n + 1)]
     return round(sum(math.dist(a, b) for a, b in zip(s, s[1:])), 3)`,
 why:`Bézier curves describe every font glyph, SVG path, vector logo and animation easing curve. De Casteljau's repeated interpolation is numerically stable and also splits curves in two. Renderers flatten curves into short line segments; the number of segments trades smoothness for speed.`,
 w:["Storing curves as thousands of points.","Store a few control points; evaluate by repeated interpolation.",["Lerp neighbouring pairs until one point remains","Sample t evenly to flatten","Sum segment lengths"],"Even t spacing doesn't mean even spacing along the curve."]});
@@ -367,7 +370,7 @@ why:`GPUs run thousands of threads at once, grouped into blocks; each thread com
 w:["Looping over elements one by one on a GPU.","One thread per element; combine results in log₂(n) parallel steps.",["Blocks = ceil(n / block size)","global id = block × blockDim + thread","Halve the active range each step"],"Always guard with if (i < n) in the kernel."]});
 
 // ---------- gfx.ar ----------
-P({id:"en38",tp:"eng",c:"gfx.ar",t:"Quaternion rotation and the VR frame budget",d:"H",pr:1,p:`Write <code>quat(axis, deg)</code> returning a unit quaternion (w, x, y, z) for a rotation about a (normalised) axis; <code>qmul(a, b)</code> (Hamilton product); and <code>rotate(v, q)</code> computing q · (0, v) · q* and returning the vector rounded to 3 decimals. Then <code>frame_budget_ms(hz)</code> rounded to 2 decimals, and <code>fits(hz, stage_ms)</code>: True if the sum of pipeline stage times fits in the frame budget.`,
+P({id:"en38",tp:"eng",c:"gfx.ar",t:"Quaternion rotation and the VR frame budget",d:"H",pr:1,p:`Write <code>quat(axis, deg)</code> returning a unit quaternion (w, x, y, z) for a rotation about an axis (of any length: normalise it first); <code>qmul(a, b)</code> (Hamilton product); and <code>rotate(v, q)</code> computing q · (0, v) · q* and returning the vector rounded to 3 decimals. Then <code>frame_budget_ms(hz)</code> rounded to 2 decimals, and <code>fits(hz, stage_ms)</code>: True if the sum of pipeline stage times fits in the frame budget.`,
 sig:"rotate(v, q)",st:R`import math
 
 def quat(axis, deg):
@@ -415,7 +418,7 @@ why:`Headsets track head orientation as quaternions: they compose cleanly, inter
 w:["Storing orientation as three Euler angles and composing them.","Use unit quaternions; rotate with q·v·q*.",["Build q from axis and angle","Hamilton product composes rotations","Budget = 1000 / Hz ms"],"Composing two 90° rotations gives 180°."]});
 
 // ---------- mobile.ios ----------
-P({id:"en39",tp:"eng",c:"mobile.ios",t:"A navigation stack with deep links",d:"M",pr:1,p:`Model a NavigationStack. Write <code>Nav()</code> with <code>push(screen)</code>, <code>pop()</code> (never pops the root "home"; returns the popped screen or None), <code>pop_to_root()</code>, <code>path()</code> (the list of screens), and <code>open_url(url)</code> handling deep links like "myapp://product/42/reviews": reset to root, then push "product:42", then "reviews" if present; for "myapp://settings" push "settings"; unknown hosts leave the stack unchanged and return False (True otherwise).`,
+P({id:"en39",tp:"eng",c:"mobile.ios",t:"A navigation stack with deep links",d:"M",pr:1,p:`Model a NavigationStack. Write <code>Nav()</code> with <code>push(screen)</code>, <code>pop()</code> (never pops the root "home"; returns the popped screen or None), <code>pop_to_root()</code>, <code>path()</code> (the list of screens), and <code>open_url(url)</code> handling deep links like "myapp://product/42/reviews": reset to root, then push "product:42", then "reviews" if present; for "myapp://settings" reset to root and push "settings"; unknown hosts leave the stack unchanged and return False (True otherwise).`,
 sig:"Nav()",st:R`class Nav:
     def __init__(self):
         pass
@@ -588,7 +591,7 @@ why:`Flutter lays out in one pass: parents pass constraints down, children pick 
 w:["Giving widgets absolute sizes everywhere and getting overflow stripes.","Fixed children first, then share what's left by flex factor.",["Place fixed children","Split remaining space by flex","Distribute rounding leftovers"],"Real Flutter would report an overflow instead of clamping."]});
 
 // ---------- mobile.pwa ----------
-P({id:"en44",tp:"eng",c:"mobile.pwa",t:"Service worker caching strategies",d:"M",pr:1,p:`Simulate a service worker. Write <code>fetch(strategy, url, cache, network, online)</code> returning <code>(response, source)</code>, where cache is a dict that may be updated and network is a dict url → fresh response. Strategies: "cache-first" (use cache if present, else network and store); "network-first" (network if online, storing it; else cache); "stale-while-revalidate" (return cache if present, and if online update the cache from network; if no cache, network). Return (None, "error") if nothing is available. Sources: "cache" or "network".`,
+P({id:"en44",tp:"eng",c:"mobile.pwa",t:"Service worker caching strategies",d:"M",pr:1,p:`Simulate a service worker. Write <code>fetch(strategy, url, cache, network, online)</code> returning <code>(response, source)</code>, where cache is a dict that may be updated and network is a dict url → fresh response. Strategies: "cache-first" (use cache if present, else network and store); "network-first" (network if online, storing it; else cache); "stale-while-revalidate" (return cache if present, and if online update the cache from network; if no cache, network, and store it). Return (None, "error") if nothing is available. Sources: "cache" or "network".`,
 sig:"fetch(strategy, url, cache, network, online)",
 setup:R`NET = {"/app.js": "app v2", "/api/feed": "feed@10:05"}`,
 T:[["(lambda c: (fetch('cache-first', '/app.js', c, NET, True), c))({'/app.js': 'app v1'})","(('app v1', 'cache'), {'/app.js': 'app v1'})"],["(lambda c: (fetch('network-first', '/api/feed', c, NET, False), fetch('network-first', '/api/feed', c, NET, True), c))({'/api/feed': 'feed@09:00'})","(('feed@09:00', 'cache'), ('feed@10:05', 'network'), {'/api/feed': 'feed@10:05'})"],["(lambda c: (fetch('stale-while-revalidate', '/app.js', c, NET, True), fetch('stale-while-revalidate', '/app.js', c, NET, True)))({'/app.js': 'app v1'})","(('app v1', 'cache'), ('app v2', 'cache'))"],["fetch('cache-first', '/missing', {}, NET, False)","(None, 'error')"]],
@@ -654,7 +657,7 @@ why:`Mobile networks drop constantly, so good apps write locally first and sync 
 w:["Blocking the UI on network calls and losing edits when offline.","Write locally, queue changes, coalesce, sync with a conflict rule.",["Per-field last-writer-wins","Count applied and rejected edits","Coalesce to the latest edit per field, then batch"],"The title edit at time 90 loses to the server's newer value at 100."]});
 
 // ---------- mobile.push ----------
-P({id:"en46",tp:"eng",c:"mobile.push",t:"Deliver push notifications politely",d:"M",pr:1,p:`Write <code>deliver(notifications, devices, invalid_tokens, now_hour)</code>. Notifications are dicts with user, title, priority ("high"/"normal") and optional collapse_key; devices maps user → list of (token, quiet_start, quiet_end) with quiet hours in local hours (a range like 22 → 7 wraps midnight). For each notification in order, send to each device token of the user unless the token is invalid (then drop it from future use) or it's quiet hours and priority isn't high (defer it). If a later notification for the same user has the same collapse_key, it replaces the earlier one (only the latest is sent). Return <code>(sent, deferred, removed_tokens)</code>: sent and deferred are lists of (token, title), removed_tokens a sorted list.`,
+P({id:"en46",tp:"eng",c:"mobile.push",t:"Deliver push notifications politely",d:"M",pr:1,p:`Write <code>deliver(notifications, devices, invalid_tokens, now_hour)</code>. Notifications are dicts with user, title, priority ("high"/"normal") and optional collapse_key; devices maps user → list of (token, quiet_start, quiet_end) with quiet hours in local hours (a range like 22 → 7 wraps midnight). For each notification in order, send to each device token of the user unless the token is invalid (then drop it from future use) or it's quiet hours and priority isn't high (defer it). If a later notification for the same user has the same collapse_key, it replaces the earlier one (only the latest is sent, at its own place in the order). Return <code>(sent, deferred, removed_tokens)</code>: sent and deferred are lists of (token, title), removed_tokens a sorted list.`,
 sig:"deliver(notifications, devices, invalid_tokens, now_hour)",
 setup:R`DEVICES = {"ann": [("t1", 22, 7), ("t2", 0, 0)], "bo": [("t3", 9, 17)]}
 NOTES = [{"user": "ann", "title": "3 new likes", "priority": "normal", "collapse_key": "likes"},

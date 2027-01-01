@@ -42,7 +42,7 @@ sol:R`def valid_order(edges, order):
 why:`Checking an answer is often much easier than finding one, and it's a great way to test your topological sort.`,
 w:["For each edge, search the order list twice: O(E·n).","Precompute each task's position.",["Map task → position","Every edge must point forward"],"Using order.index inside the loop (hidden O(n))."]});
 
-P({id:"lx4",tp:"graph",c:"dsa.dijkstra",t:"Distances when every road costs 1",d:"E",pr:1,p:`When every edge has the same cost, you don't need Dijkstra: BFS already finds shortest paths. Return a dict of node → number of edges from <code>src</code>, for every node reachable from it. <code>graph</code> is an adjacency dict.`,
+P({id:"lx4",tp:"graph",c:"dsa.dijkstra",t:"Distances when every road costs 1",d:"E",pr:1,p:`When every edge has the same cost, you don't need Dijkstra: BFS already finds shortest paths. Return a dict of node → number of edges from <code>src</code>, for every node reachable from it. <code>graph</code> is an adjacency dict. A node without outgoing edges can be missing from the dict.`,
 sig:"hops(graph, src)",st:R`def hops(graph, src):
     pass`,
 T:[["hops({'a': ['b', 'c'], 'b': ['d'], 'c': ['d'], 'd': []}, 'a')","{'a': 0, 'b': 1, 'c': 1, 'd': 2}"],["hops({'x': []}, 'x')","{'x': 0}"],["hops({1: [2], 2: [3], 3: [1], 4: [1]}, 1)","{1: 0, 2: 1, 3: 2}"]],
@@ -592,7 +592,7 @@ T:[["bridges(4, [(0, 1), (1, 2), (2, 0), (1, 3)])","[(1, 3)]"],["bridges(2, [(0,
 h:["disc[u] = time of first visit; low[u] = smallest disc reachable from u's subtree using one back edge. Skip the edge you came in on."],
 sol:R`def bridges(n, edges):
     import sys
-    sys.setrecursionlimit(10000)
+    sys.setrecursionlimit(20000)   # a chain of 10,000 servers is 10,000 calls deep
     adj = [[] for _ in range(n)]
     for i, (a, b) in enumerate(edges):
         adj[a].append((b, i))
@@ -621,20 +621,17 @@ P({id:"lx30",tp:"graph",c:"dsa.topo",t:"Longest increasing path in a grid",d:"H"
 sig:"longest_uphill(grid)",st:R`def longest_uphill(grid):
     pass`,
 T:[["longest_uphill([[9, 9, 4], [6, 6, 8], [2, 1, 1]])","4"],["longest_uphill([[3, 4, 5], [3, 2, 6], [2, 2, 1]])","4"],["longest_uphill([[1]])","1"],["longest_uphill([[7, 7], [7, 7]])","1"]],
-h:["best(r, c) = 1 + max(best of larger neighbours), memoised with functools.cache."],
-sol:R`from functools import cache
-
-def longest_uphill(grid):
+h:["best(r, c) = 1 + max(best of larger neighbours). Work it out from the largest value down, or with a memoised function."],
+sol:R`def longest_uphill(grid):
     R, C = len(grid), len(grid[0])
-    @cache
-    def best(r, c):
-        out = 1
-        for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            nr, nc = r + dr, c + dc
-            if 0 <= nr < R and 0 <= nc < C and grid[nr][nc] > grid[r][c]:
-                out = max(out, 1 + best(nr, nc))
-        return out
-    return max(best(r, c) for r in range(R) for c in range(C))`,
+    cells = sorted(((r, c) for r in range(R) for c in range(C)), key=lambda p: grid[p[0]][p[1]], reverse=True)
+    best = {}
+    for r, c in cells:                 # the largest value first: every larger neighbour is done already
+        best[r, c] = 1
+        for p in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+            if p in best and grid[p[0]][p[1]] > grid[r][c]:
+                best[r, c] = max(best[r, c], 1 + best[p])
+    return max(best.values())`,
 why:`Spotting that "strictly increasing moves" means no cycles turns a scary search into a DAG longest-path with memoisation.`,
 w:["DFS from every cell without memory: exponential.","Uphill moves form a DAG; memoise each cell's answer.",["best(cell) = 1 + max over larger neighbours","Cache it","Take the max over all cells"],"Allowing equal values (that creates cycles)."]});
 
@@ -735,7 +732,7 @@ sol:R`def total_hamming(nums):
 why:`Counting per bit instead of per pair is the standard way to make "sum over all pairs" problems linear.`,
 w:["XOR every pair and count bits: O(n²).","Each bit contributes (ones) × (zeros) differing pairs.",["Loop over 30 bits","Count numbers with the bit set","Add k × (n − k)"],"Looping over pairs, which times out for large n."]});
 
-P({id:"lx36",tp:"matrix",c:"dsa.matrix",t:"Shortest path, allowed to break k walls",d:"H",pr:2,p:`A grid has 0 (free) and 1 (wall). Move up, down, left or right from the top-left to the bottom-right. You may pass through at most <code>k</code> walls. Return the fewest steps, or −1. BFS over states <code>(row, col, walls_left)</code>.`,
+P({id:"lx36",tp:"matrix",c:"dsa.matrix",t:"Shortest path, allowed to break k walls",d:"H",pr:2,p:`A grid has 0 (free) and 1 (wall). Move up, down, left or right from the top-left to the bottom-right. You may pass through at most <code>k</code> walls. Return the fewest steps, or −1. BFS over states <code>(row, col, walls_left)</code>. The top-left cell is free. A wall in the bottom-right cell counts as passed through.`,
 sig:"shortest_with_breaks(grid, k)",st:R`def shortest_with_breaks(grid, k):
     pass`,
 T:[["shortest_with_breaks([[0, 0, 0], [1, 1, 0], [0, 0, 0], [0, 1, 1], [0, 0, 0]], 1)","6"],["shortest_with_breaks([[0, 1, 1], [1, 1, 1], [1, 0, 0]], 1)","-1"],["shortest_with_breaks([[0]], 0)","0"],["shortest_with_breaks([[0, 1], [1, 0]], 0)","-1"],["shortest_with_breaks([[0, 1], [1, 0]], 1)","2"]],

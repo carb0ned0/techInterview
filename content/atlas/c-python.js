@@ -8,22 +8,22 @@ body:`<p>A program is a list of instructions the computer runs <b>top to bottom<
 <p>In interviews you write <b>functions that return</b> a value; they don't <code>print</code> it. Practise in the editor on this page: it runs real Python in your browser.</p>`,
 keys:["A program runs top to bottom, one line at a time.","Indentation (4 spaces) is part of Python's grammar: it defines blocks.","Interviews want functions that return, not print.","Error messages are help, not failure: read the last line first."],
 code:R`# Your first program: change the name and press Run
-name = "Asha"
+name = "Ana"
 print("Hello,", name)
 print(2 + 3 * 4)        # 14: multiplication first, like maths
 
 def greet(person):       # a function: reusable steps
     return "Hi " + person
 
-print(greet("Ravi"))`,
-q:[{q:"What's the difference between <code>print</code> and <code>return</code> in a function?",a:`<p><code>print</code> shows a value on the screen and gives nothing back to the caller. <code>return</code> hands a value back to whoever called the function so it can be used. A function without a <code>return</code> returns <code>None</code>. Interview tests check returned values.</p>`,
- f:[["What happens to code after a <code>return</code> statement?","It doesn't run: return ends the function immediately (except a finally block)."],["Can a function return several values?","Yes, as a tuple: <code>return a, b</code>, then unpack with <code>x, y = f()</code>."]]},
+print(greet("Tom"))`,
+q:[{q:"What's the difference between <code>print</code> and <code>return</code> in a function?",a:R`<p><code>print</code> shows text on the screen. <code>return</code> ends the function and hands a value back to the code that called it. Only a returned value can be stored or used in the next step.</p>
+<p>Take <code>total = add(2, 3)</code>. If <code>add</code> returns the sum, <code>total</code> is 5. If it only prints the sum, you see a 5 on the screen, but <code>total</code> is <code>None</code>: that's what a function without a <code>return</code> gives back. Tests in an interview check the returned value. So they would report <code>None</code>, although the screen looks right.</p>`,f:[["What happens to code after a <code>return</code> statement?","It doesn't run: return ends the function immediately (except a finally block)."],["Can a function return several values?","Yes, as a tuple: <code>return a, b</code>, then unpack with <code>x, y = f()</code>."]]},
  {q:"Is Python compiled or interpreted?",a:`<p>Both, in a sense. CPython first compiles source code to bytecode (.pyc), then its virtual machine interprets that bytecode. There's no separate ahead-of-time compile step you run yourself, which is why it's called an interpreted language.</p>`,
  f:[["Why is Python slower than C?","Dynamic typing means every operation checks types at runtime, everything is an object with overhead, and bytecode is interpreted rather than run as machine code. Libraries like NumPy are fast because their inner loops are written in C."]]}],
 rel:{c:["py.vars","lang.interpreter"],dsa:["warm"]}});
 
 CON({id:"py.vars",d:"py",lv:0,pr:1,n:"Variables, types and operators",
-eli5:`A variable is a name tag you stick on a value. <code>age = 27</code> sticks the tag “age” on the number 27. Later you can move the tag to another value.`,
+eli5:`A variable is a name tag you stick on a value. <code>age = 30</code> sticks the tag “age” on the number 30. Later you can move the tag to another value.`,
 body:`<table><tr><th>Type</th><th>Example</th><th>Notes</th></tr>
 <tr><td><code>int</code></td><td><code>42</code>, <code>-7</code></td><td>Whole numbers of any size (no overflow in Python)</td></tr>
 <tr><td><code>float</code></td><td><code>3.14</code></td><td>Decimals; <code>0.1 + 0.2 != 0.3</code> exactly</td></tr>
@@ -42,8 +42,10 @@ print(a, b)
 print(0.1 + 0.2 == 0.3, abs(0.1 + 0.2 - 0.3) < 1e-9)`,
 q:[{q:"What's the difference between <code>==</code> and <code>is</code>?",a:`<p><code>==</code> checks whether two values are equal. <code>is</code> checks whether two names point to the <b>same object</b> in memory. Use <code>is</code> for <code>None</code> (<code>if x is None</code>) and <code>==</code> for everything else.</p>`,
  f:[["Why might <code>a is b</code> be True for small integers but False for big ones?","CPython caches small integers (-5 to 256) and some strings, so they're the same object. Larger ones created separately are different objects. Never rely on this: it's an implementation detail."]]},
- {q:"Why does <code>0.1 + 0.2 == 0.3</code> return False?",a:`<p>Floats are stored in binary, and 0.1 and 0.2 can't be represented exactly, so the sum is 0.30000000000000004. Compare floats with a tolerance (<code>math.isclose</code>) or use <code>decimal.Decimal</code> for money.</p>`,
- f:[["How should money be stored in a real system?","As integers in the smallest unit (paise/cents) or with a decimal type, never as floats."]]},
+ {q:"Why does <code>0.1 + 0.2 == 0.3</code> return False?",a:R`<p>Because a float is stored in binary, and neither 0.1 nor 0.2 has an exact form there. It's like 1/3 in our decimal numbers: 0.3333… never ends, so at some point you have to stop. Python keeps 53 binary digits and rounds. So 0.1 and 0.2 are stored a tiny bit too large, and 0.3 a tiny bit too small. The sum comes out as 0.30000000000000004, and that isn't the same as 0.3.</p>
+<p>It's not a mistake in Python. JavaScript and Java give the same result, because they use the same kind of number.</p>
+<p>So I don't compare such results with <code>==</code>. I ask if they are close enough: <code>math.isclose(0.1 + 0.2, 0.3)</code> is True. And where every cent has to be right, I don't use floats at all, but for example <code>decimal.Decimal</code>.</p>`,
+ f:[["How should money be stored in a real system?","As integers in the smallest unit (cents) or with a decimal type, never as floats."]]},
  {q:"How do you swap two variables in Python?",a:`<p><code>a, b = b, a</code>. The right side builds a tuple first, then unpacks it into the names, so no temporary variable is needed.</p>`,f:[]}],
 rel:{c:["py.control","pydeep.names"],dsa:["warm","math"]}});
 
@@ -72,8 +74,9 @@ for n in [-3, 0, 4, 7]:
     print(n, classify(n))
 grid_ok = lambda r, c: 0 <= r < 3 and 0 <= c < 3   # chained comparison
 print(grid_ok(1, 2), grid_ok(3, 0))`,
-q:[{q:"What does short-circuit evaluation mean and why is it useful?",a:`<p>With <code>and</code>, if the left side is falsy Python doesn't evaluate the right side; with <code>or</code>, if the left side is truthy it stops. It lets you write guards like <code>if node and node.left</code> without crashing on <code>None</code>, and avoids unnecessary work.</p>`,
- f:[["What does <code>x = a or b</code> return?","The first truthy value, or the last value if none is truthy. So <code>name = user_input or 'guest'</code> gives a default."]]},
+q:[{q:"What does short-circuit evaluation mean and why is it useful?",a:R`<p>Python stops at <code>and</code> or <code>or</code> as soon as the answer is certain. If <code>a</code> is falsy in <code>a and b</code>, it never looks at <code>b</code>. If <code>a</code> is truthy in <code>a or b</code>, it doesn't either.</p>
+<p>That lets you write safe checks. <code>if items and items[0] &gt; 0</code> never reaches into an empty list, and <code>if node and node.left</code> doesn't crash on <code>None</code>. The order matters: with the two parts swapped, <code>items[0]</code> runs first, and an empty list raises an <code>IndexError</code>.</p>
+<p>It also saves work. Put the quick check first, and the slow one only runs when it's needed.</p>`,f:[["Both functions in <code>if close_door() and close_window():</code> do a job and return True if it worked. What can go wrong?","If the door doesn't close, the window stays open, because Python never calls <code>close_window()</code>. Call both first and keep the results: <code>door = close_door()</code>, <code>window = close_window()</code>, and then ask <code>if door and window:</code>. So what comes after an <code>and</code> should only check something. A job that must always be done doesn't belong there."]]},
  {q:"What's a “guard clause” and why do interviewers like it?",a:`<p>An early return for special cases at the top of a function, e.g. <code>if not nums: return 0</code>. It handles edge cases explicitly and keeps the main logic flat and readable instead of deeply nested.</p>`,f:[]}],
 rel:{c:["py.loops"],dsa:["warm"]}});
 
@@ -122,7 +125,9 @@ print(bad("a"), bad("b"))              # ['a', 'b'] ['a', 'b']  <- same list!
 def total(*nums, scale=1):
     return sum(nums) * scale
 print(total(1, 2, 3, scale=10))`,
-q:[{q:"Explain the mutable default argument bug.",a:`<p>Default values are evaluated once at definition time, so a default list or dict is shared by every call that doesn't pass that argument. Appending to it in one call changes it for the next. The fix is <code>def f(x, items=None)</code> and <code>if items is None: items = []</code> inside.</p>`,
+q:[{q:"Explain the mutable default argument bug.",a:R`<p>A default value is made only once, when Python runs the <code>def</code> line, and not again for each call. With <code>def f(x, items=[])</code>, there's one single list. In every call that passes no list, <code>items</code> is a name for this same object. If one call appends something, the next call finds it there.</p>
+<p>The cure is <code>def f(x, items=None)</code>, and inside <code>if items is None: items = []</code>. This line runs in each call, so every call without a list gets a new one.</p>
+<p>It only goes wrong with objects that can change, such as a list, a dict or a set. A tuple is safe, as long as nothing changeable is in it. And the bug hides well: the first call is always right, so a test that calls the function only once doesn't find it.</p>`,
  f:[["Is a default of <code>0</code> or a string also a problem?","No: ints and strings are immutable, so they can't be changed in place."],["Where can a shared mutable default be useful on purpose?","As a simple cache between calls, though <code>functools.lru_cache</code> is the clearer tool."]]},
  {q:"Does Python pass arguments by value or by reference?",a:`<p>Neither exactly: it's “pass by object reference” (call by sharing). The function gets a reference to the same object. Mutating it (<code>lst.append</code>) is visible to the caller; rebinding the parameter (<code>lst = []</code>) isn't.</p>`,
  f:[["How do you avoid changing the caller's list?","Copy it first: <code>lst = lst[:]</code> or <code>list(lst)</code> (shallow), or <code>copy.deepcopy</code> for nested data."]]},
@@ -140,7 +145,7 @@ body:`<table><tr><th>Operation</th><th>Code</th><th>Cost</th></tr>
 <tr><td>Sort</td><td><code>a.sort()</code> / <code>sorted(a)</code></td><td>O(n log n)</td></tr></table>
 <p>Negative indexes count from the end: <code>a[-1]</code> is the last item. Slices: <code>a[::-1]</code> reverses. 2-D grid: <code>[[0] * cols for _ in range(rows)]</code>, <b>never</b> <code>[[0] * cols] * rows</code>, which repeats the same inner list.</p>
 <p>Tuples <code>(1, 2)</code> are immutable and hashable (if their items are), so they can be dict keys or set members, e.g. a grid position <code>(r, c)</code>.</p>`,
-keys:["<code>[[0]*c]*r</code> bug: every row is the same list. Use a comprehension.","<code>pop(0)</code> is O(n); use <code>collections.deque</code> for queues.","Tuples are hashable: use them as dict keys for coordinates or composite keys.","Slicing copies; <code>a[:]</code> is a shallow copy."],
+keys:["<code>[[0]*c]*r</code> bug: every row is the same list. Use a comprehension.","<code>pop(0)</code> is O(n); use <code>collections.deque</code> for queues.","Tuples of hashable items are hashable: use them as dict keys for coordinates or composite keys.","Slicing copies; <code>a[:]</code> is a shallow copy."],
 code:R`grid_bad = [[0] * 3] * 2
 grid_bad[0][0] = 9
 print(grid_bad)            # [[9, 0, 0], [9, 0, 0]]  same row twice!
@@ -151,10 +156,14 @@ a = [5, 3, 8, 1]
 print(a[-1], a[1:3], a[::-1], sorted(a), a)
 seen = {(0, 1), (2, 3)}    # tuples as set members
 print((0, 1) in seen)`,
-q:[{q:"What's the difference between a list and a tuple? When would you use each?",a:`<p>Lists are mutable (append, change items) and used for collections that change. Tuples are immutable, slightly faster and smaller, and hashable, so they can be dictionary keys or set elements. Use tuples for fixed records (coordinates, returning several values) and lists for growing collections.</p>`,
+q:[{q:"What's the difference between a list and a tuple? When would you use each?",a:`<p>Lists are mutable (append, change items) and used for collections that change. Tuples are immutable and slightly smaller. A tuple whose items are all hashable is hashable too, so it can be a dictionary key or a set element. Use tuples for fixed records (coordinates, returning several values) and lists for growing collections.</p>`,
  f:[["Can a tuple contain a list? Is that tuple hashable?","It can contain a list, but then it isn't hashable, because the list inside is mutable. <code>hash(([1],))</code> raises TypeError."]]},
- {q:"Why is <code>list.pop(0)</code> slow, and what do you use instead?",a:`<p>A list is a dynamic array; removing the first element shifts every other element left, O(n). For a queue use <code>collections.deque</code>, whose <code>popleft()</code> and <code>appendleft()</code> are O(1).</p>`,
- f:[["How is a Python list stored in memory?","As a contiguous array of pointers to objects, with extra capacity so appends are amortised O(1)."]]},
+ {q:"You delete 50,000 names from a list with a million names, each with <code>names.remove(x)</code>. It takes minutes. Why, and what's faster?",a:R`<p>Because every single <code>remove</code> goes through the whole list. First it searches from the front, then everything behind the gap moves one place forward. Together that's about a million small steps, wherever the name stands. And all that 50,000 times: O(n · m), about 50 billion steps.</p>
+<p>It's faster to go through the list once and keep what stays:</p>
+<pre><code>gone = set(to_delete)
+names = [x for x in names if x not in gone]</code></pre>
+<p>The <b>set</b> matters: with a list, each of the million questions would search through up to 50,000 names again. Now it's O(n + m), and takes less than a second.</p>
+<p>Two things to watch: <code>remove</code> deletes only the first of several equal names, my version deletes all of them. And for a moment, both lists are in memory.</p>`,f:[["You only know the positions. Can you write <code>del names[i]</code> for each one?","Only from the back to the front. From the front, each <code>del</code> moves the rest, and all later positions are wrong. But it's still slow, because one <code>del</code> can move up to a million items. It's better to put the positions into a set and go through the list once with <code>enumerate</code>."],["The 50,000 names stand side by side. Does that change anything?","Yes. <code>del names[i:j]</code> cuts out the whole piece at once, so everything behind it moves only once. That's O(n), and I need no second list."]]},
  {q:"What's the bug in <code>grid = [[0] * 3] * 3</code>?",a:`<p>The outer <code>* 3</code> copies the <b>reference</b> to the same inner list three times, so changing one row changes all of them. Use <code>[[0] * 3 for _ in range(3)]</code> to create independent rows.</p>`,f:[]}],
 rel:{c:["py.dicts","dsa.arrays"],dsa:["arrays"]}});
 
@@ -165,7 +174,7 @@ body:`<p>Dicts map keys to values with <b>O(1) average</b> lookup, insert and de
 for ch in s:
     counts[ch] = counts.get(ch, 0) + 1   # the most important line in interviews</code></pre>
 <p>Sets hold unique items with O(1) membership: <code>seen = set()</code>, <code>seen.add(x)</code>, <code>x in seen</code>. Set algebra: <code>a | b</code> union, <code>a &amp; b</code> intersection, <code>a - b</code> difference.</p>
-<p>Whenever you think “I'd have to search the list again”, reach for a dict or set. That one habit solves a third of easy/medium problems.</p>`,
+<p>Whenever you think “I'd have to search the list again”, reach for a dict or set. That one habit solves a large share of the easy and medium problems.</p>`,
 keys:["Count with <code>d[k] = d.get(k, 0) + 1</code> or <code>Counter</code>.","Group with <code>defaultdict(list)</code>.","<code>{}</code> is an empty dict; an empty set is <code>set()</code>.","Iterate with <code>for k, v in d.items()</code>."],
 code:R`from collections import Counter, defaultdict
 s = "banana"
@@ -178,7 +187,9 @@ for w in ["eat", "tea", "tan", "ate", "nat"]:
     groups["".join(sorted(w))].append(w)
 print(list(groups.values()))
 print({1, 2, 3} & {2, 3, 4}, {1, 2} | {5})`,
-q:[{q:"How does a Python dictionary achieve O(1) lookups?",a:`<p>It's a hash table: the key's hash picks a slot in an array, so finding a key means computing the hash and checking that slot (and a few others on collisions) instead of scanning everything. Python uses open addressing and resizes the table as it fills, keeping lookups O(1) on average.</p>`,
+q:[{q:"How does a Python dictionary achieve O(1) lookups?",a:R`<p>It doesn't search, it works out where to look. A dict is a <b>hash table</b>: from the key, Python computes a number, the hash, and the hash picks a place in an array. Python compares the key that it finds there. If the place belongs to another key, it tries a few more places by a fixed rule (open addressing).</p>
+<p>That stays cheap, because Python builds a bigger table well before the old one is full. So with ten keys or ten million, it's about the same few steps: O(1) on average. A list would have to go through its items one by one, O(n).</p>
+<p>The O(1) is about the number of keys, not about their length. For a new text of 10,000 characters, Python has to read all of it to work out the hash.</p>`,
  f:[["What makes a key hashable? Why can't a list be a key?","It needs a <code>__hash__</code> that never changes and an <code>__eq__</code>. Lists are mutable, so their hash could change after insertion and the key would be lost; Python forbids it."],["What's the worst case?","O(n) if many keys collide into the same probe sequence, which is very rare with Python's hash and randomised string hashing."]]},
  {q:"When do you use a set instead of a list?",a:`<p>When you only care about membership or uniqueness: “have I seen this?”, removing duplicates, intersections. Membership is O(1) on a set versus O(n) on a list. Use a list when order or duplicates matter.</p>`,f:[]},
  {q:"What does <code>defaultdict</code> do?",a:`<p>It's a dict that creates a default value for missing keys using a factory, e.g. <code>defaultdict(list)</code> makes an empty list the first time you access a new key. It removes the “if key not in d: d[key] = []” boilerplate.</p>`,f:[]}],
@@ -222,8 +233,8 @@ grid = [[1, 2], [3, 4]]
 print([v for row in grid for v in row])
 print({w: len(w) for w in ["hi", "hello"]})
 print(any(x > 5 for x in nums), all(x > 0 for x in nums))`,
-q:[{q:"What's the difference between a list comprehension and a generator expression?",a:`<p>A list comprehension <code>[...]</code> builds the whole list in memory immediately. A generator expression <code>(...)</code> produces items lazily, one at a time, using O(1) memory, which is ideal for passing straight into <code>sum</code>, <code>any</code> or <code>max</code>. A generator can only be iterated once.</p>`,
- f:[["When would the generator be a bad choice?","When you need to iterate more than once, index into the result, or get its length."]]}],
+q:[{q:"What's the difference between a list comprehension and a generator expression?",a:R`<p>The list comprehension <code>[x * x for x in xs]</code> builds the whole list in memory at once. The generator expression <code>(x * x for x in xs)</code> builds nothing yet. It makes one value at a time, when something asks for it. So it needs only O(1) extra memory, however long <code>xs</code> is.</p>
+<p>Use a generator when you go through the values only once, for example in <code>sum(x * x for x in xs)</code>, <code>any</code> or <code>max</code>. Use a list when you need the values again: after one pass, a generator is empty.</p>`,f:[["When would the generator be a bad choice?","When you need to iterate more than once, index into the result, or get its length."]]}],
 rel:{c:["pydeep.generators"]}});
 
 CON({id:"py.errors",d:"py",lv:1,pr:2,n:"Errors, exceptions and debugging",
@@ -262,7 +273,7 @@ body:`<p>Any <code>.py</code> file is a module; a folder of modules is a package
 <p><code>if __name__ == "__main__":</code> runs code only when the file is executed directly, not when imported. Third-party packages are installed with <code>pip</code>, ideally inside a <b>virtual environment</b> (<code>python -m venv .venv</code>) so each project has its own versions; modern tools like <code>uv</code> make this fast.</p>`,
 keys:["Know the interview standard library: collections, heapq, bisect, itertools, functools.","<code>if __name__ == '__main__'</code> guards script code.","Use a virtual environment per project."],
 q:[{q:`What does <code>if __name__ == "__main__":</code> do?`,a:`<p>When a file is run directly, Python sets its <code>__name__</code> to <code>"__main__"</code>; when it's imported, <code>__name__</code> is the module's name. So code under that check runs only when the file is executed as a script, not on import.</p>`,f:[]},
- {q:"Why use a virtual environment?",a:`<p>Different projects need different package versions. A virtual environment gives each project its own isolated set of installed packages, so upgrading a library for one project can't break another, and dependencies can be pinned and reproduced.</p>`,f:[["How do you make builds reproducible?","Pin exact versions in a lock file (requirements.txt with versions, poetry.lock, uv.lock) and install from it in CI."]]}],
+ {q:"Two of your files both say <code>import shop</code>. How does Python find the module, and how often does its code run?",a:`<p>Python first looks into <code>sys.modules</code>, a dict of the modules that are loaded already. If <code>shop</code> isn't there, it goes through the folders in <code>sys.path</code> in order: the folder of the script, then the standard library, then the installed packages. The first <code>shop</code> it finds wins, which is why your own <code>random.py</code> can hide the real one.</p><p>Then it runs the file from top to bottom, <b>once</b>, and keeps the module object in <code>sys.modules</code>. The second file gets the same object, and nothing runs again. So a <code>print</code> at the top of <code>shop.py</code> appears once, and both files see the same variables of the module.</p>`,f:[["You change <code>shop.py</code> while the program is running. How do you load the new version?","Restart the program: that is the safe way. <code>importlib.reload(shop)</code> runs the file again, but names that other files took with <code>from shop import price</code> still mean the old objects."]]}],
 rel:{c:["py.collections","swe.semver"]}});
 
 CON({id:"py.sorting",d:"py",lv:1,pr:1,n:"Sorting with key functions",
@@ -273,7 +284,7 @@ words.sort(key=lambda w: (-len(w), w))          # longest first, ties alphabetic
 intervals.sort(key=lambda x: x[0])              # by start</code></pre>
 <p>Python's sort (<b>Timsort</b>) is <b>stable</b>: equal items keep their original order, so you can sort by a secondary key first, then by the primary key. O(n log n), and O(n) on already-sorted data.</p>`,
 keys:["Tuple keys sort by several fields; negate numbers to reverse one field.","<code>.sort()</code> returns None: don't write <code>x = x.sort()</code>.","Stable sort: ties keep their original order.","<code>min/max</code> also accept <code>key=</code>."],
-code:R`people = [("asha", 30), ("ravi", 25), ("meena", 30)]
+code:R`people = [("ana", 30), ("tom", 25), ("mia", 30)]
 print(sorted(people, key=lambda p: (-p[1], p[0])))   # oldest first, then name
 words = ["bb", "a", "ccc", "dd"]
 print(sorted(words, key=len), max(words, key=len))
@@ -281,7 +292,9 @@ from operator import itemgetter
 print(sorted(people, key=itemgetter(1)))`,
 q:[{q:"Sort a list of words by frequency descending, then alphabetically.",a:`<p><code>sorted(counts, key=lambda w: (-counts[w], w))</code>. Negating the count makes higher counts come first, and the word breaks ties alphabetically. O(n log n).</p>`,
  f:[["If you only need the top k, can you do better than sorting everything?","Yes: a heap of size k gives O(n log k), e.g. <code>heapq.nsmallest(k, counts, key=lambda w: (-counts[w], w))</code>."]]},
- {q:"What does it mean that Python's sort is stable, and why does it matter?",a:`<p>Items that compare equal keep their original relative order. It means you can sort by multiple criteria in passes (secondary key first, then primary), and results are predictable, e.g. records with the same date stay in insertion order.</p>`,f:[]}],
+ {q:"What does it mean that Python's sort is stable, and why does it matter?",a:R`<p>Items that compare equal keep the order they had before the sort. So the result is predictable: records with the same date stay in the order in which they came in.</p>
+<p>It also lets you sort by several rules in several passes, the least important rule first. Sort the players by name, and then sort the result by score. Two players with the same score are a tie in the second pass, so they keep the order from the first one: by name.</p>
+<p>Often a tuple key does this in one pass. Two passes help when two strings go in opposite directions, for example the cities from A to Z, and the names in each city from Z to A. You can't put a minus in front of a string.</p>`}],
 rel:{c:["dsa.sort","py.collections"],p:["so3","hp7"]}});
 
 CON({id:"py.collections",d:"py",lv:1,pr:1,n:"The interview toolkit: Counter, deque, heapq, bisect",
@@ -294,7 +307,7 @@ body:`<table><tr><th>Tool</th><th>Use for</th><th>Key operations</th></tr>
 <tr><td><code>bisect</code></td><td>Binary search in a sorted list</td><td><code>bisect_left(a, x)</code></td></tr>
 <tr><td><code>functools.cache</code></td><td>Memoising recursion (DP)</td><td><code>@cache</code> on the function</td></tr>
 <tr><td><code>itertools</code></td><td>Combinations, permutations, products</td><td><code>combinations(a, 2)</code></td></tr></table>
-<p><code>heapq</code> is a <b>min</b>-heap; for a max-heap push negated values (<code>-x</code>).</p>`,
+<p><code>heapq</code> is a <b>min</b>-heap; for a max-heap push negated values (<code>-x</code>). Python 3.14 added <code>heappush_max</code> and <code>heappop_max</code>, but an interview site may run an older version.</p>`,
 keys:["BFS → deque. Top k → heapq. Count → Counter. Group → defaultdict.","Max-heap = push <code>-x</code>.","<code>@functools.cache</code> turns slow recursion into DP.","<code>bisect_left</code> = first position ≥ x."],
 code:R`from collections import Counter, deque
 import heapq, bisect
@@ -310,7 +323,8 @@ def fib(n): return n if n < 2 else fib(n - 1) + fib(n - 2)
 print(fib(80))`,
 q:[{q:"How do you get the k largest elements efficiently in Python?",a:`<p>Keep a min-heap of size k: push each element, and if the heap grows past k, pop the smallest. The heap ends with the k largest. O(n log k) time, O(k) space. <code>heapq.nlargest(k, nums)</code> does this for you.</p>`,
  f:[["Why a min-heap and not a max-heap for the k largest?","The min-heap's top is the smallest of the current top k, which is exactly the one to evict when a bigger element arrives."],["What if k is close to n?","Sorting (O(n log n)) or quickselect (average O(n)) may be simpler or faster."]]},
- {q:"Why use <code>deque</code> for BFS instead of a list?",a:`<p>BFS removes from the front of the queue each step. <code>list.pop(0)</code> is O(n) because it shifts every element; <code>deque.popleft()</code> is O(1), keeping BFS O(V + E).</p>`,f:[]}],
+ {q:"Why use <code>deque</code> for BFS instead of a list?",a:R`<p>BFS takes the next node from the <b>front</b> of its queue in every step. A list lies in memory as one row of pointers without gaps, with spare room only at the end. So <code>list.pop(0)</code> is O(n), because every item behind the first one moves one place forward. <code>deque.popleft()</code> is O(1), so BFS stays O(V + E). With 100,000 nodes waiting, one <code>pop(0)</code> moves 99,999 items, and one <code>popleft()</code> moves none.</p>
+<p><code>appendleft()</code> is O(1) too. So a deque fits everything that adds or removes at the front: other queues, sliding windows, or the last n events with <code>deque(maxlen=n)</code>. Keep a list when you need positions, because reading <code>q[i]</code> in the middle of a deque is O(n).</p>`}],
 rel:{c:["dsa.heap","dsa.queue","dsa.dp"],dsa:["heap"]}});
 
 CON({id:"py.recursion",d:"py",lv:1,pr:1,n:"Recursion from zero",
@@ -397,7 +411,7 @@ class Square(Rect):
 for sh in [Rect(2, 3), Square(4)]:
     print(type(sh).__name__, sh.area())   # polymorphism
 print(isinstance(Square(1), Rect))`,
-q:[{q:"What's the difference between a class attribute and an instance attribute?",a:`<p>A class attribute is defined on the class and shared by all instances; an instance attribute is set on <code>self</code> and belongs to one object. Reading <code>obj.x</code> looks in the instance first, then the class. Assigning <code>obj.x = ...</code> creates an instance attribute that shadows the class one.</p>`,
+q:[{q:"What's the difference between a class attribute and an instance attribute?",a:`<p>A class attribute is defined on the class and shared by all instances; an instance attribute is set on <code>self</code> and belongs to one object. Reading <code>obj.x</code> looks in the instance first, then the class (only a property of that name in the class comes before both). Assigning <code>obj.x = ...</code> creates an instance attribute that shadows the class one.</p>`,
  f:[["What's the bug with a mutable class attribute like <code>items = []</code>?","All instances share the same list, so appending through one object changes it for all. Initialise per-instance lists in <code>__init__</code>."]]},
  {q:"Explain <code>@classmethod</code> vs <code>@staticmethod</code>.",a:`<p>A classmethod receives the class (<code>cls</code>) and is typically used for alternative constructors (<code>Date.from_string(...)</code>) that also work for subclasses. A staticmethod receives neither the class nor the instance; it's just a function grouped inside the class namespace.</p>`,f:[]},
  {q:"What does <code>super()</code> do, and what is the MRO?",a:`<p><code>super()</code> calls the next class in the method resolution order, usually the parent, e.g. to reuse its <code>__init__</code>. The MRO (C3 linearisation, shown by <code>Cls.__mro__</code>) defines the order Python searches classes for a method, which matters with multiple inheritance.</p>`,f:[]}],
@@ -457,7 +471,17 @@ def flaky():
     if calls["n"] < 3: raise ValueError("not yet")
     return "ok"
 print(flaky())`,
-q:[{q:"What is a closure? Give an example.",a:`<p>An inner function that captures variables from its enclosing function's scope and keeps them alive after the outer function returns. E.g. <code>def make_counter(): n = 0; def inc(): nonlocal n; n += 1; return n; return inc</code>; each counter remembers its own n.</p>`,
+q:[{q:"What is a closure? Give an example.",a:R`<p>A closure is an inner function that remembers the variables of the function around it, even after that one has finished.</p><pre><code>def make_counter():
+    n = 0
+    def inc():
+        nonlocal n
+        n += 1
+        return n
+    return inc
+
+a = make_counter()
+b = make_counter()
+print(a(), a(), b())   # 1 2 1</code></pre><p>Each call of <code>make_counter</code> creates a new <code>n</code>, so <code>a</code> and <code>b</code> count separately. <code>nonlocal</code> is needed because <code>inc</code> gives <code>n</code> a new value. For reading alone, I don't need it.</p><p>A closure can replace a small class: one method and a few values, such as a counter, a cache or a check with its settings. If I need several methods, or want to look at the values from outside, a class is clearer. Most decorators are closures too: the inner function remembers the function that it wraps.</p>`,
  f:[["What's the late-binding gotcha with closures in loops?","<code>[lambda: i for i in range(3)]</code> all return 2, because they look up i when called, not when created. Bind it with a default: <code>lambda i=i: i</code>."]]},
  {q:"Write a decorator that caches a function's results.",a:`<p>Keep a dict in the closure keyed by the arguments: <code>def memo(fn): cache = {}; @wraps(fn) def w(*a): if a not in cache: cache[a] = fn(*a); return cache[a]; return w</code>. In practice use <code>functools.lru_cache</code> or <code>functools.cache</code>.</p>`,
  f:[["What are the limits of this cache?","Arguments must be hashable, the cache grows without bound (lru_cache has maxsize), and it's not thread-safe without a lock."]]}],
@@ -511,7 +535,7 @@ body:`<p>CPython's <b>Global Interpreter Lock</b> lets only one thread execute P
 <p>Python 3.13 introduced an optional <b>free-threaded</b> build (PEP 703) without the GIL, and later releases continue maturing it; the standard build still has the GIL, so the advice above holds for most code today.</p>`,
 keys:["GIL: one thread runs Python bytecode at a time (in standard CPython).","I/O-bound → threads or asyncio. CPU-bound → processes.","NumPy and many C extensions release the GIL.","Free-threaded CPython exists as an opt-in build."],
 q:[{q:"What is the GIL and how does it affect multithreading?",a:`<p>The Global Interpreter Lock is a mutex in CPython that allows only one thread to execute Python bytecode at a time. Threads still help for I/O-bound tasks because the GIL is released during blocking I/O, but CPU-bound Python code doesn't run in parallel across threads. For CPU parallelism use multiple processes.</p>`,
- f:[["Does the GIL make your code thread-safe?","No. It protects the interpreter's internals, but a thread can be switched between bytecodes, so operations like <code>count += 1</code> (read, add, write) can still race. Use locks."],["Why does CPython have a GIL at all?","It makes memory management via reference counting simple and fast, and made C extensions easy to write. Removing it without slowing single-threaded code was hard, which is what the free-threaded work addresses."]]},
+ f:[["One thread computes for a whole minute, the others wait for the network. Do the others notice?","Yes, they get slower. When a reply arrives, its thread needs the GIL again, and the computing thread normally hands it over only after about 5 milliseconds. With 20 replies one after the other, that adds up to at least 100 ms. So move the long calculation into a process of its own."],["Why does CPython have a GIL at all?","It makes memory management via reference counting simple and fast, and made C extensions easy to write. Removing it without slowing single-threaded code was hard, which is what the free-threaded work addresses."]]},
  {q:"You need to resize 10,000 images in Python. Threads, processes or asyncio?",a:`<p>Image resizing is CPU-bound, so processes: <code>ProcessPoolExecutor</code> or <code>multiprocessing.Pool</code> with about one worker per core. If the image library releases the GIL (many C-based ones do), threads can also work. If the bottleneck were downloading the images, threads or asyncio would be the right choice.</p>`,f:[]}],
 rel:{c:["pydeep.threads","pydeep.async","os.process"]}});
 
@@ -534,7 +558,9 @@ t = time.time()
 with ThreadPoolExecutor(5) as ex:
     print(list(ex.map(fake_io, range(5))))
 print("took", round(time.time() - t, 2), "s (not 1.0)")`,
-q:[{q:"When would you choose asyncio over threads?",a:`<p>For very many concurrent I/O operations (thousands of HTTP requests or socket connections), asyncio is lighter: coroutines are cheap and switching happens only at <code>await</code>, so there are fewer race conditions. Threads are simpler when you use blocking libraries that don't support async.</p>`,
+q:[{q:"When would you choose asyncio over threads?",a:R`<p>When very many things wait at the same time, say 5,000 open connections. A coroutine that waits is only a small object. A thread needs a stack of its own, and the operating system has to manage it. And asyncio switches only at an <code>await</code>. Between two of them, no other task gets in, so there are fewer race conditions.</p>
+<p>I choose threads if a library that I need can't do async, for example an older database driver, or if it's only about a few dozen waits. Then the code can stay as it is. For asyncio, everything that waits has to be written for it.</p>
+<p>Both only help with waiting. If the work keeps the CPU busy, I take processes, because in the usual Python, the GIL lets only one thread at a time run Python code. One exception: libraries such as NumPy let go of the GIL during many long calculations, so threads can help there too.</p>`,
  f:[["What happens if you call <code>time.sleep</code> or a blocking DB driver inside an async function?","It blocks the whole event loop, so every other coroutine stalls. Use <code>await asyncio.sleep</code>, async libraries, or <code>run_in_executor</code>/<code>asyncio.to_thread</code> for blocking calls."]]},
  {q:"How do processes share data in multiprocessing?",a:`<p>They don't share memory by default. Data is passed by pickling through queues or pipes, or with explicit shared memory (<code>multiprocessing.shared_memory</code>, Value/Array) or a Manager. That serialisation cost means you should send big chunks of work, not tiny tasks.</p>`,f:[]}],
 rel:{c:["pydeep.gil","pydeep.async","os.concurrency"]}});
@@ -551,7 +577,10 @@ async def main():
 asyncio.run(main())</code></pre>
 <p><code>async def</code> defines a coroutine; calling it returns a coroutine object that does nothing until awaited or scheduled. The <b>event loop</b> runs one coroutine until it hits <code>await</code> on something not ready, then switches to another. It's single-threaded concurrency: perfect for network servers (FastAPI), scrapers and chat apps.</p>`,
 keys:["<code>await</code> = a point where the loop may switch tasks.","<code>asyncio.gather</code> runs coroutines concurrently.","Never block inside async code; use async libraries or <code>to_thread</code>.","Concurrency without parallelism."],
-q:[{q:"Explain how the asyncio event loop achieves concurrency on a single thread.",a:`<p>Coroutines voluntarily yield control at <code>await</code> points, typically while waiting for I/O. The event loop keeps a queue of ready tasks and uses the OS's I/O notification (epoll/kqueue) to know when sockets are ready, resuming the corresponding coroutines. While one waits, others run, so many I/O operations overlap without threads.</p>`,
+q:[{q:"Explain how the asyncio event loop achieves concurrency on a single thread.",a:R`<p>By using the time in which a task only waits. A coroutine runs until it comes to an <code>await</code> and really has to wait there, for example for an answer from the network. Then it gives control back, and the event loop lets the next one run. Nobody interrupts it from outside.</p>
+<p>The loop keeps a queue of tasks that can go on. The waiting it leaves to the operating system: with <code>epoll</code> on Linux or <code>kqueue</code> on a Mac, it asks which connections have news. Timers such as <code>asyncio.sleep</code> belong to the loop too. It never sleeps longer than until the next one is due.</p>
+<p>Say 10,000 connections are open, and ten of them have news. The loop doesn't try them all. One call gives it exactly these ten, and their coroutines go on. If there's no news at all, the thread sleeps and needs no CPU.</p>
+<p>So thousands of waits overlap, and one thread is enough.</p>`,
  f:[["Is async code faster for CPU-heavy work?","No. There's only one thread, and a CPU-heavy coroutine never awaits, so it blocks the loop. Offload CPU work to processes."],["What's the difference between concurrency and parallelism?","Concurrency is dealing with many tasks at once (interleaving); parallelism is doing many at the same instant on multiple cores."]]}],
 rel:{c:["pydeep.threads","os.concurrency","web.fastapi"]}});
 
@@ -590,7 +619,11 @@ def test_rejects_negative_qty():
         Cart().add("pen", price=10, qty=-1)</code></pre>
 <p>Run with <code>pytest</code>. Fixtures (<code>@pytest.fixture</code>) provide reusable setup; <code>unittest.mock</code> or <code>monkeypatch</code> replace slow or external dependencies (network, time). Good tests are fast, independent and test behaviour, not implementation details.</p>`,
 keys:["Plain <code>assert</code>; one behaviour per test; descriptive names.","<code>parametrize</code> for many inputs; <code>pytest.raises</code> for errors.","Mock external systems (network, clock, DB) at boundaries.","Arrange-Act-Assert structure."],
-q:[{q:"How would you test a function that calls an external payment API?",a:`<p>Isolate it: inject the API client as a dependency (or patch it with <code>unittest.mock</code>/<code>monkeypatch</code>), return canned success, failure and timeout responses, and assert my code handles each correctly (retries, error messages, no double charge). Separately, a small number of integration tests run against the provider's sandbox.</p>`,
+q:[{q:"In a test, you replace <code>requests.post</code> with a fake. Your payment code still calls the real service. Why?",a:`<p>Because I've replaced the wrong name. <code>shop.py</code> says <code>from requests import post</code>. Since that line has run, the module has a name <code>post</code> of its own, and it still leads to the real function.</p>
+<p>The rule: patch a name where it's used, not where it comes from.</p>
+<pre><code>monkeypatch.setattr("shop.post", fake_post)</code></pre>
+<p>If <code>shop.py</code> says <code>import requests</code> and calls <code>requests.post(…)</code>, my first try works. Then Python looks the name up again at each call.</p>
+<p>Best of all is no patch: the function gets the client as a parameter, <code>def pay(order, client)</code>, and the test passes its own. Then a changed import can't break the test. And I block the network in all my tests. So if I forget a fake, the test fails, and nobody is charged.</p>`,
  f:[["What's the danger of mocking too much?","Tests pass while the real integration is broken, and tests become coupled to implementation details. Mock only at system boundaries."]]}],
 rel:{c:["swe.testing","swe.tdd"]}});
 
@@ -600,7 +633,7 @@ body:`<p>CPython frees memory mainly by <b>reference counting</b>: each object t
 <p>Small objects come from <b>pymalloc</b> arenas, so memory freed by Python isn't always returned to the OS immediately. Memory leaks in Python are usually objects kept reachable by accident: growing caches, global lists, closures, or listeners never removed. Tools: <code>tracemalloc</code>, <code>gc.get_objects</code>, <code>__slots__</code> to shrink many small objects.</p>`,
 keys:["Refcounting frees most objects immediately.","The cyclic GC handles reference cycles.","“Leaks” are usually unintended references (caches, globals).","<code>tracemalloc</code> finds where memory is allocated; <code>__slots__</code> saves memory."],
 q:[{q:"How does Python manage memory?",a:`<p>Every object has a reference count; when it drops to zero the object is freed immediately. Since reference cycles keep counts above zero, a generational garbage collector periodically detects unreachable cycles and frees them. Allocation of small objects is handled by pymalloc's pools for speed.</p>`,
- f:[["How would you find a memory leak in a long-running Python service?","Measure growth over time, use tracemalloc snapshots to compare which lines allocate more, inspect what holds references (gc.get_referrers, objgraph), and look for unbounded caches, global collections and lingering callbacks."],["What does <code>__slots__</code> do?","It replaces the per-instance <code>__dict__</code> with fixed slots, saving memory for many small objects and preventing new attributes."]]}],
+ f:[["Can you rely on <code>__del__</code> to close a file or a connection?","No. CPython usually calls it as soon as the last reference is gone, but for objects in a cycle only when the collector gets to them, and at the end of the program perhaps never. Close things with a <code>with</code> block, which does it at a known moment."],["What does <code>__slots__</code> do?","It replaces the per-instance <code>__dict__</code> with fixed slots, saving memory for many small objects and preventing new attributes."]]}],
 rel:{c:["lang.gc","pydeep.names"]}});
 
 CON({id:"pydeep.bytecode",d:"pydeep",lv:3,pr:4,n:"How CPython runs your code: bytecode and the VM",
@@ -613,7 +646,7 @@ def add(a, b):
     return a + b
 dis.dis(add)`,
 q:[{q:"What happens when you run <code>python script.py</code>?",a:`<p>CPython reads the file, tokenises and parses it into an AST, compiles that into bytecode (a code object), and its virtual machine executes the bytecode instructions in a loop, managing a value stack and frames for function calls. Imported modules' bytecode is cached as .pyc files to skip recompiling.</p>`,
- f:[["Why are local variable lookups faster than global ones?","Locals are stored in a fixed array accessed by index (LOAD_FAST), while globals need dictionary lookups (LOAD_GLOBAL)."]]}],
+ f:[["You change an imported module. How does Python know that its <code>.pyc</code> file is out of date?","By default, the <code>.pyc</code> stores when the source was last changed and how big it was. On import, Python compares both with the file, and compiles again if one of them is different. That can go wrong: some tools give all files the same date, and if the size is the same too, the old bytecode goes on running. Then delete <code>__pycache__</code>."]]}],
 rel:{c:["lang.interpreter","lang.compiler"]}});
 
 // ================= LANGUAGES & COMPILERS =================
@@ -664,7 +697,7 @@ body:`<p><b>Stack:</b> per-thread, stores function frames (local variables, retu
 <p>Approaches to freeing the heap: <b>manual</b> (C <code>malloc/free</code>: fast but leaks, double frees, use-after-free bugs), <b>garbage collection</b> (Java, Go, JS: safe, with some runtime cost), <b>ownership</b> (Rust: the compiler inserts frees based on ownership and borrowing rules, so memory safety comes without a GC), and <b>reference counting</b> (Swift, and Python, which adds a small collector for objects that refer to each other).</p>`,
 keys:["Stack: fast, automatic, small, per thread. Heap: flexible, shared, managed.","Manual memory → speed with risk; GC → safety with pauses; Rust ownership → safety without a GC.","Deep recursion → stack overflow."],
 q:[{q:"What's the difference between stack and heap memory?",a:`<p>The stack holds function call frames and local variables, is allocated and freed automatically in LIFO order, is very fast, and is limited in size. The heap holds dynamically allocated objects that outlive a single call, is larger and more flexible, but allocation is slower and the memory must be freed by the programmer, a garbage collector or ownership rules.</p>`,
- f:[["Where do Python objects live?","All Python objects live on the heap; the stack frames hold references to them."],["What causes a stack overflow?","Too-deep recursion (or very large local arrays in C), exhausting the fixed stack size."]]},
+ f:[["Where do Python objects live?","In CPython, all objects live on the heap; the stack frames hold references to them."],["Can a program with a garbage collector still run out of memory?","Yes, because the collector only frees what nobody can reach any more. A global dict that saves every result stays reachable, so it grows until the memory is full. Give such a cache a limit, in Python for example with <code>@lru_cache(maxsize=1000)</code>."]]},
  {q:"How does Rust guarantee memory safety without a garbage collector?",a:`<p>Through ownership: each value has one owner and is freed when the owner goes out of scope; references are borrowed under compile-time rules (many shared readers or one mutable writer, never both, and never outliving the owner). The compiler rejects code that could cause use-after-free or data races.</p>`,f:[]}],
 rel:{c:["lang.gc","os.stackheap","pydeep.memory"]},vx:["os.stackheap"]});
 
@@ -683,7 +716,7 @@ body:`<p>C gives direct access to memory: a <b>pointer</b> holds an address; <co
 <p>Classic bugs: buffer overflows, use-after-free, null dereference, memory leaks, and undefined behaviour. These are the root of many security vulnerabilities, which is why memory-safe languages (Rust, Go, Python) are recommended for new code. Python itself (CPython) is written in C.</p>`,
 keys:["Pointers = addresses; arrays = pointer arithmetic.","malloc/free: every allocation freed exactly once.","Memory bugs → security vulnerabilities.","Understanding C explains how every other language works underneath."],
 q:[{q:"What is a pointer and what can go wrong with pointers?",a:`<p>A variable holding a memory address. Problems: dereferencing NULL or uninitialised pointers, using memory after it's freed (dangling pointers), freeing twice, writing past the end of a buffer, and leaking memory that's never freed.</p>`,
- f:[["Why is a buffer overflow a security problem?","Writing past a buffer can overwrite adjacent memory, including return addresses, letting an attacker redirect execution to their own code."]]}],
+ f:[["You set the pointer to <code>NULL</code> after each <code>free</code>. Is the problem solved?","Only half of it. If this pointer is used again, the program usually stops at once, instead of quietly working with memory that belongs to somebody else by now. And a second <code>free(p)</code> does nothing. But a copy of the address in another variable still leads to the old place. So decide who owns each block, and only the owner frees it."]]}],
 rel:{c:["lang.memory","sec.intro"]}});
 
 CON({id:"lang.go",d:"lang",lv:2,pr:4,n:"Go: simple, fast, built for servers",

@@ -107,7 +107,7 @@ bdb-explain-1: return one CREATE INDEX statement
 bdb-explain-2: return one CREATE INDEX statement for both parts of the query
 bdb-explain-3: created is text like '2024-01-31' | don't use a function on created
 xe19: posts can be empty | size ≥ 1 | several posts can have the same author
-sq27: 0 ≤ len(schedule) ≤ 1000 | op is "r" or "w"
+sq27: 0 ≤ len(schedule) ≤ 500 | op is "r" or "w"
 zd10: every transaction reads before it writes | delta can be negative
 ldb6: op is "r", "w", "c" or "a" | item is None for "c" and "a"
 bdb-isolation-1: every transaction reads before it writes | schedule can be empty
@@ -205,7 +205,7 @@ sd37: alias can be one that is taken | ttl is None or > 0 | code can be one that
 zh18: 0 ≤ len(clicks) ≤ 10⁵ | referrer can be empty text
 lh14: alias can be any text | upper and lower case count the same for reserved and taken names
 lh52: alias can be one that is taken | ttl is None or > 0 | code can be one that isn't known
-bhld-url-1: url is a full http or https address
+bhld-url-1: url is a full http or https address | no user name in it, and no IPv6 address
 bhld-url-2: length ≥ 1 | the same page can appear in urls more than once
 bhld-url-3: code can be one that isn't known | a code can have no expiry time
 xd24: n ≥ 0 | start ≥ 0 | ttl is None or > 0

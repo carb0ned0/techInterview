@@ -615,7 +615,7 @@ why:`The classic LLD interview: the interviewer cares about clean responsibiliti
 w:["Putting a small car in the first free spot wastes large spots on small cars.","Best fit: smallest spot that fits.",["Rank sizes; filter free spots that fit","Choose min by (size rank, id); record plate → (spot, time)","leave: free the spot, charge per started hour"],"-(-x // 60) is ceiling division without floats."]});
 
 // ---------- lld.library ----------
-P({id:"ld16",tp:"lld",c:"lld.library",t:"Library loans with limits and fines",d:"M",pr:1,p:`Write <code>Library</code> with <code>add(isbn, copies)</code>, <code>borrow(member, isbn, day)</code> and <code>give_back(member, isbn, day)</code>. borrow returns "ok", "unavailable" (no copies left) or "limit" (member already has 3 books). Loans last 14 days; give_back returns the fine: 0.5 per day late (0 if on time), or None if the member doesn't have that book.`,
+P({id:"ld16",tp:"lld",c:"lld.library",t:"Library loans with limits and fines",d:"M",pr:1,p:`Write <code>Library</code> with <code>add(isbn, copies)</code>, <code>borrow(member, isbn, day)</code> and <code>give_back(member, isbn, day)</code>. borrow returns "ok", "unavailable" (no copies left) or "limit" (member already has 3 books). Loans last 14 days; give_back returns the fine: 0.5 per day late (0 if on time), or None if the member doesn't have that book. A member who has 3 books gets "limit", even if no copy is left. If a member has the same book twice, the one borrowed first counts as given back first.`,
 sig:"Library()",st:R`class Library:
     def __init__(self):
         pass`,
@@ -660,7 +660,7 @@ why:`Interviewers want to see the entities (Book vs BookCopy, Member, Loan), the
 w:["Tracking only a boolean 'borrowed' per book can't handle several copies.","Count copies; record loans per member with the start day.",["available[isbn] counts copies","borrow checks the member limit, then availability","give_back finds the loan, frees the copy, computes the fine"],"A real design separates Book (the title) from BookItem (a physical copy with a barcode)."]});
 
 // ---------- lld.vending ----------
-P({id:"ld17",tp:"lld",c:"lld.vending",t:"Vending machine with change",d:"H",pr:1,p:`Write <code>Vending(items, coins)</code>: <code>items</code> maps code → [price, stock]; <code>coins</code> maps coin value → count held for change. <code>insert(coin)</code> adds to the current balance (and to the machine's coins). <code>select(code)</code> returns <code>("ok", change_list)</code> with change as a list of coins (largest first), or <code>("error", reason)</code> with reason "unknown", "sold out", "insufficient" or "no change" (the sale is cancelled but the balance stays). <code>cancel()</code> returns the inserted balance as coins and resets. Keep the current prices and stock in the attribute <code>self.items</code>, as code → [price, stock].`,
+P({id:"ld17",tp:"lld",c:"lld.vending",t:"Vending machine with change",d:"H",pr:1,p:`Write <code>Vending(items, coins)</code>: <code>items</code> maps code → [price, stock]; <code>coins</code> maps coin value → count held for change. <code>insert(coin)</code> adds to the current balance (and to the machine's coins). <code>select(code)</code> returns <code>("ok", change_list)</code> with change as a list of coins (largest first; if several sets of coins fit, take as many of the largest coin as possible, then of the next one, and so on), or <code>("error", reason)</code> with reason "unknown", "sold out", "insufficient" or "no change" (the sale is cancelled but the balance stays). <code>cancel()</code> returns the inserted balance as coins, chosen like the change (so not always the same coins), and resets. Keep the current prices and stock in the attribute <code>self.items</code>, as code → [price, stock].`,
 sig:"Vending(items, coins)",st:R`class Vending:
     def __init__(self, items, coins):
         pass`,
@@ -677,7 +677,7 @@ setup:R`def scenario():
     out.append(v.items["A1"][1])
     return out`,
 T:[["scenario()","[('error', 'insufficient'), ('error', 'sold out'), ('error', 'unknown'), ('error', 'no change'), [100], ('ok', []), 1]"],["(lambda v: (v.insert(50), v.select('C'))[1])(Vending({'C': [30, 1]}, {10: 2}))","('ok', [10, 10])"],["(lambda v: (v.insert(25), v.insert(25), v.select('C'))[2])(Vending({'C': [50, 1]}, {}))","('ok', [])"],["(lambda v: (v.insert(10), v.cancel())[1])(Vending({}, {}))","[10]"]],
-h:[`Make change greedily from the largest coin, using only coins you have; if you can't reach exactly the amount, it's "no change" (put the coins back).`,`In the test, change for 35 needs 25 + 10 or 25 + 5 + 5, but the machine only has one 25 and one 5.`],
+h:[`Try the largest coin first, as often as it fits and is there. If the smaller coins can't make the rest, take one fewer and try again. If nothing reaches exactly the amount, it's "no change".`,`In the test, change for 35 needs 25 + 10 or 25 + 5 + 5, but the machine only has one 25 and one 5.`],
 sol:R`class Vending:
     def __init__(self, items, coins):
         self.items = {k: list(v) for k, v in items.items()}
@@ -689,16 +689,24 @@ sol:R`class Vending:
         self.coins[coin] = self.coins.get(coin, 0) + 1
 
     def _change(self, amount):
-        out = []
-        for c in sorted(self.coins, reverse=True):
-            while amount >= c and self.coins[c] > 0:
-                self.coins[c] -= 1
-                amount -= c
-                out.append(c)
-        if amount:
-            for c in out:
-                self.coins[c] += 1
+        kinds = sorted(self.coins, reverse=True)
+
+        def pay(i, left):
+            # coins for \`left\` from the i-th kind on, or None if it can't be done
+            if left == 0:
+                return []
+            if i == len(kinds):
+                return None
+            c = kinds[i]
+            for n in range(min(left // c, self.coins[c]), -1, -1):
+                rest = pay(i + 1, left - n * c)
+                if rest is not None:
+                    return [c] * n + rest
             return None
+
+        out = pay(0, amount)
+        for c in out or []:
+            self.coins[c] -= 1
         return out
 
     def select(self, code):
@@ -717,11 +725,11 @@ sol:R`class Vending:
         return ("ok", change)
 
     def cancel(self):
-        change = self._change(self.balance) or []
+        change = self._change(self.balance)   # never None: the inserted coins are in the box
         self.balance = 0
         return change`,
-why:`The interesting parts are the states (idle, has money, dispensing) and failure handling: never take money without giving the product or the change back. Greedy change works for standard coin systems but not all; a DP handles any system.`,
-w:["Forgetting change availability sells items the machine can't make change for.","Validate in order, compute change before committing the sale.",["unknown → sold out → insufficient","Try to make change from held coins; roll back if impossible","Commit: stock − 1, balance 0"],"Inserted coins become available as change immediately, and cancel must hand back the customer's money."]});
+why:`The interesting parts are the states (idle, has money, dispensing) and failure handling: never take money without giving the product or the change back. Always taking the largest coin isn't enough when some coins run out: 30 from one 25 and three 10s works only without the 25. So the code goes back and takes one coin fewer.`,
+w:["Forgetting change availability sells items the machine can't make change for.","Validate in order, compute change before committing the sale.",["unknown → sold out → insufficient","Try to make change from held coins: largest first, one fewer if the rest doesn't fit","Commit: stock − 1, balance 0"],"Inserted coins become available as change immediately, and cancel must hand back the customer's money."]});
 
 // ---------- lld.locker ----------
 P({id:"ld18",tp:"lld",c:"lld.locker",t:"Package lockers with pickup codes",d:"M",pr:2,p:`Write <code>Lockers(sizes)</code> (locker id → size "S"/"M"/"L"). <code>deposit(pkg_size, now)</code> puts a package in the smallest free locker that fits (lowest id among equals) and returns a pickup code: the string <code>"C"</code> + locker id + <code>"-"</code> + a counter starting at 1; or None if none fits. <code>pickup(code, now)</code> returns the locker id and frees it, or "expired" if more than 72 hours (now is in hours) have passed (the locker stays occupied for staff to clear), or "invalid".`,
@@ -855,7 +863,7 @@ why:`Checking only the lines through the last move is much faster than scanning 
 w:["Scanning the whole board after every move works but repeats work.","Only the last move can create a new four.",["Drop: row = height[c], then height += 1","For 4 directions, count both ways from the new piece","≥ 4 → winner"],"Count the new piece once (start at 1), then extend in each direction."]});
 
 // ---------- lld.splitwise ----------
-P({id:"ld23",tp:"lld",c:"lld.splitwise",t:"Settle up with fewest payments",d:"H",pr:1,p:`Expenses are <code>(payer, amount, participants)</code>: the amount is split equally among participants (the payer may or may not be one). Write <code>settle(expenses)</code> returning a list of payments <code>(from, to, amount)</code> that settles everyone. Use the greedy method: repeatedly match the biggest debtor with the biggest creditor, paying the smaller of the two amounts. Round amounts to 2 decimals, ignore balances under 0.01, and break ties by name.`,
+P({id:"ld23",tp:"lld",c:"lld.splitwise",t:"Settle up with few payments",d:"H",pr:1,p:`Expenses are <code>(payer, amount, participants)</code>: the amount is split equally among participants (the payer may or may not be one). Write <code>settle(expenses)</code> returning a list of payments <code>(from, to, amount)</code> that settles everyone. Use the greedy method, which gives few payments, though not always the fewest: repeatedly match the biggest debtor with the biggest creditor, paying the smaller of the two amounts. Round each payment to 2 decimals and subtract the rounded amount from both balances. Ignore balances of half a cent (0.005) or less, and break ties by name.`,
 sig:"settle(expenses)",
 T:[["settle([('ann', 30, ['ann', 'bob', 'cy'])])","[('bob', 'ann', 10.0), ('cy', 'ann', 10.0)]"],["settle([('ann', 20, ['ann', 'bob']), ('bob', 20, ['ann', 'bob'])])","[]"],["settle([('ann', 90, ['ann', 'bob', 'cy']), ('bob', 30, ['bob', 'cy'])])","[('cy', 'ann', 45.0), ('bob', 'ann', 15.0)]"],["settle([])","[]"]],
 h:[`Net balance per person: +amount for the payer, −share for each participant.`,`Then loop: pick max creditor and max debtor (sort by amount, then name), transfer min(credit, debt).`],

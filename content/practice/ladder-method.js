@@ -226,7 +226,7 @@ def schedule(reviews):
 why:`This is the core of every flashcard app, and of the Re-solve list in this one.`,
 w:["Hard-code dates.","Level goes up on success, resets on failure; the gap depends on the level.",["Start at level 0","Update level per review","Compute next day from the level","Return the pair"],"Letting the level go above 3, or forgetting the reset."]});
 
-P({id:"lm11",tp:"warm",c:"method.learn",t:"What's due today?",d:"H",pr:2,p:`<code>log</code> is a list of <code>(problem, day, ok)</code> attempts in time order, for many problems. Each problem follows the rules of the previous problem (levels 0–3, gaps 1 / 3 / 10 / 30). Return the problems whose next review day is on or before <code>today</code>, sorted by how overdue they are (most overdue first), then by name.`,
+P({id:"lm11",tp:"warm",c:"method.learn",t:"What's due today?",d:"H",pr:2,p:`<code>log</code> is a list of <code>(problem, day, ok)</code> attempts in time order, for many problems. Each problem follows the rules of the previous task: it starts at level 0, a success moves it up one level (max 3), a failure sends it back to level 0, and the next review is 1, 3, 10 or 30 days after that attempt for the new level 0, 1, 2 or 3. Return the problems whose next review day is on or before <code>today</code>, sorted by how overdue they are (most overdue first), then by name.`,
 sig:"due(log, today)",st:R`def due(log, today):
     pass`,
 T:[["due([('two-sum', 0, True), ('lru', 1, True), ('two-sum', 3, True)], 5)","['lru']"],["due([('a', 0, True), ('b', 0, False), ('c', 2, True)], 4)","['b', 'a']"],["due([('x', 10, True), ('x', 13, True), ('x', 23, False)], 24)","['x']"],["due([], 5)","[]"]],
@@ -276,7 +276,7 @@ sol:R`def parse_int(s):
         sign = -1 if s[i] == "-" else 1
         i += 1
     num = 0
-    while i < n and s[i].isdigit():
+    while i < n and "0" <= s[i] <= "9":
         num = num * 10 + int(s[i])
         i += 1
     return max(-2 ** 31, min(2 ** 31 - 1, sign * num))`,

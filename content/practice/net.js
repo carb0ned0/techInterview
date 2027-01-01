@@ -324,7 +324,7 @@ why:`Taking the leftmost X-Forwarded-For value lets anyone spoof their IP and by
 w:["Taking xff.split(',')[0] trusts whatever the client sent.","Count back from the right through proxies you control.",["chain = XFF entries + the TCP peer","Skip trusted entries from the right","Return the next one (clamped)"],"Each proxy appends the address it received the request from."]});
 
 // ---------- net.httpcodes ----------
-P({id:"nw18",tp:"net",c:"net.httpcodes",t:"Should the client retry?",d:"E",pr:1,p:`Write <code>should_retry(status, method)</code>. Retry on 429 (too many requests), 502, 503 and 504, but only for idempotent methods (GET, HEAD, PUT, DELETE, OPTIONS). Never retry other 4xx (the request itself is wrong) or 2xx/3xx.`,
+P({id:"nw18",tp:"net",c:"net.httpcodes",t:"Should the client retry?",d:"E",pr:1,p:`Write <code>should_retry(status, method)</code> for a cautious client. Retry on 429 (too many requests), 502, 503 and 504, but only for idempotent methods (GET, HEAD, PUT, DELETE, OPTIONS), because the server may have done part of the work. Don't retry anything else: other 4xx mean the request itself is wrong, and a 500 is more often a bug than a passing fault.`,
 sig:"should_retry(status, method)",
 T:[["should_retry(503, 'GET')","True"],["should_retry(503, 'POST')","False"],["should_retry(404, 'GET')","False"],["should_retry(429, 'PUT')","True"],["should_retry(500, 'GET')","False"],["should_retry(200, 'GET')","False"]],
 h:[`Two sets and an and.`],

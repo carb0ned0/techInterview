@@ -12,14 +12,14 @@ To prepare well, could you help me with a few details?
 5. Roughly how is the time split, and is there a behavioural part?
 
 Thank you!`,
-p1: R`name = "Asha"        # str   (text)
-age = 27             # int   (whole number)
-height = 5.4         # float (decimal number)
+p1: R`name = "Ana"        # str   (text)
+age = 30             # int   (whole number)
+height = 1.75        # float (decimal number)
 is_ready = True      # bool  (True / False)
 nothing = None       # "empty box"
 
-print(name, age)              # Asha 27
-print(f"{name} is {age}")     # f-string: Asha is 27
+print(name, age)              # Ana 30
+print(f"{name} is {age}")     # f-string: Ana is 30
 print(type(age))              # <class 'int'>
 print(7 / 2, 7 // 2, 7 % 2, 2 ** 3)   # 3.5 3 1 8
 age += 1                      # same as: age = age + 1`,
@@ -96,12 +96,12 @@ for ch in "abc":
 chars = list(s)           # ['H', 'e', 'l', ...]
 chars[0] = "J"
 s2 = "".join(chars)       # 'Jello World'`,
-p6: R`ages = {"asha": 27, "ravi": 31}
-ages["meena"] = 25             # add or update
-print(ages["asha"])            # 27
+p6: R`ages = {"ana": 30, "tom": 31}
+ages["mia"] = 25               # add or update
+print(ages["ana"])             # 30
 print(ages.get("zoe", 0))      # 0  (default if missing, no crash)
-print("ravi" in ages)          # True  (O(1): instant)
-del ages["ravi"]
+print("tom" in ages)           # True  (O(1): instant)
+del ages["tom"]
 
 for name, age in ages.items():  # loop over keys and values
     print(name, age)
@@ -133,7 +133,7 @@ result = add(2, 3)            # 5
 def greet(name, greeting="Hi"):   # default value
     return f"{greeting}, {name}"
 
-print(greet("Asha"))              # Hi, Asha
+print(greet("Ana"))               # Hi, Ana
 
 def min_max(nums):
     return min(nums), max(nums)   # return two things (a tuple)
@@ -267,11 +267,11 @@ class Payment(ABC):                 # ABSTRACT: a promise, not a real thing
     def pay(self, amount):
         pass
 
-class UpiPayment(Payment):          # INHERITANCE: UpiPayment IS-A Payment
-    def __init__(self, upi_id):
-        self.upi_id = upi_id
+class PhonePayment(Payment):        # INHERITANCE: PhonePayment IS-A Payment
+    def __init__(self, owner):
+        self.owner = owner
     def pay(self, amount):
-        return f"Paid {amount} via UPI {self.upi_id}"
+        return f"Paid {amount} with {self.owner}'s phone"
 
 class CardPayment(Payment):
     def __init__(self, last4):
@@ -282,7 +282,7 @@ class CardPayment(Payment):
 def checkout(payment, amount):      # works with ANY Payment
     return payment.pay(amount)      # POLYMORPHISM: same call, different behaviour
 
-print(checkout(UpiPayment("asha@bank"), 500))
+print(checkout(PhonePayment("Ana"), 500))
 print(checkout(CardPayment("4242"), 900))
 # Payment()  -> TypeError: can't instantiate abstract class`,
 o4: R`class Engine:
@@ -387,8 +387,8 @@ class Channel:
             sub.update(f"New video: {title}")
 
 ch = Channel()
-ch.subscribe(Subscriber("Asha"))
-ch.subscribe(Subscriber("Ravi"))
+ch.subscribe(Subscriber("Ana"))
+ch.subscribe(Subscriber("Tom"))
 ch.upload("LLD in 10 minutes")`,
 "l-out": R`ParkingLot
   - levels: list[Level]
@@ -549,17 +549,17 @@ def make_level(n, small, medium, large):
     return Level(n, spots)
 
 lot = ParkingLot([make_level(1, 1, 1, 1), make_level(2, 0, 2, 0)], HourlyFee())
-t0 = datetime(2026, 12, 15, 9, 0)
+t0 = datetime(2026, 3, 10, 9, 0)
 
-car = Vehicle("KA01AB1234", VehicleType.CAR)
+car = Vehicle("CAR-1234", VehicleType.CAR)
 t1 = lot.park(car, t0)
 print("Car parked at", t1.spot.id, "with ticket", t1.id)        # L1-M1
 
-truck = Vehicle("MH12TR0001", VehicleType.TRUCK)
+truck = Vehicle("TRUCK-0001", VehicleType.TRUCK)
 t2 = lot.park(truck, t0)
 print("Truck parked at", t2.spot.id)                            # L1-L1
 
-print("Second truck:", lot.park(Vehicle("DL01TR0002", VehicleType.TRUCK), t0))  # None
+print("Second truck:", lot.park(Vehicle("TRUCK-0002", VehicleType.TRUCK), t0))  # None
 print("Free spots:", lot.free_spots())                          # 3
 print("Car pays:", lot.unpark(t1.id, t0 + timedelta(hours=2, minutes=10)))      # 3 h x 20 = 60
 try:
@@ -649,16 +649,16 @@ lib = Library()
 book = Book("978-0132350884", "Clean Code", "Robert Martin")
 lib.add_copy(BookCopy("C1", book))
 lib.add_copy(BookCopy("C2", book))
-lib.add_member(Member("M1", "Asha"))
+lib.add_member(Member("M1", "Ana"))
 
-loan = lib.checkout("C1", "M1", date(2026, 12, 1))
-print("Due:", loan.due)                                         # 2026-12-15
+loan = lib.checkout("C1", "M1", date(2026, 3, 1))
+print("Due:", loan.due)                                         # 2026-03-15
 print("On shelf:", [c.id for c in lib.search("clean") if c.borrowed_by is None])  # ['C2']
 try:
-    lib.checkout("C1", "M1", date(2026, 12, 2))
+    lib.checkout("C1", "M1", date(2026, 3, 2))
 except ValueError as e:
     print("Error:", e)                                          # already borrowed
-print("Fine:", lib.return_copy("C1", date(2026, 12, 18)))       # 3 days late x 5 = 15`,
+print("Fine:", lib.return_copy("C1", date(2026, 3, 18)))       # 3 days late x 5 = 15`,
 "vm-code": R`from enum import Enum
 
 class State(Enum):
@@ -717,38 +717,69 @@ print(vm.select("A1"))          # Dispensed Chips, change 10
 vm.insert_money(50)
 print(vm.select("B1"))          # Sold out
 print("Refund:", vm.cancel())   # 50`,
-"b-intro": `"Hi, I'm ___. I'm a ___ at ___, where I've worked on ___
-for about ___ years.
+"b-intro": `"Hi, I'm ___. I'm a ___ at ___, where I've worked on ___ for about ___ years.
 
-Most recently I ___ (one project, one line on what it did,
-one number: users, latency, hours saved, accuracy gained).
+Most recently I ___ (one project, one line on what it did, one number: users, latency, hours saved, errors avoided).
 
-What I enjoy most is ___ (the part of the work that excites you),
-which is why this role interests me: ___ (one thing about the team
-or product you genuinely like)."`,
-"cs-py": R`d.get(k, 0) + 1          # count
-k in d / x in s          # O(1) lookup (dict / set)
-for i, x in enumerate(a) # index + value
-range(n)  -> 0..n-1      # stops BEFORE n
-a[-1]  a[::-1]  a[i:j]   # last, reversed, slice
-sorted(a)  a.sort()      # new list / in place
-"".join(chars)  s.split()
-s.lower() s.isalnum()
-float("inf")  float("-inf")
-from collections import Counter, defaultdict, deque, OrderedDict
-class X:
-    def __init__(self, a): self.a = a
+What I enjoy most is ___ (the part of the work that excites you), which is why this role interests me: ___ (one thing about the team or product you genuinely like)."`,
+"cs-py": R`d.get(k, 0) + 1      # count
+k in d, x in s       # O(1): dict, set
+for i, x in enumerate(a):
+range(n)             # 0 to n - 1
+a[-1], a[::-1]       # last, reversed
+a[i:j]               # from i to j - 1
+sorted(a)            # a new list
+a.sort()             # in place
+"".join(parts), s.split()
+s.lower(), s.isalnum()
+float("inf"), float("-inf")
+
+from collections import Counter, deque
+from collections import defaultdict
+from collections import OrderedDict
+
 from abc import ABC, abstractmethod
-from enum import Enum`,
-"cs-pat": R`# HASHMAP: seen = {}; if target-x in seen ...; seen[x] = i
-# TWO POINTERS: l, r = 0, len(a)-1; while l < r: ...
-# READER/WRITER: w = 0; for r ...: if keep: a[w] = a[r]; w += 1
-# STACK: st.append(x); st[-1]; st.pop(); check "if not st"
-# RUNNING BEST: best = max(best, ...); cur = max(x, cur + x)
-# WINDOW: left = 0; for right...: shrink while broken;
-#         best = max(best, right - left + 1)
-# Complexity: 1 loop O(n), nested O(n^2), sort O(n log n),
-#             dict/set lookup O(1)`
+from enum import Enum
+class X:
+    def __init__(self, a):
+        self.a = a`,
+"cs-pat": R`# hash map: two values with a sum
+seen = {}
+for i, x in enumerate(a):
+    if target - x in seen: ...
+    seen[x] = i
+
+# two pointers in a sorted list
+l, r = 0, len(a) - 1
+while l < r: ...     # l += 1 or r -= 1
+
+# reader and writer: keep some values
+w = 0
+for x in a:
+    if keep(x):
+        a[w] = x
+        w += 1
+
+# stack: the newest one first
+st.append(x)
+if st: st[-1]        # look at it
+if st: st.pop()      # take it
+
+# best sum of neighbours (Kadane)
+cur = max(x, cur + x)
+best = max(best, cur)
+
+# window: the longest one
+left = 0
+for right in range(len(a)):
+    # a[right] comes in
+    while broken:    # a[left] goes out
+        left += 1
+    best = max(best, right - left + 1)
+
+# how fast?
+# one loop O(n), nested O(n^2)
+# sort O(n log n), dict and set O(1)`
 };
 
 // ---------------- exercises ----------------
@@ -760,21 +791,21 @@ python:[
 {q:"s = 'hello'. What is s[1:4]?",o:["'hel'","'ell'","'ello'","'el'"],a:1,w:"From index 1 up to but not including 4: e, l, l."},
 {q:"You need to ask 'have I seen x?' a million times. Which is fastest?",o:["list","set","string","sorted list"],a:1,w:"A set (or dict) lookup is O(1). A list lookup walks every item, O(n)."},
 {q:"Two nested loops over the same list of n items cost…",o:["O(n)","O(log n)","O(n²)","O(1)"],a:2,w:"n outer steps × n inner steps."},
-{q:"x = [1, 2]; y = x; y.append(3). What is x?",o:["[1, 2]","[1, 2, 3]","Error","[3]"],a:1,w:"y = x doesn't copy. Both names point to the same list."},
+{q:"x = [1, 2]; y = x; y.append(3). What is x?",o:["[1, 2]","[1, 2, 3]","[3, 1, 2]","[1, 2, 3, 3]"],a:1,w:"y = x doesn't copy: both names point to the same list, so the change shows up in x too. append adds one item at the end. For a list of its own, write y = x[:] or y = list(x)."},
 {q:"What is 7 // 2 and 7 % 2?",o:["3.5 and 1","3 and 1","3 and 0.5","4 and 1"],a:1,w:"// is whole-number division, and % is the remainder."}
 ],
 method:[
-{q:"The interviewer finishes reading the problem. Your first move?",o:["Start typing code","Repeat it and ask clarifying questions","Say the optimal Big-O","Ask for a hint"],a:1,w:"Clarifying shows maturity and avoids solving the wrong problem."},
-{q:"You can't see the clever solution after 3 minutes. Best move?",o:["Stay quiet and think","Say the brute force and its Big-O, and offer to code it","Give up","Guess a pattern and code fast"],a:1,w:"A working brute force is worth a lot more than nothing."},
+{q:"The interviewer finishes reading the problem. Your first move?",o:["Write the function's name and its first lines","Repeat it in your own words and ask questions","Name the pattern and the Big-O you're aiming for","Explain the brute force and offer to code it"],a:1,w:"\"Can it be empty? Are there negative numbers?\" Such questions keep you from solving the wrong problem. The brute force, the pattern and the code come after that, once you know exactly what's asked."},
+{q:"You can't see the clever solution after 3 minutes. Best move?",o:["Keep thinking in silence until the clever idea comes","Say the brute force and its Big-O, and offer to code it","Ask the interviewer which pattern the problem needs","Code the pattern that looks likely and see if it fits"],a:1,w:"A working brute force is worth far more than nothing, and saying its Big-O often shows which part is slow. A long silence gives the interviewer nothing to grade, and a wrong guess costs you time. You may ask for a small hint, but first show what you have."},
 {q:"\"Find whether any two numbers add up to the target.\" Which pattern?",o:["Stack","Hashmap / set","Sliding window","Recursion"],a:1,w:"'Pair that sums to' plus 'seen before' points to a hashmap."},
 {q:"\"Check that brackets are balanced.\" Which pattern?",o:["Stack","Two pointers","Hashmap only","Sorting"],a:0,w:"'Most recent unclosed' is last-in-first-out, which is a stack."},
-{q:"You finished writing the code. What now?",o:["Say 'done'","Trace an example line by line, then check edge cases","Rewrite it in another language","Ask what's next"],a:1,w:"Self-testing is one of the most heavily scored signals."}
+{q:"You finished writing the code. What now?",o:["Say that it's done and ask whether it's right","Walk an example through it, then try edge cases","Tidy up the names and add a few helpful comments","Explain how you could make it even faster"],a:1,w:"Interviewers also score how you test your own code. Say the values of the variables line by line, then try an empty input, one element and duplicates. A bug that you find yourself counts for you. Tidying up and more speed come after that."}
 ],
 hash:[
 {q:"Time complexity of Two Sum with a dictionary?",o:["O(n²)","O(n)","O(log n)","O(1)"],a:1,w:"One pass with O(1) lookups."},
-{q:"In Two Sum, why check for the partner BEFORE storing the current number?",o:["It's faster","So a number can't pair with itself","Python requires it","No reason"],a:1,w:"With [3] and target 6, storing first would wrongly match 3 + 3."},
+{q:"In Two Sum, why check for the partner BEFORE storing the current number?",o:["So that it also works with negative numbers","So that a number can't pair with itself","So that the two indices come out in order","So that each lookup takes only O(1) time"],a:1,w:"With [3] and target 6, storing first would wrongly match the 3 with itself. The order of the two steps changes nothing for negative numbers or for the speed of a lookup, and the earlier index comes out first either way."},
 {q:"What does Counter('aab') give?",o:["{'a': 1, 'b': 1}","{'a': 2, 'b': 1}","['a', 'a', 'b']","3"],a:1,w:"It counts each element."},
-{q:"A good key to group anagrams together is…",o:["The word's length","The first letter","The sorted letters, e.g. 'aet'","The word itself"],a:2,w:"All anagrams share the same sorted letters."}
+{q:"A good key to group anagrams together is…",o:["The length of the word, such as 3","The set of its letters, such as {'a', 'e', 't'}","The letters in sorted order, such as 'aet'","The sum of its letter codes, such as 314"],a:2,w:"eat, tea and ate all become 'aet', and only their anagrams do. Length, set and sum are the same for anagrams too, but also for other words: 'aab' and 'abb' have the same length and the same set, and the codes of 'ad' and 'bc' have the same sum."}
 ],
 two:[
 {q:"Which word in a problem should make you think of two pointers?",o:["\"count\"","\"sorted\"","\"brackets\"","\"undo\""],a:1,w:"Sorted arrays let you move pointers based on comparisons."},
@@ -785,38 +816,38 @@ two:[
 stack:[
 {q:"A stack is…",o:["First in, first out","Last in, first out","Sorted","Random access only"],a:1,w:"Like plates: the last one placed is the first one taken."},
 {q:"In Python, push and pop on a stack are…",o:["insert(0, x) / pop(0)","append(x) / pop()","add(x) / remove(x)","push(x) / pop()"],a:1,w:"A list works as a stack using append and pop."},
-{q:"For is_valid(']'), what must you check before peeking at the top?",o:["The string length","That the stack isn't empty","That it's sorted","Nothing"],a:1,w:"Peeking at an empty stack crashes (IndexError) and is also the wrong logic."},
-{q:"After the loop in valid parentheses, you return…",o:["True","not stack (True only if empty)","len(stack)","stack"],a:1,w:"Leftover openers mean something wasn't closed."}
+{q:"For is_valid(']'), what must you check before peeking at the top?",o:["That the whole string has been read","That there's something on the stack","That the top is the matching bracket","That another bracket comes after it"],a:1,w:"']' comes first, so the stack is still empty, and stack[-1] crashes with an IndexError. An empty stack also gives you the answer: there's nothing to close, so return False. Whether the top matches is the next question, and to see that you have to peek."},
+{q:"After the loop in valid parentheses, you return…",o:["True","not stack","bool(stack)","len(stack) % 2 == 0"],a:1,w:"not stack is True only if the stack is empty. Openers that are left over were never closed: with \"((\" the loop ends without a mismatch, but two openers are still on the stack. bool(stack) is the exact opposite, and an even number of leftovers is wrong as well."}
 ],
 run:[
-{q:"In max profit, what are the two running notes?",o:["Max price and min price","Cheapest price so far and best profit so far","Sum and count","First and last price"],a:1,w:"Cheapest so far lets you compute the profit if you sell today."},
-{q:"Kadane's step is…",o:["cur = cur + x","cur = max(x, cur + x)","cur = min(x, cur)","cur = x * 2"],a:1,w:"Either extend the current run or start a new one at x."},
-{q:"Why start best = nums[0] instead of 0 in max subarray?",o:["Style","All-negative input would wrongly return 0","Speed","Python needs it"],a:1,w:"For [-3, -1, -2] the answer is -1, not 0."},
-{q:"In a sliding window, when the window becomes invalid you…",o:["Restart from scratch","Move the left edge right until it's valid","Move the right edge left","Return"],a:1,w:"Shrink from the left. Each element enters and leaves once, so the total is O(n)."}
+{q:"In max profit, what are the two running notes?",o:["Lowest price so far and highest price so far","Lowest price so far and best profit so far","Highest price so far and the day it was on","Yesterday's price and the change since then"],a:1,w:"Today's price minus the lowest price so far is your profit if you sell today, and the best of these is the answer. The highest price can mislead you: in [7, 1, 5, 3, 6, 4] it's the 7, but it comes before the lowest price, so you can't sell there."},
+{q:"Kadane's step is…",o:["cur = max(cur, cur + x)","cur = max(x, cur + x)","cur = max(best, cur + x)","cur = max(cur, x)"],a:1,w:"Either extend the current run (cur + x) or start a new one at x, whichever is larger. The best sum so far is a second note: best = max(best, cur). With max(cur, cur + x) you'd skip negative numbers, and the run would have holes."},
+{q:"Why start best = nums[0] instead of 0 in max subarray?",o:["Otherwise an empty list would raise an error","Otherwise a list of negative numbers would give 0","Otherwise the first number would be left out of the sum","Otherwise a zero in the list would end the current run"],a:1,w:"For [-3, -1, -2] the answer is -1, but no number in the list could ever beat the 0 you started with. An empty list is the other way round: there nums[0] raises an error, so check for it first if it can happen."},
+{q:"In a sliding window, when the window becomes invalid you…",o:["Start again with an empty window at the right edge","Move the left edge right until it's valid again","Move the right edge back to the last valid place","Note its length and stop the search right there"],a:1,w:"The trouble has just come in on the right, so you shrink the window from the left until it's gone. Each element enters once and leaves at most once, so the total is O(n). Starting again would throw away elements that are still fine, and later windows can still be longer."}
 ],
 oop:[
-{q:"In a method, self means…",o:["The class","This particular object","The parent class","A global variable"],a:1,w:"self is the specific instance the method was called on."},
+{q:"In a method, self means…",o:["The class in which the method is defined","The object on which the method was called","A copy of the object, made for this one call","The parent class, whose methods it can use"],a:1,w:"In rex.bark(), self is rex itself, not a copy and not the class: this one cookie, not the cookie cutter. So self.name is the name of this object only. To call the parent's version of a method, you use super()."},
 {q:"Car and Engine. Which relationship?",o:["Car IS-A Engine (inheritance)","Car HAS-A Engine (composition)","Engine IS-A Car","None"],a:1,w:"A car contains an engine."},
-{q:"Calling pay() on UpiPayment and CardPayment gives different behaviour. This is…",o:["Encapsulation","Polymorphism","Composition","Enum"],a:1,w:"Same call, different behaviour per type."},
-{q:"What happens when you call Payment() where Payment is an abstract class?",o:["Works fine","TypeError: can't instantiate abstract class","Returns None","Creates a UpiPayment"],a:1,w:"Abstract classes are promises, not things you can create."},
-{q:"Why is balance written as self._balance?",o:["Python requires underscores","To signal 'private, use the methods' (encapsulation)","It's faster","It's a constant"],a:1,w:"The underscore is a convention meaning 'internal, don't touch directly'."}
+{q:"Calling pay() on PhonePayment and CardPayment gives different behaviour. This is…",o:["Encapsulation","Polymorphism","Composition","Enum"],a:1,w:"Same call, different behaviour per type."},
+{q:"What happens when you call Payment() where Payment is an abstract class?",o:["You get an object whose pay() does nothing","You get a TypeError, and no object is created","You get an error later, when you call pay()","You get an object of its first child class"],a:1,w:"An abstract class is a promise that each child has a pay() method, not something you can create. Python checks this as soon as you call Payment(): \"Can't instantiate abstract class Payment\". Create a PhonePayment or a CardPayment instead."},
+{q:"Why is balance written as self._balance?",o:["To make Python block access from outside","To ask others to use the methods instead","To show that its value must not change","To share one balance between all accounts"],a:1,w:"The underscore is a convention that means \"internal, please use the methods\", such as deposit(). Keeping data behind methods is called encapsulation. Python blocks nothing: account._balance still works from outside, but everybody can see that it isn't meant to be used."}
 ],
 patterns:[
 {q:"\"Parking fees might change: hourly, flat, weekend…\" Which pattern?",o:["Singleton","Strategy","Observer","Factory"],a:1,w:"Swappable algorithms means Strategy."},
 {q:"\"Notify all display boards when a spot frees up.\"",o:["Observer","Factory","Strategy","Singleton"],a:0,w:"Many listeners updated on an event means Observer."},
 {q:"\"Create a Car, Bike or Truck from the string 'car'.\"",o:["Factory","Observer","State","Strategy"],a:0,w:"One place that creates objects by type."},
-{q:"\"Open/closed principle\" means…",o:["Classes must be public","Add new behaviour by adding code, not editing existing classes","Close files after use","Every class has open() and close()"],a:1,w:"Open for extension, closed for modification."},
-{q:"Single responsibility means…",o:["One method per class","One reason to change, one job","Only one object","Only one file"],a:1,w:"A chef cooks and a waiter serves."}
+{q:"\"Open/closed principle\" means…",o:["Keep data private, and open it only through methods","Add a feature with a new class, not by editing old ones","Depend on an interface, not on one exact class","Let a child class replace its parent anywhere"],a:1,w:"Open for extension, closed for modification: for weekend prices you add a WeekendFee class, and ParkingLot doesn't change. The other three are good rules too, with names of their own: encapsulation, dependency inversion and Liskov substitution."},
+{q:"Single responsibility means…",o:["Each class has only one public method","Each class has only one reason to change","Each class has only one object","Each class has only one parent class"],a:1,w:"One class, one job: a chef cooks and a waiter serves. A class may have several methods as long as they all belong to that job. Having only one object is the Singleton pattern, and having only one parent is single inheritance."}
 ],
 lld:[
-{q:"The first thing you do in an LLD round is…",o:["Write classes","Clarify requirements and scope","Draw a database schema","Pick design patterns"],a:1,w:"Requirements first, always. It's also scored."},
+{q:"The first thing you do in an LLD round is…",o:["Underline the nouns and turn them into classes","Ask what the system must do and what's out of scope","Draw the tables and how they are connected","Choose the design patterns that might fit"],a:1,w:"Write down four to six things that the system must do, and what you'll leave out. The nouns in that list become your classes, so it has to come first. Patterns and tables come later, if at all. The interviewer scores your questions too."},
 {q:"The noun–verb trick: nouns become ___, verbs become ___.",o:["methods, classes","classes, methods","enums, variables","tables, columns"],a:1,w:"Member, Book → classes. borrow, return → methods."},
-{q:"\"Two cars grab the last spot at the same time.\" Your answer:",o:["That can't happen","Use a lock around find-and-park","Use a bigger lot","Use inheritance"],a:1,w:"Name the race condition and protect the critical section."},
+{q:"\"Two cars grab the last spot at the same time.\" Your answer:",o:["Check that the spot is free just before you take it","Put one lock around finding and taking the spot","Lock the search, and take the spot after the unlock","Make the list of spots private to the parking lot"],a:1,w:"Two cars going for one spot is a race condition. Finding and taking must be one step that nobody can interrupt. If you check first and take later, or unlock in between, the other car can slip in. A private list doesn't help either: both cars use the same method of the lot."},
 {q:"In a 25-minute LLD round, about how long do you spend coding the core?",o:["2 min","10 min","25 min","0, since diagrams only"],a:1,w:"Requirements, entities and outline take about 12 min, then about 10 min of code and 3 min of walk-through."}
 ]
 };
 
-// ---------------- schedule ----------------
+// ---------------- practice interview and stories ----------------
 const LLDP=[["Parking lot","Multiple levels, bikes/cars/trucks, tickets and hourly fees."],["Library management","Books with copies, members borrow (max 3) and return, late fines."],["Vending machine","Products with stock, insert money, select, change, cancel."],["Tic-tac-toe","n×n board, two players, detect win and draw."],["Elevator system","Multiple elevators, up/down requests, choose which elevator serves."],["Movie ticket booking","Shows, seats, hold and confirm, no double booking."],["Splitwise","Users add expenses split equally / exactly / by percent, show who owes whom."],["Snake and ladder","Board with snakes and ladders, dice, multiple players, a winner."],["LRU cache","get/put in O(1) with a capacity limit (design and code)."],["ATM","Insert card, PIN, check balance, withdraw with available notes."]];
 const SC=["I repeated the problem and asked at least 2 clarifying questions","I said the brute force and its Big-O before optimising","I wrote comments first, then code","My code ran (or would run) on the examples","I traced an example and named edge cases","I talked for the whole time with no long silences","LLD: I wrote requirements and said what's out of scope","LLD: classes have one job each and use enums for types","LLD: I coded the main flow","LLD: I named at least one pattern and the concurrency issue"];
 const PH=[["Intro and small talk",5],["Coding problem",25],["Low-level design",25],["Your questions",5]];

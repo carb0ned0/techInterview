@@ -1,8 +1,8 @@
 // DSA topic metadata: priority, triggers, ELI5, key ideas, template
 const TOPICS=[
-{id:"warm",n:"Warm-ups & basics",pr:1,hrs:1,old:null,
+{id:"warm",n:"Warm-ups & basics",pr:1,hrs:2,old:null,
 trig:"Simple loops, counting, max/min, reversing — the very first question is often one of these.",
-eli5:`These are push-ups. Each one is a single loop with one variable you update. If you can do these without looking anything up, your hands stop shaking for the real problem.`,
+eli5:`These are push-ups. Each one is a single loop with one variable you update. If you can do these without looking anything up, your head is free for the real problem.`,
 ideas:["One loop, one variable to update (count, best, total).","Start a max with <code>nums[0]</code> or <code>float('-inf')</code>, never 0.","<code>//</code> integer divide, <code>%</code> remainder — digits of a number: <code>n % 10</code>, <code>n //= 10</code>.","Return, don't print."],
 tpl:R`def solve(nums):
     best = nums[0]            # or count = 0 / total = 0
@@ -10,7 +10,7 @@ tpl:R`def solve(nums):
         if x > best:          # update rule
             best = x
     return best`},
-{id:"arrays",n:"Arrays & hashing",pr:1,hrs:3,old:"hash",
+{id:"arrays",n:"Arrays & hashing",pr:1,hrs:4,old:"hash",
 trig:`"seen before", "duplicate", "count", "frequency", "anagram", "pair that sums to", "group"`,
 eli5:`A dictionary is a cloakroom: give the ticket, get the coat instantly. Whenever you think "I'd have to search the list again", put things in a dict or set.`,
 ideas:["Count with <code>d[x] = d.get(x, 0) + 1</code> or <code>Counter</code>.","Two Sum shape: check for the partner <b>before</b> storing yourself.","Group things by a key: <code>defaultdict(list)</code>, key = sorted word / tuple of counts.","Set for O(1) membership; <code>len(set(nums)) != len(nums)</code> → duplicates.","Prefix sums: <code>prefix[i+1] = prefix[i] + nums[i]</code>; subarray sum = difference."],
@@ -24,7 +24,7 @@ for i, x in enumerate(nums):
 groups = defaultdict(list)
 for w in words:
     groups["".join(sorted(w))].append(w)`},
-{id:"strings",n:"Strings",pr:1,hrs:2,old:null,
+{id:"strings",n:"Strings",pr:1,hrs:3,old:null,
 trig:`"palindrome", "reverse", "substring", "prefix", "parse", "words", "characters"`,
 eli5:`A string is a list of letters glued shut: you can read any letter but not change one. To "change" it, build a list of pieces and <code>"".join()</code> them at the end.`,
 ideas:["<code>s.lower()</code>, <code>s.split()</code>, <code>\" \".join(words)</code>, <code>s[::-1]</code>, <code>ch.isalnum()</code>, <code>ch.isdigit()</code>.","Build strings with a list + join (string += in a loop is O(n²)).","Character counts → <code>Counter(s)</code>; compare counts for anagrams.","Two pointers from both ends for palindromes.","<code>ord(ch) - ord('a')</code> maps a–z to 0–25."],
@@ -36,7 +36,7 @@ parts = []
 for ch in s:
     parts.append(ch.upper())
 result = "".join(parts)`},
-{id:"two",n:"Two pointers",pr:1,hrs:2,old:"two",
+{id:"two",n:"Two pointers",pr:1,hrs:3,old:"two",
 trig:`"sorted array", "palindrome", "in place", "move to end", "merge", "pair/triplet with sum", "container"`,
 eli5:`Two kids walk toward each other from both ends of a bench. Each step, one kid moves based on a simple rule. They meet in the middle: one pass, O(n).`,
 ideas:["Opposite ends (<code>l, r = 0, len-1</code>) on sorted data or palindromes.","Slow/fast writer pointer for in-place removal: <code>nums[w] = x; w += 1</code>.","Sort first (O(n log n)) to unlock two pointers, e.g. 3Sum.","Skip duplicates with <code>while l &lt; r and nums[l] == nums[l-1]</code>."],
@@ -49,7 +49,7 @@ while l < r:
         l += 1
     else:
         r -= 1`},
-{id:"window",n:"Sliding window",pr:2,hrs:2,old:"run",
+{id:"window",n:"Sliding window",pr:2,hrs:3,old:"run",
 trig:`"longest/shortest substring/subarray", "at most k", "consecutive", "window of size k", "max profit"`,
 eli5:`A magnifying glass sliding along a ruler. Grow the right edge; when the window breaks the rule, shrink from the left until it's valid again. Every item enters and leaves once: O(n).`,
 ideas:["Fixed size k: add right, remove <code>nums[i-k]</code>.","Variable size: <code>for r ...: add; while invalid: remove l; l += 1; update best</code>.","Track window contents with a dict/Counter.","Running best (Kadane, stock): keep the best so far while scanning once."],
@@ -63,7 +63,7 @@ tpl:R`def longest(s):
             l += 1
         best = max(best, r - l + 1)
     return best`},
-{id:"stack",n:"Stacks & queues",pr:1,hrs:2,old:"stack",
+{id:"stack",n:"Stacks & queues",pr:1,hrs:3,old:"stack",
 trig:`"brackets", "valid parentheses", "undo", "most recent", "next greater", "evaluate expression", "remove adjacent"`,
 eli5:`A stack of plates: you only touch the top. Last in, first out. A queue is a line at a shop: first in, first out (use <code>deque</code>).`,
 ideas:["Stack = list: <code>append</code>, <code>pop()</code>, peek <code>st[-1]</code>; check <code>if st</code> before popping.","Matching brackets: push openers, pop on closers, map closer → opener.","Monotonic stack for \"next greater/warmer\": pop while current beats the top.","Queue: <code>from collections import deque</code>; <code>append</code>, <code>popleft</code>."],
@@ -84,7 +84,7 @@ for i, x in enumerate(nums):
         res[st.pop()] = x
     st.append(i)`},
 {id:"practical",n:"Practical / real-world coding",pr:1,hrs:2,old:null,
-trig:`Support/tooling teams love these: parse logs, count status codes, flatten JSON, validate input, rate limit.`,
+trig:`Tasks from everyday work: parse logs, count status codes, flatten JSON, validate input, rate limit.`,
 eli5:`These are "work-like" problems: a messy text or dictionary comes in, you clean it, count it and return a summary. Same tools (split, dict, Counter, sort) — just more real.`,
 ideas:["<code>line.split()</code> / <code>line.split(\",\")</code> then pick fields by index.","<code>Counter.most_common(k)</code>; sort with <code>key=lambda kv: (-kv[1], kv[0])</code> for ties.","Recursion for nested dicts (flatten, deep get).","Validate defensively: empty strings, missing keys (<code>d.get</code>), bad formats → return False/None, don't crash.","Classes with a deque for time windows (moving average, rate limiter, hit counter)."],
 tpl:R`from collections import Counter

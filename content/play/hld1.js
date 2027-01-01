@@ -46,6 +46,26 @@ class LoadBalancer:
   const code = t => `<code>${t}</code>`, people = n => n === 1 ? "1 person" : n + " people", times = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
   const waiting = s => s.srv.reduce((a, q) => a + q.q.length, 0), lost = s => s.away + s.srv.reduce((a, q) => a + q.lost, 0), paid = s => s.srv.reduce((a, q) => a + q.served, 0);
 
+  // the end card, by rule: [with a slow till, with equal tills]
+  const GOT = {
+    rr: [{ e: "Taking turns never looks at the lines. A slow till gets as many people as a fast one, so its line grows while others stand free. The rule works well when all tills and all shoppers are alike.", c: "Round robin only counts. A slow server gets as many requests as a fast one, so they pile up there while others are idle. The rule works well when all servers and all requests are alike." },
+      { e: "Taking turns never looks at the lines. As long as all tills are equally fast and every shopper needs the same time, it doesn't have to. When one till gets slow, its line keeps growing.", c: "Round robin only counts. As long as all servers are equally fast and every request takes the same time, that's enough. When one server gets slow, requests pile up there." }],
+    least: [{ e: "The shortest line shows who has time. A slow till keeps its people longer, so fewer new ones are sent there. Nobody has to know in advance which till is slow.", c: "Least connections counts the requests in progress. A slow server keeps them longer, so it gets fewer new ones. Nobody has to know in advance which server is slow." },
+      { e: "The shortest line shows who has time. As long as all tills are equally fast, one free till is as good as another. When one gets slow, its line stays longer, and fewer people are sent there.", c: "Least connections counts the requests in progress. As long as all servers are equally fast, one idle server is as good as another. When one gets slow, its requests stay open longer, and it gets fewer new ones." }],
+    hash: [{ e: "The name alone decides. As long as the tills stay the same, each person always gets the same one, and Sam needs no list. But the rule never looks at the lines, so they can get very uneven.", c: "The hash alone decides. As long as <code>healthy</code> stays the same, a user always gets the same server, without a table. But the rule never looks at <code>active</code>, so the load can get very uneven." }],
+  };
+  const QUIZ = {
+    rr: { q: { e: "A teacher deals out 30 papers to three helpers in turn. One reads only half as fast. The other two have just finished. How many does the slow one still have?", c: "Round robin deals out 300 equal requests to three servers. One is half as fast. The other two have just finished. How many does the slow one still have?" },
+      opts: [{ e: "None, because the slow one got fewer", c: "None, because it got fewer requests" }, { e: "10, a third of all the papers", c: "100, a third of all the requests" }, { e: "5, because everybody got 10", c: "50, because each of them got 100" }], a: 2,
+      why: { e: "In turn means 10 papers for everybody, fast or slow. While the fast ones read 10, the slow one reads 5. A fairer rule would look at the piles.", c: "Round robin only counts: 100 for each, fast or slow. While the fast ones do 100, the slow one does 50. Least connections would help, or weighted round robin with a smaller weight for the slow one." } },
+    least: { q: { e: "Three cooks. Each new order goes to the cook with the fewest open orders. One cook gets a huge order. What happens to the next orders?", c: "Least connections over three servers. A gets a report that runs for 30 seconds, all other requests take 10 ms. Where do the next requests go?" },
+      opts: [{ e: "They mostly go to the other two", c: "Mostly to B and C" }, { e: "Every third one waits for that cook", c: "Every third one to A" }, { e: "They all wait until the huge one is done", c: "To none of them until A is done" }], a: 0,
+      why: { e: "The huge order stays open for a long time, so this cook rarely has the fewest open orders. Nobody had to know how big it was: counting what is still open is enough.", c: "The report stays in progress, so A rarely has the fewest active requests. Nobody had to know in advance that it's slow: counting what is still open is enough." } },
+    hash: { q: { e: "A school puts pupils into three rooms by the first letter of their name: A to I, J to R, S to Z. What is certain?", c: "The rule is a hash of the user. One user sends half of all requests. What happens?" },
+      opts: [{ e: "The three rooms are equally full", c: "The requests are spread evenly" }, { e: "A pupil always gets the same room", c: "One server gets at least half of them" }, { e: "A new pupil gets the emptiest room", c: "The user moves on when a server is full" }], a: 1,
+      why: { e: "The name decides, and it doesn't change. But nobody counts heads: if many names begin with A to I, the first room is crowded while another is half empty.", c: "The same user gets the same server, however busy it is. That's good for what the server remembers about this user, but one very busy user makes one very busy server." } },
+  };
+
   function choose(s, rule, user) {
     if (rule === "rr") return s.ok[s.turn % s.ok.length];
     if (rule === "least") return s.ok.reduce((b, i) => s.srv[i].q.length < s.srv[b].q.length ? i : b);
@@ -102,7 +122,14 @@ class LoadBalancer:
   PLAY({
     id: "hld.lb",
     name: { e: "Which till should the next shopper go to?", c: "A load balancer with health checks" },
-    story: { e: "Sam stands in front of three tills and sends every shopper to one of them. A till can be slow, and a till can break. Try different rules and see where the lines grow.", c: "Shoppers are <b>requests</b>, tills are <b>servers</b>, Sam is the <b>load balancer</b>. The rule is in <code>pick</code>, and <code>health_check</code> finds dead servers." },
+    story: { e: "Sam stands in front of three tills and sends every shopper to one of them. A till can be slow, and a till can break.", c: "Shoppers are <b>requests</b>, tills are <b>servers</b>, Sam is the <b>load balancer</b>. The rule is in <code>pick</code>, and <code>health_check</code> finds dead servers." },
+    task: { e: "Find out where the lines grow, and what happens to people who are sent to a broken till.", c: "Find out where requests pile up, and what happens to those sent to a dead server." },
+    press: { e: "Press a till to make it slow, a slow one to break it, and a broken one to repair it.", c: "Press a server to make it slow, a slow one to kill it, and a dead one to restart it." },
+    watch: ({ rule, slow }) => rule === "hash" ? { e: "Some people come back, Ana for example. Which till do they get the second time?", c: "Some users come back, Ana for example. Which server do they get the second time?" }
+      : slow === "none" ? { e: "Look at the three lines after every minute. Does one of them get longer than the others?", c: "Look at the requests in progress after every second. Does one server get busier than the others?" }
+      : { e: `Look at the line of till ${slow}, the slow one. Does Sam send fewer people there?`, c: `Look at the requests on server ${slow}, the slow one. Does pick() choose it less often?` },
+    got: ({ rule, slow }) => GOT[rule][slow === "none" ? 1 : 0] || GOT[rule][0],
+    quiz: ({ rule }) => QUIZ[rule],
     start: { rule: "rr", slow: "B", every: 3 },
     inputs: [
       { k: "rule", n: { e: "Sam's rule", c: "pick()" }, t: "pick", opts: [["rr", { e: "In turn", c: "Round robin" }], ["least", { e: "Shortest line", c: "Least connections" }], ["hash", { e: "By name", c: "Hash" }]] },
@@ -128,10 +155,10 @@ class LoadBalancer:
     acts: s => {
       const [, b, c] = s.srv;
       return [
-        { k: "one", n: { e: "1 shopper", c: "1 request" }, ic: "plus" },
-        { k: "five", n: { e: "5 at once", c: "5 at once" }, ic: "plus", off: waiting(s) > 20 },
+        { k: "one", n: { e: "1 shopper", c: "1 request" }, ic: "plus", more: true },
+        { k: "five", n: { e: "5 shoppers", c: "5 requests" }, ic: "plus", off: waiting(s) > 20 },
         { k: "min", n: { e: "1 minute", c: "Wait 1 s" }, ic: "clock" },
-        !b.up ? { k: "open1", n: { e: "Repair till B", c: "Restart B" }, ic: "tool" } : b.slow ? { k: "fast1", n: { e: "Till B: faster", c: "B: fast again" }, ic: "quick" } : { k: "slow1", n: { e: "Till B: slower", c: "B: slow" }, ic: "slow" },
+        Object.assign(!b.up ? { k: "open1", n: { e: "Repair till B", c: "Restart B" }, ic: "tool" } : b.slow ? { k: "fast1", n: { e: "Till B: faster", c: "B: fast again" }, ic: "quick" } : { k: "slow1", n: { e: "Till B: slower", c: "B: slow" }, ic: "slow" }, { more: true }),
         c.up ? { k: "kill2", n: { e: "Break till C", c: "Kill C" }, ic: "close" } : { k: "open2", n: { e: "Repair till C", c: "Restart C" }, ic: "tool" },
       ];
     },
@@ -152,22 +179,22 @@ class LoadBalancer:
     },
     tap(k, s) { const i = +k.slice(1), q = s.srv[i]; return { act: (!q.up ? "open" : q.slow ? "kill" : "slow") + i }; },
     draw(s, { inp, code: C }) {
-      const Y = [30, 96, 162], N = [{ k: "lb", x: 36, y: 96, box: true, v: C ? "LB" : "Sam", cls: "on" }], known = i => s.ok.includes(i);
+      const Y = [28, 118, 208], N = [{ k: "lb", x: 34, y: 118, pic: C ? "router" : "person", pw: 44, v: C ? "Balancer" : "Sam" }], known = i => s.ok.includes(i);
       const p = (q, x, y, cls, sub) => ({ k: "p" + q.id, x, y, r: 15, v: q.n, cls, sub });
       s.srv.forEach((q, i) => {
         const sub = !q.up ? (known(i) ? (C ? "down, unnoticed" : "broken, unseen") : C ? "down, taken out" : "broken, left out") : !known(i) ? (q.slow ? "slow, left out" : C ? "up, left out" : "fixed, unseen") : q.slow ? (C ? `slow: ${SLOW} s each` : `slow: ${SLOW} min each`) : "";
-        N.push({ k: "t" + i, x: 150, y: Y[i], box: true, v: (C ? "server " : "Till ") + T[i], sub, cls: !q.up ? "bad" : i === s.pick ? "seen" : "", tap: "t" + i, lbl: `${C ? "Server" : "Till"} ${T[i]}, ${sub || "normal"}. Press to ${!q.up ? "repair it" : q.slow ? "break it" : "make it slow"}` });
+        N.push({ k: "t" + i, x: 150, y: Y[i], pic: C ? "server" : "counter", pw: 42, v: (C ? "server " : "Till ") + T[i], sub, cls: !q.up ? "bad" : i === s.pick ? "seen" : "", tap: "t" + i, lbl: `${C ? "Server" : "Till"} ${T[i]}, ${sub || "normal"}. Press to ${!q.up ? "repair it" : q.slow ? "break it" : "make it slow"}` });
         const room = q.q.length > 5 ? 4 : 5; q.q.slice(0, room).forEach((x, j) => N.push(p(x, 210 + j * 32, Y[i], j ? "" : "seen")));
         if (q.q.length > 5) N.push({ k: "more" + i, x: 338, y: Y[i], r: 15, v: "+" + (q.q.length - 4), cls: "wait" });
         s.gone.filter(x => x.at === i).forEach((x, j) => N.push(p(x, 210 + j * 32, Y[i], "bad")));
       });
-      s.gone.filter(x => x.at < 0).forEach(x => N.push(p(x, 36, 30, "bad")));
-      N.push(p({ id: s.n, n: who(inp.rule, s.n) }, 36, 146, "wait", "next"));
+      s.gone.filter(x => x.at < 0).forEach(x => N.push(p(x, 34, 44, "bad")));
+      N.push(p({ id: s.n, n: who(inp.rule, s.n) }, 34, 188, "wait", "next"));
       const next = inp.every - s.t % inp.every;
       return [
-        { t: "graph", h: 206, mw: 540, alt: C ? "The load balancer and three servers with their requests" : "Sam, three tills and their lines", nodes: N, edges: T.map((_, i) => ({ a: "lb", b: "t" + i, dir: true, cls: i === s.pick ? (s.srv[i].up ? "on" : "bad") : known(i) ? "" : "dim" })) },
-        { t: "vars", half: true, items: C ? [["now", s.t], ["healthy", s.ok.map(i => T[i]).join(" ") || "none"], ...(inp.rule === "rr" ? [["turn", s.turn]] : []), ["next check in", next + " s"]] : [["Minute", s.t], ["Sam uses", s.ok.map(i => T[i]).join(" ") || "none"], ["Sam checks in", next + " min"]] },
-        { t: "table", half: true, cols: C ? ["server", "active", "served", "failed"] : ["Till", "In line", "Paid", "Lost"], rows: s.srv.map((q, i) => ({ k: i, cells: [T[i], q.q.length, q.served, q.lost], cls: i === s.pick ? "seen" : "" })).concat({ k: "all", cells: [C ? "all" : "All", waiting(s), paid(s), lost(s)] }) },
+        { t: "graph", h: 268, mw: 540, alt: C ? "The load balancer and three servers with their requests" : "Sam, three tills and their lines", nodes: N, edges: T.map((_, i) => ({ a: "lb", b: "t" + i, dir: true, cls: i === s.pick ? (s.srv[i].up ? "on" : "bad") : known(i) ? "" : "dim" })) },
+        { t: "vars", half: true, more: true, items: C ? [["now", s.t], ["healthy", s.ok.map(i => T[i]).join(" ") || "none"], ...(inp.rule === "rr" ? [["turn", s.turn]] : []), ["next check in", next + " s"]] : [["Minute", s.t], ["Sam uses", s.ok.map(i => T[i]).join(" ") || "none"], ["Sam checks in", next + " min"]] },
+        { t: "table", half: true, more: true, cols: C ? ["server", "active", "served", "failed"] : ["Till", "In line", "Paid", "Lost"], rows: s.srv.map((q, i) => ({ k: i, cells: [T[i], q.q.length, q.served, q.lost], cls: i === s.pick ? "seen" : "" })).concat({ k: "all", cells: [C ? "all" : "All", waiting(s), paid(s), lost(s)] }) },
       ];
     },
     goals: [
@@ -224,16 +251,16 @@ class World:
   const and = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1];
   const ST = {
     what: { m: 4, lane: 0, n: tx("What for?", "Features") }, how: { m: 3, lane: 0, n: tx("How good?", "Qualities") },
-    count: { m: 3, lane: 0, n: tx("How many?", "Numbers") }, api: { m: 5, lane: 0, n: tx("Food?", "API, data") },
+    count: { m: 3, lane: 0, n: tx("How many?", "Numbers") }, api: { m: 5, lane: 0, n: tx("Food?", "API"), l: tx("Food?", "API and data model") },
     draw: { m: 5, lane: 1, n: tx("Draw", "Draw") }, deep: { m: 5, lane: 2, n: tx("Hard part", "Deep dive") }, wrap: { m: 3, lane: 3, n: tx("What if?", "Wrap-up") },
   };
   // need: the question that gives this box its reason. g: what you draw when you haven't asked. Round 1 and 2 of drawing
   const BOX = {
-    main: { need: "what", r: 1, x: 296, y: 24, g: tx("Kitchen for 2", "Microservices"), n: tx("Big kitchen", "App servers"), w: tx("all cook", "4 features") },
-    store: { need: "api", r: 1, x: 66, y: 112, g: tx("Cupboard", "Cassandra"), n: tx("Food room", "Posts database"), w: tx("food for a week", "posts by author") },
-    work: { need: "what", r: 1, x: 296, y: 112, g: tx("Garage", "Local disk"), n: tx("Workshop", "Photo store"), w: tx("they fix bikes", "millions of photos") },
-    door: { need: "how", r: 2, x: 164, y: 24, g: tx("3 steps", "1 gateway"), n: tx("Ramp", "Load balancer"), w: tx("wheelchair", "always reachable") },
-    wash: { need: "count", r: 2, x: 186, y: 112, g: tx("1 bath", "Kafka"), n: tx("2 baths", "Feed cache"), w: tx("7 before eight", "600K reads/s") },
+    main: { need: "what", r: 1, x: 296, y: 54, g: tx("Kitchen for 2", "Microservices"), n: tx("Big kitchen", "App servers"), w: tx("all cook", "4 features"), gp: tx("oven", "server"), np: tx("oven", "server") },
+    store: { need: "api", r: 1, x: 66, y: 142, g: tx("Cupboard", "Cassandra"), n: tx("Food room", "Posts database"), w: tx("food for a week", "posts by author"), gp: tx("cupboard", "database"), np: tx("fruit", "database") },
+    work: { need: "what", r: 1, x: 296, y: 142, g: tx("Garage", "Local disk"), n: tx("Workshop", "Photo store"), w: tx("they fix bikes", "millions of photos"), gp: tx("car", "disk"), np: tx("tool", "photo") },
+    door: { need: "how", r: 2, x: 168, y: 54, g: tx("3 steps", "1 gateway"), n: tx("Ramp", "Load balancer"), w: tx("wheelchair", "always reachable"), gp: tx("door", "router"), np: tx("door", "router") },
+    wash: { need: "count", r: 2, x: 184, y: 142, g: tx("1 bath", "Kafka"), n: tx("2 baths", "Feed cache"), w: tx("7 before eight", "600K reads/s"), gp: tx("tap", "queue"), np: tx("tap", "memory") },
   };
   const SAY = {   // the same names inside a sentence: guessed, then with a reason
     main: [tx("a kitchen for 2", "microservices"), tx("a big kitchen", "app servers")], store: [tx("a cupboard", "Cassandra"), tx("a food room", "a posts database")], work: [tx("a garage", "a local disk"), tx("a workshop", "a photo store")],
@@ -242,7 +269,7 @@ class World:
   const B = Object.keys(BOX);
   const ASK = {   // [the answer, what it means when you had guessed, what it means when you hadn't]
     what: [tx("They cook together every evening, and they fix bikes.", "<b>Functional requirements</b>: upload photos, follow people, see a feed, like and comment."), tx("The kitchen for 2 and the garage on your plan don't fit.", "Now you can test the boxes you guessed: which of these four needs microservices?"), tx("That's what the house is for, and it decides the rooms.", "Stories and ads stay out, and you say so. Otherwise they eat your time.")],
-    how: [tx("Grandma uses a wheelchair, and the baby sleeps at noon.", "<b>Non-functional requirements</b>: always reachable, no photo ever lost, but a post may show up a few seconds late."), tx("The 3 steps at your front door would keep her out.", "If the 1 gateway on your board fails, nobody gets in."), tx("They didn't say it before, because for them it's normal. That's why you ask.", "Same features, other qualities: that would be a different design.")],
+    how: [tx("Grandma uses a wheelchair, and the baby sleeps at noon.", "<b>Non-functional requirements</b>: always reachable, no photo ever lost, but a post may show up a few seconds late."), tx("The 3 steps at your front door would keep her out.", "If the 1 gateway on your board fails, nobody gets in."), tx("They didn't say it before, because for them it's normal. That's why you ask.", "The same features with other qualities would need another design.")],
     count: [tx("7 people, 10 minutes each in the bathroom, and all of them leave at eight.", "50 billion feed reads a day are about 600,000 per second, against 1,200 uploads per second."), tx("With the 1 bath on your plan, that takes 70 minutes.", "The feed must come from a cache. The Kafka on your board doesn't solve that."), tx("One bath would take 70 minutes. The number asks for two.", "That number makes a decision for you: the feed must come from a cache.")],
     api: [tx("They shop once a week, for 7 people.", "<code>POST /photos</code>, <code>GET /feed</code>, and three kinds of data: users, posts, follows."), tx("All that won't fit into the cupboard on your plan.", "Feeds ask for the newest posts of certain people. That should choose the database, not a famous name."), tx("So the food needs a room of its own, next to the kitchen.", "Feeds ask for the newest posts of certain people, and that question chooses the database.")],
   };
@@ -251,7 +278,7 @@ class World:
     ["work", "how", tx("The workshop goes to the far end of the house, because the baby sleeps at noon. The walk is longer, and that's fine with them.", "An upload only counts as done when several copies exist, because no photo may be lost. The price: uploading takes a little longer.")],
     ["store", "api", tx("The food room goes to the cold north side, because food for a week must stay fresh. It gets no sun, and that's fine with them.", "You split the posts over several databases by author, because feeds ask by author. The price: one feed has to ask several of them.")],
   ];
-  const CHECK = [tx("You asked what and how good before drawing", "Requirements before boxes"), tx("The plan is complete", "The design is complete"), tx("Every room has a reason", "Every box has a reason"), tx("Two hard parts are decided", "Two deep dives with a trade-off"), tx("You thought about what could go wrong", "Bottlenecks and failures named")];
+  const CHECK = [tx("You asked enough before you drew", "Requirements before boxes"), tx("The plan is complete", "The design is complete"), tx("Every room has a reason", "Every box has a reason"), tx("Two hard parts are decided", "Two deep dives with a trade-off"), tx("You know what could go wrong", "Bottlenecks and failures named")];
   const PLANS = { draw: ["draw", "draw", "what", "how", "count"], ask: ["what", "what", "how", "what", "count", "count"], empty: [] };
   const fresh = () => ({ t: 0, known: [], box: {}, hard: [], log: [], first: null, wrap: false, end: false });
   const judge = s => [s.first === true, B.every(b => s.box[b]), B.every(b => s.box[b] === "ok"), s.hard.length > 1, s.wrap];
@@ -260,8 +287,8 @@ class World:
 
   function verdict(s, add) {
     s.end = true; const J = judge(s), n = J.filter(Boolean).length, i = J.findIndex(x => !x), none = !B.some(b => s.box[b]);
-    const E = ["Next time, ask before you draw. Then nothing has to be rubbed out.", "The plan has gaps, so they can't tell what they would get.", "Some rooms are still guesses. Would you pay for a house like that?", "They would like to see at least two hard parts decided, with a reason.", "You never said what could go wrong, and that worries them."];
-    const C = ["Next time, start with requirements, then draw.", "The design has gaps: you can't walk a request through it.", "Some boxes are only names. \"Why this one?\" has no answer.", "Go deep into at least two parts. That's where most points are.", "Keep three minutes for what can fail."];
+    const E = ["Next time, before you draw, ask what it is for and how good it must be. A guess may have to be rubbed out.", "The plan has gaps, so they can't tell what they would get.", "Some rooms are still guesses. Would you pay for a house like that?", "They would like to see at least two hard parts decided, with a reason.", "You never said what could go wrong, and that worries them."];
+    const C = ["Next time, before you draw, ask about features and qualities.", "The design has gaps: you can't walk a request through it.", "Some boxes are only names. \"Why this one?\" has no answer.", "Go deep into at least two parts. That's where most points are.", "Keep three minutes for what can fail."];
     const last = s.log[s.log.length - 1].k === "wrap" ? "" : s.t < TOTAL ? "There's no time for anything more. " : "Time is up. ";
     add(null, s, i < 0 ? "They get on the train and talk about their new house all the way home. You asked first, and every room has a reason." : `${last}${n} of 5 things went well. ${none ? "They leave without a plan, so nobody knows what the house would be." : E[i]}`, i < 0 ? "All five are there. It isn't the only right design, but you can defend every box in it." : `${last}${n} of 5 signs ${n === 1 ? "is" : "are"} there. ${none ? "There is no design on the board to talk about." : C[i]}`);
   }
@@ -278,12 +305,12 @@ class World:
     if (k === "draw") {
       if (s.first === null) s.first = knows(s, "what") && knows(s, "how");
       const fix = B.filter(b => s.box[b] === "guess" && knows(s, BOX[b].need));
-      if (fix.length) { fix.forEach(b => { s.box[b] = "ok"; }); return done(`You rub out ${and(fix.map(b => "the " + SAY[b][0].e.replace(/^an? /, "").replace("1 bath", "single bath")))} and draw what they need: ${nm(fix, "n", "e")}. Asking first would have saved you these 5 minutes.`, `Out: ${nm(fix, "g", "c")}. In: ${nm(fix, "n", "c")}, ${fix.length > 1 ? "each " : ""}with a reason. Asking first would have saved 5 minutes.`); }
+      if (fix.length) { fix.forEach(b => { s.box[b] = "ok"; }); const few = fix.length < 3; return done(`You rub out ${few ? and(fix.map(b => "the " + SAY[b][0].e.replace(/^an? /, "").replace("1 bath", "single bath"))) : `your ${fix.length} guesses`} and draw what they need${few ? ": " + nm(fix, "n", "e") : ""}. Asking first would have saved you these 5 minutes.`, few ? `Out: ${nm(fix, "g", "c")}. In: ${nm(fix, "n", "c")}, ${fix.length > 1 ? "each " : ""}with a reason. Asking first would have saved 5 minutes.` : `Out go your ${fix.length} guesses, in come boxes with a reason. Asking first would have saved 5 minutes.`); }
       const r = [1, 2].find(r => B.some(b => BOX[b].r === r && !s.box[b])), L = B.filter(b => BOX[b].r === r);
       if (!r) { const g = B.filter(b => s.box[b] === "guess"); return done(g.length ? `Everything is drawn, but some of it is still a guess: ${nm(g, "g", "e")}. Drawing it again doesn't help. Ask.` : "The plan was already finished. A nicer drawing helps nobody.", g.length ? `The board is full, but nothing explains ${nm(g, "g", "c")}. More drawing doesn't help. Ask.` : "Every box is already there with its reason. A sixth one would only need a reason too.", false); }
       L.forEach(b => { s.box[b] = knows(s, BOX[b].need) ? "ok" : "guess"; });
       const g = L.filter(b => s.box[b] === "guess"), o = L.filter(b => s.box[b] === "ok");
-      const more = B.some(b => s.box[b] === "guess" && !L.includes(b));
+      const old = B.filter(b => s.box[b] && !L.includes(b)), more = old.length > 0 && old.every(b => s.box[b] === "guess");
       return done(g.length ? o.length ? `You draw ${nm(o, "n", "e")}, as they told you. But ${nm(g, "g", "e")}? That's a guess, because you haven't asked about it yet.` : more ? `You add ${nm(g, "g", "e")}. The plan looks finished, but nobody has told you if any of it is right.` : `You draw ${nm(g, "g", "e")}. It looks like progress, but it's a guess: nobody has told you what they need there.` : `You draw ${nm(o, "n", "e")}. Everything here answers something they told you.`,
         g.length ? o.length ? `You draw ${nm(o, "n", "c")}, with a reason. But ${nm(g, "g", "c")}? "Why?" asks the interviewer, and no answer of theirs led you there.` : more ? `You add ${nm(g, "g", "c")}. The board looks impressive, but the next "why?" has no answer either.` : `You draw ${nm(g, "g", "c")}. "Why?" asks the interviewer, and you can't say: no requirement led you there.` : `You draw ${nm(o, "n", "c")}. Each box answers a requirement or a number, so you can say "because" for each.`);
     }
@@ -299,7 +326,18 @@ class World:
   PLAY({
     id: "hld.intro",
     name: { e: "\"Build us a house.\" What do you do first?", c: "\"Design Instagram\" in 45 minutes" },
-    story: { e: "A family wants a house from you. Their train leaves in 45 minutes, so every question and every drawing costs time. What do you do first, and what next?", c: "The interviewer says two words and waits. You choose how to spend the 45 minutes: each card is a stage, and each box you draw needs a reason." },
+    story: { e: "A family wants a house from you. Their train leaves in 45 minutes, and every question and every drawing takes time.", c: "The interviewer says two words and waits. You lead, and you decide how to spend the 45 minutes." },
+    task: ({ plan }) => plan === "empty" ? { e: "Press cards to ask, draw and decide. Give every room a reason before the train leaves.", c: "Press cards to ask, draw and go deep. Give every box a reason within the 45 minutes." }
+      : { e: `See where ${plan === "draw" ? "drawing at once" : "asking too long"} leads. Then press cards, and give every room a reason in time.`, c: `See where ${plan === "draw" ? "drawing at once" : "asking too long"} leads. Then press cards, and give every box a reason in time.` },
+    press: { e: "Press a card to spend its minutes on it. \"What if?\" comes last: it ends the meeting.", c: "Press a card to spend its minutes on that stage. \"Wrap-up\" comes last: it ends the interview." },
+    watch: ({ plan }) => plan === "ask" ? { e: "The minute and the sheet. What does each question cost, and what does the plan get from it?", c: "The minute and the board. What does each question cost, and what does the design get from it?" }
+      : { e: "The rooms marked \"why?\". What has to happen before a reason can stand there instead?", c: "The boxes marked \"why?\". What has to happen before a reason can stand there instead?" },
+    got: ({ plan }) => plan === "draw" ? { e: "What you draw before asking is only a guess, and you may have to draw it again. Ask first what it is for, how good it must be, how many will use it and what they will keep there. Then every room has a reason.", c: "A box drawn before the requirements is only a guess, and you may have to draw it again. Ask first about features, qualities, numbers and data. Then every box has a \"because\"." }
+      : plan === "ask" ? { e: "A question is worth its minutes only if the answer can change the plan. When it can't, stop asking and draw: nobody can see what you understood while the sheet is empty.", c: "A question is worth its minutes only if the answer can change the design. When it can't, stop asking and draw: with an empty board, there is nothing to discuss." }
+      : { e: "Nobody tells you what comes next, so you lead. Ask what decides the plan, draw what answers it, then keep most of the time for the hardest parts.", c: "You lead the interview. Ask what decides the design, draw boxes that answer it, then keep most of the time for the hardest parts and say what each decision costs." },
+    quiz: { q: { e: "Two people want a house. One leaves at seven in the morning, the other at nine. How many baths do you draw?", c: "An app for one sports club gets about 20 simple reads per second. Do you draw a cache?" },
+      opts: [{ e: "Two, because good houses have two", c: "Yes, because all big apps have one" }, { e: "Two, to be on the safe side", c: "Yes, to be on the safe side" }, { e: "One, because nobody has to wait", c: "No, one database can do that alone" }], a: 2,
+      why: { e: "A second bath would answer nothing that they told you. It costs money and space, and somebody has to clean it. So a number can also tell you what to leave out.", c: "20 simple reads per second are easy for one database. A cache would only add copies that can be out of date, and one more part that can fail. So a number can also tell you what to leave out." } },
     second: ["Interview", "speak"],
     start: { plan: "draw" }, restart: true,
     inputs: [{ k: "plan", n: { e: "How it starts", c: "How it starts" }, t: "pick", opts: [["draw", { e: "Draw at once", c: "Draw at once" }], ["ask", { e: "Ask too long", c: "Ask too long" }], ["empty", { e: "You decide", c: "You decide" }]] }],
@@ -329,16 +367,16 @@ class World:
     tap: k => ({ act: k }),
     draw(s, { code: C }) {
       const v = C ? "c" : "e", J = judge(s), last = s.log.length - 1;
-      const N = [{ k: "in", x: 36, y: 24, v: C ? "Phones" : "Street", cls: "dim", box: true }], E = [], on = b => s.box[b];
-      B.forEach(b => { if (on(b)) { const x = BOX[b], g = on(b) === "guess", h = s.hard.includes(b); N.push({ k: b, x: x.x, y: x.y, box: true, v: x[g ? "g" : "n"][v], sub: g ? "why?" : x.w[v], cls: g ? "bad" : h ? "ok" : "seen" }); } });
+      const N = [{ k: "in", x: 40, y: 54, v: C ? "Phones" : "Street", pic: C ? "phone" : "signpost", pw: 44, lab: "top" }], E = [], on = b => s.box[b];
+      B.forEach(b => { if (on(b)) { const x = BOX[b], g = on(b) === "guess", h = s.hard.includes(b); N.push({ k: b, x: x.x, y: x.y, pic: x[g ? "gp" : "np"][v], pw: 44, lab: x.y < 100 ? "top" : "", v: x[g ? "g" : "n"][v], sub: g ? "why?" : x.w[v], cls: g ? "bad" : h ? "ok" : "seen" }); } });
       if (on("door")) E.push({ a: "in", b: "door", dir: true }, { a: "door", b: "main", dir: true }); else if (on("main")) E.push({ a: "in", b: "main", dir: true });
       ["store", "work", "wash"].forEach(b => { if (on(b)) E.push({ a: "main", b, dir: true }); });
       const LN = C ? ["Ask", "Draw", "Deep", "Wrap up"] : ["Ask", "Draw", "Hard", "What if?"];
       return [
         s.end ? { t: "lines", k: "check", prose: true, cap: C ? "What the interviewer can write down" : "What the family says", items: CHECK.map((c, i) => ({ k: "c" + i, v: `${J[i] ? "Yes" : "No"}: ${c[v]}`, cls: J[i] ? "ok" : "bad" })) }
-          : { t: "cells", k: "cards", cap: C ? "Your next stage (press one)" : "What do you do next? (press one)", items: Object.keys(ST).map(k => ({ k, v: ST[k].n[v], sub: ST[k].m + (k === "wrap" ? " min, ends" : " min"), tap: k, lbl: `${ST[k].n[v]}, ${ST[k].m} minutes${k === "wrap" ? ", then it ends" : ""}`, cls: last >= 0 && s.log[last].k === k ? "on" : "" })) },
-        { t: "graph", k: "plan", half: true, h: 152, mw: 440, cap: C ? "The board" : "The plan of the house", alt: C ? "Boxes of the design with their reasons" : "Rooms with their reasons", nodes: N, edges: E },
-        { t: "time", k: "clock", half: true, cap: `Minute ${s.t} of 45${s.log.some(x => !x.good) ? " (× = nothing gained)" : ""}`, max: TOTAL, now: s.t, tick: 15, lanes: LN.map((n, i) => ({ n, bars: s.log.map((x, j) => ST[x.k].lane === i ? { a: x.a, b: x.b, v: x.good ? "" : "×", cls: !x.good ? "bad" : j === last ? "on" : "seen" } : null).filter(Boolean) })) },
+          : { t: "cells", k: "cards", cap: `Minute ${s.t} of 45: ${C ? "your next stage" : "what do you do next?"}`, can: "Press a card to spend its minutes", items: Object.keys(ST).map(k => ({ k, v: ST[k].n[v], sub: ST[k].m + (k === "wrap" ? " min, ends" : " min"), tap: k, lbl: `${(ST[k].l || ST[k].n)[v]}, ${ST[k].m} minutes${k === "wrap" ? ", then it ends" : ""}`, cls: last >= 0 && s.log[last].k === k ? "on" : "" })) },
+        { t: "graph", k: "plan", half: true, h: 198, mw: 440, cap: C ? "The board" : "The plan of the house", alt: C ? "Boxes of the design with their reasons" : "Rooms with their reasons", nodes: N, edges: E },
+        { t: "time", k: "clock", half: true, more: true, cap: `Where the minutes went${s.log.some(x => !x.good) ? " (× = nothing gained)" : ""}`, max: TOTAL, now: s.t, tick: 15, lanes: LN.map((n, i) => ({ n, bars: s.log.map((x, j) => ST[x.k].lane === i ? { a: x.a, b: x.b, v: x.good ? "" : "×", cls: !x.good ? "bad" : j === last ? "on" : "seen" } : null).filter(Boolean) })) },
       ];
     },
     goals: [
@@ -411,8 +449,8 @@ def meeting(stages):
     const moved = r.ok.some(n => s.was[n] && s.was[n] !== s.now.find(x => x.n === n).at), many = up(s).length > 1; served.forEach(x => { s.was[x.n] = x.at; });
     const E = [], C = [], one = L => L.length === 1, cap = room(s);
     if (!cap) { E.push(`${s.srv.length === 1 ? "The desk" : "Every desk"} is broken, so all ${ppl(out.length)} leave.${s.srv.length === 1 ? " With only one desk, one breakdown stops everything." : ""}`); C.push(`No server is up, so every request fails.${s.srv.length === 1 ? " One machine is a <b>single point of failure</b>, however big it is." : ""}`); }
-    else if (out.length) { E.push(`${ppl(s.crowd)} come, but there is only time for ${cap}. ${and(out)} ${one(out) ? "gives" : "give"} up and ${one(out) ? "leaves" : "leave"}.`); C.push(`${s.crowd} requests, but only room for ${cap} a second: ${num(out.length, "timeout")}.`); }
-    if (r.other.length) { const o = one(r.other), all = r.other.length > 3; E.push(`${all ? `${r.other.length} people` : and(r.other)} ${o ? "stands" : "stand"} at a desk that doesn't know them: ${o ? "the line is" : "their lines are"} in another notebook. Papers again!`); C.push(`${o ? "1 user is" : r.other.length + " users are"} logged out: the ${code("session_id")} is in another server's ${code("sessions")}.`); }
+    else if (out.length) { E.push(`There is only time for ${ppl(cap)}, so ${and(out)} ${one(out) ? "gives" : "give"} up.`); C.push(`${s.crowd} requests, but room for only ${cap}: ${num(out.length, "timeout")}.`); }
+    if (r.other.length) { const o = one(r.other), all = r.other.length > 3; E.push(`${all ? `${r.other.length} people` : and(r.other)} must show papers again: ${o ? "the line is" : "their lines are"} in another desk's notebook.`); C.push(`${o ? "1 user is" : r.other.length + " users are"} logged out: the ${code("session_id")} is in another server's ${code("sessions")}.`); }
     if (r.gone.length) { E.push(`${and(r.gone)} must show papers again, because the old notebook is gone.`); C.push(`${one(r.gone) ? "1 user is" : r.gone.length + " users are"} logged out: the ${code("sessions")} that knew them are gone.`); }
     if (cap && !again && !out.length && r.ok.length) {
       const all = r.fresh.length ? "Everyone with a card" : "Everyone";
@@ -445,7 +483,20 @@ def meeting(stages):
   PLAY({
     id: "hld.scaling",
     name: { e: "One bigger desk, or more desks?", c: "Vertical scaling, horizontal scaling, sessions" },
-    story: { e: "A bike rental by the lake. On your first visit you show your papers, are written down in a notebook and get a card. After that, the card is enough. Then the sun comes out, and so does everyone.", c: "Desks are <b>servers</b>, the notebook holds the <b>sessions</b>, the card is a <b>cookie</b>. Traffic jumps: scale up or out, and see who stays logged in." },
+    story: { e: "A bike rental by the lake. New people show their papers once, get a line in the notebook and a card. Then the sun comes out.", c: "Every user gets a <b>session</b>, and a <b>cookie</b> that holds its id. One server answers everybody. Then traffic jumps." },
+    task: ({ grow, book }) => grow === "up" ? { e: "Say who must show papers again. Then press the desk to break it, and see what is left.", c: "Say who must log in again. Then press the server to kill it, and see what is left." }
+      : book === "one" ? { e: "Say who must show papers again. Then press a desk to break it, and see who notices.", c: "Say who must log in again. Then press a server to kill it, and see who notices." }
+      : { e: "Say who must show papers again. Then hang up one notebook for all, and break a desk.", c: "Say who must log in again. Then share the sessions, and kill a server." },
+    press: { e: "Press a desk to break it. Press it again to repair it.", c: "Press a server to kill it. Press it again to restart it." },
+    watch: ({ grow, book }) => grow === "up" ? { e: "The one desk: how many people it can help, and what depends on it alone.", c: "The one server: how many requests it can take, and what depends on it alone." }
+      : book === "one" ? { e: "The notebook on the wall. Does it matter which desk somebody is sent to?", c: "The shared <code>store</code>. Does it matter which server a user is sent to?" }
+      : { e: "The notebooks. Is everyone sent to the desk that has them in its notebook?", c: "The <code>sessions</code> of each server. Is every user sent to the server that has theirs?" },
+    got: ({ grow, book }) => grow === "up" ? { e: "One bigger desk is the simple way: it's still one desk with one notebook. But there is a biggest size, and when this one desk breaks, everything stops.", c: "Scaling up is the simple way: it's still one server, and the code stays the same. But there is a biggest machine, and this one server is a <b>single point of failure</b>." }
+      : book === "one" ? { e: "The desks keep nothing for themselves: what they need to know hangs on the wall. So any desk can help anyone. You can add more, and when one breaks, nobody's line in the notebook is lost.", c: "<b>Stateless</b> servers keep nothing of their own between requests: the sessions are in a shared store. So any server can answer any request. You can add more, and when one dies, no session is lost." }
+      : { e: "More desks can help more people, but each one knows only its own notebook. Put what everybody needs to know in one place, and it doesn't matter any more which desk you are sent to.", c: "More servers give more capacity, but none of them sees the sessions in another one's memory. Put the sessions in a shared store: then any server can answer any request." },
+    quiz: { q: { e: "One big desk for 6 people, or three small ones for 2 each, with one notebook on the wall. Now one desk breaks. What is different?", c: "One server for 600 requests a second, or three for 200 each with a shared session store. Now one server dies. What is different?" },
+      opts: [{ e: "Nothing, both ways can help 6 people", c: "Nothing, both have the same capacity" }, { e: "With three, 4 people are still helped", c: "With three, 400 a second still work" }, { e: "With three, all must show papers again", c: "With three, all users log in again" }], a: 1,
+      why: { e: "One big desk breaks, and everything stops. With three, two go on, and they read the same notebook as before. On a good day both ways help 6 people, but more desks are safer.", c: "One big server dies, and everything stops. With three, two go on, and they find every session in the store. The capacity is the same, but more servers are safer." } },
     start: { grow: "out", book: "own", crowd: 6 },
     inputs: [
       { k: "grow", n: { e: "When it gets busy", c: "Scale" }, t: "pick", opts: [["out", { e: "2 more desks", c: "Out: 2 more servers" }], ["up", { e: "The biggest desk", c: "Up: biggest server" }]] },
@@ -486,7 +537,8 @@ def one_second(servers, users, cookies):
       second(s, add, { q: { e: `${inp.crowd} people want something, and the desk can help 2 in ten minutes. What happens?`, c: `${inp.crowd} requests per second for a server that can do 2. What do users see?` }, opts: [{ e: "Everyone is helped, only a bit later", c: "All pages load, a bit slower" }, { e: "2 are helped, the others give up", c: "2 pages load, the others time out" }, { e: "Nobody is helped", c: "No page loads" }], a: 1, why: { e: "The line grows faster than the desk can work, every ten minutes again. Waiting doesn't help if the next crowd is already coming.", c: "More comes in than goes out, second after second. A queue can hide a short spike, not a lasting one." } });
       if (inp.grow === "up") {
         grow(s, add, s.srv[0], MAX);
-        second(s, add, inp.book === "own" ? { q: { e: "The new desk starts with an empty notebook. Who has to show papers again?", c: "The new machine starts with empty memory. Who has to log in again?" }, opts: [{ e: "Everyone who had a card, once", c: "Everyone with a session, once" }, { e: "Everyone, on every visit", c: "Everyone, on every request" }, { e: "Nobody, the cards are still good", c: "Nobody, they still have their cookies" }], a: 0, why: { e: "A card without its line in a notebook is worth nothing. But there's only one desk, so once is enough.", c: "A cookie is only an id. The session behind it was in the old machine's memory. With one server, one new login is enough." } } : null);
+        second(s, add, inp.book === "own" ? { q: { e: "The new desk starts with an empty notebook. Who has to show papers again?", c: "The new machine starts with empty memory. Who has to log in again?" }, opts: [{ e: "Everyone who had a card, once", c: "Everyone with a session, once" }, { e: "Everyone, on every visit", c: "Everyone, on every request" }, { e: "Nobody, the cards are still good", c: "Nobody, they still have their cookies" }], a: 0, why: { e: "A card without its line in a notebook is worth nothing. But there's only one desk, so once is enough.", c: "A cookie is only an id. The session behind it was in the old machine's memory. With one server, one new login is enough." } }
+          : { q: { e: "The old desk is gone, and the notebook hangs on the wall. Who has to show papers again?", c: "The old machine is gone, and the sessions are in the shared store. Who has to log in again?" }, opts: [{ e: "Everyone who had a card, once", c: "Everyone with a session, once" }, { e: "Everyone, on every visit", c: "Everyone, on every request" }, { e: "Nobody, the cards are still good", c: "Nobody, they still have their cookies" }], a: 2, why: { e: "The old desk kept nothing for itself. Each card still has its line on the wall, and the new desk reads it there.", c: "The old machine kept no sessions of its own. Each cookie still has its session in the store, and the new machine looks there." } });
         second(s, add);
       } else {
         more(s, add, 2); second(s, add, askCard(s));
@@ -494,16 +546,16 @@ def one_second(servers, users, cookies):
         second(s, add, all ? { q: { e: "Now everyone is in some notebook. How will the next ten minutes go?", c: "Now everyone has a session on some server. How will the next second go?" }, opts: [{ e: "Everyone is known from now on", c: "Everyone stays logged in" }, { e: "Only new people need papers", c: "Only new users must log in" }, { e: "They need papers once more", c: "They must log in once more" }], a: 2, why: { e: "People are sent to the next free desk, which is a different one again. And a new card replaces the old one.", c: "Round robin sends them to yet another server. And each new login replaces the cookie of the last one." } } : null);
       }
       const x = s.last;
-      add(null, s, inp.grow === "up" ? `${x.out ? `Even the biggest desk isn't enough for ${inp.crowd} people, and there's no bigger one to buy.` : "One big desk is simple and it's enough, for now."} Press the desk in the picture and see what one breakdown does.` : s.shared ? `Any desk can help anyone now${x.out ? ", but there are still too few. Press \"One more desk\"." : ". Press a desk to break it, and see if anybody notices."}` : `${x.out ? "Still too few desks, and" : "Enough desks at last, but"} people show their papers all day. Press "One notebook" under the picture.`,
+      add(null, s, inp.grow === "up" ? `${x.out ? `Even the biggest desk isn't enough for ${inp.crowd} people, and there's no bigger one to buy.` : "One big desk is simple and it's enough, for now."} Press the desk in the picture and see what one breakdown does.` : s.shared ? `Any desk can help anyone now${x.out ? ", but there are still too few. Press \"One more desk\"." : ". Press a desk to break it, and see who notices."}` : `${x.out ? "Still too few desks, and" : "Enough desks at last, but"} people show their papers all day. Press "One notebook" under the picture.`,
         inp.grow === "up" ? `${x.out ? `The biggest machine can't take ${inp.crowd} requests per second. Scaling up has a ceiling.` : "Scaling up is simple, and here it's enough for now."} Press the server to see what one failure does.` : s.shared ? `The servers are <b>stateless</b>: they keep nothing of their own between requests. ${x.out ? "But there are still too few: press \"Add a server\"." : "Press one to kill it, and see who notices."}` : `${x.out ? "Still not enough capacity, and" : "Capacity is fine, but"} users are logged out all the time: the servers keep <b>state</b>. Press "Shared sessions".`);
       return s.log;
     },
     acts: s => [
-      { k: "sec", n: { e: "10 minutes", c: "1 second" }, ic: "clock" },
+      { k: "sec", n: { e: "10 min later", c: "1 second later" }, ic: "clock" },
       { k: "add", n: { e: "One more desk", c: "Add a server" }, ic: "plus", off: s.srv.length > 3 },
-      { k: "big", n: { e: "Bigger desk", c: "Bigger server" }, ic: "expand", off: !s.srv.some(x => x.up && x.size < MAX) },
+      { k: "big", n: { e: "Bigger desk", c: "Bigger server" }, ic: "expand", more: true, off: !s.srv.some(x => x.up && x.size < MAX) },
       { k: "book", n: s.shared ? { e: "Own notebooks", c: "Local sessions" } : { e: "One notebook", c: "Shared sessions" }, ic: "note" },
-      s.crowd < 8 ? { k: "more", n: { e: "More people", c: "More traffic" }, ic: "sun" } : { k: "less", n: { e: "Fewer people", c: "Less traffic" }, ic: "minus" },
+      s.crowd < 8 ? { k: "more", n: { e: "More people", c: "More traffic" }, ic: "sun", more: true } : { k: "less", n: { e: "Fewer people", c: "Less traffic" }, ic: "minus", more: true },
     ],
     act(s, key, put, inp, o) {
       let ask = null, pre = o && o.skipped && !s.n ? "The example was played to its end first. " : "";   // pressed before the example had finished
@@ -524,24 +576,24 @@ def one_second(servers, users, cookies):
         else {
           add(null, s, `Desk ${x.id} breaks down${s.shared ? ". The notebook on the wall is still there." : ", and its notebook is lost with it."}`, `Server ${x.id} dies${s.shared ? ". The shared store is somewhere else and still works." : `, and the ${code("sessions")} in its memory are lost.`}`);
           const p = plan(s);
-          if (s.shared && !s.asked && !p.out.length && p.served.every(q => s.card[q.n] === "wall" + s.wall)) { s.asked = 1; ask = { q: { e: `Desk ${x.id} is broken. Who has to show papers again?`, c: `Server ${x.id} is dead. Who has to log in again?` }, opts: [{ e: `Those who were last at desk ${x.id}`, c: `Those who were last on server ${x.id}` }, { e: "Everyone", c: "Everyone" }, { e: "Nobody", c: "Nobody" }], a: 2, why: { e: "The desk knew nothing that isn't also on the wall. The other desks simply go on.", c: "A stateless server holds nothing that would be missed. The others have enough room, so nobody notices." } }; }
+          if (s.shared && !s.asked && !p.out.length && p.served.every(q => s.card[q.n] === "wall" + s.wall)) { s.asked = 1; ask = { q: { e: `Desk ${x.id} is broken. Who has to show papers again?`, c: `Server ${x.id} is dead. Who has to log in again?` }, opts: [{ e: `Those who were last at desk ${x.id}`, c: `Those who were last on server ${x.id}` }, { e: "Everyone", c: "Everyone" }, { e: "Nobody", c: "Nobody" }], a: 2, why: { e: "The desk knew nothing that isn't also on the wall. The other desks go on.", c: "A stateless server holds nothing that would be missed. The others have enough room, so nobody notices." } }; }
         }
       }
       second(s, add, ask);
     },
     tap: k => ({ act: k }),
     draw(s, { code: C }) {
-      const n = s.srv.length, Y = i => 27 + i * 53, mid = (Y(0) + Y(n - 1)) / 2, many = n > 1;
-      const N = [{ k: "door", x: 32, y: mid, box: true, v: C ? (many ? "LB" : "Users") : "Door", cls: "" }];
-      s.srv.forEach((x, i) => N.push({ k: "d" + x.id, x: 124, y: Y(i), box: true, v: (C ? "Server " : "Desk ") + x.id, sub: x.up ? (C ? `${x.size} per s` : `${x.size} people`) : C ? "down" : "broken", cls: x.up ? "" : "bad", tap: "s" + x.id, lbl: `${C ? "Server" : "Desk"} ${x.id}, ${x.up ? "working. Press to break it" : "broken. Press to repair it"}` }));
+      const n = s.srv.length, Y = i => 27 + i * 47, mid = (Y(0) + Y(n - 1)) / 2, many = n > 1, oy = Y(n - 1) + (many ? 44 : 58);   // oy: those who gave up
+      const N = [{ k: "door", x: 25, y: mid, pic: C ? (many ? "router" : "people") : "door", pw: 38, v: C ? (many ? "Balancer" : "Users") : "Door", cls: "" }];
+      s.srv.forEach((x, i) => N.push({ k: "d" + x.id, x: 88, y: Y(i), pic: C ? "server" : "counter", pw: 38, lab: "right", v: (C ? "Server " : "Desk ") + x.id, sub: x.up ? (C ? `${x.size} per s` : `${x.size} people`) : C ? "down" : "broken", cls: x.up ? "" : "bad", tap: "s" + x.id, lbl: `${C ? "Server" : "Desk"} ${x.id}, ${x.up ? "working. Press to break it" : "broken. Press to repair it"}` }));
       const seat = {}, wide = s.srv.every(x => s.now.filter(p => p.at === x.id).length < 5); for (const p of s.now) { const j = seat[p.at] = (seat[p.at] || 0) + 1; N.push({ k: p.n, x: (wide ? 190 : 185) + (j - 1) * (wide ? 45 : 31.5), y: Y(p.at - 1), r: 15, v: p.n, cls: p.kind === "ok" ? "seen" : p.kind === "fresh" ? "wait" : "bad", sub: p.kind === "fresh" ? "new" : undefined }); }
-      if (s.out.length) { N.push({ k: "out", x: 44, y: Y(n) - 4, box: true, v: C ? "Timeouts" : "Gave up", cls: "dim" }); s.out.forEach((p, j) => N.push({ k: p, x: 98 + j * 32, y: Y(n) - 4, r: 15, v: p, cls: "dim" })); }
-      const names = L => (L.length > 5 ? L.slice(0, 4).join(" ") + ` + ${L.length - 4}` : L.join(" ")) || "nobody", sh = WHO.filter(p => s.card[p] === "wall" + s.wall), busy = s.now.length + s.out.length;
+      if (s.out.length) { N.push({ k: "out", x: 44, y: oy, box: true, v: C ? "Timeouts" : "Gave up", cls: "dim" }); s.out.forEach((p, j) => N.push({ k: p, x: 98 + j * 32, y: oy, r: 15, v: p, cls: "dim" })); }
+      const names = L => L.join(" ") || "nobody", sh = WHO.filter(p => s.card[p] === "wall" + s.wall), busy = s.now.length + s.out.length;
       return [
-        { t: "graph", h: Y(n - 1) + 36 + (s.out.length ? 36 : 0), mw: 480, cap: C ? "Press a server to kill it. × = must log in again" : "Press a desk to break it. × = papers again", alt: C ? "Servers and the users they answer" : "Desks and the people they help", nodes: N, edges: s.srv.map(x => ({ a: "door", b: "d" + x.id, dir: true, cls: x.up ? "" : "dim" })) },
-        { t: "vars", half: true, items: [[C ? "requests" : "Come", s.crowd], [C ? "capacity" : "Room for", room(s)]].concat(busy ? [[C ? "logged out" : "Papers again", s.last.again, s.last.again ? "bad" : "ok"], [C ? "timeouts" : "Gave up", s.last.out, s.last.out ? "bad" : "ok"]] : []) },
-        s.shared ? { t: "list", kind: "plain", k: "wall", half: true, cap: C ? "Shared store: sessions" : "The notebook on the wall knows", items: sh.map(v => ({ v })), empty: "nobody yet" }
-          : { t: "table", k: "books", half: true, cols: C ? ["server", "its sessions"] : ["Desk", "Its notebook knows"], rows: s.srv.map(x => ({ k: x.id, cells: [x.id, x.up ? names(knows(s, x.id)) : "lost"], cls: x.up ? "" : "bad" })) },
+        { t: "graph", h: s.out.length ? oy + 19 : Y(n - 1) + (many ? 30 : 38), mw: 480, cap: C ? "Who is sent where. × = must log in again" : "Who is sent where. × = papers again", alt: C ? "Servers and the users they answer" : "Desks and the people they help", nodes: N, edges: s.srv.map(x => ({ a: "door", b: "d" + x.id, dir: true, cls: x.up ? "" : "dim" })) },
+        { t: "list", kind: "plain", k: "books", half: true, cap: s.shared ? (C ? "One store for all servers" : "One notebook for all desks") : many ? (C ? "The sessions in each server's memory" : "Who is in the notebook of each desk") : C ? "The sessions in the server's memory" : "Who is in the notebook",
+          items: s.shared ? [{ k: "wall", pic: C ? "database" : "notebook", v: C ? "store" : "On the wall", sub: names(sh) }] : up(s).map(x => ({ k: "n" + x.id, pic: C ? "memory" : "notebook", v: many ? x.id : names(knows(s, x.id)), sub: many ? names(knows(s, x.id)) : undefined })), empty: C ? "no server is up" : "no notebook is left" },
+        { t: "vars", half: true, more: true, items: [[C ? "requests" : "Come", s.crowd], [C ? "capacity" : "Room for", room(s)]].concat(busy ? [[C ? "logged out" : "Papers again", s.last.again, s.last.again ? "bad" : "ok"], [C ? "timeouts" : "Gave up", s.last.out, s.last.out ? "bad" : "ok"]] : []) },
       ];
     },
     goals: [
@@ -552,7 +604,7 @@ def one_second(servers, users, cookies):
     think: ["Ask of every helper: <b>what do they know that nobody else knows?</b> If one of them went home now, that is what you would lose.", "Bigger is simpler, more is safer. Start with one that's big enough, and make sure early that a second one could join.", "After each fix, look where the crowd stands now. With enough servers, it's often the one database behind them."],
     life: ["Websites that sell tickets add servers before a big sale, and take them away afterwards.", "In a hospital, your file isn't in one doctor's head. Any doctor on duty can read it and go on.", "You can log in on one phone and find your cart on another: the shop keeps it in a shared place."],
     map: [["A desk", "A <code>Server</code>"], ["A bigger desk", "Vertical scaling"], ["More desks", "Horizontal scaling"], ["The card with a number", "The cookie with the <code>session_id</code>"], ["A notebook at each desk", "<code>sessions</code> in each server's memory"], ["The notebook on the wall", "A shared <code>store</code>, for example Redis"], ["The door that sends you to a desk", "The load balancer"], ["People who give up", "Timeouts"]],
-    limit: "The numbers are tiny so that you can count along: real servers answer thousands of requests per second. The notebook on the wall never breaks here and is never too slow. A real shared store needs copies of its own, and it can become the next bottleneck. Some systems put the session itself, signed, into the cookie, so no notebook is needed.",
+    limit: "The numbers are tiny so that you can count along: real servers answer hundreds or thousands of requests per second. The notebook on the wall never breaks here and is never too slow. A real shared store needs copies of its own, and it can become the next bottleneck. Some systems put the session itself, signed, into the cookie, so no notebook is needed.",
     pre: R`from itertools import count
 new_id = count(1)
 class World:
@@ -605,13 +657,16 @@ class World:
   };
   // [largest value, what the range is called, the decision]
   const LAD = {
-    top: { cap: { e: "What to build for that many people at the same moment", c: "What to build for that many requests per second" },
-      e: [[10, "up to 10", "One wash house"], [100, "up to 100", "A few wash houses"], [1000, "up to 1,000", "One in every field"], [Infinity, "more", "A small town of its own"]],
+    top: { cap: { e: "How many people wash at the same moment?", c: "How many requests per second?" },
+      now: { e: x => x.top <= 1 ? "Only 1 person washes at a time" : short(Math.ceil(x.top)) + " people wash at the same moment", c: x => `${big(x.top)} requests per second at the peak` },
+      e: [[10, "up to 10", "One wash house"], [100, "up to 100", "A few wash houses"], [1000, "up to 1,000", "A wash house in every field"], [Infinity, "more", "A small town of its own"]],
       c: [[1e3, "up to 1,000/s", "One server, and a spare"], [1e4, "up to 10,000/s", "A handful of servers"], [1e5, "up to 100,000/s", "Dozens of servers, a cache"], [Infinity, "more", "Many servers, caches, shards"]] },
-    store: { cap: { e: "What to build for that much dirty water", c: "Where to keep that much data" },
+    store: { cap: { e: "How much dirty water must the tank hold?", c: "How much data must be kept?" },
+      now: { e: x => `The tank must hold ${short(x.store)} l`, c: x => `${bytes(x.store)} of data must be kept` },
       e: [[1e3, "up to 1,000 l", "A few barrels"], [3e4, "up to 30,000 l", "One tank lorry"], [2.5e6, "up to 2.5M l", "A tank like a swimming pool"], [Infinity, "more", "Better: a pipe to the town"]],
-      c: [[1e12, "up to 1 TB", "One database, one disk"], [1e14, "up to 100 TB", "Several database servers"], [1e16, "up to 10 PB", "Object storage"], [Infinity, "more", "Object storage, delete old data"]] },
-    line: { cap: { e: "Which pipe brings that much water", c: "Which network line can carry that" },
+      c: [[1e13, "up to 10 TB", "One database server"], [1e14, "up to 100 TB", "Shards, or object storage"], [1e16, "up to 10 PB", "Object storage"], [Infinity, "more", "Object storage, delete old data"]] },
+    line: { cap: { e: "How much water must the pipe bring?", c: "How much must the network line carry?" },
+      now: { e: x => `The pipe must bring ${short(x.line)} l/s`, c: x => `The network line must carry ${bits(x.line)}` },
       e: [[1, "up to 1 l/s", "A few garden hoses"], [10, "up to 10 l/s", "A fire hose"], [100, "up to 100 l/s", "A pipe as wide as a football"], [Infinity, "more", "Several big pipes"]],
       c: [[1e9, "up to 1 Gb/s", "One ordinary line"], [1e10, "up to 10 Gb/s", "One fast line"], [1e11, "up to 100 Gb/s", "Many servers, or a CDN"], [Infinity, "more", "A CDN in many places"]] },
   };
@@ -621,11 +676,17 @@ class World:
   const low = t => t[0].toLowerCase() + t.slice(1);
   const NAMES = ["users", "acts", "peak", "size", "keep"], LEN = { users: 5, acts: 4, peak: 3, size: 3, keep: 4 };
   const show = (k, i, code) => k === "users" ? (code ? big(U[i]) : num(U[i] / 1e4)) : k === "acts" ? String(A[i]) : k === "peak" ? "× " + P[i] : k === "size" ? (code ? bytes(SIZE[i]) : LITRES[i] + " l") : code ? keepC(i) : keepE(i);
+  const PIC = { users: ["tent", "people"], acts: ["tap", "phone"], peak: ["alarm", "chart"], size: ["bucket", "file"], keep: ["truck", "calendar"], top: ["tap", "server"], store: ["bucket", "database"], line: ["pipe", "router"] };
   const WHAT = { users: { e: "campers", c: "users a day" }, acts: { e: "washes each", c: "actions each" }, peak: { e: "morning rush", c: "peak" }, size: { e: "each wash", c: "each request" }, keep: { e: "until emptied", c: "kept for" } };
   PLAY({
     id: "hld.estimation",
     name: { e: "How much water does a festival need?", c: "From users to servers, storage and bandwidth" },
-    story: { e: "People will camp at a music festival. How many taps, how big a tank, how wide a pipe? You have two minutes and no calculator. Press one of the five guesses at the top to change it.", c: "Five assumptions are enough to choose an architecture. Press one to change it: each line of the working is a line of <code>estimate</code>." },
+    story: { e: "People will camp at a music festival. How many taps, how big a tank, how wide a pipe? You have two minutes and no calculator.", c: "An interviewer asks how big the system has to be. You have five assumptions, two minutes and no calculator." },
+    task: { e: "Turn five guesses into three decisions: wash houses, tank and pipe. Then change one guess.", c: "Turn five assumptions into three decisions: servers, storage, network line. Then change one." },
+    press: { e: "Press a guess to make it one step bigger. After the biggest comes the smallest again.", c: "Press an assumption for its next bigger value. After the biggest comes the smallest again." },
+    watch: { e: "Look at the list under the guesses: which line lights up for the rush, for the tank and for the pipe?", c: "Look at the list under the assumptions: which line lights up for the peak, the storage and the network?" },
+    got: { e: "Rough guesses and a few multiplications are enough to choose what to build, because you only need the right number of zeros. Plan for the rush, not for the average, and write the unit next to every number.", c: "Users times actions, divided by the seconds of a day, times the peak: that's the load. It has to decide something, not be exact, so the right number of zeros is enough. Write the unit next to every number." },
+    quiz: { q: { e: "You guess that about 30 people come to your party. The hall has 100 chairs. Is it worth finding out the exact number?", c: "You estimate 300 requests a second at the peak. One server handles 1,000. A colleague wants to find out if it's really 280 or 340. Is that worth the time?" }, opts: [{ e: "No, there are enough chairs either way", c: "No, the design stays the same" }, { e: "Yes, a guess is never good enough", c: "Yes, 340 needs a different design" }, { e: "Yes, or some guests will have to stand", c: "Yes, an estimate has to be exact" }], a: 0, why: { e: "An estimate has one job: to decide something. Whether 25 or 40 people come, the chairs are enough. Count exactly only when the exact number changes what you do.", c: "An estimate has one job: to decide something. For 280 and for 340 requests a second at the peak you build the same: one server, and a spare. Work out more digits only when they change the decision." } },
     start: { users: 2, acts: 1, peak: 1, size: 1, keep: 2 },
     keep: true,
     inputs: NAMES.map(k => ({ k, n: { users: { e: "Campers", c: "users" }, acts: { e: "Washes a day", c: "actions" }, peak: { e: "Morning rush", c: "peak" }, size: { e: "Water per wash", c: "size" }, keep: { e: "Tank emptied after", c: "days" } }[k], t: "range", min: 0, max: LEN[k] - 1, fmt: (i, c) => show(k, i, c) })),
@@ -654,17 +715,17 @@ def estimate(users, actions, peak, size, days):
       st(null, "Nobody knows the exact numbers yet, and nobody needs them. Five honest guesses are enough. Only a wrong number of zeros would hurt.", "Say your assumptions out loud first. The interviewer can correct them, and you only need the right number of zeros.");
       st(4, `${num(e.u)} campers wash ${e.a} times each. That's ${num(e.req)} washes in one day.`, `Start with one person and one day, because that's easy to picture. All of them together send ${big(c.req)} requests ${day}.`);
       s.at = 2;
-      st(5, `People are awake for about 1,000 minutes. ${num(e.req)} washes spread over them make ${e.avg < 1 ? "less than 1" : num(e.avg)} a minute.`, `A day has 86,400 seconds. Rounded to 100,000, dividing only takes away five zeros, and the answer is off by just 14%.`,
+      st(5, `People are awake for about 1,000 minutes. ${num(e.req)} washes spread over them make ${e.avg < 1 ? "less than 1" : num(e.avg)} a minute.`, `A day has about 100,000 seconds, so take away five zeros: ${big(c.avg)}/s. Really it's 86,400 seconds, but the answer is off by just 14%.`,
         { q: { e: `${num(e.req)} washes in one day. People are awake for about 1,000 minutes. How many is that in one minute?`, c: `${big(c.req)} requests a day. About how many is that per second?` }, ...mix(1, three(e.avg, num, 1), three(c.avg, big, 1)), why: { e: "Dividing by 1,000 takes away three zeros. That's why it pays to round the minutes to 1,000.", c: "A day is about 100,000 seconds: take away five zeros. One million a day is only about 10 per second." } });
       const ra = rung("top", c.avg, "c"), rt = rung("top", c.top, "c");
-      st(6, `In the morning, everyone wants to wash at once${e.top < 1 ? ", but that's still less than 1" : `: ${num(e.top)}`} a minute. If one wash takes a minute, you need ${e.top <= 1 ? "1 tap" : num(Math.ceil(e.top)) + " taps"}. ${ra === rt ? `The choice is still "${low(LAD.top.e[rt][2])}", like in a calm hour.` : `For the average, "${low(LAD.top.e[ra][2])}" looked like enough.`}`,
+      st(6, `In the morning, everyone wants to wash at once${e.top < 1 ? ", but that's still less than 1" : `: ${num(e.top)}`} a minute. If one wash takes a minute, you need ${e.top <= 1 ? "1 tap" : num(Math.ceil(e.top)) + " taps"}. ${ra === rt ? `The average leads to the same choice: "${low(LAD.top.e[rt][2])}".` : `For the average, "${low(LAD.top.e[ra][2])}" looked like enough.`}`,
         `Servers must survive the evening, not the average: ${big(c.top)}/s. ${ra === rt ? "Here the average leads to the same choice, but you only know that after checking." : `The average alone pointed to "${low(LAD.top.c[ra][2])}", which is too small.`}`,
-        ra === rt ? null : { q: { e: `You build taps for ${num(e.avg)} washes a minute. What happens at eight in the morning?`, c: `You buy servers for the average of ${big(c.avg)}/s. What happens in the busiest hour?` }, opts: [{ e: "There are enough taps, that was the number", c: "They are enough, that was the number" }, { e: "Long lines: far more people come then", c: "They are too few: requests pile up" }, { e: "Half of the taps are never used", c: "Most of them have nothing to do" }], a: 1, why: { e: "An average mixes the rush with the quiet night. Taps are needed in the rush.", c: "The average mixes the evening rush with the quiet night. Plan for 2 to 5 times as much." } });
+        ra === rt ? null : { q: { e: `You build taps for ${num(e.avg)} washes a minute. What happens at eight in the morning?`, c: `You buy servers for the average of ${big(c.avg)}/s. What happens in the busiest hour?` }, opts: [{ e: "There are enough taps, that was the number", c: "They are enough, that was the number" }, { e: "Long lines: far more people come then", c: "They are too few: requests pile up" }, { e: "Half of the taps are never used", c: "Most of them have nothing to do" }], a: 1, why: { e: "An average mixes the rush with the quiet hours. Taps are needed in the rush.", c: "The average mixes the evening rush with the quiet night. Plan for 2 to 5 times as much." } });
       st(8, `Most of the water may run into the grass. But 1 wash in 10 is with soap, and that dirty water must be collected: ${num(e.items)} times ${day}.`, `Reading stores nothing. Only new things need room, here 1 request in 10: ${big(c.items)} new items ${day}.`);
       st(9, `${num(e.items * e.z)} litres go into the tank every day. It's emptied ${e.d === 1 ? "every evening" : `only after ${keepE(inp.keep)}`}, so it must hold ${num(e.store)} litres.`, `${big(c.items)} items of ${bytes(c.z)} are ${bytes(c.items * c.z)} a day, and nothing is deleted for ${keepC(inp.keep)}. That makes ${bytes(c.store)}: time is the factor people forget.`,
         { q: { e: `Each time, ${e.z} litres go into the tank, ${num(e.items)} times a day. ${e.d === 1 ? "It's emptied every day" : `It's emptied after ${e.d} days`}. How big must it be?`, c: `${big(c.items)} items a day, ${bytes(c.z)} each, kept for ${keepC(inp.keep)}${inp.keep ? ` (${c.d.toLocaleString("en-US")} days)` : ""}. How much is that?` }, ...mix(0, three(e.store, num, 0, " litres"), three(c.store, bytes, 0)), why: { e: "Times a day, times litres, times days. Count the zeros first, then the rest.", c: "Items per day, times size, times days. Add up the zeros first, then multiply what is left." } });
-      st(11, `Now the pipe. It must bring enough for the rush: ${num(e.top)} washes a minute, ${e.z} litres each.`, `The line must carry the busiest moment too: ${big(c.top)} answers a second, ${bytes(c.z)} each. That's ${bytes(c.flow)} every second.`);
-      st(12, `Shops sell pipes by litres per second, so divide by 60. Forget that, and you buy a pipe 60 times too big.`, `Network lines are sold in bits, files are measured in bytes. ${bytes(c.flow)} per second need a line of ${bits(c.line)}.`,
+      st(11, `Now the pipe. It must bring enough for the rush: ${num(e.top)} washes a minute with ${e.z} litres each, so ${num(e.flow)} litres a minute.`, `The line must carry the busiest moment too: ${big(c.top)} answers a second, ${bytes(c.z)} each. That's ${bytes(c.flow)} every second.`);
+      st(12, `Shops sell pipes by litres per second, so divide by 60. That makes ${num(e.line)} ${num(e.line) === "1" ? "litre" : "litres"} a second. Forget it, and you buy a pipe 60 times too big.`, `Network lines are sold in bits, files are measured in bytes. ${bytes(c.flow)} per second need a line of ${bits(c.line)}.`,
         { q: { e: `You need ${num(e.flow)} litres a minute. The shop sells pipes by litres per second. What do you do?`, c: `You must send ${bytes(c.flow)} per second. Lines are sold in bits per second. What do you do?` }, opts: [{ e: "Take the same number", c: "Take the same number" }, { e: "Multiply by 60", c: "Divide by 8" }, { e: "Divide by 60", c: "Multiply by 8" }], a: 2, why: { e: "In one second, only a small part of a minute's water flows. Always check the unit before you compare.", c: "One byte is 8 bits. A \"1 gigabit\" line carries only about 125 megabytes per second." } });
       st(13, `Three rough numbers, three decisions. Now press a guess at the top, and see which decision changes and which stays the same.`, `An estimate is only worth doing if it decides something. Press an assumption at the top: which decision changes, and which doesn't care?`);
       return [c.top, c.store, c.line];
@@ -675,11 +736,11 @@ def estimate(users, actions, peak, size, days):
         : [["A day", `${n(x.u)} × ${x.a}`, n(x.req)], ["A minute", `${n(x.req)} ÷ 1000`, n(x.avg)], ["The rush", `${n(x.avg)} × ${x.p}`, n(x.top)], ["Dirty", `${n(x.req)} ÷ 10`, n(x.items)], ["Tank (l)", `${n(x.items * x.z)} l × ${x.d}`, n(x.store)], [s.at === 6 ? "Pipe (l)" : "Pipe", s.at === 6 ? `${n(x.top)} × ${x.z} l` : `${n(x.flow)} ÷ 60`, s.at === 6 ? n(x.flow) : n(x.line) + " l/s"]];
       const now = [-1, 0, 1, 2, 3, 4, 5, 5, -1][s.at], rows = s.at === 8 ? 6 : now + 1, kind = s.at < 4 ? "top" : s.at < 6 ? "store" : "line";
       const lad = () => { const L = LAD[kind], val = x[kind], ready = { top: 3, store: 5, line: 7 }[kind], r = rung(kind, val, v), a = kind === "top" && s.at >= 2 ? rung("top", x.avg, v) : -1;
-        return { t: "lines", k: "lad", prose: true, cap: L.cap[v], items: L[v].map(([, range, what], i) => { const here = s.at >= ready && i === r, tag = here && a === i ? "average and rush" : here ? (kind === "top" ? (code ? "busiest" : "rush") : "here") : a === i ? "average" : ""; return { k: kind + i, v: what, sub: range + (tag ? `: ${code ? tag.replace("rush", "busiest") : tag}` : ""), cls: here ? "on" : a === i ? "seen" : "" }; }) }; };
+        return { t: "lines", k: "lad", prose: true, cap: s.at >= ready ? L.now[v](x) : L.cap[v], items: L[v].map(([, range, what], i) => { const here = s.at >= ready && i === r, tag = here && a === i ? "average and rush" : here ? (kind === "top" ? (code ? "busiest" : "rush") : "here") : a === i ? "average" : ""; return { k: kind + i, v: what, sub: range + (tag ? `: ${code ? tag.replace("rush", "busiest") : tag}` : ""), cls: here ? "on" : a === i ? "seen" : "" }; }) }; };
       return [
-        { t: "cells", cap: code ? "Assumptions (press to change)" : "Your guesses (press to change)", items: NAMES.map(k => ({ k, v: show(k, inp[k], code), sub: WHAT[k][v], tap: k, lbl: `${WHAT[k][v]}: ${show(k, inp[k], code)}. Press for the next value`, cls: used.includes(k) ? "on" : "" })) },
-        { t: "table", k: "w", half: true, cols: code ? ["name", "working", "result"] : ["What", "How", "About"], rows: W.slice(0, rows).map((c, i) => ({ k: c[0], cells: c, cls: i === now ? "on" : "" })), empty: "nothing worked out yet" },
-        s.at === 8 ? { t: "lines", k: "lad", half: true, prose: true, cap: code ? "What the numbers decide" : "What you will build", items: ["top", "store", "line"].map(k => ({ k: "d" + k, v: pick(k, x[k], v), sub: k === "top" ? code ? n(x.top) + "/s" : n(Math.ceil(x.top)) + (x.top > 1 ? " taps" : " tap") : k === "store" ? (code ? bytes(x.store) : n(x.store) + " l") : code ? bits(x.line) : n(x.line) + " l/s", cls: "seen" })) } : Object.assign(lad(), { half: true }),
+        { t: "cells", cap: code ? "Your assumptions" : "Your guesses", can: code ? "Press an assumption to change it" : "Press a guess to change it", items: NAMES.map(k => ({ k, pic: PIC[k][+code], v: show(k, inp[k], code), sub: WHAT[k][v], tap: k, lbl: `${WHAT[k][v]}: ${show(k, inp[k], code)}. Press for the next value`, cls: used.includes(k) ? "on" : "" })) },
+        { t: "table", k: "w", half: true, more: true, cap: "The working", cols: code ? ["name", "working", "result"] : ["What", "How", "About"], rows: W.slice(0, rows).map((c, i) => ({ k: c[0], cells: c, cls: i === now ? "on" : "" })), empty: "nothing worked out yet" },
+        s.at === 8 ? { t: "lines", k: "lad", half: true, prose: true, cap: code ? "What the numbers decide" : "What you will build", items: ["top", "store", "line"].map(k => ({ k: "d" + k, pic: PIC[k][+code], v: pick(k, x[k], v), sub: k === "top" ? code ? n(x.top) + "/s" : n(Math.ceil(x.top)) + (x.top > 1 ? " taps" : " tap") : k === "store" ? (code ? bytes(x.store) : n(x.store) + " l") : code ? bits(x.line) : n(x.line) + " l/s", cls: "seen" })) } : Object.assign(lad(), { half: true }),
       ];
     },
     tap(k, s, inp) { inp[k] = (inp[k] + 1) % LEN[k]; return { inp }; },
@@ -691,7 +752,7 @@ def estimate(users, actions, peak, size, days):
     think: ["Start with something you can picture: <b>one person, one day</b>. Then multiply by the people and divide by the time.", "Round hard: 1, 2 or 5 and a row of zeros. You want to know <b>how many zeros</b>, not the exact number.", "Write the unit next to every number: a day or a second, bits or bytes, kilo or mega. Most big mistakes are unit mistakes.", "End with a decision: \"6,000 a second, so a handful of servers.\" If no decision depends on it, skip the calculation."],
     life: ["How much food for a party: guests, times portions, and a bit more for the hungry ones.", "Electricity companies plan for the evening when everyone cooks, not for the average hour.", "Will the photos fit on the phone? Photos a day, times size, times days."],
     map: [["Campers", "<code>users</code> a day"], ["Washes each", "<code>actions</code> per user"], ["1,000 minutes awake", "<code>DAY</code>: 100,000 seconds"], ["The morning rush", "<code>peak</code>: 2 to 5 times the average"], ["Dirty water until the tank is emptied", "<code>storage</code>: size and days kept"], ["The water pipe", "<code>bandwidth</code>"], ["Litres per minute or per second", "Bytes or bits"]],
-    limit: "The limits between two choices are rough rules of thumb, in both views. What one server can do depends on the work: measure it when you can. Real systems also keep about three copies of all data, so storage grows once more. And the numbers at the camp are far smaller than those of an app: only the way of working them out is the same.",
+    limit: "The limits between two choices are rough rules of thumb, in both views. What one server can do depends on the work: measure it when you can. Real systems often keep three copies of all data, so storage grows once more. And the numbers at the camp are far smaller than those of an app: only the way of working them out is the same.",
     py: inp => { const { c } = calc(inp); return `estimate(${c.u}, ${c.a}, ${c.p}, ${c.z}, ${c.d})`; },
   });
 })();
@@ -699,7 +760,7 @@ def estimate(users, actions, peak, size, days):
 {
 // Cache-aside: prices noted on the fridge. Fast, but a note can be wrong, too old, or pushed out by another one.
 (() => {
-  const KEYS = ["milk", "eggs", "tea", "jam"], FIRST = { milk: 120, eggs: 260, tea: 340, jam: 310 }, CAP = { milk: "Milk", eggs: "Eggs", tea: "Tea", jam: "Jam" };
+  const KEYS = ["milk", "eggs", "tea", "jam"], FIRST = { milk: 120, eggs: 260, tea: 340, jam: 310 }, CAP = { milk: "Milk", eggs: "Eggs", tea: "Tea", jam: "Jam" }, PIC = { milk: "milk", eggs: "egg", tea: "cup", jam: "jar" };
   const src = rule => R`# db is the real database: slow, always right
 class Prices:
     def __init__(self, db, size, ttl):
@@ -742,15 +803,15 @@ class Prices:
     if (note) {
       s.c.splice(i, 1); s.gone = k;
       add(at("if key in self.cache", "expires_at = self", "if now <", "del self"), s, `There is a note about ${k}, but it's ${inp.ttl} hours old or more. You don't trust it any more and throw it away.`, `${code(k)} expired ${left === 0 ? "just now" : `${n(-left, "minute")} ago`}, so ${code("now < expires_at")} is false. The old entry is deleted.`,
-        once("exp", { q: { e: `You wrote the note about ${k} ${inp.ttl} hours ago or earlier. What happens now?`, c: `The TTL of ${k} has run out. What does get("${k}") do?` }, opts: [{ e: "You read it out anyway", c: "It returns the old value once more" }, { e: "You throw it away and go to the shop", c: "It reads the database again" }, { e: "Gran gets no answer", c: "It returns nothing" }], a: 1, why: { e: "Throwing old notes away costs a walk now and then. In return, no wrong price can live longer than that.", c: "Expired counts as a miss. The TTL is a promise: nothing stays stale for longer than this." } }));
+        once("exp", { q: { e: `You wrote the note about ${k} ${inp.ttl} hours ago or earlier. What happens now?`, c: `The TTL of ${k} has run out. What does get("${k}") do?` }, opts: [{ e: "You read it out anyway", c: "It returns the old value once more" }, { e: "You throw it away and go to the shop", c: "It reads the database again" }, { e: "Gran gets no answer", c: "It returns nothing" }], a: 1, why: { e: "Throwing old notes away costs a walk now and then. In return, no wrong price can live longer than that.", c: "Expired counts as a miss, so the next value comes from the database. The TTL is an upper limit: no entry is used for longer than this." } }));
     } else add(at("if key in self.cache"), s, `No note about ${k} on the fridge. You have to walk to the shop, 20 minutes there and back.`, `${code(k)} isn't in the cache: a <b>miss</b>. Now the slow database has to answer.`,
       s.torn === k ? once("gone", { q: { e: `The price of ${k} has changed, and you took the old note down. What does Gran hear?`, c: `${k} was updated and its cache key deleted. What does get("${k}") return?` }, opts: [{ e: "The new price, after a walk", c: "The new value, from the database" }, { e: "The old price", c: "The old value" }, { e: "Nothing at all", c: "Nothing: the key is gone" }], a: 0, why: { e: "One walk is the price for a right answer. After that, a new note hangs there.", c: "Deleting only costs one miss. The next get reads the new value and fills the cache again." } }) : null);
     const full = s.c.length >= inp.size, out = full ? s.c[0].k : null;
-    const q = full && s.c.length > 1 ? once("full", { q: { e: `The fridge is full. Which note comes down for ${k}?`, c: `The cache is full. Which key does popitem(last=False) remove?` }, opts: s.c.map(x => x.k).sort(), a: s.c.map(x => x.k).sort().indexOf(out), why: { e: `Nobody has asked about ${out} for the longest time, so it will be missed the least.`, c: `${code(out)} was used least recently. When it was written doesn't matter: every hit moves a key to the safe end.` } }) : null;
+    const q = full && s.c.length > 1 ? once("full", { q: { e: `The fridge is full. Which note comes down for ${k}?`, c: `The cache is full. Which key does popitem(last=False) remove?` }, opts: s.c.map(x => x.k).sort(), a: s.c.map(x => x.k).sort().indexOf(out), why: { e: `Nobody has asked about ${out} for the longest time, so this note will probably be missed the least.`, c: `${code(out)} was used least recently. When it was written doesn't matter: every hit moves a key to the safe end.` } }) : null;
     if (full) s.c.shift();
     s.c.push({ k, v: real, exp: s.t + inp.ttl }); if (s.torn === k) s.torn = null; s.gone = out; s.fresh = k; s.heard[k] = { v: real, old: false }; s.out.push([real, "miss"]);
     add(at("value = self.db", "if len(").concat(full ? at("popitem") : [], at("(value, now +", '"miss"')), s,
-      `The shop says ${money(real)}, so that's right. ${full ? `There was no room left, so the note about ${out} came down: nobody had asked about it for longest.` : "You write it down, and if Gran asks again soon, you can stay at home."}`,
+      `The shop says ${money(real)}, so that's right. ${full ? `There was no room left, so the note about ${out} came down${inp.size > 1 ? ": nobody had asked about it for the longest time" : ""}.` : "You write it down, and if Gran asks again soon, you can stay at home."}`,
       `The database says ${real}. ${full ? `The cache was full, so ${code(out)}, the least recently used key, was <b>evicted</b>.` : `It's stored for ${inp.ttl} minutes, so another ${code("get")} soon can be a hit.`}`, q);
   }
   function set(s, k, inp, add) {
@@ -758,8 +819,8 @@ class Prices:
     s.db[k] += 10; s.now = null; s.fresh = null; s.gone = del && i >= 0 ? k : null; s.heard[k] = null; if (!s.changed.includes(k)) s.changed.push(k);
     if (del && i >= 0) { s.c.splice(i, 1); s.torn = k; }
     add(at("self.db[key] = value").concat(del ? at("cache.pop(key") : []), s,
-      `The shop raises the price of ${k} to ${money(s.db[k])}. ${del ? `They ring you, ${i >= 0 ? "and you take the old note down" : "but there's no note to take down"}.` : i < 0 ? "There's no note about it, so nothing at home is wrong." : `Nobody tells you, and the ${good ? "" : "old "}note still hangs there.`}`,
-      `${code(`put("${k}", ${s.db[k]})`)} updates the database${del ? i >= 0 ? " and <b>deletes</b> the cached key. It doesn't write the new value there: two writers at once could leave the older one behind" : `. ${code(k)} wasn't cached, so there's nothing to delete` : i < 0 ? `. ${code(k)} isn't cached, so nothing can be stale` : ", and only the database. The cached copy is wrong from now on"}.`);
+      `The shop raises the price of ${k} to ${money(s.db[k])}. ${del ? `They ring you, ${i >= 0 ? "and you take the old note down" : "but there's no note to take down"}.` : i < 0 ? "There's no note about it, so this does no harm." : `Nobody tells you, and the ${good ? "" : "old "}note still hangs there.`}`,
+      `${code(`put("${k}", ${s.db[k]})`)} updates the database${del ? i >= 0 ? " and <b>deletes</b> the cached key. It doesn't write the new value there: two writers at once could leave the older one behind" : `. ${code(k)} wasn't cached, so there's nothing to delete` : i < 0 ? `. ${code(k)} isn't cached, so no copy gets stale` : ", and only the database. The cached copy is wrong from now on"}.`);
   }
   function wait(s, h, inp, add) {
     s.t += h; s.now = null; s.fresh = null; s.gone = null; const old = s.c.filter(x => x.exp <= s.t).length;
@@ -767,10 +828,34 @@ class Prices:
   }
   const go = (s, [op, x], inp, add) => op === "ask" ? ask(s, x, inp, add) : op === "set" ? set(s, x, inp, add) : wait(s, x, inp, add);
 
+  // what the opening shows: with room for one note, each new one pushes out the last; otherwise it's about the changed price
+  const kind = ({ rule, size }) => size === 1 ? "small" : rule;
+  const GOT = {
+    forget: { e: "A note answers at once and saves a walk, but it doesn't notice when the shop changes the price. So no copy may be trusted for ever: with an age limit, a wrong price can't live longer than that.", c: "A hit is fast because it never looks at the database. That's also why it can be stale. The TTL is the limit: no old value lives longer than that." },
+    delete: { e: "When the original changes, throw the copy away. That costs one more walk, and Gran doesn't hear an old price. The age limit is still needed, for the day when nobody rings.", c: "When the original changes, delete the copy, don't correct it. That costs one miss, and the next get reads the new value. The TTL is still needed, for the day when the delete doesn't happen." },
+    small: { e: "A note only helps if it still hangs there when the same question comes again. With too little room, each new note pushes out the one before, and you walk for the same thing again.", c: "A copy only helps if it's still there at the next get of the same key. With too little room, each new key evicts the one before, so its next get is a miss again." },
+  };
+  const QUIZ = {
+    forget: { q: { e: "For which of these would you not trust a note that is an hour old?", c: "Which of these should not come from a cache entry that may be an hour old?" },
+      opts: [{ e: "How high a mountain is", c: "The list of all countries" }, { e: "How many seats a bus has free", c: "The seats left for a concert" }, { e: "When the library opens on Mondays", c: "The logo of a newspaper website" }], a: 1,
+      why: { e: "Ask how fast the original changes, and how much harm an old answer does. Free seats change at every stop. A mountain is as high as it was an hour ago.", c: "Ask how fast the original changes, and how much harm an old value does. While tickets are on sale, this number changes all the time, and an old one promises seats that are gone." } },
+    delete: { q: { e: "The shop rings at every change. Today the phone is dead, and the price of milk goes up. A note about milk hangs on the fridge. What does Gran hear?", c: "The cache runs on another machine. put() updates the database, but the delete of the cached key gets lost. What do the next reads return?" },
+      opts: [{ e: "The old price, for a while", c: "The old value, for a while" }, { e: "The new price, after a walk", c: "The new value, after one miss" }, { e: "Nothing until the phone works", c: "An error, until the key is deleted" }], a: 0,
+      why: { e: "Nobody tells you, so you go on trusting the note until it's too old. A call puts things right at once. The age limit only makes sure that a mistake ends.", c: "The cache knows nothing of the change, so every read is a stale hit until the entry expires. The delete keeps answers fresh. The TTL only makes sure that a mistake ends." } },
+    small: { q: { e: "Gran asks about 50 different things, each of them once. You write every price on a note. How many walks do the notes save?", c: "A report reads a million different rows through an empty cache, each of them once. How many database reads does the cache save?" },
+      opts: [{ e: "Nearly all of them", c: "Nearly all of them" }, { e: "About half of them", c: "About half of them" }, { e: "None at all", c: "None at all" }], a: 2,
+      why: { e: "The first question about a thing always costs a walk, and here nobody asks a second time. You even did extra work: 50 notes that nobody needed.", c: "The first get of a key is a miss, and here no key is read twice. The cache even costs time: every read looks there first, then stores a row that nobody asks for again." } },
+  };
+
   PLAY({
     id: "hld.caching",
     name: { e: "Can you trust the note on the fridge?", c: "Cache-aside with a TTL" },
-    story: { e: "Gran keeps asking what things cost, and the shop is a long walk away. So you write each price on a note and put it on the fridge. It's quick, but what if the shop changes a price?", c: "The fridge is the <b>cache</b>, the shop is the <b>database</b>. Read the cache first, go to the database on a miss, and keep the answer for a while." },
+    story: { e: "Gran keeps asking what things cost, and the shop is a long walk away. So you write each price on a note for the fridge.", c: "The fridge is the <b>cache</b>, the shop is the <b>database</b>. Read the cache first. On a miss, read the database and keep a copy." },
+    task: { e: "Find out when a note saves you a walk, and when it tells Gran something wrong.", c: "Find out when the cache saves a database read, and when its answer is stale." },
+    press: { e: "Press a thing in the top row to ask its price. Press a price in the shop to raise it.", c: "Press a key in the top row to read it. Press a row of the database to put a higher value there." },
+    watch: { e: "Halfway, the shop raises the price of milk. What does Gran hear when she asks about milk again?", c: "Halfway, put() changes milk in the database. What does the next get(\"milk\") return?" },
+    got: inp => GOT[kind(inp)],
+    quiz: inp => QUIZ[kind(inp)],
     start: { rule: "forget", size: 2, ttl: 24 },
     inputs: [
       { k: "rule", n: { e: "When a price changes", c: "put() updates" }, t: "pick", opts: [["forget", { e: "Nobody tells you", c: "Only the db" }], ["delete", { e: "The shop rings you", c: "db, deletes the key" }]] },
@@ -803,22 +888,22 @@ class Prices:
       });
       for (let i = s.c.length; i < inp.size; i++) notes.push({ k: "free" + i, v: C ? "free" : "Free place", cls: "dim" });
       return [
-        { t: "cells", cap: C ? "get(key): press a key to read it" : "Gran asks: what does it cost? (press one)", items: KEYS.map(k => { const h = s.heard[k]; return { k, v: nm(k), sub: h ? (C ? "got " : "heard ") + p(h.v) : k === s.now ? (C ? "miss" : "you walk") : "?", cls: h && h.old ? "bad" : k === s.now ? "on" : "", tap: "ask:" + k, lbl: C ? `Read ${k}` : `Ask what ${k} ${k === "eggs" ? "cost" : "costs"}` }; }) },
+        { t: "cells", cap: C ? "What get(key) returned" : "Gran asks: what does it cost?", items: KEYS.map(k => { const h = s.heard[k]; return { k, pic: C ? undefined : PIC[k], v: nm(k), sub: h ? p(h.v) : k === s.now ? (C ? "miss" : "you walk") : "?", cls: h && h.old ? "bad" : k === s.now ? "on" : "", tap: "ask:" + k, lbl: C ? `Read ${k}` : `Ask what ${k} ${k === "eggs" ? "cost" : "costs"}` }; }) },
         { t: "buckets", cols: [
-          { n: C ? "Cache" : "On your fridge", items: notes },
-          { n: C ? "db: press to put" : "Shop: press to raise", items: KEYS.map(k => ({ k: "db" + k, v: `${nm(k)} ${p(s.db[k])}`, cls: k === s.fresh ? "on" : "", tap: "set:" + k, lbl: `${C ? "put a new value for" : "Raise the price of"} ${k}, now ${p(s.db[k])}` })) }] },
-        { t: "vars", items: C ? [["now", s.t], ["hits", `${s.hits} of ${s.asks}`], ["db reads", s.asks - s.hits], ["stale", s.stale, s.stale ? "bad" : ""]] : [["Time", `day ${Math.floor((s.t + 8) / 24) + 1}, ${(s.t + 8) % 24}:00`], ["From notes", `${s.hits} of ${s.asks}`], ["Walks", s.asks - s.hits], ["Wrong", s.stale, s.stale ? "bad" : ""]] },
+          { n: C ? "Cache" : "Fridge", pic: C ? "memory" : "fridge", items: notes },
+          { n: C ? "Database" : "Shop", pic: C ? "database" : "shop", items: KEYS.map(k => ({ k: "db" + k, v: `${nm(k)} ${p(s.db[k])}`, cls: k === s.fresh ? "on" : "", tap: "set:" + k, lbl: `${C ? "put a new value for" : "Raise the price of"} ${k}, now ${p(s.db[k])}` })) }] },
+        { t: "vars", more: true, items: C ? [["now", s.t], ["hits", `${s.hits} of ${s.asks}`], ["db reads", s.asks - s.hits], ["stale", s.stale, s.stale ? "bad" : ""]] : [["Time", `day ${Math.floor((s.t + 8) / 24) + 1}, ${(s.t + 8) % 24}:00`], ["From notes", `${s.hits} of ${s.asks}`], ["Walks", s.asks - s.hits], ["Wrong", s.stale, s.stale ? "bad" : ""]] },
       ];
     },
     goals: [
-      { n: { e: "Play the opening so that Gran never hears a wrong price", c: "Get through the opening without a stale answer" }, ok: x => x.end && !x.s.stale, by: { inp: { rule: "delete", size: 2, ttl: 24 } } },
+      { n: { e: "Change the rules so that Gran hears no wrong price, from the first step to the last", c: "Change the inputs so that no answer is stale, from the first step to the last" }, ok: x => x.end && !x.s.stale, by: { inp: { rule: "delete", size: 2, ttl: 24 } } },
       { n: { e: "Walk for 6 questions in a row, without waiting for notes to get old", c: "Get 6 misses in a row without waiting" }, ok: x => x.s.walks >= 6 && !x.acts.some(a => a.startsWith("wait")), by: { inp: { rule: "forget", size: 1, ttl: 24 }, acts: ["ask:eggs", "ask:tea", "ask:jam", "ask:milk"] } },
       { n: { e: "Answer 3 out of 4 questions from the fridge, over at least 12 questions", c: "Reach a hit rate of 75% over at least 12 reads" }, ok: x => x.s.asks >= 12 && x.s.hits / x.s.asks >= .75, by: { inp: { rule: "delete", size: 4, ttl: 48 }, acts: ["ask:milk", "ask:tea", "ask:eggs", "ask:milk", "ask:tea", "ask:milk", "ask:eggs", "ask:milk", "ask:tea", "ask:milk", "ask:milk"] } },
     ],
     think: ["Before you keep a copy, ask: <b>how wrong may it be, and for how long?</b> A profile picture can be an hour old. A bank balance can't.", "When the original changes, delete the copy, don't correct it. The next reader fetches the new one.", "A copy only pays if it's asked for again. If everybody asks for something different, you get the cost and no gain.", "Ask what happens when a very popular copy gets too old and a thousand people want it in the same second. Let one of them fetch it, and the others wait."],
     life: ["Your browser keeps pictures and style files, so a page opens faster the second time.", "A website still shows the old price for a few minutes after the shop changed it.", "Computers keep the address of a site for a while, so that they don't have to ask for it on every visit."],
     map: [["The notes on the fridge", "The cache, for example Redis"], ["The shop, always right but far away", "The database"], ["Gran's question", `${code("get(key, now)")}`], ["The note is there, or not", "A hit, or a miss"], ["How long you trust a note", "The TTL: <code>expires_at</code>"], ["No room: the longest unused note comes down", "LRU eviction: <code>popitem(last=False)</code>"], ["The shop rings and you take the note down", "Invalidation: <code>self.cache.pop(key, None)</code>"]],
-    limit: "This is a small model: one question at a time, four things to ask for, and minutes made up to fit. A real cache serves thousands of requests at once, and many of them can miss the same key in the same moment (a stampede).",
+    limit: "This is a small model: one question at a time, four things to ask for, and minutes made up to fit. A real cache answers thousands of requests a second, and many of them can miss the same key in the same moment (a stampede).",
     pre: "from collections import OrderedDict",
     out: R => R.steps[R.steps.length - 1].s.out,
     py(inp, acts) {
@@ -869,7 +954,7 @@ def deploy(origin, name, content):
   const code = t => `<code>${t}</code>`, many = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`, and = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
   const crc = t => { let c = -1; for (const ch of t) { c ^= ch.charCodeAt(0); for (let k = 0; k < 8; k++) c = c & 1 ? c >>> 1 ^ 0xEDB88320 : c >>> 1; } return (c ^ -1) >>> 0; };
   const fileFor = v => `style.${(crc("v" + v) & 0xffff).toString(16).padStart(4, "0")}.css`;   // a name worked out from the content
-  const sheet = s => "Robot " + "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[s.titles.length - 1], hrs = i => many(i + 1, "hour");
+  const sheet = s => "Robot " + ("ABCDEFGHIJKLMNOPQRSTUVWXYZ"[s.titles.length - 1] || s.titles.length), hrs = i => many(i + 1, "hour");
   const OPEN = fix => ["v0", "v0", "v2", fix, "v0", "v1"];
 
   function visit(s, i, inp, add) {
@@ -900,8 +985,8 @@ def deploy(origin, name, content):
     const before = s.page; if (how === "new") { s.page = fileFor(s.v); s.titles.push(s.page); } s.files[s.page] = s.v;
     const holds = [0, 1, 2].filter(i => s.shelf[i][before] && s.t < s.shelf[i][before].exp);
     add(at("origin[name] = content", 'origin["index.html"] = name'), s,
-      how === "new" ? `The factory finds a mistake. It prints the corrected sheet under a new title, ${sheet(s)}, and the catalogue now tells customers to ask for that one.` : `The factory finds a mistake and prints the sheet again, under the same title. ${holds.length ? `But ${and(holds.map(i => TOWN[i]))} still ${holds.length > 1 ? "have" : "has"} the old print on the shelf.` : "No shop has an old print, so this time nothing goes wrong."}`,
-      how === "new" ? `The new style sheet gets a new name, ${code(s.page)}, and ${code("index.html")} points to it. ${code("index.html")} itself is never kept by the edges here.` : `The origin's ${code(s.page)} is overwritten in place with v${s.v}. ${holds.length ? `The ${holds.length > 1 ? "copies" : "copy"} in ${and(holds.map(i => CITY[i]))} ${holds.length > 1 ? "don't" : "doesn't"} change.` : "No edge holds an old copy at the moment."}`);
+      how === "new" ? `The factory finds a mistake. It prints the corrected sheet under a new title, ${sheet(s)}, and the catalogue now tells customers to ask for that one.` : `The factory finds a mistake and prints the sheet again, under the same title. ${holds.length ? `But ${and(holds.map(i => TOWN[i]))} still ${holds.length > 1 ? "have" : "has"} the old print on the shelf.` : "No shop has an old print that it would still hand out, so this time nothing goes wrong."}`,
+      how === "new" ? `The new style sheet gets a new name, ${code(s.page)}, and ${code("index.html")} points to it. ${code("index.html")} itself is never kept by the edges here.` : `The origin's ${code(s.page)} is overwritten in place with v${s.v}. ${holds.length ? `The ${holds.length > 1 ? "copies" : "copy"} in ${and(holds.map(i => CITY[i]))} ${holds.length > 1 ? "don't" : "doesn't"} change.` : "No edge has a copy that it would still serve."}`);
   }
   function other(s, key, inp, add) {
     s.at = null; s.msg = null;
@@ -916,10 +1001,29 @@ def deploy(origin, name, content):
   const go = (s, k, inp, add) => k[0] === "v" ? visit(s, +k[1], inp, add) : k === "same" || k === "new" ? deploy(s, k, inp, add) : other(s, k, inp, add);
   const allNew = s => s.v > 1 && s.last.every(x => x && x.v === s.v) && !s.stale;
 
+  // the end card: what the first correction shows, under the same title or a new one
+  const GOT = {
+    same: { e: "Copies nearby are quick, but they don't learn of a correction. A shop only looks at the title: as long as that stays the same and the copy isn't too old, people get the old sheet.", c: "An edge is quick because it doesn't ask the origin. It only looks at the file name: as long as that stays the same and the copy hasn't expired, visitors get the old version." },
+    new: { e: "A new title is the safest way to correct something that many have copied. No shop can have the new sheet yet, so each one has to fetch it. The old copies do no harm: nobody asks for them.", c: "A new file name is a new cache key. No edge can have it yet, so each one fetches the new file. The old copies do no harm: no page names them any more." },
+  };
+  const QUIZ = {
+    same: { q: { e: "The factory rings all shops, and they throw the old sheet away. Who can still build the robot with the mistake?", c: "The origin has a new style.css, and you purge the old one from every edge. Somebody who came an hour ago still sees the old style. Why?" },
+      opts: [{ e: "Nobody: all the old copies are gone", c: "The origin still has the old file" }, { e: "People who took the old sheet home", c: "The browser keeps a copy of its own" }, { e: "Everybody who goes to a shop tomorrow", c: "A purge takes a day to reach every edge" }], a: 1,
+      why: { e: "You can only ring the shops. The sheets that people have at home stay as they are. A new title helps there too: one look at the catalogue, and they see that theirs is the old one.", c: "A purge only empties the edges. The browser may use its own copy until max-age runs out, and you can't reach it. A new file name works there too: it's a new key for every cache." } },
+    new: { q: { e: "Every correction gets a new title, and no sheet ever changes under its old one. How long may a shop keep a copy?", c: "Every new version of a file gets a new name, and no file ever changes under its old one. How long may an edge keep a copy?" },
+      opts: [{ e: "Only until the next correction", c: "Only until the next deploy" }, { e: "A few days, to be safe", c: "A few minutes, to be safe" }, { e: "As long as it likes", c: "As long as it likes" }], a: 2,
+      why: { e: "Under its title, a sheet stays the same for ever, so a copy never gets out of date. Only the catalogue has to be up to date: it says which title to ask for.", c: "Under its name, the content stays the same for ever, so a copy never gets stale. Only index.html has to be fresh: it says which name to load. That's why such files often get a max-age of a year." } },
+  };
+
   PLAY({
     id: "hld.cdn",
     name: { e: "Who still gets the sheet with the mistake?", c: "Edges, cache keys and new versions" },
-    story: { e: "A toy factory makes building sheets for a robot. Shops in three towns keep copies, so that customers don't wait for a rider. Then the factory finds a mistake in the sheet.", c: "Edge servers in three cities keep copies of <code>style.css</code>, so that visitors don't wait for the <b>origin</b>. Then you release a new version." },
+    story: { e: "Shops in three towns keep copies of the building sheet for a toy robot. Then the factory finds a mistake in the sheet.", c: "Edge servers in three cities keep copies of <code>style.css</code>, so that visitors don't wait for the <b>origin</b>. Then you release a new version." },
+    task: { e: "Find out who still gets the old sheet, and how a correction reaches every town.", c: "Find out who still gets the old file, and how a new version reaches every city." },
+    press: { e: "Press a town to send a customer into its shop.", c: "Press a city to send a visitor there." },
+    watch: { e: "After the correction, compare Ashby and Milford. Do their customers get the same print?", c: "After the deploy, compare London and Tokyo. Do their visitors get the same version?" },
+    got: ({ fix }) => GOT[fix],
+    quiz: ({ fix }) => QUIZ[fix],
     start: { fix: "same", keep: 12 },
     inputs: [
       { k: "fix", n: { e: "First correction", c: "First deploy" }, t: "pick", opts: [["same", { e: "Same title", c: "Same file name" }], ["new", { e: "New title", c: "New file name" }]] },
@@ -935,26 +1039,26 @@ def deploy(origin, name, content):
       for (const k of OPEN(inp.fix)) go(s, k, inp, add);
       s.at = null; s.msg = null;
       const o = s.last[0].old;
-      add(null, s, o ? `Ashby hands out print 1 while Milford has print 2. Your turn: correct the sheet again, so that every town gets it right.` : `Every town gives out the corrected sheet at once. Your turn: correct it again, this time under the same title, and see who gets the old one.`,
-        o ? `London serves v1 while Tokyo serves v2. Your turn: get the next version to all three cities.` : `Every edge serves v2 at once. Your turn: deploy again under the same name and see who gets the old file.`);
+      add(null, s, o ? `Ashby hands out print 1 while Milford has print 2. Your turn: correct the sheet again, so that every town gets it right.` : `Nobody gets the old sheet any more. Your turn: correct it again, this time under the same title, and see who gets the old one.`,
+        o ? `London serves v1 while Tokyo serves v2. Your turn: get the next version to all three cities.` : `Nobody gets v1 any more. Your turn: deploy again under the same name and see who gets the old file.`);
       return s.out;
     },
-    acts: () => [{ k: "same", n: { e: "Fix, same title", c: "Same name" }, ic: "write" }, { k: "new", n: { e: "Fix, new title", c: "New name" }, ic: "plus" }, { k: "purge", n: { e: "Ring the shops", c: "Purge" }, ic: "phone" }, { k: "wait", n: { e: "4 days later", c: "4 hours later" }, ic: "clock" }],
+    acts: s => [{ k: "same", n: { e: "Fix, same title", c: `v${s.v + 1}, same name` }, ic: "write" }, { k: "new", n: { e: "Fix, new title", c: `v${s.v + 1}, new name` }, ic: "plus" }, { k: "purge", n: { e: "Ring the shops", c: "Purge" }, ic: "phone" }, { k: "wait", n: { e: "4 days later", c: "4 hours later" }, ic: "clock", more: true }],
     act(s, key, add, inp) { go(s, key, inp, add); },
     tap: k => ({ act: k }),
     draw(s, { code: C }) {
-      const Y = [34, 100, 166], E = C ? CITY : TOWN, cur = s.page, nodes = [{ k: "o", x: 50, y: 100, box: true, bw: 88, v: C ? "Origin" : "Factory", sub: C ? "has v" + s.files[cur] : "has print " + s.files[cur], cls: s.msg && s.msg.a === "o" ? "on" : "" }], edges = [];
+      const Y = [28, 126, 230], E = C ? CITY : TOWN, cur = s.page, nodes = [{ k: "o", x: 44, y: 84, pic: C ? "rack" : "factory", pw: 50, v: C ? "Origin" : "Factory", sub: C ? "has v" + s.files[cur] : "has print " + s.files[cur], cls: s.msg && s.msg.a === "o" ? "on" : "" }], edges = [];
       E.forEach((n, i) => {
         const h = s.shelf[i][cur], late = h && h.exp <= s.t, old = h && h.v !== s.files[cur], extra = !h && Object.keys(s.shelf[i]).length;
-        nodes.push({ k: "e" + i, x: 200, y: Y[i], box: true, bw: 96, v: n, tap: "v" + i, lbl: C ? `Send a visitor to ${n}` : `Send a customer to the shop in ${n}`, cls: old && !late ? "bad" : i === s.at ? "on" : h && !late ? "seen" : "",
+        nodes.push({ k: "e" + i, x: 188, y: Y[i], pic: C ? "server" : "shop", pw: 44, v: n, tap: "v" + i, lbl: C ? `Send a visitor to ${n}` : `Send a customer to the shop in ${n}`, cls: old && !late ? "bad" : i === s.at ? "on" : h && !late ? "seen" : "",
           sub: h ? `${C ? "v" : "print "}${h.v}, ${late ? (C ? "expired" : "too old") : C ? `${h.exp - s.t} h left` : many(h.exp - s.t, "day") + " left"}` : extra ? (C ? "only the old name" : "only the old title") : C ? "empty cache" : "empty shelf" });
-        const l = s.last[i]; nodes.push({ k: "u" + i, x: 322, y: Y[i], r: 17, v: l ? (C ? "v" : "") + l.v : "?", sub: l ? (l.old ? (C ? "stale" : "old print") : C ? "current" : "right") : "", cls: l ? l.old ? "bad" : l.v === s.v ? "ok" : "" : i === s.at ? "wait" : "" });
+        const l = s.last[i]; nodes.push({ k: "u" + i, x: 322, y: Y[i], pic: C ? "laptop" : "person", pw: 40, v: l ? (C ? "v" : "print ") + l.v : C ? "visitor" : "customer", sub: l ? (l.old ? (C ? "stale" : "old print") : C ? "current" : "right") : "", cls: l ? l.old ? "bad" : l.v === s.v ? "ok" : "" : i === s.at ? "wait" : "" });
         edges.push({ a: "o", b: "e" + i, cls: s.msg && s.msg.a === "o" && s.msg.b === "e" + i ? "on" : "" }, { a: "e" + i, b: "u" + i, cls: i === s.at ? "on" : "" });
       });
       return [
-        { t: "graph", h: 206, mw: 520, cap: C ? "Press a city: a visitor loads the page there" : "Press a town: a customer asks for the sheet", alt: C ? "The origin, three edges and their last visitors" : "The factory, three shops and their last customers", nodes, edges, msgs: s.msg && s.msg.a !== "u" + s.at ? [{ k: s.msg.k, a: s.msg.a, b: s.msg.b, v: (C ? "v" : "print ") + s.msg.v, cls: s.msg.old ? "bad" : "" }] : [] },
-        { t: "bars", cap: C ? "How long the last visitor waited" : "How long the last customer waited", max: EDGE + TRIP[2], items: E.map((n, i) => { const l = s.last[i], far = l && l.src === "origin"; return { k: i, n, v: l ? l.ms : 0, show: !l ? "-" : C ? l.ms + " ms" : far ? hrs(i) : "1 minute", cls: i === s.at && l ? "on" : "" }; }) },
-        { t: "vars", items: C ? [["index.html", cur], ["newest", "v" + s.v], ["now", s.t + " h"], ["origin requests", s.trips]] : [["Catalogue says", sheet(s)], ["Newest", "print " + s.v], ["Day", s.t + 1], ["Rides", s.trips]] },
+        { t: "graph", h: 286, mw: 520, cap: C ? `index.html loads ${cur}` : `The catalogue says: ask for ${sheet(s)}`, alt: C ? "The origin, three edges and their last visitors" : "The factory, three shops and their last customers", nodes, edges, msgs: s.msg && s.msg.a !== "u" + s.at ? [{ k: s.msg.k, a: s.msg.a, b: s.msg.b, v: (C ? "v" : "print ") + s.msg.v, cls: s.msg.old ? "bad" : "" }] : [] },
+        { t: "bars", more: true, cap: C ? "How long the last visitor waited" : "How long the last customer waited", max: EDGE + TRIP[2], items: E.map((n, i) => { const l = s.last[i], far = l && l.src === "origin"; return { k: i, n, v: l ? l.ms : 0, show: !l ? "-" : C ? l.ms + " ms" : far ? hrs(i) : "1 minute", cls: i === s.at && l ? "on" : "" }; }) },
+        { t: "vars", more: true, items: C ? [["index.html", cur], ["newest", "v" + s.v], ["now", s.t + " h"], ["origin requests", s.trips]] : [["Catalogue says", sheet(s)], ["Newest", "print " + s.v], ["Day", s.t + 1], ["Rides", s.trips]] },
       ];
     },
     goals: [
@@ -965,7 +1069,7 @@ def deploy(origin, name, content):
     think: ["When you copy something to many places, ask first: <b>how will a correction reach every copy?</b>", "Don't change a thing that others have copied. Make a new one with a new name, and change the one place that says which name to use.", "Only share copies of things that are the same for everybody. A page with somebody's own data must never be handed to the next visitor.", "Look at the first visitor, not only the average: after a release, every place has to fetch the new file once."],
     life: ["Big websites send pictures and videos from a server near you.", "Page files with odd letters in their names, like app.3f9a1c.js: a new version gets a new name.", "A printed timetable at a bus stop stays wrong until somebody comes and changes it."],
     map: [["The factory", "The origin server"], ["A shop in a town", "An edge server in a city"], ["The title of a sheet", "The file name: the cache key"], ["How long a shop keeps a copy", "<code>max_age</code>, set with Cache-Control"], ["The catalogue, always up to date", "<code>index.html</code>, checked on every visit"], ["Ringing every shop", "A <code>purge</code>"], ["A corrected sheet with a new title", "A versioned file name"]],
-    limit: "This is a model. The milliseconds are made up to show the pattern, and the short trip to check index.html on every visit isn't counted. Real edges can also be filled in advance (a push CDN), and your own browser keeps copies too, which a purge can't reach.",
+    limit: "This is a model. The milliseconds are made up to show the pattern, and the check of index.html on every visit isn't counted. Real edges can also be filled in advance (a push CDN), and your own browser keeps copies too, which a purge can't reach.",
     out: R => R.steps[R.steps.length - 1].s.out,
     py({ fix, keep }, acts) {
       // the names each deploy uses, worked out like in the picture
@@ -989,11 +1093,13 @@ for op, a, b in ${JSON.stringify(ops)}:
   const NOTES = [["lake", "9:00", "19.0"], ["hall", "9:00", "22.1"], ["lake", "9:10", "19.2"], ["lake", "9:20", "19.3"]];
   const LOAD = { bag: 3, pay: 1, buy: 1, log: 40, know: 1 }, DESK = 100;              // for one camp, an hour
   const CAREFUL = { sql: true, graph: true };                                          // one desk, both changes or none
-  const JOB = { bag: ["Hand back bag 42", "Get a bag by id"], pay: ["Ana pays Ben 5", "Move 5 coins"], buy: ["What did Blue cabin buy?", "Purchases by cabin"], log: ["Newest lake readings", "Newest 2 of a sensor"], know: ["Can Ana reach Fay?", "Friends of friends"] };
-  const ROW = { bag: ["Bag 42", "Bag by id"], pay: ["Pay back", "Move 5"], buy: ["Shopping", "By cabin"], log: ["Readings", "Sensor"], know: ["Friends", "Friends"] };
-  const NAME = { sql: ["Cabinet", "SQL"], kv: ["Lockers", "Key-val"], wide: ["Diaries", "Wide"], graph: ["Map", "Graph"] }, FULL = { sql: ["the filing cabinet", "SQL tables"], kv: ["the lockers", "a key-value store"], wide: ["the diaries", "a wide-column store"], graph: ["the map", "a graph database"] };
+  const JOB = { bag: ["Hand back bag 42", "Get a bag by id"], pay: ["Ana pays Ben 5", "Move 5 coins"], buy: ["What did Blue cabin buy?", "Purchases by cabin"], log: ["How warm is the lake?", "Newest 2 of a sensor"], know: ["Can Ana reach Fay?", "Friends of friends"] };
+  const ROW = { bag: ["Bag 42", "Bag by id"], pay: ["Pay", "Move 5"], buy: ["Bought", "By cabin"], log: ["Lake", "Sensor"], know: ["Friend", "Friends"] };
+  const NAME = { sql: ["Cabinet", "SQL"], kv: ["\u00a0Lockers\u00a0", "Key-val"], wide: ["Diaries", "Wide"], graph: ["Map", "Graph"] }, FULL = { sql: ["the filing cabinet", "SQL tables"], kv: ["the lockers", "a key-value store"], wide: ["the diaries", "a wide-column store"], graph: ["the map", "a graph database"] };
   const WORD = { fits: ["fits", "ok"], slow: ["slow", "slow"], wrong: ["wrong", "wrong"] };
-  const RULES = [["sql", "Cabinet: lists that fit together. One careful clerk", "SQL: tables, joins, transactions. One machine"], ["kv", "Lockers: open them by number. Many desks", "Key-value: get by key. Many machines"], ["wide", "Diaries: one per thing, newest line on top. Many desks", "Wide-column: sorted rows per key. Many machines"], ["graph", "Map: pins and strings to follow. One careful clerk", "Graph: nodes, edges, transactions. One machine"]];
+  const ONE = ["1 careful clerk", "1 machine"], MANY = ["many desks", "many machines"];
+  const RULES = [["sql", "Cabinet: matching lists", "SQL: tables, joins, transactions", ONE], ["kv", "Lockers: by number", "Key-value: get by key", MANY], ["wide", "Diaries: newest on top", "Wide-column: sorted rows", MANY], ["graph", "Map: strings to follow", "Graph: edges, transactions", ONE]];
+  const PIC = { sql: "drawers", kv: "cupboard", wide: "notebook", graph: "map" };
 
   // the queries of the app, for the chosen places
   const Q = {
@@ -1008,7 +1114,7 @@ for op, a, b in ${JSON.stringify(ops)}:
       sql: ["SELECT p.item FROM purchases p", "JOIN kids k ON k.name = p.kid WHERE k.cabin = 'Blue';"],
       kv: ["SCAN 0 MATCH kid:*        -- every key, page by page", "GET kid:Ana               -- then each kid, one by one", "-- your own code keeps the ones from cabin Blue"],
       wide: ["SELECT item FROM purchases_by_kid", "WHERE cabin = 'Blue' ALLOW FILTERING;  -- reads it all"],
-      graph: ["MATCH (:Cabin {name: 'Blue'})<-[:IN]-(:Kid)-[:BOUGHT]->(p)", "RETURN p.item;"],
+      graph: ["MATCH (:Cabin {name: 'Blue'})<-[:IN]-(k:Kid)", "RETURN k.name, k.bought;"],
     },
     log: {
       sql: ["INSERT INTO readings VALUES ('lake', '9:20', 19.3);", "SELECT temp FROM readings WHERE sensor = 'lake'", "ORDER BY at DESC LIMIT 2;"],
@@ -1044,7 +1150,7 @@ for op, a, b in ${JSON.stringify(ops)}:
     if (big && j === "know" && st !== "graph") return ["slow", "hops"];
     return ["fits", ""];
   }
-  const WHY = { half: ["5 coins are gone", "half a payment"], queue: ["long queue", "overloaded"], all: ["opens them all", "scans everything"], hops: ["one by one", "one lookup per hop"], "": ["fits", "ok"] };
+  const WHY = { half: ["5 coins are gone", "half a payment"], queue: ["long queue", "overloaded"], all: ["opens them all", "scans everything"], hops: ["one by one", "hop by hop"], "": ["fits", "ok"] };
   // what happens for each job in each place
   const TELL = {
     bag: {
@@ -1054,31 +1160,51 @@ for op, a, b in ${JSON.stringify(ops)}:
       graph: ["You find the pin of bag 42 by its number. You don't need the strings for that.", "An index finds the node. It works, but no edge is followed, so a graph gives you nothing extra."],
     },
     buy: {
-      sql: ["The clerk lays two lists side by side: who sleeps where, and who bought what. Nobody had to plan for this question.", "A <b>join</b> on the fly. You never had to plan for this question: that's why SQL is the usual first choice."],
+      sql: ["The clerk lays two lists side by side: who sleeps where, and who bought what. Nobody had to plan for this question.", "A <b>join</b>, and an index on the cabin. New questions need no new tables: that's why SQL is the usual first choice."],
       kv: ["Nothing on the outside says who sleeps in Blue cabin, so you open every locker.", "The keys know nothing about cabins, so your code reads every kid. There is no join."],
-      wide: ["The diaries are sorted by kid, not by cabin, so you have to open every one.", "The table is made for \"purchases of one kid\", so a question about a cabin reads all of it. A second table sorted by cabin would help, but both must be kept right."],
-      graph: ["Start at the pin of Blue cabin and follow its strings to the kids, and on to what they bought.", "From the cabin node, the edges lead to its kids and their purchases. Only the matching nodes are touched."],
+      wide: ["The diaries are sorted by kid, not by cabin, so you have to open every one.", "The partition key is the kid, so a question about a cabin reads every partition. A second table with the cabin as key would help, but both must be kept right."],
+      graph: ["Start at the pin of Blue cabin and follow its strings to the kids. What they bought is written there.", "The edges lead from the cabin to its kids and what they bought. Only the matching nodes are touched."],
     },
     log: {
-      sql: ["The note becomes one more line in the long list. The list is kept in order, so the newest two are easy to find.", "One insert, and an index on sensor and time makes the read easy. All writes go through one machine."],
-      kv: ["Each note goes into a new locker, but the lockers have no order: to find the newest two, you open them all.", "Writing is easy to spread, but the keys have no order: reading the last two means scanning all readings."],
+      sql: ["The temperature note is one more line in the long list. The list is kept in order, so the newest two are easy to find.", "One insert, and an index on sensor and time makes the read easy. All writes go through one machine."],
+      kv: ["The lockers have no order, so you open them all to find the newest two.", "Writes spread easily, but the keys have no order: the last two need a full scan."],
       wide: ["The lake has its own diary, newest line on top. Other diaries can lie on other desks, so many people can write at once.", "The sensor is the partition key and rows are sorted by time: one short read, and writes spread over many machines."],
-      graph: ["Each note becomes a loose pin on the map. No string leads anywhere, so the map is of no use here.", "Every reading becomes a node with no edges worth following. And all writes go through one machine."],
+      graph: ["Each temperature note is a loose pin, found in the clerk's list by time. No string leads there, so the map is of no use.", "An index finds the newest two. The edges are of no use here, and all writes go through one machine."],
     },
     know: {
       sql: ["The clerk searches the list of friends for Ana, then for Ben, then for Dev. Every step is one more search.", "Each hop joins the friends table once more. Two hops are fine, long chains get heavy."],
-      kv: ["Ana's locker names Ben, so you go to Ben's locker, then to Dev's. One walk for each kid on the way.", "One request per kid, one after another, because each answer tells you the next key."],
-      wide: ["Ana's diary names Ben, so you fetch Ben's diary, then Dev's. One walk for each kid on the way.", "One query per kid, one after another, because each answer tells you the next partition."],
+      kv: ["Ana's locker names Ben, so you go to Ben's locker, then to Dev's. One walk for each kid on the way.", "One request per kid: each answer names the next key."],
+      wide: ["Ana's diary names Ben, so you fetch Ben's diary, then Dev's. One walk for each kid on the way.", "One query per kid: each answer names the next partition."],
       graph: ["Put a finger on Ana and follow the strings to Fay. That's what a map is for.", "The database walks along the edges itself, in one query. That's what a graph database is for."],
     },
   };
   const first = t => t.match(/^.*?[.?!](?= [A-Z]|$)/)[0];    // keep it to two sentences when a "but" follows
   const all = (inp, st) => inp ? JOBS.reduce((o, j) => (o[j] = st, o), { camps: inp }) : null;
 
+  const GOT = {
+    big: { e: "No single place is good at everything. First ask what the job needs: how will you look for things, how much comes in, and must two changes happen together? Then choose the place.", c: "No single database is good at everything. Start from the queries: by which key you read, how much is written, and which changes belong in one transaction. Then choose." },
+    small: { e: "When there is little to do, nearly every place is quick enough. What can still go wrong is a change that is only half done. Money needs a place that makes both changes or none.", c: "With little data, and traffic that one machine can handle, nearly every database is fast enough. What can still go wrong is half a payment: money needs a transaction. That's one reason why SQL is the usual first choice." },
+  };
+  const QUIZ = {
+    big: { q: { e: "A big library puts its books on the shelves by author. Which question is answered quickly?", c: "A game keeps millions of results under the key player_id, sorted by time. Which query is fast?" },
+      opts: [{ e: "Which books are about whales?", c: "The best score of all players" }, { e: "What has this author written?", c: "The last 10 games of one player" }, { e: "Which books have over 500 pages?", c: "All games that were played on one map" }], a: 1,
+      why: { e: "The shelves are sorted for one question only. For the others you look at every book, or you keep a second list, sorted in another way. So ask first which questions will come.", c: "The key leads to one player, and these games are already in order. The other two have to read every player, or need a second copy under another key. So list the queries first." } },
+    small: { q: { e: "A tiny shop has ten customers a day. Which of these needs a place that makes all changes or none?", c: "A tiny shop gets ten orders a day. Which of these still needs a transaction?" },
+      opts: [{ e: "Look up the price of a lamp", c: "Show the price of a lamp" }, { e: "Count the lamps in stock", c: "Count the orders of today" }, { e: "Sell a lamp", c: "Place an order for a lamp" }], a: 2,
+      why: { e: "A sale changes two lists: one lamp less in stock, one sale more. If only one of them changes, they contradict each other, in a small shop as in a big one. The other two only look, so nothing can be half done.", c: "An order is at least two writes: the order itself, and one lamp less in stock. If only one of them arrives, the two contradict each other, however small the app is. The other two only read." } },
+  };
+  const size = inp => inp.camps > 1 ? "big" : "small";
+
   PLAY({
     id: "hld.sqlnosql",
     name: { e: "Cabinet, lockers, diaries or a map?", c: "SQL or NoSQL? Ask the queries" },
-    story: { e: "A summer camp has five jobs to do every day. Somebody said \"lockers are the fastest\", so everything is in lockers. Was that a good idea?", c: "An app has five kinds of requests. Somebody chose a key-value store for all of them, \"because it scales\". Choose a database for each request and see what it costs." },
+    story: inp => inp.camps > 1 ? { e: "Ten summer camps share one office. For each of its five jobs, you choose where things are kept: cabinet, lockers, diaries or map.", c: "An app gets five kinds of requests, 46,000 a second in all: too many for one machine. Choose a database for each kind." }
+      : { e: "A small summer camp has five jobs. For each one, you choose where things are kept: cabinet, lockers, diaries or map.", c: "An app gets five kinds of requests, 4,600 a second in all: one machine can handle that. Choose a database for each kind." },
+    task: { e: "Find a place for every job where it's quick and nothing goes wrong.", c: "Find a database for every request where it's fast and nothing goes wrong." },
+    press: { e: "Press an empty box, and the job of that row moves there.", c: "Press an empty box, and the request of that row moves to that database." },
+    watch: { e: "The marks in the boxes. Which jobs fit their place, and which are slow or wrong?", c: "The marks in the boxes. Which requests are ok, and which are slow or wrong?" },
+    got: inp => GOT[size(inp)],
+    quiz: inp => QUIZ[size(inp)],
     start: all(10, "kv"), keep: true,
     inputs: [{ k: "camps", n: { e: "How big", c: "Traffic" }, t: "pick", num: true, opts: [[1, { e: "One camp", c: "4,600 a second" }], [10, { e: "Ten camps", c: "46,000 a second" }]] }],
     tries: [{ n: { e: "One camp, only lockers", c: "Small app, key-value" }, inp: all(1, "kv") }, { n: { e: "Ten camps, only the map", c: "Big app, graph" }, inp: all(10, "graph") }],
@@ -1088,25 +1214,26 @@ for op, a, b in ${JSON.stringify(ops)}:
     run(inp, add) {
       const s = { j: null, done: {}, coins: { Ana: 15, Ben: 10 }, cut: false, end: false }, code = build(inp).at, V = {}; let asked = false;
       const big = inp.camps > 1, kinds = ST.filter(st => JOBS.some(j => inp[j] === st)).length, told = new Set();
-      add(null, s, "Each job has a place where its things are kept. Go through the day job by job, or press a box to move a job first.", "Each request has one database. Step through the five requests, or press a box to move one first.");
+      add(null, s, ...(JOBS.every(j => inp[j] === "kv") ? ["Somebody said \"lockers are the fastest\", so everything is in lockers now. Go through the day and see if that was a good idea.", "Somebody chose a key-value store for all five, \"because it scales\". Go through the requests and see if that was a good idea."]
+        : ["Each job has a place where its things are kept. Go through the day job by job, or press a box to move a job first.", "Each request has one database. Step through the five requests, or press a box to move one first."]));
       for (const j of JOBS) {
         const st = inp[j], n = opened[j](st), [v, why] = V[j] = judge(inp, j), L = loadOf(inp, st); s.j = j;
         let q = null, line = code[j];
-        if (why === "queue" && !asked) { asked = true; q = { q: { e: `The desk at ${FULL[st][0]} can do ${DESK} jobs an hour. In all, ${L} arrive. What does that mean for this one?`, c: `One machine handles 10,000 requests a second here. ${(L * 100).toLocaleString("en-US")} arrive, for all its jobs together. What about this one?` }, opts: [{ e: "Small jobs are still quick", c: "Simple queries stay fast" }, { e: "It waits in the queue with all the others", c: "It waits like all the others" }, { e: "It gets lost", c: "It is thrown away" }], a: 1, why: { e: "One desk has one queue. The many notes from the thermometers hold up everybody.", c: "They share one machine. The flood of sensor writes slows down every other query on it." } }; }
+        if (why === "queue" && !asked) { asked = true; q = { q: { e: `The desk at ${FULL[st][0]} can do ${DESK} jobs an hour, but ${L} arrive. What happens to a small job?`, c: `One machine can do 10,000 requests a second here, but ${(L * 100).toLocaleString("en-US")} arrive. What happens to a simple query?` }, opts: [{ e: "It's quick, because it's small", c: "It's fast, because it's simple" }, { e: "It waits in the queue too", c: "It waits like all the others" }, { e: "Another desk takes it", c: "Another machine takes it" }], a: 1, why: { e: "There's only one desk here, so there's only one queue. The many temperature notes from the lake and the hall hold up everybody.", c: "There's only one machine for all of them. The flood of sensor writes slows down every other query on it." } }; }
         if (j === "pay") {
           s.coins.Ana -= 5; s.cut = true;
           add(st === "graph" ? line : st === "sql" ? line.slice(0, 2) : line.slice(0, 1), s, "Two numbers have to change. Ana's is done, and just now the lights go out.", "Two values have to change. The first one is written, and then the machine crashes.", q);
           const ok = CAREFUL[st]; if (ok) s.coins.Ana += 5; s.done.pay = v;
           add(st === "graph" ? line : st === "sql" ? line.slice(0, 1).concat(line.slice(3)) : line.slice(1), s,
-            ok ? `The clerk never keeps half a change, so Ana's old number counts again. ${why === "queue" ? "But there's a long queue at this desk." : "No coin is lost, and they can simply pay again."}` : `Ana paid, but Ben got nothing: 5 coins are gone. The two ${st === "kv" ? "lockers" : "diaries"} know nothing about each other.`,
+            ok ? `The clerk never keeps half a change, so Ana's old number counts again. ${why === "queue" ? "But there's a long queue at this desk." : "No coin is lost, and they can pay again."}` : `Ana paid, but Ben got nothing: 5 coins are gone. The two ${st === "kv" ? "lockers" : "diaries"} know nothing about each other.`,
             ok ? `The ${st === "sql" ? "<b>transaction</b> never reached <code>COMMIT</code>, so it's rolled back" : "statement is one <b>transaction</b>, so it's rolled back"}: both changes or none.${why === "queue" ? " But this machine is overloaded." : ""}` : "These were two separate writes, so the first one stays and the second never happens. Money needs a <b>transaction</b>.",
             { q: { e: "Ana had 15 coins and Ben 10. When the lights are back on, how many do they have together?", c: "Ana had 15 and Ben 10. The machine starts again. What do the two wallets add up to?" }, opts: ["30", "25", "20"], a: ok ? 1 : 2, why: ok ? { e: "Both changes belong together at this desk. If one is missing, neither counts.", c: "A transaction is all or nothing. Half of it is undone." } : { e: "Nobody here watches over both changes. The first one stays, although the second is missing.", c: "Each write stands alone. Nothing undoes the first when the second is missing." } });
           s.cut = false; s.coins = ok ? { Ana: 10, Ben: 15 } : s.coins; continue;
         }
         if (!q && n.length === 4 && j === "buy") q = { q: { e: `You have 4 ${st === "kv" ? "lockers" : "diaries"}, one for each kid. How many do you open to find out what Blue cabin bought?`, c: `The data is stored per kid, and there are 4. How many do you read to find what cabin Blue bought?` }, opts: [{ e: "1, the one for Blue", c: "1: the key cabin:Blue" }, { e: "2, for the kids in Blue", c: "2: only the kids in Blue" }, { e: "All 4", c: "All 4" }], a: 2, why: { e: "You only see who sleeps where after you've opened it. Things are easy to find in one way only: the way they were sorted.", c: "The cabin isn't part of the key. These stores are fast for the queries you planned, and slow for the others." } };
-        if (!q && j === "log" && st === "kv") q = { q: { e: "All notes are in lockers with random numbers. How do you find the lake's newest two?", c: "Every reading has a random key. How do you find the newest two of the lake?" }, opts: [{ e: "Look into all of them", c: "Scan all readings" }, { e: "Open the last two lockers", c: "Get the last two keys" }], a: 0, why: { e: "The number on a locker doesn't tell you which place or what time is inside.", c: "Random keys have no order, so there is no \"last\". A store sorted by time would know." } };
+        if (!q && j === "log" && st === "kv") q = { q: { e: "Each temperature note is in a locker with a random number. How do you find the newest two from the lake?", c: "Each temperature reading has a random key. How do you find the newest two from the lake?" }, opts: [{ e: "Look into all of them", c: "Scan all readings" }, { e: "Open the last two lockers", c: "Get the last two keys" }], a: 0, why: { e: "The number on a locker doesn't tell you which place or what time is inside.", c: "Random keys have no order, so there is no \"last\". A store sorted by time would know." } };
         const [e, c] = TELL[j][st]; s.done[j] = v;
-        const tail = why === "queue" ? told.has(st) ? [" But it waits in the same long queue.", " But it runs on the same overloaded machine."] : [` But ${L} jobs an hour are too many for this desk.`, ` But this machine gets ${(L * 100).toLocaleString("en-US")} requests a second: too many.`] : why === "all" ? [" With ten camps, that's far too slow.", " With this much data, that's too slow."] : why === "hops" ? [" With ten camps the chains get long, and so does the walk.", " With this many people the chains get long, and that's slow."] : n.length === 4 ? [" For one small camp, that's still all right.", " With so little data, that's still fine."] : ["", ""];
+        const tail = why === "queue" ? told.has(st) ? [" But it waits in the same long queue.", " But it runs on the same overloaded machine."] : [` But ${L} jobs an hour are too many here.`, ` But ${(L * 100).toLocaleString("en-US")} requests a second are too many here.`] : why === "all" ? [" With ten camps, that's far too slow.", " With this much data, that's too slow."] : why === "hops" ? [" With ten camps, that's far too many kids.", " With this many people there is far too much to look up."] : n.length === 4 ? [" For one camp, that's still all right.", " With so little data, that's still fine."] : ["", ""];
         if (why === "queue") told.add(st);
         add(line, s, tail[0] ? first(e) + tail[0] : e, tail[1] ? first(c) + tail[1] : c, q);
       }
@@ -1118,19 +1245,19 @@ for op, a, b in ${JSON.stringify(ops)}:
     },
     draw(s, { inp, code: C }) {
       const c = C ? 1 : 0, j = s.j, st = j && inp[j], hit = j ? s.cut && !s.done[j] ? ["Ana"] : opened[j](st) : [], on = k => hit.includes(k) ? (s.done[j] && ["half", "all", "hops"].includes(judge(inp, j)[1]) ? "bad" : "on") : "";
-      const grid = { t: "grid", cap: C ? "Press a box to move a request" : "Where is it kept? Press a box to move a job", cols: ST.map(x => NAME[x][c]), rows: JOBS.map(x => ROW[x][c]), cells: JOBS.map(x => ST.map(y => { const me = inp[x] === y, v = s.done[x]; return { v: me ? v ? WORD[v][c] : "here" : "", tap: x + ":" + y, lbl: `${JOB[x][c]}: ${me ? "kept in" : "move to"} ${FULL[y][c]}${me && v ? ", " + WORD[v][c] : ""}`, cls: !me ? "" : v ? v === "fits" ? "ok" : v === "slow" ? "wait" : "bad" : x === j ? "on" : "seen" }; })) };
+      const grid = { t: "grid", can: C ? "Press a box to move a request there" : "Press a box to move a job there", cols: ST.map(x => NAME[x][c]), rows: JOBS.map(x => ROW[x][c]), cells: JOBS.map(x => ST.map(y => { const me = inp[x] === y, v = s.done[x]; return { v: me ? v ? WORD[v][c] : "here" : "", tap: x + ":" + y, lbl: `${JOB[x][c]}: ${me ? "kept in" : "move to"} ${FULL[y][c]}${me && v ? ", " + WORD[v][c] : ""}`, cls: !me ? "" : v ? v === "fits" ? "ok" : v === "slow" ? "wait" : "bad" : x === j ? "on" : "seen" }; })) };
       const cap = j && `${JOB[j][c]}${j === "pay" ? "" : `${/\?$/.test(JOB[j][c]) ? "" : ":"} ${count(st, j === "log" && st === "wide" ? 1 : hit.length + (st === "graph" && (j === "buy" || j === "know")), c)}`}`;
-      let b;
+      const door = C ? undefined : PIC.kv; let b;
       if (s.end) b = { t: "lines", k: "end", prose: true, cap: "How it went", items: JOBS.map(x => { const [v, w] = judge(inp, x); return { k: "r" + x, v: `${JOB[x][c]}${/\?$/.test(JOB[x][c]) ? "" : ":"} ${WHY[w][c]}`, cls: v === "fits" ? "ok" : v === "slow" ? "wait" : "bad" }; }) };
-      else if (!j) b = { t: "lines", k: "rules", prose: true, cap: C ? "Four kinds of database" : "Four ways to keep things", items: RULES.map(r => ({ k: r[0], v: r[c + 1] })) };
+      else if (!j) b = { t: "lines", k: "rules", prose: true, cap: C ? "Four kinds of database" : "Four ways to keep things", items: RULES.map(r => ({ k: r[0], pic: C ? undefined : PIC[r[0]], v: r[c + 1], sub: r[3][c] })) };
       else if (st === "sql") b = { t: "table", cap, ...(j === "bag" ? { cols: ["bag", "kid"], rows: BAGS.map(x => ({ k: x[0], cells: x, cls: on(x[0]) })) }
         : j === "pay" ? { cols: ["kid", "coins"], rows: ["Ana", "Ben"].map(k => ({ k, cells: [k, s.coins[k]], cls: on(k) })) }
         : j === "buy" ? { cols: ["kid", "cabin", "kid", "bought"], rows: KIDS.map(k => ({ k, cells: [k, CABIN[k], k, ITEM[k]], cls: on(k) })) }
         : j === "log" ? { cols: ["place", "time", "temp"], rows: NOTES.map((x, i) => ({ k: i, cells: x, cls: on(i) })) }
         : { cols: ["kid", "knows"], rows: KNOWS.map(x => ({ k: x[0], cells: x, cls: on(x[0]) })) }) };
-      else if (st === "kv") b = { t: "cells", cap, items: j === "bag" ? BAGS.map(x => ({ k: x[0], v: x[1], sub: "no. " + x[0], cls: on(x[0]) }))
-        : j === "log" ? NOTES.map((x, i) => ({ k: i, v: `${x[0]} ${x[2]}`, sub: "no. " + ["3b0e", "91d4", "07aa", "c81f"][i], cls: on(i) }))
-        : (j === "pay" ? ["Ana", "Ben"] : KIDS).map(k => ({ k, v: j === "pay" ? s.coins[k] : j === "buy" ? CABIN[k] : KNOWS.filter(x => x.includes(k)).map(x => x[0] === k ? x[1] : x[0]).join(", "), sub: j === "buy" ? `${k}: ${ITEM[k]}` : k, cls: on(k) })) };
+      else if (st === "kv") b = { t: "cells", cap, ...(j === "log" ? { idx: ["3b0e", "91d4", "07aa", "c81f"] } : {}), items: j === "bag" ? BAGS.map(x => ({ k: x[0], pic: door, v: x[1], sub: "no. " + x[0], cls: on(x[0]) }))
+        : j === "log" ? NOTES.map((x, i) => ({ k: i, pic: door, v: x[2], sub: x[0], cls: on(i) }))
+        : (j === "pay" ? ["Ana", "Ben"] : KIDS).map(k => ({ k, pic: door, v: j === "pay" ? s.coins[k] : j === "buy" ? CABIN[k] : KNOWS.filter(x => x.includes(k)).map(x => x[0] === k ? x[1] : x[0]).join(", "), sub: j === "buy" ? `${k}: ${ITEM[k]}` : k, cls: on(k) })) };
       else if (st === "wide") {
         const col = (k, items) => ({ n: k, items: items.map((v, i) => ({ k: k + "-" + i, v, cls: on(k) })) });
         b = { t: "buckets", cap, cols: j === "bag" ? BAGS.map(x => ({ n: "Bag " + x[0], items: [{ k: x[0], v: x[1], cls: on(x[0]) }] })) : j === "log" ? ["lake", "hall"].map(p => ({ n: p, items: NOTES.map((x, i) => ({ k: i, v: `${x[1]}  ${x[2]}`, cls: on(i), p: x[0] })).filter(x => x.p === p).reverse() }))
@@ -1144,7 +1271,7 @@ for op, a, b in ${JSON.stringify(ops)}:
         b = { t: "graph", cap, h: j === "buy" ? 190 : j === "bag" ? 140 : 90, mw: 460, alt: "Pins and strings", nodes, edges };
       }
       const busy = ["sql", "graph"].filter(x => loadOf(inp, x)).map(x => { const L = loadOf(inp, x); return [C ? `${NAME[x][1]} load` : `${NAME[x][0]} desk`, C ? `${L / 10}k of ${DESK / 10}k/s` : `${L} of ${DESK}`, L > DESK ? "bad" : ""]; });
-      return [grid, b, ...(!s.end ? [] : [{ t: "vars", items: [[C ? "kinds" : "Kinds used", ST.filter(x => JOBS.some(y => inp[y] === x)).length], ...busy] }])];
+      return [grid, b, ...(!s.end ? [] : [{ t: "vars", more: true, items: [[C ? "kinds" : "Kinds used", ST.filter(x => JOBS.some(y => inp[y] === x)).length], ...busy] }])];
     },
     tap(k, s, inp) { const [j, st] = k.split(":"); inp[j] = st; return { inp }; },
     goals: [
@@ -1154,8 +1281,8 @@ for op, a, b in ${JSON.stringify(ops)}:
     ],
     think: ["Write down the <b>questions</b> first: what will be asked, how often, and how much is written. Then choose where to keep things.", "Ask of every change: what if only half of it happens? If that would be bad, both halves need one careful place.", "Start with tables. Add a second kind of storage only when you can name the job that doesn't fit.", "If you sort things for one question, that question is quick and the others are slow. A second copy sorted differently helps, but then two copies must stay right."],
     life: ["Banks and shops keep orders and payments in tables, because the numbers must always add up.", "Many websites remember who is logged in with a key-value store such as Redis.", "Long lists of measurements, messages or clicks often live in wide-column stores such as Cassandra."],
-    map: [["The filing cabinet", "A relational database (PostgreSQL, MySQL)"], ["Laying two lists side by side", "A join"], ["Both changes, or none", "A transaction"], ["The numbered lockers", "A key-value store (Redis, DynamoDB)"], ["One diary per thing, newest on top", "A wide-column store (Cassandra): partition key and sort order"], ["The map with pins and strings", "A graph database (Neo4j)"], ["How much one desk can do", "The writes one machine can take"]],
-    limit: "This is a model with made-up loads. Real products mix the families: Redis has sorted lists, DynamoDB offers transactions, and SQL can be split over many machines with more work. Document databases (MongoDB) aren't shown: think of a locker that holds a whole folder, and that you can also search by its labels.",
+    map: [["The filing cabinet", "A relational database (PostgreSQL, MySQL)"], ["Laying two lists side by side", "A join"], ["Both changes, or none", "A transaction"], ["The numbered lockers", "A key-value store (Redis, DynamoDB)"], ["One diary per thing, newest on top", "A wide-column store (Cassandra): partition key and sort order"], ["The map with pins and strings", "A graph database (Neo4j)"], ["How much one desk can do", "The requests that one machine can handle"]],
+    limit: "This is a model: the loads are made up, and SQL and the graph have an index for every question. Real products mix the families: Redis has sorted sets, DynamoDB offers transactions, and SQL can be split over many machines with more work. Document databases (MongoDB) aren't shown: think of a locker that holds a whole folder, and that you can also search by its labels.",
     pre: `JOBS = ["bag", "pay", "buy", "log", "know"]
 LOAD = dict(zip(JOBS, [3, 1, 1, 40, 1]))
 OPENED = {"bag": [1, 1, 1, 1], "pay": [2, 2, 2, 2], "buy": [2, 4, 4, 2], "log": [2, 4, 2, 2], "know": [3, 3, 3, 3]}
@@ -1226,7 +1353,7 @@ def page_cursor(after_id, limit):
     s.went.push(id); s.msg = { d: "req", v: { e: name, c: req } }; s.now = id;
     const twice = s.pays.filter(p => p.n === s.n).length;
     add(old ? [6, 7] : key ? [6, 8, 9, 10, 11, 12, 13] : [6, 8, 9, 10, 11, 13], s,
-      old ? `${E}The clerk finds order ${s.n} in the notebook: it's done. So nothing is sold, and they just look up the seat.` : twice > 1 ? `${E}The clerk hears someone who wants a ticket, and sells one: seat ${id}. You have now paid ${twice * PRICE} euros for one ticket.` : `${E}The clerk sells seat ${id} and takes ${PRICE} from your card.${key ? ` They write "order ${s.n}: seat ${id}" in the notebook.` : ""}`,
+      old ? `${E}The clerk finds order ${s.n} in the notebook: it's done. So nothing is sold, and they just look up the seat.` : twice > 1 ? `${E}The clerk hears someone who wants a ticket, and sells one: seat ${id}. You have now paid ${twice * PRICE} euros for one ticket.` : `${E}The clerk sells seat ${id} and takes ${PRICE} euros from your card.${key ? ` They write "order ${s.n}: seat ${id}" in the notebook.` : ""}`,
       old ? `${C}${code(key)} is in ${code("done")}, so the function returns the stored answer. No second payment.` : twice > 1 ? `${C}Nothing links this POST to the first one, so ${code("payments")} grows again: ${twice} payments for one purchase.` : `${C}Payment ${id} is created.${key ? ` The answer is stored under ${code(key)}, in case the same request comes again.` : ` There is no key, so ${code("done")} stays empty.`}`, q);
     s.now = null; s.step++;
     if (s.cut === "res") {
@@ -1247,26 +1374,57 @@ def page_cursor(after_id, limit):
     s.over = L.length < LIMIT; s.miss = s.films.filter(i => s.was.includes(i) && !s.heard.includes(i));
     const names = and(L.map(i => FILM[i])), saidE = off ? from ? `"Skip ${from}, then read me 2."` : `"Read me the first 2."` : from === null ? `"Read me the first 2."` : `"Go on after number ${from}."`;
     const pl = skipped.length > 1, them = pl ? "them" : "it";
-    const e = !L.length ? `Nothing is left to read.${skipped.length ? ` But nobody told you about ${and(skipped.map(i => FILM[i]))}, because the list moved up.` : ""}` : rep.length ? `You hear ${and(rep.map(i => FILM[i]))} a second time, because the list has moved down since your last question.` : skipped.length ? `Nobody told you about ${and(skipped.map(i => FILM[i]))}: the list moved up, and the clerk skipped ${them}.` : from === null || !from ? "They start at the top, with the newest." : off ? "The clerk counts from the top again, every time." : !s.changed ? "One look at the number is enough to find the place." : `The clerk finds the place by its number, so it doesn't matter what happened further up.`;
+    const e = !L.length ? `Nothing is left to read.${skipped.length ? ` But nobody told you about ${and(skipped.map(i => FILM[i]))}, because the list moved up.` : ""}` : rep.length ? `You hear ${and(rep.map(i => FILM[i]))} a second time, because the list has moved down since your last question.` : skipped.length ? `Nobody told you about ${and(skipped.map(i => FILM[i]))}: the list moved up, and the clerk skipped ${them}.` : from === null || !from ? "The clerk starts at the top, with the newest." : off ? "The clerk counts from the top again, every time." : !s.changed ? "One look at the number is enough to find the place." : `The clerk finds the place by its number, so it doesn't matter what happened further up.`;
     s.changed = false;
-    const c = !L.length ? `An empty page: this is the end.${skipped.length ? ` But ${and(skipped.map(String))} ${pl ? "were" : "was"} never sent.` : ""}` : rep.length ? `Position ${from} isn't where it was: ${rep.length > 1 ? `${rep.join(" and ")} come` : `${rep[0]} comes`} a second time.` : skipped.length ? `The rows moved up, so ${and(skipped.map(String))} ${pl ? "were" : "was"} never sent.` : off ? from ? `The database walks past ${from} rows before it can start.` : "The first page starts at position 0." : from === null ? `The last id becomes ${code("next_cursor")}.` : `Only ids below ${from} count, so changes above them can't move the page.`;
+    const c = !L.length ? `An empty page: this is the end.${skipped.length ? ` But ${and(skipped.map(String))} ${pl ? "were" : "was"} never sent.` : ""}` : rep.length ? `Position ${from} holds another row now: ${rep.length > 1 ? `${rep.join(" and ")} come` : `${rep[0]} comes`} a second time.` : skipped.length ? `The rows moved up, so ${and(skipped.map(String))} ${pl ? "were" : "was"} never sent.` : off ? from ? `The database walks past ${from} rows before it can start.` : "The first page starts at position 0." : from === null ? `The last id becomes ${code("next_cursor")}.` : `Only ids below ${from} count, so changes above them can't move the page.`;
     const E = `${saidE} ${e}`, C = `${code(off ? `page_offset(${from}, 2)` : `page_cursor(${from === null ? "None" : from}, 2)`)} gives ${code(`[${L.join(", ")}]`)}. ${c}`;
-    add(off ? [5] : [9, 11, 12, 13, 14], s, E, C + (!off && L.length && L.length < LIMIT ? " A short page means the end." : ""), ask ? ask(L) : null);
+    add(off ? [5] : [9, 10, 11, 12, 13, 14], s, E, C + (!off && L.length && L.length < LIMIT ? " A short page means the end." : ""), ask ? ask(L) : null);
   }
   const finish = (s, add) => {
     s.page = [];
     const rep = [...new Set(s.heard.filter((x, i) => s.heard.indexOf(x) !== i))], fresh = s.films.filter(i => !s.was.includes(i) && !s.heard.includes(i));
-    add(null, s, `${rep.length ? `You heard ${and(rep.map(i => FILM[i]))} twice` : "You heard every film once"}${fresh.length ? `, and you'll hear about ${and(fresh.map(i => FILM[i]))} the next time you ask from the top` : ""}. Start from the top again, and change the list between two questions.`,
-      `${rep.length ? `Sent twice: ${rep.join(", ")}` : "Every film was sent once"}.${fresh.length ? ` New rows on top only show up in a fresh first page.` : ""} Start again, and add or remove films between two pages.`,
-      fresh.length ? { q: { e: `Nobody told you about the new film, ${FILM[fresh[0]]}. How can you hear of it?`, c: `The new film ${fresh[0]} was in no page. How can the client get it?` }, opts: [{ e: "Ask to go on once more", c: "Ask for one more page" }, { e: "Ask from the top again", c: "Load the first page again" }, { e: "Not at all, it came too late", c: "Not at all, it came too late" }], a: 1, why: { e: "New films go on top, and you were already further down. Going on only leads you away from them.", c: "Rows that arrive above the current page are in no later page, whichever way you use. Many apps show \"new posts\" and then load page one again." } } : null);
+    add(null, s, `${rep.length ? `You heard ${and(rep.map(i => FILM[i]))} twice` : "You heard the six films once each"}${fresh.length ? `. For ${and(fresh.map(i => FILM[i]))} you have to ask from the top again` : ""}. Do that, and change the list on the way.`,
+      `${rep.length ? `Sent twice: ${rep.join(", ")}` : "The six films were sent once each"}.${fresh.length ? ` Film ${fresh[0]} is on top, so it only shows up in a fresh first page.` : ""} Load it, and add or delete films on the way.`,
+      fresh.length ? { q: { e: `Nobody told you about the new film, ${FILM[fresh[0]]}. How can you hear of it?`, c: `The new film ${fresh[0]} was in no page. How can the client get it?` }, opts: [{ e: "Ask to go on once more", c: "Ask for one more page" }, { e: "Ask from the top again", c: "Load the first page again" }, { e: "Not at all, it came too late", c: "Not at all, it came too late" }], a: 1, why: { e: "New films go on top, and you were already further down. Going on only leads you away from them.", c: `Film ${fresh[0]} stands above the place where the client goes on, with an offset and with a cursor. Many apps show "new posts" and then load page one again.` } } : null);
   };
   const addFilm = (s, add) => { const id = s.top + 1; s.top = id; s.changed = true; s.films.unshift(id); s.page = []; s.added++;
     add(null, s, `A new film, ${FILM[id]}, is written at the top of the list. Every other film moves one line down.`, `Film ${id} is inserted. The list is sorted newest first, so every other film is now one position further down.`); };
 
   PLAY({
     id: "hld.api",
-    name: { e: "A bad phone line to the cinema", c: "Safe retries and pages that don't slip" },
-    story: { e: "You phone a small cinema on a very bad line, to buy a ticket or to hear which films are on. What must you say, so that nothing goes wrong?", c: "Your phone is the <b>client</b>, the clerk is the <b>server</b>. Try a <b>POST</b> that gets repeated, with and without an <b>idempotency key</b>, and two ways to page through a list." },
+    name: ({ way }) => isPay(way) ? { e: "A bad phone line to the cinema", c: "Safe retries: the same POST, sent twice" } : { e: "The film list changes while you listen", c: "Pages that don't slip: offset or cursor" },
+    story: ({ way }) => way === "pay" ? { e: "You phone a small cinema to buy a ticket, but the line is bad. When you hear nothing, did the clerk hear you?", c: "The <b>client</b> pays for a ticket with a <b>POST</b> to the <b>server</b>. The answer gets lost, so the client sends it again." }
+      : way === "key" ? { e: "You phone a small cinema to buy a ticket, but the line is bad. This time you give your order a number.", c: "The <b>client</b> pays with a <b>POST</b>, and this time it sends an <b>idempotency key</b>. The answer gets lost, so it sends both again." }
+      : { e: "You phone a small cinema to hear which films are on, two at a time. But the list changes while you ask.", c: `The client loads a list of films, two on each page, by <b>${way}</b>. But rows come and go between two pages.` },
+    task: ({ way }) => ({
+      pay: { e: "Buy one ticket, and see what you pay in the end. Then open <b>Change it</b>, and say an order number.", c: "Retry a payment, and count how often you pay. Then open <b>Change it</b>, and send a key with it." },
+      key: { e: "See what the clerk does when you call again. Then break a line yourself, and buy one more ticket.", c: "See what the server does with a key it knows. Then cut a line yourself, and make a new payment." },
+      offset: { e: "Hear all the films, two at a time. Then change the list on the way, so that you miss one.", c: "Load all the pages. Then change the list on the way, so that one film is never sent." },
+      cursor: { e: "Hear all the films, two at a time. Then change the list on the way, and try to miss one.", c: "Load all the pages. Then change the list on the way, and try to make it skip a film." } })[way],
+    press: ({ way }) => isPay(way) ? { e: "Press one of the two lines to break it. Press it again to repair it.", c: "Press one of the two lines to cut it. Press it again to repair it." } : { e: "Press a film on the clerk's list to take it off.", c: "Press a film on the server to delete it." },
+    watch: ({ way }) => ({
+      pay: { e: "The tickets paid from your card. What happens there when you call a second time?", c: "The list <code>payments</code>. What happens there when the same POST comes a second time?" },
+      key: { e: "The clerk's notebook. What is it good for when you call a second time?", c: "The answers in <code>done</code>. What are they good for when the same key comes again?" },
+      offset: { e: "The place where the clerk goes on, after a new film was written at the top.", c: "The row where the next page starts, after a new film was inserted at the top." },
+      cursor: { e: "The place where the clerk goes on, after a new film was written at the top.", c: "The row where the next page starts, after a new film was inserted at the top." } })[way],
+    got: ({ way }) => ({
+      pay: { e: "Silence doesn't tell you whether your call worked. And if you just ask again, the clerk can't know that it's still the same order. So asking twice can mean paying twice.", c: "A timeout doesn't tell the client whether the payment was made. And without a key, the server can't tell a retry from a new purchase. So a retry can pay twice." },
+      key: { e: "Give each order a number, and say the same one when you call again. Then the clerk sees that it's done, and only repeats the answer. You can ask as often as you like, and you pay once.", c: "The client makes one <b>idempotency key</b> for each purchase, and sends it with every retry. The server finds it in <code>done</code> and returns the first answer. So a retry never pays twice." },
+      offset: { e: "\"Skip as many as I've heard\" only works while nothing moves. One new film at the top pushes all the others down, and you hear one twice. And each time, the clerk has to count from the top again.", c: "An <b>offset</b> is a position, and positions move: a row inserted at the top pushes the others down, so one is sent twice. And the database walks past all the skipped rows, so far pages get slow." },
+      cursor: { e: "Remember the last film, not how many you have heard. Its number stays the same, whatever happens above it. So you hear no film twice, and you skip none of the old ones.", c: "A <b>cursor</b> is the last id you got: a value, not a position. Inserts and deletes above it don't move the next page. So no row comes twice, and none of the old ones is skipped." } })[way],
+    quiz: ({ way }) => ({
+      pay: { q: { e: "You phone a hotel on the same bad line. Which wish can you say twice without harm, even if they heard it the first time?", c: "The client may have to send a request twice. Which of these lines does no harm when it runs twice?" },
+        opts: [{ e: "One more towel, please", c: "towels += 1" }, { e: "Turn off the light outside, please", c: "light = \"off\"" }, { e: "Let me stay one night longer, please", c: "nights.append(\"Sunday\")" }], a: 1,
+        why: { e: "Off is off, however often you say it. But with the others, each call adds something: a second towel, a second night. Those are the wishes that need an order number.", c: "Setting a value twice gives the same value: that's <b>idempotent</b>, so it needs no key. The other two add something each time they run." } },
+      key: { q: { e: "Your phone makes a new order number for every call. The first two answers get lost, the third one arrives. How many tickets do you pay for?", c: "A client makes a new key for every try. The answers to the first two tries get lost, the third one arrives. How many payments are made?" },
+        opts: ["1", "2", "3"], a: 2,
+        why: { e: "The clerk heard you three times, and each number was new. So they sold three tickets. The number only helps if it stays the same for all calls about one order.", c: "The server got all three requests, and it had never seen any of the keys. The key belongs to the purchase, not to the try: make it once, then repeat it." } },
+      offset: { q: { e: "You have heard the first 10 songs of a list. Then 3 of those 10 are taken off. You say \"skip 10, and go on\". What happens?", c: "You have loaded the rows 1 to 10. Then 3 of those 10 are deleted. What happens when you go on with offset 10?" },
+        opts: [{ e: "You hear 3 songs twice", c: "3 rows are sent twice" }, { e: "You miss 3 other songs", c: "3 other rows are never sent" }, { e: "Nothing, you had heard those 3", c: "Nothing, those 3 were already sent" }], a: 1,
+        why: { e: "All songs below move up by 3 places. So the next 3 songs now stand on places 8 to 10, and you skip them. New songs would do the opposite: you'd hear some twice.", c: "All rows below move up by 3 positions. So the next 3 rows now sit in the part that you skip. Inserts would do the opposite: some rows would come twice." } },
+      cursor: { q: { e: "The clerk's list is sorted by number, the highest on top. You say \"go on after number 40\", but 40 was taken off a minute ago. What happens?", c: "The client sends after_id=40, but row 40 was deleted a minute ago. What does the server do with <code>i &lt; after_id</code>?" },
+        opts: [{ e: "They go on with the next lower number", c: "It goes on with the next lower id" }, { e: "The clerk can't find the place any more", c: "It finds nothing and sends an empty page" }, { e: "You have to start from the top again", c: "It has to start with the first page again" }], a: 0,
+        why: { e: "\"After 40\" means every number below 40. For that, number 40 itself doesn't have to be there.", c: "The rule only compares numbers: every id below 40 fits. Row 40 itself isn't needed." } } })[way],
     start: { way: "pay" }, restart: true,
     inputs: [{ k: "way", n: { e: "You call to", c: "Request" }, t: "pick", opts: [["pay", { e: "Buy", c: "POST, no key" }], ["key", { e: "Buy, with order number", c: "POST with key" }], ["offset", { e: "Hear films: \"skip 2\"", c: "Pages by offset" }], ["cursor", { e: "Hear films: \"after no. 5\"", c: "Pages by cursor" }]] }],
     random: r => ({ way: ["pay", "key", "offset", "cursor"][Math.floor(r() * 4)] }),
@@ -1280,7 +1438,7 @@ def page_cursor(after_id, limit):
         s.cut = "";
         call(s, add, true, { e: "The line works again, so you call once more. ", c: "The network is back, and the client retries. " });
         s.msg = null; s.step++;
-        add(null, s, way === "key" ? "One ticket, one payment, although you called twice. Now press a line to break it, and buy another ticket." : `Two payments for one ticket, and nobody made a mistake. Try it with an order number, or break the other line and buy again.`, way === "key" ? "Two requests, one payment. Cut a line yourself, then buy and retry as often as you like." : `Two requests, two payments. Switch to "POST with key", or cut the other line and pay again.`);
+        add(null, s, way === "key" ? "One ticket, one payment, although you called twice. Now press a line to break it, and buy another ticket." : `Two payments for one ticket, and nobody made a mistake. Open <b>Change it</b> and say an order number, or press a line to break it and buy again.`, way === "key" ? "Two requests, one payment. Cut a line yourself, then buy and retry as often as you like." : `Two requests, two payments. Open <b>Change it</b> and send a key, or press a line to cut it and pay again.`);
         return s.went;
       }
       const off = way === "offset", s = { way, films: [6, 5, 4, 3, 2, 1], was: [6, 5, 4, 3, 2, 1], top: 6, offset: 0, cursor: null, heard: [], page: [], pages: [], over: false, miss: [], gap: [], added: 0, taken: 0, asked: {} };
@@ -1293,7 +1451,7 @@ def page_cursor(after_id, limit):
     },
     acts: (s) => isPay(s.way) ? [
       { k: "again", n: { e: "Call again", c: "Retry" }, ic: "repeat" }, { k: "buy", n: { e: "New ticket", c: "New payment" }, ic: "plus", off: s.n >= 4 || s.pays.length >= 6 },
-      { k: "req", n: s.cut === "req" ? { e: "Fix the call", c: "Fix requests" } : { e: "Cut the call", c: "Lose requests" }, ic: s.cut === "req" ? "tool" : "close" }, { k: "res", n: s.cut === "res" ? { e: "Fix the answer", c: "Fix answers" } : { e: "Cut the answer", c: "Lose answers" }, ic: s.cut === "res" ? "tool" : "close" },
+      { k: "req", n: s.cut === "req" ? { e: "Fix the call", c: "Fix requests" } : { e: "Cut the call", c: "Lose requests" }, ic: s.cut === "req" ? "tool" : "close", more: true }, { k: "res", n: s.cut === "res" ? { e: "Fix the answer", c: "Fix answers" } : { e: "Cut the answer", c: "Lose answers" }, ic: s.cut === "res" ? "tool" : "close", more: true },
     ] : [
       s.over ? { k: "top", n: { e: "From the top", c: "First page" }, ic: "first" } : { k: "next", n: { e: "Next 2", c: "Next page" }, ic: "fwd" },
       { k: "film", n: { e: "New film", c: "Insert a film" }, ic: "plus", off: s.films.length > 7 || s.top >= 9 },
@@ -1301,7 +1459,7 @@ def page_cursor(after_id, limit):
     act(s, key, add) {
       if (isPay(s.way)) {
         s.msg = null; s.now = null;
-        if (key === "again") return s.pays.length >= 6 ? add(null, s, "Six payments are enough for one evening. Press Start over to try something else.", "Six payments are enough. Press Start over to try something else.") : call(s, add, true);
+        if (key === "again") return s.pays.length >= 6 ? add(null, s, "Six payments are enough for one evening. Open <b>Change it</b> and press Start over.", "Six payments are enough. Open <b>Change it</b> and press Start over.") : call(s, add, true);
         if (key === "buy") { s.n++; s.got = null; return call(s, add, false, { e: "You want one more ticket, for a friend. ", c: `A new purchase${s.way === "key" ? `, so the client makes a new key, ${code("k" + s.n)}` : ""}. ` }); }
         const fix = s.cut === key; s.cut = fix ? "" : key;
         return add(null, s, fix ? "The line works again." : key === "req" ? "From now on, the clerk can't hear you. To you, it will sound the same as a lost answer." : "From now on, you can't hear the clerk. But the clerk hears you very well.", fix ? "The network works again in both directions." : key === "req" ? "From now on, requests get lost before they reach the server." : "From now on, the server gets every request, but its answers get lost.");
@@ -1319,23 +1477,28 @@ def page_cursor(after_id, limit):
     draw(s, { code: C }) {
       const v = x => typeof x === "object" ? C ? x.c : x.e : x;
       if (isPay(s.way)) {
-        const m = s.msg, wire = d => ({ a: d === "req" ? "a1" : "b2", b: d === "req" ? "b1" : "a2", k: d, dir: true, v: m && m.d === d ? undefined : s.cut === d ? "broken" : d === "req" ? (C ? "request" : "you speak") : C ? "answer" : "clerk speaks", cls: s.cut === d ? "bad" : m && m.d === d ? "on" : "", tap: d, lbl: `${d === "req" ? "Line to the clerk" : "Line back to you"}: ${s.cut === d ? "broken, press to repair" : "works, press to break"}` });
-        const rows = s.pays.map(p => ({ k: p.id, cells: C ? [p.id, PRICE, s.way === "key" ? "k" + p.n : "none"] : [p.id, PRICE, "ticket " + p.n], cls: s.now === p.id ? "on" : s.pays.find(x => x.n === p.n) !== p ? "bad" : "" }));
+        // the words stop in front of the drawings (w is half of their width), and the clerk's notebook lies under the counter
+        const m = s.msg, w = m ? String(v(m.v)).length * 3.4 + 7 : 0, wire = d => ({ a: d === "req" ? "a1" : "b2", b: d === "req" ? "b1" : "a2", k: d, dir: true, v: m && m.d === d ? undefined : s.cut === d ? "broken" : d === "req" ? (C ? "request" : "you speak") : C ? "answer" : "clerk speaks", cls: s.cut === d ? "bad" : m && m.d === d ? "on" : "", tap: d, lbl: `${d === "req" ? "Line to the clerk" : "Line back to you"}: ${s.cut === d ? "broken, press to repair" : "works, press to break"}` });
+        const key = s.way === "key", sold = s.now && s.went.filter(i => i === s.now).length < 2, notes = Object.entries(s.done), n = notes.length;
         return [
-          { t: "graph", h: 106, mw: 520, alt: C ? "Client and server, with a line in each direction" : "You and the clerk, with a line in each direction", nodes: [
-            { k: "mia", x: 40, y: 48, box: true, bw: 70, ic: "phone", v: C ? "client" : "you", sub: s.got ? (C ? `got id ${s.got}` : `seat ${s.got}`) : s.msg && s.msg.d === "req" && !s.msg.lost ? "waiting" : s.calls ? (C ? "no answer" : "silence") : "" }, { k: "clerk", x: 320, y: 48, box: true, bw: 70, ic: C ? "data" : "speak", v: C ? "server" : "clerk" },
-            { k: "a1", x: 77, y: 28, v: "", hide: true }, { k: "b1", x: 283, y: 28, v: "", hide: true }, { k: "a2", x: 77, y: 68, v: "", hide: true }, { k: "b2", x: 283, y: 68, v: "", hide: true }],
-            edges: [wire("req"), wire("res")], msgs: m ? [{ k: s.step, a: m.d === "req" ? "a1" : "b2", b: m.d === "req" ? "b1" : "a2", v: v(m.v), cls: m.lost ? "bad" : "", stop: m.lost ? .2 : undefined }] : [] },
-          { t: "table", half: true, cap: C ? "payments" : "Taken from your card", cols: C ? ["id", "amount", "key"] : ["Seat", "Euros", "For"], rows, empty: C ? "[]" : "nothing yet" },
-          { t: "vars", half: true, items: [[C ? "requests" : "Calls", s.calls], [C ? "wanted" : "Tickets you want", s.n], [C ? "paid" : "Paid", `${s.pays.length} x ${PRICE}`, s.pays.length > s.n ? "bad" : ""], ...(s.way === "key" ? [[C ? "done" : "Notebook", Object.entries(s.done).map(([k, i]) => C ? `${k}: id ${i}` : `order ${k.slice(1)}: seat ${i}`).join(", ") || (C ? "{}" : "empty")]] : [])] },
+          { t: "graph", w: 310, h: key ? 154 : C ? 138 : 100, mw: 460, alt: C ? "Client and server, with a line in each direction" : "You and the clerk, with a line in each direction", nodes: [
+            { k: "mia", x: 30, y: 34, pic: C ? "phone" : "person", v: C ? "client" : "you", sub: s.got ? (C ? `got id ${s.got}` : `seat ${s.got}`) : s.msg && s.msg.d === "req" && !s.msg.lost ? "waiting" : s.calls ? (C ? "no answer" : "silence") : "" }, { k: "clerk", x: 280, y: 34, pic: C ? "server" : "counter", v: C ? "server" : "clerk" },
+            { k: "a1", x: 58, y: 20, v: "", hide: true }, { k: "b1", x: 252, y: 20, v: "", hide: true }, { k: "a2", x: 58, y: 50, v: "", hide: true }, { k: "b2", x: 252, y: 50, v: "", hide: true },
+            { k: "to", x: 262 - w, y: 20, v: "", hide: true }, { k: "back", x: 48 + w, y: 50, v: "", hide: true },
+            ...(key && !C ? [{ k: "book", x: 284, y: 112, pic: "notebook", pw: 36, v: "notebook" }] : []),
+            ...(key || C ? n ? notes.map(([k, i], j) => ({ k, x: (C ? 266 : 224) - (n - 1 - j) * (C ? 76 : 63), y: 112, box: true, bw: C ? 74 : 59, v: C ? `done["${k}"]` : `order ${k.slice(1)}`, sub: C ? `id ${i}` : `seat ${i}`, cls: s.now === i ? "on" : "" })) : C ? [{ k: "none", x: 262, y: 112, box: true, bw: 80, v: "done = {}", cls: "dim" }] : [] : [])],
+            edges: [wire("req"), wire("res")], msgs: m ? [{ k: s.step, a: m.d === "req" ? "a1" : "b2", b: m.d === "req" ? "to" : "back", v: v(m.v), cls: m.lost ? "bad" : "", stop: m.lost ? .2 : undefined }] : [] },
+          { t: "cells", cap: C ? "payments" : "Paid from your card", items: s.pays.length ? s.pays.map(p => ({ k: p.id, pic: "ticket", v: C ? "id " + p.id : "seat " + p.id, sub: C ? `amount ${PRICE}` : `${PRICE} euros`, cls: sold && s.now === p.id ? "on" : s.pays.find(x => x.n === p.n) !== p ? "bad" : "" })) : [{ k: "none", pic: "ticket", v: C ? "[]" : "none", sub: C ? "empty" : "0 euros", cls: "dim" }] },
+          { t: "vars", more: true, items: [[C ? "requests" : "Calls", s.calls], [C ? "wanted" : "Tickets you want", s.n], [C ? "paid" : "Paid", `${s.pays.length} x ${PRICE}`, s.pays.length > s.n ? "bad" : ""]] },
         ];
       }
-      const card = i => C ? "id " + i : `${i} ${FILM[i]}`, off = s.way === "offset";
+      const card = i => C ? "id " + i : `${i} ${FILM[i]}`, off = s.way === "offset", y = j => 62 + 38 * j, box = (k, x, bw, j, q) => ({ k, x, y: y(j), box: true, bw, ...q });
       return [
-        { t: "buckets", cols: [
-          { n: C ? "films (server)" : "The clerk's list", items: s.films.map(i => ({ k: "f" + i, v: card(i), tap: "off" + i, lbl: `${FILM[i]}: press to take it off the list`, cls: s.page.includes(i) ? "on" : s.miss.includes(i) && s.over ? "bad" : s.heard.includes(i) ? "seen" : "" })) },
-          { n: C ? "The client got" : "You have heard", items: s.heard.map((i, j) => { const rep = s.heard.indexOf(i) < j; return { k: "h" + j, v: card(i) + (rep ? ", again" : ""), cls: rep ? "bad" : j >= s.heard.length - s.page.length ? "on" : "" }; }), empty: C ? "[]" : "nothing yet" }] },
-        { t: "vars", items: [off ? [C ? "next offset" : "You will say", C ? s.offset : s.over ? "nothing more" : `skip ${s.offset}`] : [C ? "next_cursor" : "You will say", s.over ? (C ? "None" : "nothing more") : s.cursor === null ? (C ? "None" : "the first 2") : C ? s.cursor : `after number ${s.cursor}`], ...(s.over && s.miss.length ? [[C ? "never sent" : "Never heard", s.miss.map(i => C ? i : FILM[i]).join(", "), "bad"]] : [])] },
+        { t: "graph", w: 310, h: y(Math.max(s.films.length, s.heard.length)) - 17, mw: 440, can: C ? "Press a film to delete it" : "Press a film to take it off the list", alt: C ? "The films on the server, and what the client got" : "The clerk's list, and what you have heard", nodes: [
+          { k: "from", x: 21, y: 20, pic: C ? "server" : "counter", pw: 36, lab: "right", v: C ? "films (server)" : "The clerk's list" }, { k: "to", x: 181, y: 20, pic: C ? "phone" : "person", pw: 36, lab: "right", v: C ? "The client got" : "You have heard" },
+          ...s.films.map((i, j) => box("f" + i, 60, 114, j, { v: card(i), tap: "off" + i, lbl: `${FILM[i]}: press to take it off the list`, cls: s.page.includes(i) ? "on" : s.miss.includes(i) && s.over ? "bad" : s.heard.includes(i) ? "seen" : "" })),
+          ...(s.heard.length ? s.heard.map((i, j) => { const rep = s.heard.indexOf(i) < j; return box("h" + j, 233, 144, j, { v: card(i) + (rep ? ", again" : ""), cls: rep ? "bad" : j >= s.heard.length - s.page.length ? "on" : "" }); }) : [box("h0", 233, 144, 0, { v: C ? "[]" : "nothing yet", cls: "dim" })])] },
+        { t: "vars", more: true, items: [off ? [C ? "next offset" : "You will say", C ? s.offset : s.over ? "nothing more" : `skip ${s.offset}`] : [C ? "next_cursor" : "You will say", s.over ? (C ? "None" : "nothing more") : s.cursor === null ? (C ? "None" : "the first 2") : C ? s.cursor : `after number ${s.cursor}`], ...(s.over && s.miss.length ? [[C ? "never sent" : "Never heard", s.miss.map(i => C ? i : FILM[i]).join(", "), "bad"]] : [])] },
       ];
     },
     goals: [
@@ -1344,9 +1507,9 @@ def page_cursor(after_id, limit):
       { n: { e: "\"After no. 5\": from the top, add a film and take one off on the way, and still hear all once", c: "Cursor: from page one, insert and delete on the way, and still send everything once" }, ok: x => x.s.way === "cursor" && x.acts.includes("top") && x.s.over && x.s.added > 0 && x.s.taken > 0 && !x.s.miss.length && new Set(x.s.heard).size === x.s.heard.length, by: { inp: { way: "cursor" }, acts: ["top", "off7", "film", "next", "next", "next"] } },
     ],
     think: ["Silence doesn't mean \"it failed\". Ask: <b>what happens if this message arrives twice?</b> Reading twice is harmless. Paying twice isn't.", "The <b>sender</b> makes the key, once for each purchase, and sends the same key with every retry. A new key means a new purchase.", "For a list that changes, remember <b>the last item you saw</b>, not how many you have seen.", "Then pick the style for the caller: REST for a public API, GraphQL when many front ends need different fields, gRPC between your own services."],
-    life: ["Payment services such as Stripe accept an idempotency key, so that a shop can safely send a payment again.", "Social feeds use cursors for \"load more\", because new posts arrive all the time.", "A bookmark in a printed book marks a place. \"I've read 40 pages\" goes wrong when someone adds pages at the front."],
+    life: ["Payment services such as Stripe accept an idempotency key, so that a shop can safely send a payment again.", "Social feeds often use cursors for \"load more\", because new posts arrive all the time.", "In a ring binder, a bookmark keeps your place. \"I've read 40 pages\" goes wrong when someone adds pages at the front."],
     map: [["Your call", "A request, for example <code>POST /payments</code>"], ["The line goes dead", "A timeout: request or answer lost"], ["\"Order 1\"", "The <code>Idempotency-Key</code>"], ["The clerk's notebook", "<code>done</code>"], ["\"Skip 2, read me 2\"", "<code>offset=2&amp;limit=2</code>"], ["\"Go on after number 5\"", "The cursor, <code>after_id</code>"]],
-    limit: "A real server keeps the payments and the keys in a database, and saves both in one step, or two retries at the same moment could still pay twice. It also refuses a known key that comes with a different amount. And a real database finds a cursor with an index, while this small list checks every film.",
+    limit: "A real server keeps the payments and the keys in a database. It saves both in one step, and no key can be stored twice. Otherwise a crash, or two retries at the same moment, could still mean paying twice. It also refuses a known key that comes with a different amount. And a real database finds a cursor with an index, while this small list checks every film.",
     pre: R`class World:
     def __init__(self, way):
         self.way, self.n, self.cut, self.went, self.pages = way, 1, "", [], []

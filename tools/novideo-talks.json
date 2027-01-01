@@ -1,0 +1,2851 @@
+{
+ "cloud.aws": [
+  {
+   "s": "Harvard CS50 seminar, 2014",
+   "t": "Introduction to Amazon Web Services (Leo Zhadanovsky)",
+   "u": "https://cdn.cs50.net/2014/fall/seminars/aws/aws-720p.mp4",
+   "lo": "https://cdn.cs50.net/2014/fall/seminars/aws/aws-360p.mp4",
+   "pg": "https://cdn.cs50.net/2014/fall/seminars/aws/",
+   "m": 50,
+   "at": [
+    10
+   ],
+   "why": "The map of the building blocks: from minute 10 (before that history and customers) regions and zones, network, EC2, block and object storage, databases, CDN, access and monitoring, then from minute 24 a website moved live from one machine to two behind a load balancer with a managed database. The console looks old, the services are the same. The speaker works for AWS. Queues (SQS), presigned uploads and chains of events are not covered."
+  }
+ ],
+ "cloud.vm": [
+  {
+   "s": "IIT Bombay (NPTEL), 2022",
+   "t": "Design and Engineering of Computer Systems, Lecture 10: Virtual Machines and Containers (Mythili Vutukuru)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/101/106101234/MP4/mod02lec12.mp4",
+   "pg": "https://nptel.ac.in/courses/106101234",
+   "m": 31,
+   "why": "The first is a university lecture on exactly this comparison: why virtual machines, what a hypervisor does and how the guest kernel is kept from the hardware, then containers as lighter isolation on one shared kernel, with namespaces for what a process sees and cgroups for what it may use (minutes 13 to 23 on processor tricks go deeper than the lesson). The second, by a kernel developer, shows namespaces and cgroups one by one at the command line and compares density. Instance types, spot capacity and micro-VMs are not covered."
+  },
+  {
+   "s": "FOSDEM 2016",
+   "t": "How Containers Work in Linux (James Bottomley)",
+   "u": "https://video.fosdem.org/2016/k1105/how-containers-work-in-linux.mp4",
+   "pg": "https://archive.fosdem.org/2016/schedule/event/namespaces_and_cgroups/",
+   "m": 48
+  }
+ ],
+ "cloud.docker": [
+  {
+   "s": "DjangoCon Europe 2018",
+   "t": "An Intro to Docker for Djangonauts (Lacey Williams Henschel)",
+   "u": "https://cdn.media.ccc.de/events/djangocon2018/h264-hd/djangocon2018-14-eng-An_Intro_to_Docker_for_Djangonauts_hd.mp4",
+   "lo": "https://cdn.media.ccc.de/events/djangocon2018/h264-sd/djangocon2018-14-eng-An_Intro_to_Docker_for_Djangonauts_sd.mp4",
+   "pg": "https://media.ccc.de/v/hd-14-an-intro-to-docker-for-djangonauts",
+   "m": 34,
+   "why": "The first explains image, container and a Python Dockerfile line by line for complete beginners, then Docker Compose. The second is the lesson's opening problem: when a cached layer is reused, ordering the steps, copying only what the next step needs, BuildKit cache mounts. Multi-stage builds and non-root users are not covered."
+  },
+  {
+   "s": "PyConline AU 2020",
+   "t": "Speeding up Your Docker Image Build (Vladislav Supalov)",
+   "u": "https://archive.org/download/pyconau_2020-Speeding_up_Your_Docker_Image_Build/Speeding_up_Your_Docker_Image_Build.mp4",
+   "pg": "https://archive.org/details/pyconau_2020-Speeding_up_Your_Docker_Image_Build",
+   "m": 24
+  }
+ ],
+ "cloud.k8s": [
+  {
+   "s": "FrOSCon 2017",
+   "t": "Intro to Kubernetes (Max Inden)",
+   "u": "https://cdn.media.ccc.de/events/froscon/2017/h264-hd/froscon17-2008-eng-Intro_to_Kubernetes_hd.mp4",
+   "lo": "https://cdn.media.ccc.de/events/froscon/2017/h264-sd/froscon17-2008-eng-Intro_to_Kubernetes_sd.mp4",
+   "pg": "https://media.ccc.de/v/froscon2017-2008-intro_to_kubernetes",
+   "m": 46,
+   "at": [
+    0,
+    28
+   ],
+   "why": "The first builds the lesson's picture step by step: container, pod, node, a deployment with 3 replicas, rolling update, volumes, services and kube-proxy (about 28 minutes, then how the control plane runs itself, and questions). The second is newer and covers what the first leaves out: the parts of the control plane, storage, network, configuration and secrets, advice for running a cluster, then a live minikube demo from minute 36. Health checks, requests and limits get only one line there. The first file comes from one of about ten mirrors; one of them (mirrors.dotsrc.org) has lost its FrOSCon folder, so now and then a try ends in 404: load it again."
+  },
+  {
+   "s": "SouthEast LinuxFest 2024",
+   "t": "An Introduction to Kubernetes Administration (Joseph Tate)",
+   "u": "https://archive.org/download/JosephTate-AnIntroductiontoKubernetesAdministration/ballroomA-2024-06-08T14-59.mp4",
+   "pg": "https://archive.org/details/JosephTate-AnIntroductiontoKubernetesAdministration",
+   "m": 51
+  }
+ ],
+ "cloud.serverless": [
+  {
+   "s": "PyTexas 2019",
+   "t": "Serverless Python: All Vapor or Are There Benefits? (Pavan Agrawal)",
+   "u": "https://archive.org/download/pytx19-Serverless_Python_All_Vapor_or_Are_There_Benefits/Serverless_Python_All_Vapor_or_Are_There_Benefits.mp4",
+   "pg": "https://archive.org/details/pytx19-Serverless_Python_All_Vapor_or_Are_There_Benefits",
+   "m": 25,
+   "why": "The first is the lesson's question from both sides: paying per use, scaling out by itself (live, 1,000 requests), GB-seconds, cold starts, memory limits, reconnecting to the database on every call, and one project where it fitted and one where it did not. The limits it names (3 GB of memory, 512 MB of disk) are from 2019, today they are higher. The second shows how it is built, live: from servers to functions on the whiteboard (minutes 3 to 16), a function and its trigger in the console, a Python function deployed from a template (24 to 42), in between, from minute 33, the chain of API gateway, function, table, change stream and second function. The speaker works for AWS; the last minutes are about customers and careers."
+  },
+  {
+   "s": "Harvard CS50 talk, 2022",
+   "t": "Serverless 101: Preparing for Modern Application Development (Eric Johnson)",
+   "u": "https://cdn.cs50.net/2022/spring/talks/aws/aws-720p.mp4",
+   "lo": "https://cdn.cs50.net/2022/spring/talks/aws/aws-360p.mp4",
+   "pg": "https://cdn.cs50.net/2022/spring/talks/aws/",
+   "m": 51,
+   "at": [
+    3,
+    42
+   ]
+  }
+ ],
+ "cloud.terraform": [
+  {
+   "s": "FrOSCon 2019",
+   "t": "Automated, Modularized and Versioned Infrastructure with Terraform and Terragrunt (Emily Karisch)",
+   "u": "https://cdn.media.ccc.de/events/froscon/2019/h264-hd/froscon2019-2455-eng-Automated_modularized_and_versioned_infrastructure_with_Terraform_and_Terragrunt_hd.mp4",
+   "lo": "https://cdn.media.ccc.de/events/froscon/2019/h264-sd/froscon2019-2455-eng-Automated_modularized_and_versioned_infrastructure_with_Terraform_and_Terragrunt_sd.mp4",
+   "pg": "https://media.ccc.de/v/froscon2019-2455-automated_modularized_and_versioned_infrastructure_with_terraform_and_terragrunt",
+   "m": 39,
+   "why": "The first starts from zero: declarative code, providers, plan and apply, references between resources, modules, remote state with a lock, one state per environment (code written for Terraform 0.11, so the quoting looks old; questions from minute 33). The second is about working with it in a team: idempotency, versioned modules, testing, secrets, plan in the pull request and apply after the merge. The first file comes from one of about ten mirrors; one of them (mirrors.dotsrc.org) has lost its FrOSCon folder, so now and then a try ends in 404: load it again."
+  },
+  {
+   "s": "FOSDEM 2021",
+   "t": "Principles, Patterns, and Practices for Effective Infrastructure as Code (Adarsh Shah)",
+   "u": "https://video.fosdem.org/2021/D.infra/principlespatternspracticeseffectiveiac.mp4",
+   "pg": "https://archive.fosdem.org/2021/schedule/event/principlespatternspracticeseffectiveiac/",
+   "m": 29
+  }
+ ],
+ "cloud.gitops": [
+  {
+   "s": "FOSDEM 2021",
+   "t": "GitOps Working Group: Overview and Invitation (Cornelia Davis)",
+   "u": "https://video.fosdem.org/2021/D.cicd/gitops_working_group.mp4",
+   "pg": "https://archive.fosdem.org/2021/schedule/event/gitops_working_group/",
+   "m": 19,
+   "at": [
+    0,
+    10
+   ],
+   "why": "The first 10 minutes of the first compare applying a change once with an agent that keeps comparing and reconciling, keep integration, delivery and operation apart, and give the principles; then five minutes about the working group, and a question on how this differs from Puppet and Chef. The second shows it at work: why (first 6 minutes), Argo CD installed, the cluster described in a repository and synced (10 to 18), then a commit that is noticed and rolled out as blue-green with an approval (22 to 27). The talk ends at minute 28; after that the file shows an empty card. One of the speakers maintains Argo CD. Drift by hand, pruning and sync waves are not covered."
+  },
+  {
+   "s": "FOSDEM 2021",
+   "t": "Combining Progressive Delivery With GitOps And Continuous Delivery (Viktor Farcic, Alexander Matyushentsev)",
+   "u": "https://video.fosdem.org/2021/D.cicd/combining_progressive_delivery_with_gitops_and_continuous_delivery.mp4",
+   "pg": "https://archive.fosdem.org/2021/schedule/event/combining_progressive_delivery_with_gitops_and_continuous_delivery/",
+   "m": 45,
+   "at": [
+    0,
+    28
+   ]
+  }
+ ],
+ "cloud.observability": [
+  {
+   "s": "FOSDEM 2018",
+   "t": "The RED Method: How to Instrument Your Services (Tom Wilkie)",
+   "u": "https://video.fosdem.org/2018/UD2.120/the_red_method.mp4",
+   "pg": "https://archive.fosdem.org/2018/schedule/event/the_red_method/",
+   "m": 27,
+   "why": "The first is the metrics half: USE for resources, RED for services, the four golden signals, a duration histogram in Prometheus, and why averages of latency mislead. The second is the tracing half: spans and context passed between two services, written by hand in live code and then left to a library, and read in Jaeger. OpenTracing, used there, is the forerunner of OpenTelemetry. Logs are only mentioned. The code in the second is Java (Quarkus)."
+  },
+  {
+   "s": "FOSDEM 2020",
+   "t": "Distributed Tracing for Beginners (Juraci Paixao Kroehling)",
+   "u": "https://video.fosdem.org/2020/UD2.120/tracing_beginners.mp4",
+   "pg": "https://archive.fosdem.org/2020/schedule/event/tracing_beginners/",
+   "m": 30
+  }
+ ],
+ "cloud.sre": [
+  {
+   "s": "USENIX SREcon 2016",
+   "t": "Service Levels and Error Budgets (Chris Jones, Niall Murphy)",
+   "u": "https://files.usenix.org/s3fs-public/cdn/srecon16/jones.mp4",
+   "pg": "https://www.usenix.org/conference/srecon16/program/presentation/jones",
+   "m": 23,
+   "why": "The first: SLI, SLO and SLA told apart, how to choose them, and the error budget as the agreement between product and operations, by authors of the Google SRE book. The second is the lesson's third objective: what air-crash investigators and hospitals learned about asking without blaming (first 13 minutes), then a real postmortem part by part (summary, impact, detection, timeline, what went well, what went badly, where they were lucky, action items), and why 'a script was executed' is not blameless. Large file (1.1 GB). Burn-rate alerts and the roles during an incident are in neither."
+  },
+  {
+   "s": "North Bay Python 2019",
+   "t": "The Blameless Post Mortem: How Embracing Failure Makes Us Better (Chris Wilcox)",
+   "u": "https://archive.org/download/nbpy19-The_blameless_post_mortem_how_embracing_failure_makes_us_better/The_blameless_post_mortem_how_embracing_failure_makes_us_better.mp4",
+   "pg": "https://archive.org/details/nbpy19-The_blameless_post_mortem_how_embracing_failure_makes_us_better",
+   "m": 27
+  }
+ ],
+ "data.intro": [
+  {
+   "s": "PyOhio 2024",
+   "t": "Data Engineering: The World Between Worlds (Rainu Ittycheriah)",
+   "u": "https://archive.org/download/pyohio_2024-Data_Engineering_The_World_Between_Worlds/Data_Engineering_The_World_Between_Worlds.mp4",
+   "pg": "https://archive.org/details/pyohio_2024-Data_Engineering_The_World_Between_Worlds",
+   "m": 25,
+   "why": "The first covers the lesson's first two objectives: transactional against analytical systems, then role by role (database administrator, data engineer, platform and ML engineer, analytics engineer) what each one is for, where it sits between the sources, the warehouse and the BI tool, and which tools it uses; at the end why bad data ruins the models built on it (1.0 GB). The second draws the whole system step by step on an empty page: order database, ETL, warehouse, then queries, OLAP, reports and data mining, who works at which layer, and newer parts (device data, Hadoop, data lake, data marts); it refers a few times to a telephone company from the lecture before, and the last 8 minutes are definitions. Change data capture and profiling are in neither."
+  },
+  {
+   "s": "IIT Madras (NPTEL), 2024",
+   "t": "Business Intelligence and Analytics, Lecture 6: Business Intelligence Architecture (Saji K. Mathew)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/106/106106361/MP4/mod02lec06.mp4",
+   "pg": "https://nptel.ac.in/courses/106106361",
+   "m": 39
+  }
+ ],
+ "data.etl": [
+  {
+   "s": "PyOhio 2019",
+   "t": "Dynamic Data Pipelining with Luigi (Trey Hakanson)",
+   "u": "https://archive.org/download/pyohio_2019-Dynamic_Data_Pipelining_with_Luigi/Dynamic_Data_Pipelining_with_Luigi.mp4",
+   "pg": "https://archive.org/details/pyohio_2019-Dynamic_Data_Pipelining_with_Luigi",
+   "m": 28,
+   "why": "The first is the lesson's opening problem: a pipeline as a graph of small steps, each knowing whether it is already done, so a rerun after a crash neither repeats work nor loads rows twice; then a whole example from a JSON or CSV file into Postgres (Luigi is only the vehicle; questions from minute 21). The second gives the other half: ETL against ELT, raw data into staging tables, cleaning with SQL inside the database (first 11 minutes; then general database advice). Watermarks and schema drift are not covered."
+  },
+  {
+   "s": "FOSDEM 2026",
+   "t": "Ducks to the Rescue: ETL Using Python and DuckDB (Marc-Andre Lemburg)",
+   "u": "https://video.fosdem.org/2026/ua2220/S7RELZ-ducks_to_the_rescue_-_etl_using_python_and_duckdb.mp4",
+   "pg": "https://archive.fosdem.org/2026/schedule/event/S7RELZ-ducks_to_the_rescue_-_etl_using_python_and_duckdb/",
+   "m": 25,
+   "at": [
+    0,
+    11
+   ]
+  }
+ ],
+ "data.warehouse": [
+  {
+   "s": "SouthEast LinuxFest 2012",
+   "t": "Data Warehousing 101 (Josh Berkus)",
+   "u": "https://archive.org/download/SouthEast_LinuxFest_2012_Videos/JoshBerkus-DataWarehousing101.mp4",
+   "pg": "https://archive.org/details/SouthEast_LinuxFest_2012_Videos/JoshBerkus-DataWarehousing101.mp4",
+   "m": 66,
+   "at": [
+    0,
+    58
+   ],
+   "why": "The first is the warehouse half: transactions against analytics, facts and dimensions, ETL and ELT, parallel and column stores, materialised views (2012, so the product names are old; the file ends with 8 minutes of sponsor films). The second is the lakehouse half: table metadata over files in a data lake, partitioning, snapshots and time travel, small files and compaction."
+  },
+  {
+   "s": "FOSDEM 2025",
+   "t": "Take the Polar Plunge: A Fearless Introduction to Apache Iceberg (Danica Fine)",
+   "u": "https://video.fosdem.org/2025/ub5132/fosdem-2025-4701--replacement-take-the-polar-plunge-a-fearless-introduction-to-apache-iceberg-.mp4",
+   "pg": "https://archive.fosdem.org/2025/schedule/event/fosdem-2025-4701--replacement-take-the-polar-plunge-a-fearless-introduction-to-apache-iceberg-/",
+   "m": 32
+  }
+ ],
+ "data.star": [
+  {
+   "s": "IIT Madras (NPTEL), 2024",
+   "t": "Business Intelligence and Analytics, Lecture 12: Online Analytical Processing (Saji K. Mathew)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/106/106106361/MP4/mod03lec12.mp4",
+   "pg": "https://nptel.ac.in/courses/106106361",
+   "m": 41,
+   "why": "The first takes the lesson's own path: why the tables of an order system answer questions like sales by product, place and month badly, the same data redrawn as one fact table of measures with dimension tables around it, GROUP BY along the dimensions, star against snowflake schema, drill-down and slicing. The second (older, 320x240, large type; watch minutes 13 to 47) adds what the first leaves out: the time dimension, history tables that keep every version of a value, and rules for turning order-system tables into a star; before that it repeats OLAP queries, the last 11 minutes are about special indexes. Surrogate keys and the word grain are not used."
+  },
+  {
+   "s": "IIIT Bangalore (NPTEL), 2008",
+   "t": "Database Design, Lecture 31: Introduction to Data Warehousing and OLAP, part 2 (S. Srinath)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/106/106106093/MP4/lec31.mp4",
+   "pg": "https://nptel.ac.in/courses/106106093",
+   "m": 58,
+   "at": [
+    13,
+    47
+   ]
+  }
+ ],
+ "data.parquet": [
+  {
+   "s": "EuroPython 2018",
+   "t": "Using Pandas and Dask to Work with Large Columnar Datasets in Apache Parquet (Peter Hoffmann)",
+   "u": "https://archive.org/download/Europython_2018_lRweo8H5/2018_07_25_Using_Pandas_and_Dask_to_work_with_large_columnar_datasets_in_Apache_Parquet.mp4",
+   "pg": "https://archive.org/details/Europython_2018_lRweo8H5",
+   "m": 39,
+   "at": [
+    9,
+    33
+   ],
+   "why": "The lesson's own list: row groups, column chunks and pages, reading only the needed columns, skipping row groups by their statistics and dictionaries, partitioned folders, Arrow. The talk starts with 9 minutes on why the speaker's company needs it and ends with questions from minute 33. Large file (1.4 GB, 1080p)."
+  }
+ ],
+ "data.spark": [
+  {
+   "s": "Swiss Python Summit 2024",
+   "t": "Demystifying Spark: A Deep Dive into Its Workings (Neil Gibbons)",
+   "u": "https://cdn.media.ccc.de/events/sps24/h264-hd/import-56263-eng-Demystifying_Spark_A_Deep_Dive_into_Its_Workings_hd.mp4",
+   "lo": "https://cdn.media.ccc.de/events/sps24/h264-sd/import-56263-eng-Demystifying_Spark_A_Deep_Dive_into_Its_Workings_sd.mp4",
+   "pg": "https://media.ccc.de/v/sps24-56263-demystifying-spark-a-deep-di",
+   "m": 28,
+   "why": "The first explains how a job becomes a DAG, stages at the shuffles and tasks per partition. The second is the lesson's other half: number of shuffle partitions, broadcast against sort-merge join, and splitting skewed partitions (its first 5 minutes are about the company and benchmark figures)."
+  },
+  {
+   "s": "FOSDEM 2021",
+   "t": "Faster Spark SQL: Adaptive Query Execution in Spark 3 (Nicolas Poggi)",
+   "u": "https://video.fosdem.org/2021/D.hpc/faster_spark_sql.mp4",
+   "pg": "https://archive.fosdem.org/2021/schedule/event/faster_spark_sql/",
+   "m": 21,
+   "at": [
+    5
+   ]
+  }
+ ],
+ "data.streaming": [
+  {
+   "s": "FOSDEM 2023",
+   "t": "An Introduction to Apache Beam for Streaming Analytics (Israel Herraiz)",
+   "u": "https://video.fosdem.org/2023/K.4.201/fast_data_apache_beam_streaming_analytics.mp4",
+   "pg": "https://archive.fosdem.org/2023/schedule/event/fast_data_apache_beam_streaming_analytics/",
+   "m": 32,
+   "at": [
+    0,
+    22
+   ],
+   "why": "The first explains event time against processing time, windows, watermarks, triggers and late data (first 16 minutes), then keyed state and timers; from minute 22 it turns to machine learning in Beam. The second is the lesson's third objective: at-least-once and exactly-once, snapshots of the state by a Flink developer, and output that is repeated safely or committed with the checkpoint."
+  },
+  {
+   "s": "FOSDEM 2017",
+   "t": "Not Less, Not More: Exactly Once Large-Scale Stream Processing in Action (Paris Carbone)",
+   "u": "https://video.fosdem.org/2017/H.2213/large_scale_stram_processing.mp4",
+   "pg": "https://archive.fosdem.org/2017/schedule/event/large_scale_stram_processing/",
+   "m": 24
+  }
+ ],
+ "data.airflow": [
+  {
+   "s": "EuroPython 2017",
+   "t": "Developing Elegant Workflows in Python Code with Apache Airflow (Michal Karzynski)",
+   "u": "https://archive.org/download/Europython_2017_XcaWh5og/2017_07_13_Developing_elegant_workflows_in_Python_code_with_Apache_Airflow.mp4",
+   "pg": "https://archive.org/details/Europython_2017_XcaWh5og",
+   "m": 29,
+   "why": "The first is about writing the tasks: a DAG in Python, operators that are idempotent and retried, sensors, passing small values with XCom, branches and trigger rules (23 minutes, then questions). The second starts from the lesson's opening problem, cron jobs without dependencies, and adds what the first leaves out: the scheduler and its database, and at minutes 17 to 20 the execution date (today: logical date), start date and backfill. Airflow 1.x, so imports and screens look older. Both are large files (1.0 and 1.6 GB, 1080p)."
+  },
+  {
+   "s": "EuroPython 2016",
+   "t": "Get in Control of Your Workflows with Airflow (Christian Trebing)",
+   "u": "https://archive.org/download/EuroPython_2016_qxu7zOHg/EuroPython_2016_07_20_1545_A3__Christian_Trebing__Get_in_control_of_your_workflows_with_Airflow.mp4",
+   "pg": "https://archive.org/details/EuroPython_2016_qxu7zOHg",
+   "m": 26
+  }
+ ],
+ "swe.cli": [
+  {
+   "s": "DrupalCon Copenhagen 2010",
+   "t": "The Command Line Is Your Friend (Addison Berry)",
+   "u": "https://archive.org/download/TheCommandLineIsYourFriend/day3-room10-2-the-command-line-is-your-friend.mp4",
+   "pg": "https://archive.org/details/TheCommandLineIsYourFriend",
+   "m": 62,
+   "why": "The first is for people who have never opened a terminal, everything live and in large type: what it is and how to get one (9 minutes), pwd, ls, cd, less, man, cp, mv, rm (to minute 31), ssh and scp with questions (to 49), then locate, find and grep (on Windows use WSL today instead of Cygwin). The second is the lesson's core: >, >>, 2>, /dev/null, <, here documents, and pipes with wc, head, grep and sort. Exit codes, PATH and virtual environments are not covered."
+  },
+  {
+   "s": "Linux in the Shell, episode 0, 2012",
+   "t": "Redirection (Dann Washko)",
+   "u": "https://archive.org/download/LinuxInTheShellEpisode000-Redirection/lits-000.mp4",
+   "pg": "https://archive.org/details/LinuxInTheShellEpisode000-Redirection",
+   "m": 18
+  }
+ ],
+ "swe.clean": [
+  {
+   "s": "CERN Developers Forum 2015",
+   "t": "Clean Code: Why You Should Care (Benjamin Wolff)",
+   "u": "https://lecturemedia.cern.ch/2015/404359c1/404359c1-composite-720p-quality.mp4",
+   "pg": "https://videos.cern.ch/record/3014617",
+   "m": 34,
+   "why": "The first is the lesson's core with code examples: names that show intent, small functions, few and no flag arguments, comments that say why. The second covers the other half: keeping things simple, one responsibility, coupling, don't repeat yourself, when not to generalise. The code in the first is Java. Guard clauses are in neither; the second gives the reason behind the rule of three without naming it."
+  },
+  {
+   "s": "CERN School of Computing 2025",
+   "t": "Code You Won't Regret (Too Much): How to Write Maintainable Code (Niels Alexander Buegel)",
+   "u": "https://lecturemedia.cern.ch/2025/1468713c7/1468713c7-composite-720p-quality.mp4",
+   "pg": "https://videos.cern.ch/record/3022143",
+   "m": 53
+  }
+ ],
+ "swe.review": [
+  {
+   "s": "Swiss Python Summit 2025",
+   "t": "Code Review in Era of Collaborative Development (Andrii Soldatenko)",
+   "u": "https://cdn.media.ccc.de/events/sps25/h264-hd/import-56443-eng-Code_review_in_era_of_collaborative_development_hd.mp4",
+   "lo": "https://cdn.media.ccc.de/events/sps25/h264-sd/import-56443-eng-Code_review_in_era_of_collaborative_development_sd.mp4",
+   "pg": "https://media.ccc.de/v/sps25-56443-code-review-in-era-of-collab",
+   "m": 37,
+   "why": "First: both sides of a pull request: small changes with a clear title and description, what a reviewer checks and what linters should do instead, wording of comments, short waits between rounds, splitting large reviews (last few minutes are questions). Second: a university lecture with the numbers behind it: how many defects reviews find compared with tests, how many lines per hour, review the item and not the author, a checklist split between reviewers; it argues for formal review meetings instead of pull requests, which the lesson does not."
+  },
+  {
+   "s": "CMU 18-642, 2020",
+   "t": "Peer Reviews (Philip Koopman)",
+   "u": "https://archive.org/download/06-peer-reviews-full/L06%20Peer%20Reviews.mp4",
+   "pg": "https://archive.org/details/06-peer-reviews-full",
+   "m": 32
+  }
+ ],
+ "swe.agile": [
+  {
+   "s": "MIT CMS.611J Creating Video Games, 2014",
+   "t": "Session 5: Agile Software Development (Sara Verrilli)",
+   "u": "https://archive.org/download/MITCMS.611JF14/MITCMS_611JF14_lec05_300k.mp4",
+   "pg": "https://archive.org/details/MITCMS.611JF14",
+   "m": 71,
+   "why": "The first is the lesson's core as a university lecture: why planning everything up front fails, the agile values, then Scrum with its roles, sprint, product and sprint backlog, user stories ('as a ... I want ... so that') with priority and rough size, and the meetings one by one, with the review and the retrospective kept apart. Games are only the example. Minutes 46 to 57 (break, students report) can be skipped. The second is the lesson's third objective: task list with rough estimates, the burndown chart built from it, the velocity line that shows whether the team will be done in time, what to cut if not, and how an average over all days predicts wrongly when the pace has changed (minutes 9 to 23; before that about the speaker's classes, he talks to teachers). Kanban and WIP limits are in neither."
+  },
+  {
+   "s": "GDC 2014",
+   "t": "Implementing Agile and Scrum in the Classroom (Jeremy Gibson)",
+   "u": "https://archive.org/download/GDC2014Gibson/GDC2014-Gibson.mp4",
+   "pg": "https://archive.org/details/GDC2014Gibson",
+   "m": 26,
+   "at": [
+    9,
+    23
+   ]
+  }
+ ],
+ "swe.semver": [
+  {
+   "s": "FOSDEM 2021",
+   "t": "Lost in Zero Space (Tom Mens)",
+   "u": "https://video.fosdem.org/2021/D.dependency/dep_depending_packages_major_version_zero.mp4",
+   "pg": "https://archive.fosdem.org/2021/schedule/event/dep_depending_packages_major_version_zero/",
+   "m": 33,
+   "at": [
+    3,
+    23
+   ],
+   "why": "The first, by a university researcher, is about the part of the lesson that people get wrong: what 0.y.z promises (minutes 3 to 7), what major, minor and patch mean for whoever depends on you, and a table of what ^, ~ and the other ranges accept in npm, Cargo, Packagist and RubyGems (15 to 23); the rest is charts from a study of real packages. The second is the other half, lock files: the file with the ranges against the lock file with the exact versions, install against update, why the lock file is committed (minutes 11 to 18), then ranges for libraries and a lock file for applications, pre-releases, and testing with the lowest allowed versions (20 to 31). It is by one of the authors of Composer, the package manager of PHP; the history before minute 10 and private repositories from 32 can be skipped. Conventional commits and update bots are in neither."
+  },
+  {
+   "s": "FOSDEM 2015",
+   "t": "Dependency Management with Composer: PHP Reinvented (Nils Adermann)",
+   "u": "https://video.fosdem.org/2015/devroom-php_and_friends/depencymanagementwithcomposerphpreinvented.mp4",
+   "pg": "https://archive.fosdem.org/2015/schedule/event/depencymanagementwithcomposerphpreinvented/",
+   "m": 53,
+   "at": [
+    10,
+    32
+   ]
+  }
+ ],
+ "swe.vscode": [
+  {
+   "s": "EuroPython 2018",
+   "t": "Get Productive with Python in Visual Studio Code (Dan Taylor)",
+   "u": "https://archive.org/download/Europython_2018_LE74OvdY/2018_07_27_Get_Productive_with_Python_in_Visual_Studio_Code.mp4",
+   "pg": "https://archive.org/details/Europython_2018_LE74OvdY",
+   "m": 45,
+   "at": [
+    4,
+    26
+   ],
+   "why": "The first is about the editor, almost all live: choosing the interpreter and virtual environment, refactoring, linting while typing, jumping to files and symbols, breakpoints and stepping through instead of print, unit tests in the editor (minutes 4 to 26; then a web app, Docker and features that were new at the time). From 2018, so pylint where the lesson uses ruff; large file (1.8 GB, 1080p); the speaker works at Microsoft. The second is the other half, the checks: a linter (pylint), docstring checks and a type checker (mypy) run on the same bad code, black and bandit in a sentence each, then where each check belongs (while writing, before the commit, after the push), a pre-commit configuration and a live run in the editor (minutes 2 to 16). pyproject.toml and the set-up of CI are not shown."
+  },
+  {
+   "s": "EuroPython 2020",
+   "t": "Writing Good Python (Prashant Chaubey)",
+   "u": "https://archive.org/download/Europython_2020_GiWceaht/2020_07_24_Writing_Good_Python.mp4",
+   "pg": "https://archive.org/details/Europython_2020_GiWceaht",
+   "m": 18
+  }
+ ],
+ "cloud.vpc": [
+  {
+   "s": "Washington University CSE 4703, 2026",
+   "t": "The Network Layer: Data Plane, part 2 (Raj Jain)",
+   "u": "https://www.cse.wustl.edu/~jain/cse4703-26/ftp/i_4nld2/i_4nld2.mp4",
+   "pg": "https://www.cse.wustl.edu/~jain/cse4703-26/i_4nld.htm",
+   "m": 74,
+   "at": [
+    0,
+    57
+   ],
+   "why": "A university lecture on what lies under a cloud network; there is no cloud in it. It teaches the base of the lesson's first two objectives: subnets and CIDR with worked exercises (first 18 minutes), route tables with the longest matching prefix (to minute 41), private addresses and why NAT lets connections out but not in (to minute 57); then DHCP and IPv6. Security groups, network ACLs, gateways and endpoints are not covered. The Azure talk that stood here has no sound (Microsoft Learn keeps it in a second file). Nothing better found: the one fitting lecture ('Container Networking: AWS, VPC, NAT, gateways', NPTEL 128108025) is missing on the server, Google's clips are 1 to 7 minutes long. The lecture would also suit net.ip and net.nat. The server answers 403 to a checker that calls itself only 'Mozilla/5.0'; browsers get the file."
+  }
+ ],
+ "cloud.iam": [
+  {
+   "s": "Google Cloud and IIT Kharagpur (NPTEL), 2020",
+   "t": "Google Cloud Computing Foundations, Lecture 47: Understand Authentication and Authorization (Seth Vargo)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/105/106105223/MP4/mod04lec47.mp4",
+   "pg": "https://nptel.ac.in/courses/106105223",
+   "m": 10,
+   "why": "The first is the lesson's question in ten minutes, in Google's cloud: who (people, groups, service accounts) can do what (roles as lists of permissions) on which resource, inherited down the hierarchy. A role there is a set of permissions, in the lesson an identity that is assumed. The second has the lesson's meaning of a role and its opening problem: a role that is assumed, the trust policy (who may, with an ARN) and the permission policy (what), temporary credentials instead of a key, access across accounts, sign-in through OpenID Connect, and narrowing the rights further (minutes 4 to 12). It shows this in Ceph, an open-source storage system that copies Amazon's interface and policy language; the first and last minutes are about Ceph itself. Explicit deny, conditions and SCPs are in neither."
+  },
+  {
+   "s": "FOSDEM 2020",
+   "t": "STS in Ceph Object Storage (Pritha Srivastava)",
+   "u": "https://video.fosdem.org/2020/H.1308/sds_ceph_sts_in_object_storage.mp4",
+   "pg": "https://archive.fosdem.org/2020/schedule/event/sds_ceph_sts_in_object_storage/",
+   "m": 16,
+   "at": [
+    4,
+    12
+   ]
+  }
+ ],
+ "cloud.cost": [
+  {
+   "s": "Microsoft Azure Friday, 2022",
+   "t": "Managing, Reporting, and Reducing Your Costs in Azure (Barry Luijbregts, Scott Hanselman)",
+   "u": "https://videoencodingpublic-hgeaeyeba8gycee3.b01.azurefd.net/public-3709e1bb-c398-4efc-af8b-80a8690d7bd9/combined_azfr736-FullEpisode_167121092858_1920x1080_AACAudio_4236_1.mp4",
+   "pg": "https://learn.microsoft.com/en-us/shows/azure-friday/managing-reporting-and-reducing-your-costs-in-azure",
+   "m": 26,
+   "why": "The lesson from start to end, with Azure as the example: what costs money (machine sizes, storage tiers, traffic out of the cloud and between regions, licences), seeing it (cost analysis by service, group and tag, budgets, alerts, who is responsible), then rightsizing, autoscaling, policies that forbid expensive sizes, removing what is unused, spot and reserved capacity. A few minutes (from 19:30) are about Microsoft's own discounts. Unit costs and the cost of logs are not covered. Traffic inside one region is free at Azure; on AWS traffic between zones is billed, as the lesson says."
+  }
+ ],
+ "swe.refactor": [
+  {
+   "s": "PyConZA 2017",
+   "t": "Surviving a Legacy Codebase (Jeremy Thurgood)",
+   "u": "https://archive.org/download/pyconza2017-Surviving_a_Legacy_Codebase/Surviving_a_Legacy_Codebase.mp4",
+   "pg": "https://archive.org/details/pyconza2017-Surviving_a_Legacy_Codebase",
+   "m": 36,
+   "at": [
+    4
+   ],
+   "why": "The first finds the way into untested code: legacy code as code without tests and why it is hard to change (minutes 4 to 6), one small change at a time without changing behaviour (8 to 10), characterisation tests that write down what the code does today (11 to 14), breaking dependencies at seams (17 to 27), changing code that can't be tested yet (28 to 30), and the whole as five steps (31); questions from 33. Python. The second refactors a real buggy function live in small tested steps, then smells, remedies and pitfalls: watch until minute 52, after that it is about single sign-on and other tests. Ruby. Strangler fig and branch by abstraction are in neither."
+  },
+  {
+   "s": "UC Berkeley CS169, spring 2015",
+   "t": "Software Engineering, 10 March 2015: Method-Level Refactoring (Armando Fox)",
+   "u": "https://archive.org/download/ucberkeley_webcast_yGLI0roqwsU/Computer%20Science%20169%20-%202015-03-10-yGLI0roqwsU.mp4",
+   "pg": "https://archive.org/details/ucberkeley_webcast_yGLI0roqwsU",
+   "m": 79,
+   "at": [
+    0,
+    52
+   ]
+  }
+ ],
+ "data.metrics": [
+  {
+   "s": "GDC 2014",
+   "t": "Big Data Analytics 101: From DAU to Predictive Modeling (Dmitri Williams)",
+   "u": "https://archive.org/download/GDC2014Williams/GDC2014-Williams.mp4",
+   "pg": "https://archive.org/details/GDC2014Williams",
+   "m": 60,
+   "at": [
+    0,
+    42
+   ],
+   "why": "Starts with which questions a metric must answer and who acts on it, then instrumentation (minutes 7 to 14), DAU, MAU, ARPU, retention, churn and conversion (15 to 24), acquisition cost and lifetime value (26 to 29), why averages mislead (30 to 33), segments and cohorts (34 to 38) and the funnel (40). From minute 42 statistics, machine learning and social networks go beyond the lesson; questions from 53. The examples come from online games. A North Star metric is not covered. Official upload by the conference organiser."
+  }
+ ],
+ "data.quality": [
+  {
+   "s": "FOSDEM 2019",
+   "t": "Validating Big Data Jobs (Holden Karau)",
+   "u": "https://video.fosdem.org/2019/UA2.118/validating_big_data_jobs.mp4",
+   "pg": "https://archive.fosdem.org/2019/schedule/event/validating_big_data_jobs/",
+   "m": 24,
+   "why": "Why a job that finishes without errors can still publish nonsense, and what to do: count good and bad records, compare record counts and run times with earlier runs, make validation a stage of its own, and publish only when it passes, with a person able to overrule it (the lesson's write-audit-publish). Short code in Spark and Airflow, which come later in the chapter; many joke pictures. Quality dimensions and data contracts are not covered."
+  }
+ ],
+ "hld.estimation": [
+  {
+   "s": "IIT Bombay (NPTEL), 2022",
+   "t": "Lecture 32: Performance Analysis (Mythili Vutukuru)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/101/106101234/MP4/mod07lec46.mp4",
+   "pg": "https://nptel.ac.in/courses/106101234",
+   "m": 36,
+   "why": "a university lecture on judging by hand what one server can take before you measure it: from users and think time to requests per second, which resource fills up first, how many threads are needed, Little's law (transcript read); it is made for load tests, so the sums from daily users to requests, storage and bandwidth and the latency table are not in it; nothing better was found as a plain file"
+  }
+ ],
+ "hld.cap": [
+  {
+   "s": "FrOSCon 2013",
+   "t": "Working with Massively Distributed Database Systems: The CAP Theorem and Architectural Consequences (Martin Schönert)",
+   "u": "https://cdn.media.ccc.de/events/froscon/2013/h264-sd/froscon2013-1136-eng-Working_with_massively_distributed_database_systems_sd.mp4",
+   "pg": "https://media.ccc.de/v/hs5_-_2013-08-25_10:00_-_working_with_massively_distributed_database_systems_-_martin_schoenert_-_1136",
+   "m": 47,
+   "why": "the whole talk is the CAP theorem: consistency, availability and partition in pictures, why \"pick two of three\" misleads, PACELC, and what a system does when it detects a partition and when it heals"
+  }
+ ],
+ "hld.queues": [
+  {
+   "s": "EuroPython 2019",
+   "t": "The Dos and Don'ts of Task Queues (Petr Stehlík)",
+   "u": "https://archive.org/download/Europython_2019_BfD0EwVz/2019_07_10_The_dos_and_donts_of_task_queues.mp4",
+   "pg": "https://archive.org/details/Europython_2019_BfD0EwVz",
+   "m": 29,
+   "at": [
+    14,
+    24
+   ],
+   "why": "minutes 14 to 24 are the rules that keep a task queue healthy: small messages, limited retries with backoff and jitter, time limits, separate queues for slow work, tasks that may run twice (transcript read); the first three minutes say what a queue is for, the part between them is the speaker's own project; examples use Celery; large file (695 MB)"
+  }
+ ],
+ "hld.kafka": [
+  {
+   "s": "FOSDEM 2022",
+   "t": "Get to Know Apache Kafka with Jupyter Notebooks (Francesco Tisiot)",
+   "u": "https://video.fosdem.org/2022/D.python/python_kafka.mp4",
+   "pg": "https://archive.fosdem.org/2022/schedule/event/python_kafka/",
+   "m": 29,
+   "why": "a first tour with drawings and live code: events, brokers and replication, offsets, partitions and keys, and how consumer groups share or repeat the work"
+  }
+ ],
+ "hld.api": [
+  {
+   "s": "DjangoCon Europe 2018",
+   "t": "Creating Solid APIs (Rivo Laks)",
+   "u": "https://cdn.media.ccc.de/events/djangocon2018/h264-hd/djangocon2018-73-eng-Creating_Solid_APIs_hd.mp4",
+   "lo": "https://cdn.media.ccc.de/events/djangocon2018/h264-sd/djangocon2018-73-eng-Creating_Solid_APIs_sd.mp4",
+   "pg": "https://media.ccc.de/v/hd-73-creating-solid-apis",
+   "m": 46,
+   "why": "the first talk designs a web API that others can use: documentation, one response structure, lists with a cursor, error bodies, sign-in tokens, versions (transcript of the same talk at EuroPython 2018 read); the second goes from SOAP and REST to gRPC and says when each fits (subtitles read); keys for safe retries and GraphQL are not covered"
+  },
+  {
+   "s": "PyOhio 2019",
+   "t": "gRPC and What, Why, How? (John Roach)",
+   "u": "https://archive.org/download/pyohio_2019-gRPC_and_What_Why_How/gRPC_and_What_Why_How.mp4",
+   "pg": "https://archive.org/details/pyohio_2019-gRPC_and_What_Why_How",
+   "m": 25
+  }
+ ],
+ "hld.realtime": [
+  {
+   "s": "EuroPython 2019",
+   "t": "Better WebSockets: Server-Sent Events, a Carefree Alternative (Andrei Neagu)",
+   "u": "https://archive.org/download/Europython_2019_aEgh0f6j/2019_07_12_Better_WebSockets_Server_Sent_Events_a_carefree_alternative.mp4",
+   "pg": "https://archive.org/details/Europython_2019_aEgh0f6j",
+   "m": 28,
+   "why": "the two halves of the lesson: the first compares polling, long polling, server-sent events and WebSockets and shows reconnecting without losing messages (transcript read); the second is the server side with very many connections: gateways that hold them, a store of who is connected where, publish and subscribe by topic, what happens when everybody reconnects at once (judged by its slides)"
+  },
+  {
+   "s": "SREcon17 Americas (USENIX)",
+   "t": "Building Real Time Infrastructure at Facebook (Jeff Barber)",
+   "u": "https://files.usenix.org/s3fs-public/cdn/srecon17/barber.mp4",
+   "pg": "https://www.usenix.org/conference/srecon17americas/program/presentation/erlich",
+   "m": 18
+  }
+ ],
+ "hld.blob": [
+  {
+   "s": "FOSDEM 2018",
+   "t": "Developing Applications with Swift as Storage System (Christian Schwede)",
+   "u": "https://video.fosdem.org/2018/H.2213/app_development_w_swift_storage.mp4",
+   "pg": "https://archive.fosdem.org/2018/schedule/event/app_development_w_swift_storage/",
+   "m": 36,
+   "why": "the first talk is the lesson from the app's side: bytes in the store and metadata in the database, signed temporary URLs, uploads straight from the browser, large objects in segments, expiry, range requests; the second explains what object storage is and how replicas keep it safe (transcripts read); Swift is an open alternative to S3"
+  },
+  {
+   "s": "FOSDEM 2018",
+   "t": "Introduction to Swift Object Storage (Thiago da Silva)",
+   "u": "https://video.fosdem.org/2018/H.2213/intro_swift_object_storage.mp4",
+   "pg": "https://archive.fosdem.org/2018/schedule/event/intro_swift_object_storage/",
+   "m": 34
+  }
+ ],
+ "hld.search": [
+  {
+   "s": "UC Berkeley CS 186, spring 2015",
+   "t": "Text Search: Inverted Files, Boolean Search and Ranking, lecture of 19 March 2015 (Joseph Hellerstein)",
+   "u": "https://archive.org/download/ucberkeley_webcast_WLpvUGjvmXc/Computer%20Science%20186%20-%202015-03-19-WLpvUGjvmXc.mp4",
+   "pg": "https://archive.org/details/ucberkeley_webcast_WLpvUGjvmXc",
+   "m": 80,
+   "why": "the lecture builds the inverted index, posting lists, phrase queries, index updates and TF-IDF ranking; the talk continues with text analysis, segments, shards and how a cluster answers one query (transcript read); the lecture is recorded quietly, so the volume has to go up"
+  },
+  {
+   "s": "EuroPython 2014",
+   "t": "Elasticsearch from the Bottom Up (Alex Brasetvik)",
+   "u": "https://archive.org/download/EuroPython_2014_5wF64jGZ/38.mp4",
+   "pg": "https://archive.org/details/EuroPython_2014_5wF64jGZ",
+   "m": 37
+  }
+ ],
+ "hld.microservices": [
+  {
+   "s": "FrOSCon 2014",
+   "t": "Micro Services (Sebastian Mancke)",
+   "u": "https://cdn.media.ccc.de/events/froscon/2014/mp4/froscon2014-1369-EN-Micro_Services_h264-hq.mp4",
+   "pg": "https://media.ccc.de/v/froscon2014_-_1369_-_en_-_hs5_-_201408241515_-_micro_services_-_sebastian_mancke",
+   "m": 60,
+   "why": "the first talk splits a web shop into services: what makes a monolith bad, boundaries by function, one database per service, communication and risks; the second is the saga pattern: retries, idempotent steps and compensating actions instead of distributed transactions"
+  },
+  {
+   "s": "BOB 2025",
+   "t": "The Microservices Problem No One Warned Us About (And How You Can Avoid It) (Ivett Ördög)",
+   "u": "https://cdn.media.ccc.de/events/bobkonf/2025/h264-hd/bob2025-8-eng-The_Microservices_Problem_No_One_Warned_Us_About_And_How_You_Can_Avoid_It_hd.mp4",
+   "lo": "https://cdn.media.ccc.de/events/bobkonf/2025/h264-sd/bob2025-8-eng-The_Microservices_Problem_No_One_Warned_Us_About_And_How_You_Can_Avoid_It_sd.mp4",
+   "pg": "https://media.ccc.de/v/bob11-2025-microservices-problem-no-one-warned-us-about-oerdoeg",
+   "m": 44
+  }
+ ],
+ "hld.ratelimit": [
+  {
+   "s": "IIT Kharagpur (NPTEL), 2018",
+   "t": "Lecture 33: Internet QoS III, Traffic Policing and Traffic Shaping (Sandip Chakraborty)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/105/106105183/MP4/mod07lec33.mp4",
+   "pg": "https://nptel.ac.in/courses/106105183",
+   "m": 24,
+   "why": "a university lecture on two of the lesson's algorithms, leaky bucket and token bucket: what each does to bursts, how rate and bucket size set the longest burst, a comparison at the end (transcript read); it speaks of packets instead of API calls and leaves out window counters"
+  }
+ ],
+ "hld.kvstore": [
+  {
+   "s": "IIT Patna (NPTEL), 2018",
+   "t": "Lecture 16: Design of Key-Value Stores (Rajiv Misra)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/104/106104182/MP4/mod06lec16.mp4",
+   "pg": "https://nptel.ac.in/courses/106104182",
+   "m": 65,
+   "why": "a university lecture with nearly every building block of the lesson: hash ring, replication, write path with hinted handoff, memtable, SSTable, Bloom filter, compaction and tombstones, read repair, gossip membership, CAP, quorums with R, W and N; Cassandra is the example. The second talk has the half it leaves out, repairing and merging copies: how evenly a ring spreads the load, read repair, Merkle trees, why timestamps don't settle a conflict, version vectors, siblings, data types that merge by themselves; Riak is the example and its first 15 minutes introduce the product (both transcripts read); the second is recorded quietly, so the volume has to go up"
+  },
+  {
+   "s": "CernVM Users Workshop, CERN 2015",
+   "t": "Distributed Systems: The Hard Problems (Nicholas Bellerophon, Basho)",
+   "u": "https://lecturemedia.cern.ch/2015/348657c20/348657c20-composite-720p-quality.mp4",
+   "pg": "https://videos.cern.ch/record/3001578",
+   "m": 54,
+   "at": [
+    15
+   ]
+  }
+ ],
+ "hld.idgen": [
+  {
+   "s": "PyCon AU 2024",
+   "t": "Why UUIDs Are Secretly Incredibly Fascinating (Tom Eastman)",
+   "u": "https://mirror.linux.org.au/pub/pycon-au/2024/track_devoops/Friday/Why_UUIDs_are_Secretly_Incredibly_Fascinating.webm",
+   "pg": "https://2024.pycon.org.au/program/ZCKWM3",
+   "m": 29,
+   "why": "explains what each UUID version stores, why random keys hurt a database index, why Twitter and others made their own time-ordered ids (Snowflake, ULID) and how UUIDv7 settles it (subtitles read); WebM only, there is no MP4"
+  }
+ ],
+ "hld.url": [
+  {
+   "s": "FOSDEM 2022",
+   "t": "Handling Concurrency in Web Application: How Not to Build a URL Shortener (Haki Benita)",
+   "u": "https://video.fosdem.org/2022/D.python/python_concurrency_in_webapps.mp4",
+   "pg": "https://archive.fosdem.org/2022/schedule/event/python_concurrency_in_webapps/",
+   "m": 30,
+   "why": "builds a URL shortener step by step: random short keys and collisions, the race between check and insert, unique constraint with retry, and counting hits without losing any; caching and scale are not covered"
+  }
+ ],
+ "hld.chat": [
+  {
+   "s": "FrOSCon 2015",
+   "t": "XMPP 2015: Challenges of Modern Day Instant Messaging (Daniel Gultsch)",
+   "u": "https://cdn.media.ccc.de/events/froscon/2015/h264-hq/froscon2015-1548-en-XMPP_2015_-_challenges_of_modern_day_instant_messaging_sd.mp4",
+   "pg": "https://media.ccc.de/v/froscon2015-1548-xmpp_2015_-_challenges_of_modern_day_instant_messaging",
+   "m": 55,
+   "at": [
+    3,
+    40
+   ],
+   "why": "the first goes through the lesson's hard parts with an open protocol: several devices, history by message ID, lost connections and resuming with counted acknowledgements, push and battery, file upload, encryption, group chat; the second is the server side: what connections, group chats and presence cost, a cluster in which every server knows on which server a user is connected and sends the message there, limits of the cluster, databases split by user, several data centres (both transcripts read); its first minutes introduce the product"
+  },
+  {
+   "s": "FOSDEM 2018",
+   "t": "Scaling Messaging Systems: XMPP Server MongooseIM and Its Scalability Options (Michał Piotrowski)",
+   "u": "https://video.fosdem.org/2018/H.1309/scaling_xmpp.mp4",
+   "pg": "https://archive.fosdem.org/2018/schedule/event/scaling_xmpp/",
+   "m": 19,
+   "at": [
+    3,
+    18
+   ]
+  }
+ ],
+ "hld.feed": [
+  {
+   "s": "UC Berkeley CS 10, spring 2012",
+   "t": "Lecture 15: Twitter (Raffi Krikorian, Twitter)",
+   "u": "https://archive.org/download/ucberkeley_webcast_c3mW-3w9gVw/Computer%20Science%2010%20-%20Lecture%2015%20-%20Twitter%20-%20Raffi%20Krikorian-c3mW-3w9gVw.mp4",
+   "pg": "https://archive.org/details/ucberkeley_webcast_c3mW-3w9gVw",
+   "m": 50,
+   "at": [
+    8,
+    42
+   ],
+   "why": "a Twitter engineering lead tells first-year students how a tweet reaches the timelines of all followers: the follower graph, peaks, accounts with 20 million followers against the normal ones, then the way of one tweet through id, link shortener, storage and fan-out (judged by its slides); building the feed when it is read, the mix of both and ranking are not on the slides; before minute 8 it is about the company, after minute 42 come questions"
+  }
+ ],
+ "hld.youtube": [
+  {
+   "s": "DENOG17, 2025",
+   "t": "Edge-of-Your-Seat Streaming: Inside waipu's Terabit-Scale Live-Video CDN (Leo Antunes)",
+   "u": "https://cdn.media.ccc.de/events/denog/denog17/h264-hd/denog17-75852-eng-Edge-of-Your-Seat_Streaming_inside_waipus_terabit-scale_live-video_CDN_hd.mp4",
+   "lo": "https://cdn.media.ccc.de/events/denog/denog17/h264-sd/denog17-75852-eng-Edge-of-Your-Seat_Streaming_inside_waipus_terabit-scale_live-video_CDN_sd.mp4",
+   "pg": "https://media.ccc.de/v/denog17-75852-edge-of-your-seat-streaming-inside-waipu-s-terrabit-scale-live-video-cdn",
+   "m": 29,
+   "why": "the first is the delivery half in depth: HLS/DASH segments, cache tiers and points of presence, load on the origin, stalls measured by the players (live TV); the second is the encoding half: how video compression works, cutting a video into chunks and encoding them in parallel on thousands of cloud functions, and why every chunk costs a key frame (judged by its slides; goes deeper than the lesson); resumable upload and view counts are not covered"
+  },
+  {
+   "s": "NSDI '17 (USENIX)",
+   "t": "Encoding, Fast and Slow: Low-Latency Video Processing Using Thousands of Tiny Threads (Sadjad Fouladi, Stanford)",
+   "u": "https://files.usenix.org/s3fs-public/cdn/nsdi17/fouladi.mp4",
+   "pg": "https://www.usenix.org/conference/nsdi17/technical-sessions/presentation/fouladi",
+   "m": 23
+  }
+ ],
+ "hld.uber": [
+  {
+   "s": "FOSDEM 2017",
+   "t": "Working with Spatial Data in Go (Andrew Minkin)",
+   "u": "https://video.fosdem.org/2017/H.2214/geo_go.mp4",
+   "pg": "https://archive.fosdem.org/2017/schedule/event/geo_go/",
+   "m": 25,
+   "at": [
+    1,
+    14
+   ],
+   "why": "the engineer of a taxi service tells how it follows its drivers: a position every 15 seconds in a message of 62 bytes, all drivers in memory with an R-tree that finds the nearest ones, drivers whose phone went silent are dropped, the last positions of each car kept to draw its way (transcript read); it is a small city with 600 drivers at a time, and grid cells, matching without giving one driver to two riders, and surge pricing are not in it; from minute 14 it is about finding addresses"
+  }
+ ],
+ "hld.notification": [
+  {
+   "s": "CS3 Workshop 2023 (CERN)",
+   "t": "Modern Notification System for Sync and Share Using NATS (Javier Ferrer)",
+   "u": "https://lecturemedia.cern.ch/2023/1210538c88/1210538c88-presenter-1080p-quality.mp4",
+   "pg": "https://indico.cern.ch/event/1210538/contributions/5208012/",
+   "m": 10,
+   "why": "a real notification system designed from the request to the message, but only 9:53 minutes long: services only send triggers, a message broker keeps them until the notification service is ready, templates, one handler per channel (email now, SMS and chat planned), a thousand uploads bundled into one email, how to trace a message that didn't arrive (transcript and slides read); preferences, priorities and retries are not covered. It is filmed by a hall camera: small labels in the diagrams are hard to read, the page has the slides as PDF. Searches for push, email and preference systems found nothing better: other talks are about one client app, one protocol or one product"
+  }
+ ],
+ "hld.dropbox": [
+  {
+   "s": "CERN, Cloud Services for File Synchronisation and Sharing 2014",
+   "t": "The File Sync Algorithm of the ownCloud Desktop Clients (Klaas Freitag)",
+   "u": "https://lecturemedia.cern.ch/2014/336753c14/336753c14-composite-720p-quality.mp4",
+   "pg": "https://videos.cern.ch/record/3002088",
+   "m": 30,
+   "why": "the two halves of the lesson (both transcripts read): the first is what a sync client does: noticing changes on both sides, comparing local, remote and last synced state, upload, download, rename or conflict file, big files in pieces; the second is how to send only what changed: chunks cut at content-defined borders, named by their hash, an index as the list of hashes (minutes 0 to 26; its example is system images)"
+  },
+  {
+   "s": "All Systems Go! 2017",
+   "t": "Synchronizing images with casync (Lennart Poettering)",
+   "u": "https://cdn.media.ccc.de/events/all_systems_go/2017/h264-hd/ASG2017-125-eng-Synchronizing_images_with_casync_hd.mp4",
+   "lo": "https://cdn.media.ccc.de/events/all_systems_go/2017/h264-sd/ASG2017-125-eng-Synchronizing_images_with_casync_sd.mp4",
+   "pg": "https://media.ccc.de/v/ASG2017-125-synchronizing_images_with_casync",
+   "m": 47,
+   "at": [
+    0,
+    26
+   ]
+  }
+ ],
+ "hld.ticketmaster": [
+  {
+   "s": "SREcon16 Europe (USENIX)",
+   "t": "Flash Sale Engineering (Emil Stolarsky, Shopify)",
+   "u": "https://files.usenix.org/s3fs-public/cdn/srecon16europe/stolarsky.mp4",
+   "pg": "https://www.usenix.org/conference/srecon16europe/program/presentation/stolarsky",
+   "m": 19,
+   "why": "the two halves of the lesson. The waiting room, from a shop platform that lives through such sales: write-heavy rushes, back pressure at the load balancer, a queue page that polls until it gets a checkout pass, fair order by the time stored in a cookie, admitting people at the rate the system can take (judged by its slides; the camera cuts off their right half, the page has them as PDF). Never selling twice, shown on short keys instead of seats: what happens between the check and the write when two requests run at once, a table lock, a unique constraint with retry, row locks with FOR UPDATE, one atomic UPDATE (slides read). Holds that expire are in neither"
+  },
+  {
+   "s": "FOSDEM 2022",
+   "t": "Handling Concurrency in Web Application: How Not to Build a URL Shortener (Haki Benita)",
+   "u": "https://video.fosdem.org/2022/D.python/python_concurrency_in_webapps.mp4",
+   "pg": "https://archive.fosdem.org/2022/schedule/event/python_concurrency_in_webapps/",
+   "m": 30
+  }
+ ],
+ "hld.payment": [
+  {
+   "s": "DjangoCon Europe 2018",
+   "t": "Banking with Django: How to Not Lose Your Customer's Money (Anssi Kääriäinen)",
+   "u": "https://cdn.media.ccc.de/events/djangocon2018/h264-hd/djangocon2018-110-eng-Banking_with_Django_-_how_to_not_lose_your_customers_money_hd.mp4",
+   "lo": "https://cdn.media.ccc.de/events/djangocon2018/h264-sd/djangocon2018-110-eng-Banking_with_Django_-_how_to_not_lose_your_customers_money_sd.mp4",
+   "pg": "https://media.ccc.de/v/hd-110-banking-with-django-how-to-not-lose-your-customer-s-money",
+   "m": 30,
+   "at": [
+    5
+   ],
+   "why": "sends payments reliably from a web app (from minute 5 on; before that the company and why it uses Django): how many payments get lost at which reliability, the message is stored in the same transaction, sent after commit, retried, deduplicated by a unique key and checked by reconciliation (judged by its slides); no double-entry ledger"
+  }
+ ],
+ "hld.ratelimiter": [
+  {
+   "s": "SREcon16 (USENIX)",
+   "t": "Doorman: Global Distributed Client-Side Rate Limiting (Jos Visser, Google)",
+   "u": "https://files.usenix.org/s3fs-public/cdn/srecon16/visser.mp4",
+   "pg": "https://www.usenix.org/conference/srecon16/program/presentation/visser",
+   "m": 26,
+   "why": "a real distributed limiter taken apart: why a limit per machine fails, a server that hands each client a share of the total rate as a lease with an expiry time, a safe rate for when the limiter can't be reached, state kept only in memory, a tree of servers per cluster, continent and world (judged by its slides, all shown in the picture); the clients limit themselves with leased rates, so shared counters in Redis, INCR and Lua scripts are not in it; nothing closer was found"
+  }
+ ],
+ "dist.consistency": [
+  {
+   "s": "IIT Bombay (NPTEL), 2022",
+   "t": "Lecture 37: Replication and Consistency (Mythili Vutukuru)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/101/106101234/MP4/mod08lec52.mp4",
+   "pg": "https://nptel.ac.in/courses/106101234",
+   "m": 32,
+   "why": "the first is a university lecture on the choice the lesson explains: atomic (linearizable), causal and eventual consistency with one shopping-cart example, how Raft gives the strong kind (about 14 of its 32 minutes), how Dynamo lives with the weak kind, then CAP and which application needs which (transcript read); the second (minutes 38 to 76, before that crash recovery) looks from the database side: linearizability of single writes and why it is neither the C in ACID nor serializability, one or several leaders, quorums, what can go wrong with eventual consistency and how often stale reads happen (judged by its slides); its slides fill only the left half of the picture and it is recorded quietly, so the volume has to go up; session guarantees such as read-your-writes are not covered"
+  },
+  {
+   "s": "UC Berkeley CS 186, spring 2015",
+   "t": "Replication, Consistency and NoSQL, lecture of 30 April 2015 (Joseph Hellerstein)",
+   "u": "https://archive.org/download/ucberkeley_webcast_hfo1sgWzpJY/Computer%20Science%20186%20-%202015-04-30-hfo1sgWzpJY.mp4",
+   "pg": "https://archive.org/details/ucberkeley_webcast_hfo1sgWzpJY",
+   "m": 83,
+   "at": [
+    38,
+    76
+   ]
+  }
+ ],
+ "dist.quorum": [
+  {
+   "s": "UC Berkeley CS 162, 2013",
+   "t": "Lecture 17: Key-Value Store, Network (Anthony Joseph)",
+   "u": "https://archive.org/download/ucberkeley_webcast_i1KAvQ-pw08/Computer%20Science%20162%20-%20Lecture%2017%20-%20Key-Value%20Store%2C%20Network-i1KAvQ-pw08.mp4",
+   "pg": "https://archive.org/details/ucberkeley_webcast_i1KAvQ-pw08",
+   "m": 80,
+   "at": [
+    33,
+    60
+   ],
+   "why": "a university lecture: replication, consistency of replicas (from minute 33) and quorum consensus with N, R and W, worked through on slides (minutes 42 to 60); the last quarter starts the networking chapter"
+  }
+ ],
+ "dist.clocks": [
+  {
+   "s": "IIT Patna (NPTEL), 2018",
+   "t": "Lecture 10: Time and Clock Synchronization in Cloud Data Centers (Rajiv Misra)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/104/106104182/MP4/mod04lec10.mp4",
+   "pg": "https://nptel.ac.in/courses/106104182",
+   "m": 82,
+   "at": [
+    17,
+    80
+   ],
+   "why": "a university lecture on exactly this: skew and drift (minutes 17 to 26), Cristian's algorithm and NTP with the offset calculation (to 49), then happened-before, Lamport clocks and vector clocks with concurrent events (58 to 80); transcript read"
+  }
+ ],
+ "dist.mapreduce": [
+  {
+   "s": "IIT Patna (NPTEL), 2018",
+   "t": "Lecture 19: MapReduce (Rajiv Misra)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/104/106104182/MP4/mod08lec19.mp4",
+   "pg": "https://nptel.ac.in/courses/106104182",
+   "m": 57,
+   "why": "the first is the lesson step by step: map, shuffle with the partition function, reduce, word count, inverted index and sort as examples, scheduling near the data, stragglers and failures (transcript read); the second (minutes 14 to 46) is shorter and adds why it survives crashes, many more small tasks than machines, HDFS, what MapReduce is bad at and how Spark keeps data in memory and rebuilds lost parts (judged by its slides; the published title is only the date); it is recorded quietly, so the volume has to go up; combiners and hot keys are hardly touched"
+  },
+  {
+   "s": "UC Berkeley CS 162, 2014",
+   "t": "MapReduce, HDFS and Spark, lecture of 3 December 2014 (David Culler)",
+   "u": "https://archive.org/download/ucberkeley_webcast_g6K0nHmdK_c/Computer%20Science%20162%20-%202014-12-03-g6K0nHmdK_c.mp4",
+   "pg": "https://archive.org/details/ucberkeley_webcast_g6K0nHmdK_c",
+   "m": 46,
+   "at": [
+    14
+   ]
+  }
+ ],
+ "db.mvcc": [
+  {
+   "s": "FOSDEM 2024",
+   "t": "Isolation Levels and MVCC in SQL Databases: A Technical Comparative Study (Franck Pachot)",
+   "u": "https://video.fosdem.org/2024/ud2120/fosdem-2024-3600-isolation-levels-and-mvcc-in-sql-databases-a-technical-comparative-study.mp4",
+   "pg": "https://archive.fosdem.org/2024/schedule/event/fosdem-2024-3600-isolation-levels-and-mvcc-in-sql-databases-a-technical-comparative-study/",
+   "m": 47,
+   "at": [
+    20,
+    38
+   ],
+   "why": "the first explains (minutes 20 to 38) row versions, why readers don't block writers, where Postgres, Oracle and MySQL keep old versions, how long they must keep them, and why one long query holds the cleanup back or fails with \"snapshot too old\"; the rest is about locks and isolation levels (transcript read); the second takes the cleanup half in Postgres: an update as delete plus insert, the debt of dead rows, transaction ids as the clock that decides what a snapshot sees, what VACUUM may remove and why a transaction left open blocks it (captions read); its minutes 9 to 20 on the wraparound of the ids go deeper than the lesson"
+  },
+  {
+   "s": "PostgresConf South Africa 2018",
+   "t": "All the Dirt on VACUUM: How PostgreSQL Pays Its Debts (David Wein)",
+   "u": "https://archive.org/download/pgza18-A_Deep_Dive_Inside_Vacuum/A_Deep_Dive_Inside_Vacuum.mp4",
+   "pg": "https://archive.org/details/pgza18-A_Deep_Dive_Inside_Vacuum",
+   "m": 39,
+   "at": [
+    1,
+    33
+   ]
+  }
+ ],
+ "hld.geo": [
+  {
+   "s": "IIT Kharagpur (NPTEL), 2019",
+   "t": "Spatial Informatics, Lecture 18: Spatial Indexing II (Soumya K. Ghosh)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/105/106105219/MP4/mod04lec18.mp4",
+   "pg": "https://nptel.ac.in/courses/106105219",
+   "m": 34,
+   "why": "the lecture gives the principle: the index returns candidates and the exact check comes after, grid cells, one key by interleaving the bits of x and y (what a geohash does), Hilbert curve, k-d tree and quadtree (transcript read); the talk shows what a real database offers: R-tree, block ranges over rows sorted by geohash, quadtree and k-d tree, with measurements up to a billion points (judged by its slides); H3 is not covered"
+  },
+  {
+   "s": "State of the Map 2019",
+   "t": "Spatial Indexes for OSM in PostGIS (Felix Kunde)",
+   "u": "https://cdn.media.ccc.de/events/sotm/2019/h264-hd/sotm2019-1332-eng-Spatial_indexes_for_OSM_in_PostGIS_hd.mp4",
+   "lo": "https://cdn.media.ccc.de/events/sotm/2019/h264-sd/sotm2019-1332-eng-Spatial_indexes_for_OSM_in_PostGIS_sd.mp4",
+   "pg": "https://media.ccc.de/v/sotm2019-1332-spatial-indexes-for-osm-in-postgis",
+   "m": 25
+  }
+ ],
+ "hld.cqrs": [
+  {
+   "s": "Voxxed Days CERN 2017",
+   "t": "Akka Persistence as a Configuration Datastore for a Distributed Control System (Anargyros Kiourkos)",
+   "u": "https://lecturemedia.cern.ch/2017/601330c5/601330c5-composite-720p-quality.mp4",
+   "pg": "https://videos.cern.ch/record/3015235",
+   "m": 17,
+   "at": [
+    2
+   ],
+   "why": "explains both patterns with a real system that needs history and undo, the settings of CERN's power network (from minute 2 on): why updating in place loses data, events replayed into state, CQRS with a write and a read model and that neither pattern needs the other, snapshots against long replays; at the end what they learned: size of events, commands against events, side effects during replay, changing event formats (transcript read); minutes 7 to 14 are mostly on actors and their own system; stale read models are not covered"
+  }
+ ],
+ "hld.metrics": [
+  {
+   "s": "FOSDEM 2017",
+   "t": "What Does \"Monitoring\" Mean? (Brian Brazil)",
+   "u": "https://video.fosdem.org/2017/UB2.252A/what_does_monitoring_mean.mp4",
+   "pg": "https://archive.fosdem.org/2017/schedule/event/what_does_monitoring_mean/",
+   "m": 29,
+   "why": "the two halves of the lesson: the first sorts out metrics, logs, traces and profiles, what each answers, why labels explode and why to alert on symptoms; the second explains SLI and SLO, why percentiles can't be averaged and how counters and mergeable histograms solve it (both transcripts read)"
+  },
+  {
+   "s": "FOSDEM 2019",
+   "t": "Latency SLOs Done Right (Heinrich Hartmann)",
+   "u": "https://video.fosdem.org/2019/UB2.252A/latency_slos_done_right.mp4",
+   "pg": "https://archive.fosdem.org/2019/schedule/event/latency_slos_done_right/",
+   "m": 32
+  }
+ ],
+ "hld.scheduler": [
+  {
+   "s": "EuroPython 2014",
+   "t": "Design Considerations while Evaluating, Developing, Deploying a Distributed Task Processing System (Konark Modi)",
+   "u": "https://archive.org/download/europython_2014_event_110/110.mp4",
+   "pg": "https://archive.org/details/europython_2014_event_110",
+   "m": 41,
+   "at": [
+    10,
+    22
+   ],
+   "why": "minutes 10 to 22 go through what a system that runs jobs on many machines has to offer: start times as crontab line, interval or countdown, a lock so that only one worker runs a job, retries with a pause and a limit, time limits, what becomes of a job when its worker dies, heartbeats, job states, pausing and killing (transcript read); it lists more than it explains, the example is Celery with a message broker, so a job table with next_run_at, leases, SKIP LOCKED and jitter are not in it; one answer in the questions after minute 28 is wrong (the steps of a chain are not bound to one worker)"
+  }
+ ],
+ "hld.docs": [
+  {
+   "s": "BOB 2025",
+   "t": "Keynote: Local-first Software (Annette Bieniusa)",
+   "u": "https://cdn.media.ccc.de/events/bobkonf/2025/h264-hd/bob2025-1-eng-Keynote_Local-first_Software_hd.mp4",
+   "lo": "https://cdn.media.ccc.de/events/bobkonf/2025/h264-sd/bob2025-1-eng-Keynote_Local-first_Software_sd.mp4",
+   "pg": "https://media.ccc.de/v/bob11-2025-local-first-software-bieniusa",
+   "m": 55,
+   "at": [
+    25,
+    50
+   ],
+   "why": "the lesson's two ways: the first (minutes 25 to 50; before that why software should work without the cloud) explains the CRDT way with live demos of a counter and a set on three replicas and a slow network, then the libraries behind collaborative text editors, which edits of a shared table still conflict and what needs consensus instead (judged by its slides); the second (minutes 8 to 17) shows the way with one server per document in MediaWiki: the text as a row of characters, each change a list of keep, insert and remove steps, sent over a WebSocket with every keystroke, rebased by the server because others have typed meanwhile, the whole document for newcomers, then a demo (subtitles and slides read); how a position is shifted (operational transformation) is worked out in neither"
+  },
+  {
+   "s": "FOSDEM 2025",
+   "t": "Collaborative editing in a MediaWiki environment (Robert Vogel)",
+   "u": "https://video.fosdem.org/2025/h1308/fosdem-2025-5993-collaborative-editing-in-a-mediawiki-environment.mp4",
+   "pg": "https://archive.fosdem.org/2025/schedule/event/fosdem-2025-5993-collaborative-editing-in-a-mediawiki-environment/",
+   "m": 24,
+   "at": [
+    8,
+    17
+   ]
+  }
+ ],
+ "dist.gossip": [
+  {
+   "s": "FOSDEM 2020",
+   "t": "SWIM: Protocol to Build a Cluster (Vladislav Shpilevoy)",
+   "u": "https://video.fosdem.org/2020/K.1.105/swim.mp4",
+   "pg": "https://archive.fosdem.org/2020/schedule/event/swim/",
+   "m": 41,
+   "at": [
+    1,
+    16
+   ],
+   "why": "minutes 1 to 16 follow the lesson step by step: why all-to-all heartbeats fail, gossip in log N rounds, direct and indirect pings, push and pull, who uses it (Cassandra, Consul), SWIM with suspicion and with incarnation numbers against false alarms (judged by its slides, all shown in the picture); after that it is about one implementation (Tarantool), with anti-entropy at minute 27 and measured spreading times at minute 36; phi accrual is not covered"
+  }
+ ],
+ "method.thinkaloud": [
+  {
+   "s": "Harvard CS50 mock interview, 2021",
+   "t": "Mock Interview: Longest Substring (Maria Zlatkova, Tommy MacWilliam)",
+   "u": "https://cdn.cs50.net/2021/fall/events/how_to_prepare_for_technical_interviews/mock_interviews/longest_substrings/longest_substrings-720p.mp4",
+   "lo": "https://cdn.cs50.net/2021/fall/events/how_to_prepare_for_technical_interviews/mock_interviews/longest_substrings/longest_substrings-360p.mp4",
+   "pg": "https://cdn.cs50.net/2021/fall/events/how_to_prepare_for_technical_interviews/mock_interviews/longest_substrings/",
+   "m": 16,
+   "why": "One problem solved aloud from start to finish: clarifying questions, the brute force and what is wasteful in it, the better idea, code with comments while typing, tests and running time."
+  }
+ ],
+ "method.process": [
+  {
+   "s": "Harvard CS50 talk, 2018",
+   "t": "Prep and Practice for Technical Interviews (Tommy MacWilliam and Ryan, Quora)",
+   "u": "https://cdn.cs50.net/2018/fall/talks/prep_and_practice/prep_and_practice-720p.mp4",
+   "lo": "https://cdn.cs50.net/2018/fall/talks/prep_and_practice/prep_and_practice-360p.mp4",
+   "pg": "https://cdn.cs50.net/2018/fall/talks/prep_and_practice/",
+   "m": 91,
+   "at": [
+    22,
+    38
+   ],
+   "why": "Minutes 22 to 38 are the lesson: coding challenge, phone screen, onsite with three to five conversations, then what the algorithm, coding, practical, design and culture rounds each look for. The rest is about applying, preparing and two mock interviews; written for students, so it says little about senior levels."
+  }
+ ],
+ "method.rubric": [
+  {
+   "s": "Harvard CS50 talk, 2022",
+   "t": "How to Prepare for Technical Interviews (Tommy MacWilliam)",
+   "u": "https://cdn.cs50.net/2022/fall/events/how_to_prepare_for_technical_interviews/prep_practice-720p.mp4",
+   "lo": "https://cdn.cs50.net/2022/fall/events/how_to_prepare_for_technical_interviews/prep_practice-360p.mp4",
+   "pg": "https://cdn.cs50.net/2022/fall/events/how_to_prepare_for_technical_interviews/",
+   "m": 73,
+   "at": [
+    16,
+    39
+   ],
+   "why": "An interviewer says from minute 16 what he looks for, and it is the lesson's five areas: thinking through a new problem, working code, finding and fixing your own bugs, running time, clear communication. Minutes 26 to 39 show how to earn each one, 46 to 61 a live mock interview that the audience then judges."
+  }
+ ],
+ "method.learn": [
+  {
+   "s": "Grazer Linuxtage 2018",
+   "t": "Don't Forget to Remember (Lukas Prokop)",
+   "u": "https://cdn.media.ccc.de/events/glt18/h264-hd/glt18-355-eng-Dont_forget_to_remember_hd.mp4",
+   "lo": "https://cdn.media.ccc.de/events/glt18/h264-sd/glt18-355-eng-Dont_forget_to_remember_sd.mp4",
+   "pg": "https://media.ccc.de/v/GLT18_-_355_-_en_-_g_ap149_112_-_201804281645_-_don_t_forget_to_remember_-_lukas_prokop",
+   "m": 51,
+   "at": [
+    10,
+    46
+   ],
+   "why": "The first takes the lesson's two main methods one by one: testing yourself instead of rereading, with the studies behind it (from minute 11), spacing (14), Leitner's boxes (16), what a review schedule has to decide (18 to 29), what makes a good card (30) and Anki (33 to 44). The second is about explaining in your own words without jargon to find your gaps (the Feynman technique, minutes 16 to 23). It is recorded quietly, so turn the volume up. Mixing topics and the practice log are in neither."
+  },
+  {
+   "s": "RustFest Paris 2018",
+   "t": "Learning How to Learn (Vaidehi Joshi)",
+   "u": "https://cdn.media.ccc.de/events/rustfest/2018/h264-sd/rustfest18-1-eng-Learning_how_to_Learn_sd.mp4",
+   "pg": "https://media.ccc.de/v/rustfest18-1-learning_how_to_learn",
+   "m": 34,
+   "at": [
+    14,
+    27
+   ]
+  }
+ ],
+ "lang.go": [
+  {
+   "s": "linux.conf.au 2014",
+   "t": "Introduction to Go (Mark Smith)",
+   "u": "https://mirror.linux.org.au/pub/linux.conf.au/2014/Thursday/95-Introduction_to_Go_-_Mark_Smith.mp4",
+   "pg": "https://mirror.linux.org.au/pub/linux.conf.au/2014/Thursday/",
+   "m": 98,
+   "why": "The first is a complete introduction with code: errors as values (minute 18), slices, goroutines (38), channels (43), a chat server, structs and methods (63), questions from 82; only its remark that Go uses one processor by default is outdated. The second answers the lesson's opening question, how thousands of blocked calls can run at once: small stacks that grow, the scheduler's parts, parking and waking up, system calls, then a channel and a WaitGroup as examples."
+  },
+  {
+   "s": "FOSDEM 2024",
+   "t": "The Secret Life of a Goroutine (Jesús Espino)",
+   "u": "https://video.fosdem.org/2024/ud2218a/fosdem-2024-1704-the-secret-life-of-a-goroutine.mp4",
+   "pg": "https://archive.fosdem.org/2024/schedule/event/fosdem-2024-1704-the-secret-life-of-a-goroutine/",
+   "m": 25
+  }
+ ],
+ "lang.rust": [
+  {
+   "s": "Swiss Python Summit 2025",
+   "t": "Why You, as a Python Developer, Should Learn Rust (Daniel Szoke)",
+   "u": "https://cdn.media.ccc.de/events/sps25/h264-hd/import-56445-eng-Why_you_as_a_Python_developer_should_learn_Rust_hd.mp4",
+   "lo": "https://cdn.media.ccc.de/events/sps25/h264-sd/import-56445-eng-Why_you_as_a_Python_developer_should_learn_Rust_sd.mp4",
+   "pg": "https://media.ccc.de/v/sps25-56445-why-you-as-a-python-develope",
+   "m": 29,
+   "at": [
+    2,
+    17
+   ],
+   "why": "The first is made for Python programmers: Option instead of None (minute 3), explicit mutability (6), ownership (10), the borrowing rules with a compile error (12 to 17), questions from 24. The second goes through moves and copies, borrowing, Rc, Arc, Mutex, Box and lifetimes (transcript read). Result is hardly in either."
+  },
+  {
+   "s": "FOSDEM 2018",
+   "t": "Rust Memory Management: A Short Intro (Zeeshan Ali)",
+   "u": "https://video.fosdem.org/2018/H.2214/rust_memory_management_intro.mp4",
+   "pg": "https://archive.fosdem.org/2018/schedule/event/rust_memory_management_intro/",
+   "m": 28
+  }
+ ],
+ "lang.wasm": [
+  {
+   "s": "EuroSciPy 2017",
+   "t": "Getting the Hang of WASM (Almar Klein)",
+   "u": "https://cdn.media.ccc.de/events/euroscipy/2017/h264-hd/esp17-18-eng-Getting_the_hang_of_WASM_hd.mp4",
+   "lo": "https://cdn.media.ccc.de/events/euroscipy/2017/h264-sd/esp17-18-eng-Getting_the_hang_of_WASM_sd.mp4",
+   "pg": "https://media.ccc.de/v/esp17-18-getting_the_hang_of_wasm",
+   "m": 19,
+   "why": "The first builds a module by hand: instructions on a stack, functions, the file header, imports from JavaScript, memory, why it is safe, and a tiny compiler from Python to Wasm (transcript read). The second answers the lesson's question what is different from Java's bytecode: verification, linear memory, imports and sandbox, no built-in garbage collection, use on servers and for plug-ins."
+  },
+  {
+   "s": "FOSDEM 2024",
+   "t": "The JVM vs. WebAssembly: An In-Depth Comparative Analysis (Shivansh Vij)",
+   "u": "https://video.fosdem.org/2024/ub5132/fosdem-2024-2769-the-jvm-vs-webassembly-an-in-depth-comparative-analysis.mp4",
+   "pg": "https://archive.fosdem.org/2024/schedule/event/fosdem-2024-2769-the-jvm-vs-webassembly-an-in-depth-comparative-analysis/",
+   "m": 22
+  }
+ ],
+ "dsa.window": [
+  {
+   "s": "Harvard CS50 mock interview, 2021",
+   "t": "Mock Interview: Longest Substring (Maria Zlatkova, Tommy MacWilliam)",
+   "u": "https://cdn.cs50.net/2021/fall/events/how_to_prepare_for_technical_interviews/mock_interviews/longest_substrings/longest_substrings-720p.mp4",
+   "lo": "https://cdn.cs50.net/2021/fall/events/how_to_prepare_for_technical_interviews/mock_interviews/longest_substrings/longest_substrings-360p.mp4",
+   "pg": "https://cdn.cs50.net/2021/fall/events/how_to_prepare_for_technical_interviews/mock_interviews/longest_substrings/",
+   "m": 16,
+   "why": "The lesson's main example, the longest substring without repeats, from brute force to a sliding window with code, tests and O(n). Only the window that grows and shrinks is shown; windows of a fixed size are missing."
+  }
+ ],
+ "dsa.monostack": [
+  {
+   "s": "IIT Delhi (NPTEL)",
+   "t": "Data Structures and Algorithms, Lecture 2: Stacks (Naveen Garg)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/102/106102064/MP4/lec02.mp4",
+   "pg": "https://nptel.ac.in/courses/106102064",
+   "m": 64,
+   "at": [
+    39,
+    54
+   ],
+   "why": "From minute 39 to 54 the stock span problem: brute force O(n^2), why only the nearest higher price to the left matters, a stack of indices, and why every index is pushed and popped once."
+  }
+ ],
+ "lld.solid": [
+  {
+   "s": "CERN Developers Forum 2015",
+   "t": "The Benefits of SOLID in Software Development (Rubén Agudo Santos)",
+   "u": "https://lecturemedia.cern.ch/2015/404359c2/404359c2-composite-720p-quality.mp4",
+   "pg": "https://videos.cern.ch/record/3011394",
+   "m": 14,
+   "why": "The first names all five principles with one example each and says why they pay. The second goes deeper with Ruby code that is improved step by step: single responsibility from minute 31, open/closed 42 to 62, a break, Liskov 66 to 72 (slides read); its I stands for injection of dependencies and its D for Demeter, so take those two from the first."
+  },
+  {
+   "s": "UC Berkeley CS 169, spring 2015",
+   "t": "Patterns, Antipatterns, and SOLID, lecture of 17 March 2015 (Armando Fox)",
+   "u": "https://archive.org/download/ucberkeley_webcast_CRz695fYjjY/Computer%20Science%20169%20-%202015-03-17-CRz695fYjjY.mp4",
+   "pg": "https://archive.org/details/ucberkeley_webcast_CRz695fYjjY",
+   "m": 79,
+   "at": [
+    31,
+    72
+   ]
+  }
+ ],
+ "lld.uml": [
+  {
+   "s": "IIT Kharagpur (NPTEL), 2020",
+   "t": "Object Oriented System Development Using UML, Java and Patterns, Lecture 8: Class Relations (Rajib Mall)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/105/106105224/MP4/mod02lec08.mp4",
+   "pg": "https://nptel.ac.in/courses/106105224",
+   "m": 27,
+   "why": "The first covers association with multiplicity and roles, how it becomes a reference in code, and when inheritance is the wrong arrow; the second aggregation against composition, and dependency from minute 24 (transcripts read). The code is Java, the notation is the lesson's. On one point he is stricter than UML: he says that the parts of a composition can never be added or removed later."
+  },
+  {
+   "s": "IIT Kharagpur (NPTEL), 2020",
+   "t": "Object Oriented System Development Using UML, Java and Patterns, Lecture 14: Aggregation and Composition (Rajib Mall)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/105/106105224/MP4/mod03lec14.mp4",
+   "pg": "https://nptel.ac.in/courses/106105224",
+   "m": 29
+  }
+ ],
+ "lld.creational": [
+  {
+   "s": "IIT Roorkee (NPTEL), 2025",
+   "t": "Fundamentals of Object Oriented Programming, Lecture 47: Singleton and Factory Pattern (Balasubramanian Raman)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/107/106107574/MP4/mod10lec47.mp4",
+   "pg": "https://nptel.ac.in/courses/106107574",
+   "m": 29,
+   "why": "The first takes Singleton (eager and lazy creation, its drawbacks for tests and threads) and Factory with two examples in C++ (transcript read). In the second, minutes 21 to 29 show Factory Method and Builder in Python; the rest is SOLID and other patterns of this chapter. Prototype is in neither. The second is recorded rather quietly."
+  },
+  {
+   "s": "Inverted CERN School of Computing, 2020",
+   "t": "Software Design Patterns (Kilian Lieret)",
+   "u": "https://lecturemedia.cern.ch/2020/853710c54/853710c54-800-kbps-640x360-25-fps-audio-96-kbps-44-kHz-stereo.mp4",
+   "pg": "https://videos.cern.ch/record/3011831",
+   "m": 58,
+   "at": [
+    21,
+    29
+   ]
+  }
+ ],
+ "lld.strategy": [
+  {
+   "s": "Inverted CERN School of Computing, 2020",
+   "t": "Software Design Patterns (Kilian Lieret)",
+   "u": "https://lecturemedia.cern.ch/2020/853710c54/853710c54-800-kbps-640x360-25-fps-audio-96-kbps-44-kHz-stereo.mp4",
+   "pg": "https://videos.cern.ch/record/3011831",
+   "m": 58,
+   "at": [
+    32,
+    39
+   ],
+   "why": "The first removes a chain of ifs from a method called train, in Python: first with Template Method (from minute 33), then with Strategy by name (36 to 39), and it says that a plain function is often enough. The second replaces an if/elif chain on a type by one class per variant behind one method, also in Python (captions read); it never says the word Strategy. State is in neither. The first is recorded rather quietly."
+  },
+  {
+   "s": "PyOhio 2019",
+   "t": "If Statements Are a Code Smell (Aly Sivji)",
+   "u": "https://archive.org/download/pyohio_2019-If_Statements_are_a_Code_Smell/If_Statements_are_a_Code_Smell.mp4",
+   "pg": "https://archive.org/details/pyohio_2019-If_Statements_are_a_Code_Smell",
+   "m": 24,
+   "at": [
+    6,
+    20
+   ]
+  }
+ ],
+ "lld.observer": [
+  {
+   "s": "IIT Kharagpur (NPTEL), 2020",
+   "t": "Object Oriented System Development Using UML, Java and Patterns, Lecture 44: Observer Pattern - II (Rajib Mall)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/105/106105224/MP4/mod09lec44.mp4",
+   "pg": "https://nptel.ac.in/courses/106105224",
+   "m": 29,
+   "why": "The whole pattern with an auction and a stock market as examples and Java code from minute 25 (transcript read). An event bus and a listener that fails are not covered."
+  }
+ ],
+ "lld.decorator": [
+  {
+   "s": "IIT Kharagpur (NPTEL), 2020",
+   "t": "Object Oriented System Development Using UML, Java and Patterns, Lecture 57: Decorator Pattern - I (Rajib Mall)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/105/106105224/MP4/mod12lec57.mp4",
+   "pg": "https://nptel.ac.in/courses/106105224",
+   "m": 28,
+   "why": "The first tells the lesson's story with gift wrapping: a wrapper with the same interface that adds a little and passes the call on, wrappers in any number and order, and why a subclass for every mix explodes (transcript read; the Java code follows in lecture 59 of the course). The second is about Python's @decorator: what that line really does, then timing, a call limit, caching and functools.wraps with code (transcript read)."
+  },
+  {
+   "s": "EuroPython 2019",
+   "t": "Practical Decorators (Reuven Lerner)",
+   "u": "https://archive.org/download/Europython_2019_jzkL0oUn/2019_07_11_Practical_decorators.mp4",
+   "pg": "https://archive.org/details/Europython_2019_jzkL0oUn",
+   "m": 27
+  }
+ ],
+ "lld.adapter": [
+  {
+   "s": "IIT Kharagpur (NPTEL), 2020",
+   "t": "Object Oriented System Development Using UML, Java and Patterns, Lecture 51: Adapter Pattern - I (Rajib Mall)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/105/106105224/MP4/mod11lec51.mp4",
+   "pg": "https://nptel.ac.in/courses/106105224",
+   "m": 27,
+   "why": "The first explains Adapter with Java code, the second Facade (minutes 4 to 25), with code from minute 20 (transcripts read)."
+  },
+  {
+   "s": "IIT Kharagpur (NPTEL), 2020",
+   "t": "Object Oriented System Development Using UML, Java and Patterns, Lecture 42: Facade Pattern (Rajib Mall)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/105/106105224/MP4/mod09lec42.mp4",
+   "pg": "https://nptel.ac.in/courses/106105224",
+   "m": 29,
+   "at": [
+    4,
+    25
+   ]
+  }
+ ],
+ "lld.command": [
+  {
+   "s": "State of the Map 2021",
+   "t": "How StreetComplete Handles Edits (Tobias Zwick)",
+   "u": "https://cdn.media.ccc.de/events/sotm/2021/h264-hd/sotm2021-10044-eng-How_StreetComplete_handles_edits.mp4",
+   "pg": "https://media.ccc.de/v/sotm2021-10044-how-streetcomplete-handles-edits",
+   "m": 27,
+   "at": [
+    5,
+    19
+   ],
+   "why": "neither teaches the pattern by name. The first is Command at work in a map app: every edit is stored as an object with its type and what it changes, put in a queue, applied, and undone in any order (minutes 5 to 19, slides read); redo is missing. The second is the chain half, in Python: a list of handlers is asked in turn who is responsible, with an error if nobody is (minutes 8 to 13), then middleware in Django and Flask, where each class does its part and calls the next (14 to 19, transcript read); the rest is advice on writing plug-ins."
+  },
+  {
+   "s": "EuroPython 2020",
+   "t": "Pluggable Architecture (Aly Sivji)",
+   "u": "https://archive.org/download/Europython_2020_KB0qXPhp/2020_07_23_Pluggable_Architecture.mp4",
+   "pg": "https://archive.org/details/Europython_2020_KB0qXPhp",
+   "m": 26,
+   "at": [
+    8,
+    19
+   ]
+  }
+ ],
+ "lld.approach": [
+  {
+   "s": "IIT Kharagpur (NPTEL), 2020",
+   "t": "Object Oriented System Development Using UML, Java and Patterns, Lecture 31: OOAD - II (Rajib Mall)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/105/106105224/MP4/mod07lec31.mp4",
+   "pg": "https://nptel.ac.in/courses/106105224",
+   "m": 28,
+   "why": "From a text to classes: the first finds classes from the nouns; the second goes from the use case to the class diagram for tic-tac-toe (minutes 8 to 20), then for a travel agency and airports (transcripts read). Cutting the scope in an interview and the coding step are not covered."
+  },
+  {
+   "s": "IIT Kharagpur (NPTEL), 2020",
+   "t": "Object Oriented System Development Using UML, Java and Patterns, Lecture 32: Example Application of OOAD (Rajib Mall)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/105/106105224/MP4/mod07lec32.mp4",
+   "pg": "https://nptel.ac.in/courses/106105224",
+   "m": 29,
+   "at": [
+    7,
+    26
+   ]
+  }
+ ],
+ "lld.library": [
+  {
+   "s": "IIT Kharagpur (NPTEL), 2018",
+   "t": "Data Base Management System, Lecture 23: Application Design and Development, Library Information System (Partha Pratim Das)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/105/106105175/MP4/mod05lec23.mp4",
+   "pg": "https://nptel.ac.in/courses/106105175",
+   "m": 33,
+   "at": [
+    2,
+    22
+   ],
+   "why": "The whole lecture designs a library: the requirements with copies, loan limits and periods per kind of member (minutes 3 to 5), the operations, the entities and the loan, and from minute 16 why a book splits into a catalogue entry and its copies (slides read). From minute 22 it is about SQL and tables for the members. It ends in database tables, not classes; fines and the waiting list are not covered."
+  }
+ ],
+ "lld.vending": [
+  {
+   "s": "IIT Kharagpur (NPTEL), 2020",
+   "t": "Object Oriented System Development Using UML, Java and Patterns, Lecture 24: Encoding a State Machine - II (Rajib Mall)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/105/106105224/MP4/mod05lec24.mp4",
+   "pg": "https://nptel.ac.in/courses/106105224",
+   "m": 28,
+   "at": [
+    14,
+    26
+   ],
+   "why": "The first turns a coin-operated station gate into a state machine: from minute 14:39 states, events, coins that are given back when the gate can't take them, power failure, then the code in C and Java (transcript read). The second is about paying out an amount with the fewest notes or coins: greedy, why it works for normal money, and a coin set where it fails (slides read). Stock and a coin box that runs short are not covered. The first is recorded rather quietly."
+  },
+  {
+   "s": "IIT Gandhinagar (NPTEL), 2021",
+   "t": "Getting Started with Competitive Programming: When Greedy Does Not Work, Coin Change (Neeldhara Misra)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/106/106106231/MP4/mod03lec13.mp4",
+   "pg": "https://nptel.ac.in/courses/106106231",
+   "m": 15
+  }
+ ],
+ "lld.elevator": [
+  {
+   "s": "IIT Kharagpur (NPTEL), 2019",
+   "t": "Operating System Fundamentals, Lecture 58: File System and Secondary Storage, Disk Scheduling (Santanu Chattopadhyay)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/105/106105214/MP4/mod12lec58.mp4",
+   "pg": "https://nptel.ac.in/courses/106105214",
+   "m": 29,
+   "at": [
+    7,
+    26
+   ],
+   "why": "The first is the lesson's stop order with a disk arm instead of a lift: first come first served, nearest first, SCAN, which it calls the elevator algorithm (minute 14), C-SCAN and C-LOOK, all drawn for the same queue, and how to choose (slides read). In the second, minutes 3 to 11 model an elevator with the states idle, up and down in words, code and a diagram, and show what goes wrong when a call comes from below (transcript read); the rest is about state charts. Choosing between several cars is in neither."
+  },
+  {
+   "s": "IIT Kharagpur (NPTEL), 2017",
+   "t": "Embedded Systems Design, Lecture 33: FSM and Statechart (Anupam Basu)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/105/106105159/MP4/mod09lec33.mp4",
+   "pg": "https://nptel.ac.in/courses/106105159",
+   "m": 40,
+   "at": [
+    3,
+    11
+   ]
+  }
+ ],
+ "lld.movie": [
+  {
+   "s": "FOSDEM 2022",
+   "t": "Handling Concurrency in Web Application: How Not to Build a URL Shortener (Haki Benita)",
+   "u": "https://video.fosdem.org/2022/D.python/python_concurrency_in_webapps.mp4",
+   "pg": "https://archive.fosdem.org/2022/schedule/event/python_concurrency_in_webapps/",
+   "m": 30,
+   "why": "Never the same seat twice, shown on short keys instead of seats: what happens between the check and the write when two requests run at once, a table lock, a unique constraint with retry, row locks with FOR UPDATE, one atomic UPDATE. Shows and seat maps, and holds that expire, are not covered."
+  }
+ ],
+ "lld.ratelimiter": [
+  {
+   "s": "IIT Kharagpur (NPTEL), 2018",
+   "t": "Lecture 33: Internet QoS III, Traffic Policing and Traffic Shaping (Sandip Chakraborty)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/105/106105183/MP4/mod07lec33.mp4",
+   "pg": "https://nptel.ac.in/courses/106105183",
+   "m": 24,
+   "why": "Token bucket and leaky bucket side by side: what each does to a burst, and how rate and bucket size set the longest burst. It speaks of packets instead of API calls and leaves out window counters and limits per user."
+  }
+ ],
+ "lld.logger": [
+  {
+   "s": "FOSDEM 2023",
+   "t": "Python Logging Like Your Job Depends on It (David Tippett)",
+   "u": "https://video.fosdem.org/2023/UD2.218A/python_logging.mp4",
+   "pg": "https://archive.fosdem.org/2023/schedule/event/python_logging/",
+   "m": 25,
+   "at": [
+    2,
+    16
+   ],
+   "why": "The first builds the lesson's design live in Python: levels as numbers that filter at the logger and again at each handler, handlers, formatters (minutes 3 to 10), why a slow handler blocks the program and how a queue with its own thread solves it (11 to 13), and a handler of your own (14 to 16); then it shows the speaker's search engine until 19. The second begins with what print can't do and adds child loggers, filters and how a record travels up the tree (minutes 19 to 23, transcripts read). Rotation is only named, lazy formatting is in neither. The second file has a small fault: jumping to 11:50 to 12:25 stops it in Chromium, playing through works."
+  },
+  {
+   "s": "EuroPython 2015",
+   "t": "A Deep Look at Logging (Stefan Baerisch)",
+   "u": "https://archive.org/download/EuroPython_2015_27A1It9Z/EuroPython_2015_07_21_1515_A2__Stefan_Baerisch__A_Deep_Look_at_Logging.mp4",
+   "pg": "https://archive.org/details/EuroPython_2015_27A1It9Z",
+   "m": 24
+  }
+ ],
+ "lld.atm": [
+  {
+   "s": "PyTexas 2019",
+   "t": "When Booleans Are Not Enough... State Machines? (Harrington Joseph)",
+   "u": "https://archive.org/download/pytx19-When_Booleans_Are_Not_Enough_State_Machines/When_Booleans_Are_Not_Enough_State_Machines.ia.mp4",
+   "pg": "https://archive.org/details/pytx19-When_Booleans_Are_Not_Enough_State_Machines",
+   "m": 22,
+   "why": "The first shows in Python how to allow only valid actions: a video player goes from true/false flags to states with named transitions, a wrong call raises an error, and a new state is added without touching the rest (captions read). The second is the cash: withdraw an amount with the fewest notes, why greedy works for normal notes and where it fails (slides read). PIN attempts and the reversal after a jam are in neither."
+  },
+  {
+   "s": "IIT Gandhinagar (NPTEL), 2021",
+   "t": "Getting Started with Competitive Programming: When Greedy Does Not Work, Coin Change (Neeldhara Misra)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/106/106106231/MP4/mod03lec13.mp4",
+   "pg": "https://nptel.ac.in/courses/106106231",
+   "m": 15
+  }
+ ],
+ "method.mock": [
+  {
+   "s": "Harvard CS50 talk, 2018",
+   "t": "Prep and Practice for Technical Interviews (Tommy MacWilliam and Ryan, Quora)",
+   "u": "https://cdn.cs50.net/2018/fall/talks/prep_and_practice/prep_and_practice-720p.mp4",
+   "lo": "https://cdn.cs50.net/2018/fall/talks/prep_and_practice/prep_and_practice-360p.mp4",
+   "pg": "https://cdn.cs50.net/2018/fall/talks/prep_and_practice/",
+   "m": 91,
+   "at": [
+    38,
+    78
+   ],
+   "why": "In the first, minutes 38 to 46 are about practising under real conditions with friends and asking them for feedback; at 54 a mock interview goes badly on purpose, at 68 the same task goes well, and both are reviewed with the audience (57 and 73). The second is one whole mock against the clock, with a hint and an unfinished end, good for filling in your own scorecard."
+  },
+  {
+   "s": "Harvard CS50 mock interview, 2021",
+   "t": "Mock Interview: Rotated Arrays (Connor Leggett, Tommy MacWilliam)",
+   "u": "https://cdn.cs50.net/2021/fall/events/how_to_prepare_for_technical_interviews/mock_interviews/rotated_arrays/rotated_arrays-720p.mp4",
+   "lo": "https://cdn.cs50.net/2021/fall/events/how_to_prepare_for_technical_interviews/mock_interviews/rotated_arrays/rotated_arrays-360p.mp4",
+   "pg": "https://cdn.cs50.net/2021/fall/events/how_to_prepare_for_technical_interviews/mock_interviews/rotated_arrays/",
+   "m": 25
+  }
+ ],
+ "lld.template": [
+  {
+   "s": "Inverted CERN School of Computing, 2020",
+   "t": "Software Design Patterns (Kilian Lieret)",
+   "u": "https://lecturemedia.cern.ch/2020/853710c54/853710c54-800-kbps-640x360-25-fps-audio-96-kbps-44-kHz-stereo.mp4",
+   "pg": "https://videos.cern.ch/record/3011831",
+   "m": 58,
+   "at": [
+    32,
+    39
+   ],
+   "why": "In the first, minutes 32 to 39 show Template Method in Python and then Strategy, the lesson's last question; the rest is SOLID and other patterns of this chapter. In the second, minutes 49 to 56 build the same report generator as a Template Method and then as a Strategy (slides read, Ruby). The first is recorded rather quietly."
+  },
+  {
+   "s": "UC Berkeley CS 169, spring 2015",
+   "t": "Patterns, Antipatterns, and SOLID, lecture of 17 March 2015 (Armando Fox)",
+   "u": "https://archive.org/download/ucberkeley_webcast_CRz695fYjjY/Computer%20Science%20169%20-%202015-03-17-CRz695fYjjY.mp4",
+   "pg": "https://archive.org/details/ucberkeley_webcast_CRz695fYjjY",
+   "m": 79,
+   "at": [
+    49,
+    56
+   ]
+  }
+ ],
+ "lld.composite": [
+  {
+   "s": "IIT Kharagpur (NPTEL), 2020",
+   "t": "Object Oriented System Development Using UML, Java and Patterns, Lecture 50: Composite Pattern - II (Rajib Mall)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/105/106105224/MP4/mod10lec50.mp4",
+   "pg": "https://nptel.ac.in/courses/106105224",
+   "m": 30,
+   "why": "The first goes on with Composite: when it fits and when not (until minute 5), panels in Java Swing, a restaurant menu with code (11 to 14), a file system as a class diagram (14 to 17), and children that know their parent (21 to 25); transcript read. Lecture 49 of the course has the idea and three failed attempts before it. The second explains the iterator half in Python: what a for loop really does, iterators, and generators that do no work until somebody asks for the next item (captions read). Neither walks a tree with a generator."
+  },
+  {
+   "s": "North Bay Python 2017",
+   "t": "Loop Better: A Deeper Look at Iteration in Python (Trey Hunner)",
+   "u": "https://archive.org/download/nbpy17-Loop_better_a_deeper_look_at_iteration_in_Python_2/Loop_better_a_deeper_look_at_iteration_in_Python_2.ia.mp4",
+   "pg": "https://archive.org/details/nbpy17-Loop_better_a_deeper_look_at_iteration_in_Python_2",
+   "m": 28
+  }
+ ],
+ "lld.proxy": [
+  {
+   "s": "IIT Kharagpur (NPTEL), 2020",
+   "t": "Object Oriented System Development Using UML, Java and Patterns, Lecture 55: Proxy Pattern - I (Rajib Mall)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/105/106105224/MP4/mod11lec55.mp4",
+   "pg": "https://nptel.ac.in/courses/106105224",
+   "m": 27,
+   "why": "The first covers virtual, remote, caching and protection proxies, the second loads images lazily, with code, and explains copy on write (transcripts read). Flyweight is in neither."
+  },
+  {
+   "s": "IIT Kharagpur (NPTEL), 2020",
+   "t": "Object Oriented System Development Using UML, Java and Patterns, Lecture 56: Proxy Pattern - II (Rajib Mall)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/105/106105224/MP4/mod12lec56.mp4",
+   "pg": "https://nptel.ac.in/courses/106105224",
+   "m": 29
+  }
+ ],
+ "lld.hotel": [
+  {
+   "s": "FOSDEM 2022",
+   "t": "Handling Concurrency in Web Application: How Not to Build a URL Shortener (Haki Benita)",
+   "u": "https://video.fosdem.org/2022/D.python/python_concurrency_in_webapps.mp4",
+   "pg": "https://archive.fosdem.org/2022/schedule/event/python_concurrency_in_webapps/",
+   "m": 30,
+   "why": "the same talk as in lld.movie, and only the last of the lesson's questions, how the last room is never sold twice, shown on short keys instead of rooms: what happens between the check and the write when two requests run at once, then a table lock, a unique constraint with retry, row locks with FOR UPDATE and one atomic UPDATE. Nights as half-open ranges, stock per room type and prices per night are not covered."
+  }
+ ],
+ "lang.jvm": [
+  {
+   "s": "FOSDEM 2020",
+   "t": "Just-in-Time Compiling Java in 2020 (Martin Doerr)",
+   "u": "https://video.fosdem.org/2020/H.1302/jit2020.mp4",
+   "pg": "https://archive.fosdem.org/2020/schedule/event/jit2020/",
+   "m": 24,
+   "at": [
+    1,
+    13
+   ],
+   "why": "The first answers the lesson's second question, why Java starts slowly and gets fast: interpreter, the JIT compilers C1 and C2, counters, tiered compilation, on-stack replacement (minutes 1 to 13; the rest is about compiler threads and memory use). The second explains how the JVM cleans up memory: roots and live objects, mark and sweep, compaction, copying collector (slides read). He writes while he teaches and then says nothing for 15 to 50 seconds at a time; the sound isn't broken. HashMap and hashCode, type erasure and virtual threads are in neither."
+  },
+  {
+   "s": "UC Berkeley CS 61B, spring 2013",
+   "t": "Garbage Collection, Lecture 43 (Jonathan Shewchuk)",
+   "u": "https://archive.org/download/ucberkeley_webcast_ObvAM1RwjfQ/Computer%20Science%2061B%20-%20Lecture%2043-ObvAM1RwjfQ.mp4",
+   "pg": "https://archive.org/details/ucberkeley_webcast_ObvAM1RwjfQ",
+   "m": 48
+  }
+ ],
+ "os.fs": [
+  {
+   "s": "IIT Bombay (NPTEL), 2022",
+   "t": "Design and Engineering of Computer Systems, Lecture 16: Filesystem Data Structures (Mythili Vutukuru)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/101/106101234/MP4/mod04lec24.mp4",
+   "pg": "https://nptel.ac.in/courses/106101234",
+   "m": 35,
+   "at": [
+    5
+   ],
+   "why": "two lectures in a row that follow the lesson: the first explains blocks, inodes, directories as tables from name to inode, path lookup, file descriptors and the buffer cache; the second reading and writing through that cache, hard and soft links and unlink, what a crash can break, journaling and copy-on-write (transcripts read, slides seen; the first five minutes of the first repeat how disks work); permissions, the fsync call and the temp file plus rename trick are not in them"
+  },
+  {
+   "s": "IIT Bombay (NPTEL), 2022",
+   "t": "Design and Engineering of Computer Systems, Lecture 17: Filesystem Implementation (Mythili Vutukuru)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/101/106101234/MP4/mod04lec25.mp4",
+   "pg": "https://nptel.ac.in/courses/106101234",
+   "m": 38
+  }
+ ],
+ "os.linux": [
+  {
+   "s": "IIT Madras (NPTEL), 2017",
+   "t": "Information Security 3, Linux: I/O Redirection and Pipes (Vasan V S)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/106/106106157/MP4/mod03lec18.mp4",
+   "pg": "https://nptel.ac.in/courses/106106157",
+   "m": 20,
+   "why": "two short lectures on the heart of the lesson: the first explains standard input, output and error, >, >>, 2> and pipes with grep and sort, live in a terminal; the second jobs in the background, ps, top, kill and joining commands with && and || by success or failure (transcripts read, terminal seen); the lecturer calls kill -9 a SIGTERM, it is SIGKILL; one slide has lost the minus of grep -i (\"grep i error\"); disk, ports and logs are not in them"
+  },
+  {
+   "s": "IIT Madras (NPTEL), 2017",
+   "t": "Information Security 3, Linux: Task Control (Vasan V S)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/106/106106157/MP4/mod03lec19.mp4",
+   "pg": "https://nptel.ac.in/courses/106106157",
+   "m": 21
+  }
+ ],
+ "os.boot": [
+  {
+   "s": "IIT Madras (NPTEL), 2016",
+   "t": "Introduction to Operating Systems, Week 2: PC Booting (Chester Rebeiro)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/106/106106144/MP4/mod02lec11.mp4",
+   "pg": "https://nptel.ac.in/courses/106106144",
+   "m": 20,
+   "why": "two halves: the lecture walks from power-on through BIOS, master boot record and bootloader to the operating system (old BIOS way, slides read); the talk is the trust half: what the firmware checks with UEFI Secure Boot, why the initramfs stays unsigned, packing kernel and initramfs into one signed file, and measuring the boot with a TPM (subtitles read; that is minutes 1 to 19, after them come his own design, a demo and questions); GPT and how systemd orders services are not in them"
+  },
+  {
+   "s": "linux.conf.au 2018",
+   "t": "Securing the Linux Boot Process (Matthew Garrett)",
+   "u": "https://mirror.linux.org.au/pub/linux.conf.au/2018/greathall/Wednesday/Securing_the_Linux_boot_process.mp4",
+   "pg": "https://archive.org/details/lca2018-Securing_the_Linux_boot_process",
+   "m": 46,
+   "at": [
+    1,
+    19
+   ]
+  }
+ ],
+ "net.http2": [
+  {
+   "s": "linux.conf.au 2014",
+   "t": "HTTP/2.0 and You (Mark Nottingham)",
+   "u": "https://mirror.linux.org.au/pub/linux.conf.au/2014/Wednesday/51-HTTP2.0_And_You_-_Mark_Nottingham.mp4",
+   "pg": "https://mirror.linux.org.au/pub/linux.conf.au/2014/Wednesday/",
+   "m": 42,
+   "at": [
+    1,
+    29
+   ],
+   "why": "two halves, both by people from the IETF work on HTTP (Nottingham led the working group, Stenberg is the author of curl): the first shows why HTTP/1.1 is slow and the workarounds (sprites, six connections), then frames and streams, HPACK, priorities and server push (judged by its slides; from minute 29 on history, measurements and questions; recorded a year before HTTP/2 was finished, and browsers have dropped server push since); the second why one lost packet stalls all of HTTP/2, QUIC's independent streams, 0-RTT, moving between networks and the fallback when UDP is blocked (transcript read; from minute 30 on it lists who supported it in 2020)"
+  },
+  {
+   "s": "FOSDEM 2020",
+   "t": "HTTP/3 for Everyone (Daniel Stenberg)",
+   "u": "https://video.fosdem.org/2020/Janson/http3.mp4",
+   "pg": "https://archive.fosdem.org/2020/schedule/event/http3/",
+   "m": 43,
+   "at": [
+    1,
+    30
+   ]
+  }
+ ],
+ "hw.ai": [
+  {
+   "s": "ETH Zurich, 2025",
+   "t": "Digital Design and Computer Architecture, Lecture 17: VLIW and Systolic Arrays (Onur Mutlu)",
+   "u": "https://dist.tobira.ethz.ch/mh_default_org/engage-player/10a20bae-f26f-4662-adce-ca2297f3b196/939422e7-29f3-4424-aa48-f9c3aa0cc1b3/presentation-06bb1f19-066f-48af-aed8-3514a7e85bba.mp4",
+   "pg": "https://video.ethz.ch/lectures/d-itet/2025/spring/227-0003-10L/v/LF0rU5KmigN",
+   "m": 91,
+   "at": [
+    57
+   ],
+   "why": "two halves from one course, each a part of a longer lecture (captions read, slides seen): the first compares general-purpose with special chips and then explains systolic arrays: why data should pass through many small units before it goes back to memory, a convolution step by step, how a network layer becomes a matrix multiplication, and two 3 x 3 matrices multiplied in a grid as in Google's TPU; the second is ten minutes on the other way, the tensor cores in NVIDIA's GPUs from the V100 to the B200: 4 x 4 multiply-and-add units, skipping zeros, 8-bit numbers (FP8), fast stacked memory (HBM), and systolic arrays against SIMD as the open question; how quantisation is done, BF16 and links between chips are hardly covered. The two lectures of IIT Palakkad that stood here before (NPTEL 106106238, 1 and 2) stay close to tables of 2021, never show how such a chip works, and one slide calls custom chips \"FPGA based\"."
+  },
+  {
+   "s": "ETH Zurich, 2025",
+   "t": "Digital Design and Computer Architecture, Lecture 20: GPU Architectures II (Onur Mutlu)",
+   "u": "https://dist.tobira.ethz.ch/mh_default_org/engage-player/648a16aa-ac35-465b-bc87-a5134c12a425/a15cf89b-b910-4e9d-b701-4b1e217ee49c/presentation-6f0d9fda-c101-43f3-a8fa-4f5412f3c3c2.mp4",
+   "pg": "https://video.ethz.ch/lectures/d-itet/2025/spring/227-0003-10L/v/PG-r8bGWlpa",
+   "m": 91,
+   "at": [
+    33,
+    43
+   ]
+  }
+ ],
+ "hw.embedded": [
+  {
+   "s": "NSUT Delhi (NPTEL), 2020",
+   "t": "Introduction to Embedded System Design, Lecture 6: Salient Features of Modern Microcontrollers, continued (Dhananjay V. Gadre)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/108/102/108102169/MP4/mod02lec06.mp4",
+   "pg": "https://nptel.ac.in/courses/108102169",
+   "m": 42,
+   "why": "Two halves. The first goes through what is on the chip, nearly in the lesson's order: flash, RAM and EEPROM, interrupts on pins, the clock, sleep modes, the watchdog, ADC, timers (with the sum for a 16-bit timer), PWM, UART, SPI, I2C and CAN. Transcript read. It is the second part of a survey; lecture 5 before it has the pins, LEDs and pull-up resistors. The last four minutes are about tools for the workbench. The second is about the code: a loop that asks every device in turn against interrupts, the vector table of the ATmega168, a timer set up through its registers to interrupt every millisecond, 'volatile', and what goes wrong when the handler and the main loop share a variable. Judged by its slides, there are no captions; the sound is a little quiet and the first four minutes are about the course. Debouncing and fixed-priority scheduling are in neither. For scheduling with the Liu-Layland bound, lecture 9 of NPTEL 106105172 (Rajib Mall, 30 minutes) fits."
+  },
+  {
+   "s": "UC Berkeley EECS 149, 2014",
+   "t": "Introduction to Embedded Systems: Interrupts (Edward A. Lee)",
+   "u": "https://archive.org/download/ucberkeley_webcast_OLA-4T-ZyMY/Computer%20Science%20C149%20-%202014-09-11%20-%20Interrupts%20%28EAL%29-OLA-4T-ZyMY.mp4",
+   "pg": "https://archive.org/details/ucberkeley_webcast_OLA-4T-ZyMY",
+   "m": 76,
+   "at": [
+    4
+   ]
+  }
+ ],
+ "hw.quantum": [
+  {
+   "s": "WHY2025",
+   "t": "Quantum Computers: The Ultimate Hacking Machines (Koen Groenland)",
+   "u": "https://cdn.media.ccc.de/events/why2025/h264-hd/why2025-154-eng-Quantum_computers_the_ultimate_hacking_machines_hd.mp4",
+   "lo": "https://cdn.media.ccc.de/events/why2025/h264-sd/why2025-154-eng-Quantum_computers_the_ultimate_hacking_machines_sd.mp4",
+   "pg": "https://media.ccc.de/v/why2025-154-quantum-computers-the-ultimate-hacking-machines",
+   "m": 52,
+   "why": "two halves: the first is a beginner's introduction by a University of Amsterdam researcher: amplitudes, superposition, Hadamard and controlled-NOT gates with a short Qiskit demo, why quantum computers are slow at most things, Shor and which encryption falls or stays safe (judged by abstract and slides); the second goes through Grover's search step by step and shows why trying all inputs at once gives nothing until interference lifts the right answer, then real chips, errors, error correction and what Google's 2019 result did and did not show (transcript read; questions from minute 42; the state of the machines is that of 2019)"
+  },
+  {
+   "s": "36C3, 2019",
+   "t": "Quantum Computing: Are We There Yet? (Andreas Dewes)",
+   "u": "https://cdn.media.ccc.de/congress/2019/h264-hd/36c3-11039-eng-Quantum_Computing_Are_we_there_yet.mp4",
+   "pg": "https://media.ccc.de/v/36c3-11039-quantum_computing_are_we_there_yet",
+   "m": 61,
+   "at": [
+    2,
+    42
+   ]
+  }
+ ],
+ "ml.recsys": [
+  {
+   "s": "Harvard CS50 AI series, 2015",
+   "t": "Recommender Systems (Brian Scassellati)",
+   "u": "https://cdn.cs50.net/2015/fall/seminars/ai_series/recommender_systems/recommender_systems-720p.mp4",
+   "lo": "https://cdn.cs50.net/2015/fall/seminars/ai_series/recommender_systems/recommender_systems-360p.mp4",
+   "pg": "https://cdn.cs50.net/2015/fall/seminars/ai_series/recommender_systems/",
+   "m": 14,
+   "why": "two halves (subtitles and transcript read, slides seen; the second has Opus sound inside the MP4, which older versions of Safari may not play): the first compares items by their features and then users by their votes, with one small table of films each, short pseudocode, the start problem without data and why the big sites mix both; the second is matrix factorisation: hidden factors that link people and films, SVD, ratings that are missing, user and item bias, and a small matrix filled step by step by making the error smaller; not covered: the stages from millions to twelve items, two-tower models and A/B tests (lecture 33 of the same course has the offline metrics, 41 minutes)"
+  },
+  {
+   "s": "IIT Kharagpur (NPTEL), 2024",
+   "t": "Recommender Systems, Lecture 17: UV Decomposition (Mamata Jenamani)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/127/105/127105390/MP4/mod04lec17.mp4",
+   "pg": "https://nptel.ac.in/courses/127105390",
+   "m": 32
+  }
+ ],
+ "ml.mlsd": [
+  {
+   "s": "CERN School of Computing (inverted), 2023",
+   "t": "MLOps: Going from Good to Great (Michal Maciejewski)",
+   "u": "https://lecturemedia.cern.ch/2023/1208723c32/1208723c32-composite-720p-quality.mp4",
+   "pg": "https://videos.cern.ch/record/3002168",
+   "m": 52,
+   "why": "a lecture on what comes after the model (captions read): the gap between a notebook and a service, drift, checking and versioning data, keeping the preprocessing with the model, better data before bigger models, a simple baseline, splits, precision and recall for rare events, looking at slices and the worst errors, how much to automate, canary releases and A/B tests, monitoring and retraining; no feature store and no shadow deployment"
+  }
+ ],
+ "llm.rag": [
+  {
+   "s": "CERN School of Computing (inverted), 2025",
+   "t": "LLMs in Production: RAG Pipelines and Beyond (Jack Charlie Munday)",
+   "u": "https://lecturemedia.cern.ch/2025/1468713c15/1468713c15-composite-720p-quality.mp4",
+   "pg": "https://videos.cern.ch/record/3022068",
+   "m": 61,
+   "why": "two halves: the first is a lecture on the whole pipeline: stale knowledge, why not fine-tune or paste everything in (lost in the middle), embeddings, vector databases and metadata, chunking by size, structure or meaning, approximate search, rewriting and splitting the question, reranking, prompts that allow \"I don't know\", chat history, sources, evaluation, and filters for private data (captions read, slides seen; questions from minute 50); the second starts with keyword search and adds embeddings, hybrid search, filters and reranking one by one, each time with the measure that shows whether it helped: hit rate, recall, faithfulness, context precision (subtitles read; the first six minutes are introduction and the use case, the end is bonus slides; only as WebM with an AV1 picture, which Safari plays only on newer Apple devices)"
+  },
+  {
+   "s": "PyCon AU 2026",
+   "t": "Ship Reliable RAG: Evals That Grow with Your Retrieval Complexity (Ravi Vats)",
+   "u": "https://mirror.linux.org.au/pub/pycon-au/2026/ballroom_3/Thursday/Ship_Reliable_RAG_Evals_That_Grow_with_Your_Retrieval_Complexity.webm",
+   "pg": "https://2026.pycon.org.au/schedule/XWLM8L/",
+   "m": 30,
+   "at": [
+    6,
+    26
+   ]
+  }
+ ],
+ "llm.vectordb": [
+  {
+   "s": "FOSDEM 2025",
+   "t": "From Queries to Pints: Building a Beer Recommendation System with pgvector (Andrzej Nowicki)",
+   "u": "https://video.fosdem.org/2025/ua2220/fosdem-2025-5531-from-queries-to-pints-building-a-beer-recommendation-system-with-pgvector.mp4",
+   "pg": "https://archive.fosdem.org/2025/schedule/event/fosdem-2025-5531-from-queries-to-pints-building-a-beer-recommendation-system-with-pgvector/",
+   "m": 51,
+   "at": [
+    4,
+    42
+   ],
+   "why": "two halves: the first is a friendly start: vectors, embeddings, cosine distance, a pgvector column, exact search as a full table scan, HNSW and IVFFlat in pictures, why a filter after the index returns too few rows, and a live demo in which the index is ten times faster but returns slightly other results (transcript read; the first four minutes are about CERN, questions from minute 42; the file is large, 1172 MB); the second goes into the index: why only approximate search is fast, HNSW against IVFFlat, how the graph is built and searched and what its parameters do (slides seen; the first 13 minutes repeat embeddings, 13 to 15 are project status, questions from minute 25); product quantisation is in neither"
+  },
+  {
+   "s": "FrOSCon 2024",
+   "t": "MariaDB Vector: Vector Similarity Search in Relational Databases (Vicențiu Ciorbaru)",
+   "u": "https://cdn.media.ccc.de/events/froscon/2024/h264-hd/froscon2024-3143-eng-MariaDB_Vector_-_Vector_Similarity_Search_in_Relational_Databases_hd.mp4",
+   "lo": "https://cdn.media.ccc.de/events/froscon/2024/h264-sd/froscon2024-3143-eng-MariaDB_Vector_-_Vector_Similarity_Search_in_Relational_Databases_sd.mp4",
+   "pg": "https://media.ccc.de/v/froscon2024-3143-mariadb_vector_-_vector_similarity_search_in_relational_databases",
+   "m": 44,
+   "at": [
+    15,
+    25
+   ]
+  }
+ ],
+ "llm.finetune": [
+  {
+   "s": "MIT OpenCourseWare, 2024",
+   "t": "15.773 Hands-On Deep Learning, Lecture 10: Adapting LLMs with Parameter-Efficient Fine-Tuning (Rama Ramakrishnan)",
+   "u": "https://archive.org/download/mit15_773s24/mit15_773s24_lec10_360p.mp4",
+   "pg": "https://ocw.mit.edu/courses/15-773-hands-on-deep-learning-spring-2024/",
+   "m": 78,
+   "at": [
+    63
+   ],
+   "why": "two halves: the last quarter hour of the first says what fine-tuning is, how a few hundred examples of your own change the style of the answers, what a 70B model needs in memory, and why freezing the weights and training two thin matrices (LoRA) is enough (subtitles read; before that the lecture explains how GPT-3 became ChatGPT, prompting, and from minute 35 RAG with a demo: the cheaper steps to try first); the second is about the methods (slides seen, no subtitles): where a prompt falls short, why training all weights needs 12 to 20 times their memory, prompt tuning, prefix tuning, adapters, and from minute 43 why a low rank is enough, LoRA, the effect of the rank and how the two small matrices start; QLoRA is only named there: the lecture after it (lecture 30 of the same course, mod10lec30.mp4) explains it in minutes 28 to 41 and distillation in minutes 44 to 51; picture in VP9 and sound in Opus inside the MP4, so it needs a browser that plays WebM"
+  },
+  {
+   "s": "IIT Delhi (NPTEL), 2025",
+   "t": "Introduction to Large Language Models, Lecture 29: Parameter Efficient Fine-Tuning (Dinesh Raghu)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/102/106102576/MP4/mod10lec29.mp4",
+   "pg": "https://nptel.ac.in/courses/106102576",
+   "m": 63
+  }
+ ],
+ "llm.inference": [
+  {
+   "s": "University of Oxford, 2026",
+   "t": "Strachey Lecture: An AI Stack: From Scaling AI Workloads to Evaluating LLMs (Ion Stoica)",
+   "u": "https://media.podcasts.ox.ac.uk/comlab/comsci/strachey/2026-02-03-strachey-stoica.mp4",
+   "pg": "https://podcasts.ox.ac.uk/ai-stack-scaling-ai-workloads-evaluating-llms",
+   "m": 56,
+   "at": [
+    26,
+    38
+   ],
+   "why": "two halves: the first is the serving engine, by one of the people behind vLLM: why one token at a time leaves a GPU idle, serving many requests in one batch, what the KV cache costs in memory, why most of that memory was wasted, and how PagedAttention cuts it into small blocks like the pages of an operating system, so that four times as many requests fit (transcript read, slides seen; it is the middle part of a lecture about three projects, the rest is about Ray and Chatbot Arena; the file is large, 1.4 GB); the second is about making the model cheaper (transcript read): memory bandwidth against compute, which quantisation wins at which load, how much accuracy is kept, and speculative decoding (minutes 17 to 20), questions from minute 21; continuous batching is not named, time to first token and prompt caching are in neither. Lecture 30 of NPTEL 106102576, which stood here before, explains step by step how 32-bit numbers become 8-bit integers (minutes 11 to 27), but nothing about serving."
+  },
+  {
+   "s": "FOSDEM 2026",
+   "t": "Accelerating vLLM Inference with Quantization and Speculative Decoding (Eldar Kurtić)",
+   "u": "https://video.fosdem.org/2026/aw1120/WJUJ3R-accelerating_vllm_inference_with_quantization_and_speculative_decoding.mp4",
+   "pg": "https://archive.fosdem.org/2026/schedule/event/WJUJ3R-accelerating_vllm_inference_with_quantization_and_speculative_decoding/",
+   "m": 28
+  }
+ ],
+ "llm.agents": [
+  {
+   "s": "Swiss Python Summit 2025",
+   "t": "AI Coding Agents and How to Code Them (Alex Shershebnev)",
+   "u": "https://cdn.media.ccc.de/events/sps25/h264-hd/import-56454-eng-AI_Coding_Agents_and_how_to_code_them_hd.mp4",
+   "lo": "https://cdn.media.ccc.de/events/sps25/h264-sd/import-56454-eng-AI_Coding_Agents_and_how_to_code_them_sd.mp4",
+   "pg": "https://media.ccc.de/v/sps25-56454-ai-coding-agents-and-how-to",
+   "m": 35,
+   "at": [
+    3,
+    26
+   ],
+   "why": "The first talk says what an agent is and shows the usual patterns (tool use, reflection, planning, several agents). Then it builds the loop by hand in a notebook: a plain model that cannot answer, then a model that asks for a tool, gets the result back and goes on, with a limit on the number of rounds; after that the same with MCP and with a small team of agents. Judged by its slides and code, there are no captions. Minutes 26 to 28 show the speaker's own product, then come questions. The second, short talk shows one tool call at the lowest level: the tool definitions in the prompt, the JSON the model writes, and why the application has to run the tool. Budgets, approval by a person and when a fixed workflow is better get little time in both."
+  },
+  {
+   "s": "FOSDEM 2025",
+   "t": "LLM Tool Use in vLLM (Max de Bayser)",
+   "u": "https://video.fosdem.org/2025/ub2252a/fosdem-2025-6214-llm-tool-use-in-vllm.mp4",
+   "pg": "https://archive.fosdem.org/2025/schedule/event/fosdem-2025-6214-llm-tool-use-in-vllm/",
+   "m": 12
+  }
+ ],
+ "llm.mcp": [
+  {
+   "s": "PyCon AU 2025",
+   "t": "MCP for Dummies: Feed More Context to LLM (Tarun Jain)",
+   "u": "https://mirror.linux.org.au/pub/pycon-au/2025/ballroom_1/Sunday/MCP_for_dummies_Feed_more_context_to_LLM.webm",
+   "pg": "https://2025.pycon.org.au/program/D8DNXQ/",
+   "m": 32,
+   "at": [
+    4,
+    30
+   ],
+   "why": "Two halves. The first explains why every tool used to need its own glue code, then client and server, the JSON-RPC messages, stdio and HTTP, with a small demo. Its subtitles were read. It calls the whole app, such as Claude Desktop, the client; in the lesson and in the standard that is the host. It exists only as WebM with an AV1 picture, which Safari plays only on newer Apple devices. The second is the security half: tools, resources and prompts in five minutes, then servers with holes (command injection, leaked data, stolen sessions), careless clients, prompt injection through what a tool sends back, tool descriptions with hidden orders, one server that changes how another is used, and what to do about it on both sides (minutes 19 to 21), then questions. Judged by its abstract and slides, there are no captions, and the sound is a little quiet. How to build a server for real use (sign-in, caching) is in neither."
+  },
+  {
+   "s": "German OWASP Day 2025",
+   "t": "MCP Security Hot Potato: How to Stay Secure Integrating External Tools to Your LLM (Dawid Nastaj, Mateusz Olejarka)",
+   "u": "https://cdn.media.ccc.de/events/god/2025/h264-hd/god2025-56487-eng-MCP_security_hot_potato_how_to_stay_secure_integrating_external_tools_to_your_LLM_hd.mp4",
+   "lo": "https://cdn.media.ccc.de/events/god/2025/h264-sd/god2025-56487-eng-MCP_security_hot_potato_how_to_stay_secure_integrating_external_tools_to_your_LLM_sd.mp4",
+   "pg": "https://media.ccc.de/v/god2025-56487-mcp-security-hot-potato-ho",
+   "m": 25
+  }
+ ],
+ "llm.evals": [
+  {
+   "s": "PyCon AU 2025",
+   "t": "Beyond Vibes: Building Evals for Generative AI (Dilpreet Singh)",
+   "u": "https://mirror.linux.org.au/pub/pycon-au/2025/ballroom_1/Friday/Beyond_Vibes_Building_Evals_for_Generative_AI.webm",
+   "pg": "https://2025.pycon.org.au/program/E3KDGD/",
+   "m": 31,
+   "at": [
+    9,
+    29
+   ],
+   "why": "Two halves. The first is a friendly introduction to the whole loop (after nine minutes on why tests are needed): a golden set, quick checks on the output, human preferences, an LLM as judge, reading the errors, and tests that run with every change, shown on a real project that draws relief maps. The second is about choosing the measure and acting on it: does the code run, is it similar to a human's, or does an LLM judge it; the judge checked against engineers who rated 100 changes by hand; results by kind of task; then what users do (drop out, finish, come back) and say in interviews, and how the team decided when the three did not agree. Its example is an AI coding tool at Atlassian; the speaker has left the company. Subtitles of both read. Both exist only as WebM with an AV1 picture, which Safari plays only on newer Apple devices. Cohen's kappa and confidence intervals are not explained in either."
+  },
+  {
+   "s": "PyCon AU 2026",
+   "t": "Is This Actually Getting Better? A Three-Layer Approach to Measuring AI Products (Wesley Volz)",
+   "u": "https://mirror.linux.org.au/pub/pycon-au/2026/ballroom_2/Saturday/Is_This_Actually_Getting_Better_A_ThreeLayer_Approach_to_Measuring_AI_Products.webm",
+   "pg": "https://2026.pycon.org.au/schedule/9AK3WS/",
+   "m": 31
+  }
+ ],
+ "llm.hallucination": [
+  {
+   "s": "PyCon Africa 2025",
+   "t": "Not Losing Our RAG: A Thoughtful Approach to Knowledge Bots (Gordon Inggs)",
+   "u": "https://archive.org/download/pyconza2025_not-losing-our-rag-a-thoughtful-approach-to-knowledge-bots/Not_losing_our_RAG_a_thoughtful_approach_to_knowledge_bots-%5BXztfWbKkZvQ%5D.mp4",
+   "pg": "https://archive.org/details/pyconza2025_not-losing-our-rag-a-thoughtful-approach-to-knowledge-bots",
+   "m": 49,
+   "at": [
+    12,
+    40
+   ],
+   "why": "Very close to the lesson: why language models make things up, a court case with invented citations, why retrieval helps but is not enough (the model mixes the sources with what it learned in training, with the Air Canada and New York chatbots as examples), then four versions of a bot that answers questions about the rules of the City of Cape Town, and how the team measures the answers. Judged by its slides and abstract, there are no captions. Small picture (640 x 360); the first 12 minutes introduce the speaker and the problem, minutes 12 to 23 are the core, after minute 40 come questions and sponsors. Abstention, self-consistency and calibration are not covered."
+  }
+ ],
+ "llm.safety": [
+  {
+   "s": "37C3, 2023",
+   "t": "NEW IMPORTANT INSTRUCTIONS: Real-World Exploits and Mitigations in LLM Applications (Johann Rehberger)",
+   "u": "https://cdn.media.ccc.de/congress/2023/h264-hd/37c3-12292-eng-NEW_IMPORTANT_INSTRUCTIONS.mp4",
+   "pg": "https://media.ccc.de/v/37c3-12292-new_important_instructions",
+   "m": 43,
+   "why": "two halves (subtitles of both read): the first explains jailbreaks, direct and indirect prompt injection, how data leaves a chatbot through plugins, links and image addresses, what the vendors fixed, and why there is no full fix as for SQL injection; the second shows the same on agents with tools and a computer: leaks through DNS, allow lists and config files that get round the human approval, hidden Unicode text, a self-spreading prompt, and the rule to assume the model is fooled and put the controls behind it; questions from minute 45"
+  },
+  {
+   "s": "39C3, 2025",
+   "t": "Agentic ProbLLMs: Exploiting AI Computer-Use and Coding Agents (Johann Rehberger)",
+   "u": "https://cdn.media.ccc.de/congress/2025/h264-hd/39c3-1306-eng-Agentic_ProbLLMs_Exploiting_AI_Computer-Use_and_Coding_Agents.mp4",
+   "pg": "https://media.ccc.de/v/39c3-agentic-probllms-exploiting-ai-computer-use-and-coding-agents",
+   "m": 59,
+   "at": [
+    2,
+    45
+   ]
+  }
+ ],
+ "llm.reasoning": [
+  {
+   "s": "MIT OpenCourseWare, 2024",
+   "t": "6.7960 Deep Learning, Lecture 24: Inference Methods for Deep Learning (Phillip Isola)",
+   "u": "https://archive.org/download/mit6_7960f24/mit6_7960f24_lec24_360p.mp4",
+   "pg": "https://ocw.mit.edu/courses/6-7960-deep-learning-fall-2024/",
+   "m": 83,
+   "at": [
+    4,
+    39
+   ],
+   "why": "a lecture on spending compute while answering instead of in training: greedy decoding against best of N, beam search, chain of thought as a search, verifiers and reward models, training at test time, and learning from your own correct solutions, as o1 presumably does (subtitles read); recorded in autumn 2024, before DeepSeek-R1; the marked part holds test-time compute, best of N, beam search, chain of thought and verifiers; after it come optimising images (39 to 54) and training at test time (55 to 72), and minutes 73 to 83 are worth it again: how a model learns from its own correct solutions"
+  }
+ ],
+ "llm.multimodal": [
+  {
+   "s": "MIT OpenCourseWare, 2024",
+   "t": "15.773 Hands-On Deep Learning, Lecture 11: Text-to-Image Models (Rama Ramakrishnan)",
+   "u": "https://archive.org/download/mit15_773s24/mit15_773s24_lec11_360p.mp4",
+   "pg": "https://ocw.mit.edu/courses/15-773-hands-on-deep-learning-spring-2024/",
+   "m": 76,
+   "at": [
+    39,
+    54
+   ],
+   "why": "two short parts of longer lectures, one for each half (captions read, slides seen): the first explains CLIP step by step: one encoder for pictures and one for texts, the grid of matching and non-matching pairs, the loss, and how the trained model sorts pictures into classes it was never trained on; the second shows how a picture gets into a language model: cut into patches, each patch a vector, a vision transformer over them, then the picture tokens in front of the words or joined by cross-attention, and why chatbots can take pictures; it takes transformers as known. What picture tokens cost, documents, audio and the typical mistakes are in neither; the first recording is also used, as a whole, for llm.diffusion"
+  },
+  {
+   "s": "MIT OpenCourseWare, 2024",
+   "t": "6.7960 Deep Learning, Lecture 16: Generative Models: Conditional Models (Phillip Isola)",
+   "u": "https://archive.org/download/mit6_7960f24/mit6_7960f24_lec16_360p.mp4",
+   "pg": "https://ocw.mit.edu/courses/6-7960-deep-learning-fall-2024/",
+   "m": 82,
+   "at": [
+    51,
+    58
+   ]
+  }
+ ],
+ "llm.diffusion": [
+  {
+   "s": "MIT OpenCourseWare, 2024",
+   "t": "15.773 Hands-On Deep Learning, Lecture 11: Text-to-Image Models (Rama Ramakrishnan)",
+   "u": "https://archive.org/download/mit15_773s24/mit15_773s24_lec11_360p.mp4",
+   "pg": "https://ocw.mit.edu/courses/15-773-hands-on-deep-learning-spring-2024/",
+   "m": 76,
+   "why": "two halves: the first builds the idea step by step for beginners: add noise to pictures and train a network to take a little of it away, predicting the noise, the U-Net, CLIP and steering by the caption, latent diffusion for speed, then a demo with the diffusers library (subtitles read; minutes 39 to 54 explain CLIP and zero-shot classification and are also used for llm.multimodal; from minute 70 on other ready-made picture models); the second is for those who want the formulas: the DDPM training and sampling steps, classifier guidance and classifier-free guidance, latent diffusion, ControlNet (captions read, slides seen; the first five minutes are course matters); faster samplers such as DDIM are in neither"
+  },
+  {
+   "s": "ETH Zurich, 2025",
+   "t": "Machine Perception: Diffusion Models (Manuel Kaufmann)",
+   "u": "https://dist.tobira.ethz.ch/mh_default_org/engage-player/f165038d-b40e-44c9-af0f-e4cf59f2a9a7/4b6d7399-0236-4b4f-bd6c-a881c8fdc0ab/presentation-ff46e619-7aae-4905-8290-56b04d043d3d.mp4",
+   "pg": "https://video.ethz.ch/lectures/d-infk/2025/spring/263-3710-00L/v/A7aMxD9axPZ",
+   "m": 43,
+   "at": [
+    5
+   ]
+  }
+ ],
+ "llm.aicoding": [
+  {
+   "s": "PyCon AU 2025",
+   "t": "Beyond the Hype: Using AI Coding Agents Today (Michael Gribben)",
+   "u": "https://mirror.linux.org.au/pub/pycon-au/2025/ballroom_1/Saturday/Beyond_the_Hype_Using_AI_Coding_Agents_Today.webm",
+   "pg": "https://2025.pycon.org.au/program/K8P3ZT/",
+   "m": 30,
+   "at": [
+    7
+   ],
+   "why": "Two halves. The first (from minute 7; before that the story of Copilot and vibe coding) is a working engineer's sober account of how to use the tools: the context window, how an agent searches and reads a code base with tools in a loop, good first uses (finding things, stack traces, small fixes, scripts), giving it as much context as a new colleague, why agents delete failing tests, and why they save time only where checking is quick. Its subtitles were read; it is from September 2025, so the names of the tools will age, and it exists only as WebM with an AV1 picture, which Safari plays only on newer Apple devices. The second is about what goes wrong: the kinds of tools from autocomplete to agents, attacks through rules files, MCP servers and invented package names, then how safe the generated code is (minutes 32 to 38: studies, code that only handles the happy path, old insecure patterns, wrong use of APIs, and people who trust the result too much). What helps gets only two minutes at the end (39 to 41: review by hand, tests, limited rights). Judged by its published slides, there are no captions. The title on the page is half German, but the event's programme and the archive both mark the talk as English. Only that last part is marked as the place to watch: the middle part on attacks needs security terms that a beginner does not have. Interviews with AI are in neither."
+  },
+  {
+   "s": "German OWASP Day 2025",
+   "t": "The Trust Trap: Security of Coding Assistants (Clemens Hübner)",
+   "u": "https://cdn.media.ccc.de/events/god/2025/h264-hd/god2025-56491-eng-The_Trust_Trap_-_Security_von_Coding_Assistants_hd.mp4",
+   "lo": "https://cdn.media.ccc.de/events/god/2025/h264-sd/god2025-56491-eng-The_Trust_Trap_-_Security_von_Coding_Assistants_sd.mp4",
+   "pg": "https://media.ccc.de/v/god2025-56491-the-trust-trap-security-vo",
+   "m": 43,
+   "at": [
+    32,
+    41
+   ]
+  }
+ ],
+ "sec.supply": [
+  {
+   "s": "Swiss Python Summit 2026",
+   "t": "Securing the Supply Chain of Your Python App (Federico Fregosi)",
+   "u": "https://cdn.media.ccc.de/events/sps26/h264-hd/import-110864-eng-Securing_the_Supply_Chain_of_your_Python_app_hd.mp4",
+   "lo": "https://cdn.media.ccc.de/events/sps26/h264-sd/import-110864-eng-Securing_the_Supply_Chain_of_your_Python_app_sd.mp4",
+   "pg": "https://media.ccc.de/v/sps26-110864-securing-the-supply-chain-o",
+   "m": 34,
+   "why": "two halves (abstracts and slides seen): the first goes through SolarWinds, Log4j, colors/faker, the xz backdoor, invented package names from AI and the Shai-Hulud worm, then the defences step by step: source code (reviews, hashes, dependency confusion), build (sandboxed, SBOM, provenance, signing), deployment (check signatures), updates; the second reads real malware from npm packages: hijacked packages, typosquatting, dependency confusion, install scripts, stolen data, then how fast to update and how closely to check; the marked part ends there, because minutes 40 to 43 show the speaker's own product and the rest is a list of wishes to the registries"
+  },
+  {
+   "s": "May Contain Hackers 2022",
+   "t": "How to Secure the Software Supply Chain (Feross Aboukhadijeh)",
+   "u": "https://cdn.media.ccc.de/events/MCH2022/h264-hd/mch2022-230-eng-How_to_Secure_the_Software_Supply_Chain_hd.mp4",
+   "lo": "https://cdn.media.ccc.de/events/MCH2022/h264-sd/mch2022-230-eng-How_to_Secure_the_Software_Supply_Chain_sd.mp4",
+   "pg": "https://media.ccc.de/v/mch2022-230-how-to-secure-the-software-supply-chain",
+   "m": 47,
+   "at": [
+    2,
+    39
+   ]
+  }
+ ],
+ "gfx.pipeline": [
+  {
+   "s": "IIT Guwahati (NPTEL), 2020",
+   "t": "Computer Graphics, Lecture 4: Introduction to the 3D Graphics Pipeline (Samit Bhattacharya)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/103/106103224/MP4/mod01lec04.mp4",
+   "pg": "https://nptel.ac.in/courses/106103224",
+   "m": 41,
+   "at": [
+    5
+   ],
+   "why": "two halves (slides and blackboard seen): the first walks through the stages and the coordinate spaces: objects, modelling transformation, lighting, camera, projection, clipping, hidden surfaces, viewport, scan conversion, and what OpenGL and DirectX do; the second draws triangles into pixels: aliasing, sorting by depth and why it fails, the z-buffer, clipping and the three kinds of culling; both begin with a few minutes about the lecture before; one slide of the first says that OpenGL stands for \"Open source Graphics Library\", but it means Open Graphics Library; the price of draw calls is in neither"
+  },
+  {
+   "s": "IIT Madras (NPTEL), 2016",
+   "t": "Virtual Reality: Rasterization (Steven LaValle)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/106/106106138/MP4/mod07lec55.mp4",
+   "pg": "https://nptel.ac.in/courses/106106138",
+   "m": 25,
+   "at": [
+    3
+   ]
+  }
+ ],
+ "gfx.shaders": [
+  {
+   "s": "Chaos Communication Camp 2019",
+   "t": "Introduction to OpenGL ES and GLSL Programming (folkert)",
+   "u": "https://cdn.media.ccc.de/events/camp2019/h264-hd/camp19-10256-eng-Introduction_to_OpenGLES_and_GLSL_programming.mp4",
+   "pg": "https://media.ccc.de/v/Camp2019-10256-introduction_to_opengles_and_glsl_programming",
+   "m": 38,
+   "why": "two halves (abstract, slides and blackboard seen): the first explains what a vertex and a fragment shader do and where their inputs come from: attributes, uniforms, varyings and textures, then the vector and matrix functions and a small complete program (in the older GLSL of OpenGL ES 2: newer versions write in and out instead of attribute and varying); the second derives the light: Lambert with n·l, highlights with Blinn-Phong and the half vector, ambient light, and the BRDF; compute shaders and normal maps are in neither (bump and normal maps have their own lecture in that course, Pixel Shading, 18 minutes)"
+  },
+  {
+   "s": "IIT Madras (NPTEL), 2016",
+   "t": "Virtual Reality: Shading Models (Steven LaValle)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/106/106106138/MP4/mod07lec54.mp4",
+   "pg": "https://nptel.ac.in/courses/106106138",
+   "m": 30
+  }
+ ],
+ "gfx.math": [
+  {
+   "s": "MIT OpenCourseWare, 2007",
+   "t": "18.02 Multivariable Calculus, Lecture 1: Dot Product (Denis Auroux)",
+   "u": "https://archive.org/download/MIT18.02F07/ocw-18_02-f07-lec01_300k.mp4",
+   "pg": "https://ocw.mit.edu/courses/18-02-multivariable-calculus-fall-2007/",
+   "m": 39,
+   "why": "two halves: the first explains vectors from the beginning: components, length, unit vectors, adding and scaling, then the dot product: how to compute it, length times length times the cosine, the angle between two vectors, and what its sign says: roughly the same direction, a right angle, or away from each other (captions read, blackboard seen); it is a maths lecture for first-year students and does not mention games; the cross product comes in lecture 2 of the same course, minutes 33 to 46; the second, a talk for game programmers uploaded by the conference's organiser, shows with moving pictures what a matrix does: basis vectors, scale and rotation, transforming a point, homogeneous coordinates with w = 1 for points and w = 0 for directions, joining matrices and why their order counts (slides seen, no subtitles). Interpolation and quaternions are in neither: Jim Van Verth's talk at the same conference (archive.org/details/GDC2013Verth2, 55 minutes) explains how quaternions work inside, with four-dimensional rotation, which is more than this lesson needs, and it does not teach slerp"
+  },
+  {
+   "s": "GDC 2013",
+   "t": "Math for Game Programmers: Matrix Transformations (Squirrel Eiserloh)",
+   "u": "https://archive.org/download/GDC2013Eiserloh/GDC2013-Eiserloh.mp4",
+   "pg": "https://archive.org/details/GDC2013Eiserloh",
+   "m": 32
+  }
+ ],
+ "gfx.raytracing": [
+  {
+   "s": "IIT Delhi (NPTEL), 2008",
+   "t": "Introduction to Computer Graphics, Lecture 24: Ray Tracing (Prem Kalra)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/102/106102065/MP4/lec24.mp4",
+   "pg": "https://nptel.ac.in/courses/106102065",
+   "m": 52,
+   "why": "two lectures that follow the lesson (slides seen): the first casts one ray per pixel and solves the hits with sphere, plane, triangle and box; the second adds the secondary rays: reflected, refracted with Snell's law, shadow rays, the tree of rays, Whitted's picture of 1980 and more rays per pixel against jagged edges; small picture (320 x 240) but the slides can be read; path tracing and BVHs are not in it"
+  },
+  {
+   "s": "IIT Delhi (NPTEL), 2008",
+   "t": "Introduction to Computer Graphics, Lecture 26: Ray Tracing, continued (Prem Kalra)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/102/106102065/MP4/lec26.mp4",
+   "pg": "https://nptel.ac.in/courses/106102065",
+   "m": 56
+  }
+ ],
+ "gfx.bezier": [
+  {
+   "s": "IIT Delhi (NPTEL), 2008",
+   "t": "Introduction to Computer Graphics, Lecture 12: Curves, continued (Prem Kalra)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/102/106102065/MP4/lec12.mp4",
+   "pg": "https://nptel.ac.in/courses/106102065",
+   "m": 58,
+   "at": [
+    18
+   ],
+   "why": "two lectures in a row on Bézier curves (slides seen): the first, from minute 18 (before that cubic splines, which pass through all their points): control points, Bernstein polynomials, why the curve begins and ends at the outer points, the convex hull and the other properties, the tangents at both ends, and the first steps of de Casteljau's algorithm; the second repeats the definition, then de Casteljau's algorithm in full, joining curves with C1 and C2 continuity, one more control point without changing the curve, and splitting a curve in two, which is how renderers flatten it; small picture (320 x 240) but the slides can be read; fonts, SVG and CSS easing are not in it"
+  },
+  {
+   "s": "IIT Delhi (NPTEL), 2008",
+   "t": "Introduction to Computer Graphics, Lecture 13: Curves, continued (Prem Kalra)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/102/106102065/MP4/lec13.mp4",
+   "pg": "https://nptel.ac.in/courses/106102065",
+   "m": 56
+  }
+ ],
+ "gfx.cuda": [
+  {
+   "s": "CERN openlab, 2022",
+   "t": "GPU Programming (Stephan Hageboeck)",
+   "u": "https://lecturemedia.cern.ch/2022/1170082/1170082-composite-720p-quality.mp4",
+   "pg": "https://videos.cern.ch/record/3004219",
+   "m": 81,
+   "at": [
+    3
+   ],
+   "why": "a lecture for summer students that follows the lesson: why GPUs trade latency for throughput, kernels, blocks and threads, warps of 32, a first kernel compiled live, waiting for the GPU and reading its errors, copies between CPU and GPU, the index arithmetic for arrays of any size, why more threads than cores hide the memory delay, coalesced access and branches (captions read, slides seen); tiling into shared memory and reductions are not in it"
+  }
+ ],
+ "gfx.ar": [
+  {
+   "s": "IIT Madras (NPTEL), 2016",
+   "t": "Virtual Reality: VR-Specific Problems (Steven LaValle)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/106/106106138/MP4/mod07lec57.mp4",
+   "pg": "https://nptel.ac.in/courses/106106138",
+   "m": 26,
+   "why": "two halves by the same teacher (blackboard seen): the first explains why rendering for two eyes is harder: what looks fake in stereo, jagged edges, lens distortion, latency, prediction and warping the finished picture, antialiasing; the second why an accelerometer alone drifts away, the pinhole camera, cameras on the headset or in the room, natural features against markers and infrared lights; the warp itself has its own lecture in the course (Post-Rendering Image Warp, 19 minutes); SLAM is only touched and foveated rendering is not in it"
+  },
+  {
+   "s": "IIT Madras (NPTEL), 2016",
+   "t": "Virtual Reality: Tracking with a Camera (Steven LaValle)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/106/106106138/MP4/mod06lec48.mp4",
+   "pg": "https://nptel.ac.in/courses/106106138",
+   "m": 25
+  }
+ ],
+ "os.containers": [
+  {
+   "s": "FOSDEM 2016",
+   "t": "How Containers Work in Linux (James Bottomley)",
+   "u": "https://video.fosdem.org/2016/k1105/how-containers-work-in-linux.mp4",
+   "pg": "https://archive.fosdem.org/2016/schedule/event/namespaces_and_cgroups/",
+   "m": 48,
+   "why": "two halves: in the first a kernel developer explains exactly this: one shared kernel against hypervisors, then cgroups and namespaces, tried one by one at the command line (slides and terminal seen); the recording has no sound from 3:06 to 4:46; also used for cloud.vm. The second goes from the Docker command down to the kernel: Docker, containerd, runc and the one system call that makes the namespaces, seen live with strace, then what an image is (a packed file system in layers), the Dockerfile that adds the layers, and good questions about isolation against virtual machines, limits with cgroups and shared folders (captions read, slides seen); after minute 28 it turns into an hour of classroom exercises. Overlay file systems, throttling and OOM kills are in neither"
+  },
+  {
+   "s": "CERN openlab, 2025",
+   "t": "Understanding Containers and Why They Matter (Alberto Pimpo)",
+   "u": "https://lecturemedia.cern.ch/2025/1559425/1559425-composite-720p-quality.mp4",
+   "pg": "https://videos.cern.ch/record/3022647",
+   "m": 90,
+   "at": [
+    4,
+    28
+   ]
+  }
+ ],
+ "sec.secrets": [
+  {
+   "s": "PyCon AU 2026",
+   "t": "Whoops! I Accidentally Leaked My Credentials (Again) (Eve Martin-Jones)",
+   "u": "https://mirror.linux.org.au/pub/pycon-au/2026/ballroom_2/Friday/Whoops_I_Accidentally_Leaked_My_Credentials_again.webm",
+   "pg": "https://2026.pycon.org.au/schedule/9TWWJA/",
+   "m": 30,
+   "why": "two halves: in the first, Google's open source security team scans 6.5 billion published files for keys: where they leak (Docker layers, git history, config and compiled files), used by attackers within minutes, then least privilege, expiry, revoke and rotate, audit logs, identities for CI instead of keys, scanning before publishing (subtitles read; only as WebM with an AV1 picture, which Safari plays only on newer Apple devices); the second is about storing them: audit, encrypt, rotate, isolate, why base64 protects nothing, envelope encryption with a data key and a key-encryption key, a KMS and Vault, and who guards the first secret, on Kubernetes (transcript read, slides seen)"
+  },
+  {
+   "s": "FOSDEM 2019",
+   "t": "Base64 Is Not Encryption: A Better Story for Kubernetes Secrets (Seth Vargo)",
+   "u": "https://video.fosdem.org/2019/UD2.218A/base64_not_encryption.mp4",
+   "pg": "https://archive.fosdem.org/2019/schedule/event/base64_not_encryption/",
+   "m": 25
+  }
+ ],
+ "llm.structured": [
+  {
+   "s": "FOSDEM 2025",
+   "t": "LLM Tool Use in vLLM (Max de Bayser)",
+   "u": "https://video.fosdem.org/2025/ub2252a/fosdem-2025-6214-llm-tool-use-in-vllm.mp4",
+   "pg": "https://archive.fosdem.org/2025/schedule/event/fosdem-2025-6214-llm-tool-use-in-vllm/",
+   "m": 12,
+   "at": [
+    3,
+    11
+   ],
+   "why": "nothing better with a usable file was found. The first talk (12 minutes, captions read) follows one tool call from the JSON description of the function to the JSON the model writes, and says in minutes 8 to 10 how the server can restrict the tokens so that the reply fits the schema, and that a forced call can still hold invented values. The edges of its slides are cut off until minute 8. It is also used for llm.agents. The second tells tool calls and structured outputs apart, then shows both at work in a real product: tool calls for reading, structured outputs with Pydantic models as a contract for writing, and a person who approves the change. Judged by its slides and abstract, small picture (640 x 360), so the longer pieces of code are hard to read; minutes 10 to 17 are about the speaker's product, after 24 come questions and sponsors. How constrained decoding works inside, field order and retries are hardly covered. A lesson by Microsoft (learn.microsoft.com, Generative AI for Beginners, part 11, 9 minutes) begins with exactly the problem of this lesson, but its video file has no sound track"
+  },
+  {
+   "s": "PyCon Africa 2025",
+   "t": "More than a Search Engine: Using Tools and Structured Outputs to Get the Most Out of Your Chatbot (Jason Perlow)",
+   "u": "https://archive.org/download/pyconza2025_more-than-a-search-engine-using-tools-and-structured-outputs/More_than_a_Search_Engine_Using_Tools_and_Structured_Outputs_to_Get_the_Most_Out_of_Your_Chat-%5B5FRRBnqXH54%5D.mp4",
+   "pg": "https://archive.org/details/pyconza2025_more-than-a-search-engine-using-tools-and-structured-outputs",
+   "m": 34,
+   "at": [
+    3,
+    24
+   ]
+  }
+ ],
+ "web.ssr": [
+  {
+   "s": "Nodevember 2016",
+   "t": "Now & Next (Guillermo Rauch)",
+   "u": "https://archive.org/download/nodevember16-Keynote_Speaker/Keynote_Speaker.mp4",
+   "pg": "https://archive.org/details/nodevember16-Keynote_Speaker",
+   "m": 48,
+   "at": [
+    13,
+    40
+   ],
+   "why": "Two halves. In the first, the author of Next.js explains it a month after its release: why the server should send finished HTML (minutes 13 to 17), what the browser still needs JavaScript for (17 to 18), how React continues from the server's HTML and where the data is loaded (19 to 23), website or application (23 to 25), code splitting and prefetched links (26 to 29), then a copy of Hacker News with more or less of each page rendered on the server (32 to 40). Before minute 13 he shows a hosting tool and how a page is made; some names in the code have changed since. The second is the price of it: Core Web Vitals (2 to 4; its FID has been replaced by INP), the blank page of a single-page app beside hydration on one time line (5 to 7), then live how one framework avoids hydration (7 to 17). Regenerating static pages, streaming and server components are at most named (transcripts read)."
+  },
+  {
+   "s": "FOSDEM 2024",
+   "t": "Web Performance: Leveraging Qwik to Meet Google's Core Web Vitals (Ayoub Alouane)",
+   "u": "https://video.fosdem.org/2024/h1301/fosdem-2024-1713-web-performance-leveraging-qwik-to-meet-google-s-core-web-vitals.mp4",
+   "pg": "https://archive.fosdem.org/2024/schedule/event/fosdem-2024-1713-web-performance-leveraging-qwik-to-meet-google-s-core-web-vitals/",
+   "m": 27,
+   "at": [
+    2,
+    17
+   ]
+  }
+ ],
+ "web.oauth": [
+  {
+   "s": "FrOSCon 2019",
+   "t": "How Not to Use OAuth (Daniel Fett)",
+   "u": "https://cdn.media.ccc.de/events/froscon/2019/h264-hd/froscon2019-2334-eng-How_not_to_use_OAuth_hd.mp4",
+   "lo": "https://cdn.media.ccc.de/events/froscon/2019/h264-sd/froscon2019-2334-eng-How_not_to_use_OAuth_sd.mp4",
+   "pg": "https://media.ccc.de/v/froscon2019-2334-how_not_to_use_oauth",
+   "m": 56,
+   "why": "One of the authors of the OAuth security rules explains how it works and why each protection exists: authorization against authentication and OpenID Connect as the layer on top (minutes 2 to 4), the authorization code flow step by step with redirect address, state and client login (4 to 11), why the implicit flow is out (26 to 31), PKCE and single-use codes (32 to 36), exact match of the redirect address (38 to 40), short access tokens with refresh tokens (40 to 42), no password grant (42 to 48). His draft has since been published as RFC 9700, the official advice on OAuth security, and still says the same. The contents of an ID token are not in it (transcript read)."
+  }
+ ],
+ "web.cors": [
+  {
+   "s": "PyOhio 2015",
+   "t": "Making Sense of CORS Using web.py (Zach Wick)",
+   "u": "https://archive.org/download/pyvideo_3704___Making_sense_of_CORS_using_webpy/3704_Making_sense_of_CORS_using_webpy.mp4",
+   "pg": "https://archive.org/details/pyvideo_3704___Making_sense_of_CORS_using_webpy",
+   "m": 46,
+   "at": [
+    8,
+    43
+   ],
+   "why": "After a short reminder of HTTP the talk follows this lesson: the same-origin policy with a table of what counts as another origin (minutes 8 to 11), what any page may load anyway (13), simple requests with Origin and Access-Control-Allow-Origin (15 to 18), the preflight in three steps (19 to 23), a small server that answers OPTIONS (24 to 30) and the real headers in the browser tools (31 to 38). The rules are unchanged since 2015; the server code is old Python, any language works the same. Three things to know: he counts only GET as a simple request, but HEAD and POST as an ordinary form sends it are simple too; his sample sends * together with Allow-Credentials, which browsers refuse as soon as cookies are sent; and Vary: Origin is not in it (slides read)."
+  }
+ ],
+ "web.websockets": [
+  {
+   "s": "NodePDX 2016",
+   "t": "WebSockets Bring Light at the End of the Tunnel (Joel Lord)",
+   "u": "https://archive.org/download/nodepdx2016-WebSockets_Bring_Light_at_the_End_of_the_Tunnel/WebSockets_Bring_Light_at_the_End_of_the_Tunnel.mp4",
+   "pg": "https://archive.org/details/nodepdx2016-WebSockets_Bring_Light_at_the_End_of_the_Tunnel",
+   "m": 29,
+   "why": "Two halves. The first goes from polling and long polling to WebSockets with their good and bad sides (minutes 3 to 8), then the browser API (11 to 12), Socket.IO with fallback and heartbeats (13 to 14), a chat in a few lines of code (15 to 16) and live demos. The second is the lesson's other question, when server-sent events are the better choice: automatic reconnect that continues after the last event received (8 to 11), and what only WebSockets can do, such as binary data and sending from both sides (16 to 18). The handshake headers, frames, and spreading connections over several servers are in neither (transcripts read)."
+  },
+  {
+   "s": "EuroPython 2019",
+   "t": "Better WebSockets: Server-Sent Events, a Carefree Alternative (Andrei Neagu)",
+   "u": "https://archive.org/download/Europython_2019_aEgh0f6j/2019_07_12_Better_WebSockets_Server_Sent_Events_a_carefree_alternative.mp4",
+   "pg": "https://archive.org/details/Europython_2019_aEgh0f6j",
+   "m": 28
+  }
+ ],
+ "mobile.intro": [
+  {
+   "s": "IIT Madras (NPTEL), 2018",
+   "t": "Introduction to Modern Application Development, Lecture 27: Introduction to Mobile Apps",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/106/106106156/MP4/mod05lec27.mp4",
+   "pg": "https://nptel.ac.in/courses/106106156",
+   "m": 7,
+   "why": "Two short lectures right on the topic: what a mobile app is and how it differs from a web app (7 minutes), then navigation, the way from the idea to the store, and native against hybrid apps (8 minutes). Heard at the beginning and in the middle, transcripts read."
+  },
+  {
+   "s": "IIT Madras (NPTEL), 2018",
+   "t": "Introduction to Modern Application Development, Lecture 28: Mobile Apps, Part 2",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/106/106106156/MP4/mod05lec28.mp4",
+   "pg": "https://nptel.ac.in/courses/106106156",
+   "m": 8
+  }
+ ],
+ "mobile.ios": [
+  {
+   "s": "BOB 2024",
+   "t": "Functional Programming in Swift (Manuel Chakravarty)",
+   "u": "https://cdn.media.ccc.de/events/bobkonf/2024/h264-hd/bob2024-10-eng-Functional_Programming_in_Swift_hd.mp4",
+   "lo": "https://cdn.media.ccc.de/events/bobkonf/2024/h264-sd/bob2024-10-eng-Functional_Programming_in_Swift_sd.mp4",
+   "pg": "https://media.ccc.de/v/bob11-2024-functional-programming-in-swift-chakravarty",
+   "m": 45,
+   "at": [
+    8,
+    38
+   ],
+   "why": "Two halves, language and screens. The first shows on clear code slides why Swift has no null pointers: optionals as an enum and if let (minutes 12 to 14), async/await and actors (15 to 17), struct against class with a copy that stays independent and a reference that doesn't (17 to 20), let, var and mutating (20 to 25), protocols (28 to 30), and why reference counting instead of a garbage collector (35 to 38). The second builds one small app: MVC and its problems (7 to 12), a view as a function of data (13 to 17), @State and @Binding (17 to 21), the cheap view tree and what lies behind it (22 to 25), @Observable (26 to 29). The first is meant for programmers who know functional languages, so skip the small Haskell remarks. Weak references, guard let and NavigationStack are not on the slides. (Slides read. CS50's iOS lesson 1 from 2019 explains optionals more slowly, but it calls a class a struct that can also have functions, which is wrong in Swift.)"
+  },
+  {
+   "s": "BOB 2026",
+   "t": "SwiftUI Is Functional (Manuel Chakravarty)",
+   "u": "https://cdn.media.ccc.de/events/bobkonf/2026/h264-hd/bob2026-16-eng-SwiftUI_is_functional_hd.mp4",
+   "lo": "https://cdn.media.ccc.de/events/bobkonf/2026/h264-sd/bob2026-16-eng-SwiftUI_is_functional_sd.mp4",
+   "pg": "https://media.ccc.de/v/bob11-2026-swift-ui-chakravarty",
+   "m": 44,
+   "at": [
+    4,
+    30
+   ]
+  }
+ ],
+ "mobile.android": [
+  {
+   "s": "FOSDEM 2020",
+   "t": "Useful Coroutine Patterns for Android Applications (Erik Hellman)",
+   "u": "https://video.fosdem.org/2020/UA2.118/kotlin_useful_coroutine_patterns_for_android.mp4",
+   "pg": "https://archive.fosdem.org/2020/schedule/event/kotlin_useful_coroutine_patterns_for_android/",
+   "m": 30,
+   "why": "Two halves. The first is the lesson's coroutine part: structured concurrency and scopes (minutes 2 to 7), the Android lifecycle with lifecycleScope and viewModelScope (7 to 12), which layer should start the work, from fragment to ViewModel to repository (12 to 13), launch or async (13 to 15), an instant search with events going one way and results the other (16 to 24), sealed classes for results and errors (24 to 26). The second turns an old search screen into state in one direction: repository and layers (2 to 5), what is wrong with callbacks (6 to 9), the circle of event, state and screen (10 to 12), a sealed class of screen states in a StateFlow (21 to 24), composables that only show a state (28 to 34), recomposition and remember (35 to 38). The first still uses LiveData and a channel where StateFlow is usual now; the second was made just before Compose 1.0 and has a presenter in the ViewModel's place. Null safety is in neither. (Slides of the first and transcript of the second read.)"
+  },
+  {
+   "s": "FOSDEM 2021",
+   "t": "Getting Ready for Declarative UIs with Unidirectional Data Flow Using Kotlin Coroutines (Raul Hernandez Lopez)",
+   "u": "https://video.fosdem.org/2021/D.kotlin/declarative_ready_unidirectionaldataflow_with_coroutines.mp4",
+   "pg": "https://archive.fosdem.org/2021/schedule/event/declarative_ready_unidirectionaldataflow_with_coroutines/",
+   "m": 44
+  }
+ ],
+ "mobile.lifecycle": [
+  {
+   "s": "IIIT Delhi (NPTEL), 2016",
+   "t": "Mobile Computing, Lecture 14: Activity Lifecycle I (Pushpendra Singh)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/106/106106147/MP4/mod04lec14.mp4",
+   "pg": "https://nptel.ac.in/courses/106106147",
+   "m": 20,
+   "why": "The Android half of the lesson, slowly and in order. Lecture 14: the diagram of states and callbacks (minutes 3 to 5), why an app must handle them (5 to 6), resumed, paused and stopped (6 to 9), what belongs into onCreate and onDestroy (11 to 14), what to do in onPause (14 to 20). Lecture 15: coming back with onResume (1 to 2), being stopped, and killed without a last callback (3 to 7), an activity destroyed and built again, also when the phone is turned, with onSaveInstanceState and restoring from the Bundle (8 to 15), then a try in the emulator. The code is Java from 2016, but these callbacks haven't changed. One piece of advice has: he saves a draft in onPause; do that in onStop, as in the lesson. The iOS states, ViewModel and everything about background work (WorkManager, BGTaskScheduler) are only in the lesson; the course's own lecture on services is out of date there. (Slides read.)"
+  },
+  {
+   "s": "IIIT Delhi (NPTEL), 2016",
+   "t": "Mobile Computing, Lecture 15: Activity Lifecycle II (Pushpendra Singh)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/106/106/106106147/MP4/mod04lec15.mp4",
+   "pg": "https://nptel.ac.in/courses/106106147",
+   "m": 18
+  }
+ ],
+ "mobile.rn": [
+  {
+   "s": "Nodevember 2016",
+   "t": "React Native for Fun and Profit (Dave Thompson)",
+   "u": "https://archive.org/download/nodevember16-React_Native_for_Fun_and_Profit/React_Native_for_Fun_and_Profit.mp4",
+   "pg": "https://archive.org/details/nodevember16-React_Native_for_Fun_and_Profit",
+   "m": 29,
+   "at": [
+    0,
+    24
+   ],
+   "why": "The first is a compact overview of what the lesson asks: what React Native is and isn't (real native views, no web page inside; minutes 1 to 3), a JavaScript thread and a native thread that talk to each other, components, styles and flex (4 to 7), files per platform (7 to 8), calling native APIs and wrapping native views on Android and iOS (8 to 12), profiling (19 to 20), the store and updates over the air (22 to 24). The second is the slow, hands-on version: it blocks JavaScript while the list still scrolls, to show the two threads (2 to 8), then turns a web to-do list into an app (8 to 31) and explains Expo (69 to 75); its class components are written with hooks today. Both still describe the old bridge that JSI and Fabric have replaced. Virtualised lists, needless re-renders and animation on the UI thread are in neither; lecture 11 'Performance' of the same course covers them but runs 104 minutes. (Both transcripts read.)"
+  },
+  {
+   "s": "Harvard CS50 Mobile, 2018",
+   "t": "Lecture 3: React Native (Jordan Hayashi)",
+   "u": "https://cdn.cs50.net/mobile/2018/spring/lectures/3/lecture3-720p.mp4",
+   "lo": "https://cdn.cs50.net/mobile/2018/spring/lectures/3/lecture3-360p.mp4",
+   "pg": "https://cs50.harvard.edu/mobile/weeks/3/",
+   "m": 98,
+   "at": [
+    1,
+    31
+   ]
+  }
+ ],
+ "mobile.flutter": [
+  {
+   "s": "GPN21, 2023",
+   "t": "Performant Cross-Platform Development Using Flutter (The one with the braid)",
+   "u": "https://cdn.media.ccc.de/events/gpn/gpn21/h264-hd/gpn21-37-eng-Performant_cross-platform_development_using_Flutter_hd.mp4",
+   "lo": "https://cdn.media.ccc.de/events/gpn/gpn21/h264-sd/gpn21-37-eng-Performant_cross-platform_development_using_Flutter_sd.mp4",
+   "pg": "https://media.ccc.de/v/gpn21-37-performant-cross-platform-development-using-flutter",
+   "m": 54,
+   "at": [
+    7,
+    24
+   ],
+   "why": "Two halves. The first is how Flutter works and stays fast: widgets nested in a tree, stateless against stateful (minutes 7 to 9), habits that save rebuilds (10 to 12), the framework and its own engine (12 to 14), one frame through build, layout and paint (15 to 17), what setState does in the life of a State object (18 to 20), keys (20 to 22). Animations, numbers next to React Native and the weak points come later (32 to 47). The second is how to choose where state lives: state of one widget against state of the app (14 to 16), what to compare (22 to 28), then setState, Riverpod, Bloc and others with a table (28 to 43). The engine on the slides is Skia; on phones it is Impeller now. The slides also call a stateful widget mutable, but every widget is immutable: only its State object changes. The layout rule about constraints and const widgets are not on the slides. (Slides read.)"
+  },
+  {
+   "s": "FOSDEM 2022",
+   "t": "Architectural Thinking on Flutter State Management (Majid Hajian)",
+   "u": "https://video.fosdem.org/2022/D.dart-flutter/flutter_state_management.mp4",
+   "pg": "https://archive.fosdem.org/2022/schedule/event/flutter_state_management/",
+   "m": 49,
+   "at": [
+    14,
+    43
+   ]
+  }
+ ],
+ "mobile.pwa": [
+  {
+   "s": "FOSDEM 2020",
+   "t": "Are PWAs Ready to Take Over the World? (Jarek Lipski)",
+   "u": "https://video.fosdem.org/2020/H.1302/are_pwas_ready_to_take_over_the_world.mp4",
+   "pg": "https://archive.fosdem.org/2020/schedule/event/are_pwas_ready_to_take_over_the_world/",
+   "m": 27,
+   "at": [
+    8,
+    17
+   ],
+   "why": "Two halves. The first takes one real app, a conference timetable, and shows the lesson's choices on it: the app shell packed at the first visit, the timetable served from the cache and refreshed behind it, live room data never cached (minutes 8 to 12), search without a network (12 to 13), adding it to the home screen and where that works (13 to 15), a new version that waits until the user agrees to refresh (15 to 17), and when a native app is the better choice (21 to 24). The second goes through the strategies one by one with the code of each: caching at install, cleaning up at activate, on a click, network only, network with cache as fallback, cache first and then network (5 to 13), then a small demo (13 to 16) and good questions about full caches and updates (17 to 20). The manifest file is in neither, and browser support has grown since. (Both transcripts read.)"
+  },
+  {
+   "s": "FOSDEM 2019",
+   "t": "PWA Caching Strategies (Gabriele Falasca)",
+   "u": "https://video.fosdem.org/2019/H.1308/pwa_caching_strategies.mp4",
+   "pg": "https://archive.fosdem.org/2019/schedule/event/pwa_caching_strategies/",
+   "m": 21
+  }
+ ],
+ "mobile.sd": [
+  {
+   "s": "BOB 2025",
+   "t": "Keynote: Local-first Software (Annette Bieniusa)",
+   "u": "https://cdn.media.ccc.de/events/bobkonf/2025/h264-hd/bob2025-1-eng-Keynote_Local-first_Software_hd.mp4",
+   "lo": "https://cdn.media.ccc.de/events/bobkonf/2025/h264-sd/bob2025-1-eng-Keynote_Local-first_Software_sd.mp4",
+   "pg": "https://media.ccc.de/v/bob11-2025-local-first-software-bieniusa",
+   "m": 55,
+   "at": [
+    26,
+    50
+   ],
+   "why": "Both are about apps that work on the device's own copy and sync later. The first shows replicas that edit at the same time, live, and the data types that merge without a conflict (minutes 26 to 38), ready-made sync engines (40 to 46) and what a cell should hold when two people edit it (47 to 50). Its first 18 minutes give the reasons for the own copy: server down, no network, the wait for every click. The second does it live in 15 minutes: a database on the client, a feed of changes that drives the screen (4 to 5), updates that must name the version they change (5 to 7), sync in both directions that retries by itself (7 to 11), working offline, deletions kept as a mark (11 to 12), and two edits of one record, where the losing one is kept for you to resolve (12 to 15). Idempotency keys, old app versions, staged rollout, images and battery are only in the lesson. (Slides of the first seen, subtitles of the second read.)"
+  },
+  {
+   "s": "FOSDEM 2026",
+   "t": "Get to Know Local-First Pioneers PouchDB & CouchDB: Look Ma, Offline with No CRDTs! (Alex Feyerke)",
+   "u": "https://video.fosdem.org/2026/k3201/SDHGJY-local-first-meet-pouchdb-couchdb.mp4",
+   "pg": "https://archive.fosdem.org/2026/schedule/event/SDHGJY-local-first-meet-pouchdb-couchdb/",
+   "m": 19
+  }
+ ],
+ "behav.explain": [
+  {
+   "s": "MIT OpenCourseWare, 2018",
+   "t": "How to Speak (Patrick Winston)",
+   "u": "https://archive.org/download/mithowtospeak/MIT_How_To_Speak_IAP_2018_300k.mp4",
+   "pg": "https://archive.org/details/mithowtospeak",
+   "m": 64,
+   "at": [
+    4,
+    10
+   ],
+   "why": "MIT's yearly talk on explaining so that people follow. Minutes 4 to 10 are this lesson: begin with a promise of what they'll know at the end (5), say the idea more than once and fence it off from similar ones (5 to 7), number your points so that nobody gets lost (7 to 8), ask a question and wait (8 to 9). The rest is about longer talks with a board or slides. Worth going on for: a simple prop that makes a hard idea clear (18 to 20), practise on people who don't know your work (42 to 43), show in the first five minutes of a job talk what you've done (44 to 48), and how to end (53 to 62). The short spoken answer that starts with the result, and what to say when your mind goes blank, are only in the lesson (transcript read)."
+  }
+ ],
+ "behav.star": [
+  {
+   "s": "IIT Palakkad (NPTEL), 2025",
+   "t": "Complete Guide for Campus Interviews, Lecture 12: STAR Interview Preparation (Vinod and Vibin Aravindakshan)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/109/106/109106602/MP4/mod03lec12.mp4",
+   "pg": "https://nptel.ac.in/courses/109106602",
+   "m": 29,
+   "why": "The whole lecture is the STAR method: one or two lines each for situation and task, most of the time for your own actions, the result as a number, shown on a full example. Then the groups of questions that come up (teamwork, customers, flexibility, resources, communication, motivation), and how five or six experiences, written down and rehearsed, answer all of them. It allows 3 to 5 minutes per answer, the lesson about two (transcript read). Picture in VP9 and sound in Opus inside the MP4, so it needs a browser that plays WebM."
+  }
+ ],
+ "behav.tellme": [
+  {
+   "s": "LMC-TV, 2018",
+   "t": "The Art of Career Re-Entry Conference, March 29, 2018, Part 3 (Luisa Baldini on the elevator pitch)",
+   "u": "https://archive.org/download/The_Art_of_Career_Re_Entry_Conference_March_29_2018_Part_3/The_Art_of_Career_Re_Entry_Conference_March_29_2018_Part_3.mp4",
+   "pg": "https://archive.org/details/The_Art_of_Career_Re_Entry_Conference_March_29_2018_Part_3",
+   "m": 37,
+   "at": [
+    14,
+    35
+   ],
+   "why": "Minutes 15 to 35 are about introducing yourself in half a minute, by a former BBC journalist: why you should have it ready (15), an opening that catches, your story, what you want next (16 to 19), what belongs in it (19), fitting it to the listener (20), where you need it, also when an interviewer says \"tell me about yourself\" (21), practising aloud (22), then one participant's introduction with the feedback on it (24 to 31) and more examples of first sentences (32 to 35). The first 14 minutes are another speaker on finding your purpose: skip them. She speaks over a video link to women who go back to work after a break, so the examples aren't technical. The order present, past, future and the 60 to 90 seconds are only in the lesson. Three more minutes on this very question, with slides, are in the second lecture chosen for behav.whyus (8 to 10: why they ask it, selling points instead of your life story, one minute). (Transcript read.)"
+  }
+ ],
+ "behav.whyus": [
+  {
+   "s": "IIT Kharagpur (NPTEL), 2017",
+   "t": "Speaking Effectively, Lecture 36: Preparing for an Interview (Anjali Gera Roy)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/109/105/109105117/MP4/mod08lec36.mp4",
+   "pg": "https://nptel.ac.in/courses/109105117",
+   "m": 36,
+   "at": [
+    0,
+    13
+   ],
+   "why": "Two lectures of one course. The first is the research, step by step: find out about the company from its website, mission, products and customers, press and trade magazines, and write down your own questions (minutes 1 to 9), then read the job description and lay your skills beside it (9 to 13); from 13 on it's about proving a skill with an example, clothes and body language, at the end six questions you can ask (34). The second answers the lesson's questions one by one: why this job (10 to 12), why you want to leave, with good and bad reasons (12 to 14), why this organisation and not another (14 to 16). Both are slow and meant for any profession, and two of the websites she names are old. The engineering blog and the finished three-part answer are only in the lesson (transcripts read)."
+  },
+  {
+   "s": "IIT Kharagpur (NPTEL), 2017",
+   "t": "Speaking Effectively, Lecture 37: How to Face an Interview (Anjali Gera Roy)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/109/105/109105117/MP4/mod08lec37.mp4",
+   "pg": "https://nptel.ac.in/courses/109105117",
+   "m": 34,
+   "at": [
+    10,
+    16
+   ]
+  }
+ ],
+ "behav.conflict": [
+  {
+   "s": "rC3, 2020",
+   "t": "How to Solve Conflict in a Community of Equals (Merlijn Sebrechts)",
+   "u": "https://cdn.media.ccc.de/events/rc3/h264-hd/rc3-hacc-125-eng-How_to_solve_conflict_in_a_community_of_equals_hd.mp4",
+   "lo": "https://cdn.media.ccc.de/events/rc3/h264-sd/rc3-hacc-125-eng-How_to_solve_conflict_in_a_community_of_equals_sd.mp4",
+   "pg": "https://media.ccc.de/v/rc3-channels-2020-125-how-to-solve-conflict-in-a-community-of-equals",
+   "m": 46,
+   "at": [
+    5,
+    38
+   ],
+   "why": "Two halves: solving it, and arguing your own side. The first is a method from a hacker club that nearly broke up: talk early and with the people involved, not about them (minutes 9 to 12), assume that nobody means harm (16 to 18), first each person alone, to listen and to find what is really behind it (18 to 28), then both together, with concrete steps in writing (28 to 34), and keep following up so that the relationship lasts (34 to 36); questions from 40 on. The second starts with the five ways people deal with conflict (3 to 6) and shows how to act when you're one of the two sides: begin by giving something (12), admit when you're wrong (14), let the other one save face (15), look at interests, not positions (16). Deciding with data or a prototype, \"disagree and commit\" and telling the story in an interview are only in the lesson. (Subtitles of the first read; the second judged by abstract and slides.)"
+  },
+  {
+   "s": "BSides San Francisco 2016",
+   "t": "Why Can't We Have Nice Things? Conflict Resolution in Information Security (Rachael Lininger)",
+   "u": "https://archive.org/download/BSidesSF2016/BSidesSF-215-Why-Cant-We-Have-Nice-Things-Conflict-Resolution-in-Information-Security-Rachael-Lininger.mp4",
+   "pg": "https://archive.org/details/BSidesSF2016",
+   "m": 25
+  }
+ ],
+ "behav.failure": [
+  {
+   "s": "PyOhio 2019",
+   "t": "The Blameless Post Mortem: How Embracing Failure Makes Us Better (Chris Wilcox)",
+   "u": "https://archive.org/download/pyohio_2019-The_Blameless_Post_Mortem_How_Embracing_Failure_Makes_Us_Better/The_Blameless_Post_Mortem_How_Embracing_Failure_Makes_Us_Better.mp4",
+   "pg": "https://archive.org/details/pyohio_2019-The_Blameless_Post_Mortem_How_Embracing_Failure_Makes_Us_Better",
+   "m": 27,
+   "at": [
+    13,
+    26
+   ],
+   "why": "The lesson's steps on a real mistake. The background comes first: how air-crash investigators and hospitals learn from errors without punishing anyone (minutes 4 to 13). Then \"you can't fix people, you can fix the system\" (13) and one incident of his own team, a deleted branch that took the documentation down for two hours: what happened, who was hit, how it was noticed and stopped, minute by minute (15 to 18), what went well, what went badly and where they were lucky (18 to 20), and what they changed (20 to 21). Why blame makes people hide things (21 to 23), and three ways to say it, from \"a script was run\" to \"I ran that script\" (24 to 25). Which failure to choose and how to tell it in two minutes are only in the lesson (transcript read; the microphone drops out for a moment in minute 10, then he repeats it)."
+  }
+ ],
+ "behav.salary": [
+  {
+   "s": "CUNY Graduate Center, 2022",
+   "t": "Strategic Negotiating: How to Ask for What You Want",
+   "u": "https://archive.org/download/2022-10-12-strategic-negotiating-how-to-ask-for-what-you-want/2022-10-12%20Strategic%20Negotiating_How%20to%20Ask%20for%20What%20You%20Want.ia.mp4",
+   "pg": "https://archive.org/details/2022-10-12-strategic-negotiating-how-to-ask-for-what-you-want",
+   "m": 62,
+   "at": [
+    6,
+    59
+   ],
+   "why": "A webinar of a university's career office that goes through the lesson almost in its order: what you're worth and what the market pays, with a range, its top and your walk-away point (minutes 10 to 17), what else can be negotiated, from the title and a signing bonus to stock options (17 to 22), why to wait with money until there is an offer and why employers expect a counter (28 to 34), sentences for when you're asked too early (35 to 40), the offer: say thank you, ask for time, prepare (41 to 46), the polite counter with a reason, then silence, and what to say after a no (47 to 51), the final offer in writing (51 to 54), two competing offers (58). Minutes 22 to 28 are about professors' jobs: skip them. Vesting, cliffs and total compensation over four years are only in the lesson. (No subtitles: judged by slides and description.)"
+  }
+ ],
+ "career.resume": [
+  {
+   "s": "IIT Palakkad (NPTEL), 2025",
+   "t": "Complete Guide for Campus Interviews, Lecture 7: Customizing Resume (Vinod and Vibin Aravindakshan)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/109/106/109106602/MP4/mod02lec07.mp4",
+   "pg": "https://nptel.ac.in/courses/109106602",
+   "m": 29,
+   "why": "A recruiter who has read more than 30,000 résumés shows how he reads one in 5 to 7 seconds: a separate version for each job in the words of the job description, one page, bullets that begin with a verb and end with a number, newest first, one consistent format, many drafts with feedback; then a sample résumé line by line and the usual mistakes. Two differences: he wants an objective line at the top, and his way of turning three bugs instead of one into a percentage is the kind of number the lesson warns about (transcript read). Picture in VP9 and sound in Opus inside the MP4, so it needs a browser that plays WebM."
+  }
+ ],
+ "career.projects": [
+  {
+   "s": "PyConZA 2018",
+   "t": "From Zero to Kind of a Hero: Getting Your Python Side Project Ready for Deployment (Sewagodimo Matlapeng)",
+   "u": "https://archive.org/download/pyconza2018-From_Zero_to_kind_of_a_hero_Getting_your_Python_side_project_ready_for_deployment/From_Zero_to_kind_of_a_hero_Getting_your_Python_side_project_ready_for_deployment.mp4",
+   "pg": "https://archive.org/details/pyconza2018-From_Zero_to_kind_of_a_hero_Getting_your_Python_side_project_ready_for_deployment",
+   "m": 39,
+   "why": "One real side project from idea to deployment, told by its author: the problem came from her little sister, a pupil with a homework question in the evening (minute 2), why an app nobody else can take over is a trap (4 to 6), a framework that fits the size of the project (7 to 9), getting the core working and adding step by step, because \"more features, more problems\" (17 to 19), readable code and reviews (20 to 24), tests and coverage (25 to 30), CI (31 to 32) and going live with Docker or Heroku (33). Pipenv, Travis and Heroku's free plan are of their time. README, a demo link and how to talk about the project in an interview are only in the lesson. (No subtitles: judged by abstract and slides.)"
+  }
+ ],
+ "career.network": [
+  {
+   "s": "IIT Palakkad (NPTEL), 2025",
+   "t": "Complete Guide for Campus Interviews, Lecture 8: How to Network (Vinod and Vibin Aravindakshan)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/109/106/109106602/MP4/mod02lec08.mp4",
+   "pg": "https://nptel.ac.in/courses/109106602",
+   "m": 23,
+   "why": "Who to ask (professors, former students, people met at company talks), a good first message beside a bad one, looking up the job and its number before asking, following up at most twice, why a referral succeeds far more often than a blind application, what the person who refers you has to write, and keeping relationships for the long run. Spoken to students in India, the advice holds elsewhere (transcript read). Picture in VP9 and sound in Opus inside the MP4, so it needs a browser that plays WebM."
+  }
+ ],
+ "career.levels": [
+  {
+   "s": "PyCon AU 2021",
+   "t": "So You're a Software Developer, Now What? Exploring Career Growth (Brianna Laugher)",
+   "u": "https://mirror.linux.org.au/pub/pycon-au/2021/platypus_hall/Saturday/So_Youre_a_Software_Developer_Now_What_Exploring_Career_Growth.webm",
+   "pg": "https://mirror.linux.org.au/pub/pycon-au/2021/platypus_hall/Saturday/",
+   "m": 30,
+   "why": "Only the half about growing is in it, not what the levels mean. Growth is your job, not your boss's (5); finding your place on the job ladder (9 to 10), gaps in the team as chances (11), \"seniority is about impact\", not perfect code (12 to 13), six directions to grow in as a spider diagram (13 to 15), how others see you (19 to 20), more than two paths (22 to 25), a plan with your manager and questions for the next one-to-one (25 to 27). What each level means and how a promotion is decided are only named. WebM only (transcript read)."
+  }
+ ],
+ "career.learning": [
+  {
+   "s": "Grazer Linuxtage 2018",
+   "t": "Don't Forget to Remember (Lukas Prokop)",
+   "u": "https://cdn.media.ccc.de/events/glt18/h264-hd/glt18-355-eng-Dont_forget_to_remember_hd.mp4",
+   "lo": "https://cdn.media.ccc.de/events/glt18/h264-sd/glt18-355-eng-Dont_forget_to_remember_sd.mp4",
+   "pg": "https://media.ccc.de/v/GLT18_-_355_-_en_-_g_ap149_112_-_201804281645_-_don_t_forget_to_remember_-_lukas_prokop",
+   "m": 51,
+   "at": [
+    10,
+    46
+   ],
+   "why": "The lesson's two halves. The first is about remembering: answering from memory, the forgetting curve and why pauses between reviews work (minutes 10 to 16), Leitner's boxes (16), how a program plans the next review, much like the one in the lesson (18 to 29), what makes a good card (30 to 32) and Anki (33 to 45); minutes 2 to 9 are about Japanese characters. The second is about learning a new technology, by somebody who writes the course of a programming boot camp: seeing your own progress keeps you going (3 to 5), the stages from novice to expert (6 to 9), as a novice one tutorial about one thing (10 to 15), as a beginner a small project of your own and many mistakes (16 to 23), then documentation, a mentor and teaching others (24 to 27), all of it as a short plan (28 to 30). Mixing topics is only in the lesson. (Slides of the first seen, transcript of the second read.)"
+  },
+  {
+   "s": "PyOhio 2019",
+   "t": "Your Own Personal Bootcamp: How to Efficiently Learn Your Next Technology (Joe Erickson)",
+   "u": "https://archive.org/download/pyohio_2019-Your_Own_Personal_Bootcamp_How_to_Efficiently_Learn_Your_Next_Technology/Your_Own_Personal_Bootcamp_How_to_Efficiently_Learn_Your_Next_Technology.mp4",
+   "pg": "https://archive.org/details/pyohio_2019-Your_Own_Personal_Bootcamp_How_to_Efficiently_Learn_Your_Next_Technology",
+   "m": 31
+  }
+ ],
+ "career.trends": [
+  {
+   "s": "Nodevember 2016",
+   "t": "How to Avoid JavaScript Fatigue and Sleep Well at Night (Josh Mock)",
+   "u": "https://archive.org/download/nodevember16-How_to_avoid_JavaScript_fatigue_and_sleep_well_at_night/How_to_avoid_JavaScript_fatigue_and_sleep_well_at_night.mp4",
+   "pg": "https://archive.org/details/nodevember16-How_to_avoid_JavaScript_fatigue_and_sleep_well_at_night",
+   "m": 25,
+   "at": [
+    3,
+    20
+   ],
+   "why": "The lesson's advice as a talk: read only the headlines of a few newsletters (5 to 6), know when to stop reading (6 to 7), follow a few people who judge instead of listing links (7 to 9), learn the idea behind a tool, not the tool (9 to 15: Redux is a handful of old ideas under one name), ask whether it solves your problem (15 to 17), and say \"I don't know\" (17 to 18). The tools he names are from 2016, the method isn't dated. Switching cost, maturity, a small trial and technology radars are only in the lesson (transcript read)."
+  }
+ ],
+ "web.a11y": [
+  {
+   "s": "BOB 2023",
+   "t": "Web Accessibility DeepDive (Josefine Schaefer)",
+   "u": "https://cdn.media.ccc.de/events/bobkonf/2023/h264-hd/bob2023-88-eng-Web_Accessibility_DeepDive_hd.mp4",
+   "lo": "https://cdn.media.ccc.de/events/bobkonf/2023/h264-sd/bob2023-88-eng-Web_Accessibility_DeepDive_sd.mp4",
+   "pg": "https://media.ccc.de/v/bob2023-web-accessibility-deep-dive-josefine",
+   "m": 39,
+   "at": [
+    0,
+    31
+   ],
+   "why": "Follows the lesson in the same order: what WCAG is, its three levels and four principles (minutes 3 to 6), why it matters for everybody (7 to 9), contrast with the 4.5 to 1 rule checked live (11 to 16), using a page by keyboard alone, focus and skip links (17 to 21), semantic HTML, alternative texts and heading order (22 to 23), then testing with axe, screen readers and automatic checks (24 to 30); questions from minute 31. ARIA is only touched (slides read)."
+  }
+ ],
+ "web.typescript": [
+  {
+   "s": "FOSDEM 2020",
+   "t": "Write Safer JavaScript Applications with TypeScript! (Davy Engone)",
+   "u": "https://video.fosdem.org/2020/H.1302/typescript.mp4",
+   "pg": "https://archive.fosdem.org/2020/schedule/event/typescript/",
+   "m": 23,
+   "at": [
+    2,
+    20
+   ],
+   "why": "Two halves. The first shows live what the compiler finds before the program runs: errors that JavaScript shows only at run time (minutes 2 to 3), TypeScript as JavaScript with types on top (3 to 4), a typed object beside the JavaScript that comes out of it, in which the interface is gone (5 to 8), enums (9 to 11), an optional parameter that is a string or a number, and how a check with typeof narrows it (12 to 16), then moving a project over in three steps, first with any allowed, at the end with strict (17 to 20). He calls TypeScript a documentation tool; as his own examples show, it also checks. The second is the lesson's warning taken further: why data from a server, storage or a user must still be checked (4 to 10), one way to do it, with the speaker's own library (12 to 20), and his advice to use both (21). Discriminated unions, generics and the never check are in neither (transcripts read)."
+  },
+  {
+   "s": "FOSDEM 2023",
+   "t": "Strong Dynamic Type Checking for JavaScript (Sylvain Pollet-Villard)",
+   "u": "https://video.fosdem.org/2023/UB5.230/strong_dynamic_type_checking.mp4",
+   "pg": "https://archive.fosdem.org/2023/schedule/event/strong_dynamic_type_checking/",
+   "m": 29,
+   "at": [
+    4,
+    22
+   ]
+  }
+ ],
+ "web.graphql": [
+  {
+   "s": "FOSDEM 2019",
+   "t": "Discover GraphQL with Python, Graphene and Odoo (Stéphane Bidoul)",
+   "u": "https://video.fosdem.org/2019/UD2.120/python_discover_graphql.mp4",
+   "pg": "https://archive.fosdem.org/2019/schedule/event/python_discover_graphql/",
+   "m": 26,
+   "at": [
+    5
+   ],
+   "why": "The lesson's two halves. The first: what GraphQL is (minutes 5 to 6), then the client's side live in the browser: help that comes from the schema, queries and mutations, asking only for the fields you need, following a relation in one request instead of several, variables (7 to 13), the server's side in Python: types and resolvers (13 to 19), its place between remote calls and SQL (20 to 21), what you lose with HTTP caching (22), one database query per row, which is the N+1 problem, and its fix (23 to 24), showing only what the clients need, and checking access at the data, not only at the entrance (24 to 25). Before minute 5 he tells how the project came about; the example is Odoo, a program for companies, but nothing depends on it. The second: what a remote procedure call is, how SOAP and REST led to gRPC (1 to 11), a proto file with field numbers, generated code, a server and a client live (13 to 20), changing a contract without breaking clients, HTTP/2 and load balancing, when to use it (21 to 24). DataLoader by name and limits on query depth and cost are only in the lesson (transcripts read)."
+  },
+  {
+   "s": "PyOhio 2019",
+   "t": "gRPC and What, Why, How? (John Roach)",
+   "u": "https://archive.org/download/pyohio_2019-gRPC_and_What_Why_How/gRPC_and_What_Why_How.mp4",
+   "pg": "https://archive.org/details/pyohio_2019-gRPC_and_What_Why_How",
+   "m": 25
+  }
+ ],
+ "mobile.push": [
+  {
+   "s": "FOSDEM 2026",
+   "t": "UnifiedPush: Push Notifications. Decentralized and Open Source (Daniel Gultsch and S1m)",
+   "u": "https://video.fosdem.org/2026/ub4132/7HJJS7-unifiedpush_-_push_notifications_decentralized_and_open_source.mp4",
+   "pg": "https://archive.fosdem.org/2026/schedule/event/7HJJS7-unifiedpush_-_push_notifications_decentralized_and_open_source/",
+   "m": 31,
+   "at": [
+    0,
+    17
+   ],
+   "why": "Its first ten minutes are the best plain explanation found of why push works the way it does: asking the server every 15 minutes and what that costs (minutes 1 to 2), a connection held open per app and why many of them drain the battery (3 to 6), one shared connection, with the path from the company's server over Google to the app and the token that names app and device (6 to 8), a message that only wakes the app, which then asks its own server (9). Then the same path with open standards: registering, handing the address to your own backend, sending (10 to 17), a demo (20 to 22), questions about encryption and whether delivery is confirmed (23 to 27). It is an open replacement for Google's service on Android, so Apple's side, asking for permission, dead tokens, collapse keys, quiet hours and measuring are only in the lesson. (Subtitles read.)"
+  }
+ ],
+ "behav.leadership": [
+  {
+   "s": "North Bay Python 2017",
+   "t": "5 Leadership Skills Every Engineer Needs (Kathleen Vignos)",
+   "u": "https://archive.org/download/nbpy17-5_Leadership_Skills_Every_Engineer_Needs/5_Leadership_Skills_Every_Engineer_Needs.mp4",
+   "pg": "https://archive.org/details/nbpy17-5_Leadership_Skills_Every_Engineer_Needs",
+   "m": 27,
+   "why": "Leading isn't only for managers: what 100 senior engineers named as the best and worst qualities (4 to 6), writing so that others act, and the tone of code review (6 to 11), saying no and giving estimates (11 to 15), feedback with care and with Situation, Behaviour, Impact (15 to 19), making others better by listening in one-to-ones (19 to 22), technical skill and the five whys (22 to 25). Small pilots, convincing with data and telling the story in an interview are only in the lesson (transcript read)."
+  }
+ ],
+ "behav.ambiguity": [
+  {
+   "s": "FOSDEM 2024",
+   "t": "Please Make It Make Sense: Product Management Methods to Make Your Project's Purpose Clear (Lauri Apple)",
+   "u": "https://video.fosdem.org/2024/ua2114/fosdem-2024-1693-please-make-it-make-sense-product-management-methods-to-make-your-project-s-purpose-clear.mp4",
+   "pg": "https://archive.fosdem.org/2024/schedule/event/fosdem-2024-1693-please-make-it-make-sense-product-management-methods-to-make-your-project-s-purpose-clear/",
+   "m": 29,
+   "why": "The lesson's way from a vague wish to a short list, by a product manager: too much work, a vague goal and \"assumption-driven development\" (minutes 2 to 3), does anybody need it, and what is hidden in it, before you say yes (3 to 5), listening and asking back to test your assumptions (6 to 9), who, what, what not, when, why and how as questions for one page with at most three goals (11 to 16), asking users cheaply (17 to 21), a plan with the most important thing first and a reason and a number for each point (22 to 23), a table of value against effort, and a score from reach, impact and effort (24 to 26), keeping the list clean (27 to 28). The examples are open-source projects, the method fits any team. Urgent against important, decisions you can or can't take back, and offering options under pressure are only in the lesson. (Transcript read.)"
+  }
+ ],
+ "behav.feedback": [
+  {
+   "s": "PyOhio 2018",
+   "t": "Give Feedback Fearlessly (Aisha Blake)",
+   "u": "https://archive.org/download/pyohio_2018-Give_Feedback_Fearlessly/Give_Feedback_Fearlessly.mp4",
+   "pg": "https://archive.org/details/pyohio_2018-Give_Feedback_Fearlessly",
+   "m": 34,
+   "at": [
+    0,
+    24
+   ],
+   "why": "Why feedback is hard, and to speak about behaviour, not the person (0 to 4); praise and criticism are both needed (6 to 9); why the \"sandwich\" fails (9 to 10); power between people (11); specific, actionable and early (12 to 14); taking a breath when a comment hurts, with her own story (14 to 17); inviting a discussion, and what to do if nothing changes (17 to 20); a case worked out with the audience (20 to 24). From about 24:30 on the room does group exercises: skip them. The Situation-Behaviour-Impact pattern and labels for code review are only in the lesson (transcript read)."
+  }
+ ],
+ "behav.weakness": [
+  {
+   "s": "IIT Palakkad (NPTEL), 2025",
+   "t": "Complete Guide for Campus Interviews, Lecture 13: Answers to Tough Tech & HR Questions (Vinod and Vibin Aravindakshan)",
+   "u": "https://media.dev.nptel.ac.in/content/mp4/109/106/109106602/MP4/mod03lec13.mp4",
+   "pg": "https://nptel.ac.in/courses/109106602",
+   "m": 23,
+   "at": [
+    9
+   ],
+   "why": "The usual tricky questions one after another, by somebody who has interviewed thousands of people: why should we choose you (minutes 2 to 3), your greatest weakness: one that the job doesn't need, and how you changed it (9 to 11), your strengths (12), a failure (13), why you left the last job, without speaking badly of anybody (13 to 15), salary expectations (15 to 18), what to do when you have no idea (18 to 20) or half an idea: ask back, name your assumptions, think aloud (20 to 23). Two differences: he's content with a harmless weakness, and he would rather move on than say \"I don't know\"; the lesson's way, a real weakness with proof of progress and an honest \"I don't know, but this is how I'd find out\", is better. Gaps in the CV are only in the lesson. Picture in VP9 and sound in Opus inside the MP4, so it needs a browser that plays WebM. (Transcript read.)"
+  }
+ ],
+ "career.process": [
+  {
+   "s": "OSCON 2019",
+   "t": "Care and Feeding of a Healthy Job Hunt, part 3 (VM Brasseur)",
+   "u": "https://archive.org/download/oscon2019-jobhunt/00-oscon2019-jobhunt-part03.mp4",
+   "pg": "https://archive.org/details/oscon2019-jobhunt",
+   "m": 48,
+   "at": [
+    3
+   ],
+   "why": "The whole way from applying to the offer, by an engineer who has hired for years: applying, and why most applications get no answer (minutes 3 to 10), the three kinds of interview (11 to 12), what to prepare for each of them (12 to 21), the recruiter's phone screen with \"why are you leaving\" and what to say about pay (21 to 25), the technical phone interview (26), the day on site (27 to 33), the thank-you mail (34), questions from the room (35 to 42) and the first rules for the offer (43 to 47). It begins with the last questions about cover letters: start at minute 3. Pacing several offers against each other is only in the lesson. (No subtitles: slides seen, her published speaker notes read.)"
+  }
+ ],
+ "career.onboarding": [
+  {
+   "s": "CUNY Graduate Center, 2022",
+   "t": "The First 90 Days at Your New Job",
+   "u": "https://archive.org/download/2022-10-26-the-first-90-days-at-your-new-job/2022-10-26%20The%20First%2090%20Days%20at%20Your%20New%20Job.ia.mp4",
+   "pg": "https://archive.org/details/2022-10-26-the-first-90-days-at-your-new-job",
+   "m": 50,
+   "at": [
+    4
+   ],
+   "why": "The lesson's three phases, by a university's career office: before the first day (minutes 5 to 11), why new people leave within 90 days (12 to 16), the first 30 days: listen, learn names, agree how you talk with your manager (17 to 22), what a good onboarding looks like (23 to 28), colleagues (29 to 31) and your manager: goals, solutions instead of complaints (32), the second 30 days: still asking, small contributions, a formal check-in (33 to 36), after the third: your role, priorities, time to deliver, the review in mind (37 to 43), taking initiative (47 to 50). It is for any office job: shipping a small change in the first week, time-boxing being stuck and the work log are only in the lesson. (No subtitles: judged by slides and description.)"
+  }
+ ]
+}

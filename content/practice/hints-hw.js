@@ -1,5 +1,5 @@
-// Hardware, part 1 (binary, logic, transistors, chips, CPU, caches, memory, storage, GPUs, AI chips): exercises,
-// new ladder problems and 3-level hints for the older problems.
+// Hardware, part 1 (binary, logic, transistors, chips, CPU, caches, memory, storage, GPUs, AI chips): exercises, new
+// ladder problems and constraints for some of the older problems. The hints are in content/hints/.
 {
 // ---------- hw.binary ----------
 P({id:"xf33",tp:"sys",c:"hw.binary",t:"Bases, bits and UTF-8 lengths (fill the blanks)",d:"E",pr:1,kind:"fill",
@@ -33,7 +33,6 @@ def utf8_len(ch):
     return 4`,
 T:[["[to_base(255, 16), to_base(10, 2), to_base(0, 8), to_base(511, 8)]","['ff', '1010', '0', '777']"],["[bits_needed(v) for v in (1, 2, 256, 257, 1000000)]","[0, 1, 8, 9, 20]"],["[utf8_len(c) for c in 'Aé€\\U0001F600']","[1, 2, 3, 4]"]],
 h:["The remainder is the last digit.","Divide without a fraction.","Keep doubling until you have enough patterns."],
-hz:["Every base works the same way: the last digit is the remainder after dividing by the base, and the rest of the number is the quotient. n bits give 2ⁿ patterns. UTF-8 spends more bytes on bigger code points, keeping ASCII at one byte.","<code>to_base</code> needs the remainder operator and floor division. <code>bits_needed</code> grows <code>bits</code> while 2^bits is still too small. The last UTF-8 boundary is the end of the Basic Multilingual Plane.","Blanks: <code>%</code>, <code>//</code>, <code>&lt;</code>, <code>0x10000</code>."],
 sol:R`DIGITS = "0123456789abcdef"
 
 def to_base(n, base):
@@ -79,7 +78,6 @@ setup:R`def err(f):
 cons:["0 ≤ cp ≤ 0x10FFFF, not a surrogate","0 ≤ len(data) ≤ 10⁵"],
 T:[["[utf8_encode(ord(c)) for c in 'Aé€']","[[65], [195, 169], [226, 130, 172]]"],["utf8_encode(0x1F600)","[240, 159, 152, 128]"],["all(bytes(utf8_encode(cp)) == chr(cp).encode() for cp in (0, 0x7F, 0x80, 0x7FF, 0x800, 0xFFFF, 0x10000, 0x10FFFF))","True"],["utf8_decode([0x41, 0xF0, 0x9F, 0x98, 0x80])","[65, 128512]"],["utf8_decode(list('héllo €'.encode())) == [ord(c) for c in 'héllo €']","True"],["[err(lambda: utf8_decode([0x80])), err(lambda: utf8_decode([0xE2, 0x82])), err(lambda: utf8_decode([0xC3, 0x41]))]","['ValueError', 'ValueError', 'ValueError']"]],
 h:["The lead byte's high bits say how many bytes follow."],
-hz:["UTF-8 is self-synchronising: lead bytes start with 0, 110, 1110 or 11110, and continuation bytes always start with 10, so a decoder always knows where a character begins and can detect corruption. Plain ASCII is unchanged.","Encode: pick the length from the code point's range, put the top bits in the lead byte after its marker, and 6 bits in each continuation byte, highest first. Decode: read the lead byte's marker to get the length and its payload bits, then for each continuation byte check it starts with 10 and shift in 6 more bits.","3-byte example: <code>[0xE0 | cp &gt;&gt; 12, 0x80 | cp &gt;&gt; 6 &amp; 0x3F, 0x80 | cp &amp; 0x3F]</code>. Decode: <code>b &gt;&gt; 5 == 0b110</code> → 2 bytes with <code>b &amp; 0x1F</code>, and so on; then <code>cp = cp &lt;&lt; 6 | c &amp; 0x3F</code> for each continuation <code>c</code> with <code>c &gt;&gt; 6 == 0b10</code>."],
 sol:R`def utf8_encode(cp):
     if cp < 0x80:
         return [cp]
@@ -132,7 +130,6 @@ setup:R`def err(f):
 cons:["0 ≤ len(data) ≤ 10⁶"],
 T:[["[b64encode(b'Man'), b64encode(b'Ma'), b64encode(b'M'), b64encode(b'')]","['TWFu', 'TWE=', 'TQ==', '']"],["b64encode(b'hello world')","'aGVsbG8gd29ybGQ='"],["b64encode(bytes([251, 255]))","'+/8='"],["b64decode('aGVsbG8gd29ybGQ=')","b'hello world'"],["all(b64decode(b64encode(bytes(range(n)))) == bytes(range(n)) for n in range(20))","True"],["[err(lambda: b64decode('abc')), err(lambda: b64decode('ab$d')), err(lambda: b64decode('a=bc')), err(lambda: b64decode('a==='))]","['ValueError', 'ValueError', 'ValueError', 'ValueError']"]],
 h:["Treat 3 bytes as one 24-bit integer and cut it into four 6-bit pieces."],
-hz:["Base64 exists because many channels (email, JSON, URLs, HTTP headers) only carry text safely. It's pure bit regrouping: 8-bit units in, 6-bit units out, so output is 4/3 the size of the input plus padding.","Encode: for each 3-byte chunk, pad with zero bytes to 3, build a 24-bit int, take <code>(n &gt;&gt; s) &amp; 63</code> for s = 18, 12, 6, 0, and keep len(chunk) + 1 characters plus '=' padding. Decode: validate, strip padding, turn each character into 6 bits, and read whole bytes from the bit stream, dropping leftover padding bits.","Validation: <code>len(s) % 4 == 0</code>; <code>body = s.rstrip(\"=\")</code>; <code>len(s) - len(body) &lt;= 2</code>; every character of <code>body</code> in the alphabet. Then <code>bits = \"\".join(format(ALPHA.index(c), \"06b\") for c in body)</code> and bytes from each full 8-bit slice."],
 sol:R`ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 
 def b64encode(data):
@@ -186,7 +183,6 @@ def sub(x, y, n):
     return add(x, inverted, n, carry_in=0)[0]`,
 T:[["[mux(0, 'a', 'b'), mux(1, 'a', 'b')]","['a', 'b']"],["[half_adder(1, 1), half_adder(1, 0), half_adder(0, 0)]","[(0, 1), (1, 0), (0, 0)]"],["[add(5, 6, 4), add(9, 9, 4), add(15, 1, 4)]","[(11, 0), (2, 1), (0, 1)]"],["[sub(9, 4, 4), sub(4, 9, 4), sub(0, 1, 8)]","[5, 11, 255]"]],
 h:["Which input does sel = 0 pick?","1 + 1 in one bit is 0, carry 1.","Inverting gives one less than the negative."],
-hz:["A half adder's sum bit is 1 when exactly one input is 1 (XOR) and its carry is AND. Subtraction reuses the adder: −y in two's complement is (NOT y) + 1, and the +1 comes free as the carry into the lowest bit.","Check the mux's branch order, the operator for the half adder's sum, and the carry-in that <code>sub</code> passes.","Fix to <code>b if sel else a</code>, <code>a ^ b, a &amp; b</code>, and <code>carry_in=1</code>."],
 sol:R`def mux(sel, a, b):
     return b if sel else a
 
@@ -227,7 +223,6 @@ def err(f):
 cons:["0 ≤ len(gates) ≤ 10⁴","each output name is produced by one gate only"],
 T:[["simulate(FA, {'a': 1, 'b': 1, 'cin': 1})","({'cout': 1, 's1': 0, 'sum': 1, 'c1': 1, 'c2': 0}, 3)"],["[(lambda o: (o['sum'], o['cout']))(simulate(FA, {'a': a, 'b': b, 'cin': c})[0]) for a in (0, 1) for b in (0, 1) for c in (0, 1)]","[(0, 0), (1, 0), (1, 0), (0, 1), (1, 0), (0, 1), (0, 1), (1, 1)]"],["simulate([('y', 'NOT', ['x'])], {'x': 0})","({'y': 1}, 1)"],["err(lambda: simulate([('q', 'NAND', ['s', 'qb']), ('qb', 'NAND', ['r', 'q'])], {'s': 1, 'r': 1}))","'ValueError'"],["err(lambda: simulate([('y', 'AND', ['a', 'z'])], {'a': 1}))","'ValueError'"],["simulate([], {'a': 1})","({}, 0)"]],
 h:["Repeatedly evaluate every gate whose inputs are all known; if a round finds none, you're stuck."],
-hz:["A combinational circuit is a directed acyclic graph of gates, evaluated in topological order. Its depth (the longest path) is the propagation delay that limits the clock. Feedback, like the two cross-coupled NANDs of an SR latch, makes it sequential: it can't be evaluated just from the inputs.","Keep a dict of known values (start with the inputs) and their depth (0 for inputs). Loop: find all pending gates whose inputs are known, evaluate them, set depth = 1 + the largest input depth. If a pass finds nothing while gates remain, raise. This is Kahn's algorithm in disguise.","<code>OPS = {\"AND\": lambda a, b: a &amp; b, ..., \"NOT\": lambda a: 1 - a}</code>. Loop while pending: <code>ready = [o for o, (op, ins) in pending.items() if all(i in value for i in ins)]</code>; none → <code>ValueError</code>. Return <code>{o: value[o] for o, _, _ in gates}</code> and the max depth over gate outputs."],
 sol:R`OPS = {"AND": lambda a, b: a & b, "OR": lambda a, b: a | b, "XOR": lambda a, b: a ^ b,
        "NAND": lambda a, b: 1 - (a & b), "NOR": lambda a, b: 1 - (a | b), "NOT": lambda a: 1 - a}
 
@@ -285,7 +280,6 @@ setup:R`def err(f):
     return "no error"`,
 T:[["[inverter(0), inverter(1)]","[1, 0]"],["[nand(a, b) for a in (0, 1) for b in (0, 1)]","[1, 1, 1, 0]"],["[nor(a, b) for a in (0, 1) for b in (0, 1)]","[1, 0, 0, 0]"],["[err(lambda: drive(True, True)), err(lambda: drive(False, False))]","['ValueError: short circuit', 'ValueError: floating output']"]],
 h:["pMOS is the complement of nMOS.","Parallel switches: any path is enough.","NOR pulls up only when both inputs are 0."],
-hz:["CMOS uses complementary pairs: for every input pattern either the pull-up or the pull-down network conducts, never both, so (apart from leakage) current only flows while switching. That's why CMOS logic uses so little power when idle.","pMOS conducts on 0. Parallel means at least one conducts. A NOR's output is 1 only if both inputs are 0, so its pMOS must be in series and its nMOS in parallel: the dual of the NAND.","Blanks: <code>0</code>, <code>any</code>, <code>series</code>, <code>parallel</code>."],
 sol:R`def nmos(g):
     return g == 1
 
@@ -322,7 +316,6 @@ setup:R`PTS = [(1.0, 0.7), (2.0, 0.9), (3.0, 1.1), (4.0, 1.3)]`,
 cons:["1 ≤ n_cores ≤ 256","0 ≤ p ≤ 1","1 ≤ len(points) ≤ 20"],
 T:[["best_config(8, PTS, 10, 0.0)","(1, 4.0, 4.0)"],["best_config(8, PTS, 10, 0.95)","(4, 2.0, 6.957)"],["best_config(8, PTS, 10, 0.5)","(1, 4.0, 4.0)"],["best_config(8, PTS, 40, 0.95)","(8, 3.0, 17.778)"],["best_config(8, PTS, 0.5, 0.9)","None"]],
 h:["Try every (k, point) pair; compare by (throughput, −k, −ghz)."],
-hz:["Since Dennard scaling ended, a chip can't run all its transistors at full speed within its power budget: some silicon must stay dark. Because power grows with V²·f and higher clocks need higher voltage, several slow cores often beat one fast core, but only for parallel work.","Loop over k from 1 to n_cores and every operating point. Skip configurations over the cap. Compute throughput with Amdahl's law. Keep the best under a key that prefers higher throughput, then fewer cores, then lower frequency.","<code>power = k * (a_c * volts ** 2 * ghz + leak)</code>; <code>perf = ghz / ((1 - p) + p / k)</code>; <code>key = (round(perf, 9), -k, -ghz)</code>; keep the max; return <code>(k, ghz, round(perf, 3))</code>."],
 sol:R`def best_config(n_cores, points, cap, p, a_c=1.0, leak=0.5):
     best = None
     for k in range(1, n_cores + 1):
@@ -364,7 +357,6 @@ def bin_chips(speeds, bins):
     return out`,
 T:[["[round(yield_rate(100, 0.1), 4), round(yield_rate(600, 0.1), 4)]","[0.9048, 0.5488]"],["[chiplet_cost(600, n, 0.1, 0.1) for n in (1, 2, 4, 8)]","[109.33, 80.99, 69.71, 64.67]"],["bin_chips([5.1, 4.6, 4.0, 3.2, 4.5], [(4.5, 'pro'), (5.0, 'max'), (3.5, 'base')])","['max', 'pro', 'base', 'scrap', 'pro']"]],
 h:["Check the units of D₀ and the area.","Each chiplet is a fraction of the total area.","Which bin should be tried first?"],
-hz:["Defects land randomly, so the chance a die has none falls exponentially with its area. Splitting a big design into smaller, separately tested chiplets throws away less silicon per defect. Binning sells each chip at the best grade it passes.","The yield must convert mm² to cm² before multiplying by D₀. A chiplet's area is the total divided by n. Binning must look at the highest threshold first, so the bins need sorting in descending order.","Fix to <code>math.exp(-d0 * area_mm2 / 100)</code>, <code>area = total_area / n</code>, and <code>sorted(bins, reverse=True)</code>."],
 sol:R`import math
 
 def yield_rate(area_mm2, d0):
@@ -396,7 +388,6 @@ setup:R`D = [(0.5, 0.5), (12, -3), (-20, 20), (40, 40), (5, 5)]`,
 cons:["1 ≤ radius ≤ 200","1 ≤ w, h ≤ radius","0 ≤ len(defects) ≤ 10⁴"],
 T:[["wafer_dies(50, 10, 10, [])","(60, 60)"],["wafer_dies(50, 10, 10, D)","(60, 57)"],["wafer_dies(50, 20, 20, D)","(12, 9)"],["wafer_dies(50, 5, 5, D)","(276, 272)"],["wafer_dies(10, 10, 10, [])","(0, 0)"],["wafer_dies(150, 26, 33, [])","(64, 64)"]],
 h:["Loop over grid indexes i, j with die corner (i·w, j·h), far enough in every direction to cover the circle."],
-hz:["Bigger dies lose twice: fewer fit (more wasted wafer edge) and each one is more likely to catch a defect. Simulating a wafer map makes both effects visible, which is what fabs do with real defect inspection data.","Dies have corners at (i·w, j·h). Indexes from about −2R/w to 2R/w cover the wafer. Keep dies whose four corners are inside the circle; for each, test whether any defect falls in its half-open rectangle.","<code>for i in range(-nx, nx): for j in range(-ny, ny):</code> with <code>nx = int(2 * radius // w) + 1</code>; corners <code>(x0, y0), (x1, y0), (x0, y1), (x1, y1)</code>; inside if <code>x * x + y * y &lt;= radius * radius</code> for all; good if no defect with <code>x0 &lt;= dx &lt; x1 and y0 &lt;= dy &lt; y1</code>."],
 sol:R`def wafer_dies(radius, w, h, defects):
     total = good = 0
     nx = int(2 * radius // w) + 1
@@ -452,7 +443,6 @@ def err(f):
     return "no error"`,
 T:[["run(SUM, {'n': 4, 'one': 1})","(0, {'n': 0, 'one': 1, 'total': 10}, 32)"],["run([('LOAD', 'x'), ('HALT', None)], {'x': 7})","(7, {'x': 7}, 2)"],["run([('JMP', 2), ('LOAD', 'x'), ('HALT', None)], {'x': 7})[0]","0"],["(lambda m: (run(SUM, m), m)[1])({'n': 3, 'one': 1})","{'n': 3, 'one': 1}"],["err(lambda: run([('JMP', 0)], {}))","'RuntimeError'"]],
 h:["Work on a copy.","Fetch, then advance the program counter.","What goes into memory on STORE?"],
-hz:["Every CPU repeats one loop: fetch the instruction the program counter points at, advance the counter, decode the opcode, execute it. Jumps work simply by overwriting the program counter.","Copy the memory dict so the caller's stays unchanged. Advance pc by one right after fetching, so a jump can replace it. STORE writes the accumulator. JZ jumps when the accumulator equals zero.","Blanks: <code>dict</code>, <code>+=</code>, <code>acc</code>, <code>==</code>."],
 sol:R`def run(program, memory, limit=1000):
     mem = dict(memory)
     acc, pc, steps = 0, 0, 0
@@ -489,7 +479,6 @@ PROG = [("r1", ["a"], "load"), ("r2", ["r1"], "add"), ("r3", ["b"], "load"),
 cons:["0 ≤ len(instrs) ≤ 2000","every kind is in latency, latencies ≥ 1"],
 T:[["schedule(PROG, LAT)","(13, 9)"],["schedule([], LAT)","(0, 0)"],["schedule([('r1', [], 'add'), ('r2', [], 'add'), ('r3', [], 'add')], LAT)","(3, 3)"],["schedule([('r1', [], 'load'), ('r2', ['r1'], 'mul'), ('r3', ['r2'], 'add')], LAT)","(8, 8)"],["schedule([('r1', [], 'load'), ('r1', ['r1'], 'add'), ('r2', [], 'add'), ('r3', ['r1'], 'add')], LAT)","(7, 6)"]],
 h:["For out-of-order, first record which earlier instruction produces each source."],
-hz:["An in-order core stalls the whole pipeline when one instruction waits for a slow load. An out-of-order core looks ahead and runs independent instructions in the gap, which is where most of a modern CPU's speed on ordinary code comes from. A chain of dependent instructions gains nothing.","In-order: walk the instructions keeping a dict register → ready cycle; each starts at max(previous start + 1, its sources' ready cycles). Out-of-order: precompute each instruction's producers (latest earlier writer per source), then simulate cycle by cycle, issuing the first unissued instruction whose producers are all finished by this cycle.","In-order: <code>start = max([cycle] + [ready_at.get(s, 0) for s in srcs])</code>, <code>ready_at[dest] = start + latency[kind]</code>, <code>cycle = start + 1</code>. Out-of-order: <code>end[i] = cycle + latency</code> when <code>all(d is None or end[d] is not None and end[d] &lt;= cycle for d in producer[i])</code>; then <code>cycle += 1</code>. Answer = max of the ready cycles."],
 sol:R`def schedule(instrs, latency):
     if not instrs:
         return 0, 0
@@ -518,51 +507,18 @@ sol:R`def schedule(instrs, latency):
 why:`In PROG the in-order core waits for each load before the next independent load can even start (13 cycles); out-of-order issues the second load and the unrelated add during the first load's latency (9 cycles). The dependent chain in test 4 takes 8 cycles either way: out-of-order hides latency only when there is independent work to fill it.`,
 w:["Add up all the latencies, or ignore dependencies.","Simulate issue cycle by cycle: in-order blocks on the first stalled instruction, out-of-order picks the oldest ready one.",["track when each register's value is ready","in-order: start ≥ previous start + 1 and ≥ sources ready","out-of-order: producers = latest earlier writers","each cycle issue the oldest ready instruction"],"Letting a source depend on a later instruction that writes the same register, which renaming exists to avoid."]});
 
-// ---------- hints for the older problems (binary to CPU) ----------
-PX("hw1",{cons:["0 ≤ n ≤ 10¹⁸"],hz:[
-"Binary digits are the remainders when you keep dividing by 2: the first remainder is the lowest bit.",
-"Handle 0 separately. Otherwise loop while n is positive: put <code>n % 2</code> in front of the string and halve n with floor division.",
-"<code>bits = str(n % 2) + bits</code>; <code>n //= 2</code>; return <code>bits</code> (or \"0\")."]});
-PX("hw2",{cons:["2 ≤ base ≤ 16","s is non-empty and uses only valid digits"],hz:[
-"Reading digits left to right, each new digit shifts the value one place: value = value × base + digit (Horner's rule).",
-"Map each character to its digit value with a lookup string <code>\"0123456789abcdef\"</code>, lower-casing it first.",
-"<code>value = 0</code>; for each <code>ch</code>: <code>value = value * base + digits.index(ch.lower())</code>; return value."]});
-PX("hw3",{cons:["0 ≤ n < 1024⁵"],hz:[
-"Binary units step by 1024: KiB, MiB, GiB, TiB. Divide until the number is below 1024 or you run out of units.",
-"Keep a float and a unit index; while the value is at least 1024 and a bigger unit exists, divide and move up. Bytes print as an integer, everything else with one decimal.",
-"<code>units = [\"B\", \"KiB\", \"MiB\", \"GiB\", \"TiB\"]</code>; loop dividing; return <code>f\"{n} B\"</code> if no division happened, else <code>f\"{v:.1f} {units[i]}\"</code>."]});
-PX("hw4",{cons:["a, b, c are each 0 or 1"],hz:[
-"A full adder adds three bits: the sum bit is their XOR, and there's a carry when at least two are 1.",
-"Sum = a ^ b ^ c. Carry = a AND b, or the carry-in AND (a XOR b): the second half adder's carry.",
-"<code>s = a ^ b ^ c</code>; <code>carry = (a &amp; b) | (c &amp; (a ^ b))</code>; return <code>(s, carry)</code>."]});
-PX("hw5",{cons:["1 ≤ len(a), len(b) ≤ 10⁴","bits are 0 or 1, least significant first"],hz:[
-"Hardware adds numbers one bit position at a time, passing the carry from each full adder to the next: a ripple-carry adder.",
-"Pad the shorter list with zeros. Walk both lists together keeping the carry; each step appends the sum bit and computes the new carry. Append a final 1 if a carry remains.",
-"<code>out.append(x ^ y ^ c)</code>; <code>c = (x &amp; y) | (c &amp; (x ^ y))</code>; after the loop <code>if c: out.append(1)</code>."]});
-PX("hw6",{cons:["a, b are each 0 or 1"],hz:[
-"NAND is universal: NOT a = NAND(a, a), AND = NOT(NAND), OR = NAND of the inverted inputs (De Morgan), and XOR takes four NANDs.",
-"Build NOT first, then AND as NOT of NAND, then OR as <code>nand(not a, not b)</code>. For XOR compute <code>n = nand(a, b)</code> and combine <code>nand(a, n)</code> with <code>nand(b, n)</code>.",
-"<code>n_a = nand(a, a)</code>; <code>g_and = nand(nand(a, b), nand(a, b))</code>; <code>g_or = nand(n_a, nand(b, b))</code>; <code>g_xor = nand(nand(a, n), nand(b, n))</code>."]});
-PX("zs24",{cons:["all inputs are positive"],hz:[
-"Switching power is P = a·C·V²·f. Voltage counts squared, so lowering it saves the most; raising frequency usually needs more voltage too.",
-"<code>power</code> just evaluates the formula and rounds. <code>scale</code> is the ratio new/old, so the constants cancel: V_factor² × f_factor.",
-"<code>round(a * C * V * V * f, 2)</code> and <code>round(V_factor ** 2 * f_factor, 3)</code>."]});
-PX("hw7",{cons:["0 ≤ density","0 < area"],hz:[
-"If defects are scattered randomly at D per cm², the chance a die of area A has none is e^(−D·A): a Poisson model.",
-"Multiply the number of dies by that probability and round down.",
-"<code>int(n_dies * math.exp(-density * area))</code>."]});
-PX("zs25",{cons:["d > 0, 0 < A","0 < yield_pct ≤ 100"],hz:[
-"Wafer area divided by die area overcounts, because partial dies at the round edge are wasted; the second term subtracts roughly the dies lost around the circumference.",
-"Evaluate π(d/2)²/A − πd/√(2A) and floor it. For the cost, good dies = dies × yield, and each good die carries its share of the wafer's cost.",
-"<code>math.floor(math.pi * (d / 2) ** 2 / A - math.pi * d / math.sqrt(2 * A))</code>; <code>round(wafer_cost / (dies * yield_pct / 100), 2)</code>."]});
-PX("hw8",{cons:["0 ≤ len(program) ≤ 1000","the program halts"],hz:[
-"A CPU repeats fetch, decode, execute with a program counter; a jump just sets the counter instead of incrementing it.",
-"Keep a registers dict (missing = 0) and pc. Loop while pc is inside the program: dispatch on the opcode; for a taken jnz set pc and skip the increment; stop on halt.",
-"<code>if op == \"jnz\" and reg.get(r, 0) != 0: pc = addr; continue</code>; every other instruction ends with <code>pc += 1</code>; return the dict."]});
-PX("zs26",{cons:["fractions in mix sum to 1","0 < ghz"],hz:[
-"Average CPI is the weighted average of each instruction class's cycles. Time = instructions × CPI / clock rate.",
-"Sum fraction × cycles over the mix. For the time, divide total cycles by cycles per second (ghz × 10⁹) and convert to milliseconds.",
-"<code>round(sum(f * c for f, c in mix.values()), 3)</code>; <code>round(instructions * cpi / (ghz * 1e9) * 1000, 3)</code>."]});
+// ---------- constraints for the older problems (binary to CPU) ----------
+PX("hw1",{cons:["0 ≤ n ≤ 10¹⁸"]});
+PX("hw2",{cons:["2 ≤ base ≤ 16","s is non-empty and uses only valid digits"]});
+PX("hw3",{cons:["0 ≤ n < 1024⁵"]});
+PX("hw4",{cons:["a, b, c are each 0 or 1"]});
+PX("hw5",{cons:["1 ≤ len(a), len(b) ≤ 10⁴","bits are 0 or 1, least significant first"]});
+PX("hw6",{cons:["a, b are each 0 or 1"]});
+PX("zs24",{cons:["all inputs are positive"]});
+PX("hw7",{cons:["0 ≤ density","0 < area"]});
+PX("zs25",{cons:["d > 0, 0 < A","0 < yield_pct ≤ 100"]});
+PX("hw8",{cons:["0 ≤ len(program) ≤ 1000","the program halts"]});
+PX("zs26",{cons:["fractions in mix sum to 1","0 < ghz"]});
 // ---------- hw.cache ----------
 P({id:"xf38",tp:"sys",c:"hw.cache",t:"Fix the set-associative cache",d:"E",pr:1,kind:"bug",
 p:`A cache splits each address into a <b>tag</b>, a set <b>index</b> and a byte <b>offset</b>: the block number is <code>addr // line</code>, the offset is <code>addr % line</code>, the index is <code>block % sets</code> and the tag is <code>block // sets</code>. <code>Cache(sets, ways, line)</code> keeps each set as a list of tags, least recently used first: a hit moves the tag to the end, and a miss in a full set evicts the least recently used tag. <code>run(addrs, sets, ways, line)</code> returns a string of <code>H</code>/<code>M</code> and the hit rate. The code has 3 bugs. Fix them.`,
@@ -600,7 +556,6 @@ def run(addrs, sets, ways, line):
     return out, c.hit_rate()`,
 T:[["split(0x1234, 64, 16)","(4, 8, 52)"],["run([0, 4, 64, 0, 1024, 2048, 0], 16, 1, 64)","('MHMHMMM', 0.286)"],["run([0, 1024, 0, 2048, 0], 16, 2, 64)","('MMHMH', 0.4)"],["run([0, 1024, 0, 2048, 0], 16, 1, 64)","('MMMMM', 0.0)"],["run(list(range(0, 512, 8)), 4, 2, 64)[1]","0.875"],["run([], 4, 2, 64)","('', 0.0)"]],
 h:["The index comes from the block number, not the raw address.","A hit must make the line the most recently used.","Evict from the least-recent end."],
-hz:["An address is split into offset (which byte in the line), index (which set) and tag (which block in that set). LRU replacement keeps each set ordered by last use and evicts the oldest.","The index has to come from the block number, otherwise bytes of the same line land in different sets. On a hit the tag must move to the most-recent end, and on eviction the tag to drop is at the least-recent end (index 0).","Three fixes: <code>block % sets</code> for the index; on a hit <code>s.remove(tag); s.append(tag)</code>; evict with <code>s.pop(0)</code>."],
 sol:R`def split(addr, line, sets):
     offset = addr % line
     block = addr // line
@@ -644,7 +599,6 @@ sig:"classify(addrs, line, sets, ways)",st:R`def classify(addrs, line, sets, way
 cons:["0 ≤ len(addrs) ≤ 10⁴","line, sets, ways ≥ 1"],
 T:[["classify([0, 64, 0, 64], 64, 2, 1)","{'hit': 2, 'compulsory': 2, 'capacity': 0, 'conflict': 0}"],["classify([0, 128, 0, 128], 64, 2, 1)","{'hit': 0, 'compulsory': 2, 'capacity': 0, 'conflict': 2}"],["classify([0, 64, 128, 0, 64, 128], 64, 1, 2)","{'hit': 0, 'compulsory': 3, 'capacity': 3, 'conflict': 0}"],["classify(list(range(0, 4096, 64)) * 2, 64, 8, 4)","{'hit': 0, 'compulsory': 64, 'capacity': 64, 'conflict': 0}"],["classify([0, 512, 1024, 0, 512, 1024, 64, 0], 64, 4, 2)","{'hit': 0, 'compulsory': 4, 'capacity': 0, 'conflict': 4}"],["classify([], 64, 4, 2)","{'hit': 0, 'compulsory': 0, 'capacity': 0, 'conflict': 0}"]],
 h:["Run two caches side by side on the same addresses."],
-hz:["Compulsory misses depend only on whether a block was seen before. Capacity vs conflict is decided by comparing with an ideal cache that has the same size but no set restrictions: a fully associative LRU cache.","Keep a set of blocks ever seen, the real cache (a list of blocks per set, LRU order) and the fully associative cache (one LRU list of <code>sets * ways</code> blocks). Update both on every access. A real hit is a hit; otherwise first-time → compulsory, a miss in the ideal cache too → capacity, a hit in the ideal cache → conflict.","For each address: <code>b = addr // line</code>; update the real set and note <code>hit</code>; update the full list and note <code>fhit</code>; classify in the order hit, unseen, not fhit, else conflict; then <code>seen.add(b)</code>. LRU update: remove if present, else pop(0) when full; then append."],
 sol:R`def classify(addrs, line, sets, ways):
     seen = set()
     full, cap = [], sets * ways
@@ -704,7 +658,6 @@ def peak_gbs(mt_s, bus_bits, channels):
     return mt_s * 1e6 * bus_bits / ___ * channels / 1e9`,
 T:[["access_time([(0, 5), (0, 5), (0, 6), (1, 6), (0, 6)], 2)","(126, ['empty', 'hit', 'conflict', 'empty', 'hit'])"],["access_time([], 4)","(0, [])"],["access_time([(0, 1), (0, 2), (0, 1), (0, 2)], 1)","(154, ['empty', 'conflict', 'conflict', 'conflict'])"],["access_time([(0, 1), (1, 2), (0, 1), (1, 2)], 2)","(84, ['empty', 'empty', 'hit', 'hit'])"],["[peak_gbs(6400, 64, 2), peak_gbs(3200, 64, 1), peak_gbs(8000, 64, 4)]","[102.4, 25.6, 256.0]"]],
 h:["A hit means the requested row is the one already open.","Activating a row takes T_RCD before the column read.","Bits to bytes."],
-hz:["DRAM is organised in banks of rows; a bank's row buffer holds one open row. Hits are cheap, opening a row costs an activation, and switching rows costs a precharge too. Peak bandwidth is transfers per second times bus width in bytes times channels.","Compare the open row with the requested <code>row</code>; an empty bank pays activation plus column access; after any access that row stays open. Divide bus bits by 8 for bytes.","Blanks: <code>row</code>, <code>T_RCD + T_CAS</code>, <code>row</code>, <code>8</code>."],
 sol:R`T_CAS, T_RCD, T_RP = 14, 14, 14   # ns
 
 def access_time(requests, banks):
@@ -737,7 +690,6 @@ def simulate(events, nodes, policy):
 cons:["0 ≤ len(events) ≤ 10⁵","1 ≤ nodes ≤ 8"],
 T:[["simulate([(0, p) for p in range(4)] + [(1, p) for p in range(4)] * 5, 2, 'first_touch')","(3120, 20, [4, 0])"],["simulate([(0, p) for p in range(4)] + [(1, p) for p in range(4)] * 5, 2, 'interleave')","(2640, 12, [2, 2])"],["simulate([(0, p) for p in range(4)] + [(1, p) for p in range(4)] * 5, 2, 'migrate')","(4400, 8, [0, 4])"],["simulate([(0, 0), (1, 0), (2, 0), (1, 0), (2, 0)], 3, 'migrate')","(1140, 4, [0, 1, 0])"],["simulate([(0, 0), (1, 0), (1, 0), (0, 0), (0, 0), (0, 0)], 2, 'migrate')","(1720, 4, [1, 0])"],["simulate([], 2, 'migrate')","(0, 0, [0, 0])"]],
 h:["Keep each page's home node and, for migrate, a remote count per (page, node)."],
-hz:["Operating systems place a page on the node of the CPU that first touches it, so a single thread that initialises all the data puts it all on one node. Interleaving spreads pages evenly; migration moves pages toward the node that keeps using them, at a one-off cost.","Store <code>home[page]</code>. On each access, place the page if new, then charge LOCAL or REMOTE. For migrate, count remote accesses per <code>(page, node)</code>; when a count reaches 2, change the home, add MIGRATE and delete that page's counts.","Loop over events; <code>if page not in home</code>: set it by policy. Local → add 80 and continue. Remote → add 140, increment remote; if migrate: bump <code>strikes[(page, node)]</code>, and at 2 move the page, add 500, clear the page's strikes. Finally count pages per node from <code>home.values()</code>."],
 sol:R`LOCAL, REMOTE, MIGRATE = 80, 140, 500
 
 def simulate(events, nodes, policy):
@@ -768,7 +720,7 @@ w:["Treat every access as local.","Home node per page, placement policy at first
 
 // ---------- hw.storage ----------
 P({id:"xf40",tp:"sys",c:"hw.storage",t:"Fix the disk and SSD estimates",d:"E",pr:1,kind:"bug",
-p:`<code>hdd_read_ms(seek_ms, rpm, kb, mb_s)</code> estimates one random hard-disk read: average seek, plus on average <b>half</b> a rotation, plus the transfer time (1 MB = 1000 KB), rounded to 2 decimals. <code>ssd_read_ms(n, iops)</code> is the time for n random reads at a given IOPS rate, in ms. <code>write_amp(host_gb, nand_gb)</code> is the write amplification: data written to flash ÷ data the host asked to write. <code>lifetime_years(tbw, host_gb_per_day, wa)</code> is how long a drive rated for <code>tbw</code> terabytes written lasts, rounded to 1 decimal. The code has 3 bugs. Fix them.`,
+p:`<code>hdd_read_ms(seek_ms, rpm, kb, mb_s)</code> estimates one random hard-disk read: average seek, plus on average <b>half</b> a rotation, plus the transfer time (1 MB = 1000 KB), rounded to 2 decimals. <code>ssd_read_ms(n, iops)</code> is the time for n random reads at a given IOPS rate, in ms, rounded to 2 decimals. <code>write_amp(host_gb, nand_gb)</code> is the write amplification: data written to flash ÷ data the host asked to write, rounded to 2 decimals. <code>lifetime_years(tbw, host_gb_per_day, wa)</code> is how long a drive lasts whose flash can take <code>tbw</code> terabytes of writes, rounded to 1 decimal. (On a data sheet, TBW usually counts what the host writes, so the maker has included the amplification already.) The code has 3 bugs. Fix them.`,
 sig:"hdd_read_ms(seek_ms, rpm, kb, mb_s) / ssd_read_ms(n, iops) / write_amp(host_gb, nand_gb) / lifetime_years(tbw, host_gb_per_day, wa)",
 st:R`def hdd_read_ms(seek_ms, rpm, kb, mb_s):
     rotation = 60_000 / rpm
@@ -785,7 +737,6 @@ def lifetime_years(tbw, host_gb_per_day, wa):
     return round(tbw * 1000 / (host_gb_per_day * wa) / 365, 1)`,
 T:[["hdd_read_ms(9, 7200, 4, 150)","13.19"],["hdd_read_ms(4, 15000, 1000, 250)","10.0"],["ssd_read_ms(1000, 100000)","10.0"],["ssd_read_ms(250, 50000)","5.0"],["[write_amp(100, 250), write_amp(50, 50)]","[2.5, 1.0]"],["[lifetime_years(600, 100, 2.5), lifetime_years(1200, 50, 1.0)]","[6.6, 65.8]"]],
 h:["On average the platter turns half a revolution before the sector arrives.","IOPS is per second; the answer is in milliseconds.","Amplification is flash writes over host writes."],
-hz:["A random HDD read = seek + rotational latency (half a revolution on average) + transfer. IOPS counts operations per second. Write amplification compares what the SSD physically writes with what the host asked for, so it is at least 1.","One revolution takes <code>60000 / rpm</code> ms and you wait half of that on average. n operations at <code>iops</code> per second take n / iops seconds, times 1000 for ms. The ratio is NAND writes divided by host writes.","Fixes: <code>rotation = 0.5 * 60_000 / rpm</code>; <code>round(n / iops * 1000, 2)</code>; <code>round(nand_gb / host_gb, 2)</code>."],
 sol:R`def hdd_read_ms(seek_ms, rpm, kb, mb_s):
     rotation = 0.5 * 60_000 / rpm
     transfer = kb / 1000 / mb_s * 1000
@@ -809,7 +760,6 @@ sig:"schedule(head, requests, policy)",st:R`def schedule(head, requests, policy)
 cons:["0 ≤ len(requests) ≤ 10³","tracks are non-negative integers"],
 T:[["schedule(53, [98, 183, 37, 122, 14, 124, 65, 67], 'fcfs')","([98, 183, 37, 122, 14, 124, 65, 67], 640)"],["schedule(53, [98, 183, 37, 122, 14, 124, 65, 67], 'sstf')","([65, 67, 37, 14, 98, 122, 124, 183], 236)"],["schedule(53, [98, 183, 37, 122, 14, 124, 65, 67], 'look')","([65, 67, 98, 122, 124, 183, 37, 14], 299)"],["schedule(50, [40, 60], 'sstf')","([40, 60], 30)"],["schedule(10, [5, 20, 15], 'look')","([15, 20, 5], 25)"],["schedule(50, [], 'look')","([], 0)"]],
 h:["Compute the order first, then add up the distances."],
-hz:["On a hard disk, seeks dominate the cost of random I/O, so the order in which queued requests are served matters. SSTF minimises each next move but can starve far requests; the elevator sweeps in one direction and then back, bounding the wait.","Separate the two jobs: build <code>order</code> by policy, then walk it summing <code>abs(r - pos)</code>. SSTF repeatedly picks the minimum by <code>(distance, track)</code>. LOOK sorts the requests at or above the head ascending and the rest descending.","FCFS: <code>list(requests)</code>. SSTF: loop, <code>nxt = min(left, key=lambda r: (abs(r - pos), r))</code>, remove it, move there. LOOK: <code>sorted(up) + sorted(down, reverse=True)</code>. Then sum distances from <code>head</code>."],
 sol:R`def schedule(head, requests, policy):
     if policy == "fcfs":
         order = list(requests)
@@ -851,7 +801,6 @@ setup:R`def run(blocks, ppb, writes):
 cons:["2 ≤ blocks ≤ 64, 1 ≤ pages_per_block ≤ 64","the number of distinct lpns is at most (blocks − 1) × pages_per_block − 1"],
 T:[["run(4, 4, list(range(8)))","(1.0, 0)"],["run(4, 4, list(range(8)) * 3)","(1.0, 2)"],["run(4, 4, [0, 1] * 20)","(1.0, 6)"],["run(4, 4, [x for i in range(12) for x in (100 + i % 9, i % 2)])","(1.33, 4)"],["run(4, 4, list(range(10)) + [0, 1, 2] * 10)","(1.1, 7)"],["run(5, 4, [x for i in range(20) for x in (100 + i % 10, i % 2)])","(1.15, 7)"],["run(4, 4, [])","(1.0, 0)"]],
 h:["Track where each logical page lives and which slots of each block are still valid."],
-hz:["Out-of-place writes leave invalid pages behind; garbage collection reclaims a block by copying its still-valid pages elsewhere and erasing it. Those copies are the extra writes that make write amplification exceed 1. Greedy victim choice (fewest valid pages) minimises copying.","Keep, per block, a dict slot → lpn of valid pages and a count of used slots; a map lpn → (block, slot); a free list; and the active block. A private program step writes into the active block (switching to the next free block when full) and counts a flash write. <code>write</code> invalidates, loops GC while the active block is full and nothing is free, then programs.","GC: <code>victim = min(full_blocks, key=lambda b: (len(valid[b]), b))</code>; take its valid lpns in slot order; clear it, <code>used = 0</code>, <code>erases += 1</code>, append to free; reprogram each lpn (update the lpn map). Host writes count only in <code>write</code>."],
 sol:R`class FTL:
     def __init__(self, blocks, pages_per_block):
         self.ppb = pages_per_block
@@ -915,7 +864,6 @@ def transactions(addrs, segment=128):
     return len({a ___ segment for a in addrs})`,
 T:[["[warps(100), warps(64), warps(0), warps(1)]","[4, 2, 0, 1]"],["passes([True] * 64)","2"],["passes([i % 2 == 0 for i in range(64)])","4"],["passes([i < 32 for i in range(64)])","2"],["[transactions([4 * i for i in range(32)]), transactions([4 * i * 32 for i in range(32)]), transactions([8 * i for i in range(32)])]","[1, 32, 2]"]],
 h:["Round up.","Divergent means not all agree.","Which segment holds an address?"],
-hz:["Threads are grouped into warps of 32 that share one instruction stream (SIMT). If threads of one warp take different branch directions, the warp runs both paths with some threads masked off. Memory is fetched in aligned segments, so neighbouring threads reading neighbouring addresses share transactions.","Ceiling division rounds the warp count up. A warp diverges when <code>any</code> thread is True but not <code>all</code> are. The segment number of an address is its floor division by the segment size; count distinct ones.","Blanks: <code>warp - 1</code>, <code>all</code>, <code>//</code>."],
 sol:R`def warps(n_threads, warp=32):
     return (n_threads + warp - 1) // warp
 
@@ -944,7 +892,6 @@ def ridge_batch(bytes_per, peak_tflops, bw_tb_s):
 cons:["all sizes and rates are positive"],
 T:[["kernel_time_us(2 * 4096 ** 3, 3 * 4096 ** 2 * 2, 1000, 3.35)","(137.44, 'compute')"],["kernel_time_us(2 * 4096 ** 2, 4096 ** 2 * 2 + 4096 * 4, 1000, 3.35)","(10.02, 'memory')"],["[tokens_per_s(70, 2, 1, 1000, 3.35), tokens_per_s(70, 2, 64, 1000, 3.35), tokens_per_s(70, 2, 1024, 1000, 3.35)]","[23.9, 1531.4, 7142.9]"],["tokens_per_s(8, 1, 1, 400, 1.0)","125.0"],["[ridge_batch(2, 1000, 3.35), ridge_batch(1, 400, 1.0), ridge_batch(0.5, 2000, 8)]","[299, 200, 63]"]],
 h:["Time is the max of two times; batching multiplies FLOPs but not weight reads."],
-hz:["The roofline model: a kernel is limited either by arithmetic (FLOPs ÷ peak) or by memory traffic (bytes ÷ bandwidth), whichever takes longer. Arithmetic intensity (FLOPs per byte) decides which. LLM decoding at batch 1 does about 1 FLOP per byte of weights, far below a GPU's ridge point of hundreds.","Compute both times in seconds and take the max. For decoding, memory time is weights ÷ bandwidth (independent of batch) and compute time grows with batch, so throughput rises almost linearly with batch until the two meet. That meeting point solves 2·P·B / peak = P·bytes / bw.","<code>compute = flops / (peak * 1e12)</code>, <code>memory = bytes / (bw * 1e12)</code>. Tokens: <code>batch / max(weights / bw, 2 * P * batch / peak)</code>. Ridge: <code>math.ceil(peak * bytes_per / (2 * bw))</code>."],
 sol:R`import math
 
 def kernel_time_us(flops, bytes_moved, peak_tflops, bw_tb_s):
@@ -965,7 +912,7 @@ w:["Divide FLOPs by peak and ignore memory.","Take the max of compute and memory
 
 // ---------- hw.ai ----------
 P({id:"xf42",tp:"sys",c:"hw.ai",t:"Fix the INT8 quantiser",d:"E",pr:1,kind:"bug",
-p:`Symmetric quantisation stores each weight as a small signed integer times a shared scale. For <code>bits</code> bits the largest level is <code>qmax = 2 ** (bits - 1) - 1</code> (127 for 8 bits), the scale is <code>max(|x|) / qmax</code> (1.0 if every value is 0), and each value becomes <code>round(x / scale)</code>, clamped to <code>[-qmax, qmax]</code>. <code>quantize(xs, bits)</code> returns <code>(levels, scale)</code>, <code>dequantize(q, scale)</code> turns levels back into numbers, <code>max_error(xs, bits)</code> is the largest round-trip error (rounded to 4), and <code>model_gb(params_b, bits)</code> is the size of the weights in GB. The code has 3 bugs. Fix them.`,
+p:`Symmetric quantisation stores each weight as a small signed integer times a shared scale. For <code>bits</code> bits the largest level is <code>qmax = 2 ** (bits - 1) - 1</code> (127 for 8 bits), the scale is <code>max(|x|) / qmax</code> (1.0 if every value is 0), and each value becomes <code>round(x / scale)</code>, clamped to <code>[-qmax, qmax]</code>. <code>quantize(xs, bits)</code> returns <code>(levels, scale)</code>, <code>dequantize(q, scale)</code> turns levels back into numbers, <code>max_error(xs, bits)</code> is the largest round-trip error (rounded to 4), and <code>model_gb(params_b, bits)</code> is the size of the weights in GB, rounded to 1 decimal. The code has 3 bugs. Fix them.`,
 sig:"quantize(xs, bits) / dequantize(q, scale) / max_error(xs, bits) / model_gb(params_b, bits)",
 st:R`def quantize(xs, bits):
     qmax = 2 ** bits - 1
@@ -985,7 +932,6 @@ def model_gb(params_b, bits):
     return round(params_b * bits, 1)`,
 T:[["quantize([0.5, -1.0, 0.25, 1.0], 8)[0]","[64, -127, 32, 127]"],["quantize([2.0, -1.0, 0.1], 4)[0]","[7, -4, 0]"],["[max_error([0.5, -1.0, 0.25, 1.0], 8), max_error([0.5, -1.0, 0.25, 1.0], 4), max_error([0.3, -0.7, 0.05], 8)]","[0.0039, 0.0714, 0.0024]"],["quantize([0.0, 0.0], 8)","([0, 0], 1.0)"],["[model_gb(7, 16), model_gb(70, 4), model_gb(8, 8)]","[14.0, 35.0, 8.0]"]],
 h:["One bit is the sign.","Levels times scale gives the value back.","Bits to bytes."],
-hz:["Symmetric quantisation maps the range [−max|x|, max|x|] onto the integers [−qmax, qmax]; one bit is used for the sign, so 8 bits give ±127. Dequantising multiplies the level by the scale. Weight memory is parameters × bits ÷ 8 bytes.","qmax must be <code>2 ** (bits - 1) - 1</code>. Since <code>q = x / scale</code>, the inverse is <code>q * scale</code>. Billions of parameters × bits ÷ 8 gives GB directly.","Fixes: <code>qmax = 2 ** (bits - 1) - 1</code>; <code>v * scale</code>; <code>round(params_b * bits / 8, 1)</code>."],
 sol:R`def quantize(xs, bits):
     qmax = 2 ** (bits - 1) - 1
     peak = max((abs(x) for x in xs), default=0)
@@ -1012,7 +958,6 @@ sig:"systolic(A, B)",st:R`def systolic(A, B):
 cons:["1 ≤ m, k, n ≤ 16","len(A[0]) == len(B)"],
 T:[["systolic([[1, 2], [3, 4]], [[5, 6], [7, 8]])","([[19, 22], [43, 50]], 4, 0.5)"],["systolic([[1, 2, 3]], [[1], [2], [3]])","([[14]], 3, 1.0)"],["systolic([[1, 0], [0, 1], [2, 2]], [[1, 2, 3], [4, 5, 6]])","([[1, 2, 3], [4, 5, 6], [10, 14, 18]], 6, 0.333)"],["systolic([[2]], [[3]])","([[6]], 1, 1.0)"],["systolic([[1] * 8] * 8, [[1] * 8] * 8)[1:]","(22, 0.364)"]],
 h:["Keep two grids of registers (A moving right, B moving down) and update both from the previous cycle's values."],
-hz:["A systolic array reuses each loaded value many times: an A value is used by every PE in its row as it flows right, a B value by every PE in its column. The skew makes A[i][s] and B[s][j] meet in PE (i, j) at the same cycle, s + i + j. The cost is a fill and drain time, so small matrices leave many PEs idle.","Simulate registers: at each cycle build new grids where column 0 (or row 0) takes the skewed input and every other PE takes its neighbour's old value. Then, for each PE with both values present, multiply-accumulate and note the cycle. Stop once all inputs have passed (after about m + n + k cycles).","Use <code>None</code> for empty registers. For t from 0: new_a[i][0] = A[i][t − i] if in range, else new_a[i][j] = a[i][j − 1]; similarly for B. Then accumulate, <code>last = t + 1</code> if any multiply happened. Stop when t exceeds m + n + k. Utilisation = m·n·k / (m·n·last)."],
 sol:R`def systolic(A, B):
     m, k, n = len(A), len(B), len(B[0])
     acc = [[0] * n for _ in range(m)]
@@ -1048,45 +993,15 @@ sol:R`def systolic(A, B):
 why:`The multiply finishes after m + n + k − 2 cycles: k cycles of real work plus the time for the skewed wave to cross the grid. For an 8×8 array and k = 8 that's 22 cycles with only 36% of the PEs busy on average, but a long k (thousands, as in real layers) amortises the fill and drain and pushes utilisation toward 100%. Each value is read from memory once and used m or n times, which is how TPUs reach huge FLOP rates with modest memory bandwidth.`,
 w:["Just compute the matrix product and guess the cycle count.","Model registers that shift every cycle, with skewed inputs so matching A and B values meet.",["two register grids, None = empty","edge PEs take skewed inputs","others copy the neighbour's previous value","multiply-accumulate where both present; track the last busy cycle"],"Updating registers in place, so a value races across the whole row in one cycle."]});
 
-// ---------- hints for the older problems (caches to AI) ----------
-PX("hw9",{cons:["0 ≤ len(addrs) ≤ 10⁵","block and lines are positive"],hz:[
-"In a direct-mapped cache every block has exactly one line it can live in: line = block number mod number of lines. A hit means that line already holds the same block.",
-"Keep a list of what block each line holds (None at first). For each address compute the block number and its line, compare, then store the block in that line either way.",
-"<code>b = a // block</code>; <code>i = b % lines</code>; <code>if held[i] == b: hits += 1</code> <code>else: held[i] = b</code>."]});
-PX("hw10",{cons:["0 ≤ len(levels) ≤ 5","0 ≤ miss_rate ≤ 1"],hz:[
-"Average memory access time = hit time + miss rate × miss penalty. With several levels, a miss in one level costs the average access time of the next level.",
-"Start from main memory's latency and work inwards: each level's AMAT uses the next level's AMAT as its miss penalty.",
-"<code>t = memory_ns</code>; for <code>(hit, miss)</code> in <code>reversed(levels)</code>: <code>t = hit + miss * t</code>; return <code>round(t, 2)</code>."]});
-PX("hw11",{cons:["field sizes are 1, 2, 4 or 8","0 ≤ len(fields) ≤ 100"],hz:[
-"Natural alignment: a field of size s starts at an offset that's a multiple of s. The struct's size is rounded up to a multiple of its largest field so arrays of it stay aligned.",
-"Walk the fields keeping the current offset: round it up to the field's size, then add the size. At the end round the total up to the largest field size.",
-"Round up with <code>(off + f - 1) // f * f</code>; then <code>off += f</code>; finally round <code>off</code> up to <code>max(fields, default=1)</code>."]});
-PX("zs27",{cons:["0 ≤ n < 256^size","1 ≤ size ≤ 8"],hz:[
-"Little-endian stores the least significant byte first; big-endian stores the most significant byte first. Byte i (from the low end) of n is <code>(n &gt;&gt; 8i) &amp; 0xFF</code>.",
-"Build the little-endian list by extracting bytes from the low end, and reverse it for big-endian. To read bytes back, put them in little-endian order and add each byte shifted by 8 × its position. Swapping is writing little and reading big.",
-"<code>bs = [(n &gt;&gt; (8 * i)) &amp; 0xFF for i in range(size)]</code>; reverse for big. <code>from_bytes</code>: reverse if big, then <code>sum(b &lt;&lt; (8 * i) ...)</code>. <code>swap32(n) = from_bytes(to_bytes(n, 4, 'little'), 'big')</code>."]});
-PX("hw12",{cons:["level in {0, 1, 5, 6, 10}","1 ≤ disks ≤ 100"],hz:[
-"RAID levels trade capacity for redundancy: RAID 0 stripes with no redundancy, RAID 1 mirrors, RAID 5 and 6 spend one or two disks' worth on parity, RAID 10 mirrors pairs.",
-"First check the minimum number of disks (and an even count for RAID 10); then the usable capacity is the number of data disks times the disk size.",
-"Look up <code>need[level]</code> and return 0 if short; data disks: 0 → n, 1 → 1, 5 → n − 1, 6 → n − 2, 10 → n // 2; multiply by <code>size</code>."]});
-PX("zs28",{cons:["0 ≤ n ≤ 10⁶","kind is 'hdd' or 'ssd'"],hz:[
-"A random HDD read pays seek time, rotational latency (half a revolution on average) and transfer time; an SSD read pays a small fixed latency plus transfer.",
-"At 7200 rpm one revolution is 60000/7200 ms, so the average wait is half that. Transfer time is block size ÷ throughput, converted to ms (1 MB = 1000 KB). Multiply the per-read cost by n.",
-"HDD: <code>9 + 0.5 * 60000 / 7200 + block_kb / 1000 / 150 * 1000</code>; SSD: <code>0.1 + block_kb / 1000 / 2000 * 1000</code>; return <code>round(n * per, 1)</code>."]});
-PX("hw13",{cons:["0 ≤ n ≤ 10⁹","1 ≤ block_dim ≤ 1024"],hz:[
-"A GPU kernel launches whole blocks of threads; you need enough blocks to give every element a thread, so the count is rounded up, and the extra threads in the last block do nothing.",
-"Blocks = ceiling of n ÷ block_dim. Idle threads = threads launched (blocks × block_dim) minus n.",
-"<code>blocks = (n + block_dim - 1) // block_dim</code>; return <code>(blocks, blocks * block_dim - n)</code>."]});
-PX("zs29",{cons:["32 ≤ threads_per_block ≤ 1024","regs and shared memory are non-negative"],hz:[
-"How many blocks an SM can hold at once is limited by several resources: threads, a maximum block count, registers and shared memory. The tightest limit wins. Occupancy is the share of the SM's thread slots in use.",
-"Compute the number of blocks each limit allows (2048 ÷ threads, 32, 65536 ÷ (regs × threads), 100 ÷ shared KB when shared memory is used) and take the minimum. Occupancy = blocks × threads ÷ 2048.",
-"<code>limits = [2048 // t, 32, 65536 // (r * t)]</code>, append <code>int(100 // smem)</code> if smem; <code>min(limits)</code>; occupancy <code>round(b * t / 2048, 2)</code>."]});
-PX("hw14",{cons:["1 ≤ m, n, k ≤ 10⁵","bytes_per in {1, 2, 4}"],hz:[
-"A matrix multiply does a multiply and an add for each of m·n·k combinations: 2·m·n·k FLOPs. At minimum it reads both inputs (m·k and k·n numbers) and writes the m·n output. Arithmetic intensity is FLOPs per byte moved.",
-"Count numbers moved, multiply by bytes per number, and divide FLOPs by that. Big square matrices reuse each number many times (high intensity); a matrix–vector product (m = 1) uses each weight once (intensity about 1).",
-"<code>flops = 2 * m * n * k</code>; <code>moved = (m * k + k * n + m * n) * bytes_per</code>; return <code>(flops, moved, round(flops / moved, 1))</code>."]});
-PX("zs30",{cons:["0 < params_b ≤ 10⁴","dtype in fp32, fp16, bf16, int8, int4"],hz:[
-"Weights need bytes per parameter × number of parameters: 4 for fp32, 2 for fp16/bf16, 1 for int8, 0.5 for int4. Training with Adam in mixed precision needs about 16 bytes per parameter (weights, gradients, fp32 master weights, two optimizer moments).",
-"With parameters given in billions and GB = 10⁹ bytes, the GB figure is simply params_b × bytes per parameter.",
-"Use a dict <code>BYTES</code>; <code>round(params_b * BYTES[dtype], 1)</code>; training: <code>round(params_b * 16, 1)</code>."]});
+// ---------- constraints for the older problems (caches to AI) ----------
+PX("hw9",{cons:["0 ≤ len(addrs) ≤ 10⁵","block and lines are positive"]});
+PX("hw10",{cons:["0 ≤ len(levels) ≤ 5","0 ≤ miss_rate ≤ 1"]});
+PX("hw11",{cons:["field sizes are 1, 2, 4 or 8","0 ≤ len(fields) ≤ 100"]});
+PX("zs27",{cons:["0 ≤ n < 256^size","1 ≤ size ≤ 8"]});
+PX("hw12",{cons:["level in {0, 1, 5, 6, 10}","1 ≤ disks ≤ 100"]});
+PX("zs28",{cons:["0 ≤ n ≤ 10⁶","kind is 'hdd' or 'ssd'"]});
+PX("hw13",{cons:["0 ≤ n ≤ 10⁹","1 ≤ block_dim ≤ 1024"]});
+PX("zs29",{cons:["32 ≤ threads_per_block ≤ 1024","regs_per_thread ≥ 1","smem_per_block_kb ≥ 0"]});
+PX("hw14",{cons:["1 ≤ m, n, k ≤ 10⁵","bytes_per in {1, 2, 4}"]});
+PX("zs30",{cons:["0 < params_b ≤ 10⁴","dtype in fp32, fp16, bf16, int8, int4"]});
 }

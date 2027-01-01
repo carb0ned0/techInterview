@@ -20,14 +20,14 @@ class Wallet(Payment):
         self._balance -= amount
         return f"paid {amount:.2f} from wallet, {self._balance:.2f} left"
 
-class UPI(Payment):
-    def __init__(self, vpa): self.vpa = vpa
-    def pay(self, amount): return f"requested {amount:.2f} from {self.vpa}"
+class Phone(Payment):
+    def __init__(self, owner): self.owner = owner
+    def pay(self, amount): return f"asked {self.owner}'s phone for {amount:.2f}"
 
 def checkout(total, method: Payment):     # works for any Payment: no type checks
     print(method.pay(total))
 
-for m in (Card("4242"), Wallet(50), Wallet(500), UPI("ana@bank")):
+for m in (Card("4242"), Wallet(50), Wallet(500), Phone("Ana")):
     checkout(120, m)`,run:true}],
 q:[{q:"What's the difference between abstraction and encapsulation?",a:`<p>Abstraction is about the interface: showing only the essential operations (a <code>Car</code> has <code>drive()</code>). Encapsulation is about protection: hiding the internal state and enforcing rules on how it changes (the fuel level can only change through <code>refuel()</code> and <code>drive()</code>). Abstraction is a design decision; encapsulation is how you implement it safely.</p>`,
  f:[["How does Python enforce encapsulation without private keywords?","By convention (a leading underscore means internal), name mangling for double underscores, and properties that validate on set. It relies on discipline rather than the compiler."]]}]});
@@ -66,7 +66,7 @@ print(Checkout([Percent(10), BuyXGetY("tea", 1)]).total(cart))   # 80.0: buy one
 # New rule types are added as new classes; Checkout never changes (open/closed).`,run:true}],
 q:[{q:"Give an example of the interface segregation principle.",a:`<p>A <code>Printer</code> interface with print, scan and fax forces a simple printer to implement scan and fax with errors. Split it into <code>Printable</code>, <code>Scannable</code> and <code>Faxable</code>; a multifunction device implements all three, a basic printer just one, and clients depend only on what they use.</p>`,
  f:[["How does this look in Python?","Small Protocols or ABCs per capability; functions type-hint the narrowest one they need."]]}],
-fx:{1:[["How do you fix the square/rectangle design?","Don't make Square a subclass of a mutable Rectangle: use a common Shape interface with area(), make shapes immutable, or model squareness as a property of a rectangle."]]}});
+fx:{1:[["Why is the problem gone when both are immutable?","Because the broken promise was about changing: set the width, and the height stays as it is. If nobody can set anything, this promise doesn't exist. A method such as <code>with_width(5)</code> gives back a new shape, and from a square of 4 that's simply a rectangle of 5 × 4. What's left, such as <code>area()</code>, is right for both. A square that never changes really is a rectangle."]]}});
 
 MORE({id:"lld.uml",
 deep:`<p><b>Relationships, from weakest to strongest:</b> <b>dependency</b> (uses temporarily, e.g. as a parameter, dashed arrow), <b>association</b> (holds a reference, plain line), <b>aggregation</b> (has-a, parts can exist alone, hollow diamond: a Team has Players), <b>composition</b> (owns, parts die with the whole, filled diamond: a House has Rooms), <b>inheritance</b> (is-a, hollow triangle) and <b>realisation</b> (implements an interface, dashed line with hollow triangle). Add multiplicities (1, 0..1, *) on the ends.</p>
@@ -77,10 +77,13 @@ Member  1 ──── * Loan ──── 1 BookCopy
 Loan: issued_on, due_on, returned_on, fine()
 Member ◁── Student, Staff          (inheritance: different borrowing limits)
 FinePolicy ◁┄┄ FlatFine, DailyFine (realisation: strategy interface)</pre>`}],
-q:[{q:"Aggregation versus composition: give an example of each.",a:`<p>Composition: an <code>Order</code> owns its <code>OrderLine</code>s; deleting the order deletes them. Aggregation: a <code>Department</code> has <code>Employee</code>s, but employees exist independently and can move departments.</p>`,
- f:[["Does the difference matter in Python code?","It shows up in lifecycle responsibility: who creates and deletes the parts, and whether parts can be shared between owners."]]},
- {q:"Besides class diagrams, which UML diagram helps most in LLD interviews?",a:`<p>The <b>sequence diagram</b>: it shows the order of calls between objects for one use case (user → ParkingLot → SpotAllocator → Ticket). It's a quick way to validate that your classes actually support the flow. A state diagram helps for objects with lifecycles (an order or a vending machine).</p>`,
- f:[["How detailed should it be?","Just the main path and one failure path; the point is to check responsibilities, not to document everything."]]}]});
+q:[{q:"A student takes many courses and gets a grade in each. In which class do you store the grade?",a:R`<p>In a class of its own between the two: <code>Enrolment</code>. The grade doesn't belong to the student, who has one for each course. It doesn't belong to the course, where each student has their own. It belongs to the <b>pair</b>.</p>
+<p>So the line with a * at both ends becomes two lines: <code>Student 1 ──── * Enrolment * ──── 1 Course</code>. The enrolment knows its student and its course, and has room for grade and date. UML also has a short form, the association class.</p>
+<p>A dict in the student, from course to grade, looks easier. But if somebody repeats a course, the new grade wipes out the old one. And for the grades of one course, you have to search all students.</p>
+<p>My rule: if I have to say "since when", "how many" or "at what price" about a line, it becomes a class. Otherwise the line is enough.</p>`,f:[["A student leaves a course halfway through. Do you delete the enrolment?",R`No, it gets an end date and a state, for example "left". Somebody may want to know later who was there and how many gave up, and a deleted object can't tell. I'd only delete an enrolment that was a mistake, such as a wrong click.`],["How do you make sure that a student isn't enrolled twice in the same course?","Let one method create all enrolments, for example <code>course.enrol(student)</code>, and check there. In the database, a unique constraint on student and course does the same. If a course can be repeated, the term has to be part of it too."]]},
+ {q:"Besides class diagrams, which UML diagram helps most in LLD interviews?",a:R`<p>The sequence diagram. A class diagram shows who knows whom, but nothing happens in it. A sequence diagram goes through one use case from top to bottom: who calls whom, in which order, and what comes back. In a car park, the gate calls <code>ParkingLot.park(car)</code>, the lot asks the <code>SpotAllocator</code> for a free spot, and back comes a <code>Ticket</code>.</p>
+<p>That tests my classes in two minutes. If an arrow needs a method that no class has, something is missing. If one object sends nearly all the arrows, it does too much. And at each arrow I can ask: what if this fails?</p>
+<p>For an object that goes through several states, such as an order or a vending machine, a state diagram helps more: which states are there, and what leads from one to the next?</p>`,f:[["How detailed should it be?","Just the main path and one failure path; the point is to check responsibilities, not to document everything."]]}]});
 
 MORE({id:"lld.composition",
 deep:`<p>Inheritance hierarchies explode when behaviours vary independently: Bird → FlyingBird, SwimmingBird, FlyingSwimmingBird… Composition gives each object components for each behaviour (a fly strategy, a swim strategy) and lets you mix them freely, swap them at runtime, and test them in isolation. Inheritance remains right for genuine is-a relationships with shared, stable behaviour.</p>`,
@@ -105,12 +108,13 @@ print(duck.moves()); print(penguin.moves())
 penguin.learn(CanFly())                  # impossible with a fixed class hierarchy
 print(penguin.moves())`,run:true}],
 q:[{q:"When is inheritance the better choice?",a:`<p>When there's a real is-a relationship, subclasses can substitute for the parent everywhere (Liskov), and the shared behaviour is stable: exception hierarchies, framework base classes (a Django model), or abstract interfaces with a template method.</p>`,
- f:[["What's a mixin?","A small class providing one reusable behaviour via multiple inheritance (e.g. JSONSerializableMixin). Useful but can create confusing MROs if overused."]]},
- {q:"How does composition make testing easier?",a:`<p>Components are injected, so tests can pass fakes: an <code>OrderService(repo, payment_gateway)</code> can be tested with an in-memory repo and a fake gateway. With inheritance, the behaviour is baked into the class and harder to replace.</p>`,
- f:[["What's the name for passing dependencies in?","Dependency injection, the practical form of the dependency inversion principle."]]}]});
+ f:[["How do you check that a subclass can really stand in for its parent?",R`With the same tests. I write them once for the parent: what goes in, what must come out, which errors may come. Then every subclass has to pass them too. A read-only list that inherits from <code>list</code> and refuses <code>append</code> fails at once. So it isn't a real is-a, although "it is a list" sounds right.`]]},
+ {q:"An enemy in your game is built from parts: <code>Enemy(Fly(2), Fire(3))</code>. How do you save it in a file and load it again?",a:R`<p>As plain data, not as objects. For each part, I write a name and its numbers: <code>{"move": {"kind": "fly", "speed": 2}, "attack": {"kind": "fire", "power": 3}}</code>. When I load the file, a dict turns each name back into a class: <code>{"fly": Fly, "fire": Fire}</code>.</p>
+<p>Here, composition pays off again: each kind of part needs one entry. With a subclass for each combination, I'd need one for every single pair.</p>
+<p>I choose the names in the file myself and don't use the names of my classes. Otherwise, nobody could load an old game after I've renamed a class. That's one weak spot of <code>pickle</code>, which stores the class name. The other is worse: a pickle file can run any code while I load it. So it's no good for games that players send to each other.</p>`,f:[["In the next version, <code>Fly</code> also gets a height. What happens to the old files?","They still load, if I've planned for it. Each file has a version number. When I load version 1, a small function adds what's missing, such as the usual height, and turns it into version 2. So the rest of the program only has to know the newest form."],["An enemy has lost half of its energy. Where does that go?",R`Into the enemy's own data, next to the parts: <code>"energy": 50</code>. The file needs everything that can change during the game. What's the same for all enemies of a kind, such as the picture, stays in the program. And each part writes its own numbers, so the enemy doesn't have to know what's inside.`]]}]});
 
 MORE({id:"lld.creational",
-deep:`<p><b>Factory method / simple factory:</b> one place decides which concrete class to create from input (vehicle type → Car/Bike/Truck). <b>Abstract factory:</b> creates families of related objects (a UI theme's Button and Checkbox). <b>Builder:</b> constructs complex objects step by step with readable optional parts (an HTTP request, a pizza order); in Python, keyword arguments and dataclasses often replace it. <b>Singleton:</b> one shared instance (configuration, a connection pool); in Python a module-level object is the simplest singleton. <b>Prototype:</b> create by copying an existing object.</p>`,
+deep:`<p><b>Simple factory:</b> one place decides which concrete class to create from input (vehicle type → Car/Bike/Truck). <b>Factory method:</b> the parent class calls a method like <code>create()</code>, and each subclass overrides it to return its own kind of object. <b>Abstract factory:</b> creates families of related objects (a UI theme's Button and Checkbox). <b>Builder:</b> constructs complex objects step by step with readable optional parts (an HTTP request, a pizza order); in Python, keyword arguments and dataclasses often replace it. <b>Singleton:</b> one shared instance (configuration, a connection pool); in Python a module-level object is the simplest singleton. <b>Prototype:</b> create by copying an existing object.</p>`,
 ex:[{t:"A registry factory, a fluent builder and a thread-safe singleton",code:R`import threading
 
 class Vehicle:
@@ -124,7 +128,7 @@ class Vehicle:
 
 class Car(Vehicle, kind="car"): pass
 class Bike(Vehicle, kind="bike"): pass
-print(Vehicle.create("car", "KA-01"), Vehicle.create("bike", "KA-02"))
+print(Vehicle.create("car", "CAR-1"), Vehicle.create("bike", "BIKE-1"))
 
 class QueryBuilder:
     def __init__(self, table): self.table, self.where, self.lim = table, [], None
@@ -142,13 +146,17 @@ class Config:
         if cls._instance is None:
             with cls._lock:                       # double-checked locking
                 if cls._instance is None:
-                    cls._instance = super().__new__(cls); cls._instance.values = {}
+                    new = super().__new__(cls); new.values = {}
+                    cls._instance = new           # last: other threads see it from now on
         return cls._instance
 Config().values["debug"] = True
 print(Config() is Config(), Config().values)`,run:true}],
-q:[{q:"Why is Singleton often called an anti-pattern?",a:`<p>It's global state in disguise: hidden dependencies, hard-to-isolate tests (state leaks between tests), and tight coupling. Prefer creating one instance at startup and injecting it where needed. Singletons are acceptable for truly global, stateless or read-mostly resources like configuration or a logger.</p>`,
- f:[["How do you make a singleton thread-safe?","Create it eagerly at import time, or use a lock with double-checked locking around lazy creation."]]}],
-fx:{1:[["How does a factory help the open/closed principle?","Client code asks the factory for an object by type; adding a new type changes only the factory (or registers itself), not every client."]]}});
+q:[{q:"You make two pizzas with the same builder, and suddenly the first one has olives too. What went wrong?",a:R`<p>Most likely, both calls of <code>build()</code> handed out the same pizza. The builder made it at the start, every step changes it, and <code>build()</code> only returns it. So the olives for the second pizza land on the one that's already sold.</p>
+<pre><code class="py">def build(self):
+    return Pizza(list(self.toppings))</code></pre>
+<p>The repair: the builder only collects the toppings, and <code>build()</code> makes a new pizza from a <b>copy</b> of the list. The copy matters. Without it there are two pizzas, but they share one list, and the olives are on both again.</p>
+<p>One trap is left. The builder still remembers the olives, so a third pizza gets them too. So I take a new builder for each pizza, or <code>build()</code> empties the list at the end.</p>`,f:[["You want to keep a half-finished builder as a template. How do you do that safely?","Let each step return a <b>new</b> builder with one topping more, and leave the old one as it is. Then <code>base.olives()</code> never changes <code>base</code>. The price is one small object for each step."],["When may <code>build()</code> simply return the pizza that the steps have changed?","When each builder makes one thing and is then forgotten: <code>PizzaBuilder().cheese().build()</code>. To be safe, let a second <code>build()</code> raise an error, because a loud mistake is better than a wrong pizza."]]}],
+fx:{1:[["New types register themselves with a decorator. You add the file <code>fax.py</code>, but the factory doesn't know it. Why?","Because nobody imports the new file. The decorator runs when Python reads the class, and Python only reads a file when somebody imports it. So <code>import fax</code> has to stand somewhere, for example where the program starts. Or the program imports every file of one folder by itself. Then a new type really is just one new file."]]}});
 
 MORE({id:"lld.strategy",
 deep:`<p>Strategy turns a family of interchangeable algorithms into objects with a common interface, so the caller chooses or swaps one at runtime: pricing rules, payment methods, parking spot allocation (nearest, cheapest), elevator scheduling, rate-limiting algorithms. In Python, a strategy can simply be a function passed as an argument; use classes when strategies have configuration or several methods.</p>`,
@@ -207,7 +215,7 @@ print("publish 1"); bus.publish("order_placed", order_id=42, total=99.5)
 unsub()
 print("publish 2"); bus.publish("order_placed", order_id=43, total=10)`,run:true}],
 q:[{q:"Push versus pull observers: what's the difference?",a:`<p>In push, the subject sends the changed data with the notification. In pull, it only signals "something changed" and observers query the state they need. Push is simpler; pull avoids sending data observers don't need and lets each pick what to read.</p>`,
- f:[["How would you notify observers without blocking the subject?","Put events on a queue processed by worker threads or an event loop, or publish to a message broker."]]},
+ f:[["The price changes twice before a pull observer asks. What does it see?","Only the last price: the one in between is gone. For a display, that's fine, and it even saves work. But an observer that needs every change, such as a price history, misses one. There, push is the better choice: each message brings its own price along."]]},
  {q:"Where does Observer appear in real systems?",a:`<p>GUI event listeners, React state subscriptions, Django signals, webhooks, Kafka/Pub/Sub consumers, stock price tickers, and notification fan-out after domain events like "order placed".</p>`,
  f:[["What's the risk of too many observers on domain events?","Hidden control flow: it becomes hard to know what happens when an event fires. Document subscribers and keep handlers independent."]]}]});
 
@@ -239,7 +247,7 @@ repo = Cached(Retry(UserRepo()))      # same .get() interface at every layer
 print(repo.get(1)); print(repo.get(1))`,run:true}],
 q:[{q:"Decorator pattern versus inheritance for adding features?",a:`<p>Inheritance fixes combinations at compile time and multiplies classes (CachedRetryingRepo, RetryingRepo, CachedRepo…). Decorators combine at runtime with one class per feature, in any order. The cost is more small objects and slightly harder debugging through the layers.</p>`,
  f:[["Does the order of decorators matter?","Yes: Cached(Retry(repo)) caches successful results after retries; Retry(Cached(repo)) would retry around the cache. Choose the order deliberately."]]}],
-fx:{0:[["How is the price calculated with toppings?","Each topping wraps the drink and returns inner.cost() + its own cost; the description is built the same way."]]}});
+fx:{0:[["<code>get()</code> fails because the network is down. What should your caching layer do with the error?",R`Let it through and store nothing. Otherwise a fault of one second lives on for as long as the entry does. An answer such as "this user doesn't exist" is something else. The service has really answered, so I may store that too. But only for a short time, because the user may sign up a minute later, and then they'd be told that they don't exist.`]]}});
 
 MORE({id:"lld.state",
 deep:`<p>Model an object with distinct modes as a <b>state machine</b>: list the states, the events, and a transition table (state, event → next state, action). Invalid events in a state are rejected explicitly. Implement with state classes (State pattern) when each state has substantial behaviour, or with an enum and a transition dict when the logic is simple. Typical cases: vending machine, order lifecycle, ATM session, traffic light, document workflow, TCP connection.</p>`,
@@ -305,7 +313,7 @@ for g in (StripeAdapter(StripeLike()), PayPalAdapter(PayPalLike())):
     checkout(g, 19.99, "acct_1")`,run:true}],
 q:[{q:"Adapter versus Facade: what's the difference?",a:`<p>An adapter makes an existing interface fit an expected one, usually one class to one interface. A facade simplifies a whole subsystem with a new, higher-level interface. Adapter is about compatibility; facade is about simplicity.</p>`,
  f:[["Where is an anti-corruption layer used?","In domain-driven design, a layer of adapters that translates an external or legacy system's model into your own, so its concepts don't leak into your domain."]]}],
-fx:{0:[["Give an adapter in the standard library.","io.TextIOWrapper adapts a binary stream to a text interface, decoding bytes into str."]]}});
+fx:{0:[["A customer paid through Stripe last month and wants the money back. Today your config says Adyen. What happens?","If the factory only reads the config, the refund goes to Adyen, and they don't know this payment. So each payment stores the name of its provider, and the provider's own number for it. For a new payment, the config decides. For a refund, the stored name does. So the Stripe adapter has to stay in the program for as long as somebody can still ask for money back."]]}});
 
 MORE({id:"lld.command",
 deep:`<p><b>Command</b> wraps a request as an object with <code>execute()</code> (and often <code>undo()</code>), enabling queues, logging, retries, macros and undo/redo stacks. <b>Chain of responsibility</b> passes a request along handlers until one handles it (or each processes and forwards it): middleware pipelines, approval workflows, logging levels, ATM note dispensing, support escalation.</p>`,
@@ -342,13 +350,13 @@ print(e.s); e.undo(); print(e.s); e.undo(); print(e.s); e.redo(); print(e.s)`,ru
             self.nxt.dispense(rest, out)
         return out
 
-chain = NoteHandler(2000, NoteHandler(500, NoteHandler(200, NoteHandler(100))))
-print(chain.dispense(4800, {}))
+chain = NoteHandler(500, NoteHandler(200, NoteHandler(100)))
+print(chain.dispense(1800, {}))
 try: chain.dispense(150, {})
 except ValueError as e: print(e)`,run:true}],
 q:[{q:"Why does redo history get cleared when you run a new command?",a:`<p>Redo replays commands undone from the current timeline. A new command creates a different timeline; the undone commands no longer apply to the current document state, so replaying them could corrupt it.</p>`,
  f:[["How do collaborative editors handle undo?","Each user undoes only their own operations, transformed against others' later edits (operational transformation or CRDTs)."]]}],
-fx:{1:[["What if the machine runs out of 500 notes?","Each handler also checks its available count: dispense min(needed, available) and pass the rest down; check feasibility before committing so you don't dispense partially."]]}});
+fx:{1:[["One 500 note and three 200 notes are left, and somebody wants 600. What does your chain do?","It refuses, although it could pay. It takes the 500, finds nothing for the last 100, and gives up. But three notes of 200 make exactly 600. A chain that always takes as many big notes as it can never goes back on that choice. So before it says no, each handler should also try fewer notes and pass more down. With a few kinds of notes, that's quick."]]}});
 
 CON({id:"lld.template",d:"lld",lv:3,after:"lld.command",n:"Template method and hooks",
 eli5:`Every recipe for a cake follows the same steps: mix, bake, cool, decorate. A chocolate cake and a lemon cake only differ in some steps. Template method writes the fixed sequence once and lets each cake fill in its own steps.`,
@@ -362,7 +370,7 @@ q:[{q:"Design a report generator that produces PDF and HTML reports with the sam
  {q:"What is the Hollywood principle?","a":`<p>"Don't call us, we'll call you": the framework (base class) controls the flow and calls your code at defined points, instead of your code calling the framework. Template method is one of its main implementations, along with callbacks and dependency injection containers.</p>`,
  f:[["What's the related term?","Inversion of control."]]},
  {q:"What goes wrong if subclasses override the template method itself?","a":`<p>They can reorder or skip mandatory steps (validation, auditing), breaking invariants. Make the template method final by convention (document it, or in Python name it clearly and don't expect overrides; typing.final can mark it for type checkers).</p>`,
- f:[["How do you mark it in Python?","Decorate it with typing.final; type checkers then flag overrides."]]}],
+ f:[["The template method is final now. Can a subclass still skip the validation?","Yes: it overrides <code>validate()</code> and always returns True. The order is still right, but the step is empty. So a check that nobody may skip shouldn't be a step that can be replaced. Put it directly into the template method, and offer a hook next to it for additional rules."]]}],
 ex:[{t:"A data importer with a fixed pipeline and a hook",code:R`from abc import ABC, abstractmethod
 import json
 from typing import final
@@ -403,10 +411,13 @@ body:`<p><b>Composite</b> lets clients treat individual objects (leaves) and gro
 keys:["Leaf and composite share one interface.","Operations recurse through children.","Make composites iterable with a generator __iter__.","Visitor adds operations to a fixed tree of classes."],
 q:[{q:"Design a file system with files and directories supporting size, find-by-extension and ls -R.",a:`<p>An abstract <code>Node</code> (name, parent) with <code>size()</code>; <code>File</code> stores bytes; <code>Directory</code> holds a dict of children and sums their sizes. A generator <code>walk()</code> yields every node depth-first, so find-by-extension is a filter over walk() and ls -R prints paths during the walk. Use a dict for children for O(1) lookup by name when resolving paths.</p>`,
  f:[["How would you make size() fast for huge trees?","Cache each directory's size and update ancestors incrementally when a file changes (walk up the parent pointers)."],["How do you support search filters like size > 5 MB and name contains 'log'?","Specification/filter objects combined with AND/OR, applied during the walk: a small composite of predicates."]]},
- {q:"How would you price a product bundle that can contain other bundles?",a:`<p>Composite: <code>Product.price()</code> returns its price; <code>Bundle.price()</code> sums its items' prices and applies the bundle's discount. Nested bundles work automatically through recursion.</p>`,
- f:[["How do you prevent a bundle containing itself?","Check for cycles when adding (walk the candidate's descendants to make sure the bundle isn't among them)."]]},
- {q:"Why implement iteration with a generator rather than returning a list of all nodes?",a:`<p>A generator is lazy: the client can stop early (finding the first match) and memory stays proportional to the tree depth instead of the number of nodes. It also hides whether traversal is depth-first or breadth-first.</p>`,
- f:[["How would you offer both traversal orders?","Two methods (walk_dfs, walk_bfs), or a parameter selecting the strategy."]]}],
+ {q:"How would you price a product bundle that can contain other bundles?",a:R`<p>With Composite: products and bundles share one method, <code>price()</code>. A product returns its own price. A bundle adds up the <code>price()</code> of everything in it and takes off its own discount. It never asks what a child is, so a bundle in a bundle in a bundle needs no extra code.</p>
+<p>Example: a game for 40 and a card set for 10 are in a box with 10% off. The box costs 45. Put it into a bigger box together with a puzzle for 5, and take 20% off: (45 + 5) × 0.8 = 40. Each discount counts at its own level.</p>
+<p>If the tree is big and rarely changes, each bundle can remember its total. Then a new price must clear the totals of all bundles above it. And I'd say where I round: two discounts one after the other can give parts of a cent.</p>`,f:[["How do you prevent a bundle containing itself?","Check for cycles when adding (walk the candidate's descendants to make sure the bundle isn't among them)."]]},
+ {q:"A file tree is open and has a million lines, but the window shows only 40. The user drags the scroll bar to the middle. How do you find these 40 lines?",a:R`<p>I jump over whole folders. For that, each folder remembers how many lines it takes up in the view: one if it's closed, and one plus the lines of its children if it's open.</p>
+<p>Say I need line 500,000. The first folder at the top takes up 300,000 lines, so I skip it and look for line 200,000 in the rest. The next takes up 250,000, so my line is inside. One of these is the folder's own line, so I look for line 199,999 among its children, in the same way. From there, a generator hands out 40 lines and stops.</p>
+<p>A generator alone isn't enough. It can't begin in the middle, so it would walk past half a million lines at every move of the scroll bar.</p>
+<p>The price: when a folder is opened or closed, or a file comes or goes, I correct the numbers of the folders above it. That's one per level, and few trees are deep.</p>`,f:[["A program writes 1,000 files into a folder that is closed on the screen. Which numbers change?","None above it: a closed folder takes up one line, however much is in it. Only the folder itself notes that it now has 1,000 more lines inside. When somebody opens it, it suddenly takes up all these lines, and then the folders above get corrected."],["One folder has 100,000 files directly in it. What gets slow, and what do you do?","Finding the place inside it, because I skip its children one by one. So this folder keeps running totals as well: after which line each child ends. In this sorted list, a binary search needs about 17 steps. The price: when a folder among the children is opened, all the totals after it change."]]}],
 ex:[{t:"A file system composite with a generator iterator",code:R`class Node:
     def __init__(self, name): self.name, self.parent = name, None
     def path(self):
@@ -493,7 +504,7 @@ ex:[{t:"From requirements to classes: a coffee-shop order system",h:`<ul><li><b>
 <li><b>Concurrency:</b> two baristas taking the same order → atomic next_order with a lock or queue.</li></ul>`}],
 q:[{q:"How do you decide which classes to create from a problem statement?",a:`<p>Underline the nouns in the requirements (candidates for classes) and the verbs (candidates for methods). Drop nouns that are just attributes (a colour, a name), merge synonyms, and look for things with their own lifecycle or rules (a Ticket, a Booking). Then assign each behaviour to the class that owns the data it needs.</p>`,
  f:[["What's a sign you have a 'God class'?","A manager/service class that knows everything and every other class is a plain data holder; split responsibilities by domain concept."]]}],
-fx:{1:[["How much code should you write?","Enough to show the core flow works: the main classes with real method bodies for the key use case. Stub secondary features with clear interfaces."]]}});
+fx:{1:[["You said trade-offs. How would you say one out loud, for example for a parking lot?",R`"I keep the free spots in a list and search it for each car. That's O(n), but with 500 spots nobody will notice. With a million, I'd keep a stack of free spots for each size: quicker, but more code. Is the simple way all right for now?" So they hear two ways, the price of each, and my decision. Without a decision, pros and cons don't help anybody.`]]}});
 
 MORE({id:"lld.concurrency",
 deep:`<p><b>Concurrency problems in LLD rounds:</b> two users booking the same seat, two cars taking the same spot, double withdrawal from an account, two baristas picking the same order. <b>Tools:</b> a lock around the critical section (keep it small), per-resource locks instead of one global lock, atomic compare-and-set, optimistic locking with version numbers, thread-safe queues for producer–consumer, and database transactions or unique constraints when state lives in a DB.</p>`,
@@ -525,9 +536,11 @@ def race(method):
 
 print("unsafe winners:", race("book_unsafe"))   # often several 'winners'
 print("locked winners:", race("book"))          # exactly one`,after:`<p>Run this on your own machine: the in-browser Python has no real threads.</p>`}],
-q:[{q:"Implement a thread-safe bounded blocking queue.",a:`<p>Use a deque plus a <code>threading.Condition</code> (a lock with wait/notify). <code>put</code> waits while the queue is full, appends and notifies; <code>get</code> waits while empty, pops and notifies. Always wait in a while loop to handle spurious wake-ups. In practice, Python's <code>queue.Queue(maxsize)</code> already does this.</p>`,
- f:[["Why a while loop instead of if around wait()?","Another thread may take the item between the notify and this thread waking up, or the wake-up may be spurious; re-checking the condition is required."]]}],
-fx:{0:[["What's optimistic locking?","Read the row with its version number; update with WHERE version = old_version and increment it. If zero rows change, someone else won: retry or report a conflict."]]}});
+q:[{q:"In a Java service, each request holds the lock on the price list for 2 ms. So only 500 a second get through. The prices change once an hour. What do you do?",a:R`<p>I make a price list that nobody changes any more once it's finished. Then reading it needs no lock. One variable points to the current list. Each request takes this reference once, at the start, and works with that list to the end.</p>
+<p>For a new price, I copy the list, change the copy, and then point the variable to it. This last step happens in one go. So a request gets the old list or the new one, never a mix.</p>
+<p>Those who change prices still need a lock. If two of them copied the same old list, one change would be lost. And in Java, the variable must be <code>volatile</code>, or another thread may go on with the old list for ever.</p>
+<p>The cost is a whole copy per change. Once an hour, nobody notices that. With a hundred changes a second, I'd think again.</p>`,f:[["Wouldn't a read-write lock do as well?","With these numbers, yes: all the readers get in together. But before each change, the writer has to wait until the last reader is out, and whoever comes in the meantime usually waits too. With the copy, readers never wait. I'd take the read-write lock if the data is so big, or changes so often, that copying costs too much."],["You build the same in Python, and still only 500 requests a second get through. Why?","Because now the GIL is the limit. In the usual Python, only one thread at a time can calculate. If the 2 ms are pure calculation, 500 requests fill a whole second, with or without my lock. So I'd start several processes, and each of them keeps its own copy of the list. A new price then has to reach all of them."]]}],
+fx:{0:[["Somebody wants three seats next to each other, all of them or none. How do you do that?","With one UPDATE for all three, inside a transaction: <code>WHERE id IN (?, ?, ?) AND held_by IS NULL</code>. Then I count the changed rows. Three: all are mine. Fewer: somebody has one of them already, so I roll back, and the others are free again. I mustn't take them one by one and keep what I get. Then two people could each end up with only a part."]]}});
 
 MORE({id:"lld.parking",
 deep:`<p><b>Core classes:</b> ParkingLot (floors, entry/exit gates), Floor (spots by type), Spot (id, type, occupied), Vehicle (plate, type), Ticket (id, vehicle, spot, entry time), FeeStrategy (hourly, flat, by vehicle type), SpotAllocationStrategy (nearest to gate, by floor), Payment. <b>Key flows:</b> park → find a compatible free spot → create a ticket; unpark → compute fee → pay → free spot. Keep free spots per type in sets or heaps for fast allocation, and make allocation atomic.</p>`,
@@ -563,8 +576,8 @@ print(lot.leave(t2, now=130))                    # 3 hours at the car-spot rate
 try: lot.park("TRUCK-1", VT.TRUCK, 0); lot.park("TRUCK-2", VT.TRUCK, 0)
 except RuntimeError as e: print(e)`,run:true}],
 q:[{q:"How would you show the number of free spots per floor on a display board at the entrance?",a:`<p>Keep counters per floor and spot type, updated on every park/unpark, and have the display observe lot events (Observer) rather than scanning all spots. With multiple gates on different machines, publish events to a shared store or message bus.</p>`,
- f:[["How do you avoid two gates assigning the same spot?","Allocate through a single service with atomic operations (a lock or a database row update with a condition), not independently at each gate."]]}],
-fx:{1:[["How do you model that in code?","A spot allocation strategy that searches for k consecutive free spots in a row (a sliding window over the row's occupancy array) and marks them all in one atomic step."]]}});
+ f:[["The board says 3 free, but the floor is full. How can that happen?",R`A message got lost, for example, and a counter that only goes up and down by 1 never repairs itself. So I send the number itself, "floor 2: 0 free", and not "one less". Then the next message puts the board right. And at night, when it's quiet, the system counts the spots again and corrects the counter.`]]}],
+fx:{1:[["Twenty large spots are free on one floor, and still the bus finds no place. How can that be, and what helps?","The free spots aren't next to each other. Cars come and go, and after some hours there's a gap here and a gap there, but never five in a row. You can't move a parked car, so choose well when it arrives: put it into the shortest gap, and keep the long ones whole. A row only for buses is safer still, but it's often empty."]]}});
 
 MORE({id:"lld.library",
 deep:`<p><b>Core classes:</b> Book (ISBN, title, authors), BookItem/Copy (barcode, status, rack), Member (id, account status, active loans), Loan (copy, member, issued, due, returned), Reservation (queue per book), Fine (computed by a FinePolicy strategy), Catalog (search by title/author/subject), Notification (Observer for due dates and reserved books becoming available). Business rules (max loans, loan period by member type) live in a policy object, not scattered across classes.</p>`,
@@ -610,7 +623,7 @@ print(lib.checkout("cy", "978-0", d + timedelta(days=21)))
 print(lib.checkout("ben", "978-0", d + timedelta(days=21)))`,run:true}],
 q:[{q:"How would you implement search by title, author or subject efficiently?",a:`<p>In memory: dicts from normalised keyword → set of ISBNs (an inverted index), intersecting sets for multi-word queries. At scale: a search engine (Elasticsearch/OpenSearch) indexed from the catalogue database. The Catalog class hides which one is used.</p>`,
  f:[["How do you keep the index in sync when books are added?","Update it in the same method that adds the book (in memory), or publish a 'book added' event that the indexer consumes (at scale)."]]}],
-fx:{1:[["Why there?","A borrowing policy object consulted by the checkout service keeps the rule in one place, testable, and variable by member type (students 3, staff 10)."]]}});
+fx:{1:[["The limit falls from 10 to 5, and a member has 8 books at home. What does your check do?","It only decides about the next book. The 8 loans stay as they are, with their old due dates, and the member can borrow again when fewer than 5 are left. For that, the check must say <code>loans >= limit</code>. With <code>loans == limit</code>, the 8 would get through, and this member could borrow more and more."]]}});
 
 MORE({id:"lld.vending",
 deep:`<p><b>States:</b> Idle → HasMoney (coins inserted) → Dispensing → Idle, plus OutOfStock and Maintenance. <b>Events:</b> insert coin, select product, cancel, refill. <b>Rules:</b> reject selection without enough money, return change using the fewest coins available (greedy works for canonical coin sets; check feasibility), refund on cancel, and keep inventory per slot.</p>`,
@@ -691,8 +704,13 @@ print(l1, l2, l3)                       # A1, then A2 (M), then B1 (L)
 print(site.deposit("P4", "S", 2))        # (None, None): full
 print(site.pickup(c1, 2), "|", site.pickup(c1, 2))
 print(site.pickup(c2, 5), "|", site.sweep(5))    # P2 was kept until day 4`,run:true}],
-q:[{q:"How do you make pickup codes secure?",a:`<p>Generate them with a cryptographically secure random source, make them single-use and time-limited, store only a hash if they're long-lived, rate-limit wrong attempts per locker site (lock out after several failures), and bind each code to one locker location.</p>`,
- f:[["Why does a 6-digit code need rate limiting?","There are only a million possibilities; without limits, brute force is feasible."]]},
+q:[{q:"How do you make pickup codes secure?",a:R`<p>A code must be hard to guess, and useless once it's been used. For that I need several measures together:</p>
+<ul><li>Random digits from a secure source, such as Python's <code>secrets</code>, never 1001, 1002, 1003.</li>
+<li>Each code belongs to one station, so a guess only counts there.</li>
+<li>After a few wrong tries, the station takes a pause. Without it, somebody could try codes all night.</li>
+<li>The code is deleted as soon as the door has opened, and it expires with the parcel.</li></ul>
+<p>In the database I don't store the code itself, but a hash that needs a secret key (HMAC). A plain hash isn't enough: whoever steals the table can hash all one million six-digit codes in a few seconds and compare.</p>
+<p>The price of the pause: somebody who types nonsense also stops honest customers for a few minutes.</p>`,f:[["What changes if customers can hold up a QR code instead of typing?","The code can be long, for example 32 random characters, because nobody has to type it. Nobody can guess that, so the scanner needs no pause and goes on working while the keypad is blocked. The other rules stay: it works once, and it expires with the parcel. And the keypad stays too, for people without a smartphone or with an empty battery."]]},
  {q:"How do you handle packages not collected before expiry?",a:`<p>A scheduled job (or delayed message) checks assignments past their expiry, invalidates the code, notifies the customer, and adds the package to the courier's return list; the locker frees when the courier removes it.</p>`,
  f:[["Why not free the locker immediately at expiry?","The package is still physically inside; the locker frees only when the courier confirms removal."]]}]});
 
@@ -722,7 +740,7 @@ order += [e.step() for _ in range(4)]
 print(order)                  # [2, 5, 8, 1, None]: finish going up, then come down`,run:true}],
 q:[{q:"How would the dispatcher pick which of several elevators serves a hall call?",a:`<p>Compute a cost for each elevator: distance to the call floor, plus a penalty if it's moving away or in the opposite direction, plus a load penalty if nearly full. Assign the lowest cost. The cost function is a Strategy, so it can change by time of day (morning up-peak favours the lobby).</p>`,
  f:[["What is destination dispatch?","Passengers enter their destination in the lobby; the system groups people going to nearby floors into the same car, reducing stops."]]}],
-fx:{0:[["How do you handle an emergency stop or maintenance?","Model them as states (Emergency, Maintenance) in which the elevator rejects new assignments; the dispatcher skips unavailable elevators and reassigns their pending hall calls."]]}});
+fx:{0:[["A technician takes one lift out of service. What happens to the calls that it already has?","The calls from the floors go back to the dispatcher, and it gives them to other lifts. The stops pressed inside can't be handed on: those people are standing in this lift. So it accepts nothing new from outside, finishes these stops, and then switches off. In a fire alarm, another rule counts: in many buildings, every lift goes straight to the exit floor."]]}});
 
 MORE({id:"lld.snake",
 deep:`<p><b>Core classes:</b> Game (players queue, board, dice, winner), Board (size, jumps map from start to end for snakes and ladders), Player (name, position), Dice (Strategy: normal, loaded for tests, multiple dice). Keep rules in the Game and data in the Board. Making the dice injectable makes the game deterministic in tests.</p>`,
@@ -797,9 +815,10 @@ def minimax(b, turn):                       # b is a 9-char string; returns (sco
     results = [(minimax(b[:i] + turn + b[i+1:], "O" if turn == "X" else "X")[0], i) for i in moves]
     return max(results) if turn == "X" else min(results)
 print("perfect play from empty board scores", minimax("." * 9, "X")[0])   # 0: a draw`,run:true}],
-q:[{q:"How would you make an unbeatable computer player?",a:`<p>Minimax: recursively score every possible game continuation (win +1, loss −1, draw 0), with the computer maximising and the opponent minimising. Tic-tac-toe has few enough states (under 6,000 positions) to search fully, especially with memoisation. Alpha-beta pruning skips branches that can't affect the result.</p>`,
- f:[["Would minimax work for chess?","Not exhaustively; real engines search a limited depth with alpha-beta pruning and an evaluation function (or neural networks) to score non-final positions."]]}],
-fx:{0:[["How do you support an n×n board with k in a row to win?","Counters no longer suffice; check the four directions through the last move, counting consecutive same symbols both ways: O(k) per move."]]}});
+q:[{q:"How would you make an unbeatable computer player?",a:R`<p>With <b>minimax</b>. Before each move, the computer works through every way the game can go on, right to the end. Then it takes the move with the best result it can be sure of.</p>
+<p>A win counts +1, a draw 0, a loss −1. When it's the computer's turn, it takes the move with the highest score. When it's the opponent's turn, it expects the reply with the lowest score. So it assumes that the opponent never makes a mistake.</p>
+<p>Fewer than 6,000 different positions can come up in tic-tac-toe, so a program can search them all. A cache (memoisation) scores each position only once, and alpha-beta pruning skips moves that can't change the result any more. Unbeatable doesn't mean that it always wins: if both sides play perfectly, the game is a draw.</p>`,f:[["Would minimax work for chess?","Not exhaustively; real engines search a limited depth with alpha-beta pruning and an evaluation function (or neural networks) to score non-final positions."]]}],
+fx:{0:[["The board has no edge any more, and five in a row wins. What do you have to change?","Only how the board is stored, if I start from the Connect Four check. For five in a row, it looks at 32 cells at most, and it needs no edge. But a grid of lists needs a size. So the pieces go into a dict, with (row, column) as the key, and a missing key means empty. One thing is gone, though: the draw by a full board."]]}});
 
 MORE({id:"lld.splitwise",
 deep:`<p><b>Core classes:</b> User, Group, Expense (payer, amount, participants, split type), Split strategies (equal, exact amounts, percentages, shares), BalanceSheet (net balance per user, or a ledger of who owes whom), and a settle-up simplifier. Store money as integer cents to avoid floating-point drift; distribute leftover cents deterministically when splitting equally.</p>`,
@@ -832,10 +851,10 @@ def settle(bal):
     return txns
 print(settle(balances))`,run:true}],
 q:[{q:"Is greedy settle-up guaranteed to use the minimum number of transactions?",a:`<p>No. Greedy matching of the largest creditor and debtor uses at most n − 1 transactions, which is usually good, but the true minimum is NP-hard in general: it depends on finding subsets of people whose balances sum to zero (each such group can settle internally with one fewer transaction). For small groups, backtracking finds the optimum.</p>`,
- f:[["Why store money in cents?","Floats can't represent most decimal fractions exactly (0.1), so sums drift; integers in the smallest unit are exact."]]},
+ f:[["How many people is a small group, then?","About 20. The usual exact way looks at every subset of the group, and with n people there are 2<sup>n</sup>: about a million for 20, but a billion for 30. People who are at 0 don't count, so a group of 30 may still be small enough. Above that, I take greedy and accept that it may need a few payments more."]]},
  {q:"How do you support multiple currencies?","a":`<p>Store each expense in its original currency with the exchange rate used at the time, keep balances per currency, and convert only when the user asks to settle in one currency (using a rate at settlement time, and recording it).</p>`,
  f:[["Why not convert everything immediately?","Rates change; converting at entry time can surprise users later and loses the original amounts needed for audit."]]}],
-fx:{0:[["How do you validate a percentage split?","Percentages must sum to 100 (with a tolerance or in basis points); compute each share in cents and assign rounding leftovers deterministically."]]}});
+fx:{0:[["Why not let everybody pay one person, and this person pays out the rest?","That works, and it also needs at most n − 1 payments. But often more money moves. Say Eva should get 20 and Gil 15, and three others owe 15, 10 and 10. With the heaps, 35 changes hands. If everybody pays Eva, who passes 15 on to Gil, it's 50. And Gil has to trust Eva, and wait until the others have paid. For a first version, it's fine."]]}});
 
 MORE({id:"lld.movie",
 deep:`<p><b>Core classes:</b> Movie, Theatre, Screen, Seat (row, number, type), Show (movie, screen, start time, prices), ShowSeat (seat state per show: AVAILABLE, LOCKED until t, BOOKED), Booking (user, show, seats, status, payment), PaymentService. <b>The critical part:</b> temporary seat locking: when a user selects seats, lock them atomically for a few minutes; payment converts locks into a booking; expiry releases them. All-or-nothing: either every selected seat locks or none do.</p>`,
@@ -867,9 +886,11 @@ print(show.hold(["A2", "A3"], "ben", now=10))    # False: A2 held, nothing locke
 print(show.confirm(["A1", "A2"], "ana", now=400))  # False: hold expired
 print(show.hold(["A2", "A3"], "ben", now=401))   # True: expired holds are free again
 print(show.confirm(["A2", "A3"], "ben", now=450))`,run:true}],
-q:[{q:"How would you implement seat locks across many app servers?",a:`<p>Keep seat state in a shared store. Options: database rows per show-seat with a conditional update in one transaction (<code>UPDATE ... SET status='HELD', held_by=?, expires=? WHERE show=? AND seat IN (...) AND (status='FREE' OR expires &lt; now)</code>, checking the row count), or Redis keys per seat with SET NX and a TTL (all seats via a Lua script for atomicity). A unique constraint on (show, seat) in the bookings table is the final guard.</p>`,
- f:[["What happens if payment succeeds just after the hold expires?","Confirm fails because the seats were released; refund automatically (or re-hold if still free). Make confirm idempotent with a booking id."]]}],
-fx:{0:[["How do you show live seat availability to other users?","Push updates over WebSockets/SSE when seats change state, or poll every few seconds; the final check at hold time is what guarantees correctness."]]}});
+q:[{q:"The overview says that tonight's show is sold out. But its seat map still has twelve free seats. How can that be, and what do you change?",a:R`<p>I suspect twelve holds that have run out. When a hold's five minutes are over, nothing happens in the database: the row still says "held by Mia until 19:05". It just doesn't count any more, because whoever reads it compares the time.</p>
+<p>The seat map does that. The overview probably counts only rows with the status "free". Or it reads a counter that goes down with each hold and up when somebody cancels. But nobody has cancelled here. Time has passed, and nobody reports that.</p>
+<p>So I say in one place what "free" means: the status is free, or it's held and the time is over. I write this condition once, and the map, the overview and the hold itself all use it.</p>
+<p>If counting takes too long, a job does it every ten seconds for all of tonight's shows. Then the overview is a little behind. That's fine, because only the hold decides.</p>`,f:[[R`Why not let a job set old holds back to "free" every minute? Then the status is always right.`,"Not always. Between two rounds it's wrong for up to a minute, and if the job stands still, for hours. So the comparison with the time stays, and the job only tidies up. Its update needs the same condition, too. Otherwise it takes the seat from somebody who got a new hold on it a moment ago."],[R`What's worse: "sold out" with seats left, or "seats free" with none left?`,R`"Sold out". People go away, and the seats stay empty. The other mistake costs a click: the seat map shows the truth, and at the latest the hold says no. So when the number is small or a bit old, the overview says "only a few left".`]]}],
+fx:{0:[["How do you find out whether the rule really sells more tickets?","I switch it on for some shows, leave it off for others, and compare. Both groups must be alike: the same films, times and days. Otherwise I only measure that Saturday is fuller than Tuesday. I count the sold seats, and also how many people leave after the page has asked them to choose again. If the rule drives away more people than it saves seats, it goes off."]]}});
 
 MORE({id:"lld.ratelimiter",
 deep:`<p><b>Design:</b> a <code>RateLimiter</code> interface with <code>allow(key) -> bool</code>; algorithm strategies (TokenBucket, SlidingWindowLog, SlidingWindowCounter, FixedWindow); a rule store mapping clients or endpoints to limits; a clock injected for testing; and per-key state with a lock (or atomic operations in Redis when distributed).</p>`,
@@ -904,12 +925,12 @@ sl = SlidingLog(limit=2, window=10, clock=clock)
 t[0] = 0; a = [sl.allow("ip") for _ in range(3)]; t[0] = 10.5; b = sl.allow("ip")
 print(a, b)`,run:true}],
 q:[{q:"Token bucket versus leaky bucket?",a:`<p>Token bucket allows bursts up to the bucket capacity while enforcing an average rate (tokens refill at rate r). Leaky bucket processes requests at a constant output rate from a queue, smoothing bursts but adding delay. APIs usually prefer token bucket; traffic shaping uses leaky bucket.</p>`,
- f:[["What should the API return when a request is limited?","HTTP 429 Too Many Requests with a Retry-After header, and rate-limit headers showing the limit, remaining quota and reset time."]]}],
-fx:{0:[["How do you make it thread-safe?","Lock per key (or striped locks), or use atomic operations; with Redis, run the check-and-update as a Lua script."]]}});
+ f:[["When would you take the leaky bucket, then?","When the system behind it can't take bursts. If a partner allows you 10 calls per second, a queue that sends one every 100 ms keeps to that. With a full token bucket of 10 that refills at 10 per second, almost 20 calls can go out within one second."]]}],
+fx:{0:[["Some requests cost your server a hundred times as much as others. What do you change?","The expensive ones take more tokens: a small search takes 1, an export of all the data 100. The check becomes <code>tokens >= cost</code>, and then the whole cost is taken off. But the bucket must hold at least as many tokens as the most expensive request needs, or that one never gets through. If you only know the cost afterwards, take an estimate first and correct it later."]]}});
 
 MORE({id:"lld.logger",
 deep:`<p><b>Core classes:</b> Logger (name, level, handlers, parent for hierarchy), LogRecord (time, level, message, context), Handler/Appender (console, file, rotating file, network), Formatter (text, JSON), Filter. Loggers form a hierarchy ("app.db" propagates to "app"). Performance: check the level before formatting, and use an async handler with a queue so slow I/O doesn't block callers. Python's <code>logging</code> module is exactly this design.</p>`,
-ex:[{t:"A tiny logging framework: levels, handlers, formatters and chain-style propagation",code:R`import time, json
+ex:[{t:"A tiny logging framework: levels, handlers, formatters and chain-style propagation",code:R`import json
 
 LEVELS = {"DEBUG": 10, "INFO": 20, "WARNING": 30, "ERROR": 40}
 
@@ -940,9 +961,13 @@ db = Logger("app.db", "DEBUG", parent=root); db.handlers.append(ListHandler("WAR
 db.log("DEBUG", "query plan cached")
 db.log("WARNING", "slow query", ms=812)
 print("\n".join(console)); print(audit)`,run:true}],
-q:[{q:"How do you stop logging from slowing down a high-throughput service?",a:`<p>Filter by level before building messages (lazy formatting), write through an in-memory queue to a background thread (QueueHandler), batch writes, sample very frequent debug logs, and avoid synchronous network calls in the request path. Structured (JSON) logs are cheaper to search later.</p>`,
- f:[["What do you do when the log queue fills up?","Choose a policy explicitly: drop the lowest-severity messages (and count drops), or block, which trades latency for completeness."]]}],
-fx:{0:[["Which patterns appear in that design?","Chain of responsibility (propagation), strategy (formatters), observer-like handlers, and singleton-ish registry of named loggers."]]}});
+q:[{q:"How do you stop logging from slowing down a high-throughput service?",a:R`<p>By doing as little as possible inside the request. I go through it in the order of the work:</p>
+<ul><li><b>Drop early:</b> check the level first, and build the text only if it's needed. <code>log.debug("user %s", user)</code> costs almost nothing when debug is off.</li>
+<li><b>Write elsewhere:</b> the request only puts the record into a queue in memory (in Python: <code>QueueHandler</code> and <code>QueueListener</code>). A background thread writes it, ideally many lines in one go.</li>
+<li><b>Write less:</b> of a debug line that comes a thousand times a second, keep one in a hundred.</li></ul>
+<p>I never call another server from the request just to log something. And the files rotate: at a certain size or age a new one starts and the oldest is deleted, so that the disk doesn't fill up.</p>
+<p>The price: what still waits in the queue is lost in a crash. So errors are written at once.</p>`,f:[["What do you do when the log queue fills up?","Choose a policy explicitly: drop the lowest-severity messages (and count drops), or block, which trades latency for completeness."]]}],
+fx:{0:[["The disk is full, and your file handler gets an error. What happens to the request?","Nothing: it goes on. A logger must never stop the work that it only writes about. So each handler catches its own errors, drops the line and reports the problem on standard error. The other handlers still get the record, so the alerts go on working. Python's <code>logging</code> does it in the same way."]]}});
 
 MORE({id:"lld.atm",
 deep:`<p><b>States:</b> Idle → CardInserted → Authenticated (PIN verified) → TransactionSelected → (Dispensing / Depositing / Balance) → Idle, with eject card on cancel or after too many wrong PINs (retain card). <b>Classes:</b> ATM (state, cash dispenser, card reader, keypad, screen), Bank interface (authorise, debit, credit), Transaction types (Command), CashDispenser (chain of responsibility over denominations).</p>`,
@@ -981,9 +1006,10 @@ print(atm.withdraw(100), "|", atm.insert("1111"), "|", atm.pin("0000"), "|", atm
 print(atm.withdraw(250), "|", atm.withdraw(300), "|", atm.withdraw(300), "|", atm.eject())
 atm.insert("1111"); atm.pin("4321"); atm.jammed = True
 print(atm.withdraw(200), "| balance", atm.bank.bal["1111"])`,run:true}],
-q:[{q:"How does the ATM talk to many banks?",a:`<p>Through a network/switch interface: the ATM sends an authorisation request (card, PIN block encrypted in hardware, amount) to its acquiring bank, which routes it via a card network to the issuing bank. In the design, a <code>BankGateway</code> interface hides this; adapters handle each network's message format.</p>`,
- f:[["Why is the PIN never sent in plain text?","It's encrypted inside the keypad's secure hardware (PIN block) and only decrypted inside the bank's hardware security modules."]]}],
-fx:{0:[["Name the general fix.","A reversal: the ATM records a dispense failure and sends a compensating credit (reversal) to the bank; reconciliation of cash counts catches anything missed."]]}});
+q:[{q:"How does the ATM talk to many banks?",a:R`<p>It doesn't. It talks only to its own bank, the <b>acquirer</b>, and that bank passes the request on.</p>
+<p>The ATM sends the card number, the encrypted PIN and the amount. If the card comes from another bank, the acquirer sends the request through a card network to the bank that issued the card, the <b>issuer</b>. The issuer checks the PIN, the balance and the limits, and answers: approved or declined.</p>
+<p>In the design, all of this hides behind one interface, for example <code>BankGateway.authorise(card, encrypted_pin, amount)</code>. Banks use different message formats, so each format gets its own adapter behind the interface. If the machine belongs to another bank one day, you write one new adapter. The session, the screen and the cash dispenser stay as they are. And in a test, a fake gateway can say "declined" whenever you need it.</p>`,f:[["Why is the PIN never sent in plain text?","Anybody who can read the line or a log file would have it. So the secure hardware of the keypad encrypts it at once. After that, it's only opened inside special hardware at the banks and the card network (hardware security modules), never in a normal program."]]}],
+fx:{0:[["The receipt says 180, but the customer is sure that they put in 200. How do you find out who is right?",R`By counting. For each deposit, the machine writes down in its journal which notes it has taken. When the safe is emptied, somebody counts everything. If there are 20 euros more than in the journal, the customer is probably right, and the bank books the 20. That's also why the machine shows the sum before the "Yes": until then, all the notes can still go back.`]]}});
 
 MORE({id:"lld.notify",
 deep:`<p><b>Core classes:</b> NotificationService (send), Notification (recipient, template, data, priority, channels), Channel interface (Email, SMS, Push, InApp: Strategy), TemplateEngine, UserPreferences (opt-outs, quiet hours), RetryPolicy, RateLimiter per user/channel, and a queue per priority so OTPs aren't stuck behind marketing. Idempotency keys prevent double sends on retries.</p>`,
@@ -1158,10 +1184,11 @@ body:`<p><b>Requirements:</b> search available rooms by hotel, dates, room type 
 <p><b>Availability:</b> two stays overlap when <code>a.start &lt; b.end and b.start &lt; a.end</code> (check-out day is free for the next guest). Many systems book a <b>room type</b> (inventory count per type per night) rather than a specific room, and assign the room at check-in, which uses inventory far more efficiently.</p>
 <p><b>Concurrency:</b> decrement per-night inventory atomically for every night of the stay inside one transaction (or with conditional updates), so two guests can't take the last room. Overbooking can be a deliberate business policy, with limits.</p>`,
 keys:["Overlap test: start1 < end2 and start2 < end1.","Book room types by nightly inventory; assign rooms at check-in.","Reserve all nights atomically or none.","Pricing and cancellation rules are strategies."],
-q:[{q:"How would you store availability to answer 'is a deluxe room free from 10 to 14 March' quickly?",a:`<p>An inventory table with one row per (hotel, room type, date) holding total and booked counts. A query checks that for every night in [10, 14) booked &lt; total. Booking increments booked for each night in one transaction with a condition (<code>WHERE booked &lt; total</code>) and fails if any row didn't update.</p>`,
- f:[["Why per-night rows instead of checking reservations for overlaps?","Overlap queries over many reservations get expensive; per-night counters make availability checks and updates simple and indexable."],["How do you handle a 30-night stay efficiently?","It's 30 row updates in one transaction, which is fine; batch them in one statement with a date range."]]},
+q:[{q:"How would you store availability to answer 'is a deluxe room free from 10 to 14 March' quickly?",a:R`<p>With one row per hotel, room type and night that holds two numbers: how many rooms there are and how many are booked. The stay from 10 to 14 March needs four nights, the 10th to the 13th. So the question is: do all four rows have <code>booked &lt; total</code>? That's a quick lookup, however many reservations there are.</p>
+<p>Booking is one statement in a transaction: <code>UPDATE inventory SET booked = booked + 1 WHERE … AND night &gt;= '2026-03-10' AND night &lt; '2026-03-14' AND booked &lt; total</code>. It must change exactly four rows. If it changes fewer, at least one night is full, so roll back. Check and change are one step, so two guests can't both get the last room.</p>
+<p>The price: the counts must always match the reservations, so save both in the same transaction.</p>`,f:[["Why per-night rows instead of checking reservations for overlaps?","Overlap queries over many reservations get expensive; per-night counters make availability checks and updates simple and indexable."],["One row for every night: how big does this table get for a chain with 5,000 hotels?","Smaller than it sounds. With 10 room types and one year ahead, it's 5,000 × 10 × 365, about 18 million rows. At 100 bytes each, that's less than 2 GB, so one server can keep it in memory. Past nights go to an archive, so it stays that size. More guests don't make it bigger either: a booking only changes a number in rows that are there already."]]},
  {q:"How would you implement dynamic pricing?",a:`<p>A PricingStrategy computes each night's price from the base rate and factors: day of week, season, occupancy (raise prices as inventory drops), length of stay discounts, and promotions. The reservation stores the per-night prices actually charged, so later price changes don't alter existing bookings.</p>`,
- f:[["Why store the charged prices on the reservation?","For invoicing, refunds and audits: the price is a fact at booking time, not something to recompute."]]},
+ f:[["The guest sees 120 euros and fills in the form for five minutes. Meanwhile the price goes up to 140. What do they pay?","What they saw, for a while. The search gives out an offer: an id, the price of each night, and how long it's valid, say 15 minutes. The booking sends only the id, never the price, because anybody can change a number in the browser. If the offer has run out, show the new price and ask again."]]},
  {q:"A guest wants to extend their stay by two nights. What happens in the design?",a:`<p>Treat it as a modification: check inventory for the extra nights (ideally for the same room to avoid moving), reserve them atomically, price them with today's rates, and update the reservation and invoice. If the same room isn't free, offer a room change or decline.</p>`,
  f:[["How do you keep an audit trail of modifications?","Store reservation versions or an append-only event log (created, extended, cancelled) rather than overwriting fields."]]}],
 ex:[{t:"Nightly inventory with all-or-nothing booking and a cancellation policy",code:R`from datetime import date, timedelta

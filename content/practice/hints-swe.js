@@ -1,6 +1,6 @@
-// Software engineering practice: each lesson's exercise (fill the blanks / fix the bugs), new ladder problems
-// so every lesson has an understand → use → think-it-through set (small runnable models of shells, git,
-// tests, linters and release tools), and 3-level hints for the older problems.
+// Software engineering practice: each lesson's exercise (fill the blanks / fix the bugs) and new ladder problems so
+// every lesson has an understand → use → think-it-through set (small runnable models of shells, git, tests, linters
+// and release tools). The hints are in content/hints/.
 {
 // ---------- swe.cli ----------
 P({id:"xi1",tp:"eng",c:"swe.cli",t:"How the shell finds and chains commands (fill the blanks)",d:"E",pr:1,kind:"fill",
@@ -30,7 +30,6 @@ def count_lines(lines):
     return sorted(((c, l) for l, c in counts.items()), key=lambda p: (___, p[1]))`,
 T:[["which('python3', '/home/me/.venv/bin:/usr/bin', {'/usr/bin': ['python3', 'ls'], '/home/me/.venv/bin': ['python3']})","'/home/me/.venv/bin/python3'"],["which('ls', '/home/me/.venv/bin:/usr/bin', {'/usr/bin': ['python3', 'ls'], '/home/me/.venv/bin': ['python3']})","'/usr/bin/ls'"],["which('ruby', '/usr/bin', {'/usr/bin': ['ls']})","None"],["chain([(None, 'test', 1), ('&&', 'deploy', 0), ('||', 'alert', 0)])","(['test', 'alert'], 0)"],["chain([(None, 'build', 0), ('&&', 'test', 0), ('||', 'alert', 0)])","(['build', 'test'], 0)"],["count_lines(['/cart', '/home', '/cart', '/api', '/home', '/cart'])","[(3, '/cart'), (2, '/home'), (1, '/api')]"]],
 h:["PATH entries are separated by colons.","&& runs on success (status 0) only.","Sort by count descending, then by line."],
-hz:["The shell searches PATH directories in order and runs the first match. Every command ends with an exit code (0 = success) and <code>&amp;&amp;</code>/<code>||</code> look at the most recent one. <code>uniq -c</code> counts equal lines once <code>sort</code> has brought them together.","<code>which</code> splits PATH and returns at the first hit, or nothing. In <code>chain</code>, a step guarded by && is skipped unless the status is 0; when a step runs, its exit code becomes the status. <code>count_lines</code> sorts pairs by negative count so big counts come first, then by line.","Blanks, in order: <code>\":\"</code>, <code>None</code>, <code>!=</code>, <code>code</code>, <code>-p[0]</code>."],
 sol:R`def which(cmd, path, installed):
     for d in path.split(":"):
         if cmd in installed.get(d, ()):
@@ -66,7 +65,6 @@ def to_symbolic(octal):
 cons:["perms is exactly 9 characters from r, w, x and -, in rwx order per group","octal is exactly 3 digits from 0 to 7"],
 T:[["to_octal('rwxr-xr--')","'754'"],["to_octal('rw-r--r--')","'644'"],["to_octal('---------')","'000'"],["to_symbolic('755')","'rwxr-xr-x'"],["to_symbolic('600')","'rw-------'"],["all(to_octal(to_symbolic(f'{a}{b}{c}')) == f'{a}{b}{c}' for a in range(8) for b in range(8) for c in range(8))","True"]],
 h:["Handle the string three characters at a time."],
-hz:["Unix permissions are three groups of three bits: read (4), write (2), execute (1), for owner, group and others. The octal digit for a group is the sum of the bits that are set.","Slice the 9 characters into 3 groups. For each group, add 4 if the first char is r, 2 if the second is w, 1 if the third is x. For the reverse, test each bit of a digit with <code>&amp;</code>.","<code>to_octal</code>: for i in 0, 3, 6, take <code>perms[i:i+3]</code> and build the digit; join the 3 digits. <code>to_symbolic</code>: for each digit d, output <code>\"r\" if d &amp; 4 else \"-\"</code>, then w with 2, then x with 1."],
 sol:R`def to_octal(perms):
     digits = []
     for i in range(0, 9, 3):
@@ -84,7 +82,7 @@ why:`<code>chmod 755 deploy.sh</code> and <code>chmod u=rwx,go=rx deploy.sh</cod
 w:["Memorise common modes like 755 and 644.","Each group is three bits: r=4, w=2, x=1; sum them.",["slice into 3 groups of 3","sum the set bits per group","reverse: test bits 4, 2, 1 of each digit"],"Mixing up the order: the first digit is the owner, the last is everyone else."]});
 
 P({id:"ni2",tp:"eng",c:"swe.cli",t:"Split a command line like the shell",d:"H",pr:2,
-p:`Before running anything, the shell splits a line into words. Write <code>split_cmd(line, env)</code> with these rules. Unquoted whitespace separates words (several spaces count as one). Inside <b>single quotes</b> everything is literal. Inside <b>double quotes</b> spaces are kept, <code>$NAME</code> is expanded, and a backslash escapes the next character. Outside quotes, a backslash escapes the next character and <code>$NAME</code> is expanded too. A NAME is letters, digits and underscores; an unset variable expands to an empty string. Quotes join with neighbouring text into one word (<code>a"b c"d</code> is the word <code>ab cd</code>), and <code>""</code> on its own is an empty word. An unclosed quote raises <code>ValueError</code>. Return the list of words.`,
+p:`Before running anything, the shell splits a line into words. Write <code>split_cmd(line, env)</code> with these rules. Unquoted whitespace separates words (several spaces count as one). Inside <b>single quotes</b> everything is literal. Inside <b>double quotes</b> spaces are kept, <code>$NAME</code> is expanded, and a backslash escapes the next character. Outside quotes, a backslash escapes the next character and <code>$NAME</code> is expanded too. A NAME is letters, digits and underscores; an unset variable expands to an empty string (on its own it's an empty word here, though a real shell would drop it). Quotes join with neighbouring text into one word (<code>a"b c"d</code> is the word <code>ab cd</code>), and <code>""</code> on its own is an empty word. An unclosed quote raises <code>ValueError</code>. Return the list of words.`,
 sig:"split_cmd(line, env)",st:R`def split_cmd(line, env):
     pass`,
 cons:["0 ≤ len(line) ≤ 1000","env maps names to strings","A $ not followed by a name character is a literal $"],
@@ -96,7 +94,6 @@ setup:R`def err(f):
         return type(e).__name__
     return "no error"`,
 h:["Walk the line one character at a time with a small state: the current word, whether a word has started, and the quote you're inside."],
-hz:["A shell lexer is a state machine over characters: outside quotes, inside single quotes, inside double quotes. Variable expansion and escapes depend on the state; whitespace only ends a word outside quotes.","Keep <code>cur</code> (characters of the word so far) and <code>started</code> (so <code>\"\"</code> still makes a word). Outside quotes: whitespace flushes the word if started; a quote switches state and marks started; backslash adds the next char; <code>$</code> reads a name and adds its value. In single quotes, copy until the closing quote. In double quotes, handle backslash and <code>$</code>, copy the rest.","Loop with an index i. Write a helper that, at a <code>$</code>, reads name characters and returns (value, new index), or a literal <code>$</code> if no name follows. On a quote, scan forward to the matching quote, building characters; if you reach the end first, raise ValueError. At the end, flush the last word if started."],
 sol:R`def split_cmd(line, env):
     words, cur, started, i, n = [], [], False, 0, len(line)
 
@@ -203,7 +200,6 @@ class Repo:
         return out`,
 T:[["blob_id(b'hello\\n')","'ce013625030ba8dba906f756967f9e9ca394464a'"],["blob_id(b'')","'e69de29bb2d1d6434b8b29ae775ad8c2e48c5391'"],["(lambda r: (r.commit({'a.txt': b'hi'}, 'one'), r.commit({'a.txt': b'hi', 'b.txt': b'hi'}, 'two'), r.log(), len(r.objects))[2:])(Repo())","(['two', 'one'], 1)"],["(lambda r: (r.commit({'a': b'1'}, 'base'), r.branch('feature'), r.switch('feature'), r.commit({'a': b'2'}, 'feat'), r.switch('main'), r.log())[-1])(Repo())","['base']"],["(lambda r: (r.commit({'a': b'1'}, 'base'), r.branch('feature'), r.switch('feature'), r.commit({'a': b'2'}, 'feat'), r.log())[-1])(Repo())","['feat', 'base']"]],
 h:["The header is followed by the file's bytes.","A new commit's parent is whatever the current branch points to.","Committing moves the current branch to the new commit."],
-hz:["Git names every object by the hash of its content; a commit records a tree, its parent and a message; a branch is just a name for a commit, and HEAD (here <code>current</code>) says which branch moves when you commit.","Hash header + data. When committing, the parent is the commit the current branch points to now; after creating the commit, point the current branch at its id. <code>log</code> follows the parent links until None.","Blanks, in order: <code>data</code>, <code>self.current</code>, <code>cid</code>, <code>\"parent\"</code>."],
 sol:R`import hashlib
 
 def blob_id(data):
@@ -251,7 +247,6 @@ sig:"status(head, index, work)",st:R`def status(head, index, work):
 cons:["Each snapshot has at most 10⁴ paths"],
 T:[["status({'a': '1', 'b': '1'}, {'a': '2', 'b': '1'}, {'a': '2', 'b': '1'})","{'staged': ['a'], 'unstaged': [], 'untracked': []}"],["status({'a': '1'}, {'a': '1'}, {'a': '9', 'new.py': 'x'})","{'staged': [], 'unstaged': ['a'], 'untracked': ['new.py']}"],["status({'a': '1', 'old': '1'}, {'a': '1', 'c': '3'}, {'c': '4'})","{'staged': ['c', 'old'], 'unstaged': ['a', 'c'], 'untracked': []}"],["status({}, {}, {})","{'staged': [], 'unstaged': [], 'untracked': []}"]],
 h:["Staged compares HEAD with the index; unstaged compares the index with the working tree."],
-hz:["A commit snapshots the index, not the working tree. So there are two separate differences: HEAD vs index (what the next commit would change) and index vs working tree (edits not yet staged). Files git doesn't track at all are untracked.","Staged: every path in either HEAD or the index whose values differ (a missing side counts as different). Unstaged: every path in the index whose working-tree value differs or is missing. Untracked: working-tree paths not in the index.","Use <code>head.get(p) != index.get(p)</code> over the union of the two key sets; <code>work.get(p) != index[p]</code> over the index's keys; <code>set(work) - set(index)</code>. Sort each list."],
 sol:R`def status(head, index, work):
     staged = sorted(p for p in set(head) | set(index) if head.get(p) != index.get(p))
     unstaged = sorted(p for p in index if work.get(p) != index[p])
@@ -261,7 +256,7 @@ why:`Once you see the three snapshots, commands make sense: <code>git add</code>
 w:["Compare the working tree with the last commit only.","Two gaps: HEAD↔index (staged) and index↔work (unstaged), plus untracked files.",["staged over head ∪ index keys","unstaged over index keys","untracked = work − index","sort each list"],"Forgetting deletions: a file removed from the working tree is an unstaged change, not nothing."]});
 
 P({id:"ni4",tp:"eng",c:"swe.git",t:"What will git push send?",d:"H",pr:2,
-p:`Commits form a graph: <code>parents</code> maps a commit id to the list of its parent ids (a merge commit has two; the first commit has none). Write <code>push_plan(parents, local, remote)</code> for pushing branch head <code>local</code> to a remote branch currently at <code>remote</code> (or <code>None</code> for a new branch). Return <code>(kind, commits)</code>: <code>commits</code> are the commits reachable from <code>local</code> but not from <code>remote</code> (what <code>git log remote..local</code> lists), ordered so that every commit comes after all of its parents in the list, ties broken by id; <code>kind</code> is <code>"up-to-date"</code> if the list is empty; otherwise <code>"fast-forward"</code> if remote is None or reachable from local, else <code>"rejected"</code> (the remote has commits you don't, so you'd need to pull or force).`,
+p:`Commits form a graph: <code>parents</code> maps a commit id to the list of its parent ids (a merge commit has two; the first commit has none). Write <code>push_plan(parents, local, remote)</code> for pushing branch head <code>local</code> to a remote branch currently at <code>remote</code> (or <code>None</code> for a new branch). Return <code>(kind, commits)</code>: <code>commits</code> are the commits reachable from <code>local</code> but not from <code>remote</code> (what <code>git log remote..local</code> lists), ordered so that every commit comes after all of its parents in the list (whenever several could come next, take the one with the smallest id); <code>kind</code> is <code>"up-to-date"</code> if the list is empty; otherwise <code>"fast-forward"</code> if remote is None or reachable from local, else <code>"rejected"</code> (the remote has commits you don't, so you'd need to pull or force).`,
 sig:"push_plan(parents, local, remote)",st:R`def push_plan(parents, local, remote):
     pass`,
 cons:["At most 10⁴ commits","Every id in a parents list is a key of parents"],
@@ -271,7 +266,6 @@ setup:R`#  A - B - C - D - E        main
 #        F - - - - - M      M merges E into F's line
 G = {"A": [], "B": ["A"], "C": ["B"], "D": ["C"], "E": ["D"], "F": ["B"], "M": ["F", "E"]}`,
 h:["Collect the ancestors of remote first; then walk back from local, stopping at anything the remote already has."],
-hz:["Git's \"a..b\" means reachable from b but not from a. A push is a fast-forward only if the remote's commit is an ancestor of yours; otherwise the remote has history you'd overwrite. The commits must be sent parents-first (a topological order).","Compute <code>have</code> = everything reachable from remote (empty for None). Then collect everything reachable from local that isn't in <code>have</code>. Order them with a topological sort restricted to that set: a commit is ready when none of its parents are still waiting; pick the smallest ready id each time.","DFS from remote into a set. DFS from local, skipping commits in <code>have</code>, into <code>send</code>. Kahn's algorithm on <code>send</code> with a heap of ready ids (in-degree counts only parents inside <code>send</code>). If send is empty → up-to-date; else fast-forward if remote is None or remote is reachable from local; otherwise rejected."],
 sol:R`import heapq
 
 def reach(parents, start):
@@ -336,7 +330,6 @@ def undo(reflog, steps):
     return reflog[-steps]`,
 T:[["bisect([f'c{i}' for i in range(100)], lambda c: int(c[1:]) >= 37)","('c37', 6)"],["bisect(['good', 'bad'], lambda c: True)","('bad', 0)"],["(lambda hot: (cherry_pick([{'id': 'r1', 'msg': 'release', 'parent': None}], hot), hot)[1])({'id': 'h9', 'msg': 'hotfix', 'parent': 'm5'})","{'id': 'h9', 'msg': 'hotfix', 'parent': 'm5'}"],["cherry_pick([{'id': 'r1', 'msg': 'release', 'parent': None}], {'id': 'h9', 'msg': 'hotfix', 'parent': 'm5'})[-1]","{'id': \"h9'\", 'msg': 'hotfix', 'parent': 'r1'}"],["undo(['a', 'b', 'c', 'd'], 0)","'d'"],["undo(['a', 'b', 'c', 'd'], 2)","'b'"]],
 h:["When the loop ends, lo is the last good commit and hi the first bad one.","Copy the dict before changing it.","Index from the end: now is the last entry."],
-hz:["Bisect keeps an invariant: commits[lo] is good, commits[hi] is bad. Cherry-pick creates a <i>new</i> commit (new id, new parent) and leaves the original alone. The reflog is a history of HEAD positions, newest last.","When <code>hi - lo == 1</code>, hi is the first bad commit, so return that. Cherry-pick must work on a copy (<code>dict(commit)</code>), or the original commit on the other branch is modified. <code>reflog[-0]</code> is <code>reflog[0]</code>, the oldest entry: index with <code>-1 - steps</code>.","Return <code>commits[hi]</code>; start cherry_pick with <code>new = dict(commit)</code>; return <code>reflog[-1 - steps]</code>."],
 sol:R`def bisect(commits, is_bad):
     lo, hi, tests = 0, len(commits) - 1, 0
     while hi - lo > 1:
@@ -371,7 +364,6 @@ cons:["At most 10⁴ commits; the graph has no cycles"],
 T:[["is_ancestor(G, 'B', 'E')","True"],["is_ancestor(G, 'F', 'E')","False"],["merge_kind(G, 'C', 'E')","'fast-forward'"],["merge_kind(G, 'E', 'C')","'up-to-date'"],["merge_kind(G, 'E', 'F')","'merge commit'"],["merge_kind(G, 'M', 'E')","'up-to-date'"]],
 setup:R`G = {"A": [], "B": ["A"], "C": ["B"], "D": ["C"], "E": ["D"], "F": ["B"], "M": ["F", "E"]}`,
 h:["Walk back from b with a stack and a seen set."],
-hz:["A fast-forward is possible exactly when the branch you're on has no commits the other lacks, i.e. your head is an ancestor of theirs. If theirs is already in your history, there's nothing to merge.","<code>is_ancestor</code> is a graph search from b along parent edges looking for a. <code>merge_kind</code> asks two ancestor questions in the right order.","DFS from b: pop, if it's a return True, push its parents if unseen. merge_kind: if is_ancestor(source, target) → up-to-date; elif is_ancestor(target, source) → fast-forward; else merge commit."],
 sol:R`def is_ancestor(parents, a, b):
     seen, stack = set(), [b]
     while stack:
@@ -400,7 +392,6 @@ cons:["2 ≤ len(commits) ≤ 10⁵","test is deterministic"],
 T:[["bisect_skip(C, lambda c: c >= 37)","37"],["bisect_skip(C, lambda c: None if c in (36, 37, 38) else c >= 37)","[36, 37, 38, 39]"],["bisect_skip(C, lambda c: None if c == 36 else c >= 37)","[36, 37]"],["bisect_skip([0, 1], lambda c: True)","1"],["(lambda calls: (bisect_skip(C, lambda c: calls.append(c) or c >= 37), len(calls))[1])([])","6"]],
 setup:R`C = list(range(100))`,
 h:["Recompute the candidate list each step: indices in (lo, hi) not in the skipped set."],
-hz:["Binary search still works with holes: you just test the nearest testable commit to the middle. But if the only commits left between good and bad are untestable, the culprit can't be pinned down; git reports the whole range.","Keep <code>skipped</code> as a set of indices. Each round, build candidates in <code>range(lo + 1, hi)</code> minus skipped; if none, stop. Choose the one minimising <code>(abs(i - (lo + hi) / 2), i)</code>. Update lo, hi or skipped from the test result.","Loop: candidates; if empty break; i = min(candidates, key=...); r = test(commits[i]); r is None → skipped.add(i); r → hi = i; else lo = i. After the loop, return commits[hi] when hi - lo == 1, else commits[lo + 1:hi + 1]."],
 sol:R`def bisect_skip(commits, test):
     lo, hi, skipped = 0, len(commits) - 1, set()
     while True:
@@ -447,7 +438,6 @@ def order_total(order):
     return round((amount + shipping(amount)) * (1 + TAX_RATE), 2)`,
 T:[["order_total({'items': [], 'member': True})","0.0"],["order_total({'items': [(2, 10)], 'member': False})","26.6"],["order_total({'items': [(1, 50)], 'member': False})","54.0"],["order_total({'items': [(1, 50)], 'member': True})","53.6"],["order_total({'items': [(3, 20), (1, 5)], 'member': True})","63.18"]],
 h:["Read the guard clause aloud: does it return early in the right case?","\"At least\" means >=.","Tax is on the goods only."],
-hz:["Refactoring must keep behaviour. Check each small helper and each guard clause against the stated rules: the empty-order guard, the free-shipping threshold and what the tax applies to.","The guard returns 0.0 when there <i>are</i> items, which is backwards. The shipping helper uses &gt; where the rule says \"at least\". The final line taxes the shipping too.","Use <code>if not items</code>; use <code>amount &gt;= FREE_SHIPPING_FROM</code>; return <code>round(amount * (1 + TAX_RATE) + shipping(amount), 2)</code>."],
 sol:R`MEMBER_DISCOUNT = 0.10
 FREE_SHIPPING_FROM = 50
 SHIPPING_FEE = 5
@@ -471,7 +461,7 @@ why:`Clean code makes these bugs easy to spot: each rule lives in one named plac
 w:["Rewrite it from scratch again.","Check every guard, constant and helper against the written rules.",["guard: if not items","shipping: >= threshold","tax on goods only, then add shipping"],"An inverted guard clause: early returns make the happy path flat, but only if the condition is right."]});
 
 P({id:"ni7",tp:"eng",c:"swe.clean",t:"Find magic numbers with ast",d:"H",pr:2,
-p:`Write <code>magic_numbers(source)</code> that returns a sorted list of <code>(line, value)</code> for every int or float literal in the code that is a "magic number". Not magic: the values <code>0</code>, <code>1</code> and <code>-1</code> (a unary minus applied to 1 counts as -1); any number that is the whole right-hand side of a <b>module-level</b> assignment to an ALL_CAPS name (<code>TAX_RATE = 0.08</code> defines a constant); booleans. A negative literal like <code>-5</code> is reported as <code>-5</code> on its line. Use the <code>ast</code> module.`,
+p:`Write <code>magic_numbers(source)</code> that returns a sorted list of <code>(line, value)</code> for every int or float literal in the code that is a "magic number". Not magic: the values <code>0</code>, <code>1</code> and <code>-1</code> (a unary minus applied to 1 counts as -1); any number that is the whole right-hand side of a <b>module-level</b> assignment to an ALL_CAPS name (<code>TAX_RATE = 0.08</code> and <code>LIMIT: int = 5</code> define constants); booleans. A negative literal like <code>-5</code> is reported as <code>-5</code> on its line. Use the <code>ast</code> module.`,
 sig:"magic_numbers(source)",st:R`def magic_numbers(source):
     pass`,
 cons:["source is valid Python, at most 2,000 lines"],
@@ -489,7 +479,6 @@ def retry(n):
         sleep(2.5)
 """`,
 h:["Collect the constant nodes that are exempt first (module-level ALL_CAPS assignments), then walk the whole tree."],
-hz:["A linter rule is a walk over the syntax tree. Numbers appear as <code>ast.Constant</code>; a negative number is <code>ast.UnaryOp(USub, Constant)</code>. Named constants are module-level <code>ast.Assign</code> nodes whose target is a Name in upper case.","First, mark exempt nodes: for each statement directly in <code>tree.body</code> that assigns to one ALL_CAPS Name, mark its value node (and, if it's a unary minus, the constant inside). Then walk every node: a UnaryOp minus on a number gives a negative value (mark the inner constant handled); a plain numeric Constant gives its value. Skip bools, exempt nodes and 0, 1, -1.","Build <code>skip = set()</code> of node ids. Walk once for UnaryOp(USub) over a numeric Constant: record <code>(line, -value)</code> unless the UnaryOp is exempt, and add the inner constant to skip. Walk again for numeric Constants not in skip (and not bool, not exempt). Filter out 0, 1, -1 and sort."],
 sol:R`import ast
 
 def is_num(node):
@@ -499,8 +488,13 @@ def magic_numbers(source):
     tree = ast.parse(source)
     exempt = set()
     for stmt in tree.body:
-        if (isinstance(stmt, ast.Assign) and len(stmt.targets) == 1
-                and isinstance(stmt.targets[0], ast.Name) and stmt.targets[0].id.isupper()):
+        if isinstance(stmt, ast.Assign):
+            targets = stmt.targets
+        elif isinstance(stmt, ast.AnnAssign):          # LIMIT: int = 5
+            targets = [stmt.target]
+        else:
+            continue
+        if any(isinstance(t, ast.Name) and t.id.isupper() for t in targets):
             v = stmt.value
             exempt.add(id(v))
             if isinstance(v, ast.UnaryOp):
@@ -561,7 +555,6 @@ def t_broken():
 SAMPLE = {"b_missing": t_missing_is_none, "a_save": t_save_then_get, "c_wrong": t_wrong_expectation, "d_broken": t_broken}`,
 T:[["run_tests(SAMPLE)","{'passed': ['a_save', 'b_missing'], 'failed': ['c_wrong'], 'errors': ['d_broken']}"],["run_tests({})","{'passed': [], 'failed': [], 'errors': []}"],["(lambda r: (r.save({'id': 'x', 'v': 1}), r.save({'id': 'x', 'v': 2}), r.get('x'))[2])(FakeRepo())","{'id': 'x', 'v': 2}"],["FakeRepo().get('none')","None"]],
 h:["Run in name order.","A failed assertion and a crash are different outcomes.","dict.get returns None for a missing key."],
-hz:["A test runner calls each test and classifies the outcome: assertions that don't hold are failures (the code is wrong), any other exception is an error (the test or setup is broken). A fake is a real, simple implementation used instead of a slow dependency.","Iterate over the names sorted. Catch <code>AssertionError</code> before the general <code>Exception</code>, and put the second kind under \"errors\". The fake keys items by their id and looks them up without raising.","Blanks, in order: <code>sorted</code>, <code>AssertionError</code>, <code>\"errors\"</code>, <code>\"id\"</code>, <code>get</code>."],
 sol:R`def run_tests(tests):
     result = {"passed": [], "failed": [], "errors": []}
     for name in sorted(tests):
@@ -593,7 +586,6 @@ sig:"Stub(returns) with __call__, calls, called_with(*args, **kwargs), count()",
     pass`,
 T:[["(lambda s: [s(), s(), s()])(Stub([1, 2]))","[1, 2, 2]"],["(lambda s: (s('a', retry=True), s.calls))(Stub(['ok']))[1]","[(('a',), {'retry': True})]"],["(lambda s: (s(1, 2), s(3, k=4), s.called_with(3, k=4), s.called_with(1), s.count()))(Stub([]))[2:]","(True, False, 2)"],["Stub([])()","None"]],
 h:["Keep an index into the returns list, capped at the last element."],
-hz:["Stubs give canned answers so a test controls what a dependency says; recording calls turns it into a simple mock that can verify interactions. In Python, defining <code>__call__</code> makes an object callable.","Store the list and a call log. On each call, append <code>(args, kwargs)</code>, then pick <code>returns[min(i, len - 1)]</code> where i is the number of earlier calls; handle the empty list. <code>called_with</code> searches the log for an exact match.","<code>__init__</code>: <code>self.returns = list(returns)</code>, <code>self.calls = []</code>. <code>__call__(self, *args, **kwargs)</code>: <code>i = len(self.calls)</code>, append, return None if no returns else <code>self.returns[min(i, len(self.returns) - 1)]</code>. <code>called_with</code>: <code>(args, kwargs) in self.calls</code>."],
 sol:R`class Stub:
     def __init__(self, returns):
         self.returns = list(returns)
@@ -641,7 +633,6 @@ def err(fn):
         return type(e).__name__
     return "no error"`,
 h:["Count the sites first, then for each site index build a fresh tree and mutate only that site."],
-hz:["A mutant that survives means no test noticed the change, so the suite has a gap (often a missing boundary case). Operators live in the AST: comparisons in <code>ast.Compare.ops</code>, arithmetic in <code>ast.BinOp.op</code>.","Write a function that walks a parsed tree and lists the sites as (node, position) pairs in walk order, keeping only operators in the table. For site k, parse the source again, find site k, replace its operator with the mapped one, <code>compile</code> and <code>exec</code> the tree in a fresh namespace, and test the function.","SWAP = {ast.Lt: ast.LtE, ...}. sites(tree) yields (Compare node, i) for each op whose type is in SWAP and (BinOp node, None) likewise. For k in range(len(sites)): tree = ast.parse(source); node, i = sites(tree)[k]; replace; <code>ast.fix_missing_locations</code>; exec; killed += not passes (exceptions count as killed)."],
 sol:R`import ast
 
 SWAP = {ast.Lt: ast.LtE, ast.LtE: ast.Lt, ast.Gt: ast.GtE, ast.GtE: ast.Gt,
@@ -703,7 +694,6 @@ st:R`def score(rolls):
     return total`,
 T:[["score([0] * 20)","0"],["score([1] * 20)","20"],["score([5, 5, 3] + [0] * 17)","16"],["score([10, 3, 4] + [0] * 16)","24"],["score([10] * 12)","300"],["score([9, 1] * 10 + [9])","190"]],
 h:["There are always exactly 10 frames.","A strike frame uses one roll.","A spare's bonus is the roll after the frame."],
-hz:["TDD grows this one rule at a time: count frames, not rolls; then add the spare bonus; then the strike bonus. Thinking in frames is the design insight the tests push you to.","Loop over 10 frames with an index into rolls. A strike consumes one roll and adds the next two; a spare consumes two and adds the next one (at i + 2); an open frame consumes two.","Blanks, in order: <code>10</code>, <code>1</code>, <code>i + 2</code>, <code>2</code>."],
 sol:R`def score(rolls):
     total, i = 0, 0
     for frame in range(10):
@@ -724,10 +714,9 @@ P({id:"ni10",tp:"eng",c:"swe.tdd",t:"The word-wrap kata",d:"H",pr:2,
 p:`A favourite TDD kata (from Robert C. Martin). Write <code>wrap(text, width)</code> that inserts newlines so no line is longer than <code>width</code>. Rules, each added by a new test: an empty string stays empty; text that fits is unchanged; break at the <b>last space</b> that keeps the line within width (the space is replaced by the newline); a word longer than width is split hard at width characters; several spaces between words are treated like one break point when they're where you break (strip spaces at the start and end of each produced line). Words are separated by spaces only.`,
 sig:"wrap(text, width)",st:R`def wrap(text, width):
     pass`,
-cons:["1 ≤ width ≤ 100","0 ≤ len(text) ≤ 10⁴"],
+cons:["1 ≤ width ≤ 100","0 ≤ len(text) ≤ 10⁴","text doesn't start or end with a space"],
 T:[["wrap('', 5)","''"],["wrap('word', 5)","'word'"],["wrap('word word', 6)","'word\\nword'"],["wrap('word word word', 9)","'word word\\nword'"],["wrap('abcdefghij', 3)","'abc\\ndef\\nghi\\nj'"],["wrap('the quick brown fox jumps', 10)","'the quick\\nbrown fox\\njumps'"],["wrap('aa   bb', 3)","'aa\\nbb'"]],
 h:["Solve it recursively: produce the first line, then wrap the rest."],
-hz:["Each rule is a case the tests add one at a time: fits → done; otherwise find where to break. The clean TDD solution ends up recursive: first line, newline, wrap(rest).","If <code>len(text) &lt;= width</code>, return it. Otherwise look for the last space at or before index <code>width</code>: if there is one, the first line is everything before it and the rest is after it; if not, cut hard at width. Strip spaces where you break.","<code>text = text.strip(' ')</code>-style handling at each break: <code>i = text.rfind(' ', 0, width + 1)</code>; if i &gt; 0: return <code>text[:i].rstrip() + '\\n' + wrap(text[i:].lstrip(), width)</code>; else return <code>text[:width] + '\\n' + wrap(text[width:].lstrip(), width)</code>. (An iterative loop works too, and avoids deep recursion on huge texts.)"],
 sol:R`def wrap(text, width):
     lines = []
     text = text.strip(" ")
@@ -761,7 +750,6 @@ def summary(items, per_page, page):
     return f"page {page} of {page_count(len(items), per_page)}: " + ", ".join(shown)`,
 T:[["paginate(list('abcdefg'), 3, 1)","['a', 'b', 'c']"],["paginate(list('abcdefg'), 3, 3)","['g']"],["paginate(list('abcdefg'), 3, 4)","[]"],["[page_count(n, 3) for n in (0, 1, 3, 4, 7)]","[0, 1, 1, 2, 3]"],["summary(['c', 'a', 'b', 'd'], 2, 2)","'page 2 of 2: c, d'"],["(lambda xs: (summary(xs, 2, 1), xs)[1])(['c', 'a', 'b'])","['c', 'a', 'b']"]],
 h:["Page 1 starts at index 0.","7 items at 3 per page need 3 pages.","sorted() returns a new list."],
-hz:["Reproduce, then fix each root cause: a 1-based page number used as a 0-based index, integer division that rounds down when you need to round up, and a function that sorts its caller's list in place.","Page p starts at <code>(p - 1) * per_page</code>. Page count is the ceiling of n / per_page. Sorting must produce a new list rather than calling <code>.sort()</code> on the argument.","<code>start = (page - 1) * per_page</code>; <code>return (n + per_page - 1) // per_page</code> (or <code>math.ceil</code>); <code>items = sorted(items)</code>."],
 sol:R`def paginate(items, per_page, page):
     start = (page - 1) * per_page
     return items[start:start + per_page]
@@ -783,7 +771,6 @@ sig:"ddmin(items, fails)",st:R`def ddmin(items, fails):
 cons:["1 ≤ len(items) ≤ 200","fails is deterministic; fails(items) is True"],
 T:[["ddmin(list(range(8)), lambda xs: 3 in xs and 6 in xs)","([3, 6], 33)"],["ddmin(list('xxxBUGxx'), lambda xs: 'B' in xs)","(['B'], 5)"],["ddmin([1, 2, 3, 4, 5, 6], lambda xs: sum(xs) > 15)","([3, 4, 5, 6], 23)"],["ddmin([7], lambda xs: True)","([7], 0)"]],
 h:["Write a split helper first and test it on small lists."],
-hz:["Delta debugging is bisection generalised: test pieces of the failing input, keep any piece that still fails, and use finer pieces when no coarse piece works. The result is 1-minimal: removing any single item makes it pass.","Each round: split into n chunks. Try every chunk alone (reduce to subset), then every complement (reduce by removing one chunk). If neither helps, double the granularity until chunks are single items; at that point stop.","Loop while True: chunks = split(cur, n). For c in chunks: if call(c): cur, n = c, 2; restart. Then for each i, comp = everything except chunk i: if call(comp): cur, n = comp, max(n − 1, 2); restart. Else if n &lt; len(cur): n = min(2n, len(cur)); else break. Wrap fails in a counter. Stop early if len(cur) == 1."],
 sol:R`def split(xs, n):
     k, r = divmod(len(xs), n)
     out, i = [], 0
@@ -841,7 +828,6 @@ def valid_time(s):
     return re.___(r"([01]\d|2[0-3]):[0-5]\d", s) is not None`,
 T:[["order_ids('Orders A-12345, B-987654 and AB-111111; ref C-1234 and D-1234567.')","['A-12345', 'B-987654']"],["parse_login('2026-03-01 12:00:07 login user=maria ip=10.0.0.7')","{'date': '2026-03-01', 'user': 'maria', 'ip': '10.0.0.7'}"],["parse_login('2026-03-01 12:00:07 logout user=maria')","None"],["mask_card('4111222233334444')","'************4444'"],["[valid_time(t) for t in ['09:30', '23:59', '24:00', '9:30', '09:30pm', '12:60']]","[True, True, False, False, False, False]"]],
 h:["{m,n} sets a range of repeats.","Match objects can give all named groups as a dict.","match only anchors at the start."],
-hz:["Quantifier ranges, word boundaries, named groups, lookahead and anchoring are the tools here. The difference between <code>search</code>, <code>match</code> and <code>fullmatch</code> decides whether a validator accepts junk at the end.","Order ids need 5 to 6 digits. The user group must be named so the dict has the key <code>user</code>; <code>groupdict()</code> returns all named groups. The lookahead requires four digits after each replaced digit. Validation must cover the whole string.","Blanks, in order: <code>5,6</code>, <code>user</code>, <code>groupdict</code>, <code>4</code>, <code>fullmatch</code>."],
 sol:R`import re
 
 def order_ids(text):
@@ -857,7 +843,7 @@ def mask_card(s):
 def valid_time(s):
     return re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", s) is not None`,
 why:`Each blank is a regex idea you'll use constantly: bounded quantifiers with word boundaries for ids, named groups for parsing logs, a zero-width lookahead for masking, and fullmatch for validation (the most common regex bug in production code is a validator that only checks the start).`,
-w:["Write string-splitting code for each case.","One pattern per task, using the matching re function.",["\\d{5,6} with \\b on both sides","(?P<user>...) and groupdict()","\\d(?=\\d{4}) replaced by *","fullmatch for validation"],"Using re.match for validation: '09:30pm' passes because only the start is checked."]});
+w:["Write string-splitting code for each case.","One pattern per task, using the matching re function.",["\\d{5,6} with \\b on both sides","<code>(?P&lt;user&gt;...)</code> and <code>groupdict()</code>","\\d(?=\\d{4}) replaced by *","fullmatch for validation"],"Using re.match for validation: '09:30pm' passes because only the start is checked."]});
 
 P({id:"ni12",tp:"eng",c:"swe.regex",t:"Extract hashtags",d:"E",pr:1,
 p:`Write <code>hashtags(text)</code> returning the hashtags in a post, lowercased, without the <code>#</code>, each once, in order of first appearance. A hashtag is <code>#</code> followed by a letter and then any letters, digits or underscores. The <code>#</code> must not come right after a letter, digit or underscore (so <code>"issue#12"</code> and <code>"C#"</code> contain no hashtag, and <code>"#2024"</code> isn't one either because it starts with a digit).`,
@@ -866,7 +852,6 @@ sig:"hashtags(text)",st:R`def hashtags(text):
 cons:["0 ≤ len(text) ≤ 10⁵","ASCII letters only count as letters"],
 T:[["hashtags('Loving #Python and #python3! #DevLife')","['python', 'python3', 'devlife']"],["hashtags('issue#12 is about C# and #2024')","[]"],["hashtags('#a_b #A_B,#ok.')","['a_b', 'ok']"],["hashtags('')","[]"]],
 h:["A negative lookbehind says what must not come before the #."],
-hz:["You need a character class for the first letter, another for the rest, and a lookbehind <code>(?&lt;!...)</code> so the # isn't glued to a word. Then de-duplicate while keeping order.","Pattern: not preceded by a word character, then #, then a capturing group of one letter followed by word characters. findall returns the groups; lowercase them and keep the first occurrence of each.","<code>re.findall(r\"(?&lt;!\\w)#([A-Za-z]\\w*)\", text)</code>, then loop, adding each lowercased tag to the result if it isn't in a <code>seen</code> set (or use <code>dict.fromkeys</code>)."],
 sol:R`import re
 
 def hashtags(text):
@@ -885,7 +870,6 @@ def glob_match(pattern, path):
 cons:["Patterns are at most 200 characters; brackets are always closed"],
 T:[["[glob_match('*.py', p) for p in ['app.py', 'src/app.py', 'app.pyc']]","[True, False, False]"],["[glob_match('src/**/*.py', p) for p in ['src/app.py', 'src/a/b/c.py', 'lib/x.py']]","[True, True, False]"],["[glob_match('**', p) for p in ['a', 'a/b/c']]","[True, True]"],["[glob_match('file?.txt', p) for p in ['file1.txt', 'file12.txt', 'file/.txt']]","[True, False, False]"],["[glob_match('[!a-c]*.md', p) for p in ['README.md', 'about.md', 'docs.md']]","[True, False, True]"],["[glob_match('a+b(1).txt', p) for p in ['a+b(1).txt', 'aab1.txt']]","[True, False]"]],
 h:["Scan the pattern left to right and emit a regex piece for each token; check for '**/' before '**' before '*'."],
-hz:["A glob is a tiny language; translating it to a regex is a tokenizer: look at the next one or few characters and emit the equivalent regex. Order matters because <code>**/</code> starts with <code>*</code>.","At each position: if the pattern continues with <code>**/</code>, emit <code>(?:.*/)?</code> (zero or more directories); else <code>**</code> → <code>.*</code>; <code>*</code> → <code>[^/]*</code>; <code>?</code> → <code>[^/]</code>; <code>[</code> → copy up to the closing <code>]</code>, turning a leading <code>!</code> into <code>^</code>; anything else → <code>re.escape(ch)</code>.","Loop with index i over the pattern, appending pieces to a list, advancing i by the token length. <code>glob_match</code> returns <code>re.fullmatch(glob_to_regex(pattern), path) is not None</code>."],
 sol:R`import re
 
 def glob_to_regex(pattern):
@@ -962,7 +946,6 @@ setup:R`DIFF = """--- a/app.py
 """`,
 T:[["review(DIFF)","[('app.py', 12, 'possible SQL injection'), ('app.py', 12, 'TODO left in code'), ('app.py', 13, 'debug print'), ('README.md', 2, 'TODO left in code')]"],["review('')","[]"],["review('+++ b/x.py\\n@@ -1,2 +1,2 @@\\n-old()\\n+print(1)\\n')","[('x.py', 1, 'debug print')]"]],
 h:["How long is the prefix '+++ b/'?","Which lines move the new-file line counter, and which don't?"],
-hz:["Reading diffs means knowing the format: <code>+++ b/path</code> names the new file, the hunk header gives the starting new-file line, and only lines that exist in the new file (added and context lines) advance the counter.","Trace the sample diff by hand: after the removed line, every comment lands one line too low. Removed lines (starting with <code>-</code>) fall into the final <code>else</code> and advance the new-file counter, but they don't exist in the new file.","Add a branch before the <code>+</code> branch: <code>elif raw.startswith(\"-\"): continue</code>. It skips removed lines (and the <code>---</code> header). Context lines still advance the counter in the final else."],
 sol:R`import re
 
 def review(diff):
@@ -1010,7 +993,6 @@ def err(fn):
         return type(e).__name__
     return "no error"`,
 h:["Map each kind to a rank and sort by (rank, file, line)."],
-hz:["Labelled feedback lets authors fix what matters first. Severity order is data: a dict from kind to rank makes the sort key and the validation trivial.","Validate every kind against the rank table. Filter to unresolved comments, sort them by (rank, file, line), and decide the verdict from which kinds remain.","RANK = {\"blocking\": 0, \"question\": 1, \"suggestion\": 2, \"nit\": 3}. Raise if a kind is missing from RANK. open = unresolved; order = sorted tuples by key; kinds = set of open kinds; choose the verdict with two ifs."],
 sol:R`RANK = {"blocking": 0, "question": 1, "suggestion": 2, "nit": 3}
 
 def triage(comments):
@@ -1056,7 +1038,6 @@ Which team owns the device-token table?
 1%, 10%, 50%, 100%. TODO: alert thresholds
 """`,
 h:["Compare lowercased names.","Collect the required sections that are not present.","Questions end with a question mark."],
-hz:["A design doc's value is in its sections (especially non-goals and alternatives) and in surfacing open questions early. A linter makes missing pieces visible before review.","Build a set of present section names in lowercase; a required section is missing if its lowercase form is not in that set. Count lines with TODO or a trailing ?. Words come from splitting on whitespace. ok needs no missing sections and zero open questions.","Blanks, in order: <code>lower</code>, <code>not in</code>, <code>endswith</code>, <code>split</code>, <code>open_q</code>."],
 sol:R`REQUIRED = ["Context", "Goals", "Non-goals", "Proposal", "Alternatives", "Rollout"]
 
 def lint_doc(text):
@@ -1077,7 +1058,6 @@ sig:"simulate(phases, bake, daily_errors, slo)",st:R`def simulate(phases, bake, 
 cons:["1 ≤ len(phases) ≤ 10","1 ≤ bake ≤ 30","0 ≤ len(daily_errors) ≤ 1000"],
 T:[["simulate([1, 10, 100], 2, [0.1, 0.2, 0.1, 0.3, 0.2, 0.1], 0.5)","('done', 100, 6)"],["simulate([1, 10, 100], 2, [0.1, 0.1, 0.1, 1.5], 0.5)","('rolled back', 1, 4)"],["simulate([1, 10, 100], 2, [2.0], 0.5)","('rolled back', 0, 1)"],["simulate([1, 10, 100], 2, [0.1, 0.7, 0.8, 0.1, 0.2], 0.5)","('in progress', 10, 5)"],["simulate([5], 3, [], 0.5)","('in progress', 5, 0)"]],
 h:["Keep the current phase index and the number of healthy days in this phase."],
-hz:["A rollout plan is a small state machine: the current phase, progress in it, and the rules that advance, hold or roll back based on metrics. Writing it down precisely is what a good rollout section does.","Walk through the days. A bad day ends everything with the previous phase's percent (0 before the first). A healthy day increments the bake counter; when it reaches <code>bake</code>, either finish (last phase) or move to the next phase and reset the counter. Warning days change nothing.","phase = 0, healthy = 0. For day, e in enumerate(errors, 1): if e &gt; 2·slo → return rolled back with <code>phases[phase-1] if phase else 0</code>; elif e ≤ slo → healthy += 1; if healthy == bake: if last phase → return done; else phase += 1, healthy = 0. After the loop → in progress with phases[phase] and len(errors)."],
 sol:R`def simulate(phases, bake, daily_errors, slo):
     phase, healthy = 0, 0
     for day, e in enumerate(daily_errors, 1):
@@ -1114,7 +1094,6 @@ def over_wip(board, limits):
     return sorted(col for col, cards in board.items() if col in limits and len(cards) ___ limits[col])`,
 T:[["forecast([18, 25, 21, 24, 15], 120)","(5, 6, 8)"],["forecast([10, 10, 10], 25)","(3, 3, 3)"],["burndown(40, [5, 0, 8, 3], 10)","(24, 24.0, True)"],["burndown(40, [2, 2, 2, 2], 10)","(32, 24.0, False)"],["over_wip({'todo': ['a', 'b', 'c'], 'doing': ['d', 'e', 'f'], 'review': ['g'], 'done': ['h'] * 9}, {'doing': 2, 'review': 2})","['doing']"]],
 h:["The last three items of a list.","Worst case uses the slowest sprint.","Exceeding means strictly more than the limit."],
-hz:["Forecast from data as a range, read a burndown against its ideal line, and enforce WIP limits: three everyday agile calculations.","Slice the last three velocities; the pessimistic case divides by the minimum. Points left is the total minus everything done; on track means at or below the ideal line. A column is over its limit when it holds more cards than the limit.","Blanks, in order: <code>-3</code>, <code>min</code>, <code>sum</code>, <code>&lt;=</code>, <code>&gt;</code>."],
 sol:R`import math
 
 def forecast(velocities, backlog):
@@ -1147,7 +1126,6 @@ def err(fn):
         return type(e).__name__
     return "no error"`,
 h:["Store each card's column index; count cards per column by scanning or with a counter."],
-hz:["A WIP limit is a check on the <i>target</i> column before a move. Cycle time is measured from when work starts (leaving the backlog) to when it's done, which is why limiting WIP shortens it.","Keep <code>pos[card]</code> = column index, plus start and finish dicts. In move, compute the target index, count the cards already there, compare with the limit (if any), then update the position and record start/finish when leaving index 0 or entering the last index.","<code>count = sum(1 for p in pos.values() if p == t)</code>; if the target name is in limits and count ≥ limit → raise. Then <code>pos[card] = t</code>; if t == 1 record start; if t == len − 1 record finish. cycle_times: <code>{c: finish[c] - start[c] for c in finish}</code>."],
 sol:R`class Board:
     def __init__(self, columns, limits):
         self.columns, self.limits = list(columns), dict(limits)
@@ -1189,7 +1167,6 @@ setup:R`def err(fn):
         return type(e).__name__
     return "no error"`,
 h:["One random.Random(seed) for everything; a while loop per run."],
-hz:["Instead of guessing a single number, sample possible futures from what actually happened, then read percentiles: \"85% of simulated futures finished within N weeks.\" A seeded generator makes the result reproducible.","Guard against an all-zero history. For each run: left = backlog, weeks = 0; while left &gt; 0, subtract a random choice and count a week. Collect the weeks, sort, and index by <code>ceil(q·runs) − 1</code>.","<code>rng = random.Random(seed)</code>; results = [simulate() for _ in range(runs)]; sort; return a tuple of <code>results[math.ceil(q * runs) - 1]</code> for q in (0.5, 0.85, 0.95)."],
 sol:R`import math
 import random
 
@@ -1230,7 +1207,6 @@ def caret_ok(v, base):
     return kv[0] == kb[0]`,
 T:[["sorted(['1.10.0', '1.2.0', '1.0.0', '1.0.0-rc.1', '0.9.9'], key=key)","['0.9.9', '1.0.0-rc.1', '1.0.0', '1.2.0', '1.10.0']"],["newest(['2.0.0-beta', '1.9.12', '1.10.1'])","'2.0.0-beta'"],["[caret_ok(v, '1.4.2') for v in ['1.4.2', '1.9.0', '2.0.0', '1.4.1']]","[True, True, False, False]"],["[caret_ok(v, '0.3.1') for v in ['0.3.9', '0.4.0']]","[True, False]"],["caret_ok('1.5.0-beta', '1.4.2')","False"]],
 h:["'10' < '9' as strings.","Where are pre-releases rejected?"],
-hz:["Versions must compare as numbers, and pre-releases have special rules: they sort before the release and don't match ranges like caret.","The parts are left as strings, so \"10\" sorts before \"9\" and <code>kb[0] == 0</code> is never true for the string \"0\". And nothing rejects a pre-release version in <code>caret_ok</code>.","Convert with <code>int()</code>: <code>major, minor, patch = (int(x) for x in core.split(\".\"))</code>. In caret_ok, return False first if <code>kv[3] == 0</code> (v is a pre-release)."],
 sol:R`def key(v):
     core, _, pre = v.partition("-")
     major, minor, patch = (int(x) for x in core.split("."))
@@ -1262,7 +1238,6 @@ setup:R`def err(fn):
         return type(e).__name__
     return "no error"`,
 h:["Split off the pre-release with partition('-')."],
-hz:["Semver bumps reset the less significant parts: a new minor version starts at patch 0, a new major at 0.0. A pre-release precedes its release, so the release is the next patch-level step.","Separate the core from the suffix and parse three ints. Then branch on the part: major → (M+1, 0, 0); minor → (M, m+1, 0); patch → (M, m, p+1), except when there was a pre-release, which simply releases (M, m, p).","<code>core, _, pre = version.partition(\"-\")</code>; ints; if/elif per part; otherwise raise; join with dots."],
 sol:R`def bump(version, part):
     core, _, pre = version.partition("-")
     major, minor, patch = (int(x) for x in core.split("."))
@@ -1280,7 +1255,7 @@ why:`Release tools (semantic-release, bump-my-version, npm version) do this on e
 w:["Increment the number and keep the others.","Increment the chosen part and reset the parts to its right; drop pre-release suffixes.",["split off the suffix","major → M+1.0.0, minor → M.m+1.0","patch → p+1, or just drop the suffix","unknown part → ValueError"],"Forgetting to reset patch when bumping minor."]});
 
 P({id:"ni19",tp:"eng",c:"swe.semver",t:"A tiny dependency resolver",d:"H",pr:2,
-p:`Write <code>resolve(index, requirements)</code>. <code>index</code> maps a package name to a dict version → its own requirements (a dict name → constraint). A constraint is <code>"^X.Y.Z"</code> (caret: ≥ and same major, or same major.minor for 0.x), <code>"&gt;=X.Y.Z"</code>, or an exact version <code>"X.Y.Z"</code>. Choose one version per package so that every requirement of the top level and of every chosen version is satisfied, preferring the <b>newest</b> versions, using this backtracking search so the answer is well defined. Keep a queue of pending requirements (name, constraint), starting with the top-level ones sorted by name. Take the first one. If that package is already chosen, check the constraint (this branch fails if it doesn't hold). Otherwise try its versions newest first, keeping only those that satisfy this constraint <b>and every earlier constraint on that name</b>; for each, add that version's own requirements (sorted by name) to the end of the queue and continue the search; if the rest fails, try the next version. Return a dict name → version, or <code>None</code> if impossible. Versions have no pre-release parts.`,
+p:`Write <code>resolve(index, requirements)</code>. <code>index</code> maps a package name to a dict version → its own requirements (a dict name → constraint). A constraint is <code>"^X.Y.Z"</code> (caret: ≥ and same major, or same major.minor for 0.x), <code>"&gt;=X.Y.Z"</code>, or an exact version <code>"X.Y.Z"</code>. Choose one version per package so that every requirement of the top level and of every chosen version is satisfied, preferring the <b>newest</b> versions, using this backtracking search so the answer is well defined. Keep a queue of pending requirements (name, constraint), starting with the top-level ones sorted by name. Take the first one. If that package is already chosen, check the constraint (this branch fails if it doesn't hold). Otherwise try its versions newest first, keeping only those that satisfy this constraint; for each, add that version's own requirements (sorted by name) to the end of the queue and continue the search; if the rest fails, try the next version. Return a dict name → version, or <code>None</code> if impossible. Versions have no pre-release parts.`,
 sig:"resolve(index, requirements)",st:R`def resolve(index, requirements):
     pass`,
 cons:["At most 20 packages with at most 20 versions each"],
@@ -1293,7 +1268,6 @@ setup:R`IDX = {
     "json": {"1.2.0": {}, "1.4.1": {}, "2.0.0": {}},
 }`,
 h:["Write satisfies(v, constraint) and a numeric key first; then the recursive search with copies of the state."],
-hz:["Dependency resolution is constraint satisfaction: each package needs one version satisfying every constraint placed on it, and choosing a version adds new constraints. Greedy newest-first can paint you into a corner, so the search must backtrack.","State: <code>chosen</code> (name → version), <code>seen</code> (name → list of constraints) and the pending queue. Pop a requirement; record its constraint in seen. If the name is chosen, just check it. Otherwise try candidate versions newest first that satisfy all of seen[name]; for each, extend chosen and the queue and recurse; return the first success, else None.","<code>def search(pending, chosen, seen)</code>: if not pending return chosen. name, c = pending[0]; rest = pending[1:]; seen2 = copy with c appended. If name in chosen: return search(rest, chosen, seen2) if satisfies(chosen[name], c) else None. For v in sorted(index.get(name, {}), key=numeric, reverse=True): if all(satisfies(v, x) for x in seen2[name]): r = search(rest + sorted(index[name][v].items()), {**chosen, name: v}, seen2); if r: return r. Return None."],
 sol:R`def vkey(v):
     return tuple(int(x) for x in v.split("."))
 
@@ -1309,22 +1283,20 @@ def satisfies(v, c):
     return v == c
 
 def resolve(index, requirements):
-    def search(pending, chosen, seen):
+    def search(pending, chosen):
         if not pending:
             return chosen
         name, c = pending[0]
         rest = pending[1:]
-        seen2 = dict(seen)
-        seen2[name] = seen.get(name, []) + [c]
         if name in chosen:
-            return search(rest, chosen, seen2) if satisfies(chosen[name], c) else None
+            return search(rest, chosen) if satisfies(chosen[name], c) else None
         for v in sorted(index.get(name, {}), key=vkey, reverse=True):
-            if all(satisfies(v, x) for x in seen2[name]):
-                r = search(rest + sorted(index[name][v].items()), {**chosen, name: v}, seen2)
+            if satisfies(v, c):
+                r = search(rest + sorted(index[name][v].items()), {**chosen, name: v})
                 if r is not None:
-                    return r
+                    return r           # otherwise go back and try the next older version
         return None
-    return search(sorted(requirements.items()), {}, {})`,
+    return search(sorted(requirements.items()), {})`,
 why:`pip, uv, npm and cargo all solve this problem (it's NP-hard in general, which is why resolvers use clever heuristics or SAT solvers). Seeing a resolver backtrack explains error messages like "Cannot install web==2.0.0 because json&gt;=2.0.0 conflicts…", and why libraries should declare ranges rather than exact pins.`,
-w:["Pick the newest version of everything and hope.","Backtracking search: newest-first candidates that satisfy all constraints seen so far.",["satisfies() for ^, >= and exact","pop a requirement; check if already chosen","try versions newest first that satisfy every constraint on that name","append the chosen version's requirements and recurse","None when every branch fails"],"Checking a candidate only against the current constraint, not the earlier ones placed on the same package."]});
+w:["Pick the newest version of everything and hope.","Backtracking search: newest version first, and back to an older one when a later requirement doesn't fit.",["satisfies() for ^, >= and exact","pop a requirement; check if already chosen","try the versions that satisfy the constraint, newest first","append the chosen version's requirements and recurse","None when every branch fails"],"Giving up when the newest version doesn't fit a later requirement, instead of going back to an older one."]});
 }

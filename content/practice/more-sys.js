@@ -136,7 +136,7 @@ def bad():
     except ValueError:
         return "bad"`,
 T:[["partitions(make_mbr([(0x80, 0x83, 2048, 1048576), (0, 0x82, 1050624, 4096)]))","[(True, 131, 2048, 1048576), (False, 130, 1050624, 4096)]"],["partitions(make_mbr([]))","[]"],["bad()","'bad'"]],
-h:["struct.unpack_from('<II', mbr, off + 8) reads two little-endian 32-bit ints."],
+h:["<code>struct.unpack_from('&lt;II', mbr, off + 8)</code> reads two little-endian 32-bit ints."],
 sol:R`import struct
 
 def partitions(mbr):
@@ -389,7 +389,7 @@ T:[["frames({1: 10, 3: 25, 5: 4}, 10)","[(1, 10, True), (3, 10, False), (5, 4, T
 h:["Keep remaining bytes per stream; loop rounds until all are done. An empty body still needs one frame with end_stream."],
 sol:R`def frames(streams, max_frame):
     left = dict(streams)
-    out, started = [], set()
+    out = []
     while left:
         for sid in sorted(left):
             n = min(max_frame, left[sid])
@@ -402,7 +402,7 @@ sol:R`def frames(streams, max_frame):
 why:`Interleaving frames removes HTTP/1.1's head-of-line blocking at the application layer: a big image no longer delays a small CSS file on the same connection. TCP-level head-of-line blocking remains, which HTTP/3 (QUIC) fixes.`,
 w:["Sending each response completely before the next.","Round-robin frames across streams.",["Track remaining bytes","One frame per stream per round","Mark the last frame end_stream"],"A zero-length body still needs a frame that ends the stream."]});
 
-P({id:"zs18",tp:"net",c:"net.tls",t:"Validate a certificate chain",d:"H",pr:2,p:`Certificates are dicts: <code>subject, issuer, not_before, not_after</code> (ISO dates), <code>names</code> (hostnames, maybe with a leading <code>*.</code> wildcard; only for the leaf) and <code>ca</code> (bool). Write <code>validate(chain, roots, host, today)</code>: chain[0] is the leaf. Return "ok" or the first problem: "expired" (any cert outside its dates), "name mismatch" (host doesn't match the leaf; a wildcard matches exactly one label), "not a CA" (a cert that issued the next one isn't a CA), "broken chain" (an issuer doesn't match the next cert's subject), "untrusted" (the last cert's issuer is not a subject in roots).`,
+P({id:"zs18",tp:"net",c:"net.tls",t:"Validate a certificate chain",d:"H",pr:2,p:`Certificates are dicts: <code>subject, issuer, not_before, not_after</code> (ISO dates), <code>names</code> (hostnames, maybe with a leading <code>*.</code> wildcard; only for the leaf) and <code>ca</code> (bool). Write <code>validate(chain, roots, host, today)</code>: chain[0] is the leaf. Return "ok" or the first problem: "expired" (any cert outside its dates), "name mismatch" (host doesn't match the leaf; a wildcard matches exactly one label), then link by link from the leaf on "broken chain" (the cert's issuer isn't the subject of the next cert) or "not a CA" (that next cert may not issue any), and at last "untrusted" (the last cert's issuer is not a subject in roots).`,
 sig:"validate(chain, roots, host, today)",
 setup:R`LEAF = {"subject": "shop.example.com", "issuer": "Example CA 1", "not_before": "2024-01-01", "not_after": "2025-01-01", "names": ["shop.example.com", "*.shop.example.com"], "ca": False}
 INTER = {"subject": "Example CA 1", "issuer": "Root X", "not_before": "2020-01-01", "not_after": "2030-01-01", "ca": True}
@@ -647,7 +647,7 @@ def occupancy(threads_per_block, regs_per_thread, smem_per_block_kb):
 why:`GPUs hide memory latency by switching between many warps. A kernel that uses too many registers or too much shared memory fits fewer blocks, leaving the SM idle while it waits on memory.`,
 w:["Maximising threads per block blindly.","Every resource gives a cap; the smallest wins.",["Threads cap","Block count cap","Register cap","Shared memory cap"],"64 registers × 256 threads halves the resident blocks."]});
 
-P({id:"zs30",tp:"sys",c:"hw.ai",t:"How much GPU memory does a model need?",d:"E",pr:2,p:`Write <code>inference_gb(params_b, dtype)</code>: weights only, bytes per parameter fp32 4, fp16/bf16 2, int8 1, int4 0.5; params in billions; return GB (1e9 bytes) rounded to 1. Write <code>training_gb(params_b)</code> for mixed-precision training with Adam: about 16 bytes per parameter (weights, gradients, fp32 master copy and two optimizer moments), not counting activations.`,
+P({id:"zs30",tp:"sys",c:"hw.ai",t:"How much GPU memory does a model need?",d:"E",pr:2,p:`Write <code>inference_gb(params_b, dtype)</code>: weights only, bytes per parameter fp32 4, fp16/bf16 2, int8 1, int4 0.5; params in billions; return GB (1e9 bytes) rounded to 1. Write <code>training_gb(params_b)</code> for mixed-precision training with Adam: about 16 bytes per parameter (weights, gradients, a full-precision fp32 copy and two optimizer moments), not counting activations.`,
 sig:"inference_gb(params_b, dtype)",st:R`def inference_gb(params_b, dtype):
     pass
 
@@ -710,7 +710,7 @@ def compare(top, duty_pct):
 why:`PWM drives motors, LEDs and servos (50 Hz). Picking prescaler and TOP is the everyday arithmetic of embedded work: a register only holds 16 bits.`,
 w:["Guessing register values until the scope looks right.","Solve for TOP with each prescaler and take the first that fits.",["Loop prescalers","Compute TOP","Check the 16-bit range","Compare value from duty"],"A frequency too low for the largest prescaler is impossible."]});
 
-P({id:"zs33",tp:"sys",c:"hw.8bit",t:"An 8-bit CPU with carry and zero flags",d:"M",pr:2,p:`Write <code>run8(program)</code> for an accumulator machine: <code>("LDA", n)</code> loads n; <code>("ADD", n)</code> and <code>("SUB", n)</code> work modulo 256 and set flags: C (carry) is set when ADD overflows past 255, or when SUB does NOT borrow (A ≥ n, as on 6502-style CPUs); Z is set when the result is 0. <code>("JNZ", i)</code> jumps to instruction i if Z is clear; <code>("HLT",)</code> stops. Return <code>(A, C, Z, steps)</code>; stop after 1000 steps.`,
+P({id:"zs33",tp:"sys",c:"hw.8bit",t:"An 8-bit CPU with carry and zero flags",d:"M",pr:2,p:`Write <code>run8(program)</code> for an accumulator machine: <code>("LDA", n)</code> loads n; <code>("ADD", n)</code> and <code>("SUB", n)</code> work modulo 256 and set flags: C (carry) is set when ADD overflows past 255, or when SUB does NOT borrow (A ≥ n, as on 6502-style CPUs); Z is set when the result is 0. <code>("JNZ", i)</code> jumps to instruction i if Z is clear; <code>("HLT",)</code> stops. Return <code>(A, C, Z, steps)</code>; stop after 1000 steps. A program without HLT stops after its last instruction.`,
 sig:"run8(program)",
 setup:R`COUNTDOWN = [("LDA", 5), ("SUB", 1), ("JNZ", 1), ("HLT",)]`,
 T:[["run8([('LDA', 200), ('ADD', 100), ('HLT',)])","(44, 1, 0, 3)"],["run8([('LDA', 3), ('SUB', 5), ('HLT',)])","(254, 0, 0, 3)"],["run8(COUNTDOWN)","(0, 1, 1, 12)"],["run8([('LDA', 1), ('JNZ', 0)])[3]","1000"]],

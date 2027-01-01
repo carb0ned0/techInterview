@@ -10,8 +10,8 @@ import {javascript} from "@codemirror/lang-javascript";
 
 // ---------- our own look, in both modes ----------
 const palette = {
-  dark: {fg: "#e4e6f0", kw: "#b9a5ff", str: "#9fd8a4", num: "#f7b27a", fn: "#8ab4ff", cls: "#7fdccb", com: "#8088a0", op: "#9aa3bd", con: "#ff9fb2", sel: "#2b4a66", line: "#ffffff0a", gut: "#6c738c", cur: "#a5cff3", match: "#86bdec40", pop: "#262736", popb: "#3b3d52", hit: "#86bdec55", hiton: "#86bdec99"},
-  light: {fg: "#1c1e2a", kw: "#6d28d9", str: "#0f7a45", num: "#b0480a", fn: "#1d4fd7", cls: "#0f766e", com: "#697086", op: "#4a5068", con: "#be123c", sel: "#c9dff2", line: "#0f4c810a", gut: "#8b90a3", cur: "#0f4c81", match: "#0f4c812e", pop: "#ffffff", popb: "#d9dbe8", hit: "#0f4c8133", hiton: "#0f4c8166"},
+  dark: {fg: "#e4e6f0", kw: "#b9a5ff", str: "#9fd8a4", num: "#f7b27a", fn: "#8ab4ff", cls: "#7fdccb", com: "#8f97ae", op: "#9aa3bd", con: "#ff9fb2", sel: "#2b4a66", line: "#ffffff0a", gut: "#838aa3", cur: "#a5cff3", match: "#86bdec40", pop: "#262736", popb: "#3b3d52", hit: "#86bdec55", hiton: "#86bdec99"},
+  light: {fg: "#1c1e2a", kw: "#6d28d9", str: "#0f7a45", num: "#b0480a", fn: "#1d4fd7", cls: "#0f766e", com: "#697086", op: "#4a5068", con: "#be123c", sel: "#c9dff2", line: "#0f4c810a", gut: "#6b7085", cur: "#0f4c81", match: "#0f4c812e", pop: "#ffffff", popb: "#d9dbe8", hit: "#0f4c8133", hiton: "#0f4c8166"},
 };
 const look = dark => {
   const c = palette[dark ? "dark" : "light"];
@@ -117,6 +117,7 @@ function createEditor(parent, opts) {
     extensions: [
       keymap.of(own),
       gutter.of(ext.gutter(o.lineNumbers)), wrap.of(ext.wrap(o.wrap)), brackets.of(ext.brackets(o.closeBrackets)),
+      EditorView.contentAttributes.of({"aria-label": opts.label || "Code editor"}),
       highlightSpecialChars(), history(),
       drawSelection(), dropCursor(), EditorState.allowMultipleSelections.of(true), indentOnInput(),
       bracketMatching(), search({top: true}), suggest.of(ext.suggest(o.suggest)), rectangularSelection(), crosshairCursor(),

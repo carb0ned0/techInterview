@@ -15,7 +15,7 @@ import android.widget.RemoteViews
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.createBitmap
 
-/** Home-screen widget: a ring with the course %, streak and reviews due, and a button to the next lesson. */
+/** Home-screen widget: a ring with the course %, streak and cards due, and a button to the next lesson. */
 class ProgressWidget : AppWidgetProvider() {
 
     override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
@@ -59,7 +59,7 @@ class ProgressWidget : AppWidgetProvider() {
             } else {
                 val bits = mutableListOf("${s.done}/${s.total} lessons")
                 if (s.streak > 0) bits.add("${s.streak}-day streak")
-                if (s.due > 0) bits.add("${s.due} due")
+                if (s.due > 0) bits.add("${s.due} card${if (s.due == 1) "" else "s"} due")
                 if (s.studiedToday()) bits.add("studied today")
                 v.setTextViewText(R.id.w_stats, bits.joinToString(" · "))
                 v.setTextViewText(R.id.w_go, s.nextLabel() ?: ctx.getString(R.string.w_open))

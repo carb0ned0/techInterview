@@ -1,172 +1,5 @@
 // Guided lesson: Stacks & queues (plates → matching → monotonic stack → queues → expert)
-{
-P({id:"lk1",tp:"stack",t:"An editor with undo (fill the blanks)",d:"E",pr:1,kind:"fill",
-p:`Each operation is either <code>"type x"</code> (type one letter) or <code>"undo"</code> (remove the last typed letter, if there is one). Return the final text.`,
-sig:"run_editor(ops)",T:[["run_editor(['type a', 'type b', 'undo', 'type c'])","'ac'"],["run_editor(['undo', 'type x'])","'x'"],["run_editor([])","''"],["run_editor(['type a', 'undo', 'undo'])","''"]],
-st:R`def run_editor(ops):
-    st = []
-    for op in ops:
-        if op == "undo":
-            if ___:              # only undo when there's something to undo
-                st.___()
-        else:
-            st.append(op[-1])    # "type a" → "a"
-    return "".join(st)`,
-h:[`An empty list is falsy, so <code>if st:</code> means "if the stack isn't empty".`,`Which list method removes the last item?`],
-sol:R`def run_editor(ops):
-    st = []
-    for op in ops:
-        if op == "undo":
-            if st:
-                st.pop()
-        else:
-            st.append(op[-1])
-    return "".join(st)`,why:`Undo always removes the most recent thing: last in, first out. That's a stack.`});
-P({id:"lk2",tp:"stack",t:"Fix the bracket checker",d:"E",pr:1,kind:"bug",
-p:`Return True if every bracket in <code>s</code> is closed by the right kind, in the right order. This version says <code>"(("</code> is fine. Fix it.`,
-sig:"balanced(s)",T:[["balanced('([]{})')","True"],["balanced('((')","False"],["balanced('(]')","False"],["balanced('')","True"],["balanced(')(')","False"],["balanced('{[()]}')","True"]],
-st:R`def balanced(s):
-    st = []
-    pairs = {')': '(', ']': '[', '}': '{'}
-    for ch in s:
-        if ch in '([{':
-            st.append(ch)
-        elif not st or st.pop() != pairs[ch]:
-            return False
-    return True`,
-h:[`After the loop, what if some openers are still waiting on the stack?`],
-sol:R`def balanced(s):
-    st = []
-    pairs = {')': '(', ']': '[', '}': '{'}
-    for ch in s:
-        if ch in '([{':
-            st.append(ch)
-        elif not st or st.pop() != pairs[ch]:
-            return False
-    return not st`,why:`Two ways to fail: a closer with nothing to match (checked in the loop) and openers never closed (checked at the end).`});
-P({id:"lk3",tp:"stack",t:"Predict: the monotonic stack",d:"E",pr:2,kind:"trace",
-p:`What does this print?<pre>st = []
-for x in [5, 2, 8, 1]:
-    while st and st[-1] < x:
-        st.pop()
-    st.append(x)
-print(st)</pre>`,
-sig:"answer()",T:[["answer()","[8, 1]"]],
-st:R`def answer():
-    # write the stack after each number
-    return ___`,
-h:[`After 5: [5]. After 2: [5, 2]. What happens when 8 arrives?`],
-sol:R`def answer():
-    return [8, 1]`,why:`8 is bigger than 2 and 5, so both are popped. The stack always stays in decreasing order from bottom to top.`});
-P({id:"lk4",tp:"stack",t:"Next greater number (fill the blanks)",d:"M",pr:2,kind:"fill",
-p:`For each number, find the first <b>bigger</b> number to its right, or -1 if there isn't one.`,
-sig:"next_greater(nums)",T:[["next_greater([2, 1, 2, 4, 3])","[4, 2, 4, -1, -1]"],["next_greater([])","[]"],["next_greater([5, 4, 3])","[-1, -1, -1]"],["next_greater([1, 2, 3])","[2, 3, -1]"]],
-st:R`def next_greater(nums):
-    ans = [-1] * len(nums)
-    st = []                          # indexes still waiting for an answer
-    for i, x in enumerate(nums):
-        while st and nums[st[-1]] < x:
-            ans[st.pop()] = ___      # x is the answer they waited for
-        st.append(___)               # now i waits too
-    return ans`,
-h:[`The waiting index just found its bigger number. Which one is it?`,`We store indexes on the stack, not values.`],
-sol:R`def next_greater(nums):
-    ans = [-1] * len(nums)
-    st = []
-    for i, x in enumerate(nums):
-        while st and nums[st[-1]] < x:
-            ans[st.pop()] = x
-        st.append(i)
-    return ans`,why:`Each index is pushed once and popped once: O(n) instead of checking everything to the right, O(n²).`});
-P({id:"lk5",tp:"stack",t:"Asteroid collision",d:"M",pr:2,lc:"asteroid-collision",
-p:`Each number is an asteroid: its size is the absolute value, and its sign is its direction (+ right, − left). When a right-mover meets a left-mover, the smaller one explodes; equal sizes both explode. Return what's left.`,
-sig:"asteroid_collision(rocks)",T:[["asteroid_collision([5, 10, -5])","[5, 10]"],["asteroid_collision([8, -8])","[]"],["asteroid_collision([10, 2, -5])","[10]"],["asteroid_collision([-2, -1, 1, 2])","[-2, -1, 1, 2]"],["asteroid_collision([1, -2, -2, -2])","[-2, -2, -2]"]],
-h:[`Only a right-mover on top of the stack can hit a new left-mover.`,`Loop while the top is positive and the new rock is negative: compare sizes, pop or destroy the new rock.`],
-sol:R`def asteroid_collision(rocks):
-    st = []
-    for r in rocks:
-        alive = True
-        while alive and r < 0 and st and st[-1] > 0:
-            if st[-1] < -r:
-                st.pop()            # top explodes, keep checking
-            elif st[-1] == -r:
-                st.pop()            # both explode
-                alive = False
-            else:
-                alive = False       # new rock explodes
-        if alive:
-            st.append(r)
-    return st`,why:`The stack holds survivors so far. Each rock is pushed and popped at most once: O(n).`});
-P({id:"lk6",tp:"stack",t:"Recent pings (a queue)",d:"E",pr:2,
-p:`<code>times</code> is a list of increasing ping times in milliseconds. For each ping, return how many pings happened in the last 3000 ms, including itself (times from <code>t - 3000</code> to <code>t</code>).`,
-sig:"count_recent(times)",T:[["count_recent([1, 100, 3001, 3002])","[1, 2, 3, 3]"],["count_recent([])","[]"],["count_recent([5, 5000, 9000])","[1, 1, 1]"],["count_recent([0, 3000, 3001])","[1, 2, 2]"]],
-h:[`Keep a deque of times. Add the new one at the back; drop old ones from the front while they're older than t − 3000.`],
-sol:R`from collections import deque
-
-def count_recent(times):
-    q, out = deque(), []
-    for t in times:
-        q.append(t)
-        while q[0] < t - 3000:
-            q.popleft()
-        out.append(len(q))
-    return out`,why:`Oldest leaves first: first in, first out. That's a queue (and also a sliding window!).`});
-P({id:"lk7",tp:"stack",t:"Fewest steps with +1 and ×2 (BFS)",d:"M",pr:2,
-p:`Starting from <code>start</code>, each step you may add 1 or double the number. Return the fewest steps to reach <code>target</code>, or -1 if it can't be reached.`,
-sig:"min_ops(start, target)",T:[["min_ops(2, 9)","3"],["min_ops(3, 3)","0"],["min_ops(1, 10)","4"],["min_ops(5, 8)","3"],["min_ops(4, 1)","-1"]],
-h:[`Breadth-first search: a queue of (number, steps). The first time you pop the target, that's the fewest steps.`,`Numbers never shrink, so skip anything bigger than target. Keep a "seen" set.`],
-sol:R`from collections import deque
-
-def min_ops(start, target):
-    q = deque([(start, 0)])
-    seen = {start}
-    while q:
-        x, d = q.popleft()
-        if x == target:
-            return d
-        for nx in (x + 1, x * 2):
-            if nx <= target and nx not in seen:
-                seen.add(nx)
-                q.append((nx, d + 1))
-    return -1`,why:`A queue explores everything 1 step away, then 2 steps, … so the first hit is the shortest. This is BFS, and it powers the Graphs topic.`});
-P({id:"lk8",tp:"stack",t:"Largest rectangle in a histogram",d:"H",pr:3,lc:"largest-rectangle-in-histogram",
-p:`Bars of width 1 have the given heights. Return the area of the largest rectangle that fits inside the bars.`,
-sig:"largest_rectangle(heights)",T:[["largest_rectangle([2, 1, 5, 6, 2, 3])","10"],["largest_rectangle([2, 4])","4"],["largest_rectangle([])","0"],["largest_rectangle([1, 1, 1, 1])","4"],["largest_rectangle([6, 2, 5, 4, 5, 1, 6])","12"]],
-h:[`For each bar, the rectangle using its full height stretches until a shorter bar on each side.`,`Keep a stack of indexes with increasing heights. When a shorter bar arrives, pop: the popped bar's rectangle ends here, and starts just after the new top of the stack.`,`Add a 0-height bar at the end to flush the stack.`],
-sol:R`def largest_rectangle(heights):
-    st, best = [], 0
-    for i, h in enumerate(heights + [0]):
-        while st and heights[st[-1]] >= h:
-            top = heights[st.pop()]
-            left = st[-1] + 1 if st else 0
-            best = max(best, top * (i - left))
-        st.append(i)
-    return best`,why:`A monotonic increasing stack finds, for every bar, the nearest shorter bar on both sides in one pass: O(n).`});
-P({id:"lk9",tp:"stack",t:"Basic calculator",d:"H",pr:3,lc:"basic-calculator",
-p:`Evaluate a string with non-negative integers, <code>+</code>, <code>-</code>, brackets and spaces. A <code>-</code> may also appear right before a bracket, e.g. <code>"-(2+3)"</code>. Don't use <code>eval</code>.`,
-sig:"calculate(s)",T:[["calculate('1 + 1')","2"],["calculate(' 2-1 + 2 ')","3"],["calculate('(1+(4+5+2)-3)+(6+8)')","23"],["calculate('-(2+3)')","-5"],["calculate('10 - (3 - (2 - 1))')","8"]],
-h:[`Keep a running <code>total</code> and the current <code>sign</code>. Build multi-digit numbers digit by digit.`,`On "(", push (total, sign) and start fresh. On ")", finish the inner total, then pop: total = saved_total + saved_sign × inner.`],
-sol:R`def calculate(s):
-    total, sign, num = 0, 1, 0
-    st = []
-    for ch in s:
-        if ch.isdigit():
-            num = num * 10 + int(ch)
-        elif ch in "+-":
-            total += sign * num
-            num = 0
-            sign = 1 if ch == "+" else -1
-        elif ch == "(":
-            st.append((total, sign))
-            total, sign = 0, 1
-        elif ch == ")":
-            total += sign * num
-            num = 0
-            prev_total, prev_sign = st.pop()
-            total = prev_total + prev_sign * total
-    return total + sign * num`,why:`The stack remembers "what I was in the middle of" before each bracket, exactly like the call stack remembers a paused function.`});
-
-LESSON({id:"stack",hrs:3,intro:`Some problems care about the <b>most recent</b> thing that hasn't been dealt with yet: the last opened bracket, the last action to undo, the days still waiting for a warmer one. A <b>stack</b> keeps exactly that on top. Its partner, the <b>queue</b>, serves things in arrival order.`,
+LESSON({id:"stack",intro:`Some problems care about the <b>most recent</b> thing that hasn't been dealt with yet: the last opened bracket, the last action to undo, the days still waiting for a warmer one. A <b>stack</b> keeps exactly that on top. Its partner, the <b>queue</b>, serves things in arrival order.`,
 steps:[
 {type:"level",n:0,t:"Like you're 5",short:"Like you're 5",sub:"A pile of plates and a line at the shop."},
 {type:"story",html:`<p>You wash plates and put each one <b>on top</b> of the pile. When someone needs a plate, they take it <b>from the top</b>. The last plate you put down is the first one used. That's a <b>stack</b>: <i>last in, first out</i>.</p>
@@ -243,7 +76,7 @@ notes:[`Store <b>indexes</b> so you can compute distances; read values with <cod
 {q:"For next greater element, the waiting stack's values are…",o:["increasing from bottom to top","decreasing from bottom to top","random","sorted ascending"],a:1,w:"A bigger value would already have popped the smaller ones."}]},
 {type:"practice",lv:2,t:"Core set",ids:["sk3","lk4","sk1","s4","lk5","sk2","sk4","sk5"]},
 
-{type:"level",n:3,t:"Queues",short:"Queues",sub:"First in, first out — and the doorway to BFS."},
+{type:"level",n:3,t:"Queues",short:"Queues",sub:"First in, first out, and the doorway to BFS."},
 {type:"ask",q:"Why not use a plain list as a queue with list.pop(0)?",
 a:`<p><code>pop(0)</code> has to shift every other item one place left: O(n) each time. <code>collections.deque</code> removes from the front in <b>O(1)</b>. Use <code>deque</code> whenever you take from the front.</p>`},
 {type:"viz",t:"BFS: fewest steps from 2 to 9 using +1 or ×2",frames:[
@@ -258,7 +91,7 @@ a:`<p><code>pop(0)</code> has to shift every other item one place left: O(n) eac
 
 q = deque()
 q.append("Ann"); q.append("Bo"); q.append("Cy")
-print(q.popleft(), q.popleft())    # Ann Bo — first in, first out
+print(q.popleft(), q.popleft())    # Ann Bo: first in, first out
 
 def min_ops(start, target):
     q = deque([(start, 0)])
@@ -289,4 +122,3 @@ notes:[`A queue explores in "rings": all 1-step positions, then all 2-step ones.
 {type:"recap"},
 {type:"next",html:`<p>Stacks and queues look at items in the order they arrive. But some questions want items in <b>sorted</b> order, or want to merge overlapping time slots. Next: <b>sorting & intervals</b>, where sorting first makes hard problems easy.</p>`,to:"t-sort"}
 ]});
-}

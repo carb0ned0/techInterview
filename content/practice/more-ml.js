@@ -67,7 +67,7 @@ def behaviour(lr):
 T:[["gd(0.1, 3)","[0, 0.6, 1.08, 1.464]"],["[behaviour(lr) for lr in (0.1, 0.5, 0.8, 1.0, 1.1)]","['converges', 'exact', 'oscillates', 'stuck', 'diverges']"],["gd(0.5, 2, 10)","[10, 3.0, 3.0]"]],
 h:["x ← x − lr · 2(x − 3). Look at the error e = x − 3: it's multiplied by (1 − 2·lr) each step."],
 sol:R`def gd(lr, steps, x0=0):
-    xs = [x0]
+    xs = [round(x0, 4)]
     x = x0
     for _ in range(steps):
         x = x - lr * 2 * (x - 3)
@@ -127,7 +127,7 @@ def silhouette(points, labels):
 why:`k-means always returns clusters, even for nonsense k. Silhouette (close to 1 = tight, separated clusters; near 0 or negative = overlapping) is one way to compare choices of k.`,
 w:["Judging clusters by eye.","Compare each point's distance to its own cluster vs the nearest other cluster.",["Group points","a: mean distance inside","b: nearest other cluster","Average (b − a)/max"],"Exclude the point itself when computing a."]});
 
-P({id:"za6",tp:"ml",c:"ml.pca",t:"Covariance and how many components to keep",d:"M",pr:2,p:`Write <code>covariance(X)</code> for rows of features: the sample covariance matrix (divide by n − 1), entries rounded to 3. Write <code>components_for(eigenvalues, target)</code> returning the smallest k such that the k largest eigenvalues explain at least <code>target</code> of the variance, and <code>explained(eigenvalues)</code> returning the cumulative ratios rounded to 3 (largest first).`,
+P({id:"za6",tp:"ml",c:"ml.pca",t:"Covariance and how many components to keep",d:"M",pr:2,p:`Write <code>covariance(X)</code> for rows of features: the sample covariance matrix (divide by n − 1), entries rounded to 3. Write <code>components_for(eigenvalues, target)</code> returning the smallest k such that the k largest eigenvalues explain at least <code>target</code> of the variance (compare the exact share, not a rounded one; 1e-9 less is fine), and <code>explained(eigenvalues)</code> returning the cumulative ratios rounded to 3 (largest first).`,
 sig:"covariance(X)",st:R`def covariance(X):
     pass
 
@@ -153,8 +153,10 @@ def explained(eigenvalues):
     return out
 
 def components_for(eigenvalues, target):
-    for k, r in enumerate(explained(eigenvalues), 1):
-        if r >= target:
+    run, need = 0, target * sum(eigenvalues) - 1e-9
+    for k, v in enumerate(sorted(eigenvalues, reverse=True), 1):
+        run += v
+        if run >= need:
             return k
     return len(eigenvalues)`,
 why:`PCA finds directions (eigenvectors of the covariance) ordered by variance (eigenvalues). Keeping enough components for 90–99% of the variance is the usual way to pick the dimension.`,
@@ -195,18 +197,20 @@ def good(v): return [2 * v[0] * v[1], v[0] ** 2 + math.cos(v[1])]
 def buggy(v): return [2 * v[0] * v[1], v[0] ** 2 - math.cos(v[1])]`,
 T:[["numeric_grad(f, [1.5, 0.5])","[1.5, 3.1276]"],["[check(f, good, [1.5, 0.5]), check(f, buggy, [1.5, 0.5])]","[True, False]"],["numeric_grad(lambda v: 3 * v[0], [2.0])","[3.0]"]],
 h:["(f(x + h·e_i) − f(x − h·e_i)) / (2h) for each i."],
-sol:R`def numeric_grad(f, x, h=1e-5):
+sol:R`def slopes(f, x, h):
     g = []
     for i in range(len(x)):
         a, b = list(x), list(x)
         a[i] += h
         b[i] -= h
-        g.append(round((f(a) - f(b)) / (2 * h), 4))
+        g.append((f(a) - f(b)) / (2 * h))
     return g
 
+def numeric_grad(f, x, h=1e-5):
+    return [round(s, 4) for s in slopes(f, x, h)]
+
 def check(f, grad_f, x, tol=1e-4):
-    num = numeric_grad(f, x)
-    return all(abs(a - n) <= tol * max(1, abs(n)) + 1e-4 for a, n in zip(grad_f(x), num))`,
+    return all(abs(a - n) <= tol * max(1, abs(n)) for a, n in zip(grad_f(x), slopes(f, x, 1e-5)))`,
 why:`Hand-written backprop is easy to get subtly wrong (a sign, a missing term). A numeric gradient check catches it; it's the first test to write for any custom layer.`,
 w:["Trusting the training loss to reveal gradient bugs.","Compare the analytic gradient with a finite-difference estimate.",["Perturb each input up and down","Central difference","Compare within tolerance"],"One-sided differences are less accurate than central ones."]});
 
@@ -381,7 +385,7 @@ def profile(rows):
 why:`Every analysis should start with a profile: how many values are missing, how many distinct values, what's most common. It catches broken joins, empty strings pretending to be data, and columns that are constant.`,
 w:["Jumping straight to averages.","Count nulls, distinct values and the mode for each column.",["Collect all columns","Treat missing, None and empty as null","Count distinct and the top value"],"Empty strings are nulls in disguise."]});
 
-P({id:"za15",tp:"ml",c:"data.intro",t:"Clean messy numbers and dates",d:"M",pr:2,p:`Write <code>to_number(s)</code>: strip spaces, currency symbols ($ € £), thousands commas and a trailing %, treat <code>(123)</code> as negative, return a float or None if it can't be parsed. Write <code>to_date(s)</code> accepting <code>YYYY-MM-DD</code>, <code>DD/MM/YYYY</code> and <code>Mon D, YYYY</code> (e.g. "Mar 5, 2024") and returning ISO <code>YYYY-MM-DD</code> or None.`,
+P({id:"za15",tp:"ml",c:"data.intro",t:"Clean messy numbers and dates",d:"M",pr:2,p:`Write <code>to_number(s)</code>: strip spaces, currency symbols ($ € £), thousands commas and a trailing %, treat <code>(123)</code> as negative, return a float or None if it can't be parsed. Write <code>to_date(s)</code> accepting <code>YYYY-MM-DD</code>, <code>DD/MM/YYYY</code> and <code>Mon D, YYYY</code> (e.g. "Mar 5, 2024") and returning ISO <code>YYYY-MM-DD</code> or None. Both functions ignore spaces around the text.`,
 sig:"to_number(s)",st:R`def to_number(s):
     pass
 
@@ -440,12 +444,12 @@ sol:R`def left_join(left, right, on, defaults):
 why:`Left joins keep every row of the main table; duplicate keys on the right multiply rows, which silently inflates sums. Checking row counts before and after a merge catches it.`,
 w:["Nested loops over both tables.","Index the right table by key, then look up each left row.",["Build the index","Append matches or defaults","Don't overwrite left columns"],"A duplicated key on the right duplicates left rows."]});
 
-P({id:"za17",tp:"ml",c:"data.etl",t:"Upsert: keep the latest version of each record",d:"M",pr:2,p:`Write <code>upsert(target, batch, key, ts)</code>: both are lists of dicts. For each key, keep the record with the greatest <code>ts</code> field across target and batch (on a tie keep the batch record); records with <code>"_deleted": True</code> remove the key if they are the latest. Return the result sorted by key.`,
+P({id:"za17",tp:"ml",c:"data.etl",t:"Upsert: keep the latest version of each record",d:"M",pr:2,p:`Write <code>upsert(target, batch, key, ts)</code>: both are lists of dicts. For each key, keep the record with the greatest <code>ts</code> field across target and batch (on a tie the record that comes later wins, and the batch comes after the target); records with <code>"_deleted": True</code> remove the key if they are the latest. Return the result sorted by key.`,
 sig:"upsert(target, batch, key, ts)",
 setup:R`TARGET = [{"id": 1, "email": "a@x", "updated": 5}, {"id": 2, "email": "b@x", "updated": 5}, {"id": 3, "email": "c@x", "updated": 9}]
 BATCH = [{"id": 1, "email": "a@new", "updated": 7}, {"id": 2, "email": "b@old", "updated": 3}, {"id": 3, "updated": 10, "_deleted": True}, {"id": 4, "email": "d@x", "updated": 1}, {"id": 1, "email": "a@newer", "updated": 8}]`,
 T:[["upsert(TARGET, BATCH, 'id', 'updated')","[{'id': 1, 'email': 'a@newer', 'updated': 8}, {'id': 2, 'email': 'b@x', 'updated': 5}, {'id': 4, 'email': 'd@x', 'updated': 1}]"],["upsert([], [], 'id', 'updated')","[]"],["upsert([{'id': 1, 'v': 'old', 't': 2}], [{'id': 1, 'v': 'new', 't': 2}], 'id', 't')","[{'id': 1, 'v': 'new', 't': 2}]"]],
-h:["Walk target then batch, replacing when ts is ≥ for batch rows and > for target rows."],
+h:["Put the target rows into a dict by key. Then walk the batch: a row replaces the stored one when its ts is at least as large."],
 sol:R`def upsert(target, batch, key, ts):
     latest = {}
     for r in target:

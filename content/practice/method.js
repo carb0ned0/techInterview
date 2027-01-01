@@ -13,7 +13,7 @@ h:[`For each candidate, compare buggy_max(c) with max(c).`],
 sol:R`def failing(candidates):
     return [c for c in candidates if buggy_max(c) != max(c)]`,why:`All-negative input is the classic edge case for running-maximum code. Always try negatives, zero, one element and empty.`,
 w:["","Compare the buggy function with a trusted one (max) on each input; keep the inputs where they disagree.",["Return [c for c in candidates if buggy_max(c) != max(c)]."],"This only breaks when every number is negative."]});
-P({id:"me2",tp:"warm",c:"method.edgecases",t:"Edge-case checklist for a list",d:"E",pr:1,p:`Return the edge-case labels that apply to a list of ints, in this order: "empty", "single", "all-same", "has-negative", "has-zero", "sorted", "has-duplicates". (An empty list is only "empty". A single item is also "sorted".)`,
+P({id:"me2",tp:"warm",c:"method.edgecases",t:"Edge-case checklist for a list",d:"E",pr:1,p:`Return the edge-case labels that apply to a list of ints, in this order: "empty", "single", "all-same", "has-negative", "has-zero", "sorted", "has-duplicates". (An empty list is only "empty". A single item is also "sorted", but not "all-same".)`,
 sig:"edge_labels(nums)",
 T:[["edge_labels([])","['empty']"],["edge_labels([5])","['single', 'sorted']"],["edge_labels([2, 2])","['all-same', 'sorted', 'has-duplicates']"],["edge_labels([-1, 0, 3])","['has-negative', 'has-zero', 'sorted']"],["edge_labels([3, 1, 3])","['has-duplicates']"]],
 h:[`Check each property in the listed order and append its label.`,`"sorted" means non-decreasing: <code>nums == sorted(nums)</code>.`],

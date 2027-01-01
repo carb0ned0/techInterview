@@ -8,7 +8,6 @@ sig:"defaults()",st:R`def defaults():
     pass`,
 T:[["defaults()","{'theme': 'light', 'tags': [], 'limits': {'max': 10}}"],["defaults() is not defaults()","True"],["(lambda d: (d['tags'].append('x'), d['limits'].update(max=1), defaults())[2])(defaults())","{'theme': 'light', 'tags': [], 'limits': {'max': 10}}"]],
 h:["Build the dict inside the function, so each call makes new objects."],
-hz:["A literal like <code>[]</code> or <code>{}</code> creates a new object each time the line runs. An object made once at module level and returned every time would be shared by all callers.","Make the whole structure inside the function body, so every call runs the literals again.","<code>return {\"theme\": \"light\", \"tags\": [], \"limits\": {\"max\": 10}}</code> inside the function."],
 sol:R`def defaults():
     return {"theme": "light", "tags": [], "limits": {"max": 10}}`,
 w:["Return one module-level DEFAULTS dict.","Build the structure inside the function each call.",["Write the dict literal in the function body","Return it"],"Returning a shared global, so one caller's append shows up for everyone."]},
@@ -19,7 +18,6 @@ def merged(base, override):
     pass`,
 T:[["merged({'a': 1, 'n': {'x': 1, 'y': 2}}, {'n': {'y': 3}, 'b': 2})","{'a': 1, 'n': {'x': 1, 'y': 3}, 'b': 2}"],["(lambda b: (merged(b, {'n': {'x': 9}}), b)[1])({'n': {'x': 1}})","{'n': {'x': 1}}"],["(lambda b: merged(b, {})['t'] is b['t'])({'t': [1]})","False"],["(lambda o: merged({}, o)['t'] is o['t'])({'t': [1]})","False"],["merged(defaults(), {'limits': {'max': 50}})['limits']","{'max': 50}"]],
 h:["Start from copy.deepcopy(base); for each key in override, recurse if both are dicts, else deepcopy the override value."],
-hz:["<code>copy.deepcopy</code> copies every level, so the result shares nothing with the original. Merging nested dicts is naturally recursive.","Begin with a deep copy of base. For each key in override: if both sides hold dicts, the new value is the merge of those two; otherwise it's a deep copy of the override's value.","<code>out = copy.deepcopy(base)</code>; <code>for k, v in override.items(): out[k] = merged(out[k], v) if isinstance(v, dict) and isinstance(out.get(k), dict) else copy.deepcopy(v)</code>; return out."],
 sol:R`import copy
 
 def merged(base, override):
@@ -36,7 +34,6 @@ sig:"class Store",st:R`class Store:
     pass`,
 T:[["(lambda d: (Store(d), d['tags'].append('x'))[0].get('tags'))(defaults())","[]"],["(lambda s: (s.get('tags').append('y'), s.get('tags'))[1])(Store(defaults()))","[]"],["(lambda s: (s.update({'theme': 'dark'}), s.get('theme'))[1])(Store(defaults()))","'dark'"],["(lambda s: (s.update({'theme': 'dark'}), s.update({'limits': {'max': 1}}), s.undo(), s.get('theme'), s.get('limits'))[3:])(Store(defaults()))","('dark', {'max': 10})"],["Store({}).undo()","False"]],
 h:["Keep self.state (a deep copy) and self.history (a list of earlier states)."],
-hz:["A store that hands out its internals lets callers change it behind its back; copying on the way in and on the way out prevents that. A history list of earlier states gives undo.","On creation, deep-copy the initial dict. <code>get</code> deep-copies before returning. <code>update</code> pushes the current state onto the history and replaces it with <code>merged(state, override)</code>. <code>undo</code> pops the last state if there is one.","<code>self.state = copy.deepcopy(initial)</code>, <code>self.history = []</code>; <code>update</code>: <code>self.history.append(self.state); self.state = merged(self.state, override)</code>; <code>undo</code>: <code>if not self.history: return False</code>, else pop into state and return True."],
 sol:R`class Store:
     def __init__(self, initial):
         self.state = copy.deepcopy(initial)
@@ -62,7 +59,6 @@ sig:"class Book",st:R`class Book:
     pass`,
 T:[["Book('Dune', 'Herbert').available","True"],["repr(Book('Dune', 'Herbert'))","\"Book('Dune', 'Herbert')\""],["(lambda b: (b.checkout(), b.available)[1])(Book('a', 'b'))","False"],["(lambda b: (b.checkout(), b.give_back(), b.available)[2])(Book('a', 'b'))","True"]],
 h:["Store the state on self in __init__; check it in checkout before changing it."],
-hz:["An object bundles data (title, author, available) with the methods that change it. <code>__init__</code> sets up each new object; <code>__repr__</code> controls how it prints. Methods should protect the object's rules (you can't check out a book that's out).","Set the three attributes in <code>__init__</code>. <code>checkout</code> first checks <code>available</code> and raises if it's False, then sets it to False.","<code>__repr__</code> returns <code>f\"Book({self.title!r}, {self.author!r})\"</code>; <code>checkout</code>: <code>if not self.available: raise ValueError(...)</code>, then <code>self.available = False</code>; <code>give_back</code> sets True."],
 sol:R`class Book:
     def __init__(self, title, author):
         self.title, self.author = title, author
@@ -90,7 +86,6 @@ setup:R`def err(f):
     return "no error"`,
 T:[["(lambda m, b: (m.borrow(b), [x.title for x in m.books], b.available)[1:])(Member('ann'), Book('Dune', 'H'))","(['Dune'], False)"],["(lambda m: (m.borrow(Book('a', 'x')), m.borrow(Book('b', 'x')), err(lambda: m.borrow(Book('c', 'x'))))[2])(Member('ann'))","'ValueError'"],["(lambda b: (Member('a').borrow(b), err(lambda: Member('b').borrow(b)))[1])(Book('x', 'y'))","'ValueError'"],["(lambda m, b: (m.borrow(b), m.return_book(b), m.books, b.available)[2:])(Member('ann'), Book('Dune', 'H'))","([], True)"]],
 h:["Check the limit first; let book.checkout() raise for an unavailable book; append only after it succeeds."],
-hz:["Objects work together by calling each other's methods: a member doesn't change the book's attribute directly, it asks the book to check itself out, so the book's own rule still applies.","<code>borrow</code>: check this member's limit; then call <code>book.checkout()</code> (if that raises, the member's list must not change); then append. <code>return_book</code> does the reverse.","<code>if len(self.books) &gt;= self.limit: raise ValueError(...)</code>; <code>book.checkout()</code>; <code>self.books.append(book)</code>. <code>return_book</code>: <code>book.give_back(); self.books.remove(book)</code>."],
 sol:R`class Member:
     def __init__(self, name, limit=2):
         self.name, self.limit = name, limit
@@ -123,7 +118,6 @@ def lib():
     return L`,
 T:[["lib().available()","['Dune', 'Dune', 'Emma']"],["lib().find('Emma').title","'Emma'"],["lib().find('Zed') is None","True"],["(lambda L, m: (L.lend('Dune', m), L.lend('Dune', m), L.available())[:3])(lib(), Member('a', 5))","(True, True, ['Emma'])"],["(lambda L: L.lend('Zed', Member('a')))(lib())","False"],["(lambda L, m: (L.lend('Dune', m), L.lend('Emma', m), L.lend('Dune', m)))(lib(), Member('a', 2))","(True, True, False)"]],
 h:["lend: find the first available copy; try member.borrow(book) inside try/except ValueError."],
-hz:["A class that coordinates other objects (composition) keeps a list of them and delegates the real work. Turning an exception into a True/False result is done with <code>try/except</code>.","<code>lend</code> looks for the first copy with that title that is available. If there is none, return False. Otherwise ask the member to borrow it; if that raises (limit), return False.","<code>self.books = []</code>; <code>find</code>: next matching or None; <code>lend</code>: <code>book = next((b for b in self.books if b.title == title and b.available), None)</code>, then try/except around <code>member.borrow(book)</code>; <code>available</code>: sorted titles where available."],
 sol:R`class Library:
     def __init__(self):
         self.books = []
@@ -156,7 +150,6 @@ class Frac:
     pass`,
 T:[["Frac(2, 4)","Frac(1, 2)"],["repr(Frac(2, -4))","'Frac(-1, 2)'"],["Frac(3, 6) == Frac(1, 2)","True"],["Frac(0, 5)","Frac(0, 1)"],["Frac(1, 2) == Frac(1, 3)","False"]],
 h:["g = math.gcd(n, d); divide both; if d < 0 flip both signs."],
-hz:["<code>__init__</code> can normalise its inputs so every object has one canonical form, which makes <code>__eq__</code> and <code>__repr__</code> simple. <code>math.gcd</code> gives the greatest common divisor.","Divide numerator and denominator by their gcd; if the denominator is negative, negate both. Then two equal fractions always store the same pair.","Raise for d == 0; <code>g = math.gcd(n, d)</code>; <code>n, d = n // g, d // g</code>; <code>if d &lt; 0: n, d = -n, -d</code>. <code>__eq__</code> compares (n, d) tuples; <code>__repr__</code> returns <code>f\"Frac({self.n}, {self.d})\"</code>."],
 sol:R`import math
 
 class Frac:
@@ -197,7 +190,6 @@ class Frac:
         pass`,
 T:[["Frac(1, 2) + Frac(1, 3)","Frac(5, 6)"],["Frac(1, 2) * Frac(2, 3)","Frac(1, 3)"],["Frac(1, 2) + 1","Frac(3, 2)"],["2 * Frac(1, 4)","Frac(1, 2)"],["sum([Frac(1, 2), Frac(1, 3), Frac(1, 6)])","Frac(1, 1)"]],
 h:["Convert an int to Frac(x, 1) first. __radd__ = __add__, __rmul__ = __mul__."],
-hz:["<code>a + b</code> calls <code>a.__add__(b)</code>; if that returns NotImplemented (or a is an int), Python calls <code>b.__radd__(a)</code>. <code>sum()</code> starts from 0, so it needs <code>__radd__</code> to handle an int.","Write a small helper that turns an int into a Frac and leaves a Frac alone (and says \"not supported\" for anything else). Then add and multiply with the usual formulas and let the constructor reduce the result.","a/b + c/d = (ad + cb)/bd and a/b × c/d = ac/bd. Set <code>__radd__ = __add__</code> and <code>__rmul__ = __mul__</code>, since both are commutative."],
 sol:R`import math
 
 class Frac:
@@ -276,7 +268,6 @@ class Frac:
         pass`,
 T:[["sorted([Frac(1, 2), Frac(1, 3), 1])","[Frac(1, 3), Frac(1, 2), 1]"],["Frac(2, 3) >= Frac(4, 6)","True"],["len({Frac(2, 4), Frac(1, 2), Frac(1, 3)})","2"],["float(Frac(3, 4))","0.75"],["bool(Frac(0, 7))","False"],["Frac(5, 2) > 2","True"]],
 h:["__lt__: a/b < c/d ⇔ a·d < c·b (denominators are positive). __hash__ = hash((n, d))."],
-hz:["<code>functools.total_ordering</code> builds &lt;=, &gt; and &gt;= from <code>__eq__</code> and <code>__lt__</code>. Objects equal by <code>==</code> must have equal hashes, which is easy once every Frac is stored in reduced form. <code>float()</code> and <code>bool()</code> call <code>__float__</code> and <code>__bool__</code>.","Compare by cross-multiplying (denominators are always positive). Hash the reduced (n, d) pair. float is n / d; bool is whether n is non-zero.","Add <code>@functools.total_ordering</code> to the class, <code>__lt__</code> returning <code>self.n * o.d &lt; o.n * self.d</code>, <code>__hash__</code> returning <code>hash((self.n, self.d))</code>, <code>__float__</code> and <code>__bool__</code>."],
 sol:R`import math
 import functools
 
@@ -354,7 +345,6 @@ def admin(user):
     return "admin page"`,
 T:[["sorted(ROUTES)","['/admin', '/hi']"],["ROUTES['/hi'] is hello","True"],["hello({'name': 'ann'})","'hi ann'"]],
 h:["route returns a decorator; the decorator stores fn in table[path] and returns fn."],
-hz:["A decorator doesn't have to wrap anything: it can record the function somewhere and return it as it is. Flask's <code>@app.route</code> works this way. A decorator with arguments is a function that returns the actual decorator.","<code>route(table, path)</code> runs first and returns <code>decorator</code>; Python then calls <code>decorator(fn)</code> with the function being defined, and binds the name to whatever it returns.","<code>def decorator(fn): table[path] = fn; return fn</code>, then <code>return decorator</code>."],
 sol:R`def route(table, path):
     def decorator(fn):
         table[path] = fn
@@ -378,7 +368,6 @@ def admin(user):
     return "admin page"`,
 T:[["ROUTES['/admin']({'name': 'bo', 'roles': ['admin']})","'admin page'"],["ROUTES['/admin']({'name': 'cy'})","'403 forbidden'"],["ROUTES['/admin'].__name__","'admin'"]],
 h:["Three levels again; wrapper(user) checks the role first."],
-hz:["Decorators stack bottom-up: the one nearest the function is applied first, so <code>@route</code> registers the already-protected function. A guard decorator decides whether to call the original at all.","<code>requires(role)</code> returns a decorator; the decorator returns a wrapper taking <code>user</code>. The wrapper checks the user's roles and returns the refusal string or the handler's result.","Use <code>@functools.wraps(fn)</code> on <code>def wrapper(user, *args, **kwargs)</code>; <code>if role not in user.get(\"roles\", []): return \"403 forbidden\"</code>; else <code>return fn(user, *args, **kwargs)</code>."],
 sol:R`import functools
 
 def requires(role):
@@ -410,7 +399,6 @@ def admin(user):
     return "admin page"`,
 T:[["dispatch(ROUTES, '/hi', {'name': 'ann'})","'hi ann'"],["dispatch(ROUTES, '/nope', {'name': 'ann'})","'404 not found'"],["(lambda n: (dispatch(ROUTES, '/admin', {'name': 'a'}), dispatch(ROUTES, '/admin', {'name': 'b', 'roles': ['admin']}), ROUTES['/admin'].calls - n))(ROUTES['/admin'].calls)","('403 forbidden', 'admin page', 2)"],["ROUTES['/admin'].__name__","'admin'"]],
 h:["dispatch: table.get(path); counted: wrapper.calls += 1 before calling fn."],
-hz:["A router is a dict from path to function; looking up a missing key with <code>.get</code> gives None. A counting decorator keeps its state as an attribute on the wrapper function.","<code>dispatch</code> finds the handler and either calls it with the user or returns the 404 string. <code>counted</code> wraps any function, increases a counter on each call, and passes the call through; since it sits above <code>@requires</code>, refused calls are counted too.","<code>h = table.get(path)</code>; <code>return \"404 not found\" if h is None else h(user)</code>. <code>counted</code>: <code>@functools.wraps(fn) def wrapper(*a, **k): wrapper.calls += 1; return fn(*a, **k)</code>, set <code>wrapper.calls = 0</code>, return wrapper."],
 sol:R`def dispatch(table, path, user):
     handler = table.get(path)
     if handler is None:
@@ -432,7 +420,6 @@ sig:"parse(lines)",st:R`def parse(lines):
     pass`,
 T:[["list(parse(['12:01 ERROR disk full', 'bad', '12:02 INFO ok']))","[{'time': '12:01', 'level': 'ERROR', 'msg': 'disk full'}, {'time': '12:02', 'level': 'INFO', 'msg': 'ok'}]"],["next(parse(iter(['x', '1:00 WARN hot', 'never read'])))['level']","'WARN'"],["type(parse([])).__name__","'generator'"]],
 h:["parts = line.split(' ', 2); if len(parts) == 3: yield the dict."],
-hz:["A generator function (one containing <code>yield</code>) produces items on demand, so it reads only as much input as the consumer asks for. <code>split(\" \", 2)</code> splits at most twice, keeping the rest of the message intact.","Loop over the lines, split each with a limit of two splits, skip the ones that don't have three pieces, and yield a dict for the rest.","<code>for line in lines: parts = line.split(\" \", 2)</code>; <code>if len(parts) == 3: t, lv, msg = parts; yield {\"time\": t, \"level\": lv, \"msg\": msg}</code>."],
 sol:R`def parse(lines):
     for line in lines:
         parts = line.split(" ", 2)
@@ -449,7 +436,6 @@ def take(n, it):
 setup:R`from itertools import cycle`,
 T:[["[e['msg'] for e in at_level(parse(['1 ERROR a', '2 INFO b', '3 WARN c']), 'ERROR', 'WARN')]","['a', 'c']"],["take(2, [1, 2, 3])","[1, 2]"],["take(5, [1])","[1]"],["[e['msg'] for e in take(3, at_level(parse(cycle(['1 ERROR x', '2 INFO y'])), 'ERROR'))]","['x', 'x', 'x']"]],
 h:["take: itertools.islice(it, n), or a loop that stops after n items."],
-hz:["Generators chain: each stage pulls items from the previous stage one at a time, so even an endless source is fine as long as the last stage stops. <code>*levels</code> collects any number of arguments into a tuple.","<code>at_level</code> yields only the matching entries. <code>take</code> must stop after n items without asking the source for one more.","<code>at_level</code>: <code>for e in entries: if e[\"level\"] in levels: yield e</code>. <code>take</code>: <code>return list(itertools.islice(it, n))</code>."],
 sol:R`import itertools
 
 def at_level(entries, *levels):
@@ -465,7 +451,6 @@ sig:"per_minute(entries)",st:R`def per_minute(entries):
     pass`,
 T:[["list(per_minute(parse(['1 E a', '1 E b', '2 I c', '3 E d', '3 E e'])))","[('1', 2), ('2', 1), ('3', 2)]"],["list(per_minute([]))","[]"],["next(per_minute(parse(iter(['5 E a', '6 E b', 'never']))))","('5', 1)"]],
 h:["Keep current time and count; when the time changes, yield the old pair and reset. After the loop, yield the last pair if any."],
-hz:["Streaming aggregation keeps only a small running state and emits results as soon as they're final. Because entries arrive in order, a minute is complete as soon as a different time appears. (<code>itertools.groupby</code> does exactly this.)","Track the current time and its count. For each entry, if its time matches, add one; otherwise yield the finished pair and start counting the new time. Don't forget the last group.","<code>for t, grp in itertools.groupby(entries, key=lambda e: e[\"time\"]): yield t, sum(1 for _ in grp)</code>, or the same with a manual current/count pair and a final yield."],
 sol:R`def per_minute(entries):
     for t, grp in itertools.groupby(entries, key=lambda e: e["time"]):
         yield t, sum(1 for _ in grp)`,
@@ -483,7 +468,6 @@ setup:R`def err(f):
     return "no error"`,
 T:[["(lambda p: (p.acquire(), p.acquire(), p.free()))(Pool(3))","('c0', 'c1', 1)"],["(lambda p: (p.acquire(), err(p.acquire)))(Pool(1))","('c0', 'RuntimeError')"],["(lambda p: (p.acquire(), p.acquire(), p.release('c0'), p.acquire())[3])(Pool(2))","'c0'"]],
 h:["Keep a set of free names; acquire takes min() of it."],
-hz:["A pool hands out a limited set of resources and takes them back. The rules (who's free, what happens when none are) belong inside the class.","Keep the free connections in a set. Acquiring removes the lowest one (or raises if the set is empty); releasing puts it back.","<code>self.free_set = {f\"c{i}\" for i in range(size)}</code>; acquire: raise if empty, else <code>c = min(self.free_set, key=lambda s: int(s[1:]))</code>, remove and return; release: add; free: <code>len(self.free_set)</code>."],
 sol:R`class Pool:
     def __init__(self, size):
         self.free_set = {f"c{i}" for i in range(size)}
@@ -537,7 +521,6 @@ def inside(pool):
     return c, during, pool.free()`,
 T:[["(lambda p: (p.acquire(), p.acquire(), p.free()))(Pool(3))","('c0', 'c1', 1)"],["(lambda p: (p.acquire(), err(p.acquire)))(Pool(1))","('c0', 'RuntimeError')"],["(lambda p: (p.acquire(), p.acquire(), p.release('c0'), p.acquire())[3])(Pool(2))","'c0'"],["inside(Pool(2))","('c0', 1, 2)"],["(lambda p: (err(lambda: crash(p)), p.free()))(Pool(2))","('ValueError', 2)"]],
 h:["@contextlib.contextmanager on a method: acquire, try: yield conn, finally: release."],
-hz:["<code>@contextmanager</code> turns a generator into a context manager: code before <code>yield</code> runs on entry, the yielded value is bound by <code>as</code>, and code after runs on exit. An exception in the block is raised at the <code>yield</code>, so cleanup goes in <code>finally</code>.","<code>lease</code> acquires a connection, yields it, and in a finally clause releases it. Don't catch the exception: let it continue after the release.","<code>@contextmanager def lease(self): conn = self.acquire(); try: yield conn; finally: self.release(conn)</code>."],
 sol:R`from contextlib import contextmanager
 
 class Pool:
@@ -617,7 +600,6 @@ def boom():
         raise KeyError("x")`,
 T:[["(lambda p: (p.acquire(), p.acquire(), p.free()))(Pool(3))","('c0', 'c1', 1)"],["(lambda p: (p.acquire(), err(p.acquire)))(Pool(1))","('c0', 'RuntimeError')"],["(lambda p: (p.acquire(), p.acquire(), p.release('c0'), p.acquire())[3])(Pool(2))","'c0'"],["inside(Pool(2))","('c0', 1, 2)"],["(lambda p: (err(lambda: crash(p)), p.free()))(Pool(2))","('ValueError', 2)"],["use()","('c0', True, 'RuntimeError')"],["err(boom)","'KeyError'"],["Pool(1).closed","False"]],
 h:["__enter__ returns self; __exit__ sets closed and returns False. acquire checks closed first."],
-hz:["Any object with <code>__enter__</code> and <code>__exit__</code> works with <code>with</code>. <code>__enter__</code>'s return value is what <code>as</code> binds. Returning False (or None) from <code>__exit__</code> lets exceptions through.","Add a <code>closed</code> flag set to False in <code>__init__</code>. Entering just returns the pool; exiting sets the flag. The acquire method refuses to work once the flag is set.","<code>def __enter__(self): return self</code>; <code>def __exit__(self, *exc): self.closed = True; return False</code>; in <code>acquire</code>, <code>if self.closed: raise RuntimeError(\"pool closed\")</code> before the other checks."],
 sol:R`from contextlib import contextmanager
 
 class Pool:
@@ -662,7 +644,6 @@ sig:"kind_of(task)",st:R`def kind_of(task):
     pass`,
 T:[["kind_of({'name': 'a', 'cpu': 3, 'wait': 1})","'cpu'"],["kind_of({'name': 'b', 'cpu': 0.1, 'wait': 2})","'io'"],["kind_of({'name': 'c', 'cpu': 1, 'wait': 1})","'io'"]],
 h:["Compare the two numbers; a tie counts as I/O."],
-hz:["Whether threads help depends on where a task spends its time: the GIL is released while waiting on I/O, but not while running Python code.","Compare the computing time with the waiting time; only strictly more computing makes it CPU-bound.","<code>return \"cpu\" if task[\"cpu\"] &gt; task[\"wait\"] else \"io\"</code>."],
 sol:R`def kind_of(task):
     return "cpu" if task["cpu"] > task["wait"] else "io"`,
 w:["Guess from the task's name.","Compare compute time with wait time.",["Read cpu and wait","cpu > wait → 'cpu'","else 'io'"],"Treating a tie as CPU-bound."]},
@@ -671,19 +652,17 @@ sig:"split_work(tasks)",st:R`def split_work(tasks):
     pass`,
 T:[["split_work([{'name': 'a', 'cpu': 3, 'wait': 1}, {'name': 'b', 'cpu': 0, 'wait': 5}, {'name': 'c', 'cpu': 9, 'wait': 0}])","{'processes': ['a', 'c'], 'threads': ['b']}"],["split_work([])","{'processes': [], 'threads': []}"],["split_work([{'name': 'zip', 'cpu': 2, 'wait': 9}, {'name': 'hash', 'cpu': 9, 'wait': 2}])", "{'processes': ['hash'], 'threads': ['zip']}"]],
 h:["Loop once, appending each name to the list chosen by kind_of."],
-hz:["CPU-bound Python work needs separate processes (each has its own GIL) to run in parallel; I/O-bound work overlaps fine in threads.","Start both lists empty, classify each task with <code>bound</code>, and append its name to the matching list.","<code>out = {\"processes\": [], \"threads\": []}</code>; <code>for t in tasks: out[\"processes\" if kind_of(t) == \"cpu\" else \"threads\"].append(t[\"name\"])</code>."],
 sol:R`def split_work(tasks):
     out = {"processes": [], "threads": []}
     for t in tasks:
         out["processes" if kind_of(t) == "cpu" else "threads"].append(t["name"])
     return out`,
 w:["Send everything to threads.","Classify each task and route it.",["Empty lists","kind_of each task","Append the name"],"Building the dict with the same list object for both keys."]},
-{id:"bpd-gil-3",d:"M",t:"Estimate a batch's total time",p:`Write <code>plan_time(tasks, cores, threads)</code>. Both pools run at the same time, so the answer is the larger of their times, rounded to 2 decimals. Each task takes <code>cpu + wait</code> seconds.<ul><li><b>Process pool</b> (<code>cores</code> workers): its CPU-bound tasks, in order, each on the first worker to become free; its time is when the last finishes.</li><li><b>Thread pool</b> (<code>threads</code> workers): the same scheduling for its I/O-bound tasks, but because of the GIL its CPU seconds can't overlap, so its time is the larger of that makespan and the total of those tasks' <code>cpu</code> seconds.</li></ul>`,
+{id:"bpd-gil-3",d:"M",t:"Estimate a batch's total time",p:`Write <code>plan_time(tasks, cores, threads)</code>. Both pools run at the same time, so the answer is the larger of their times, rounded to 2 decimals. Each task takes <code>cpu + wait</code> seconds.<ul><li><b>Process pool</b> (<code>cores</code> workers): its CPU-bound tasks, in order, each on the first worker to become free; its time is when the last finishes.</li><li><b>Thread pool</b> (<code>threads</code> workers): the same scheduling for its I/O-bound tasks, but because of the GIL its CPU seconds can't overlap, so its time is the larger of that makespan and the total of those tasks' <code>cpu</code> seconds.</li></ul> (This is a rough model: real threads can need a little longer, because waiting and computing don't always fit together so well.)`,
 sig:"plan_time(tasks, cores, threads)",st:R`def plan_time(tasks, cores, threads):
     pass`,
 T:[["plan_time([{'name': 'a', 'cpu': 2, 'wait': 0}, {'name': 'b', 'cpu': 2, 'wait': 0}], 2, 4)","2"],["plan_time([{'name': 'a', 'cpu': 0, 'wait': 3}] * 4, 1, 2)","6"],["plan_time([{'name': 'x', 'cpu': 1, 'wait': 2}] * 4, 2, 8)","4"],["plan_time([{'name': 'a', 'cpu': 5, 'wait': 1}, {'name': 'b', 'cpu': 0.5, 'wait': 1}], 1, 1)","6"],["plan_time([], 2, 2)","0"]],
 h:["Write makespan(durations, k). Process time = makespan; thread time = max(makespan, sum of cpu)."],
-hz:["Assigning tasks in order to whichever worker frees up first gives the pool's makespan. The GIL means CPU time inside a thread pool adds up even though the waits overlap.","Split the tasks into the two groups. For each group compute the makespan of their total durations on its worker count. For the thread group, also compute the sum of their CPU seconds and take the larger. The job takes as long as the slower pool.","<code>makespan(ds, k)</code>: <code>free = [0] * k</code>; add each d to the smallest slot; return <code>max(free)</code> or 0. Then <code>round(max(proc_time, thread_time), 2)</code>."],
 sol:R`def makespan(ds, k):
     free = [0] * k
     for d in ds:
@@ -707,7 +686,6 @@ class JobQueue:
     pass`,
 T:[["(lambda q: (q.put('a'), q.put('b'), q.get(), q.size()))(JobQueue())","(None, None, 'a', 1)"],["JobQueue().get() is None","True"],["(lambda q: (q.put(1), q.get(), q.lock.locked()))(JobQueue())","(None, 1, False)"]],
 h:["collections.deque for the jobs; with self.lock: in each method."],
-hz:["Several threads may call put and get at once; a lock makes each operation happen as one step. A deque gives fast removal from the front.","Store a deque and a lock. Every method wraps its body in a <code>with</code> block on the lock, so it's released even on errors.","<code>put</code>: append; <code>get</code>: <code>return self.jobs.popleft() if self.jobs else None</code>; <code>size</code>: <code>len(self.jobs)</code>, each inside <code>with self.lock:</code>."],
 sol:R`import threading
 from collections import deque
 
@@ -733,7 +711,6 @@ sig:"assign(durations, workers)",st:R`def assign(durations, workers):
     pass`,
 T:[["assign([3, 1, 1, 1], 2)","([0, 1, 1, 1], 3)"],["assign([2, 2, 2], 3)","([0, 1, 2], 2)"],["assign([], 2)","([], 0)"],["assign([5, 1, 1], 1)","([0, 0, 0], 7)"]],
 h:["Keep each worker's free-at time; pick min by (time, index)."],
-hz:["A thread pool hands each job to whichever worker is idle first. Keeping, per worker, the time it becomes free is enough to simulate it.","For each job, find the worker with the smallest free-at time (lowest index on ties), record it, and push that worker's free-at time forward by the job's duration. The end is the latest free-at time.","<code>free = [0] * workers</code>; <code>w = min(range(workers), key=lambda i: (free[i], i))</code>; <code>free[w] += d</code>; return <code>(who, max(free) if durations else 0)</code>."],
 sol:R`def assign(durations, workers):
     free = [0] * workers
     who = []
@@ -748,7 +725,6 @@ sig:"deadlock_free(plans)",st:R`def deadlock_free(plans):
     pass`,
 T:[["deadlock_free([['a', 'b'], ['a', 'b']])","True"],["deadlock_free([['a', 'b'], ['b', 'a']])","False"],["deadlock_free([['a', 'b'], ['b', 'c'], ['c', 'a']])","False"],["deadlock_free([['a', 'b', 'c'], ['a', 'c'], ['b', 'c']])","True"],["deadlock_free([])","True"]],
 h:["Build edges a→b for each pair in order within a plan; detect a cycle with DFS (white/grey/black)."],
-hz:["If every thread takes locks in one global order, no wait cycle can form. Conflicting orders across threads show up as a cycle in a directed graph whose edges say \"taken before\".","Build the graph from all plans: for each plan, add an edge from each lock to every lock after it. Then check the graph for a cycle with a depth-first search that tracks which nodes are on the current path.","DFS with states 0 = unvisited, 1 = on the path, 2 = done: reaching a node in state 1 means a cycle. Return <code>not any(dfs(n) for n in graph)</code>."],
 sol:R`def deadlock_free(plans):
     graph = {}
     for plan in plans:
@@ -788,7 +764,6 @@ setup:R`async def job(name, *waits):
     return name.upper()`,
 T:[["run_one(job('a', 1, 2))","('A', 3)"],["run_one(job('b'))","('B', 0)"],["run_one(job('c', 0.5, 0.5))","('C', 1.0)"]],
 h:["Loop: t = coro.send(None) adds to the clock; StopIteration carries the result in .value."],
-hz:["A coroutine runs until it awaits something that yields to the loop; <code>send(None)</code> resumes it, and the yielded value is what it asked for (here, a sleep time). When it returns, <code>send</code> raises StopIteration with the return value in <code>.value</code>.","Keep a clock at 0. Keep resuming the coroutine; each time it pauses, add its sleep time to the clock. When it finishes, return its result and the clock.","<code>while True: try: clock += coro.send(None)</code> / <code>except StopIteration as e: return e.value, clock</code>."],
 sol:R`import types
 
 @types.coroutine
@@ -825,7 +800,6 @@ def order(spec):
     return log`,
 T:[["run_one(job('a', 1, 2))","('A', 3)"],["run_one(job('b'))","('B', 0)"],["run_one(job('c', 0.5, 0.5))","('C', 1.0)"],["gather([job('a', 3), job('b', 1), job('c', 2)])","(['A', 'B', 'C'], 3)"],["gather([job('a', 1, 1, 1), job('b', 2)])","(['A', 'B'], 3)"],["gather([])","([], 0)"],["order([('a', [2, 1]), ('b', [1, 1])])","['a', 'b', 'b', 'a']"]],
 h:["heap of (wake_time, seq, index); pop, send, push back with wake_time + t."],
-hz:["Concurrency on one thread means interleaving coroutines at their sleeps. A min-heap keyed by wake time always gives the next coroutine to resume. A sequence counter breaks ties fairly.","Start with every coroutine ready at time 0. Pop the earliest; set the clock to its wake time; resume it. If it sleeps again, push it back with the new wake time; if it finished, store its result at its index.","Heap items <code>(wake, seq, i)</code> with <code>seq</code> from <code>itertools.count()</code>. Result list <code>[None] * len(coros)</code>; total time is the clock after the last pop."],
 sol:R`import heapq
 import itertools
 
@@ -864,7 +838,6 @@ def order(spec):
     return log`,
 T:[["run_one(job('a', 1, 2))","('A', 3)"],["run_one(job('b'))","('B', 0)"],["run_one(job('c', 0.5, 0.5))","('C', 1.0)"],["gather([job('a', 3), job('b', 1), job('c', 2)])","(['A', 'B', 'C'], 3)"],["gather([job('a', 1, 1, 1), job('b', 2)])","(['A', 'B'], 3)"],["gather([])","([], 0)"],["order([('a', [2, 1]), ('b', [1, 1])])","['a', 'b', 'b', 'a']"],["gather_limit([job('a', 1), job('b', 1), job('c', 1)], 2)","(['A', 'B', 'C'], 2)"],["gather_limit([job('a', 3), job('b', 1), job('c', 1)], 2)","(['A', 'B', 'C'], 3)"],["gather_limit([job('a', 1)] * 1 + [job('b', 2)], 5)","(['A', 'B'], 2)"],["gather_limit([job(str(i), 1) for i in range(5)], 1)","(['0', '1', '2', '3', '4'], 5)"]],
 h:["Keep a heap of (wake time, order, coroutine); when a coroutine finishes, push the next waiting one with wake time = now."],
-hz:["A semaphore caps how many coroutines are inside a section at once; the rest wait for a free slot. In a simulation, \"a slot frees\" is the moment a running coroutine finishes.","Use the same heap of wake times as <code>gather</code>, but only put the first <code>limit</code> coroutines in it at the start. Keep an index of the next unstarted coroutine; whenever one finishes, push that next one at the current time.","Same loop as <code>gather</code>, plus <code>nxt = limit</code>; in the StopIteration branch: <code>if nxt &lt; len(coros): heappush(heap, (now, next(seq), nxt)); nxt += 1</code>."],
 sol:R`def gather_limit(coros, limit):
     seq = itertools.count()
     heap = [(0, next(seq), i) for i in range(min(limit, len(coros)))]
@@ -893,7 +866,6 @@ class Settings:
     pass`,
 T:[["Settings()","Settings(host='localhost', port=8000, debug=False, tags=[])"],["Settings(port=9000).port","9000"],["Settings().tags is not Settings().tags","True"],["Settings() == Settings()","True"],["Settings.__annotations__['port']","int"]],
 h:["@dataclass above the class; tags: list[str] = field(default_factory=list)."],
-hz:["<code>@dataclass</code> reads the annotated class attributes and writes <code>__init__</code>, <code>__repr__</code> and <code>__eq__</code>. A mutable default must come from <code>field(default_factory=...)</code> so each instance gets its own.","Declare the four fields with their types and defaults, in the given order, under the decorator.","<code>@dataclass class Settings: host: str = \"localhost\"; port: int = 8000; debug: bool = False; tags: list[str] = field(default_factory=list)</code> (one field per line)."],
 sol:R`from dataclasses import dataclass, field
 
 @dataclass
@@ -910,7 +882,6 @@ def from_env(env):
     pass`,
 T:[["Settings()","Settings(host='localhost', port=8000, debug=False, tags=[])"],["Settings(port=9000).port","9000"],["Settings().tags is not Settings().tags","True"],["Settings() == Settings()","True"],["Settings.__annotations__['port']","int"],["from_env({'PORT': '9000', 'DEBUG': 'Yes', 'TAGS': 'a,,b'})","Settings(host='localhost', port=9000, debug=True, tags=['a', 'b'])"],["from_env({'HOST': 'db', 'DEBUG': 'off', 'OTHER': 'x'})","Settings(host='db', port=8000, debug=False, tags=[])"],["from_env({})","Settings()"]],
 h:["f.type is int, bool, str or list[str]; compare with ==. Collect converted values in a dict and call Settings(**values)."],
-hz:["Type hints are available at runtime: <code>dataclasses.fields(Settings)</code> gives each field's <code>name</code> and <code>type</code>. That lets one loop convert every field correctly instead of writing each by hand.","Loop over the fields. If the upper-cased name is in env, convert the string according to the field type and store it under the field name. Fields not in env keep their defaults because you don't pass them.","Branch on <code>f.type</code>: <code>int</code> → <code>int(raw)</code>; <code>bool</code> → <code>raw.lower() in (\"1\", \"true\", \"yes\")</code>; <code>list[str]</code> → <code>[x for x in raw.split(\",\") if x]</code>; otherwise <code>raw</code>. Return <code>Settings(**values)</code>."],
 sol:R`from dataclasses import fields
 
 def from_env(env):
@@ -940,7 +911,6 @@ def with_port(s, port):
     pass`,
 T:[["Settings()","Settings(host='localhost', port=8000, debug=False, tags=[])"],["Settings(port=9000).port","9000"],["Settings().tags is not Settings().tags","True"],["Settings() == Settings()","True"],["Settings.__annotations__['port']","int"],["from_env({'PORT': '9000', 'DEBUG': 'Yes', 'TAGS': 'a,,b'})","Settings(host='localhost', port=9000, debug=True, tags=['a', 'b'])"],["from_env({'HOST': 'db', 'DEBUG': 'off', 'OTHER': 'x'})","Settings(host='db', port=8000, debug=False, tags=[])"],["from_env({})","Settings()"],["changed(Settings(), from_env({'PORT': '1', 'TAGS': 'x'}))","{'port': (8000, 1), 'tags': ([], ['x'])}"],["changed(Settings(), Settings())","{}"],["(lambda s: (with_port(s, 81).port, s.port))(Settings())","(81, 8000)"]],
 h:["{f.name: (getattr(a, f.name), getattr(b, f.name)) for f in fields(a) if they differ}."],
-hz:["<code>dataclasses.fields</code> works on instances too, and <code>getattr(obj, name)</code> reads a field by name. <code>dataclasses.replace(obj, **changes)</code> builds a new instance with some fields changed, leaving the original alone.","For <code>changed</code>, loop over the fields in order and keep the ones whose values differ. For <code>with_port</code>, call replace with just the new port.","<code>return {f.name: (getattr(a, f.name), getattr(b, f.name)) for f in fields(a) if getattr(a, f.name) != getattr(b, f.name)}</code>; <code>return replace(s, port=port)</code>."],
 sol:R`from dataclasses import replace
 
 def changed(a, b):
@@ -962,7 +932,6 @@ setup:R`def msg(f):
     return "passed"`,
 T:[["check_equal(2, 2) is None","True"],["msg(lambda: check_equal(3, 4))","'expected 4, got 3'"],["msg(lambda: check_equal('a', 'b'))","\"expected 'b', got 'a'\""]],
 h:["if actual != expected: raise AssertionError(f'expected {expected!r}, got {actual!r}')."],
-hz:["A failing assertion is just an <code>AssertionError</code>. pytest's value is a clear failure message: show both what you expected and what you got. <code>!r</code> in an f-string uses repr, so strings keep their quotes.","Compare the two values; only when they differ, raise with the message built from both.","<code>if actual != expected: raise AssertionError(f\"expected {expected!r}, got {actual!r}\")</code>."],
 sol:R`def check_equal(actual, expected):
     if actual != expected:
         raise AssertionError(f"expected {expected!r}, got {actual!r}")`,
@@ -992,7 +961,6 @@ def helper():
 NS = {"test_add": test_add, "test_crash": test_crash, "test_bad": test_bad, "helper": helper, "test_value": 5}`,
 T:[["check_equal(2, 2) is None","True"],["msg(lambda: check_equal(3, 4))","'expected 4, got 3'"],["msg(lambda: check_equal('a', 'b'))","\"expected 'b', got 'a'\""],["run_tests(NS)","{'test_add': 'pass', 'test_bad': 'fail', 'test_crash': 'error'}"],["list(run_tests(NS))","['test_add', 'test_bad', 'test_crash']"],["run_tests({})","{}"]],
 h:["for name in sorted(ns): skip if not name.startswith('test_') or not callable; try/except AssertionError/Exception."],
-hz:["pytest discovers tests by naming convention and runs each one separately, so one failure doesn't stop the rest. A failing assertion and an unexpected crash are reported differently.","Go through the names in sorted order and keep only callables whose names start with <code>test_</code>. Call each inside a try: no exception is a pass, AssertionError is a fail, anything else is an error.","<code>try: fn(); res = \"pass\"</code> / <code>except AssertionError: res = \"fail\"</code> / <code>except Exception: res = \"error\"</code>; store in an ordered dict."],
 sol:R`def run_tests(ns):
     results = {}
     for name in sorted(ns):
@@ -1042,7 +1010,6 @@ def test_sum(a, b, want):
 NS2 = {"test_add": test_add, "test_sum": test_sum}`,
 T:[["check_equal(2, 2) is None","True"],["msg(lambda: check_equal(3, 4))","'expected 4, got 3'"],["msg(lambda: check_equal('a', 'b'))","\"expected 'b', got 'a'\""],["run_tests(NS)","{'test_add': 'pass', 'test_bad': 'fail', 'test_crash': 'error'}"],["list(run_tests(NS))","['test_add', 'test_bad', 'test_crash']"],["run_tests({})","{}"],["test_sum.rows","((2, 3, 5), (1, 1, 3), (0, 0, 0))"],["run_all(NS2)","{'test_add': 'pass', 'test_sum[0]': 'pass', 'test_sum[1]': 'fail', 'test_sum[2]': 'pass'}"],["run_all(NS)","{'test_add': 'pass', 'test_bad': 'fail', 'test_crash': 'error'}"]],
 h:["Build a dict of case name → zero-argument callable (a lambda with default args for each row), then run them like run_tests."],
-hz:["A decorator can attach data to a function and return it unchanged. <code>@pytest.mark.parametrize</code> works this way: the runner later expands one function into many cases.","First turn the namespace into a dict of cases: a plain test stays as it is; a test with rows becomes one zero-argument callable per row. Then run all cases with the same pass/fail/error logic as <code>run_tests</code>.","<code>cases[f\"{name}[{i}]\"] = lambda fn=fn, row=row: fn(*row)</code> (default arguments capture the current values); then <code>return run_tests(cases)</code>, which sorts names, so <code>test_sum[0]</code> follows <code>test_add</code>."],
 sol:R`def parametrize(*rows):
     def decorator(fn):
         fn.rows = rows
@@ -1079,7 +1046,6 @@ setup:R`def build():
     return h`,
 T:[["[build().count(n) for n in 'abc']","[1, 1, 2]"],["(lambda h: (h.new('x'), h.count('x'))[1])(Heap())","0"],["build().refs['a']","['b', 'c']"]],
 h:["self.count_ = {}, self.refs = {}, self.roots = Counter()."],
-hz:["CPython's reference count is the number of references to an object: from variables and from other objects. Freeing later will need to know who each object refers to, so store the edges too.","Keep a count per object, a list of outgoing references per object, and how many variables hold each object. <code>root</code> and <code>ref</code> both add one to the target's count.","<code>new</code>: <code>self.counts[name] = 0; self.refs[name] = []</code>; <code>root</code>: <code>self.roots[name] += 1; self.counts[name] += 1</code>; <code>ref</code>: <code>self.refs[a].append(b); self.counts[b] += 1</code>."],
 sol:R`from collections import Counter
 
 class Heap:
@@ -1142,7 +1108,6 @@ def cycle():
     return h`,
 T:[["[build().count(n) for n in 'abc']","[1, 1, 2]"],["(lambda h: (h.new('x'), h.count('x'))[1])(Heap())","0"],["build().refs['a']","['b', 'c']"],["build().unroot('a')","['a', 'b', 'c']"],["(lambda h: (h.root('c'), h.unroot('a'), sorted(h.counts))[1:])(build())","(['a', 'b'], ['c'])"],["cycle().unroot('x')","[]"]],
 h:["Use a worklist: when a count hits 0, push it; pop, free it, decrement its children, push any that hit 0."],
-hz:["Reference counting frees an object the moment its count reaches zero, and freeing it removes its own references, which can free others in a chain. A cycle keeps every count above zero, so refcounting alone can't free it.","Lower the count for the dropped variable. Keep a list of objects whose count is 0 and not yet freed. Repeatedly take one, delete it from the heap, and lower the count of each object it referred to, adding any that reach 0.","<code>todo = [name] if count hits 0</code>; <code>while todo: o = todo.pop(); freed.append(o); kids = self.refs.pop(o); del self.counts[o]</code>; for each kid still present: decrement and push at 0. Return <code>sorted(freed)</code>."],
 sol:R`from collections import Counter
 
 class Heap:
@@ -1185,7 +1150,7 @@ class Heap:
         self.counts[name] -= 1
         return self._free([name] if self.counts[name] == 0 else [])`,
 w:["Free only the object whose variable was dropped.","A worklist cascade: freeing lowers children's counts.",["Lower the count","Worklist of zero-count objects","Free and decrement children","Sorted result"],"Forgetting the cascade, so children of a freed object stay alive forever."]},
-{id:"bpd-memory-3",d:"M",t:"Collect unreachable cycles",full:true,p:`Write <code>Heap</code>, a small garbage collector. Keep counts in <code>self.counts</code> (name → count) and references in <code>self.refs</code> (name → list).<ul><li><code>new(name)</code> creates an object with a count of 0.</li><li><code>root(name)</code> / <code>unroot(name)</code>: a variable starts or stops referring to it (count ±1).</li><li><code>ref(a, b)</code>: object a now refers to b (b's count +1).</li></ul><code>unroot</code> frees every object whose count reaches 0: remove it, lower the counts of what it referred to (which can free more), and return the sorted freed names. Then write <code>collect()</code>, a mark-and-sweep collector: mark every object reachable from objects that variables still hold (<code>roots[name] &gt; 0</code>), then free every unmarked object (remove it and its edges). Return the sorted freed names. This frees the cycles refcounting leaves behind.`,
+{id:"bpd-memory-3",d:"M",t:"Collect unreachable cycles",full:true,p:`Write <code>Heap</code>, a small garbage collector. Keep counts in <code>self.counts</code> (name → count), references in <code>self.refs</code> (name → list) and, in <code>self.roots</code>, how many variables refer to each object (name → number).<ul><li><code>new(name)</code> creates an object with a count of 0.</li><li><code>root(name)</code> / <code>unroot(name)</code>: a variable starts or stops referring to it (count ±1).</li><li><code>ref(a, b)</code>: object a now refers to b (b's count +1).</li><li><code>count(name)</code> returns the current count.</li></ul><code>unroot</code> frees every object whose count reaches 0: remove it, lower the counts of what it referred to (which can free more), and return the sorted freed names. Then write <code>collect()</code>, a mark-and-sweep collector: mark every object reachable from objects that variables still hold (<code>roots[name] &gt; 0</code>), then free every unmarked object (remove it and its edges, so an object that stays loses those counts). Return the sorted freed names. This frees the cycles refcounting leaves behind.`,
 sig:"class Heap",st:R`class Heap:
     def __init__(self):
         pass
@@ -1226,8 +1191,7 @@ def cycle():
     h.ref("y", "x")
     return h`,
 T:[["[build().count(n) for n in 'abc']","[1, 1, 2]"],["(lambda h: (h.new('x'), h.count('x'))[1])(Heap())","0"],["build().refs['a']","['b', 'c']"],["build().unroot('a')","['a', 'b', 'c']"],["(lambda h: (h.root('c'), h.unroot('a'), sorted(h.counts))[1:])(build())","(['a', 'b'], ['c'])"],["cycle().unroot('x')","[]"],["(lambda h: (h.unroot('x'), h.collect(), sorted(h.counts))[1:])(cycle())","(['x', 'y'], [])"],["build().collect()","[]"],["(lambda h: (h.new('z'), h.collect())[1])(build())","['z']"]],
-h:["Mark with a stack from every name with roots > 0; sweep = every name in counts not marked."],
-hz:["Mark-and-sweep asks a different question from refcounting: not \"does anything point here?\" but \"can the program still reach this?\". Objects in an unreachable cycle point at each other but can't be reached from any variable.","Mark: start from every object a variable holds and follow references, marking what you visit. Sweep: every object not marked is garbage; remove it and its edges.","<code>stack = [n for n in self.counts if self.roots[n] &gt; 0]</code>; DFS into a <code>seen</code> set over <code>self.refs</code>; <code>dead = sorted(set(self.counts) - seen)</code>; delete each from counts and refs; return dead."],
+h:["Mark with a stack from every name with roots > 0; sweep = every name in counts not marked. A live object loses the counts it got from swept ones."],
 sol:R`from collections import Counter
 
 class Heap:
@@ -1281,6 +1245,9 @@ class Heap:
             stack.extend(k for k in self.refs[o] if k in self.counts)
         dead = sorted(set(self.counts) - seen)
         for o in dead:
+            for k in self.refs[o]:
+                self.counts[k] -= 1        # an object that stays loses this count
+        for o in dead:
             del self.counts[o]
             del self.refs[o]
         return dead`,
@@ -1292,7 +1259,6 @@ sig:"run(code)",st:R`def run(code):
     pass`,
 T:[["run([('PUSH', 2), ('PUSH', 3), ('ADD',), ('PRINT',)])","[5]"],["run([('PUSH', 10), ('PUSH', 4), ('SUB',), ('PRINT',), ('PUSH', 6), ('PUSH', 7), ('MUL',), ('PRINT',)])","[6, 42]"],["run([])","[]"]],
 h:["b = stack.pop(); a = stack.pop(); push a op b."],
-hz:["CPython's VM is a stack machine: an instruction like BINARY_OP pops its two operands and pushes the result. The second value popped is the left operand.","Loop over the instructions with a list as the stack and another list for output. PUSH appends; the arithmetic ones pop two and push one; PRINT pops into the output.","<code>for op, *args in code:</code> then branch; for ADD/SUB/MUL: <code>b, a = stack.pop(), stack.pop()</code> and push <code>a + b</code>, <code>a - b</code> or <code>a * b</code>."],
 sol:R`def run(code):
     stack, out = [], []
     for op, *args in code:
@@ -1316,7 +1282,6 @@ setup:R`def err(f):
     return "no error"`,
 T:[["run([('PUSH', 2), ('PUSH', 3), ('ADD',), ('PRINT',)])","[5]"],["run([('PUSH', 10), ('PUSH', 4), ('SUB',), ('PRINT',), ('PUSH', 6), ('PUSH', 7), ('MUL',), ('PRINT',)])","[6, 42]"],["run([])","[]"],["run([('PUSH', 5), ('STORE', 'x'), ('LOAD', 'x'), ('LOAD', 'x'), ('MUL',), ('PRINT',)])","[25]"],["err(lambda: run([('LOAD', 'y')]))","'NameError'"]],
 h:["Keep env = {}; LOAD raises NameError if the name is missing."],
-hz:["CPython's STORE_NAME/LOAD_NAME (and STORE_FAST/LOAD_FAST for locals) move values between the stack and variables. Locals are faster because they live in a fixed array instead of a dict.","Add a dict for variables. STORE pops into it; LOAD looks the name up and pushes it, raising NameError if it isn't there.","Two new branches: <code>env[args[0]] = stack.pop()</code> and <code>if args[0] not in env: raise NameError(args[0])</code> then <code>stack.append(env[args[0]])</code>."],
 sol:R`def run(code):
     stack, out, env = [], [], {}
     for op, *args in code:
@@ -1354,7 +1319,6 @@ def sum_to(n):
             ("LOAD", "total"), ("PRINT",)]`,
 T:[["run([('PUSH', 2), ('PUSH', 3), ('ADD',), ('PRINT',)])","[5]"],["run([('PUSH', 10), ('PUSH', 4), ('SUB',), ('PRINT',), ('PUSH', 6), ('PUSH', 7), ('MUL',), ('PRINT',)])","[6, 42]"],["run([])","[]"],["run([('PUSH', 5), ('STORE', 'x'), ('LOAD', 'x'), ('LOAD', 'x'), ('MUL',), ('PRINT',)])","[25]"],["err(lambda: run([('LOAD', 'y')]))","'NameError'"],["run(sum_to(10))","[55]"],["run(sum_to(0))","[0]"],["run([('PUSH', 1), ('PUSH', 2), ('LT',), ('PRINT',)])","[True]"],["err(lambda: run([('JUMP', 0)]))","'RuntimeError'"]],
 h:["while pc < len(code): fetch, pc += 1, then execute (a jump overwrites pc)."],
-hz:["Loops in bytecode are just jumps: a conditional jump leaves the loop, an unconditional jump goes back to the top. A program counter (pc) says which instruction runs next.","Replace the for loop with a while loop over pc. Fetch the instruction and move pc forward first; jumps then simply set pc. Count executed instructions and stop with an error past the limit.","<code>pc = steps = 0</code>; <code>while pc &lt; len(code): steps += 1; if steps &gt; 10000: raise RuntimeError</code>; <code>op, *args = code[pc]; pc += 1</code>; <code>JUMP</code>: <code>pc = args[0]</code>; <code>JUMP_IF_FALSE</code>: <code>if not stack.pop(): pc = args[0]</code>; <code>LT</code> pops b, a and pushes <code>a &lt; b</code>."],
 sol:R`def run(code):
     stack, out, env = [], [], {}
     pc = steps = 0

@@ -39,11 +39,12 @@ function fakeD1() {
 }
 
 // ---------- a device: store.js + sync.js in their own context ----------
-function device(name, fetchImpl) {
+function device(name, fetchImpl, had) {   // had: what is in the storage already, which is then full
   // like the browser's: items are own properties, so Object.keys(localStorage) lists them
-  const proto = { getItem(k) { return Object.prototype.hasOwnProperty.call(this, k) ? this[k] : null; }, setItem(k, v) { this[k] = String(v); }, removeItem(k) { delete this[k]; } };
-  const ls = Object.create(proto);
+  const proto = { getItem(k) { return Object.prototype.hasOwnProperty.call(this, k) ? this[k] : null; }, setItem(k, v) { if (ctx.full) throw new Error("QuotaExceededError"); this[k] = String(v); }, removeItem(k) { delete this[k]; } };
+  const ls = Object.assign(Object.create(proto), had);
   const ctx = {
+    full: !!had,
     console, setTimeout, clearTimeout, TextEncoder, TextDecoder, Blob, Response, Headers, Uint8Array, CompressionStream, DecompressionStream,
     crypto: globalThis.crypto, navigator: { onLine: true }, localStorage: ls, fetch: fetchImpl,
     TIC_SYNC_URL: "https://sync.test",
@@ -132,6 +133,13 @@ function liveDevice(fetchImpl) {
     D.store.mergeRemote({ note: JSON.stringify("newer") }, { note: Date.now() + 10000 });
     check(D.store.get("note") === "newer", "the newer value wins (remote was newer)");
     {
+      // an open editor stores what it is shown. Code from another device must not count as written here just now
+      const E = device("E", fetchImpl), t0 = Date.now() - 60000, from = (v, t) => E.store.mergeRemote({ "code:h1": JSON.stringify(v) }, { "code:h1": t });
+      from("v = 1\n", t0); E.store.set("code:h1", "v = 1\n");
+      check(E.store.stamps()["code:h1"] === t0, "code from another device keeps its time when it is stored again unchanged", E.store.stamps()["code:h1"] - t0);
+      from("v = 2\n", t0 + 30000); check(E.store.get("code:h1") === "v = 2\n", "so what is written there next arrives as well", E.store.get("code:h1"));
+    }
+    {
       // two devices each finish a different lesson before they sync: both lessons must survive, whichever saved last
       const M = device("M", fetchImpl), j = JSON.stringify, far = Date.now() + 60000;
       const mine = { cst: { lessonA: { r: 1, sm: 1 }, both: { v: 1 } }, mcq: { "a#m0": { v: 1, ok: true, t: 50 }, "x#m0": { v: 0, ok: false, t: 90 } }, srs: { "a#0": { b: 3, t: 70 } }, xatt: { "a#1": "my answer" }, alog: { "2026-01-01": { l: 2, r: 1 } } };
@@ -202,6 +210,8 @@ function liveDevice(fetchImpl) {
   await A.SYNC.now(); await B.SYNC.now();
   const sa = A.store.get("solved"), sb = B.store.get("solved");
   check(sa.a9 && sa.b9 && sb.a9 && sb.b9, "simultaneous changes on two devices both survive", { sa, sb });
+  const dead = device("N", async () => { throw new TypeError("Failed to fetch"); }), no = []; for (const on of [true, false]) { dead.navigator.onLine = on; no.push(await dead.SYNC.turnOn().then(() => "on", e => e.message)); }
+  check(no.join("|") === "the sync server doesn't answer|you seem to be offline", "without an answer the reason is one plain sentence, not the browser's words", no);
 
   const sid = [...env.DB.rows.keys()][0], ver = String(env.DB.rows.get(sid).updated);
   const call = (method, p, init = {}) => worker.fetch(new Request("https://sync.test" + p, Object.assign({ method }, init)), env);
@@ -227,6 +237,15 @@ function liveDevice(fetchImpl) {
   await A.SYNC.forget(true);
   check(!A.SYNC.state() && env.DB.rows.size === 0, "delete from server removes the blob");
   check(A.store.get("solved").h1 === 1, "deleting from the server keeps progress on the device");
+  for (const server of [false, true]) {   // in the middle of a round, while the server is slow to answer
+    let open; const gate = new Promise(r => { open = r; }), n = env.DB.rows.size;
+    let slow = false; const S = device("S", async (u, init = {}) => { if (slow && init.method !== "DELETE") await gate; return fetchImpl(u, init); });
+    S.store.set("solved", { s1: 1 }); await S.SYNC.turnOn(); S.store.set("solved", { s1: 1, s2: 1 }); slow = true;
+    const round = S.SYNC.now(), off = S.SYNC.forget(server); open(); const r = await round; await off;
+    check(r.why === "off" && S.store.local("_sync") === null && env.DB.rows.size === n + (server ? 0 : 1), server ? "deleted in the middle of a round, it stays deleted" : "turned off in the middle of a round, it stays off", { r, left: S.store.local("_sync"), rows: env.DB.rows.size - n });
+    S.store.local("_sync", { last: 1, err: "" }); check(!S.SYNC.state(), "what an earlier version left behind without a code counts as off");
+    env.DB.rows.clear();
+  }
 
 
   console.log("7. Automatic and manual syncing");
@@ -269,6 +288,31 @@ function liveDevice(fetchImpl) {
     C.fire("visibilitychange", "hidden");
     check(requests === n, "auto: leaving with nothing new makes no request");
     await C.SYNC.forget(true);
+  }
+
+  console.log("8. A full storage, and a file to import");
+  {
+    const F = device("F", fetchImpl, { "tic:solved": '{"h1":true}' }), S = F.store, dump = () => JSON.stringify(S.exportAll().data);
+    check(S.get("solved", {}).h1 === true, "a start with a full storage finds the progress in it", S.get("solved"));
+    F.full = false; S.set("note:h1", "old"); F.full = true; S.set("note:h1", "new"); S.set("code:h1", "x = 1");
+    check(S.get("note:h1") === "new" && S.get("code:h1") === "x = 1" && /"code:h1"/.test(dump()) && /new/.test(dump()), "what doesn't fit any more is kept until the page is closed, and can be exported", dump());
+    S.remove("code:h1"); check(S.get("code:h1", "none") === "none" && !S.keys().includes("code:h1"), "and it can be removed");
+    F.full = false; S.set("note:h1", "newest"); check(S.get("note:h1") === "newest" && F.ls["tic:note:h1"] === '"newest"', "with room again it is saved as always", F.ls["tic:note:h1"]);
+    const file = data => ({ app: "techinterview", version: 1, data });
+    S.importAll(file({ solved: '{"h2":true}', _sync: JSON.stringify({ code }), _ts: "{}" })); check(S.get("solved").h2 && !F.SYNC.state() && S.local("_sync") === null && S.stamps().solved > 0, "an imported file brings progress, but never a sync code", S.local("_sync"));
+    const errs = [], was = dump(); for (const d of [{ "note:h1": '"from the file"', solved: "{broken" }, null]) try { S.importAll(file(d)); errs.push(""); } catch (e) { errs.push(e.message); }
+    check(errs[0] && /not a progress file/.test(errs[1]) && dump() === was, "a damaged file changes nothing", errs);
+    // a lesson's answers were reset after the file was made: the file brings them back
+    S.set("mcq", {}); S.set("mcqx", { "a#m0": 100 }); S.importAll(file({ mcq: '{"a#m0":{"v":1,"ok":true,"t":50}}' })); const live = [S.get("mcq")["a#m0"].t > S.get("mcqx")["a#m0"], S.get("mcq")["a#m0"].ok]; check(live.join() === "true,true", "answers in an imported file count, also those that were reset since", live);
+  }
+
+  console.log("9. When nothing answers");
+  {
+    const N = device("N", () => Promise.reject(new TypeError("Failed to fetch"))), said = []; try { await N.SYNC.turnOn(); } catch (e) { said.push(e.message); }
+    check(N.SYNC.state() === null, "sync stays off when it can't be turned on");
+    N.store.local("_sync", { code: "ABCDEFGHJKMNPQRSTVWX", mode: "manual" }); said.push((await N.SYNC.now()).why, N.SYNC.state().err);
+    N.navigator.onLine = false; said.push((await N.SYNC.now()).why);
+    check(said.length === 4 && said.slice(0, 3).every(t => t === "the sync server doesn't answer") && said[3] === "you seem to be offline", "the learner reads plain words, not the browser's own", said);
   }
 
   console.log(failures ? `\n${failures} check(s) failed` : "\nAll sync checks passed");

@@ -125,7 +125,7 @@ sol:R`def min_eating_speed(piles, h):
     return lo`,why:`Binary search on the answer: O(n log max).`});
 
 // ---------- SORTING & INTERVALS ----------
-P({id:"in1",tp:"sort",t:"Merge intervals",d:"M",pr:1,lc:"merge-intervals",p:`Merge all overlapping intervals.`,
+P({id:"in1",tp:"sort",t:"Merge intervals",d:"M",pr:1,lc:"merge-intervals",p:`Merge all overlapping intervals. Intervals that only touch, like [1, 4] and [4, 5], count as overlapping.`,
 sig:"merge_intervals(intervals)",T:[["merge_intervals([[1,3],[2,6],[8,10],[15,18]])","[[1, 6], [8, 10], [15, 18]]"],["merge_intervals([[1,4],[4,5]])","[[1, 5]]"],["merge_intervals([[1,4],[0,4]])","[[0, 4]]"]],
 h:[`Sort by start.`,`If the next starts before (or at) the last merged end, extend the end; else start a new one.`],
 sol:R`def merge_intervals(intervals):
@@ -136,8 +136,8 @@ sol:R`def merge_intervals(intervals):
             merged[-1][1] = max(merged[-1][1], end)
         else:
             merged.append([start, end])
-    return merged`,why:`Sort + one pass: O(n log n). One of the most asked mediums at Amazon.`});
-P({id:"in2",tp:"sort",t:"Insert interval",d:"M",pr:2,lc:"insert-interval",p:`Insert a new interval into a sorted, non-overlapping list and merge if needed.`,
+    return merged`,why:`Sort + one pass: O(n log n). One of the most asked medium problems.`});
+P({id:"in2",tp:"sort",t:"Insert interval",d:"M",pr:2,lc:"insert-interval",p:`Insert a new interval into a sorted, non-overlapping list and merge if needed. Intervals that only touch, like [1, 2] and [2, 5], are merged too.`,
 sig:"insert_interval(intervals, new)",T:[["insert_interval([[1,3],[6,9]], [2,5])","[[1, 5], [6, 9]]"],["insert_interval([[1,2],[3,5],[6,7],[8,10],[12,16]], [4,8])","[[1, 2], [3, 10], [12, 16]]"],["insert_interval([], [5,7])","[[5, 7]]"]],
 h:[`Three phases: intervals entirely before, overlapping ones (merge into new), entirely after.`],
 sol:R`def insert_interval(intervals, new):
@@ -162,7 +162,7 @@ sol:R`def can_attend_meetings(intervals):
         if intervals[i][0] < intervals[i - 1][1]:
             return False
     return True`,why:`O(n log n).`});
-P({id:"in4",tp:"sort",t:"Meeting rooms II (rooms needed)",d:"M",pr:1,lc:"meeting-rooms-ii",p:`Minimum number of rooms so all meetings can happen. Amazon classic.`,
+P({id:"in4",tp:"sort",t:"Meeting rooms II (rooms needed)",d:"M",pr:1,lc:"meeting-rooms-ii",p:`Minimum number of rooms so all meetings can happen. A room is free again the moment its meeting ends: [1, 5] and [5, 8] fit in one room.`,
 sig:"min_meeting_rooms(intervals)",T:[["min_meeting_rooms([[0,30],[5,10],[15,20]])","2"],["min_meeting_rooms([[7,10],[2,4]])","1"],["min_meeting_rooms([[1,5],[2,6],[3,7]])","3"],["min_meeting_rooms([])","0"]],
 h:[`Sort by start. Keep a min-heap of end times of rooms in use.`,`If the earliest-ending room is free (end &lt;= start), reuse it (heappop).`],
 sol:R`import heapq
@@ -220,7 +220,7 @@ sol:R`def merge_sort(nums):
             out.append(right[j]); j += 1
     return out + left[i:] + right[j:]`,why:`O(n log n) always, O(n) space, stable. Quick sort: O(n log n) average, O(n²) worst.`});
 P({id:"so3",tp:"sort",t:"Sort people by age, then name",d:"E",pr:1,p:`Given (name, age) tuples, sort by age ascending, then by name. Custom sort keys come up constantly in real code.`,
-sig:"sort_people(people)",T:[["sort_people([('Ravi', 30), ('Asha', 25), ('Bo', 30)])","[('Asha', 25), ('Bo', 30), ('Ravi', 30)]"],["sort_people([])","[]"]],
+sig:"sort_people(people)",T:[["sort_people([('Tom', 30), ('Ana', 25), ('Bo', 30)])","[('Ana', 25), ('Bo', 30), ('Tom', 30)]"],["sort_people([])","[]"]],
 h:[`<code>sorted(items, key=lambda p: (p[1], p[0]))</code> — sort by a tuple.`],
 sol:R`def sort_people(people):
     return sorted(people, key=lambda p: (p[1], p[0]))
@@ -505,7 +505,7 @@ def right_side_view(root):
             if node.right:
                 q.append(node.right)
         out.append(last)
-    return out`,why:`Level-order template with one tweak — Amazon likes this one.`});
+    return out`,why:`Level-order template with one tweak.`});
 P({id:"tr13",tp:"tree",pre:"tree",t:"Balanced binary tree",d:"E",pr:3,lc:"balanced-binary-tree",p:`True if, at every node, left and right heights differ by at most 1.`,
 st:TRH+R`def is_balanced(root):
     pass`,T:[["is_balanced(build_tree([3, 9, 20, None, None, 15, 7]))","True"],["is_balanced(build_tree([1, 2, 2, 3, 3, None, None, 4, 4]))","False"],["is_balanced(build_tree([]))","True"]],
@@ -527,7 +527,7 @@ sol:R`def search_bst(root, val):
     while root and root.val != val:
         root = root.left if val < root.val else root.right
     return root`,why:`O(height).`});
-P({id:"tr15",tp:"tree",pre:"tree",t:"Insert into a BST",d:"M",pr:3,lc:"insert-into-a-binary-search-tree",p:`Insert val (not already present) and return the root.`,
+P({id:"tr15",tp:"tree",pre:"tree",t:"Insert into a BST",d:"M",pr:3,lc:"insert-into-a-binary-search-tree",p:`Insert val (not already present) as a new leaf and return the root. The nodes already in the tree stay where they are.`,
 st:TRH+R`def insert_bst(root, val):
     pass`,T:[["tree_to_list(insert_bst(build_tree([4, 2, 7, 1, 3]), 5))","[4, 2, 7, 1, 3, 5]"],["tree_to_list(insert_bst(build_tree([]), 5))","[5]"]],
 h:[`Empty spot → create the node there. Otherwise recurse to the correct side.`],
@@ -553,7 +553,7 @@ def find_kth_largest(nums, k):
         if len(heap) > k:
             heapq.heappop(heap)       # drop the smallest
     return heap[0]`,why:`O(n log k). Simple alternative: sorted(nums)[-k] is O(n log n). Say both.`});
-P({id:"hp2",tp:"heap",t:"K closest points to origin",d:"M",pr:1,lc:"k-closest-points-to-origin",p:`Return the k points closest to (0, 0). An Amazon classic.`,
+P({id:"hp2",tp:"heap",t:"K closest points to origin",d:"M",pr:1,lc:"k-closest-points-to-origin",p:`Return the k points closest to (0, 0).`,
 sig:"k_closest(points, k)",T:[["k_closest([[1, 3], [-2, 2]], 1)","[[-2, 2]]"],["k_closest([[3, 3], [5, -1], [-2, 4]], 2)","[[3, 3], [-2, 4]]"]],norm:"lambda v: sorted(v)",
 h:[`Distance² = x² + y² (no need for sqrt).`,`<code>heapq.nsmallest(k, points, key=...)</code>`],
 sol:R`import heapq
@@ -658,7 +658,7 @@ class MedianFinder:
     def find_median(self):
         if len(self.low) > len(self.high):
             return -self.low[0]
-        return (-self.low[0] + self.high[0]) / 2`,why:`O(log n) add, O(1) median. Good to know; rarely asked at this level.`});
+        return (-self.low[0] + self.high[0]) / 2`,why:`O(log n) add, O(1) median. Good to know; rarely asked.`});
 P({id:"hp7",tp:"heap",t:"Top K frequent words",d:"M",pr:2,lc:"top-k-frequent-words",p:`Return the k most frequent words, most frequent first; ties alphabetical.`,
 sig:"top_k_words(words, k)",T:[["top_k_words(['i','love','leetcode','i','love','coding'], 2)","['i', 'love']"],["top_k_words(['the','day','is','sunny','the','the','the','sunny','is','is'], 4)","['the', 'is', 'sunny', 'day']"]],
 h:[`Counter, then sort by (−count, word).`],
@@ -669,7 +669,7 @@ def top_k_words(words, k):
     return sorted(counts, key=lambda w: (-counts[w], w))[:k]`,why:`O(n log n); heapq.nsmallest with the same key gives O(n log k).`});
 
 // ---------- GRAPHS ----------
-P({id:"g1",tp:"graph",t:"Number of islands",d:"M",pr:1,lc:"number-of-islands",p:`Grid of "1" (land) and "0" (water). Count the islands (connected up/down/left/right). Amazon's most famous graph question.`,
+P({id:"g1",tp:"graph",t:"Number of islands",d:"M",pr:1,lc:"number-of-islands",p:`Grid of "1" (land) and "0" (water). Count the islands (connected up/down/left/right). The most famous graph question.`,
 sig:"num_islands(grid)",T:[["num_islands([['1','1','1','1','0'],['1','1','0','1','0'],['1','1','0','0','0'],['0','0','0','0','0']])","1"],["num_islands([['1','1','0','0','0'],['1','1','0','0','0'],['0','0','1','0','0'],['0','0','0','1','1']])","3"],["num_islands([['0']])","0"]],
 h:[`Scan every cell. When you find land, count +1 and "sink" the whole island (DFS/BFS turning "1" into "0").`],
 sol:R`def num_islands(grid):
@@ -688,7 +688,7 @@ sol:R`def num_islands(grid):
                 count += 1
                 sink(r, c)
     return count`,why:`O(rows × cols). Iterative DFS avoids recursion-depth limits on big grids — mention that.`});
-P({id:"g2",tp:"graph",t:"Flood fill",d:"E",pr:2,lc:"flood-fill",p:`Paint-bucket: recolour the connected region containing (sr, sc).`,
+P({id:"g2",tp:"graph",t:"Flood fill",d:"E",pr:2,lc:"flood-fill",p:`Paint-bucket: recolour the connected region containing (sr, sc). Cells connect up, down, left and right, not diagonally.`,
 sig:"flood_fill(image, sr, sc, color)",T:[["flood_fill([[1,1,1],[1,1,0],[1,0,1]], 1, 1, 2)","[[2, 2, 2], [2, 2, 0], [2, 0, 1]]"],["flood_fill([[0,0,0],[0,0,0]], 0, 0, 0)","[[0, 0, 0], [0, 0, 0]]"]],
 h:[`If the new colour equals the old one, return immediately (or you'll loop forever).`],
 sol:R`def flood_fill(image, sr, sc, color):
@@ -703,7 +703,7 @@ sol:R`def flood_fill(image, sr, sc, color):
             image[r][c] = color
             stack.extend([(r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)])
     return image`,why:`Same DFS shape as islands. Note the trap in test 2.`});
-P({id:"g3",tp:"graph",t:"Max area of island",d:"M",pr:2,lc:"max-area-of-island",p:`Grid of 0/1 numbers. Return the size of the largest island.`,
+P({id:"g3",tp:"graph",t:"Max area of island",d:"M",pr:2,lc:"max-area-of-island",p:`Grid of 0/1 numbers. Return the size of the largest island. Cells connect up, down, left and right, not diagonally.`,
 sig:"max_area_of_island(grid)",T:[["max_area_of_island([[0,0,1,0,0,0,0,1,0,0,0,0,0],[0,0,0,0,0,0,0,1,1,1,0,0,0],[0,1,1,0,1,0,0,0,0,0,0,0,0],[0,1,0,0,1,1,0,0,1,0,1,0,0],[0,1,0,0,1,1,0,0,1,1,1,0,0],[0,0,0,0,0,0,0,0,0,0,1,0,0],[0,0,0,0,0,0,0,1,1,1,0,0,0],[0,0,0,0,0,0,0,1,1,0,0,0,0]])","6"],["max_area_of_island([[0,0,0,0,0,0,0,0]])","0"]],
 h:[`Islands template, but the sink function returns how many cells it sank.`],
 sol:R`def max_area_of_island(grid):
@@ -714,7 +714,7 @@ sol:R`def max_area_of_island(grid):
         grid[r][c] = 0
         return 1 + area(r + 1, c) + area(r - 1, c) + area(r, c + 1) + area(r, c - 1)
     return max((area(r, c) for r in range(rows) for c in range(cols)), default=0)`,why:`Recursive DFS version for comparison.`});
-P({id:"g4",tp:"graph",t:"Rotting oranges",d:"M",pr:1,lc:"rotting-oranges",p:`0 empty, 1 fresh, 2 rotten. Each minute rot spreads to neighbours. Minutes until none fresh, or −1 if impossible. Amazon classic.`,
+P({id:"g4",tp:"graph",t:"Rotting oranges",d:"M",pr:1,lc:"rotting-oranges",p:`0 empty, 1 fresh, 2 rotten. Each minute rot spreads to the neighbours: the cells directly up, down, left and right. Minutes until none fresh, or −1 if impossible.`,
 sig:"oranges_rotting(grid)",T:[["oranges_rotting([[2,1,1],[1,1,0],[0,1,1]])","4"],["oranges_rotting([[2,1,1],[0,1,1],[1,0,1]])","-1"],["oranges_rotting([[0,2]])","0"]],
 h:[`Multi-source BFS: start the queue with ALL rotten oranges at once.`,`Count fresh oranges; each BFS round is one minute.`],
 sol:R`from collections import deque
@@ -836,7 +836,7 @@ def count_components(n, edges):
                     seen.add(nb)
                     stack.append(nb)
     return count`,why:`Adjacency list + visited set: the base of every graph question.`});
-P({id:"g9",tp:"graph",t:"Find if path exists",d:"E",pr:2,lc:"find-if-path-exists-in-graph",p:`Is there a path from source to destination?`,
+P({id:"g9",tp:"graph",t:"Find if path exists",d:"E",pr:2,lc:"find-if-path-exists-in-graph",p:`Is there a path from source to destination? The edges are undirected: each one can be used both ways.`,
 sig:"valid_path(n, edges, source, destination)",T:[["valid_path(3, [[0,1],[1,2],[2,0]], 0, 2)","True"],["valid_path(6, [[0,1],[0,2],[3,5],[5,4],[4,3]], 0, 5)","False"],["valid_path(1, [], 0, 0)","True"]],
 h:[`BFS or DFS from source; return True if you reach destination.`],
 sol:R`from collections import defaultdict, deque
@@ -857,7 +857,7 @@ def valid_path(n, edges, source, destination):
                 seen.add(nb)
                 q.append(nb)
     return False`,why:`The plainest BFS.`});
-P({id:"g10",tp:"graph",t:"Word ladder",d:"H",pr:3,lc:"word-ladder",p:`Change one letter at a time (each step must be in wordList). Length of the shortest sequence from begin to end, or 0.`,
+P({id:"g10",tp:"graph",t:"Word ladder",d:"H",pr:3,lc:"word-ladder",p:`Change one letter at a time (each step must be in <code>word_list</code>). Length of the shortest sequence from begin to end, or 0.`,
 sig:"ladder_length(begin, end, word_list)",T:[["ladder_length('hit', 'cog', ['hot','dot','dog','lot','log','cog'])","5"],["ladder_length('hit', 'cog', ['hot','dot','dog','lot','log'])","0"]],
 h:[`BFS where neighbours are words one letter different.`,`Try every position × every letter a–z and check membership in a set.`],
 sol:R`from collections import deque
@@ -899,5 +899,5 @@ def network_delay_time(times, n, k):
         for nb, w in graph[node]:
             if nb not in dist:
                 heapq.heappush(heap, (d + w, nb))
-    return max(dist.values()) if len(dist) == n else -1`,why:`Weighted shortest path → Dijkstra, O(E log V). Rare at this level but good to recognise.`});
+    return max(dist.values()) if len(dist) == n else -1`,why:`Weighted shortest path → Dijkstra, O(E log V). Rare, but good to recognise.`});
 }

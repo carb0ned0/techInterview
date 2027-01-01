@@ -1,5 +1,5 @@
-// Data engineering and analytics, part 2: exercises, new ladder problems and 3-level hints for Parquet,
-// Spark, stream processing, orchestration, product metrics and data quality.
+// Data engineering and analytics, part 2: exercises, new ladder problems and constraints for Parquet, Spark, stream
+// processing, orchestration, product metrics and data quality. The hints are in content/hints/.
 {
 // ---------- data.parquet ----------
 P({id:"xg51",tp:"ml",c:"data.parquet",t:"Row groups, statistics and pushdown (fill the blanks)",d:"E",pr:1,kind:"fill",
@@ -29,7 +29,6 @@ def read(file, columns, col, lo, hi):
 setup:R`ROWS = [{"day": d, "country": c, "amount": a} for d, c, a in [(1, "FR", 5), (1, "US", 7), (2, "FR", 2), (2, "DE", 9), (3, "US", 4), (3, "FR", 8)]]`,
 T:[["len(write(ROWS, 2))","3"],["write(ROWS, 2)[1]['stats']['amount']","(2, 9)"],["read(write(ROWS, 2), ['country', 'amount'], 'day', 2, 2)","([('FR', 2), ('DE', 9)], 1)"],["read(write(ROWS, 2), ['amount'], 'day', 3, 9)","([(4,), (8,)], 1)"],["read(write(ROWS, 4), ['country'], 'amount', 100, 200)","([], 0)"]],
 h:["A group holds group_size rows.","Statistics need the maximum too.","Skip when the group's minimum is above hi; index by the row position i."],
-hz:["Parquet files are split into row groups; inside each, values are stored column by column, and the footer keeps statistics (min, max, null count) per column per row group. Readers use them for predicate pushdown (skip row groups that can't match a filter) and projection pushdown (read only the needed columns).","Slice the rows into chunks of group_size. Store each column's values and its minimum and maximum. When reading, a group can't contain matches when its maximum is below lo or its minimum is above hi. For matching rows, pick the value at the same position from each requested column.","Blanks, in order: <code>group_size</code>, <code>max</code>, <code>&gt;</code>, <code>i</code>."],
 sol:R`def write(rows, group_size):
     groups = []
     for i in range(0, len(rows), group_size):
@@ -68,7 +67,6 @@ cons:["Up to 10⁶ files","sizes are positive"],
 setup:R`FILES = [10, 20, 30, 300, 40, 50, 60, 5]`,
 T:[["compact(FILES, 128)","[60, 300, 90, 65]"],["compact([], 128)","[]"],["compact([200], 128)","[200]"],["small_files(FILES, 64)","7"],["overhead_ms(len(FILES)) - overhead_ms(len(compact(FILES, 128)))","20"],["overhead_ms(10000)","50000"]],
 h:["Keep a running total for the current output; start a new one when the next file would overflow."],
-hz:["Each Parquet file costs a metadata read and an open request, so a table made of 100,000 one-megabyte files is far slower to query than the same data in 800 files of 128 MB. Compaction (OPTIMIZE in Delta Lake, rewrite_data_files in Iceberg) rewrites small files into fewer files near a target size.","Walk the files keeping the size of the output being filled. If the output is empty or adding the next file stays within the target, add it; otherwise close it and start a new output with this file. Small files are those under the threshold; overhead is files times per-file cost.","<code>out = []</code>; <code>if out and out[-1] + s &lt;= target_mb: out[-1] += s</code> else <code>out.append(s)</code>. <code>sum(1 for s in sizes if s &lt; threshold)</code>; <code>n_files * per_file_ms</code>."],
 sol:R`def compact(sizes_mb, target_mb):
     out = []
     for s in sizes_mb:
@@ -100,7 +98,6 @@ cons:["Up to 10⁴ row groups of up to 10⁶ rows"],
 setup:R`G = [{"price": [5, 9, None, 7]}, {"price": [None, None, None, None]}, {"price": [20, 25, 30, 22]}, {"price": [8, None, 15, 12]}]`,
 T:[["[stats(g['price']) for g in G[:2]]","[{'min': 5, 'max': 9, 'nulls': 1}, {'min': None, 'max': None, 'nulls': 4}]"],["may_match(stats(G[2]['price']), '<', 20)","False"],["scan(G, 'price', '>', 10)","(6, 2, 4)"],["scan(G, 'price', 'is_null', None)","(6, 3, 4)"],["scan(G, 'price', 'not_null', None)","(10, 3, 4)"],["scan(G, 'price', '=', 9)","(1, 2, 4)"]],
 h:["Compute stats per group; an all-null group has min None and can match only 'is_null'."],
-hz:["Parquet stores min, max and a null count for each column chunk. A reader can skip a row group when the statistics prove nothing matches: a comparison can't match a group whose range is wrong or whose values are all null; IS NULL can't match a group with zero nulls; IS NOT NULL can't match a group that is entirely null.","Statistics come from the non-null values. For '=', the value must lie within [min, max]; for '<', min must be below the value; for '>', max must be above it; all three are impossible when min is None. 'is_null' needs nulls > 0; 'not_null' needs at least one non-null value, i.e. min is not None. Scanning counts matching rows only in groups that might match.","<code>present = [v for v in values if v is not None]</code>; <code>{'min': min(present) if present else None, ...}</code>; in <code>may_match</code>, handle the null ops first, then <code>if st['min'] is None: return False</code>. Row test: comparisons require <code>v is not None</code>."],
 sol:R`def stats(values):
     present = [v for v in values if v is not None]
     return {"min": min(present) if present else None, "max": max(present) if present else None,
@@ -139,14 +136,8 @@ def scan(groups, col, op, value):
 why:`Forgetting nulls is a classic pushdown bug: an all-null group has no meaningful min or max, and treating None as a value either crashes or skips groups that IS NULL needs. Engines are careful here because a wrong skip silently returns wrong results, which is worse than a slow query.`,
 w:["Compare None like a number, or skip null handling altogether.","Keep min/max over non-null values plus a null count; reason about each operator, including IS NULL and IS NOT NULL.",["stats over present values","null ops use the null count and min","comparisons can't match all-null groups","rows: comparisons never match None"],"Skipping a group for IS NULL because its min/max don't include None."]});
 
-PX("ml64",{cons:["Up to 10⁷ values"],hz:[
-"Columnar formats store each column contiguously, which makes encodings effective: run-length encoding collapses consecutive repeats (great for sorted columns) and dictionary encoding replaces repeated values with small integer codes. Both shrink data before general-purpose compression is even applied.",
-"Converting rows to columns gathers each key's values in the first row's key order. Run-length encoding extends the last run while values repeat and starts a new run otherwise. Dictionary encoding gives each new value the next index and records the index of every value.",
-"<code>{k: [r[k] for r in rows] for k in rows[0]}</code> (empty input gives {}); RLE with <code>out[-1] = (v, out[-1][1] + 1)</code>; dictionary with <code>index[v] = len(dictionary)</code> for new values."]});
-PX("za20",{cons:["Up to 10⁵ row groups"],hz:[
-"Row-group statistics let a reader skip data it doesn't need: if the filter can't be satisfied by any value in [min, max], the whole row group is skipped without reading it.",
-"For each row group, take the column's (min, max) and decide whether a row could match: '=' needs the value within the range, '<' needs min below the value, '<=' min at most the value, '>' max above it, '>=' max at least it. Rows skipped add up the row counts of groups not read.",
-"A helper <code>might(lo, hi, op, v)</code> with one branch per operator; <code>[i for i, g in enumerate(groups) if might(*g['stats'][col], op, value)]</code>; then sum <code>g['rows']</code> for indexes not kept."]});
+PX("ml64",{cons:["Up to 10⁷ values"]});
+PX("za20",{cons:["Up to 10⁵ row groups"]});
 
 // ---------- data.spark ----------
 P({id:"xg52",tp:"ml",c:"data.spark",t:"Partition, shuffle and reduce (fix the bugs)",d:"E",pr:1,kind:"bug",
@@ -177,7 +168,6 @@ def reduce_by_key(parts, n):
 setup:R`PARTS = [[("a", 1), ("b", 2), ("a", 3)], [("b", 4), ("c", 5)], [("a", 6), ("c", 1), ("c", 1)]]`,
 T:[["map_side_combine(PARTS[0])","{'a': 4, 'b': 2}"],["reduce_by_key(PARTS, 2)","{'a': 10, 'b': 6, 'c': 7}"],["reduce_by_key(PARTS, 5)","{'a': 10, 'b': 6, 'c': 7}"],["[sorted(r) for r in shuffle(PARTS, 2)]","[['b'], ['a', 'c']]"],["reduce_by_key([], 3)","{}"]],
 h:["The combiner must add, not overwrite.","Route by the number of reducers."],
-hz:["A groupBy-aggregate in Spark runs in two stages separated by a shuffle: each input partition pre-aggregates its own data (map-side combine), then every key's partial results are sent over the network to the one reducer responsible for that key, chosen by hashing the key modulo the number of reducers.","The combiner overwrites the value for a repeated key, losing earlier values. The shuffle routes keys using the number of input partitions instead of the number of reducers, so with more reducers than inputs some keys go to the wrong place (or the routing changes with the input layout).","In <code>map_side_combine</code>, use <code>out[k] = out.get(k, 0) + v</code>; in <code>shuffle</code>, use <code>partition_of(k, n)</code>."],
 sol:R`def partition_of(key, n):
     return sum(ord(c) for c in key) % n
 
@@ -215,7 +205,6 @@ setup:R`PLAN = ["read", "filter", "groupBy", "map", "join:small", "orderBy", "wr
 TWO = ["read", "distinct", "count", "filter", "show", "select"]`,
 T:[["stages(PLAN)","[[['read', 'filter'], ['groupBy', 'map', 'join:small'], ['orderBy', 'write']]]"],["stages(TWO)","[[['read'], ['distinct', 'count']], [['read'], ['distinct', 'filter', 'show']]]"],["shuffles(PLAN)","2"],["shuffles(TWO)","2"],["stages(['read', 'filter'])","[]"],["stages(['read', 'join', 'count'])","[[['read'], ['join', 'count']]]"]],
 h:["Keep the transformations since the start; on each action, split that prefix (plus the action) at wide operations."],
-hz:["Transformations are lazy: Spark records them and only executes when an action asks for a result. Narrow transformations work partition by partition and are pipelined in one stage; wide ones need data from all partitions, so they trigger a shuffle and begin a new stage. Without caching, each action recomputes the whole lineage from the source.","Walk the operations keeping all transformations seen so far. When an action arrives, build that job's stages by scanning the transformations plus the action: start a new stage before every wide operation (but not for an empty first stage). Shuffles per job equal the number of wide operations in its lineage; sum them over actions.","<code>WIDE = {'groupBy', 'join', 'distinct', 'orderBy', 'repartition'}</code> ('join:small' isn't in it). For each action: <code>cur = [[]]</code>; for each op, <code>if op in WIDE and cur[-1]: cur.append([])</code>; <code>cur[-1].append(op)</code>. Shuffles: for each action, count wide ops in the prefix."],
 sol:R`WIDE = {"groupBy", "join", "distinct", "orderBy", "repartition"}
 ACTIONS = {"count", "collect", "write", "show"}
 
@@ -262,7 +251,6 @@ setup:R`L = [("fr", 1), ("us", 2), ("fr", 3), ("de", 4)]
 Rt = [("fr", "France"), ("us", "USA"), ("jp", "Japan")]`,
 T:[["choose(50000, 8)","'broadcast'"],["choose(50000, 900)","'shuffle'"],["network_mb(50000, 8, 100)","800"],["network_mb(50000, 900, 100)","50391.0"],["join_partitions(L, Rt, 3)","([('fr', 1, 'France'), ('fr', 3, 'France'), ('us', 2, 'USA')], [2, 1, 0])"],["join_partitions([], Rt, 2)","([], [0, 0])"]],
 h:["Group each side by partition, then within a partition index the right side by key."],
-hz:["Spark joins large tables by shuffling both sides so that equal keys meet on the same executor (a shuffle hash or sort-merge join). When one side is small, it is cheaper to broadcast a copy of it to every executor and join locally, avoiding shuffling the large side at all (spark.sql.autoBroadcastJoinThreshold, 10 MB by default).","Choose broadcast when the smaller input fits the threshold. Network cost for a broadcast is the small side times the number of executors; for a shuffle, both sides, minus the share that already sits on the right executor. For the real join, put each pair into partition sum-of-character-codes mod n for both sides, then in each partition match left and right rows with equal keys and record how many rows each partition produced.","<code>small = min(left_mb, right_mb)</code>; broadcast cost <code>small * executors</code>, shuffle <code>round((left_mb + right_mb) * (executors - 1) / executors, 1)</code>. Join: <code>lp = [[] for _ in range(n)]</code>; <code>idx.setdefault(k, []).append(v)</code> for the partition's right rows; <code>rows += [(k, lv, rv) for rv in idx.get(k, [])]</code>."],
 sol:R`def choose(left_mb, right_mb, threshold_mb=10):
     return "broadcast" if min(left_mb, right_mb) <= threshold_mb else "shuffle"
 
@@ -293,14 +281,8 @@ def join_partitions(left, right, n):
 why:`Broadcasting an 8 MB table to 100 executors moves 800 MB; shuffling a 50 GB table moves about 50 GB. Per-partition counts reveal skew: if one key dominates, one partition produces most of the rows and one task runs far longer, which is when salting or adaptive skew-join handling helps.`,
 w:["Always shuffle both sides of every join.","Broadcast when one side is small; otherwise shuffle both sides by key hash and join within partitions.",["smaller side vs threshold","broadcast cost = small × executors","shuffle cost ≈ both sides × (e−1)/e","per-partition hash join and counts"],"Broadcasting a table that is too large, which can run executors out of memory."]});
 
-PX("ml65",{cons:["Up to 10⁶ keys","1 ≤ n ≤ 10⁴"],hz:[
-"Data skew happens when one key has far more rows than the others: after a shuffle, the partition holding that key is huge and its single task runs much longer than the rest, so the whole stage waits for it. Salting splits a hot key into several sub-keys so its rows spread over several partitions (then a second aggregation combines the sub-keys).",
-"Count rows per partition using the provided hash. For keys listed as hot, append a salt suffix that cycles through 0..salt_buckets−1 based on how many times that key has been seen, so consecutive occurrences go to different sub-keys. Return the partition loads sorted from largest to smallest.",
-"<code>i = seen.get(k, 0); seen[k] = i + 1; k = f'{k}#{i % salt_buckets}'</code> for hot keys; <code>loads[h(k) % n] += 1</code>; <code>sorted(loads, reverse=True)</code>."]});
-PX("za21",{cons:["sizes are positive"],hz:[
-"Spark works best with partitions of roughly 100–200 MB: too few and you lose parallelism or run out of memory, too many and scheduling overhead dominates. Skew shows up as a few partitions much larger than the median.",
-"The partition count is the total size divided by the target, rounded up, with a minimum of one. For skew, compare the largest partition with the median and list partitions bigger than three times the median.",
-"<code>max(1, math.ceil(total_mb / target_mb))</code>; <code>med = statistics.median(sizes)</code>; <code>round(max(sizes) / med, 1)</code> and <code>[i for i, s in enumerate(sizes) if s &gt; 3 * med]</code>."]});
+PX("ml65",{cons:["Up to 10⁶ keys","1 ≤ n ≤ 10⁴"]});
+PX("za21",{cons:["sizes are positive"]});
 
 // ---------- data.streaming ----------
 P({id:"xg53",tp:"ml",c:"data.streaming",t:"Tumbling windows by event time (fill the blanks)",d:"E",pr:1,kind:"fill",
@@ -326,7 +308,6 @@ def dedupe(events):
 setup:R`EV = [(3, "a"), (12, "b"), (7, "c"), (12, "b"), (25, "a"), (9, "d")]`,
 T:[["window_start(17, 10)","10"],["window_start(10, 10)","10"],["count_by_window(EV, 10)","{0: 3, 10: 2, 20: 1}"],["count_by_window(dedupe(EV), 10)","{0: 3, 10: 1, 20: 1}"],["dedupe(EV)","[(3, 'a'), (12, 'b'), (7, 'c'), (25, 'a'), (9, 'd')]"]],
 h:["Integer division floors to the window.","Use the event's own time.","Sort windows; keep events not yet seen."],
-hz:["Tumbling windows are fixed-size, non-overlapping intervals like [0, 10), [10, 20). Assigning events by their event time (when they happened) rather than when they arrived gives correct results even when events are delayed or reordered. Sources with at-least-once delivery can send duplicates, which must be removed for exact counts.","The window start is the event time rounded down to a multiple of the size. Count each event in the window of its own timestamp and return windows in order. To deduplicate, remember events already seen and keep only the first occurrence.","Blanks, in order: <code>//</code>, <code>t</code>, <code>sorted</code>, <code>not in</code>."],
 sol:R`def window_start(t, size):
     return t // size * size
 
@@ -358,7 +339,6 @@ cons:["Up to 10⁶ messages"],
 setup:R`MSGS = [(0, "e1", 10), (1, "e2", 5), (2, "e2", 5), (3, "e3", 7), (4, "e4", 1)]`,
 T:[["process(MSGS)","(23, 4, 4)"],["process(MSGS, committed=2)","(8, 4, 2)"],["process([], committed=7)","(0, 7, 0)"],["run_with_crash(MSGS, 3)","23"],["process(MSGS[:2] + MSGS)","(23, 4, 4)"]],
 h:["Track processed event ids in a set; the last offset is the max offset processed."],
-hz:["Message systems such as Kafka usually guarantee at-least-once delivery: after a failure, messages since the last committed offset are delivered again. Exactly-once results come from combining replay with idempotent processing: deduplicate by a unique event id (or write results transactionally together with the offset), so a replayed message has no extra effect.","Skip messages at or below the committed offset. For the rest, track the highest offset seen and add the amount only if the event id is new. Without committing, a crash means the restart reprocesses everything from the old commit; with fresh deduplication state the second run alone computes the right answer.","<code>seen = set()</code>; <code>for off, eid, amt in messages: if off &lt;= committed: continue</code>; <code>last = max(last, off)</code>; <code>if eid not in seen: seen.add(eid); total += amt</code>. For the crash: <code>process(messages[:crash_after])</code>, discard the result, then <code>process(messages)[0]</code>."],
 sol:R`def process(messages, committed=-1):
     seen, total, last = set(), 0, committed
     for off, eid, amt in messages:
@@ -384,7 +364,6 @@ cons:["Up to 10⁵ events","gap ≥ 1","lateness ≥ 0"],
 setup:R`EV = [(1, "a"), (3, "a"), (2, "b"), (20, "a"), (9, "a"), (40, "b"), (4, "a"), (41, "b")]`,
 T:[["sessions(EV, 5, 0)","([('a', 1, 3, 2), ('a', 20, 20, 1), ('b', 40, 41, 2)], [(2, 'b'), (9, 'a'), (4, 'a')])"],["sessions(EV, 5, 100)","([('b', 2, 2, 1), ('a', 1, 4, 3), ('a', 9, 9, 1), ('a', 20, 20, 1), ('b', 40, 41, 2)], [])"],["sessions(EV, 5, 12)","([('b', 2, 2, 1), ('a', 1, 3, 2), ('a', 9, 9, 1), ('a', 20, 20, 1), ('b', 40, 41, 2)], [(4, 'a')])"],["sessions([], 5, 0)","([], [])"],["sessions([(5, 'x'), (5, 'x')], 1, 0)","([('x', 5, 5, 2)], [])"]],
 h:["Merge by repeatedly absorbing any open session of the key within the gap; close sessions after updating the watermark."],
-hz:["Session windows have no fixed size: a user's session lasts while events keep arriving within the inactivity gap. Out-of-order events can bridge two sessions into one, so engines merge sessions as events arrive. A watermark (max event time minus allowed lateness) decides when a session can't grow anymore and its result can be emitted, and which events are too late to accept.","For each event, compute the watermark from the maximum time seen so far, drop the event if it's older than the watermark, otherwise create a one-event session and absorb every open session of the same key that lies within the gap, repeating until nothing more merges. After updating the maximum time, emit and remove all open sessions whose end plus gap is at or below the watermark. Flush the rest at the end.","Keep <code>open = {key: [[s, e, c], ...]}</code>. Merge: <code>new = [t, t, 1]</code>; loop: find <code>o</code> with <code>max(o[0], new[0]) - min(o[1], new[1]) &lt; gap</code>, combine into <code>[min starts, max ends, c1 + c2]</code> and remove it. Close with a sorted list of <code>(e, k, s, c)</code> where <code>e + gap &lt;= wm</code>."],
 sol:R`def sessions(events, gap, lateness):
     open_, emitted, dropped = {}, [], []
     max_t = None
@@ -417,14 +396,8 @@ sol:R`def sessions(events, gap, lateness):
 why:`With no allowed lateness, the event at time 9 arrives after the watermark has passed it and is dropped, and Ann's early session is emitted before it could be extended; with generous lateness everything is kept but results are emitted only at the end. That trade-off between latency, completeness and memory is the core design decision in every streaming pipeline.`,
 w:["Assume events arrive in time order and close a session at the first gap seen.","Merge out-of-order events into per-key sessions, drop events behind the watermark, and emit sessions the watermark has passed.",["watermark from max time seen before the event","merge sessions closer than gap, repeatedly","close sessions with end + gap ≤ watermark","flush remaining sessions at the end"],"Never closing sessions, so state grows without bound and nothing is emitted until shutdown."]});
 
-PX("ml66",{cons:["Up to 10⁶ events"],hz:[
-"Event-time windows count events by when they happened. A watermark, the maximum event time seen minus the allowed lateness, marks when a window can be considered complete; events for windows that already closed are dropped (or sent to a side output).",
-"For each arriving event, compute its window start, compute the watermark from the maximum time seen so far, and drop the event if its window end is at or below the watermark. Otherwise count it and update the maximum time. Return counts sorted by key and the dropped events.",
-"<code>start = t // size * size</code>; <code>watermark = max_t - allowed_lateness</code> (None before the first event); <code>if start + size &lt;= watermark: dropped.append(...)</code>; <code>counts[(start, key)] += 1</code>; <code>max_t = max(max_t, t)</code>."]});
-PX("za22",{cons:["Up to 10⁶ events","1 ≤ slide ≤ size"],hz:[
-"Sliding (hopping) windows overlap: windows of length size start every slide seconds, so each event belongs to several windows. They give smooth moving counts, such as 'requests in the last 10 minutes, updated every minute'.",
-"For each event, find the latest window start at or below it (a multiple of slide), then walk backwards by slide while the window still covers the event (start > t − size), counting the event in every non-negative window. Return sorted (start, count) pairs.",
-"<code>start = (t // slide) * slide</code>; <code>while start &gt; t - size: if start &gt;= 0: counts[start] += 1; start -= slide</code>; <code>sorted(counts.items())</code>."]});
+PX("ml66",{cons:["Up to 10⁶ events"]});
+PX("za22",{cons:["Up to 10⁶ events","1 ≤ slide ≤ size"]});
 // ---------- data.airflow ----------
 P({id:"xg54",tp:"ml",c:"data.airflow",t:"Task order and data intervals (fix the bugs)",d:"E",pr:1,kind:"bug",
 p:`<code>order(deps)</code> returns the order an orchestrator would run tasks: <code>deps</code> maps each task to the list of tasks it depends on; ready tasks run alphabetically. <code>interval(ds)</code> returns the data interval of a daily run with logical date <code>ds</code>: from ds (inclusive) to the next day (exclusive). <code>query(ds)</code> builds the SQL the task runs for exactly that interval, so that consecutive runs never overlap. There are two bugs.`,
@@ -456,7 +429,6 @@ def query(ds):
 setup:R`DEPS = {"extract_orders": [], "extract_users": [], "clean": ["extract_orders", "extract_users"], "report": ["clean"], "audit": ["clean"]}`,
 T:[["order(DEPS)","['extract_orders', 'extract_users', 'clean', 'audit', 'report']"],["interval('2024-02-28')","('2024-02-28', '2024-02-29')"],["query('2024-05-01')","\"SELECT * FROM orders WHERE ts >= '2024-05-01' AND ts < '2024-05-02'\""],["order({'b': [], 'a': []})","['a', 'b']"],["order({})","[]"]],
 h:["Ready tasks run alphabetically.","Intervals are half-open."],
-hz:["An orchestrator runs a DAG's tasks in dependency order, and each scheduled run processes one data interval identified by its logical date. Using half-open intervals [start, end) means a row stamped exactly at midnight belongs to exactly one run, and parameterising queries by the interval (not by 'now') makes runs reproducible and backfills safe.","pop() takes the last item of the sorted ready list, so tasks run in reverse alphabetical order among the ready ones. The query includes the end boundary with <=, so rows at exactly midnight are processed by two consecutive runs.","Use <code>ready.pop(0)</code>, and change <code>ts &lt;= '</code> to <code>ts &lt; '</code> in the query."],
 sol:R`from datetime import date, timedelta
 
 def order(deps):
@@ -494,7 +466,6 @@ def latest_logical(now, start, every="day"):
 cons:["Up to 10⁵ due runs"],
 T:[["due_runs('2024-05-01T00:00', '2024-05-03T09:30')","[('2024-05-01T00:00', '2024-05-02T00:00'), ('2024-05-02T00:00', '2024-05-03T00:00')]"],["due_runs('2024-05-01T00:00', '2024-05-03T09:30', catchup=False)","[('2024-05-02T00:00', '2024-05-03T00:00')]"],["due_runs('2024-05-01T00:00', '2024-05-01T23:59')","[]"],["due_runs('2024-05-01T22:00', '2024-05-02T01:00', 'hour')","[('2024-05-01T22:00', '2024-05-01T23:00'), ('2024-05-01T23:00', '2024-05-02T00:00'), ('2024-05-02T00:00', '2024-05-02T01:00')]"],["latest_logical('2024-05-10T00:00', '2024-05-01T00:00')","'2024-05-09T00:00'"],["latest_logical('2024-05-01T05:00', '2024-05-01T00:00')","None"]],
 h:["Step with timedelta; a run is due when logical + step ≤ now."],
-hz:["Airflow's logical date (formerly execution_date) names the start of the data interval a run processes, and the run is triggered at the end of that interval. That's why the run for 1 May executes just after midnight on 2 May, a frequent source of confusion. Catchup decides whether missed past intervals are all run or only the latest.","Parse the times, choose a step of one day or one hour, and walk logical dates from start while logical + step is at or before now, collecting (logical, logical + step) formatted back to strings. Without catchup, keep only the last pair. The latest logical date is the first element of the last pair, or None.","<code>fmt = '%Y-%m-%dT%H:%M'</code>; <code>step = timedelta(days=1) if every == 'day' else timedelta(hours=1)</code>; <code>while t + step &lt;= end: out.append((t.strftime(fmt), (t + step).strftime(fmt))); t += step</code>; <code>out[-1:]</code> without catchup."],
 sol:R`from datetime import datetime, timedelta
 
 FMT = "%Y-%m-%dT%H:%M"
@@ -520,12 +491,11 @@ sig:"simulate(deps, durations, slots) / critical_path(deps, durations)",st:R`def
 
 def critical_path(deps, durations):
     pass`,
-cons:["Up to 10⁴ tasks","slots ≥ 1","positive integer durations"],
+cons:["Up to 300 tasks","slots ≥ 1","positive integer durations"],
 setup:R`DEPS = {"ext_a": [], "ext_b": [], "ext_c": [], "join": ["ext_a", "ext_b"], "agg": ["join", "ext_c"], "report": ["agg"]}
 DUR = {"ext_a": 4, "ext_b": 2, "ext_c": 3, "join": 3, "agg": 2, "report": 1}`,
 T:[["simulate(DEPS, DUR, 1)[0]","15"],["simulate(DEPS, DUR, 2)","(10, {'agg': (7, 9), 'ext_a': (0, 4), 'ext_b': (0, 2), 'ext_c': (2, 5), 'join': (4, 7), 'report': (9, 10)})"],["simulate(DEPS, DUR, 3)[0]","10"],["critical_path(DEPS, DUR)","10"],["simulate({}, {}, 2)","(0, {})"]],
 h:["Event loop: start what you can, then jump to the earliest finish time and complete everything ending then."],
-hz:["A DAG's run time is bounded below by its critical path (the longest chain of dependent tasks) and by total work divided by available slots. Pools and concurrency limits in orchestrators trade throughput for protecting shared resources such as a warehouse or an API. Simulating the scheduler shows which tasks wait and why.","Keep the current time, the set of finished tasks and a list of running tasks with their end times. Repeatedly start every ready task alphabetically while slots are free, then advance time to the earliest end among running tasks and mark all tasks ending at that time as finished. Stop when everything is finished. The critical path is the maximum, over tasks, of the task's duration plus the longest path among its dependencies (memoised).","Ready test: <code>t not in started and all(u in done for u in deps[t])</code>. Loop: start tasks with <code>running.append((now + durations[t], t))</code>; <code>now = min(e for e, _ in running)</code>; move those with <code>e == now</code> to done. Critical path: <code>finish(t) = durations[t] + max((finish(u) for u in deps[t]), default=0)</code>."],
 sol:R`from functools import lru_cache
 
 def simulate(deps, durations, slots):
@@ -552,14 +522,8 @@ def critical_path(deps, durations):
 why:`With one slot the run takes 15 (the total work); with two slots it already reaches the critical path of 10, so a third slot doesn't help. To speed it further you must shorten the critical chain (ext_a → join → agg → report), not add workers. That's a common insight when tuning slow DAGs.`,
 w:["Assume adding workers always makes the DAG faster.","Simulate slots and readiness with an event loop; compare with the critical path lower bound.",["start ready tasks alphabetically while slots are free","jump to the earliest finish time","finish all tasks ending then","critical path = longest dependency chain"],"Advancing time one task at a time, which mishandles tasks that finish simultaneously."]});
 
-PX("ml67",{cons:["Up to 10⁴ tasks"],hz:[
-"Orchestrators run tasks in dependency order, retry failures up to a limit, and mark tasks downstream of a failure as upstream_failed without running them, so one failure doesn't produce partial, wrong outputs further down.",
-"Compute in-degrees and run tasks in topological order with alphabetical ties. For each task, if any upstream didn't succeed it is upstream_failed with 0 attempts; otherwise it needs (scripted failures + 1) attempts, succeeding if that is within 1 + retries and failing after 1 + retries attempts otherwise. Then release its dependents.",
-"Kahn's algorithm with <code>ready.sort()</code> after each release; <code>need = fails.get(t, 0) + 1</code>; <code>('success', need) if need &lt;= retries + 1 else ('failed', retries + 1)</code>; return <code>dict(sorted(result.items()))</code>."]});
-PX("za23",{cons:["Up to 10⁵ intervals"],hz:[
-"A backfill runs a pipeline for past intervals that are missing or need recomputing. Because each run processes its own logical date, the backfill is just the list of intervals in the range that haven't been completed.",
-"Choose the date format and step (a day or an hour), parse start and end, and step through the range inclusively, collecting formatted dates not in the done set.",
-"<code>fmt, step = ('%Y-%m-%d', timedelta(days=1)) if every == 'day' else ('%Y-%m-%dT%H', timedelta(hours=1))</code>; <code>while t &lt;= stop</code>: format, check membership, add step."]});
+PX("ml67",{cons:["Up to 10⁴ tasks"]});
+PX("za23",{cons:["Up to 10⁵ intervals"]});
 
 // ---------- data.metrics ----------
 P({id:"xg55",tp:"ml",c:"data.metrics",t:"DAU, MAU and stickiness (fill the blanks)",d:"E",pr:1,kind:"fill",
@@ -580,7 +544,6 @@ def arpu(revenue, users):
 setup:R`EV = [("a", 1), ("b", 1), ("a", 15), ("c", 20), ("a", 30), ("b", 30), ("a", 30), ("d", 31)]`,
 T:[["dau(EV, 30)","2"],["mau(EV, 30)","3"],["mau(EV, 31)","4"],["stickiness(EV, 30)","0.67"],["stickiness(EV, 99)","0.0"],["arpu({'a': 10.0, 'b': 5.0}, 4)","3.75"]],
 h:["Same day only.","The window ends on the given day.","No monthly users means zero; sum the dict's values."],
-hz:["Daily and monthly active users measure reach; their ratio, stickiness, measures habit: 0.5 means the average monthly user shows up on half of the days. ARPU (average revenue per user) divides revenue by all users, paying or not, so it reflects both conversion and spend.","DAU counts distinct users with an event on exactly that day. MAU counts distinct users in a 30-day window ending on the day. Stickiness divides them, guarding against an empty month. ARPU sums the revenue values and divides by the user count.","Blanks, in order: <code>==</code>, <code>day</code>, <code>0.0</code>, <code>values</code>."],
 sol:R`def dau(events, day):
     return len({u for u, d in events if d == day})
 
@@ -610,7 +573,6 @@ cons:["Up to 10⁶ users","periods are consecutive integers"],
 setup:R`ACT = {1: ["a", "b", "c"], 2: ["a", "b", "d"], 3: ["a", "e"], 4: ["a", "c", "e", "f", "g"]}`,
 T:[["growth(ACT)","[{'period': 2, 'active': 3, 'new': 1, 'retained': 2, 'resurrected': 0, 'churned': 1, 'quick_ratio': 1.0}, {'period': 3, 'active': 2, 'new': 1, 'retained': 1, 'resurrected': 0, 'churned': 2, 'quick_ratio': 0.5}, {'period': 4, 'active': 5, 'new': 2, 'retained': 2, 'resurrected': 1, 'churned': 0, 'quick_ratio': None}]"],["growth({1: ['a']})","[]"],["growth({1: ['a'], 2: ['a']})[0]['quick_ratio']","None"],["ltv(20, 0.8, 0.05)","320.0"],["ltv_cac(20, 0.8, 0.05, 100)","3.2"]],
 h:["Keep a set of everyone seen so far and the previous period's set."],
-hz:["Active users change because of four flows: new users arrive, existing users are retained, lapsed users come back (resurrected), and others churn. Separating them shows whether growth is healthy (strong retention) or a leaky bucket refilled by acquisition. The quick ratio, (new + resurrected) / churned, above 1 means growing; mature products aim for well above 1. LTV/CAC compares lifetime value with acquisition cost; around 3 is a common healthy target.","Walk periods in order with a set of all users seen before and the previous period's set. For each later period, compute the current set; new = current minus ever-seen; retained = current ∩ previous; resurrected = current minus previous minus new; churned = previous minus current. Then update the sets. LTV is monthly gross profit per user divided by the monthly churn rate (the expected lifetime is 1/churn months).","<code>cur = set(active[p])</code>; <code>new = cur - seen</code>; <code>ret = cur &amp; prev</code>; <code>res = (cur &amp; seen) - prev</code>; <code>churn = prev - cur</code>; then <code>seen |= cur; prev = cur</code>."],
 sol:R`def growth(active):
     periods = sorted(active)
     if not periods:
@@ -639,14 +601,8 @@ def ltv_cac(arpu_month, margin, monthly_churn, cac):
 why:`In period 3 active users fell because two churned and only one new user arrived (quick ratio 0.5); in period 4 the product grew through both new users and a resurrected one. The same active-user count can hide very different health, which is why growth teams track these flows rather than only the total.`,
 w:["Report only the active-user total.","Split each period's change into new, retained, resurrected and churned users; add quick ratio and LTV/CAC.",["track all users seen and the previous period","new = never seen before","resurrected = seen before, not last period","quick ratio = (new + resurrected) / churned"],"Counting returning users as new because only the previous period is checked."]});
 
-PX("ml68",{cons:["Up to 10⁶ events"],hz:[
-"A funnel measures how many users reach each step of a process (visit, sign up, activate, pay) and where they drop off. A user counts at a step only if they completed every earlier step too, and both 'share of the first step' and 'share of the previous step' are useful views.",
-"Build the set of users for each step. Walk the steps intersecting the running set of users who completed all steps so far; record the count, its percentage of the first step's count and of the previous step's count (with safe handling of zeros).",
-"<code>has.setdefault(s, set()).add(u)</code>; <code>current = users if current is None else current &amp; users</code>; <code>round(100 * n / first, 1) if first else 0.0</code>; previous percentage is 100.0 for the first step when n &gt; 0."]});
-PX("ml69",{cons:["Up to 10⁶ activity records"],hz:[
-"A cohort retention table groups users by when they started and shows what share of each cohort is active in each later period. Reading across a row shows how one cohort decays; reading down a column shows whether newer cohorts retain better; a curve that flattens means a core of users found lasting value.",
-"Find each user's first active week (their cohort) and keep a set of all (user, week) activity pairs. For each cohort in order and each offset from 0 to max_offset, compute the percentage of the cohort's users active in cohort week + offset.",
-"<code>first[u] = min(first.get(u, w), w)</code>; <code>cohorts.setdefault(w, []).append(u)</code>; <code>round(100 * sum((u, c + k) in active for u in users) / len(users), 1)</code>."]});
+PX("ml68",{cons:["Up to 10⁶ events"]});
+PX("ml69",{cons:["Up to 10⁶ activity records"]});
 
 // ---------- data.quality ----------
 P({id:"xg56",tp:"ml",c:"data.quality",t:"Basic data tests (fix the bugs)",d:"E",pr:1,kind:"bug",
@@ -670,7 +626,6 @@ def volume_ok(today, history, tol=0.5):
 setup:R`ROWS = [{"id": 1, "age": 0}, {"id": 2, "age": None}, {"id": 2}, {"id": 3, "age": 41}]`,
 T:[["null_rows(ROWS, 'age')","[1, 2]"],["dup_keys(ROWS, 'id')","[2]"],["is_fresh(10, 14, 6)","True"],["volume_ok(160, [100, 100])","False"],["volume_ok(55, [100, 100])","True"],["is_fresh(1, 14, 6)","False"]],
 h:["Zero is a value, not a null.","The tolerance is relative to the usual volume."],
-hz:["Simple tests catch most data incidents: required columns not null, keys unique, data fresh within its SLA, and row counts close to normal. Each must be precise about what counts as a failure, or it either misses problems or cries wolf.","The null check uses truthiness, so a legitimate age of 0 is reported as missing. The volume check scales the tolerance by today's count instead of the historical average, so a spike to 160 passes (tolerance 80) and a drop to 55 fails (tolerance 27.5).","In <code>null_rows</code>, test <code>r.get(col) is None</code>; in <code>volume_ok</code>, compare with <code>tol * avg</code>."],
 sol:R`from collections import Counter
 
 def null_rows(rows, col):
@@ -701,7 +656,6 @@ setup:R`TABLES = {"orders": ("2024-05-03 06:00", 6), "users": ("2024-05-02 23:30
 NOW = "2024-05-03 09:00"`,
 T:[["stale(TABLES, NOW)","[('payments', 9.0), ('ads', 3.0)]"],["healthy_share(TABLES, NOW)","0.6"],["healthy_share({}, NOW)","1.0"],["stale({'t': ('2024-05-03 03:00', 6)}, NOW)","[]"]],
 h:["datetime.strptime and total_seconds() / 3600."],
-hz:["Freshness is often the first data-quality check to add: a pipeline can succeed with no errors but load nothing new, and dashboards keep showing yesterday's numbers. Each table gets an SLA derived from how its consumers use it, and alerts fire when the last successful load is older than that.","Parse the times, compute each table's age in hours, and report tables whose age exceeds the SLA with how far over they are. Sort by lateness (worst first) and then by name for ties. The healthy share is the number within SLA divided by the total.","<code>age = (now_dt - datetime.strptime(last, fmt)).total_seconds() / 3600</code>; collect <code>(name, round(age - sla, 1))</code> when <code>age &gt; sla</code>; <code>sorted(out, key=lambda x: (-x[1], x[0]))</code>."],
 sol:R`from datetime import datetime
 
 FMT = "%Y-%m-%d %H:%M"
@@ -736,7 +690,6 @@ BAD = [{"id": 3, "cust": "z", "amt": None}, {"id": 3, "cust": "a", "amt": 2}, {"
 FK = {"cust": {"a", "b"}}`,
 T:[["wap(PROD, GOOD, 'id', ['amt', 'cust'], FK, 0.6)","{'published': True, 'rows': [{'id': 1, 'cust': 'a', 'amt': 5}, {'id': 2, 'cust': 'b', 'amt': 8}, {'id': 3, 'cust': 'a', 'amt': 1}], 'failures': []}"],["wap(PROD, BAD, 'id', ['amt', 'cust'], FK, 0.6)","{'published': False, 'rows': [{'id': 1, 'cust': 'a', 'amt': 5}, {'id': 2, 'cust': 'b', 'amt': 7}], 'failures': ['duplicate 3', 'null amt in row 0', 'null amt in row 2', 'null cust in row 2', 'unknown cust z in row 0', 'row count change 1.0']}"],["wap(PROD, GOOD, 'id', ['amt'], FK, 0.4)['failures']","['row count change 0.5']"],["wap([], GOOD, 'id', [], {}, 0.1)['published']","True"]],
 h:["Build the staged dict by key (prod first, then batch), collect failures, then decide."],
-hz:["Write-audit-publish (WAP) writes new data to a staging location (a branch, a staging table or an unpublished snapshot), runs quality audits there, and only then atomically publishes it to the production table. Consumers never see bad data, and a failed audit leaves production untouched for investigation. Table formats like Iceberg support it with branches and snapshot cherry-picking.","Stage by copying prod into a dict keyed by the key column and overwriting with batch rows. Then gather failures in the required order: duplicate batch keys, missing required values, foreign keys outside the allowed set, and the relative change in row count. Publish only if the failure list is empty.","<code>staged = {r[key]: r for r in prod}</code>, then <code>staged[r[key]] = r</code> for batch rows; <code>Counter(r[key] for r in batch)</code>; nested loops over <code>enumerate(batch)</code> with <code>sorted(required)</code> and <code>sorted(fks)</code>; <code>change = abs(len(staged) - len(prod)) / len(prod)</code>; <code>sorted(rows, key=lambda r: r[key])</code>."],
 sol:R`from collections import Counter
 
 def wap(prod, batch, key, required, fks, max_change):
@@ -765,12 +718,6 @@ def wap(prod, batch, key, required, fks, max_change):
 why:`The bad batch is rejected with six precise reasons and production keeps serving the last good data; nobody sees a dashboard built on null amounts or orders from an unknown customer. The row-count audit with a tight threshold also shows the trade-off: legitimate growth can trip it, so thresholds are tuned per table.`,
 w:["Load straight into production and fix problems after users complain.","Stage the upsert, run ordered audits, and publish only when there are no failures.",["upsert prod with batch by key","duplicate, null and foreign-key audits","row-count change vs prod","publish staged, or keep prod"],"Auditing production after publishing, when consumers may already have read bad data."]});
 
-PX("ml70",{cons:["Up to 10⁶ rows","up to 100 checks"],hz:[
-"Declarative data tests (as in dbt or Great Expectations) describe expectations such as not null, unique, within a range, or among accepted values, and report the failing rows so they can be investigated or quarantined.",
-"For each check, build its description by joining the parts with ':' and collect the column's values (missing keys as None). Then find failing row indexes: None values for not_null; values appearing more than once for unique; non-null values outside the inclusive range; non-null values not in the accepted list.",
-"<code>desc = ':'.join(str(x) for x in chk)</code>; <code>vals = [r.get(col) for r in rows]</code>; <code>Counter(v for v in vals if v is not None)</code> for unique; <code>not lo &lt;= v &lt;= hi</code> for range; <code>v not in set(chk[2])</code> for accepted."]});
-PX("za24",{cons:["Up to 10⁵ days","window ≥ 1"],hz:[
-"Volume anomaly detection compares each day's row count with recent history: a sudden drop often means a broken upstream, a spike often means duplicates. A z-score rule flags days far from the recent mean in units of standard deviation.",
-"For each day with a full window of previous days, compute the mean and population standard deviation of that window. Flag the day if it differs from the mean by more than z standard deviations; if the window had no variation at all, flag any change.",
-"<code>prev = counts[i - window:i]</code>; <code>m, s = statistics.mean(prev), statistics.pstdev(prev)</code>; <code>(s == 0 and counts[i] != m) or (s &gt; 0 and abs(counts[i] - m) &gt; z * s)</code>."]});
+PX("ml70",{cons:["Up to 10⁶ rows","up to 100 checks"]});
+PX("za24",{cons:["Up to 10⁵ days","window ≥ 1"]});
 }

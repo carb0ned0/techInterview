@@ -1,6 +1,5 @@
 // ==== lld.chess ====
 {
-{
 // A chess referee: first how a piece moves, then the rule every piece shares. A move is played on a copy, and refused if the own king stands under attack there.
 (() => {
   const N = 6, ST = [[1, 0], [-1, 0], [0, 1], [0, -1]], SL = [[1, 1], [1, -1], [-1, 1], [-1, -1]], JU = [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]];
@@ -60,7 +59,7 @@
     s.past.push([s.board, T]); s.board = b2; s.turn = F; s.sel = ""; s.can = []; s.no = null; s.fresh = key; s.over = end ? res : ""; s.log.push(res); s.did.push({ p: me, res, from: s.past.length });
     s.say = mate ? [`Checkmate: ${P} wins`, "checkmate", "ok"] : end ? ["Stalemate: a draw", "stalemate", "ok"] : chk.length ? [`Check! ${SIDE[F]} must save the king`, "check", "bad"] : [`Allowed. ${SIDE[F]} to move`, "next", ""];
     add([30, 32, 26, 27, 28, 18, 19, 33, 34, 35, 18, 19, 36].concat(end ? [37] : []), s, `The ${full(me)} goes to ${sq(key)}${got ? ` and takes the ${full(got)}` : ""}. ${mate ? `${SIDE[F]}'s king is attacked, and no move of theirs can stop it. That's <b>checkmate</b>.` : end ? `${SIDE[F]} isn't attacked but can't move either. That's <b>stalemate</b>, a draw.` : chk.length ? `Now ${SIDE[F]}'s king is under attack. ${SIDE[F]} must end that with the very next move.` : `The ${full(T + "K")} is safe, so the move stands.`}`,
-      `<code>after</code> isn't <code>None</code>, so it becomes the real <code>board</code>. ${mate ? `<code>check</code> is <code>True</code> and no legal move is left: checkmate.` : end ? "No legal move is left, but <code>check</code> is <code>False</code>: stalemate." : `<code>turn</code> is <code>"${F}"</code>${chk.length ? " and <code>check</code> is <code>True</code>" : ""}. <code>can_move()</code> tried all their moves in the same way and found a legal one.`}`, q);
+      `<code>after</code> isn't <code>None</code>, so it becomes the real <code>board</code>. ${mate ? `<code>check</code> is <code>True</code> and no legal move is left: checkmate.` : end ? "No legal move is left, but <code>check</code> is <code>False</code>: stalemate." : `<code>turn</code> is <code>"${F}"</code>${chk.length ? " and <code>check</code> is <code>True</code>" : ""}. <code>can_move()</code> tried their moves in the same way and found a legal one.`}`, q);
   }
 
   PLAY({
@@ -69,6 +68,15 @@
     story: { e: "Two friends play chess on a small board. You win by attacking the other king so that nothing can save it.", c: "A <code>Piece</code> knows how it moves. <code>Game</code> adds one rule for all: never leave your own king in check." },
     task: { e: "Guess which moves the referee refuses, and why. Then make your own moves.", c: "Guess which moves try_move() refuses. Then call move() yourself, for both sides." },
     press: { e: "Press a piece to see where it may go. Then press a square, also one with a cross.", c: "Press a piece to call moves(), then a square to call move(at, to)." },
+    watch: ({ pos }) => pos === "check" ? { e: "The king is attacked. What do all the squares with a tick have in common?", c: "White is in check. What do all the squares that <code>try_move()</code> allows have in common?" }
+      : pos === "last" ? { e: "The black king. How many squares can it still go to after your rook has moved?", c: "The black king. Which legal moves does it have left after your <code>move()</code>?" }
+      : { e: "The ticks and the crosses. What does the referee look at that the piece itself can't know?", c: "The ticks and the crosses. What does <code>try_move()</code> find out that <code>moves()</code> can't know?" },
+    got: ({ pos }) => pos === "check" ? { e: "An attacked king needs no rule of its own. The referee asks the same as always: is the king safe afterwards? So only moves that end the attack are left, and any of your pieces may make one.", c: "Being in check needs no extra rule. <code>try_move()</code> asks the same as always: is the own king attacked afterwards? So only moves that end the attack are left: step away, block or capture." }
+      : pos === "last" ? { e: "Every move of this rook is allowed: it can go there, and its own king is safe afterwards. That doesn't make it a good move. What counts now is what the black king can still do.", c: "Each move of this rook is legal: it's in <code>moves()</code>, and on the copy its own king is safe. What <code>move()</code> returns depends on the other side: is it in check, and does it have a legal move left?" }
+      : { e: "A piece knows only how it moves. The rule about the king is the same for every piece, so one person checks it: the referee. They try each move in their head first, and refuse it if the king could then be taken.", c: "<code>moves()</code> knows only how one piece moves. The rule for all is in one place: <code>try_move()</code> plays the move on a copy and looks at the king. So a refused move never touches the real board." },
+    quiz: { q: { e: "You add a new piece, the camel: it jumps three squares straight and one to the side. Which extra rule stops it from leaving its king open to attack?", c: "You add <code>class Camel(Piece)</code> with its own <code>DIRS</code> and <code>SLIDES</code>. What else is needed so that a pinned camel can't move away?" },
+      opts: [{ e: "One of its own: guard your king", c: "A check of the king in Camel.moves()" }, { e: "None, the referee's rule covers it", c: "Nothing, try_move() covers it" }, { e: "One for each line that it has to guard", c: "A new branch for Camel in in_check()" }], a: 1,
+      why: { e: "How it moves is the camel's own business. Whether the king is safe afterwards is the referee's question, and it's the same for every piece, also for a new one.", c: "<code>try_move()</code> moves whatever stands there, on a copy. <code>in_check()</code> then asks the enemy pieces for their <code>moves()</code>. Neither asks what kind of piece was moved, so a new class needs nothing else." } },
     start: { pos: "pin", ...POS.pin },
     inputs: [{ k: "pos", n: { e: "Situation", c: "Position" }, t: "pick", opts: [["pin", { e: "A guard", c: "Pin" }], ["check", { e: "King attacked", c: "Check" }], ["last", { e: "Last move", c: "Mate or not" }]] }],
     restart: true,
@@ -182,7 +190,6 @@ def play(b, keys):
   });
 })();
 }
-}
 // ==== lld.splitwise ====
 // Shared costs: one number for each person instead of a web of small debts, then the biggest debtor pays the biggest creditor until all are at zero.
 (() => {
@@ -200,6 +207,11 @@ def play(b, keys):
     story: { e: "Ana, Ben, Cho and Dev are on a trip. They keep <b>one number</b> for each person instead of a list of debts.", c: "<code>balances</code> has one number for each person, in cents. Above 0 they get money, below 0 they owe." },
     task: { e: "Guess who must pay whom in the end. Then change a bill in the table.", c: "Say which two people settle() takes next. Then change an expense in the table." },
     press: { e: "Press a mark to add or remove someone. Press a name under \"paid\" and the next person pays.", c: "Press a mark to change people. Press a name under \"payer\" to change who paid." },
+    watch: { e: "The payments at the end. How many people reach 0 with each of them?", c: "The rounds of <code>settle()</code>. How many balances reach 0 in each of them?" },
+    got: { e: "A whole trip leaves just one number for each person, and only these count in the end. Whoever owes the most pays whoever is owed the most: the smaller of the two amounts. So each payment brings at least one of them to 0.", c: "<code>balances</code> keeps one number for each person, and <code>settle()</code> looks at nothing else. The largest debtor pays the largest creditor the smaller of the two amounts, so each round brings at least one of them to 0." },
+    quiz: { q: { e: "Ten friends come home from a long trip with 200 shared bills. They settle up in the same way. What is the largest number of payments they can need?", c: "10 people have shared 200 expenses. What is the largest number of payments that <code>settle()</code> can return?" },
+      opts: ["9", "10", "45", "200"], a: 0,
+      why: { e: "The 200 bills have turned into ten numbers. Each payment brings at least one person to 0, and the last one brings two. So it's never more than nine, however many bills there were.", c: "Only the 10 balances count, not the 200 expenses. Each round brings at least one person to 0, and the last round brings two. So it's never more than n − 1, which is 9 here." } },
     start: START,
     inputs: [{ k: "cost", n: { e: "Hotel, taxi, food", c: "Amounts" }, t: "list", raw: true, max: 24 }],
     check: n => !Array.isArray(n.cost) || n.cost.length !== 3 || !n.cost.every(x => /^\d{1,3}(\.\d{1,2})?$/.test(x) && +x >= 1) ? "Give three amounts from 1 to 999.99, for the hotel, the taxi and the food." : n.who.some(w => !w.length) ? "Someone has to share each bill. Add another person to it first, then take this one out." : "",
@@ -301,7 +313,6 @@ def settle(bal):
 })();
 // ==== lld.movie ====
 {
-{
 // Cinema seats: free, held for a few minutes, booked. A hold covers all the seats or none, runs out by itself, and must be one single step.
 (() => {
   const N = ["Ana", "Ben"], U = ["ana", "ben"], SEATS = 5;
@@ -377,6 +388,13 @@ def settle(bal):
     story: { e: "One row of a cinema, on paper. A name in <b>pencil</b> keeps a seat for a few minutes. A name in <b>pen</b> means sold.", c: "Each seat is <code>FREE</code>, <code>HELD</code> until a time, or <code>BOOKED</code>. A call gets all its seats or none." },
     task: ({ way }) => way === "one" ? { e: "Guess who gets the seats, and for how long. Then keep seats yourself, and pay.", c: "Guess what each call returns. Then call hold() and confirm() for ana or ben." } : { e: "Find the mistake this desk makes. Then try to sell one seat to two people.", c: "Find what goes wrong between look() and take(). Then try to book one seat twice." },
     press: { e: "Press a seat to choose it. Press Ana or Ben to say who is at the desk.", c: "Press seats for the next call. Press ana or ben to change the user." },
+    watch: ({ way }) => way === "one" ? { e: "The time next to each name in pencil. Who looks at it, and when?", c: "The expiry time of each hold. Which line of code looks at it, and when?" }
+      : { e: "The gap between the desk's \"yes\" and the moment when it writes the name. What happens in it?", c: "The gap between <code>look()</code> and <code>take()</code>. Which calls come in between?" },
+    got: ({ way }) => way === "one" ? { e: "A name in pencil keeps a seat only until the time next to it. Nobody has to rub it out: whoever looks next sees that it's over. And the desk looks and writes in one step, so nobody gets in between.", c: "A hold carries its own expiry time. No timer has to clean up, because the next call compares <code>expires</code> with <code>now</code>. And <code>hold()</code> checks and writes under one lock, so no other call gets in between." }
+      : { e: "\"It's free\" is only true at the moment when the desk looks. If it writes later, somebody else can come first, and then it writes over their name. So looking and writing must be one step.", c: "What <code>look()</code> returns is only true at the moment when it looks. Until <code>take()</code> runs, another call can change <code>state</code>, and <code>take()</code> writes over it: a race condition. The check and the write must be one step." },
+    quiz: { q: { e: "A cinema has two desks and one plan. Each desk looks, says \"free\", and writes the name just one second later. Can two people still end up with the same seat?", c: "<code>take()</code> now runs right after <code>look()</code>, only a millisecond later. Can two users still end up with the same seat?" },
+      opts: [{ e: "No, nobody is as quick as that", c: "No, a millisecond is far too short" }, { e: "Yes, one second is enough", c: "Yes, a call can come in between" }, { e: "Only if the marks last too long", c: "Only if HOLD is too long" }], a: 1,
+      why: { e: "If both desks look within the same second, both say \"free\", and two people believe they have the seat. A shorter gap only makes that rarer. Looking and writing in one step leaves no gap at all.", c: "If another <code>look()</code> comes in that gap, both return True, and both calls of <code>take()</code> write. A short gap makes that rarer, not impossible. A lock around both, or one conditional update, closes it." } },
     start: { way: "one", hold: 5, first: SAFE },
     inputs: [
       { k: "way", n: { e: "Looking and writing", c: "Check and hold" }, t: "pick", opts: [["one", { e: "In one go", c: "One step: hold()" }], ["two", { e: "Look now, write later", c: "Two: look(), take()" }]] },
@@ -475,9 +493,7 @@ class Show:
   });
 })();
 }
-}
 // ==== lld.hotel ====
-{
 {
 // A guest house sells nights: a stay needs every night from arrival up to the night before leaving, or it gets none.
 (() => {
@@ -505,7 +521,7 @@ class Show:
       return add([17, 14, 2, 3], s, fits ? `The desk says no because of ${LONG[bad]}. But <b>every night ${g} would sleep there is free</b>! Counting the leaving day costs the house a guest.` : `${LONG[bad]} night is full, so the desk says no and writes <b>nothing</b>. ${L.length > 1 ? "One full night is enough to refuse the whole stay." : "Another date might work."}`,
         fits ? `${bad >= b ? `${12 + bad} March is ${g}'s check-out day, not a night of this stay` : `${c("booked")} for ${12 + bad} March is ${s.cnt[bad]}, but ${!real ? "nobody sleeps" : `only ${N(real)} guest${real > 1 ? "s" : ""} sleep${real > 1 ? "" : "s"}`} there`}. With ${c("start < end")} this stay would fit: the overlap test needs ${c("&lt;")} too.` : `${c("booked")} for ${12 + bad} March is ${s.cnt[bad]}, not below ${c("rooms")}. ${open ? `Same as the overlap test with ${r.g}: ${c(`${12 + a} &lt; ${12 + r.b}`)} and ${c(`${12 + r.a} &lt; ${12 + b}`)}.` : "Nothing is changed."}`, q);
     }
-    add([17, 14, 2, 3], s, `The desk looks at ${L.length > 1 ? "every one of those nights" : "that night"} first. ${touch && open ? `${who} leaves on ${LONG[a]} morning, before ${g} arrives, so there's <b>no clash</b>.` : L.length > 1 ? "There's a room on each of them, so nothing stands in the way." : "There's a room."}`, `${c("available")} is True: ${c("booked[d] &lt; rooms")} for ${L.length > 1 ? `all ${L.length} nights` : "that night"}. ${touch && open ? `${who}'s end is ${12 + a} and ${g}'s start is ${12 + a}, and ${c(`${12 + a} &lt; ${12 + a}`)} is False: no overlap.` : "Nothing has changed yet."}`, touch && open ? ask(s, "touch", turn) : null);
+    add([17, 14, 2, 3], s, `The desk looks at ${L.length > 1 ? "every one of those nights" : "that night"} first. ${touch && open ? `${who} leaves on ${LONG[a]} morning, before ${g} arrives, so there's <b>no clash</b>.` : L.length > 1 ? "There's a room on each of them, so nothing stands in the way." : "There's a room."}`, `${c("available")} is True: ${c("booked[d] &lt; rooms")} for ${L.length > 2 ? `all ${L.length} nights` : L.length > 1 ? "both nights" : "that night"}. ${touch && open ? `${who}'s end is ${12 + a} and ${g}'s start is ${12 + a}, and ${c(`${12 + a} &lt; ${12 + a}`)} is False: no overlap.` : "Nothing has changed yet."}`, touch && open ? ask(s, "touch", turn) : null);
     const cost = sum(L.map(d => RATE[d])), flat = RATE[a] * L.length, alt = open ? cost + RATE[b] : sum(sleep.map(d => RATE[d])), q2 = new Set([cost, flat, alt]).size === 3 ? ask(s, "price", { q: { e: `Friday, Saturday and Sunday nights cost 150, the others 100. What does ${g} pay?`, c: `rate() is 150 from Friday to Sunday, else 100. What does book() return for ${g}?` }, opts: [flat, cost, alt].map(String), a: 1, why: { e: `Every night has its own price: ${L.map(d => RATE[d]).join(" + ")}. The price of the first night says nothing about the others.${open ? "" : " One of them is never slept in."}`, c: `One rate(d) for each night: ${L.map(d => RATE[d]).join(" + ")}. Taking the first night's rate for all of them is a common mistake.` } }) : null;
     L.forEach(d => s.cnt[d]++); s.res.push({ g, a, b }); s.req = null; s.bill = L.map(d => ({ d, v: RATE[d] })); s.mark = {}; s.fresh = g; s.back = { e: `Welcome! That's ${cost}`, c: String(cost), ok: 1 }; s.log.push({ k: "yes", a, b }); s.calls.push(["book", g, a, b]); s.said.push(cost);
     add([18, 2, 3, 19, 20, 21, 7], s, s.res.length > 1 ? `${g} is in the diary too and pays ${cost}. The house has now sold ${sum(s.cnt)} of its ${5 * inp.rooms + (open ? 0 : inp.rooms)} nights on this page.` : `Now ${g} is in the diary for ${L.length > 1 ? "all the nights at once" : "that night"}. The bill is ${cost}, added up night by night, because weekend nights cost more.`, `${L.length > 1 ? "Every night" : "That night"} gets ${c("booked[d] += 1")}. The price is ${c(L.map(d => RATE[d]).join(" + ") + (L.length > 1 ? " = " + cost : ""))}, one ${c("rate(d)")} per night.`, q2);
@@ -535,6 +551,13 @@ class Show:
     story: { e: "A small guest house rents rooms by the night. Guests come in the afternoon and leave in the morning.", c: "<code>booked</code> counts the rooms taken for each night in March. <code>book</code> takes every night of a stay or none." },
     task: { e: "Guess if the desk says yes or no. Then press two days to book a stay yourself.", c: "Guess what book() returns for each guest. Then press two days to call it yourself." },
     press: { e: "Press the day someone arrives, then the day they leave. Press a guest to cancel their stay.", c: "Press two days to call book(). Press a guest to call cancel()." },
+    watch: ({ rule }) => rule === "open" ? { e: "The beds between the days. Which of them does a stay need, and what about the day of leaving?", c: "The numbers between the days. Which of them does a stay need, and what about <code>end</code>?" }
+      : { e: "Beds that count as taken although nobody sleeps in them. Who hears a \"no\" because of them?", c: "Nights that <code>booked</code> counts although nobody sleeps there. Who gets <code>False</code> because of them?" },
+    got: ({ rule }) => rule === "open" ? { e: "You book nights, not days. The day of leaving needs no night, so the next guest can arrive on that same day. And a stay needs all its nights: if one of them is full, the desk writes nothing down.", c: "<code>nights()</code> includes <code>start</code> but not <code>end</code>, so one stay can start on the day another one ends. And <code>book()</code> checks every night before it changes any: if one is full, nothing is booked." }
+      : { e: "This desk also blocks the night after a guest has left. That guest pays for a night spent at home, and others can hear \"no\" while a bed is empty. A stay ends with its last night, not with the day of leaving.", c: "With <code>&lt;=</code>, <code>nights()</code> also yields the day of leaving. So <code>booked</code> counts a night when nobody sleeps there, the guest pays for it, and other stays can be refused for nothing. <code>end</code> must stay out." },
+    quiz: { q: { e: "A guest has a room from Monday to Thursday. Now she wants to stay until Friday. Which extra night does she really need?", c: "A stay runs from 10 to 13 March. Now the guest wants to leave on the 14th. Which extra night does she really need?" },
+      opts: [{ e: "Friday night", c: "The night of the 14th" }, { e: "Thursday night", c: "The night of the 13th" }, { e: "Thursday and Friday nights", c: "The nights of the 13th and the 14th" }], a: 1,
+      why: { e: "Until now, her last night was Wednesday, because she was leaving on Thursday morning. Now she sleeps there on Thursday too. On Friday morning she goes home, so Friday night is free for others.", c: "The stay <code>[10, 13)</code> becomes <code>[10, 14)</code>, and only the 13th is new: <code>nights()</code> from 13 to 14 yields the 13th and nothing else. The 14th is <code>end</code>, so it stays free for others." } },
     start: wrap(["b03", "b24", "b35"]),
     inputs: [
       { k: "rule", n: { e: "The day a guest leaves", c: "In nights()" }, t: "pick", opts: [["open", { e: "Is free again", c: "start < end" }], ["shut", { e: "Counts as taken", c: "start <= end" }]] },
@@ -615,7 +638,6 @@ class Hotel:
   });
 })();
 }
-}
 // ==== lld.ratelimiter ====
 // A guard at a rope bridge: 3 people in any 6 seconds. Three ways to keep count, and the same people for all of them.
 (() => {
@@ -632,6 +654,21 @@ class Hotel:
     story: { e: "An old rope bridge can take about 3 people every 6 seconds. A guard says yes or no to everyone who comes.", c: `${c("allow(key)")} says True or False to each request. The three ways to count don't let the same ones through.` },
     task: { e: "Guess who gets in. Then press a second to send one more person.", c: "Guess what allow() returns each time. Then press a second to add a request." },
     press: { e: "Press a second to send one more person then. The fifth press empties it.", c: "Press a second to add a request then. The fifth press empties it." },
+    watch: ({ algo }) => algo === "fixed" ? { e: "The page with the marks. What does the guard still know once it has been turned?", c: "The count of the window. What does it still know about earlier requests when a new window starts?" }
+      : algo === "log" ? { e: "The entries in the notebook. Which of them still count when the next person comes?", c: "The times in <code>q</code>. Which of them still count when the next request comes?" }
+      : { e: "The tokens in the bowl. How many are there after a crowd, and how many after a quiet time?", c: "The number in <code>tokens</code>. What is it after a burst, and what after a quiet time?" },
+    got: ({ algo }) => algo === "fixed" ? { e: "A clean page knows nothing of the people who have just gone in. So the guard can follow the rule on every page, and the bridge can still get too full.", c: "Each window has a <code>count</code> of its own, and nothing is carried over. So <code>allow()</code> can keep the limit in every window, and too many requests can still pass within 6 seconds." }
+      : algo === "log" ? { e: "This guard looks back from the very moment when somebody comes. So the limit holds for any 6 seconds, wherever you start to count. There's no turn of a page where a crowd can slip through.", c: "<code>allow()</code> looks back from <code>now</code>, not from the start of a window. So the limit holds for any 6 seconds, wherever you start to count. There's no boundary where two counts add up." }
+      : { e: "A full bowl lets a small crowd in at once. After that, people get in only as fast as tokens come back. The guard works that out when the next person comes, so nobody has to fill the bowl in between.", c: "A full bucket lets a burst of <code>capacity</code> requests pass at once. After that, <code>rate</code> decides. The tokens are worked out when a request comes, so no timer has to run." },
+    quiz: ({ algo }) => algo === "fixed" ? { q: { e: "You may choose when the guard turns the page. Which of these rules can this guard keep exactly?", c: "You may choose <code>limit</code> and <code>window</code>. Which of these limits does <code>FixedWindow</code> keep exactly?" },
+      opts: [{ e: "3 free coffees in any 30 days", c: "500 requests in any 24 hours" }, { e: "3 people in a lift at the same time", c: "500 requests running at the same time" }, { e: "3 free coffees per calendar month", c: "500 requests per calendar day in UTC" }], a: 2,
+      why: { e: "The calendar starts again on the 1st, just like the page, so nothing gets lost at the turn. \"Any 30 days\" looks back across it. And for a lift, you must also count the people who get out.", c: "With Unix time and a <code>window</code> of 86,400 seconds, <code>slot</code> changes at midnight UTC, just like the limit. \"Any 24 hours\" looks back across midnight. And for running requests, you must also count those that finish." } }
+      : algo === "log" ? { q: { e: "A bigger bridge can take 1,000 people an hour, and its guard keeps a notebook like this one. What must be in it at a busy time?", c: "The same class with <code>limit=1000</code> and <code>window=3600</code>. What does <code>q</code> hold for one busy key?" },
+      opts: [{ e: "One number, how many went in", c: "One count for the whole hour" }, { e: "Up to 1,000 entries", c: "Up to 1,000 timestamps" }, { e: "Only the last 3 entries", c: "Never more than 3 timestamps" }], a: 1,
+      why: { e: "One entry for each person who went in during the last hour. A number alone can't tell how many of them went in more than an hour ago. That's the price for being exact.", c: "One timestamp for each request that passed in the last hour. A count alone can't tell how many of them are too old by now. With many keys, that memory is the price for being exact." } }
+      : { q: { e: "The bowl gets room for 6 tokens instead of 3. As before, half a token comes back every second. What changes?", c: "<code>capacity</code> goes from 3 to 6, and <code>rate</code> stays 0.5. What changes?" },
+      opts: [{ e: "A bigger crowd can get in at once", c: "A bigger burst can pass at once" }, "The maximum per hour doubles too", { e: "Nothing, the refill decides it all", c: "Nothing, rate alone sets the limit" }], a: 0,
+      why: { e: "The size of the bowl decides how big a crowd can be after a quiet time. Over a whole hour, it's the tokens coming back that count, and they come as slowly as before.", c: "<code>capacity</code> is the biggest burst, and <code>rate</code> limits the average over a long time. They're two separate promises, so you can change one and keep the other." } },
     start: { algo: "fixed", times: T0 },
     inputs: [
       { k: "algo", n: { e: "How the guard counts", c: "Algorithm" }, t: "pick", opts: [["fixed", { e: "Clean page", c: "Fixed window" }], ["log", { e: "Notebook", c: "Sliding log" }], ["bucket", { e: "Tokens", c: "Token bucket" }]] },
@@ -708,7 +745,7 @@ limiter = TokenBucket(capacity=3, rate=0.5, clock=clock)`,
           if (ok && near >= LIM) q = ask("edge", { q: { e: `Second ${t}. In the last few seconds, ${people(near)} went in. Does the guard let one more in?`, c: `now = ${t}, and ${near} requests passed in the last 6 seconds. What does allow() return?` }, ...yn(0, `The guard only counts the marks on this page. Whoever went in on the page before is forgotten.`, `slot is (key, ${w}), with a counter of its own. The count of window ${w - 1} is never looked at.`, { e: "Yes, but only after a wait", c: "It waits, then returns True" }) });
           else if (!ok) q = ask("rule", { q: { e: `The page has 3 marks, and one more person comes at second ${t}. What does the guard do?`, c: `used is 3 when the next request comes at now = ${t}. What happens to it?` }, opts: [{ e: "Starts a new page right now", c: "A new window starts at once" }, { e: "Sends them away", c: "It's refused" }, { e: `Lets them in and marks it on the next page`, c: `It passes and counts for window ${w + 1}` }], a: 1, why: { e: "A new page only starts at 6, 12 and so on. Until then the answer is no, and they can come again.", c: "used < limit is False. A web service answers 429 and says when to try again." } });
           s.mem = Array(used + (ok ? 1 : 0)).fill("x"); s.wait = ok ? 0 : (w + 1) * WIN - t; s.res.push(ok);
-          add(ok ? [7, 8, 9, 10, 11] : [7, 8, 9, 12], s, ok ? near >= LIM ? `${used ? "The page isn't full yet, so one more goes in" : "The page is clean, so the answer is yes"}. That's <b>${word(near + 1)} people</b> within 6 seconds, ${near === 5 ? "<b>twice</b> as many as the bridge is meant for" : "on a bridge meant for 3"}.` : clean ? "A new page has started, so there's space for a mark again." : `${used ? "There's still space on the page." : "The page is empty."} One mark for this person, and in they go.` : `${gap > 2 ? `Nobody came for a while, but it's still the same page, and it's full.` : "The page is full."} This person has to wait for the next page, at second ${(w + 1) * WIN}.`,
+          add(ok ? [7, 8, 9, 10, 11] : [7, 8, 9, 12], s, ok ? near >= LIM ? `${used ? "The page isn't full yet, so one more goes in" : "The page is clean, so the answer is yes"}. That's <b>${word(near + 1)} people</b> within 6 seconds, ${near === 5 ? "<b>twice</b> as many as the bridge is meant for" : "on a bridge meant for 3"}.` : clean ? "A new page has started, so there's space for a mark again." : `${used ? "There's still space on the page." : "The page is empty."} This person gets mark ${used + 1} of 3, and in they go.` : `${gap > 2 ? `Nobody came for a while, but it's still the same page, and it's full.` : "The page is full."} This person has to wait for the next page, at second ${(w + 1) * WIN}.`,
             ok ? near >= LIM ? `${c("slot")} is ${c(`(key, ${w})`)}, where ${c("used")} is only ${used}. So ${near + 1} requests pass within 6 seconds: the <b>burst at the boundary</b>.` : `${c(`${t} // 6 = ${w}`)}, and ${c("used")} is ${used}. The count of window ${w} goes up to ${used + 1}.` : `${c("used")} is 3 in window ${w}, so ${c("allow")} returns False. The next window starts at ${(w + 1) * WIN}: that's what ${c("Retry-After")} can say.`, q);
         } else if (algo === "log") {
           const old = s.mem.filter(p => p <= t - WIN), keep = s.mem.filter(p => p > t - WIN); ok = keep.length < LIM;
@@ -759,7 +796,6 @@ limiter = TokenBucket(capacity=3, rate=0.5, clock=clock)`,
   });
 })();
 // ==== lld.logger ====
-{
 {
 // A logger at a summer camp: every note has a level from 1 to 4. The leader's rule filters first, then each place has its own rule.
 (() => {
@@ -838,6 +874,11 @@ class Logger:
     story: { e: "At a summer camp, news has a level from 1 (tiny) to 4 (emergency). The leader hears it first and may pass it on.", c: "<code>app.pay</code> writes to <code>file</code>. Its parent <code>app</code> has two handlers: <code>screen</code> and <code>alert</code>." },
     task: { e: "Guess where each piece of news ends up. Then change a rule and try again.", c: "Guess which handlers write each record. Then change a level and log again." },
     press: { e: "Press a picture to make its rule stricter. After \"4\" it starts again with \"1+\".", c: "Press a logger or a handler to raise its level. After ERROR it starts again with DEBUG." },
+    watch: { e: "The rule under each picture. Which rule counts for everybody, and which only for one place?", c: "The level in each box. Which one counts for every handler, and which only for one?" },
+    got: { e: "The first rule counts for everybody: what the leader stops, no place ever sees. After that, each place decides for itself, and a no from one changes nothing for the others.", c: "<code>log()</code> checks the level of its own logger first. What it drops never reaches a handler. After that, each handler compares the record with its own level, and its no counts only for itself." },
+    quiz: { q: { e: "The leader now has the director's number too, just like the office. How often does the phone ring for one fever?", c: "<code>alert</code> is now a handler of <code>app.pay</code> as well as of <code>app</code>. How often does it write one ERROR record?" },
+      opts: [{ e: "Twice, once for each of them", c: "Twice, once for each logger" }, { e: "Once, because it's the same phone", c: "Once, because it's the same handler" }, { e: "Once, the leader comes first", c: "Once, the closest logger wins" }], a: 0,
+      why: { e: "The leader calls the phone, then hands the note up, and the office calls it again. Nobody asks whether it has rung already. It's enough if one of them has the number.", c: "The loop asks the handlers of <code>app.pay</code>, then those of <code>app</code>, and nobody remembers who has the record already. That's a common reason for log lines that appear twice. Add a handler in one place only." } },
     start: START,
     tries: [
       { n: { e: "Everything goes everywhere", c: "All levels at DEBUG" }, inp: { first: ["D", "I"], pay: 0, app: 0, file: 0, screen: 0, alert: 0 } },
@@ -880,9 +921,7 @@ class Logger:
   });
 })();
 }
-}
 // ==== lld.atm ====
-{
 {
 // A cash machine: three states, notes planned before the account is touched, and the money put back when the notes get stuck.
 (() => {
@@ -932,6 +971,8 @@ class ATM:
   const codeOf = inp => inp.undo === "yes" ? CODE : CODE.replace("self.bank.credit(self.card, amount)", "# nobody tells the bank").replace("jammed, not charged", "jammed, sorry");
   const L = t => CODE.split("\n").findIndex(l => l.includes(t)) + 1;
   const PLAN = [L("plan = plan_notes"), 2, 3, 4, 5, 3, 4, 5, 3, 4, 5, 6];
+  // which story the first presses tell: only PINs, a visit without a jam, or a jam before the notes come out
+  const scene = ({ first }) => !first.includes("ok") ? "pin" : first.includes("jam") ? "jam" : "look";
   const ask = (s, k, q) => { if (s.asked.includes(k)) return null; s.asked.push(k); return q; };
 
   // something travels: a card, a yes from the bank, money
@@ -987,6 +1028,19 @@ class ATM:
     story: { e: "You want cash from a machine. Your account plus the notes in your hand should always add up to the same.", c: "An ATM plans the notes, debits the account, then gives the notes. If that fails, it must undo the debit." },
     task: { e: "Watch \"Together\": when is it too low? Then press the machine to jam it, and ask for money.", c: "Watch \"sum\": when is it too low? Then press the drawer to jam it, and call withdraw()." },
     press: { e: "Press the cash machine to make its notes get stuck, and again to repair it.", c: "Press the drawer to jam it, and again to repair it." },
+    watch: inp => ({ pin: { e: "The words under the cash machine. What may you do next, and what gets a no?", c: "The <code>state</code> under the ATM. Which calls does it allow next?" },
+      look: { e: "The number under your account. What does the machine check before that number changes?", c: "The <code>balance</code> under the bank. What gets checked before that number changes?" },
+      jam: { e: "The numbers under your account and your hand. Which one changes first, and can the other always follow?", c: "The numbers under bank and drawer. Which one changes first, and can the other always follow?" } })[scene(inp)],
+    got: inp => ({ pin: { e: "In each situation the machine allows only a few things and refuses the rest. So a card alone brings no money, and neither does a PIN without a card. Wrong PINs are counted, because guessing must have an end.", c: "<code>insert()</code>, <code>pin()</code> and <code>withdraw()</code> look at <code>state</code> first and refuse what isn't allowed there. So a card alone brings no money. And <code>tries</code> counts the wrong PINs, because guessing must have an end." },
+      look: { e: "Checking changes nothing, so it comes before the first step that costs something. When the machine says no at that point, nobody has lost anything, and nothing has to be put back.", c: "<code>plan_notes()</code> only looks, so it runs before <code>debit()</code>. And <code>debit()</code> takes nothing when the balance is too low. A no at this point needs no undoing." },
+      jam: inp.undo === "yes" ? { e: "Your account and the notes can't change at the same moment. So the machine first checks what it can without changing anything. And if the notes still don't come out, it undoes the step before: the money goes back.", c: "<code>debit()</code> and <code>give()</code> can't happen at the same moment. So <code>plan_notes()</code> checks first, because it changes nothing. And if <code>give()</code> still fails, <code>credit()</code> undoes the debit." }
+        : { e: "Your account and the notes can't change at the same moment. If the notes get stuck after the bank has taken the money, someone must take that step back. This machine doesn't, so the money stays missing.", c: "<code>debit()</code> and <code>give()</code> can't happen at the same moment. If <code>give()</code> fails, the debit has to be undone. Here nobody calls <code>credit()</code>, so the balance stays too low." } })[scene(inp)],
+    quiz: inp => scene(inp) === "pin" ? { q: { e: "When the card comes out, this machine counts again from 0. What can someone with a stolen card do?", c: "<code>insert()</code> sets <code>tries</code> back to 0. What can someone with a stolen card do?" },
+      opts: [{ e: "Guess two PINs at a time, for ever", c: "Try two PINs, eject(), and repeat" }, { e: "Nothing, three wrong ones are the end", c: "Nothing, the third wrong one ends it" }, { e: "Get money without any PIN", c: "Call withdraw() without any PIN" }], a: 0,
+      why: { e: "After two wrong tries the card comes out, goes in again, and the machine has forgotten them. That's why real banks keep the count on the card or at the bank, not in the machine.", c: "<code>eject()</code> and <code>insert()</code> bring <code>tries</code> back to 0 before the third mistake. So the count has to live on the card or at the bank, not in this one visit." } }
+      : { q: { e: "Another machine gives you the notes first and asks the bank afterwards. The bank answers \"not enough money\". What now?", c: "Someone swaps the steps: <code>give()</code> hands out the notes, and only then <code>debit()</code> returns False. What can <code>withdraw()</code> do now?" },
+      opts: [{ e: "No harm done, nobody was charged", c: "Just return, nothing has changed yet" }, { e: "The machine takes that step back", c: "Undo give(), as credit() undoes debit()" }, { e: "Too late, the notes are gone", c: "Nothing, the notes are gone" }], a: 2,
+      why: { e: "Notes in someone's hand can't be taken back, but a change on an account can. So the step that can be undone goes first, and the one that can't be undone goes last.", c: "Handing out notes has no opposite step, but <code>debit()</code> has one: <code>credit()</code>. So the step that can be undone goes first, and the one that can't be undone goes last." } },
     start: { undo: "yes", bal: 400, notes: [1, 2, 3], first: ["in", "bad", "ok", "w120", "jam", "w100"] },
     inputs: [
       { k: "undo", n: { e: "If the notes get stuck", c: "If give() fails" }, t: "pick", opts: [["yes", { e: "Put the money back", c: "credit()" }], ["no", { e: "Just say sorry", c: "only return" }]] },
@@ -1060,9 +1114,7 @@ class Drawer:
   });
 })();
 }
-}
 // ==== lld.notify ====
-{
 {
 // A pizza shop's message desk: one note per way of reaching you, quiet hours, three tries, and a list of what has already been sent.
 (() => {
@@ -1175,6 +1227,13 @@ class Notifier:
     story: { e: "A pizza shop has news for you. Its message desk knows how you want to hear it, and when you want quiet.", c: "<code>notify()</code> adds one job per channel. <code>run()</code> decides what happens to each job." },
     task: { e: "For each note, guess: sent now, kept or thrown away? Then make news yourself, day and night.", c: "For each job, guess: send, keep, skip or try again? Then break a channel and call notify()." },
     press: { e: "Press App, Text or Email. First it's busy for one try, then it's broken, then it works again.", c: "Press a channel: it fails once, then it's down, then it's up again." },
+    watch: ({ prefs }) => prefs.length ? { e: "The notes at the desk. How many does one piece of news make, and which of them must wait?", c: "The jobs still to do. How many does one <code>notify()</code> add, and which of them must wait?" }
+      : { e: "The desk between the shop and you. What does it do with news that you don't want?", c: "The jobs still to do. What does <code>notify()</code> add when <code>prefs</code> is empty?" },
+    got: ({ prefs }) => prefs.length ? { e: "The shop only says what happened. The desk writes one note for each way you want and decides about each one alone: send it, keep it or try it again. So trouble with one way doesn't touch the others.", c: "The caller only says what happened. <code>notify()</code> adds one job per channel, and <code>run()</code> decides about each job alone: send it, keep it, skip it or try it again. So a broken channel doesn't touch the others." }
+      : { e: "The shop says what happened and never hears that you want no messages. Only the desk knows your wishes. So you can change them in one place, and nothing changes for the shop.", c: "<code>notify()</code> finds <code>prefs</code> empty and adds no job. The caller never notices. The wishes live in one place, so they can change without touching the code that reports the events." },
+    quiz: { q: { e: "The desk writes down the number of each piece of news it sends. The shop reports the same pizza twice, with two different numbers. How many texts do you get?", c: "A background job runs twice and calls <code>notify()</code> with a new random key each time. <code>sms</code> is in <code>prefs</code>. How many SMS go out?" },
+      opts: [{ e: "One, the pizza is the same", c: "One, the event is the same" }, { e: "Two, both numbers look new", c: "Two, both keys look new" }, { e: "One, the desk compares the words", c: "One, run() compares the texts" }], a: 1,
+      why: { e: "The desk only looks for the number in its list, and a new number is never there. So the shop has to use the same number each time it means the same news.", c: "<code>run()</code> looks for the pair <code>(key, name)</code> in <code>sent</code>, and a new key is never in it. So the key has to be made once, when the event happens, and every retry must use that same key." } },
     start: { prefs: ["sms", "email"], quiet: true, night: true, fails: { push: 0, sms: 1, email: 0 }, first: ["menu", "door", "again", "clock"] },
     tries: [
       { n: { e: "Texts are broken", c: "sms is down" }, inp: { prefs: ["push", "sms"], quiet: true, night: false, fails: { push: 0, sms: 9, email: 0 }, first: ["door"] } },
@@ -1227,5 +1286,4 @@ class Notifier:
     out: R => outOf(R.steps[R.steps.length - 1].s),
   });
 })();
-}
 }

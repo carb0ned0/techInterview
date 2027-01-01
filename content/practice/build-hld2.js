@@ -57,7 +57,7 @@ class ReadLSM(LSM):
                 return table[i][1]
         return None`,
 w:["Scan every table fully.","Newest first, binary search, stop at the first hit.",["Memtable","Tables newest first","Tombstone stops the search"],"Reading oldest first and returning a value that was overwritten or deleted."]},
-{id:"bhld-kvstore-3",d:"M",t:"Compact the flushed tables",p:`Give ReadLSM a method <code>compact()</code>: merge all tables into one sorted table keeping only the newest value per key and dropping keys whose newest value is a tombstone. Return how many entries were removed.`,
+{id:"bhld-kvstore-3",d:"M",t:"Compact the flushed tables",p:`Give ReadLSM a method <code>compact()</code>: merge all tables into one sorted table keeping only the newest value per key and dropping keys whose newest value is a tombstone. Return how many entries were removed. If no entry is left, <code>self.tables</code> becomes an empty list.`,
 sig:"ReadLSM.compact()",st:R`def compact(self):
     pass
 
@@ -314,7 +314,7 @@ sol:R`def pull(posts, following, user, k):
     mine = sorted((p for p in posts if p[1] in authors), reverse=True)
     return [pid for _, _, pid in mine[:k]], len(authors)`,
 w:["Push everything, even for stars.","Read at request time instead.",["Authors I follow","Merge newest first"],"Users who follow 2,000 accounts: every page load reads 2,000 timelines."]},
-{id:"bhld-feed-3",d:"M",t:"Feed: the hybrid",p:`Authors with more than <code>threshold</code> followers are celebrities: their posts aren't pushed; readers pull them at read time. Write <code>hybrid(posts, followers, following, user, k, threshold)</code> → <code>(feed, writes)</code>: merge the user's pushed inbox (non-celebrity posts) with pulled celebrity posts, newest first, top k; writes counts pushes for all users.`,
+{id:"bhld-feed-3",d:"M",t:"Feed: the hybrid",p:`Authors with more than <code>threshold</code> followers are celebrities: their posts aren't pushed; readers pull them at read time. Write <code>hybrid(posts, followers, following, user, k, threshold)</code> → <code>(feed, writes)</code>: merge the user's pushed inbox (non-celebrity posts) with pulled celebrity posts, newest first, top k; writes counts pushes for all users. A user who follows nobody can be missing from <code>following</code>.`,
 sig:"hybrid(posts, followers, following, user, k, threshold)",st:R`def hybrid(posts, followers, following, user, k, threshold):
     pass`,
 T:[["hybrid(POSTS, FOLLOWERS, FOLLOWING, 'ann', 10, 3)","(['p4', 'p3', 'p2'], 3)"],["hybrid(POSTS, FOLLOWERS, FOLLOWING, 'di', 10, 3)","(['p4', 'p2'], 3)"],["[hybrid(POSTS, FOLLOWERS, FOLLOWING, 'bo', 10, 100), push(POSTS, FOLLOWERS)[1]]","[(['p4', 'p2', 'p1'], 11), 11]"]],
@@ -353,7 +353,7 @@ sol:R`import math
 def jobs(video, duration, height, seg=4):
     return [(video, i, r) for i in range(math.ceil(duration / seg)) for r in ladder(height)]`,
 w:["Transcode the whole file on one machine (hours for a long video).","Split by segment and rendition, run in parallel.",["Segments","× renditions"],"A two-hour upload waiting for one worker to finish."]},
-{id:"bhld-youtube-3",d:"M",t:"Write the master playlist",p:`Write <code>master(renditions, kbps)</code> returning the lines of an HLS-style master playlist: "#EXTM3U", then for each rendition (as given) a line <code>#EXT-X-STREAM-INF:BANDWIDTH=&lt;kbps·1000&gt;,RESOLUTION=&lt;w&gt;x&lt;h&gt;</code> (width = h × 16 // 9) followed by <code>&lt;h&gt;p/index.m3u8</code>.`,
+{id:"bhld-youtube-3",d:"M",t:"Write the master playlist",p:`Write <code>master(renditions, kbps)</code> returning the lines of an HLS-style master playlist (newer documents call it the multivariant playlist): "#EXTM3U", then for each rendition (as given) a line <code>#EXT-X-STREAM-INF:BANDWIDTH=&lt;kbps·1000&gt;,RESOLUTION=&lt;w&gt;x&lt;h&gt;</code> (width = h × 16 // 9) followed by <code>&lt;h&gt;p/index.m3u8</code>.`,
 sig:"master(renditions, kbps)",st:R`def master(renditions, kbps):
     pass`,
 setup:R`KBPS = {1080: 5000, 720: 2800, 480: 1400, 360: 800, 240: 400}`,
@@ -525,7 +525,7 @@ def links(html, base):
             out.append(url)
     return out`,
 w:["Follow raw hrefs (relative links break).","Resolve, normalise and filter.",["Find hrefs","urljoin","Drop fragments and other schemes"],"Crawling the same page under ten '#section' URLs."]},
-{id:"bhld-crawler-2",d:"M",t:"Crawl breadth-first",p:`Write <code>crawl(pages, start, max_pages, max_depth)</code>: pages maps url → html (a missing url fails to fetch and is skipped, but still counts as visited). Visit breadth-first from start, never twice, up to max_pages fetches and links at most max_depth hops from start. Return the visited urls in order.`,
+{id:"bhld-crawler-2",d:"M",t:"Crawl breadth-first",p:`Write <code>crawl(pages, start, max_pages, max_depth)</code>: pages maps url → html (a missing url fails to fetch and has no links, but it still counts as visited and as one of the max_pages fetches). Visit breadth-first from start, never twice, up to max_pages fetches and links at most max_depth hops from start. Return the visited urls in order.`,
 sig:"crawl(pages, start, max_pages, max_depth)",st:R`from collections import deque
 
 def crawl(pages, start, max_pages, max_depth):
@@ -909,7 +909,7 @@ Board.around = around`,
 w:["Only show the global top 10 (most players never see themselves).","Show the neighbourhood around the player.",["Rank","Find the player","Slice around"],"Players at rank 2 million only ever see a board they're not on."]}]);
 
 SER("bhld.ratelimiter", {c:"hld.ratelimiter", tp:"sysd", sn:"A distributed limiter on a shared counter store"}, [
-{id:"bhld-ratelimiter-1",d:"E",t:"A tiny Redis",p:`Write <code>FakeRedis()</code> with <code>incr(key, now)</code> (returns the new value; an expired key counts as missing), <code>expire(key, seconds, now)</code> and <code>get(key, now)</code> (None if missing or expired). Keys expire when now ≥ their expiry time.`,
+{id:"bhld-ratelimiter-1",d:"E",t:"A tiny Redis",p:`Write <code>FakeRedis()</code> with <code>incr(key, now)</code> (returns the new value; an expired key counts as missing), <code>expire(key, seconds, now)</code> and <code>get(key, now)</code> (None if missing or expired). Keys expire when now ≥ their expiry time. <code>expire</code> does nothing if the key is missing or expired.`,
 sig:"class FakeRedis",st:R`class FakeRedis:
     def __init__(self):
         pass
@@ -996,7 +996,7 @@ sol:R`def chunk(text, size, overlap):
             break
     return out`,
 w:["Put whole documents in the prompt.","Overlapping chunks so no idea is cut in half.",["Words","Step by size − overlap","Stop at the end"],"No overlap: the answer straddles two chunks and neither scores well."]},
-{id:"bhld-llmapp-2",d:"M",t:"Retrieve the best chunks",p:`Write <code>retrieve(chunks, query, k)</code>: score each chunk by how many distinct lower-cased query words (letters and digits only) it contains; return the indexes of the top k chunks with score &gt; 0 (ties: lower index).`,
+{id:"bhld-llmapp-2",d:"M",t:"Retrieve the best chunks",p:`Write <code>retrieve(chunks, query, k)</code>: score each chunk by how many distinct lower-cased query words (letters and digits only) it contains; return the indexes of the top k chunks with score &gt; 0 (ties: lower index). Only whole words count: "cat" isn't in "Cats sleep".`,
 sig:"retrieve(chunks, query, k)",st:R`import re
 
 def retrieve(chunks, query, k):
@@ -1272,7 +1272,7 @@ class Bloom:
     def might_contain(self, item):
         return all(self.bits[p] for p in self.positions(item))`,
 w:["A set of every key (memory grows with keys).","A bit array with k hash positions per key.",["Double hashing","Set bits","All set → maybe"],"Treating 'maybe' as 'yes': Bloom filters only prove absence."]},
-{id:"bhld-bloom-2",d:"M",t:"How full is the Bloom filter?",p:`Give Bloom two methods: <code>fill()</code> → fraction of bits set (rounded to 3) and <code>estimated_fp()</code> → fill<sup>k</sup> rounded to 4: the chance an unseen item finds all k bits set.`,
+{id:"bhld-bloom-2",d:"M",t:"How full is the Bloom filter?",p:`Give Bloom two methods: <code>fill()</code> → fraction of bits set (rounded to 3) and <code>estimated_fp()</code> → fill<sup>k</sup> rounded to 4 (from the exact fraction, not the rounded one): the chance an unseen item finds all k bits set.`,
 sig:"Bloom.fill / Bloom.estimated_fp",st:R`def fill(self):
     pass
 
@@ -1369,7 +1369,7 @@ sol:R`class Recurring(Scheduler):
                 super().add(job, nxt)
         return out`,
 w:["Next run = now + every (drifts later and later).","Next run from the scheduled time, skipping missed ones.",["Pop","Compute next from schedule","Skip the past"],"After an outage, firing the hourly job 24 times in a row."]},
-{id:"bhld-scheduler-3",d:"M",t:"One worker per job, with leases",p:`Write <code>Leases(lease)</code> with <code>claim(job, worker, now)</code>: True if the job is unclaimed, done is False, and either no lease or the previous lease has expired (now ≥ claimed_at + lease); <code>finish(job, worker)</code> marks it done if that worker holds it (True) else False.`,
+{id:"bhld-scheduler-3",d:"M",t:"One worker per job, with leases",p:`Write <code>Leases(lease)</code> with <code>claim(job, worker, now)</code>: True if the job isn't done and is free, which means that nobody has claimed it yet or that the last lease has expired (now ≥ claimed_at + lease); <code>finish(job, worker)</code> marks it done if that worker holds it (True) else False. Finishing a job that is already done returns False.`,
 sig:"class Leases",st:R`class Leases:
     def __init__(self, lease):
         pass

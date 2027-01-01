@@ -36,11 +36,11 @@ PLAY({
   run({ a, t }, add) {
     const T = m => "8:" + String(m).padStart(2, "0");
     let lo = 0, hi = a.length, n = 0; const s = mid => ({ lo, hi, mid, n, done: false });
-    add(2, s(null), `You arrive at ${T(t)}. ${a.length} buses are on the list, and any of them could be the one.`, `The answer is somewhere from <code>lo = 0</code> to <code>hi = ${a.length}</code>. <code>hi</code> starts one past the end, because "nothing is big enough" is also an answer.`);
+    add(2, s(null), `You arrive at ${T(t)}. ${a.length > 1 ? a.length + " buses are on the list, and any of them could be the one." : "Only one bus is on the list. Can you catch it?"}`, `The answer is somewhere from <code>lo = 0</code> to <code>hi = ${a.length}</code>. <code>hi</code> starts one past the end, because "nothing is big enough" is also an answer.`);
     while (lo < hi) {
       const mid = (lo + hi) >> 1; n++;
       add([3, 4], s(mid), `Look only at the middle of what's left: the ${T(a[mid])} bus.`, `<code>mid = (${lo} + ${hi}) // 2 = ${mid}</code>, so look at <code>a[${mid}] = ${a[mid]}</code>.`,
-        n === 1 ? { q: { e: "Which bus do you check first?", c: "Which index is checked first?" }, opts: [{ e: "The first one", c: "0" }, { e: "The one in the middle", c: String(mid) }, { e: "The last one", c: String(a.length - 1) }].filter((o, k, L) => L.findIndex(x => x.c === o.c) === k), get a() { return this.opts.findIndex(o => o.c === String(mid)); }, why: { e: "The middle one removes half of the list, whatever the answer turns out to be.", c: "Checking the middle halves the range either way." } } : null);
+        n === 1 && a.length > 1 ? { q: { e: "Which bus do you check first?", c: "Which index is checked first?" }, opts: [{ e: "The first one", c: "0" }, { e: "The one in the middle", c: String(mid) }, { e: "The last one", c: String(a.length - 1) }].filter((o, k, L) => L.findIndex(x => x.c === o.c) === k), get a() { return this.opts.findIndex(o => o.c === String(mid)); }, why: { e: "The middle one removes half of the list, whatever the answer turns out to be.", c: "Checking the middle halves the range either way." } } : null);
       const yes = a[mid] >= t, L = lo, H = hi;
       if (yes) hi = mid; else lo = mid + 1;
       add(yes ? [5, 6] : [5, 8], s(null),
@@ -49,7 +49,7 @@ PLAY({
         n <= 3 ? { q: { e: `The bus at ${T(a[mid])}, and you arrive at ${T(t)}. Which part can you forget?`, c: `a[${mid}] = ${a[mid]} and target = ${t}. What changes?` }, opts: [{ e: "This bus and all earlier ones", c: `lo = ${mid + 1}` }, { e: "All later ones", c: `hi = ${mid}` }], a: yes ? 1 : 0, why: yes ? { e: "You can catch this one, so a later one can't be the first you catch.", c: "The condition holds at mid, so the first place where it holds is mid or earlier." } : { e: "If this one has left, the earlier ones left too.", c: "The condition fails at mid, so it also fails everywhere before mid." } } : null);
     }
     const f = lo < a.length;
-    add([3, 9], Object.assign(s(null), { done: true }), f ? `One is left: <b>your bus is the ${T(a[lo])}</b>. You checked ${n} ${n === 1 ? "time" : "times"}; reading from the top would have taken ${lo + 1}.` : `Nothing is left: the last bus has gone. It took ${n} ${n === 1 ? "check" : "checks"} to be sure, instead of reading all ${a.length}.`,
+    add([3, 9], Object.assign(s(null), { done: true }), f ? `One is left: <b>your bus is the ${T(a[lo])}</b>. You checked ${n} ${n === 1 ? "time" : "times"}; reading from the top would have taken ${lo + 1}.` : `Nothing is left: the last bus has gone. It took ${n} ${n === 1 ? "check" : "checks"} to be sure${a.length > 1 ? ", instead of reading all " + a.length : ""}.`,
       f ? `<code>lo == hi</code>, so the loop ends and returns <b>${lo}</b>, where the value is ${a[lo]}. ${n} ${n === 1 ? "check" : "checks"} for ${a.length} values: O(log n).` : `<code>lo == hi == ${lo}</code>, the length of the list: no value is ≥ ${t}. O(log n) checks: ${n}.`);
     return lo;
   },
@@ -107,6 +107,13 @@ PLAY({
     story: { e: "Sam plans the quickest drive. The number on a road is its minutes. A slip says how long it takes to reach a place.", c: "Places are nodes, minutes are edge weights. The slips are a <b>heap</b> of <code>(time, place)</code>, smallest time first." },
     task: { e: "Before each Next, say which slip Sam takes. Then press a road to change its minutes.", c: "Before each Next, say which entry leaves the heap. Then press an edge to change its weight." },
     press: ({ set }) => ({ e: `Press a road to change its minutes or to shut it. Press a place to ${set === "start" ? "start" : "drive"} there.`, c: `Press an edge to change its weight or to remove it. Press a node to make it the ${set}.` }),
+    watch: { e: "The times under the places. Which ones can still get better, and when is a time final?", c: "The <code>dist</code> under each node. When can it still get smaller, and when is it final?" },
+    got: ({ start, goal, roads }) => ALL.some(e => roads[e] < 0) ? { e: "The smallest slip can only be trusted because real roads never give back time. With one road that does, a way that looks too long can still win, and Sam may stop too early.", c: "You can trust a popped distance only if no weight is negative: a negative edge can still shorten the path to a node that was popped already. Use Bellman-Ford then: it relaxes every edge V\u00a0\u2212\u00a01 times." }
+      : goal in truth(roads, start).d ? { e: "A time is final when its slip is the smallest: every other way is at least that long already, and more roads only add time. A time that is only written down can still get better.", c: "A distance is final when it is popped from <code>heap</code>, not when it is first written: every other entry is at least as large, and no weight is negative. O((V + E) log V)." }
+      : { e: "Sam went on until no slip was left. Every place that can be reached gets a slip at some point, so a goal that never got one can't be reached.", c: "The loop ran until <code>heap</code> was empty. Every node that can be reached gets a <code>dist</code>, so a <code>goal</code> without one can't be reached, and the answer is <code>None</code>." },
+    quiz: { q: { e: "It snows, and every road in town now takes 5 minutes longer. Is the old quickest way still the quickest?", c: "Every edge now weighs 5 more. Is the old shortest path still the shortest?" },
+      opts: [{ e: "Yes, every way gets longer by the same time", c: "Yes, every path grows by the same amount" }, { e: "No, it is never the quickest now", c: "No, the shortest path always changes" }, { e: "Not always", c: "Not always" }], a: 2,
+      why: { e: "A way with 4 roads gets 20 minutes longer, a way with 2 roads only 10. So a way with fewer roads can be the quickest now.", c: "A path with 4 edges grows by 20, one with 2 edges by 10, so another path can win. That's also why you can't repair negative weights by adding the same number to every edge." } },
     start: { set: "goal", start: "Home", goal: "Beach", roads: TOWN },
     keep: true,
     inputs: [{ k: "set", n: { e: "Pressing a place changes", c: "Pressing a node sets" }, t: "pick", opts: [["goal", { e: "where to go", c: "goal" }], ["start", { e: "where to start", c: "start" }]] }],
@@ -191,7 +198,7 @@ def dijkstra(graph, start, goal):
           : `The quickest way is ${way(route)}: ${m(time)} min. ${n > F.n ? `It uses ${pl(n, "road")}. The quickest one with only ${pl(F.n, "road")} takes ${m(F.time)} min.` : `No other way uses fewer roads.`}`,
         wrong ? `Returns <code>(${time}, …)</code>, but the shortest distance is ${m(real)}. <code>${goal}</code> was popped before the negative edge was seen. With negative weights a popped distance isn't final: use Bellman-Ford.`
           : gave ? `Returns <code>(${m(time)}, …)</code>, which is right, but nothing guarantees it: here the negative edge happened to be relaxed before <code>${goal}</code> was popped. With negative weights use Bellman-Ford.`
-          : `<code>came_from</code> is followed back from <code>${goal}</code>, then reversed. ${n > F.n ? `BFS would pick ${pl(F.n, "edge")} with a total of ${m(F.time)}; Dijkstra finds ${n} with ${m(time)}. ` : ""}O((V + E) log V) with this heap.`,
+          : `<code>came_from</code> is followed back from <code>${goal}</code>, then reversed. ${n > F.n ? `${F.n === 1 ? `BFS would pick the direct edge, which weighs ${m(F.time)}.` : `BFS would pick a path with ${F.n} edges, and the lightest of those weighs ${m(F.time)}.`} Dijkstra finds ${n} edges with a total of ${m(time)}. ` : ""}O((V + E) log V) with this heap.`,
         neg ? { q: { e: `Sam's answer is ${m(time)} min. Look at the map: is there a quicker way to ${goal}?`, c: `The search stopped with dist[${goal}] = ${m(time)}. Is that the shortest distance?` }, opts: [{ e: `No, ${m(time)} min is the quickest`, c: `Yes, it is ${m(time)}` }, { e: "Yes, there is a quicker one", c: "No, there is a shorter path" }], a: wrong ? 1 : 0, why: wrong ? { e: `${way(best)} takes ${m(real)} min. Its first part looked too long, so Sam never got to the road that gives back time.`, c: `${way(best)} has length ${m(real)}. The negative edge starts at Park, and Park was never popped.` } : { e: `No other way comes to less than ${m(time)} min.`, c: `No path is shorter than ${m(time)}. But with a negative edge that has to be checked; the algorithm no longer guarantees it.` } } : null);
       return [time, route];
     },
@@ -239,6 +246,11 @@ def dijkstra(graph, start, goal):
     story: { e: "A snack machine gives no change, so you pay the exact price. You have plenty of each coin.", c: "<code>best[a]</code> is the fewest coins that make <code>a</code>, built from smaller entries. <code>last[a]</code> is the last coin put in." },
     task: { e: "For each price, guess the fewest coins you need. Then press another coin or price and try again.", c: "Say which entries each new one is built from. Then press another coin or amount." },
     press: { e: "Press a coin to add it or take it away. Press one of the notes to make that the price.", c: "Press a coin to add or remove it. Press an entry of best to make that the amount." },
+    watch: { e: "The notes with a plus sign below them. Why do just these help with the new price?", c: "The <code>+</code> labels below <code>best</code>. Which older entries does each new <code>a</code> need?" },
+    got: { e: "Whatever coins you use, one of them goes in last. What was paid before it is a smaller price, and you already have a note for that. So you compare a few notes and add one coin, instead of trying every mix.", c: "Every amount is built from smaller ones: <code>best[a]</code> is the smallest <code>best[a - c] + 1</code> over all coins that fit. Going from small to large, those entries are final when you read them." },
+    quiz: { q: { e: "Only three towns have a bus to a village. You know the price of each bus, and the lowest price to reach each town. What is the lowest price to the village?", c: "Only three nodes lead into <code>t</code>. You know the lowest cost to reach each one, and the cost of each last edge. What is the lowest cost to reach <code>t</code>?" },
+      opts: [{ e: "The town you can reach for the least money, plus its bus", c: "The lowest of the three node costs, plus its edge" }, { e: "The cheapest of the three buses, plus the way to its town", c: "The cheapest of the three edges, plus its node cost" }, { e: "The smallest sum when you add both prices for each town", c: "The minimum of node cost + edge over all three" }], a: 2,
+      why: { e: "Every way to the village ends with one of these three buses, and you know the lowest price up to there. So three sums are enough. One low price alone can fool you, because the other part may be expensive.", c: "The best path ends with one of these three edges, and up to there it is a best path too. So you take the minimum of three sums. It works like <code>best[a - c] + 1</code>, where each last step costs 1." } },
     start: { coins: [1, 3, 4], amount: 6 },
     inputs: [
       { k: "amount", n: { e: "Price", c: "amount" }, t: "range", min: 1, max: 14 },
@@ -376,9 +388,16 @@ def dijkstra(graph, start, goal):
   PLAY({
     id: "dsa.graph",
     name: { e: "How does news travel through friends?", c: "BFS and DFS on a graph" },
-    story: { e: "Ana has news. A line joins two people who know each other.", c: "People are nodes, friendships are edges. BFS keeps waiting nodes in a <b>queue</b>, DFS in a <b>stack</b>." },
-    task: { e: "Before each Next, say who will speak. Then press another person to start with them.", c: "Say which node leaves the queue next. Then press another node to start there." },
+    story: ({ from }) => ({ e: `${from} has news. A line joins two people who know each other.`, c: "People are nodes, friendships are edges. BFS keeps waiting nodes in a <b>queue</b>, DFS in a <b>stack</b>." }),
+    task: ({ mode }) => ({ e: "Before each Next, say who will speak. Then press another person to start with them.", c: `Say which node leaves the ${mode === "bfs" ? "queue" : "stack"} next. Then press another node to start there.` }),
     press: { e: "Press a person to start with them, or a line to end that friendship.", c: "Press a node to start there, or an edge to remove it." },
+    watch: ({ mode }) => mode === "bfs" ? { e: "How many steps from the start each speaker is. Does that number ever go down again?", c: "The distance of each node that leaves the queue. Does it ever go down again?" }
+      : { e: "The person at the bottom of the pile, who has waited longest. When is it their turn?", c: "The node at the bottom of the stack, which has waited longest. When is it popped?" },
+    got: ({ mode }) => mode === "bfs" ? { e: "Whoever heard it first speaks first. So the news spreads in rings: all friends one step away, then everyone two steps away, and so on. That's why nobody could have heard it in fewer steps.", c: "A queue is first in, first out: all nodes at distance 1 leave it before any node at distance 2. So if every edge counts the same, the first way to a node is a shortest one, and later ways can be ignored." }
+      : { e: "Whoever heard it last speaks first. So the news follows one chain of friends as far as it goes, and only then comes back to those who still wait. It gets everywhere it can, but not always by the shortest way.", c: "A stack is last in, first out: the search goes deep along one path, then back to the newest node that waits. It reaches the same nodes as BFS, but the order says nothing about distance." },
+    quiz: { q: { e: "A school has separate groups of friends. How can spreading news tell you how many groups there are?", c: "An undirected graph has several parts with no edge between them. How do you count the parts?" },
+      opts: [{ e: "Count the people who don't hear the first news", c: "Count the nodes that the first search misses" }, { e: "Start again with anyone who missed it, count the starts", c: "Search again from an unseen node, count starts" }, { e: "Start the news once with each person, and count the starts", c: "Search once from every single node, count starts" }], a: 1,
+      why: { e: "One start reaches one whole group and nobody else. So every start with someone who missed all news so far is a new group. When nobody is left, you have counted them all.", c: "One search reaches exactly one connected component. So go through all nodes, start a search at each one that is still unseen, and count the starts. Together that is still O(V + E)." } },
     start: { mode: "bfs", from: "Ana", links: ALL },
     inputs: [{ k: "mode", n: { e: "Spread", c: "Search" }, t: "pick", opts: [["bfs", { e: "Closest friends first", c: "BFS (queue)" }], ["dfs", { e: "One chain at a time", c: "DFS (stack)" }]] }],
     tries: [
@@ -592,6 +611,17 @@ def dijkstra(graph, start, goal):
       c: "A room is a node with <code>name</code>, <code>left</code> and <code>right</code>. " + { pre: "<code>append</code> stands before both calls.", in: "<code>append</code> stands between the two calls.", post: "<code>append</code> stands after both calls.", level: "A queue decides which one is next." }[mode] }),
     task: ({ mode }) => ({ e: { pre: "Guess which light goes on next.", in: "Guess which name goes on the list next.", post: "Guess which light goes off next.", level: "Guess which room opens next." }[mode] + " Then press a + to build a room, and go again.", c: "Say which node comes next in the result. Then press a + to add a node, and go again." }),
     press: { e: "Press a + to build a room. Press a room to take it away, with everything behind it.", c: "Press a + to add a node. Press a node to remove its whole subtree." },
+    watch: ({ mode }) => mode === "level" ? { e: "The waiting list at the start of each round: how far from the Hall are its rooms?", c: "The queue each time <code>len(queue)</code> is read: on which level are its nodes?" }
+      : { e: "When a room gets its number: before, between or after the rooms behind its doors.", c: "When a node gets its number: before, between or after the nodes of its two subtrees." },
+    got: ({ mode }) => mode === "level" ? { e: "The rooms open in rounds: the Hall, then every room one door away, then two doors. New rooms always join the end of the waiting list, so a far room never opens before a near one.", c: "<code>popleft()</code> takes the node that has waited longest, and its children join at the back. So the tree is read level by level. Taking <code>len(queue)</code> nodes per round keeps the levels apart." }
+      : { e: "One walk can do many jobs. It always goes in as deep as it can, left door first, and then back. Only the moment when a room gets its turn changes: " + { pre: "here it's on the way in.", in: "here it's between its left and its right side.", post: "here it's on the way out." }[mode],
+        c: "Preorder, inorder and postorder make the same calls: first left, then right. Only the place of <code>append</code> changes. " + { pre: "Here it stands before both calls, so a parent comes before its children.", in: "Here it stands between the calls, so a node comes between its two subtrees.", post: "Here it stands after both calls, so a parent comes after its children." }[mode] },
+    quiz: ({ mode }) => mode === "level" ? { q: { e: "You look for an emergency exit, as few doors away from the Hall as possible. With which walk can you stop at the first one you find?", c: "You want the smallest depth of a leaf. Which traversal may stop at the first leaf it meets?" },
+      opts: [{ e: "Going in as deep as you can, then back", c: "preorder, which goes deep first" }, { e: "Opening the rooms in rounds", c: "level order, with a queue" }, { e: "With neither: you have to see every room", c: "None: all leaves have to be compared" }], a: 1,
+      why: { e: "In rounds, every room that is closer has been opened before. So the first exit you meet can't be beaten. Going in deep first could lead you to one far away.", c: "<code>level_order</code> reads all nodes of one level before any deeper one. So the first leaf it meets has the smallest depth. A walk that goes deep first can meet a deep leaf first, so it has to go on." } }
+      : { q: { e: "A new job for the guard: in every room, hang up a sign that says how many rooms lie behind it. When can that be done?", c: "<code>size(node)</code> returns how many nodes a subtree has. When does a node know its own size?" },
+      opts: [{ e: "On the way in, before any other door", c: "Before the calls for its children" }, { e: "Between the left and the right side", c: "Between its left and its right call" }, { e: "On the way out, after both sides", c: "After both calls have returned" }], a: 2,
+      why: { e: "The guard can only count rooms after seeing them. So a room with no more doors gets its sign first, and the Hall gets its sign last. A folder on a computer finds its size in the same way.", c: "It needs both results: <code>1 + size(node.left) + size(node.right)</code>. That is postorder: the node comes last. Height and \"is it balanced?\" work the same way." } },
     start: { mode: "pre", rooms: START },
     inputs: [{ k: "mode", n: { e: "The job", c: "Order" }, t: "pick", opts: [["pre", { e: "Lights on", c: "preorder" }], ["in", { e: "List", c: "inorder" }], ["post", { e: "Lights off", c: "postorder" }], ["level", { e: "Open up", c: "level" }]] }],
     tries: [
@@ -642,7 +672,6 @@ def dijkstra(graph, start, goal):
   });
 })();
 // ==== dsa.arrays ====
-{
 {
 // Arrays: market stalls side by side on a rented strip. Jump straight to a number, shift for a gap, move the whole row when the strip is full.
 (() => {
@@ -834,7 +863,6 @@ RESULT = [STARTS.index(a.start), a.capacity, [a.read(k) for k in range(a.length)
     out: R => outOf(R.steps[R.steps.length - 1].s),
   });
 })();
-}
 }
 // ==== dsa.hashing ====
 // Hash maps: a swimming club's card file. The letters of a name give a number, the number gives the drawer, and only that drawer is opened.

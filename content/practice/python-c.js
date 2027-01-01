@@ -559,7 +559,7 @@ def pack(id, temp, flags):
 
 def unpack(b):
     return struct.unpack("<HiB", b)`,why:`Binary protocols and file formats are C structs on the wire; endianness and padding must match exactly.`,
-w:["","The struct module converts between Python values and C-style bytes using a format string.",["'<' = little-endian, no padding; H = 2-byte unsigned, i = 4-byte signed, B = 1-byte unsigned.","pack: struct.pack('<HiB', ...); unpack: struct.unpack('<HiB', b)."],"Without '<', Python uses native alignment and may add padding bytes."]});
+w:["","The struct module converts between Python values and C-style bytes using a format string.",["<code>&lt;</code> = little-endian, no padding; H = 2-byte unsigned, i = 4-byte signed, B = 1-byte unsigned.","pack: <code>struct.pack('&lt;HiB', ...)</code>; unpack: <code>struct.unpack('&lt;HiB', b)</code>."],"Without <code>&lt;</code>, Python uses native alignment and may add padding bytes."]});
 
 // ---------- lang.go ----------
 P({id:"lg9",tp:"pyl",c:"lang.go",t:"Fan-out, fan-in",d:"M",pr:3,p:`Go's fan-out/fan-in pattern splits work across workers and merges the results. Given jobs (numbers) and a worker count, assign jobs round-robin (job i goes to worker i % workers), let each worker square its jobs, and return the merged results sorted.`,

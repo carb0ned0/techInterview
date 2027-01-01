@@ -1,5 +1,6 @@
-// Web development: each lesson's exercise (fill the blanks / fix the bugs), new ladder problems so every lesson
-// has an understand → use → think-it-through set, and 3-level hints for the older problems.
+// Web development: each lesson's exercise (fill the blanks / fix the bugs), new ladder problems so every lesson has an
+// understand → use → think-it-through set, and constraints for some of the older problems. The hints are in
+// content/hints/.
 {
 // ---------- exercises (one per lesson, shown inline in Learn) ----------
 P({id:"xh1",tp:"net",c:"web.how",t:"A tiny HTTP server, by hand (fill the blanks)",d:"E",pr:1,kind:"fill",
@@ -37,7 +38,6 @@ def handle(raw):
     return respond(404, {"error": "not found"})`,
 T:[["parse_request('GET /hello?name=ann&x=1 HTTP/1.1\\r\\nHost: a.test\\r\\nUser-Agent: t\\r\\n\\r\\n')","('GET', '/hello', {'name': 'ann', 'x': '1'}, {'host': 'a.test', 'user-agent': 't'}, '')"],["parse_request('POST /hello HTTP/1.1\\r\\nContent-Length: 2\\r\\n\\r\\nhi')[4]","'hi'"],["handle('GET /hello?name=ann HTTP/1.1\\r\\nHost: a.test\\r\\n\\r\\n')","'HTTP/1.1 200 OK\\r\\nContent-Type: application/json\\r\\nContent-Length: 17\\r\\n\\r\\n{\"msg\": \"hi ann\"}'"],["handle('POST /hello HTTP/1.1\\r\\nHost: a.test\\r\\n\\r\\n').split('\\r\\n')[0]","'HTTP/1.1 405 Method Not Allowed'"],["handle('GET /nope HTTP/1.1\\r\\nHost: a.test\\r\\n\\r\\n').split('\\r\\n')[0]","'HTTP/1.1 404 Not Found'"],["respond(200, {'msg': 'zoë'}).split('\\r\\n')[2]","'Content-Length: 15'"]],
 h:["Headers end at the first empty line.","The query starts after the question mark.","Header names are case-insensitive; Content-Length counts bytes."],
-hz:["An HTTP/1.1 message is text: a first line, header lines ending in <code>\\r\\n</code>, an empty line, then the body. A request target is a path optionally followed by <code>?</code> and a query. Content-Length is a number of bytes.","Split once on the empty line to separate head and body; split the target once on the question mark. Store header names in one case so lookups work whatever the client sent. Measure the body after encoding it to UTF-8. A path that matches with a different method is not \"not found\".","Blanks, in order: <code>\"\\r\\n\\r\\n\"</code>, <code>\"?\"</code>, <code>lower</code>, <code>encode</code>, and 405."],
 sol:R`import json
 
 ROUTES = {("GET", "/hello"): lambda q: (200, {"msg": "hi " + q.get("name", "there")})}
@@ -90,7 +90,6 @@ def page(title, cards):
             '<body><main>' + "".join(cards) + '</main></body></html>')`,
 T:[["render_card({'id': 7, 'name': 'Mug', 'img': 'mug.png'})","'<article class=\"card\"><h2>Mug</h2><img src=\"mug.png\" alt=\"Mug\"><button type=\"button\" data-id=\"7\">Add to cart</button></article>'"],["render_card({'id': 1, 'name': 'Tom & <b>Jerry</b>', 'img': 'tj.png'})","'<article class=\"card\"><h2>Tom &amp; &lt;b&gt;Jerry&lt;/b&gt;</h2><img src=\"tj.png\" alt=\"Tom &amp; &lt;b&gt;Jerry&lt;/b&gt;\"><button type=\"button\" data-id=\"1\">Add to cart</button></article>'"],["render_card({'id': 2, 'name': 'The \"Best\" Pen', 'img': 'pen.png'}).count('&quot;')","4"],["'<button type=\"button\" data-id=\"3\">' in render_card({'id': 3, 'name': 'Cup', 'img': 'c.png'})","True"],["page('Shop', [render_card({'id': 7, 'name': 'Mug', 'img': 'mug.png'})]).startswith('<!DOCTYPE html><html lang=\"en\">')","True"]],
 h:["Look at every place product text goes into the HTML.","Images need a text alternative.","An action that isn't navigation should be a real button."],
-hz:["Semantic HTML: actions are <code>&lt;button&gt;</code>s, images carry <code>alt</code> text, and text from users must be escaped, with quotes escaped too when it goes inside an attribute.","Check the three places the name or the action appears: the heading text is inserted raw, the image has no alt attribute, and the action is a div that keyboards and screen readers can't use.","Escape the name once (<code>html.escape</code> escapes quotes by default, so it's safe in the alt attribute), add <code>alt=\"…name…\"</code> to the img, and replace the div with <code>&lt;button type=\"button\" data-id=\"…\"&gt;</code> … <code>&lt;/button&gt;</code>."],
 sol:R`import html
 
 def render_card(p):
@@ -146,7 +145,6 @@ NOTE = {"tag": "p", "classes": ["note"]}
 WARN = {"tag": "div", "id": "warn", "classes": ["note"]}`,
 T:[["matches('.note', NOTE)","True"],["matches('#warn', NOTE)","False"],["computed(RULES, NOTE)","{'color': 'gray', 'margin': '4px', 'border': '1px solid'}"],["computed(RULES, WARN)","{'color': 'red', 'border': '1px solid'}"],["computed(RULES, {'tag': 'span'}, {'color': 'green', 'margin': '9px', 'font-size': '20px'})","{'color': 'green', 'font-size': '20px'}"],["computed([('span', 'color', 'pink', False)], {'tag': 'span'}, {'color': 'green'})","{'color': 'pink'}"]],
 h:["A class matches if it's in the element's list.","Only some properties pass from parent to child.","Tuples compare column by column: importance first, source order last."],
-hz:["The cascade compares declarations by importance, then specificity, then source order. Inheritance gives a child its parent's value for properties like <code>color</code> when no rule sets them.","A class selector matches when its name is one of the element's classes. The starting style should keep only inherited properties from the parent. Build a tuple whose order matches the cascade's priorities, so a plain <code>&gt;</code> picks the winner.","Blanks: <code>in</code>, <code>INHERITED</code>, then <code>important</code> and <code>order</code> as the first and last items of the key."],
 sol:R`INHERITED = {"color", "font-size"}
 
 def matches(sel, el):
@@ -220,7 +218,6 @@ setup:R`def demo():
     return L.run(main)`,
 T:[["[h() for h in make_handlers(['save', 'undo', 'redo'])]","['clicked save', 'clicked undo', 'clicked redo']"],["demo()","['sync 1', 'sync 2', 'micro 1', 'micro 2', 'timeout 1', 'timeout 2', 'micro in timeout']"],["Loop().run(lambda: None)","[]"],["(lambda L: L.run(lambda: (L.set_timeout(lambda: L.log.append('a')), L.set_timeout(lambda: L.log.append('b')))))(Loop())","['a', 'b']"]],
 h:["What value of name does each lambda see when it's finally called?","Microtasks queued by microtasks must run too.","Tasks are first in, first out."],
-hz:["A closure captures a variable, not its value at creation time. The event loop runs all microtasks (even newly queued ones) before the next task, and tasks run in FIFO order.","After the loop, every lambda sees the last name. <code>drain</code> runs only one microtask, so a microtask that queues another leaves it waiting past a task. Popping from the right of the task deque runs the newest task first.","Bind the current value with a default argument (<code>lambda name=name: …</code>), change <code>if</code> to <code>while</code> in <code>drain</code>, and use <code>popleft()</code> for tasks."],
 sol:R`from collections import deque
 
 def make_handlers(names):
@@ -289,7 +286,6 @@ def bubble(target, parent, listeners):
 setup:R`PARENT = {"html": None, "body": "html", "ul": "body", "li": "ul", "a": "li"}`,
 T:[["[stages_for(p) for p in ('width', 'color', 'transform')]","[['layout', 'paint', 'composite'], ['paint', 'composite'], ['composite']]"],["forced_layouts(['w', 'r', 'w', 'r', 'w', 'r'])","3"],["forced_layouts(batch(['w', 'r', 'w', 'r', 'w', 'r']))","0"],["batch(['w', 'r', 'w', 'r'])","['r', 'r', 'w', 'w']"],["bubble('a', PARENT, {'ul', 'html', 'a'})","['a', 'ul', 'html']"],["bubble('body', PARENT, {'li'})","[]"]],
 h:["Colour changes need paint but not layout.","A write leaves layout out of date.","sorted is stable: False sorts before True."],
-hz:["A change triggers its most expensive stage and everything after it: geometry → layout, paint, composite; colours → paint, composite; transform/opacity → composite only. Reading a layout value while layout is dirty forces a synchronous layout. Events bubble from the target up to the root.","Check the paint set second. A write marks the state dirty; a read after a write costs a layout and cleans it. To batch, sort with a key that is False for reads, so reads come first and each group keeps its order. Walk up the parent links until you fall off the root.","Blanks: <code>PAINT</code>, <code>True</code>, <code>\"r\"</code> and <code>None</code>."],
 sol:R`LAYOUT = {"width", "height", "top", "left", "margin", "font-size"}
 PAINT = {"color", "background", "box-shadow", "border-color"}
 
@@ -337,7 +333,6 @@ setup:R`def err(f):
 cons:["len(data) ≤ 10⁵","Text is ASCII, so characters and bytes are the same","Lines end with \\r\\n"],
 T:[["parse_stream('GET /a HTTP/1.1\\r\\nHost: x\\r\\n\\r\\nGET /b HTTP/1.1\\r\\nHost: x\\r\\n\\r\\n')","([('GET', '/a', ''), ('GET', '/b', '')], '')"],["parse_stream('POST /p HTTP/1.1\\r\\ncontent-length: 5\\r\\n\\r\\nhelloGET /q HTTP/1.1\\r\\n')","([('POST', '/p', 'hello')], 'GET /q HTTP/1.1\\r\\n')"],["parse_stream('POST /p HTTP/1.1\\r\\nContent-Length: 10\\r\\n\\r\\nhalf')","([], 'POST /p HTTP/1.1\\r\\nContent-Length: 10\\r\\n\\r\\nhalf')"],["parse_stream('')","([], '')"],["err(lambda: parse_stream('BROKEN\\r\\n\\r\\n'))","'ValueError'"],["parse_stream('PUT /x HTTP/1.1\\r\\nCONTENT-LENGTH: 2\\r\\n\\r\\nokDELETE /y HTTP/1.1\\r\\n\\r\\n')","([('PUT', '/x', 'ok'), ('DELETE', '/y', '')], '')"]],
 h:["Loop: find the end of the headers, read the length, check you have the whole body."],
-hz:["HTTP/1.1 messages carry their own framing: the headers end at the first <code>\\r\\n\\r\\n</code>, and <code>Content-Length</code> says how much body follows. Without both, the receiver can't know where one request stops and the next starts.","Keep a position in the string. Each round, look for the end of the headers from that position; if it's missing, the rest is incomplete. Parse the request line and headers, compute where the body ends, and if the data is shorter than that, stop and keep everything from the start of this request as <code>rest</code>.","<code>i = 0</code>; loop: <code>end = data.find(\"\\r\\n\\r\\n\", i)</code>, break if −1; split the head into lines; check the request line has three parts; read the content length from the lowercased header names; <code>body_end = end + 4 + n</code>, break if it's past the data; append <code>(method, path, body)</code>; <code>i = body_end</code>. Return <code>(requests, data[i:])</code>."],
 sol:R`def parse_stream(data):
     out, i = [], 0
     while True:
@@ -372,7 +367,6 @@ setup:R`PAGE = ('<header><nav><a class="link active" href="/">Home</a> <a class=
 cons:["The HTML is well formed apart from void elements","Selectors use only tag names, .class, #id and spaces"],
 T:[["select(PAGE, 'nav a')","['Home', 'Shop']"],["select(PAGE, 'a.active')","['Home']"],["select(PAGE, '.item')","['Tea', 'Cake new', 'Not in the list']"],["select(PAGE, 'ul .item')","['Tea', 'Cake new']"],["select(PAGE, 'li#top.big b')","['new']"],["select(PAGE, 'main nav')","[]"],["select(PAGE, '#list.item')","[]"]],
 h:["Build a tree first; then for each element, check its own compound part and look for the others among its ancestors."],
-hz:["A descendant selector <code>A B</code> matches an element that matches <code>B</code> and has <i>some</i> ancestor matching <code>A</code>. A compound part is a set of conditions on one element: tag, every listed class, and id.","Build nodes with a tag, attributes, children and a parent pointer using a stack in the parser (don't push void elements). To test an element, match the last compound against it, then walk up the ancestors matching the remaining compounds from right to left; greedily taking the nearest matching ancestor for each one is enough.","Parse each compound with a regex into (tag, classes, id). <code>matches(node, comp)</code> checks all three. For each node in document order: if it matches the last compound, set <code>i</code> = second-to-last and walk <code>a = node.parent</code> upwards, decreasing <code>i</code> whenever <code>a</code> matches compound <code>i</code>; it matches if <code>i</code> drops below 0. Text content is a recursive join of text pieces."],
 sol:R`import re
 from html.parser import HTMLParser
 
@@ -413,15 +407,15 @@ def parse(comp):
     tag = re.match(r"[a-zA-Z][\w-]*", comp)
     return (tag.group(0).lower() if tag else None,
             set(re.findall(r"\.([\w-]+)", comp)),
-            (re.findall(r"#([\w-]+)", comp) or [None])[0])
+            set(re.findall(r"#([\w-]+)", comp)))
 
 def matches(n, comp):
-    tag, classes, ident = comp
+    tag, classes, ids = comp
     if tag and n.tag != tag:
         return False
     if not classes <= set((n.attrs.get("class") or "").split()):
         return False
-    return ident is None or n.attrs.get("id") == ident
+    return ids <= {n.attrs.get("id")}
 
 def select(html, selector):
     comps = [parse(c) for c in selector.split()]
@@ -447,7 +441,6 @@ sig:"box(width, padding, border, margin, sizing)",st:R`def box(width, padding, b
 cons:["All values are non-negative integers ≤ 10⁴"],
 T:[["box(300, 20, 1, 10, 'content-box')","(300, 342, 362)"],["box(300, 20, 1, 10, 'border-box')","(258, 300, 320)"],["box(100, 0, 0, 0, 'border-box')","(100, 100, 100)"],["box(30, 20, 5, 0, 'border-box')","(0, 50, 50)"],["box(0, 8, 2, 4, 'content-box')","(0, 20, 28)"]],
 h:["Padding and border are on both sides: multiply by 2."],
-hz:["The box model: content, then padding, then border, then margin, each added on both sides. <code>box-sizing</code> decides whether <code>width</code> means the content or the border box.","For content-box, the content is the width and the border box adds 2 × (padding + border). For border-box, the border box is the width and the content is what's left after removing padding and border, unless padding and border alone are wider, in which case the box grows to fit them.","<code>edges = 2 * (padding + border)</code>. content-box: <code>content = width</code>. border-box: <code>content = max(0, width - edges)</code>. Then <code>border_box = content + edges</code> and <code>margin_box = border_box + 2 * margin</code>."],
 sol:R`def box(width, padding, border, margin, sizing):
     edges = 2 * (padding + border)
     content = width if sizing == "content-box" else max(0, width - edges)
@@ -463,7 +456,6 @@ sig:"font_sizes(chain)",st:R`def font_sizes(chain):
 cons:["1 ≤ len(chain) ≤ 100","Numbers are positive"],
 T:[["font_sizes([None, '1.5em', '2rem', '50%'])","[16, 24.0, 32.0, 16.0]"],["font_sizes(['62.5%', '1.6rem', '2em'])","[10.0, 16.0, 32.0]"],["font_sizes(['20px', None, '0.5em', None, '3rem'])","[20.0, 20.0, 10.0, 10.0, 60.0]"],["font_sizes(['2rem'])","[32.0]"],["font_sizes(['1.2em', '1.2em', '1.2em'])","[19.2, 23.04, 27.65]"],["font_sizes([None])","[16]"]],
 h:["Compute the root first: its size is what every rem below refers to."],
-hz:["em and % are relative to the parent's <b>computed</b> size, so they compound down the tree. rem is relative to the root element's computed size, which can itself be changed (the old <code>62.5%</code> trick makes 1rem = 10px). Unset font-size is inherited.","Walk the chain keeping the parent's size (16 for the root's parent). For the first element, compute its size and remember it as the root size; units on the root resolve against 16. For every later element, rem uses the remembered root size, em and % use the parent size, px is absolute, and <code>None</code> copies the parent.","<code>parent = 16; root = None</code>. For each value: if None, size = parent; elif ends with rem, size = n × (root if root is not None else 16); elif em, n × parent; elif %, n / 100 × parent; else px. If root is None, set root = size. Append <code>round(size, 2)</code>, set parent = size."],
 sol:R`def font_sizes(chain):
     parent, root, out = 16, None, []
     for v in chain:
@@ -503,7 +495,6 @@ def three_calls():
     return len(CALLS)`,
 T:[["(lambda f: (f('a'), f('b'), f()))(once(init))","('connected to a', 'connected to a', 'connected to a')"],["three_calls()","1"],["(lambda f, g: (f('x'), g('y')))(once(init), once(init))","('connected to x', 'connected to y')"],["once(lambda: None)()","None"],["(lambda f: (f(), f()))(once(lambda: [1]))","([1], [1])"]],
 h:["The returned function needs to remember two things: whether it has run, and what it returned."],
-hz:["A closure keeps the variables of the function that created it alive. Each call to <code>once</code> creates fresh variables, so each returned function has its own memory.","Store a flag and a result in <code>once</code>'s scope. The inner function checks the flag: on the first call it runs <code>fn</code>, saves the result and sets the flag. Use a separate flag rather than testing the result, because <code>fn</code> may legitimately return <code>None</code>.","In <code>once</code>: <code>done = False; result = None</code>. Define <code>wrapper(*args, **kwargs)</code> with <code>nonlocal done, result</code>; if not done, set result = fn(...) and done = True; return result. Return wrapper."],
 sol:R`def once(fn):
     done, result = False, None
     def wrapper(*args, **kwargs):
@@ -577,7 +568,6 @@ def demo_return_promise():
     return log`,
 T:[["demo_chain()","[\"sync\", \"after resolve\", (\"a\", 1), (\"b\", 2)]"],["demo_late()","['then called', 'x']"],["demo_adopt()","['inner pending', 'outer done']"],["demo_interleave()","['a1', 'b1', 'a2', 'b2']"],["demo_return_promise()","['waiting', 'from later']"]],
 h:["Keep a list of callbacks while pending; on fulfil, queue one job per callback."],
-hz:["A promise is a small state machine: pending, then fulfilled with a value exactly once. Reactions (<code>then</code> callbacks) always run later, as microtasks, in the order they were registered. A <code>then</code> returns a new promise, which is how chains work; resolving with a promise means \"follow that one\".","Give each promise a state, a value and a list of waiting reactions. <code>then(fn)</code> creates <code>q</code> and a job <i>call fn with my value, then resolve q with the result</i>: queue it now if already fulfilled, else store it. <code>resolve</code> ignores repeat calls; if given a MiniPromise, it calls <code>value.then(self._fulfil)</code> instead of fulfilling. Fulfilling queues every stored job.","Module-level <code>QUEUE = deque()</code>. Fields: <code>done</code>, <code>locked</code>, <code>value</code>, <code>waiting</code>. <code>resolve(v)</code>: return if locked; lock; if v is a MiniPromise, <code>v.then(self._fulfil)</code>, else <code>self._fulfil(v)</code>. <code>_fulfil(v)</code>: set value and done, push every waiting job onto QUEUE. <code>then(fn)</code>: make q, define job = <code>lambda: q.resolve(fn(self.value))</code>, queue or store it, return q. <code>run_microtasks</code>: while QUEUE: popleft()()."],
 sol:R`from collections import deque
 
 QUEUE = deque()
@@ -617,7 +607,7 @@ why:`This is the core of the Promises/A+ spec (without rejection): one-shot sett
 w:["Call the then callbacks directly inside resolve.","Store reactions while pending; on fulfil, queue them; then returns a new promise resolved by the callback's result.",["state + value + waiting list","resolve: lock once; adopt a MiniPromise via then","then: queue now or store","run_microtasks drains a shared deque"],"Running callbacks synchronously when the promise is already fulfilled, which breaks the 'always async' guarantee (the late test)."]});
 
 P({id:"nh7",tp:"net",c:"web.dom",t:"Which scripts block the parser?",d:"E",pr:1,
-p:`Each script tag is given as a dict of its attributes, e.g. <code>{"src": "app.js", "defer": True}</code>. Write <code>script_timing(attrs)</code> returning <code>"blocks parsing"</code>, <code>"after parsing"</code> or <code>"when downloaded"</code>: <code>async</code> wins over everything (runs as soon as it arrives); otherwise <code>defer</code> or <code>type="module"</code> runs after parsing; inline scripts (no <code>src</code>) ignore <code>defer</code> and block, unless they're modules; any other script blocks the parser. Then write <code>blocking(scripts)</code> returning the <code>src</code> (or <code>"inline"</code>) of every parser-blocking script, in order.`,
+p:`Each script tag is given as a dict of its attributes, e.g. <code>{"src": "app.js", "defer": True}</code>. Write <code>script_timing(attrs)</code> returning <code>"blocks parsing"</code>, <code>"after parsing"</code> or <code>"when downloaded"</code>: <code>async</code> wins over everything (runs as soon as it arrives); otherwise <code>defer</code> or <code>type="module"</code> runs after parsing; inline scripts (no <code>src</code>) ignore <code>async</code> and <code>defer</code> and block, unless they're modules (for those the two rules above hold); any other script blocks the parser. Then write <code>blocking(scripts)</code> returning the <code>src</code> (or <code>"inline"</code>) of every parser-blocking script, in order.`,
 sig:"script_timing(attrs) / blocking(scripts)",st:R`def script_timing(attrs):
     pass
 
@@ -626,7 +616,6 @@ def blocking(scripts):
 cons:["Up to 100 scripts"],
 T:[["script_timing({'src': 'a.js'})","'blocks parsing'"],["script_timing({'src': 'a.js', 'defer': True})","'after parsing'"],["script_timing({'src': 'a.js', 'async': True, 'defer': True})","'when downloaded'"],["script_timing({'defer': True})","'blocks parsing'"],["script_timing({'type': 'module'})","'after parsing'"],["blocking([{'src': 'analytics.js', 'async': True}, {'src': 'jquery.js'}, {}, {'src': 'app.js', 'defer': True}])","['jquery.js', 'inline']"]],
 h:["Check the attributes in priority order: async, then module/defer, then default."],
-hz:["Classic scripts stop the HTML parser because they might call <code>document.write</code>. <code>defer</code> delays them until parsing finishes; <code>async</code> runs them whenever they arrive. Modules are deferred by default. <code>defer</code> means nothing without <code>src</code>.","Test conditions from the most specific: async (with a src, or on a module) first; then module; then defer with a src; everything else blocks. <code>blocking</code> just filters with that function.","<code>script_timing</code>: if async and (src or module) → \"when downloaded\"; if module → \"after parsing\"; if defer and src → \"after parsing\"; else \"blocks parsing\". <code>blocking</code>: <code>[s.get(\"src\", \"inline\") for s in scripts if script_timing(s) == \"blocks parsing\"]</code>."],
 sol:R`def script_timing(attrs):
     src = "src" in attrs
     module = attrs.get("type") == "module"
@@ -656,10 +645,9 @@ setup:R`def B(name, mt=0, mb=0, h=None, kids=None, hidden=False):
     if hidden:
         d["hidden"] = True
     return d`,
-cons:["Up to 1,000 nodes in total","Margins and heights are non-negative integers"],
+cons:["Up to 1,000 nodes in total, at most 100 levels deep","Margins and heights are non-negative integers"],
 T:[["layout([B('a', 10, 20, 50), B('b', 30, 0, 40)])","{'a': 10, 'b': 90}"],["layout([B('a', 0, 20, 10), B('x', 50, 50, 99, hidden=True), B('b', 5, 0, 10)])","{'a': 0, 'b': 30}"],["layout([B('box', 10, 10, kids=[B('c1', 5, 15, 20), B('c2', 25, 5, 30)]), B('after', 20, 0, 5)])","{'box': 10, 'c1': 15, 'c2': 60, 'after': 115}"],["layout([])","{}"],["layout([B('empty', 8, 8, kids=[]), B('n', 0, 0, 1)])","{'empty': 8, 'n': 16}"],["layout([B('p', 0, 0, kids=[B('q', 4, 4, kids=[B('r', 2, 2, 10)])])])","{'p': 0, 'q': 4, 'r': 6}"]],
 h:["Write a helper that lays out a list of siblings starting at some y and returns where the content ends."],
-hz:["In normal flow, block boxes stack vertically. Adjacent vertical margins between siblings collapse to the larger one rather than adding. <code>display: none</code> boxes don't exist for layout. A box's height comes from its content when it has children.","Use one recursive helper for a list of siblings: it skips hidden ones, places each box at <code>y + gap</code> (the first gap is the box's own <code>mt</code>, later gaps are <code>max(prev mb, mt)</code>), recurses into children starting at the box's top to get its height, and returns the bottom of the content plus the last box's <code>mb</code>.","<code>place(nodes, y, out)</code>: <code>prev = None</code>; for each visible node: <code>y += node.mt if prev is None else max(prev.mb, node.mt)</code>; record <code>out[name] = y</code>; height = <code>h</code> or <code>place(kids, y, out) - y</code>; <code>y += height</code>; prev = node. Return <code>y + (prev.mb if prev else 0)</code>. <code>layout</code> calls <code>place(nodes, 0, out)</code> and returns out."],
 sol:R`def layout(nodes):
     out = {}
 
@@ -683,47 +671,13 @@ sol:R`def layout(nodes):
 why:`This is the heart of the block formatting context in browsers' layout engines. Margin collapsing is the most common "why is this gap the wrong size?" question in CSS, and display:none boxes really do vanish from layout.`,
 w:["Add every margin to the running total.","Recursive sibling layout: first gap is mt, later gaps collapse to max(mb, mt), parents size to their content.",["skip hidden boxes","gap = max(prev mb, mt)","parent height = children's extent incl. first mt and last mb","record y before descending"],"Adding mb + mt between siblings instead of taking the larger one."]});
 
-// ---------- 3-level hints and constraints for the lessons' older problems ----------
-PX("wb1",{cons:["The URL is well formed and uses http or https","No user:password@ part"],hz:[
-"A URL has a fixed shape: <code>scheme://host[:port]/path?query#fragment</code>. Each separator appears at most once in a known order, so <code>str.partition</code> can peel the pieces off one at a time.",
-"Peel from the end inwards: the fragment comes after the first <code>#</code>, the query after the first <code>?</code> of what remains, then the scheme before <code>://</code>. What's left is host[:port] and an optional path after the first <code>/</code>. Missing pieces get defaults: port from the scheme (80 or 443), path <code>/</code>.",
-"Partition on <code>#</code>, then <code>?</code>, then <code>://</code>, then <code>/</code> (put the slash back on the path, or use <code>/</code>), then <code>:</code> for the port. Build the query dict by splitting on <code>&amp;</code> and partitioning each part on <code>=</code> (missing value → <code>\"\"</code>). Return the six fields."]});
-PX("wb2",{hz:[
-"HTTP/1.1 messages are text: a start line, header lines, an empty line, then the body, all with <code>\\r\\n</code> line endings. <code>Content-Length</code> is the body size in bytes.",
-"To build: put the request line and the Host header first, then the caller's headers in order, then Content-Length only if there is a body (measured after encoding), join with <code>\\r\\n</code>, and finish the head with an extra blank line. To parse: split once on the blank line, take the code from the status line, and lowercase header names.",
-"<code>build_request</code>: list of lines → <code>\"\\r\\n\".join(lines) + \"\\r\\n\\r\\n\" + body</code>. <code>parse_response</code>: <code>head, _, body = raw.partition(\"\\r\\n\\r\\n\")</code>; <code>lines = head.split(\"\\r\\n\")</code>; status = int of the second word of line 0; headers from <code>partition(\":\")</code> with stripped, lowercased names. Return <code>(status, headers, body)</code>."]});
-PX("wb3",{cons:["len(html) ≤ 10⁵","Tag names are letters and digits"],hz:[
-"Proper nesting is a stack problem: the most recently opened tag must be the first one closed. Void elements (<code>br</code>, <code>img</code>, …) never open anything. A regex like <code>&lt;(/?)([a-zA-Z0-9]+)[^&gt;]*&gt;</code> finds tags with their attributes.",
-"Walk the tags in order: push opening tags, and for a closing tag check it matches the top of the stack. A closing tag that doesn't match (or meets an empty stack) is the first problem. If the walk finishes with tags still open, the innermost one (top of the stack) is the problem.",
-"Lowercase each name; skip voids; push on open; on close, pop if <code>stack[-1] == name</code>, else return <code>\"unexpected &lt;/name&gt;\"</code>. After the loop return <code>\"unclosed &lt;top&gt;\"</code> if the stack is non-empty, else <code>\"ok\"</code>."]});
-PX("wb4",{hz:[
-"Five characters are special in HTML: <code>&amp;</code>, <code>&lt;</code>, <code>&gt;</code>, <code>\"</code> and <code>'</code>. Escaping replaces each with an entity so the browser shows it as text.",
-"Order matters: replace <code>&amp;</code> first, otherwise the <code>&amp;</code> inside the entities you just inserted would be escaped again (<code>&amp;lt;</code> → <code>&amp;amp;lt;</code>). <code>render_list</code> escapes each item before wrapping it in <code>&lt;li&gt;</code>.",
-"Loop over the pairs (&amp; first, then &lt;, &gt;, \", ') calling <code>s.replace</code>. <code>render_list</code>: <code>\"&lt;ul&gt;\" + \"\".join(\"&lt;li&gt;\" + escape_html(i) + \"&lt;/li&gt;\" for i in items) + \"&lt;/ul&gt;\"</code>."]});
-PX("wb5",{cons:["Selectors are simple: no :not(), :is() or nesting"],hz:[
-"Specificity is a triple (ids, classes, elements): <code>#id</code> counts in the first column; <code>.class</code>, <code>[attr]</code> and <code>:pseudo-class</code> in the second; element names and <code>::pseudo-elements</code> in the third. The cascade compares importance, then specificity, then source order.",
-"Tokenise the selector with one regex that recognises each kind of token (ids, classes, attribute brackets, <code>::</code> before <code>:</code>, element names), then count by the token's first character. Python tuples compare column by column, so a key of <code>(important, specificity, index)</code> orders rules exactly like the cascade.",
-"<code>re.findall(r\"#[\\w-]+|\\.[\\w-]+|\\[[^\\]]*\\]|::[\\w-]+|:[\\w-]+|[a-zA-Z][\\w-]*\", sel)</code>; count ids (<code>#</code>), classes (<code>.</code>, <code>[</code>, single <code>:</code>) and elements (the rest). <code>winner</code>: the index with the max key <code>(rules[i][2], specificity(rules[i][0]), i)</code>; return its value."]});
-PX("wb6",{cons:["1 ≤ len(items) ≤ 100","Sizes in pixels"],hz:[
-"Flexbox first places items at their <code>flex-basis</code>. Positive free space is handed out in proportion to <code>flex-grow</code>; negative free space (overflow) is taken away in proportion to <code>flex-shrink × basis</code>, so big items shrink more.",
-"Compute <code>free = container − sum(bases)</code>. If it's ≥ 0, each item gets <code>free × grow / total_grow</code> extra (nothing if total grow is 0). If it's negative, weight each item by <code>shrink × basis</code> and subtract its share of the overflow.",
-"Branch on the sign of free. Grow: <code>b + free * g / total</code>. Shrink: <code>weights = [s * b ...]</code>, then <code>b + free * w / total</code> (free is negative). Guard a zero total, round to 1 decimal."]});
-PX("wb7",{hz:[
-"JavaScript's event loop: run the script to completion; then drain the microtask queue completely (promise callbacks, including ones queued while draining); then take one macrotask (timer) and repeat the drain.",
-"Write a small interpreter for statements: <code>log</code> appends, <code>timeout</code> enqueues its body as a macrotask, <code>promise</code> enqueues its body as a microtask. The schedule is then: run main, drain, and while there are macrotasks: run one, drain.",
-"Use two deques. <code>run(stmts)</code> dispatches on the kind. <code>drain()</code>: <code>while micro: run(micro.popleft())</code>. Main flow: <code>run(program); drain(); while macro: run(macro.popleft()); drain()</code>. Return the log."]});
-PX("wb8",{cons:["times is sorted ascending","0 ≤ len(times) ≤ 10⁵"],hz:[
-"Debounce waits for a pause: it fires <code>wait</code> ms after the <i>last</i> trigger in a burst. Throttle fires at most once per <code>wait</code> ms, on the leading edge.",
-"For debounce, a trigger ends its burst if it's the last one or the next trigger is at least <code>wait</code> later; each burst end fires at <code>t + wait</code>. For throttle, keep the time of the last run and accept a trigger only if at least <code>wait</code> has passed since then.",
-"debounce: for each index i, if it's the last or <code>times[i+1] - t &gt;= wait</code>, append <code>t + wait</code>. throttle: append t if the output is empty or <code>t - out[-1] &gt;= wait</code>."]});
-PX("wb9",{cons:["Keys are unique within each list"],hz:[
-"Keyed diffing matches items by key, not by position: a key that disappears is removed, a new key is inserted, a key whose content changed is updated, and surviving keys may need reordering.",
-"Turn both lists into dicts for lookups. Removes come from walking the old list; inserts and updates from walking the new list with indexes. For order, compare the sequence of surviving keys as they appear in old with their order in new.",
-"<code>old_d, new_d = dict(old), dict(new)</code>; removes for old keys not in new_d; for <code>i, (k, text)</code> in new: insert if k not in old_d, update if the text differs. <code>before</code> = old keys still in new, <code>after</code> = new keys that were in old; if they differ append <code>(\"order\", after)</code>."]});
-PX("wb10",{hz:[
-"DOM events bubble: after the target's handlers run, the event moves to its parent, then the grandparent, up to the root. <code>stopPropagation()</code> lets the current node's other handlers finish but stops the climb.",
-"Walk from the target using the parent map until you reach <code>None</code>. At each node, run all its handlers in order and remember whether any of them stopped propagation; if so, stop after this node.",
-"<code>node = target</code>; while node is not None: <code>stop = False</code>; for each (name, stops): append name, <code>stop = stop or stops</code>; if stop, break; <code>node = parent[node]</code>. Return the names."]});
+// ---------- constraints for the lessons' older problems ----------
+PX("wb1",{cons:["The URL is well formed and uses http or https","No user:password@ part"]});
+PX("wb3",{cons:["len(html) ≤ 10⁵","Tag names are letters and digits"]});
+PX("wb5",{cons:["Selectors are simple: no :not(), :is() or nesting"]});
+PX("wb6",{cons:["1 ≤ len(items) ≤ 100","Sizes in pixels"]});
+PX("wb8",{cons:["times is sorted ascending","0 ≤ len(times) ≤ 10⁵"]});
+PX("wb9",{cons:["Keys are unique within each list"]});
 
 P({id:"xh6",tp:"net",c:"web.react",t:"State, effects and keys (fill the blanks)",d:"E",pr:1,kind:"fill",
 p:`A to-do app the React way, in Python. <code>reducer(state, action)</code> returns a <b>new</b> state for <code>"add"</code> and <code>"toggle"</code> actions and the <b>same</b> object for anything else. <code>App(state)</code> is a pure component returning a tree <code>(tag, props, children)</code>; list items get <code>key</code> = the to-do's id. <code>Store.dispatch(action)</code> re-renders only when the reducer returned a different object (reference check, like React). <code>effect_runs(prev_deps, deps)</code> says whether a <code>useEffect</code> runs: always on the first render (<code>prev_deps</code> is <code>None</code>), always when there's no dependency list (<code>deps</code> is <code>None</code>), otherwise only if the dependencies changed. Fill the blanks.`,
@@ -762,7 +716,6 @@ def effect_runs(prev_deps, deps):
 setup:R`START = {"todos": [], "filter": "all"}`,
 T:[["reducer(START, {'type': 'add', 'id': 1, 'text': 'milk'})","{'todos': [{'id': 1, 'text': 'milk', 'done': False}], 'filter': 'all'}"],["(lambda s: (s, START))(reducer(START, {'type': 'add', 'id': 1, 'text': 'milk'}))[1]","{'todos': [], 'filter': 'all'}"],["reducer(START, {'type': 'unknown'}) is START","True"],["(lambda st: (st.dispatch({'type': 'add', 'id': 7, 'text': 'tea'}), st.dispatch({'type': 'nope'}), st.dispatch({'type': 'toggle', 'id': 7}), st.renders, st.view))(Store(START))[3:]","(3, ('div', {}, [('h1', {}, '0 left'), ('ul', {}, [('li', {'key': 7}, 'tea')])]))"],["App({'todos': [{'id': 3, 'text': 'a', 'done': True}, {'id': 4, 'text': 'b', 'done': False}]})","('div', {}, [('h1', {}, '1 left'), ('ul', {}, [('li', {'key': 3}, 'a'), ('li', {'key': 4}, 'b')])])"],["[effect_runs(None, ['u1']), effect_runs(['u1'], ['u1']), effect_runs(['u1'], ['u2']), effect_runs([], None)]","[True, False, True, True]"]],
 h:["Copy the old state's other fields into the new dict.","The key should be a stable id, not the text or the position.","Re-render only when the object is a different one."],
-hz:["React state is immutable: an update builds a new object and leaves the old one untouched. React decides what changed by reference, and matches list items by a stable key. An effect runs on mount, when there's no dependency list, or when a dependency changed.","The add branch must copy the existing fields (<code>filter</code>) into the new dict and replace <code>todos</code> with a new list. Keys come from the data's id. <code>dispatch</code> compares identities, not contents. <code>effect_runs</code> compares the two dependency lists by value.","Blanks: <code>**state</code>, <code>\"id\"</code>, <code>is not</code>, <code>!=</code>."],
 sol:R`def reducer(state, action):
     if action["type"] == "add":
         todo = {"id": action["id"], "text": action["text"], "done": False}
@@ -819,7 +772,6 @@ def choose(per_user, changes_often):
     return "SSG"`,
 T:[["timeline('CSR')","(750, 750)"],["timeline('SSR')","(400, 900)"],["timeline('SSG')","(100, 600)"],["timeline('SSR', rtt=50, render=20, data=30, js=100, run=50)","(100, 250)"],["timeline('CSR', js=1000)","(1450, 1450)"],["[choose(True, True), choose(False, True), choose(False, False)]","['SSR', 'ISR', 'SSG']"]],
 h:["CSR can only show content once it has the data.","SSR's server work happens before the HTML arrives; hydration needs the JS to run."],
-hz:["Each strategy moves work to a different place: CSR does everything in the browser after the page arrives, SSR does data fetching and rendering on the server before responding, SSG did it at build time. Hydration (download + run JS) is what makes server HTML interactive.","For CSR, add the data fetch after the script has run. For SSR, the HTML is ready after the round trip plus the server's data fetch and render; interactivity adds both download and execution of the JavaScript. Pages shared by everyone but changing often are the ISR case.","Blanks: <code>data</code>, <code>render</code>, <code>run</code>, <code>\"ISR\"</code>."],
 sol:R`def timeline(strategy, rtt=100, render=150, data=150, js=300, run=200):
     if strategy == "CSR":
         t = rtt + js + run + data
@@ -873,7 +825,6 @@ st:R`class TodoAPI:
         return 405, {"error": "method not allowed"}`,
 T:[["TodoAPI().handle('POST', '/todos', {'title': 'milk'})","(201, {'id': 1, 'title': 'milk'})"],["TodoAPI().handle('POST', '/todos', {'title': ''})[0]","422"],["(lambda a: (a.handle('POST', '/todos', {'title': 'x'}), a.handle('GET', '/todos/1')))(TodoAPI())[1]","(200, {'id': 1, 'title': 'x'})"],["TodoAPI().handle('GET', '/todos/9')[0]","404"],["(lambda a: (a.handle('POST', '/todos', {'title': 'x'}), a.handle('DELETE', '/todos/1'), a.handle('DELETE', '/todos/1')))(TodoAPI())[1:]","((204, None), (404, {'error': 'not found'}))"],["TodoAPI().handle('PUT', '/todos')[0]","405"],["(lambda a: (a.handle('POST', '/todos', {'title': 'a'}), a.handle('POST', '/todos', {'title': 'b'}), a.handle('GET', '/todos')))(TodoAPI())[2]","(200, [{'id': 1, 'title': 'a'}, {'id': 2, 'title': 'b'}])"]],
 h:["What status means \"created\"?","What should GET return for an id that doesn't exist?","A successful DELETE often has no body at all."],
-hz:["Status codes are part of the API contract: 201 for a created resource, 404 for a resource that doesn't exist, 204 for success with no body.","Look at the three success paths and the missing-resource path. Creating returns the generic 200; fetching an unknown id returns 200 with <code>None</code> instead of saying it's not there; deleting returns a body with 200.","Return <code>201, todo</code> from POST; in GET, return <code>404, {\"error\": \"not found\"}</code> when the id isn't in <code>self.todos</code>; return <code>204, None</code> after deleting."],
 sol:R`class TodoAPI:
     def __init__(self):
         self.todos, self.next_id = {}, 1
@@ -957,7 +908,6 @@ def list_items(category: str, limit: int = 10, in_stock: bool = False, max_price
     return [category, limit, in_stock, max_price]`,
 T:[["app.call('/items', {'category': 'tea'})","(200, ['tea', 10, False, 100.0])"],["app.call('/items', {'category': 'tea', 'limit': '3', 'in_stock': 'true', 'max_price': '9.5'})","(200, ['tea', 3, True, 9.5])"],["app.call('/items', {'limit': 'lots'})","(422, [('category', 'missing'), ('limit', 'invalid')])"],["app.call('/items', {'category': 'x', 'in_stock': 'yes please'})","(422, [('in_stock', 'invalid')])"],["app.call('/nope', {})","(404, None)"],["list_items('a')","['a', 10, False, 100.0]"]],
 h:["A decorator must give back a function, or the name becomes None.","A signature object has a mapping of parameters; each parameter has a default and an annotation."],
-hz:["FastAPI reads your function's signature: each parameter's name, type hint (annotation) and default decide where the value comes from, how it's converted and whether it's required. Decorators that register a function must still return it.","<code>register</code> should hand the function back unchanged so the module still has it. <code>inspect.signature(fn)</code> exposes an ordered mapping of name → Parameter; a missing optional parameter takes its default, and conversion uses its annotation.","Blanks: <code>fn</code>, <code>parameters</code>, <code>default</code>, <code>annotation</code>."],
 sol:R`import inspect
 
 def convert(text, typ):
@@ -1043,7 +993,6 @@ setup:R`def sid_of(set_cookie):
     return set_cookie.split(";")[0].split("=", 1)[1]`,
 T:[["login('ann', 'wrong', 0)","None"],["'HttpOnly' in login('ann', 'correct horse', 0)","True"],["(lambda c: current_user('theme=dark; session=' + sid_of(c), 100))(login('ann', 'correct horse', 0))","'ann'"],["(lambda c: current_user('session=' + sid_of(c), 3600))(login('ann', 'correct horse', 0))","None"],["(lambda c: (logout('session=' + sid_of(c)), current_user('session=' + sid_of(c), 10))[1])(login('ann', 'correct horse', 0))","None"],["(lambda a, b: sid_of(a) != sid_of(b) and len(sid_of(a)) >= 20)(login('ann', 'correct horse', 0), login('ann', 'correct horse', 0))","True"],["current_user('session=nope', 0)","None"]],
 h:["Which cookie attribute stops JavaScript from reading the cookie?","Check the direction of the expiry comparison.","Clearing the browser's cookie doesn't end the session on the server."],
-hz:["A session cookie should be <code>HttpOnly</code>, <code>Secure</code> and <code>SameSite</code>. A session is valid only while the current time is before its expiry. Logging out means deleting the server-side record; the browser's copy of the id could have been stolen.","The cookie string is missing one attribute. <code>current_user</code> deletes sessions that are still valid and accepts expired ones, because the comparison is reversed. <code>logout</code> only sends a clearing cookie, so the old id keeps working.","Add <code>HttpOnly; </code> to the cookie, change the test to <code>if now &gt;= expires</code>, and in <code>logout</code> do <code>SESSIONS.pop(session_id(cookie), None)</code> before returning the clearing cookie."],
 sol:R`import hashlib, hmac, secrets
 
 SALT = b"demo-salt"
@@ -1114,7 +1063,6 @@ setup:R`def err(f):
     return "no error"`,
 T:[["make_challenge('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk')","'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM'"],["authorize_url('https://auth.example/authorize', 'app1', 'https://app.example/cb', ['openid', 'photos.read'], 'st1', 'CH')","'https://auth.example/authorize?response_type=code&client_id=app1&redirect_uri=https%3A%2F%2Fapp.example%2Fcb&scope=openid+photos.read&state=st1&code_challenge=CH&code_challenge_method=S256'"],["read_callback('https://app.example/cb?code=abc&state=st1', 'st1')","'abc'"],["err(lambda: read_callback('https://app.example/cb?code=abc&state=evil', 'st1'))","'state mismatch'"],["err(lambda: read_callback('https://app.example/cb?error=access_denied&state=st1', 'st1'))","'access_denied'"],["err(lambda: read_callback('https://app.example/cb?code=abc', 'st1'))","'state mismatch'"]],
 h:["S256 means SHA-256.","base64url output ends in = padding that PKCE drops.","OAuth scopes are separated by spaces."],
-hz:["PKCE's S256 method hashes the verifier with SHA-256 and encodes it as unpadded base64url. OAuth scope values are one space-separated string. The <code>state</code> returned on the callback must equal the one you generated.","Use the hashlib function for SHA-256 and the bytes method that removes trailing characters. Join the scope list with a space. Compare the returned state for inequality and treat a missing state as a mismatch.","Blanks: <code>sha256</code>, <code>rstrip</code>, <code>\" \"</code>, <code>!=</code>."],
 sol:R`import base64, hashlib
 from urllib.parse import urlencode, urlsplit, parse_qs
 
@@ -1146,7 +1094,6 @@ sig:"list_patch(old, new)",st:R`def list_patch(old, new):
 cons:["0 ≤ len(old), len(new) ≤ 10⁵","Keys are unique within each list"],
 T:[["list_patch(['a', 'b', 'c', 'd'], ['a', 'b', 'c', 'd'])","(0, 0, 0)"],["list_patch(['a', 'b', 'c', 'd'], ['d', 'a', 'b', 'c'])","(0, 0, 1)"],["list_patch(['a', 'b', 'c', 'd', 'e'], ['e', 'd', 'c', 'b', 'a'])","(0, 0, 4)"],["list_patch(['a', 'b', 'c'], ['c', 'x', 'a'])","(1, 1, 1)"],["list_patch([], ['a', 'b'])","(0, 2, 0)"],["list_patch(list(range(30000)), list(range(1, 30000)) + [0])","(0, 0, 1)"]],
 h:["Write each survivor's old position in new order; the items that can stay are an increasing subsequence."],
-hz:["Survivors that keep their relative order can stay put; everything else must move. In terms of positions, that's the longest increasing subsequence (LIS), the same idea Vue and Inferno use in their keyed diff.","Map each old key to its index. Walk <code>new</code>; for each key that also existed in old, record its old index. The longest increasing run (not necessarily contiguous) of those indexes is the set that can stay; moves = survivors − LIS length. Use the O(n log n) patience method with <code>bisect</code>.","<code>pos = {k: i for i, k in enumerate(old)}</code>; <code>seq = [pos[k] for k in new if k in pos]</code>; removed = len(old) − len(seq); inserted = len(new) − len(seq). LIS: <code>tails = []</code>; for x in seq: <code>j = bisect_left(tails, x)</code>; append or replace. moved = len(seq) − len(tails)."],
 sol:R`from bisect import bisect_left
 
 def list_patch(old, new):
@@ -1174,7 +1121,6 @@ setup:R`def pg(per_user=False, needs_seo=False, changes="never"):
     return {"per_user": per_user, "needs_seo": needs_seo, "changes": changes}`,
 T:[["strategy(pg(per_user=True))","'CSR'"],["strategy(pg(per_user=True, needs_seo=True))","'SSR'"],["strategy(pg(needs_seo=True, changes='always'))","'SSR'"],["strategy(pg(needs_seo=True, changes='hourly'))","'ISR'"],["strategy(pg(needs_seo=True))","'SSG'"],["plan({'home': pg(needs_seo=True, changes='hourly'), 'about': pg(needs_seo=True), 'dashboard': pg(per_user=True), 'search': pg(needs_seo=True, changes='always'), 'blog': pg(needs_seo=True)})","{'SSG': ['about', 'blog'], 'CSR': ['dashboard'], 'ISR': ['home'], 'SSR': ['search']}"]],
 h:["Apply the rules top to bottom and return at the first match."],
-hz:["Each strategy fits a combination of who sees the page (everyone or one user), whether search engines must see the content, and how fresh it must be.","Check per-user first: without SEO it's a client-rendered app page; with SEO it must be rendered per request. Then freshness for shared pages: per-request changes need SSR, hourly changes suit ISR, and stable content is pre-built. <code>plan</code> groups names by the result.","<code>strategy</code>: if per_user → \"SSR\" if needs_seo else \"CSR\"; if changes == \"always\" → \"SSR\"; if \"hourly\" → \"ISR\"; else \"SSG\". <code>plan</code>: for each name in sorted order, append to <code>out.setdefault(strategy(page), [])</code>."],
 sol:R`def strategy(page):
     if page["per_user"]:
         return "SSR" if page["needs_seo"] else "CSR"
@@ -1202,10 +1148,9 @@ PAGE = ("Page", False, [
     ("Article", False, [("Markdown", False, []), ("Like", True, [("Icon", False, [])])]),
     ("Comments", True, [("Like", True, [("Icon", False, [])])]),
     ("Footer", False, [])])`,
-cons:["Up to 10⁴ nodes","Every component in the tree is in sizes"],
+cons:["Up to 10⁴ nodes, at most 100 levels deep","Every component in the tree is in sizes"],
 T:[["shipped(PAGE, SIZES, 'hydrate-all')","(88, 1)"],["shipped(PAGE, SIZES, 'islands')","(28, 2)"],["shipped(('A', False, [('B', False, [])]), {'A': 1, 'B': 2}, 'islands')","(0, 0)"],["shipped(('A', True, [('B', False, [])]), {'A': 1, 'B': 2}, 'islands')","(3, 1)"],["shipped(('Root', False, [('X', True, []), ('X', True, []), ('Y', False, [('X', True, [])])]), {'Root': 9, 'X': 4, 'Y': 1}, 'islands')","(4, 3)"]],
 h:["Walk the tree carrying a flag: am I inside an interactive subtree already?"],
-hz:["Hydration needs the code of every component that will run in the browser. In an islands architecture, only interactive components and whatever they render need code; the static rest stays HTML. Code is bundled per component, so count each component once.","Do one recursive walk with a flag <code>inside</code>. A node ships if the mode is hydrate-all or it is inside an interactive subtree (including the interactive node itself). A node starts a new island when it's interactive and <code>inside</code> was false. Collect shipped names in a set.","<code>walk(node, inside)</code>: <code>name, inter, kids = node</code>; <code>now = inside or inter</code>; if inter and not inside: islands += 1; if mode == \"hydrate-all\" or now: add name to the set; recurse into kids with <code>now</code>. kb = sum of sizes over the set. For hydrate-all, islands = 1."],
 sol:R`def shipped(tree, sizes, mode):
     names, islands = set(), 0
 
@@ -1227,7 +1172,7 @@ why:`On content-heavy pages, the big components (here a Markdown renderer) are u
 w:["Sum the sizes of every node, duplicates included.","One walk with an 'inside interactive' flag; ship each component once.",["now = inside or interactive","new island when interactive and not inside","set of names; sum sizes once"],"Counting a component's size once per use instead of once per bundle."]});
 
 P({id:"nh12",tp:"net",c:"web.rest",t:"Cursor pagination over a changing feed",d:"H",pr:2,
-p:`A feed lists posts newest first: by <code>created</code> descending, and for equal times by <code>id</code> descending. Write <code>page(posts, limit, cursor=None)</code> returning <code>(ids, next_cursor)</code>: the ids of the next <code>limit</code> posts after the cursor (from the start if the cursor is <code>None</code>), and a cursor for the following page, or <code>None</code> if there are no more posts. A cursor is the <code>(created, id)</code> pair of the last post returned, and it must stay correct when posts are inserted or deleted between calls: never repeat or skip a post that existed when the first page was read.`,
+p:`A feed lists posts newest first: by <code>created</code> descending, and for equal times by <code>id</code> descending. Write <code>page(posts, limit, cursor=None)</code> returning <code>(ids, next_cursor)</code>: the ids of the next <code>limit</code> posts after the cursor (from the start if the cursor is <code>None</code>), and a cursor for the following page, or <code>None</code> if there are no more posts. A cursor is the <code>(created, id)</code> pair of the last post returned, and it must stay correct when posts are inserted or deleted between calls: never repeat or skip a post that existed when the first page was read. The post that the cursor points to may be deleted, too.`,
 sig:"page(posts, limit, cursor=None)",st:R`def page(posts, limit, cursor=None):
     pass`,
 setup:R`def P(i, t):
@@ -1246,7 +1191,6 @@ def scroll_with_insert():
 cons:["0 ≤ len(posts) ≤ 10⁵","ids are unique","1 ≤ limit ≤ 100"],
 T:[["page(FEED, 2)","([6, 5], (120, 5))"],["page(FEED, 3, (120, 5))","([4, 3, 2], (105, 2))"],["page(FEED, 10, (105, 2))","([1], None)"],["page(FEED, 6)","([6, 5, 4, 3, 2, 1], None)"],["page([], 5)","([], None)"],["scroll_with_insert()","([6, 5], [4, 2], [1], None)"]],
 h:["Sort by the pair (created, id) descending; the cursor is a pair you compare against."],
-hz:["Cursor (keyset) pagination remembers <i>where you are</i> in the sort order instead of <i>how many</i> items you've seen. Ties in the sort key must be broken by a unique field so the order is total.","Sort the posts by <code>(created, id)</code> descending. The next page is the posts whose pair is strictly smaller than the cursor pair (tuples compare element by element), taking <code>limit</code> of them. New posts sort before the cursor and deleted ones simply vanish, so nothing shifts.","<code>order = sorted(posts, key=lambda p: (p[\"created\"], p[\"id\"]), reverse=True)</code>; if cursor, keep those with <code>(created, id) &lt; cursor</code>. <code>chunk = rest[:limit]</code>; next cursor = the last pair of chunk if <code>len(rest) &gt; limit</code>, else None. Return the ids and the cursor."],
 sol:R`def page(posts, limit, cursor=None):
     order = sorted(posts, key=lambda p: (p["created"], p["id"]), reverse=True)
     if cursor is not None:
@@ -1270,7 +1214,6 @@ def parse_query(spec, query):
 setup:R`SPEC = {"q": (str, REQUIRED), "page": (int, 1), "exact": (bool, False), "min_price": (float, 0.0)}`,
 T:[["[coerce('42', int), coerce('2.5', float), coerce('Yes', bool), coerce('OFF', bool), coerce('hi', str)]","[42, 2.5, True, False, 'hi']"],["parse_query(SPEC, {'q': 'tea'})","({'q': 'tea', 'page': 1, 'exact': False, 'min_price': 0.0}, [])"],["parse_query(SPEC, {'q': 'tea', 'page': '3', 'exact': 'true', 'min_price': '9.99'})","({'q': 'tea', 'page': 3, 'exact': True, 'min_price': 9.99}, [])"],["parse_query(SPEC, {'page': 'two', 'exact': 'maybe'})","({'min_price': 0.0}, [('q', 'missing'), ('page', 'invalid'), ('exact', 'invalid')])"],["parse_query({}, {'extra': '1'})","({}, [])"]],
 h:["bool('false') is True in Python, so booleans need their own parsing."],
-hz:["Type hints tell a framework how to turn text into values; anything that can't be converted is a client error (422), and parameters without defaults are required. Python's <code>bool()</code> of any non-empty string is True, so booleans need a word list.","<code>coerce</code>: handle bool with two sets of accepted words, otherwise call the type on the text (int() and float() already raise ValueError for bad input). <code>parse_query</code>: walk the spec in order; a missing name either takes its default or records \"missing\"; a present name is coerced, recording \"invalid\" on ValueError.","bool: <code>t = text.lower()</code>; True if in the yes-set, False if in the no-set, else raise. Others: <code>return typ(text)</code>. parse: for name, (typ, default): if name not in query → append missing if default is REQUIRED else values[name] = default; else try values[name] = coerce(...) except ValueError → invalid."],
 sol:R`REQUIRED = object()
 
 def coerce(text, typ):
@@ -1307,7 +1250,6 @@ sig:"finish_times(requests, mode, pool=40)",st:R`def finish_times(requests, mode
 cons:["0 ≤ len(requests) ≤ 10⁵","1 ≤ pool ≤ 1000","Times are non-negative"],
 T:[["finish_times([(0, 1), (0, 1), (0, 1)], 'async')","[1, 1, 1]"],["finish_times([(0, 1), (0, 1), (0, 1)], 'blocking')","[1, 2, 3]"],["finish_times([(0.1, 1), (0.1, 1), (0.1, 1)], 'async')","[1.1, 1.2, 1.3]"],["finish_times([(0, 1)] * 5, 'threads', pool=2)","[1, 1, 2, 2, 3]"],["finish_times([(0.5, 0), (0.5, 0)], 'async')","[0.5, 1.0]"],["finish_times([(0, 3), (0, 1), (0, 1), (0, 1)], 'threads', pool=2)","[3, 1, 2, 3]"],["finish_times([], 'async')","[]"]],
 h:["async: keep a running total of CPU time. threads: a min-heap of when each thread becomes free."],
-hz:["An event loop runs Python code on one thread, switching tasks only at <code>await</code>. Waiting on I/O with <code>await</code> lets other requests run; a blocking call holds the loop. A thread pool runs <code>def</code> endpoints in parallel up to its size, queuing the rest.","async: the CPU parts form a queue on the single loop, so request i's CPU ends at the sum of the CPU parts up to and including it; then its I/O runs concurrently with everything. blocking: everything is sequential. threads: each request starts when the earliest thread is free and occupies it for cpu + io.","async: <code>clock += cpu; out.append(round(clock + io, 3))</code>. blocking: <code>clock += cpu + io; out.append(round(clock, 3))</code>. threads: <code>free = [0] * min(pool, len(requests))</code> as a heap; for each request <code>start = heappop(free)</code>, <code>end = start + cpu + io</code>, push end, append round(end, 3)."],
 sol:R`import heapq
 
 def finish_times(requests, mode, pool=40):
@@ -1352,7 +1294,6 @@ def err(f):
     return "no error"`,
 T:[["claims(mk({'sub': 'u42', 'role': 'admin'}))","{'sub': 'u42', 'role': 'admin'}"],["claims(mk({'name': 'Zoë', 'n': 1}))","{'name': 'Zoë', 'n': 1}"],["seconds_left(mk({'sub': 'a', 'exp': 1000}), 400)","600"],["seconds_left(mk({'sub': 'a', 'exp': 1000}), 1300)","-300"],["seconds_left(mk({'sub': 'a'}), 0)","None"],["err(lambda: claims('only.two'))","'ValueError'"]],
 h:["base64url decoding needs the padding put back: add '=' until the length is a multiple of 4."],
-hz:["A JWT's header and payload are JSON encoded with base64url and no <code>=</code> padding. Decoding needs no key; only <i>verifying</i> the signature does.","Split on dots and check there are three parts. Take the middle part, restore the padding (<code>-len(s) % 4</code> equals signs), decode with <code>urlsafe_b64decode</code>, then parse the JSON. For the time left, read <code>exp</code> and subtract <code>now</code>.","<code>parts = token.split(\".\")</code>; raise unless 3; <code>s = parts[1]</code>; <code>json.loads(base64.urlsafe_b64decode(s + \"=\" * (-len(s) % 4)))</code>. <code>seconds_left</code>: <code>exp = claims(token).get(\"exp\")</code>; return None if missing else <code>exp - now</code>."],
 sol:R`import base64, json
 
 def claims(token):
@@ -1377,7 +1318,6 @@ def callback(url, expected_state):
     pass`,
 T:[["auth_url('https://id.example/auth', 'app', 'https://app.example/cb', ['openid', 'email'], 'abc')","'https://id.example/auth?response_type=code&client_id=app&redirect_uri=https%3A%2F%2Fapp.example%2Fcb&scope=openid+email&state=abc'"],["callback('https://app.example/cb?code=xyz&state=abc', 'abc')","('ok', 'xyz')"],["callback('https://app.example/cb?error=access_denied&state=abc', 'abc')","('error', 'access_denied')"],["callback('https://app.example/cb?code=xyz&state=zzz', 'abc')","('rejected', 'state')"],["callback('https://app.example/cb?code=xyz', 'abc')","('rejected', 'state')"],["callback('https://app.example/cb?error=access_denied&state=bad', 'abc')","('rejected', 'state')"]],
 h:["urllib.parse has urlencode, urlsplit and parse_qs."],
-hz:["The authorize request is an ordinary URL with query parameters; <code>urlencode</code> escapes values like the redirect URI. The callback must carry the same <code>state</code> the client generated, or it might be an attacker's forged response.","Build a dict in the required order and encode it. To read the callback, split the URL, parse the query (each value comes back as a list), compare state first, then look for <code>error</code>, then return the code.","<code>params = {\"response_type\": \"code\", \"client_id\": ..., \"redirect_uri\": ..., \"scope\": \" \".join(scopes), \"state\": state}</code>. Callback: <code>q = parse_qs(urlsplit(url).query)</code>; if <code>q.get(\"state\", [None])[0] != expected_state</code> → rejected; if \"error\" in q → (\"error\", q[\"error\"][0]); else (\"ok\", q[\"code\"][0])."],
 sol:R`from urllib.parse import urlencode, urlsplit, parse_qs
 
 def auth_url(base, client_id, redirect_uri, scopes, state):
@@ -1412,7 +1352,6 @@ setup:R`def theft():
 cons:["Up to 10⁴ operations","now never decreases"],
 T:[["(lambda s: s.login('ann', 0))(TokenService())","('a1', 'r1')"],["(lambda s: (s.login('ann', 0), s.check('a1', 299), s.check('a1', 300)))(TokenService())[1:]","('ann', None)"],["(lambda s: (s.login('ann', 0), s.refresh('r1', 10), s.check('a2', 20)))(TokenService())[1:]","(('a2', 'r2'), 'ann')"],["theft()","['ann', 'ann', None, None, None]"],["(lambda s: (s.login('ann', 0), s.login('bo', 0), s.refresh('r1', 5), s.refresh('r1', 6), s.check('a2', 7), s.refresh('r2', 8)))(TokenService())[2:]","(('a3', 'r3'), None, 'bo', ('a4', 'r4'))"],["TokenService().refresh('r9', 0)","None"]],
 h:["Record, for each token, its family; for each family, the user, whether it's revoked and its current refresh token."],
-hz:["Refresh-token rotation issues a new refresh token on every use. Because a legitimate client always uses the newest one, a request with an old (already used) refresh token means two parties hold the family: the server can't tell who's who, so it revokes everything.","Keep three maps: refresh token → family, access token → (family, issued time), family → {user, current refresh, revoked}. <code>refresh</code>: look up the family; if missing or revoked → None; if the token isn't the family's current one, it was used before → revoke and return None; otherwise issue a new pair and make it current. <code>check</code>: family alive and token not expired.","Counters <code>na</code>, <code>nr</code>. <code>_issue(fam, now)</code> creates <code>a{na}</code> and <code>r{nr}</code>, records them and sets <code>families[fam][\"current\"]</code>. <code>login</code>: new family id, store user, call <code>_issue</code>. <code>refresh</code>: <code>fam = self.rt.get(rt)</code> … as above. <code>check</code>: <code>fam, t = self.at.get(access, (None, 0))</code>; valid if fam exists, not revoked and <code>now &lt; t + 300</code>."],
 sol:R`class TokenService:
     def __init__(self):
         self.na = self.nr = self.nf = 0
@@ -1449,54 +1388,7 @@ sol:R`class TokenService:
 why:`This is the defence the OAuth security best-practice document recommends for public clients: rotation limits a stolen refresh token to one use, and reuse detection turns that one use into a signal that shuts the whole session down.`,
 w:["Let any refresh token be used any number of times.","Families of tokens; only the newest refresh token is valid; reuse revokes the family.",["token → family maps","current refresh per family","old token used → revoke family","access valid while now < issued + 300"],"Only rejecting the reused token instead of revoking the family, which leaves the thief's newest tokens working."]});
 
-// ---------- 3-level hints for the older problems ----------
-PX("wb11",{hz:[
-"React hooks are stored in a list of slots per component and matched by <b>call order</b>: the first <code>use_state</code> call in a render always reads slot 0, the second slot 1, and so on. A setter that changes the value triggers a re-render.",
-"Keep <code>slots</code> and an index <code>i</code> on the runtime. <code>render</code> resets <code>i</code> to 0 and calls the component. <code>use_state</code> takes slot <code>i</code> (creating it with the initial value the first time), increments <code>i</code>, and returns the value plus a setter that remembers <i>its own</i> slot number.",
-"<code>use_state(initial)</code>: <code>i = self.i; self.i += 1</code>; if <code>i == len(self.slots)</code> append initial. Define <code>set_value(v)</code> closing over <code>i</code>: if the value differs, store it and call <code>self.render()</code>. <code>render</code>: reset index, count the render, return <code>self.component(self)</code>."]});
-PX("ze1",{hz:[
-"<code>useEffect</code> runs after the first render, and afterwards only when its dependency array changed; with no array (<code>None</code>) it runs after every render, and an empty array means mount only.",
-"Remember each effect's dependencies from the previous render by name. For each render, an effect runs if it's the first render, if its deps are <code>None</code>, or if its deps differ from what was stored; then store the new deps either way.",
-"<code>prev = {}</code>; for each render index i: <code>ran = []</code>; for <code>name, deps</code>: if <code>i == 0 or deps is None or deps != prev.get(name)</code> append name; set <code>prev[name] = deps</code>. Append <code>sorted(ran)</code>."]});
-PX("wb12",{cons:["requests are sorted ascending","1 ≤ revalidate, build_time ≤ 10⁴"],hz:[
-"ISR is stale-while-revalidate for pages: a request always gets the cached page immediately; if that page is older than the revalidation period, the request also starts a background rebuild, and later requests see the new version once it's finished. Only one rebuild runs at a time.",
-"Track the current version, when it was built, and when a pending rebuild will finish (or None). For each request in time order: first apply a finished rebuild (pending ≤ t), then serve the current version, then start a rebuild if none is pending and the page is too old.",
-"<code>version, built_at, pending = 1, 0, None</code>. For each t: if pending is not None and pending ≤ t → <code>version += 1; built_at = pending; pending = None</code>. Append version. If pending is None and <code>t - built_at &gt; revalidate</code> → <code>pending = t + build_time</code>."]});
-PX("ze2",{hz:[
-"Hydration expects the browser's first render to produce exactly the tree the server sent. A mismatch is found by walking both trees together and reporting the first place they differ (depth-first, left to right).",
-"Recurse with a path string. Text nodes compare directly. Element nodes differ if their tags or numbers of children differ; otherwise recurse into each pair of children, adding <code>tag</code> (and <code>[i]</code> when the parent has more than one child) to the path, and return the first non-empty result.",
-"<code>label(n)</code> is \"#text\" or the tag. <code>here = path or label(server)</code>. If either is a string: return None if equal else here. If tags or child counts differ: return here. <code>many = len(children) &gt; 1</code>; for i, (a, b): <code>sub = here + \"/\" + label(a) + (f\"[{i}]\" if many else \"\")</code>; recurse and return the first hit; else None."]});
-PX("wb13",{hz:[
-"A router matches the request path segment by segment against each pattern: literal segments must be equal, <code>{name}</code> segments capture whatever is there. HTTP distinguishes \"no such path\" (404) from \"path exists, wrong method\" (405).",
-"Store routes as (method, pattern segments, name) in order. For a request, split the path and try each route: if the segments match, return 200 when the method matches too; otherwise remember that the path was found. After the loop, return 405 if some route matched the path, else 404.",
-"<code>_params(segs, parts)</code>: None if lengths differ; for each pair, capture <code>{x}</code> into a dict or fail on a literal mismatch. <code>match</code>: <code>parts = path.strip(\"/\").split(\"/\")</code>; for each route compute params; skip None; return (200, name, params) if methods match, else set <code>path_found = True</code>. End: (405, None, {}) or (404, None, {})."]});
-PX("wb14",{hz:[
-"HTTP status codes group outcomes: 2xx success (200 OK, 201 Created, 204 No Content), 4xx client errors (400 malformed, 401 not authenticated, 403 not allowed, 404 missing, 409 conflict, 422 invalid data, 429 rate-limited), 5xx server errors (500, 503).",
-"<code>status_for</code> is a lookup table from event name to code. For retries, a request is worth repeating when the failure is temporary: a timeout (408), rate limiting (429) or a server error, except 501 Not Implemented, which will never succeed.",
-"Build a dict <code>CODES</code> and return <code>CODES[event]</code>. <code>is_retryable(code)</code>: <code>code in (408, 429) or (500 &lt;= code &lt; 600 and code != 501)</code>."]});
-PX("wb15",{hz:[
-"Request validation in the Pydantic style: for each schema field check presence (required or default), then type (bool is a subclass of int in Python, so exclude it explicitly; ints are accepted for float fields and converted), then constraints (min/max apply to the value for numbers and to the length for strings and lists).",
-"Loop over the schema in order. Missing: record \"missing\" if required, else store the default. Present: test the type, converting int → float when the field is a float; on a type failure record \"expected &lt;type&gt;\" and move on. Then compare the value (or its length) with min and max, recording \"too small\"/\"too large\", or store it in <code>clean</code>.",
-"<code>ok = isinstance(v, t) and not (isinstance(v, bool) and t is not bool)</code>; if <code>t is float</code> and v is a non-bool int → <code>v = float(v); ok = True</code>. <code>size = len(v) if t in (str, list) else v</code>; check min then max with elif; else <code>clean[field] = v</code>. Return <code>(clean, errors)</code>."]});
-PX("wb16",{hz:[
-"Dependency injection resolves a graph: to build the target, first build each of its dependencies, recursively. Within one request each provider must run at most once, even if several things depend on it.",
-"Write a recursive <code>get(name)</code> with a cache dict: if the name isn't cached, resolve its dependencies by calling <code>get</code> on each, call the provider function with those results in order, cache the result and record the name in the call order list. Dependencies finish before the things that need them, so the order is a post-order.",
-"<code>cache, order = {}, []</code>. <code>get(name)</code>: if not cached: <code>fn, deps = providers[name]</code>; <code>args = [get(d) for d in deps]</code>; <code>cache[name] = fn(*args)</code>; <code>order.append(name)</code>. Return <code>(get(target), order)</code>."]});
-PX("wb17",{hz:[
-"An HS256 JWT is <code>base64url(header) . base64url(payload) . base64url(HMAC-SHA256(key, first two parts))</code>, without <code>=</code> padding. Verification recomputes the HMAC and compares in constant time, rejects any algorithm other than the one the server expects, and checks <code>exp</code>.",
-"Encode JSON deterministically (sorted keys, compact separators) so the same payload always gives the same token. To verify: split into three parts, decode the header and reject if alg isn't HS256, recompute the signature over <code>h + \".\" + p</code> and compare with <code>hmac.compare_digest</code>, then decode the payload and check <code>exp &gt; now</code>.",
-"Helpers: <code>_enc(b)</code> = urlsafe_b64encode then rstrip <code>=</code>; <code>_dec(s)</code> re-pads with <code>-len(s) % 4</code>. <code>make_jwt</code>: signing input, HMAC digest, join. <code>verify_jwt</code>: alg check → \"bad alg\"; signature check → \"bad signature\"; <code>payload.get(\"exp\", inf) &lt;= now</code> → \"expired\"; else (\"ok\", payload)."]});
-PX("ze3",{hz:[
-"Sessions usually have two limits: an idle timeout (no activity for too long) and an absolute timeout (too long since login, however active). Each successful check counts as activity.",
-"Store each session as [user, created, last_seen] under an id from a counter. On check: unknown id → None; if either limit is exceeded, delete the session and return None; otherwise update last_seen and return the user. Logout just deletes.",
-"<code>login</code>: <code>self.n += 1; sid = f\"s{self.n}\"; self.s[sid] = [user, t, t]</code>. <code>check</code>: <code>rec = self.s.get(sid)</code>; if <code>t - last &gt; idle or t - created &gt; absolute</code> → del and None; else <code>rec[2] = t</code> and return user. <code>logout</code>: <code>self.s.pop(sid, None)</code>."]});
-PX("wb18",{hz:[
-"PKCE's S256 challenge is base64url (no padding) of SHA-256 of the verifier. The authorization server remembers the challenge with the code it issues; at the token step the client must present a verifier that hashes to it. Codes are single-use and redirect URIs must be registered exactly.",
-"<code>authorize</code> checks the redirect URI against the client's registered list, creates the next code, stores code → challenge, and returns the redirect URL with code and state. <code>token</code> succeeds only if the code exists and <code>challenge(verifier)</code> equals the stored one; then the code is deleted so it can't be reused.",
-"<code>challenge</code>: <code>base64.urlsafe_b64encode(hashlib.sha256(v.encode()).digest()).rstrip(b\"=\").decode()</code>. <code>authorize</code>: reject unregistered URIs; <code>self.n += 1</code>; store; return <code>redirect_uri + \"?code=\" + code + \"&amp;state=\" + state</code>. <code>token</code>: check, <code>del self.codes[code]</code>, return <code>\"access-\" + code</code>; else \"error: invalid_grant\"."]});
-PX("ze4",{hz:[
-"An authorization code is bound to the client and the redirect URI it was issued for, expires quickly (here 600 s) and works only once. Redirect URIs must match a registered value exactly.",
-"<code>authorize</code> validates the URI, issues the next code and records <code>[client_id, redirect_uri, t, used]</code>. <code>exchange</code> rejects if the code is unknown, already used, issued to another client, used with a different redirect URI, or too old; otherwise it marks the code used and returns the token.",
-"<code>authorize</code>: raise <code>ValueError(\"bad redirect\")</code> if not registered; <code>code = f\"c{n}\"</code>; store the record. <code>exchange</code>: <code>rec = self.codes.get(code)</code>; if <code>not rec or rec[3] or rec[0] != client_id or rec[1] != redirect_uri or t - rec[2] &gt;= 600</code> → \"invalid_grant\"; else <code>rec[3] = True</code>, \"token\"."]});
+// ---------- constraints for the older problems ----------
+PX("wb12",{cons:["requests are sorted ascending","1 ≤ revalidate, build_time ≤ 10⁴"]});
 
 }

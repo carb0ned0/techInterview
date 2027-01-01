@@ -48,8 +48,7 @@ print(trap([4, 2, 0, 3, 2, 5]))                     # 9`,run:true}],
 q:[{q:"Find the smallest missing positive integer in O(n) time and O(1) extra space.",a:`<p>The answer is in 1..n+1. Place each value v in 1..n at index v−1 by swapping (cyclic sort), skipping out-of-range values and duplicates. Then scan: the first index i where a[i] ≠ i+1 gives i+1; if all match, return n+1.</p>`,
  f:[["Why is the swapping loop O(n) even though it's a while inside a for?","Each swap puts at least one value in its final position, so there are at most n swaps in total."]]},
  {q:"Maximum subarray: why does Kadane's algorithm work?",a:`<p>The best subarray ending at index i either extends the best one ending at i−1 or starts fresh at i, whichever is larger. If the running sum is negative, it can only hurt what follows, so dropping it is safe. The overall answer is the best of these per-index maximums. This is a tiny DP with O(1) state.</p>`,
- f:[["How do you also return the start and end indices?","Track a candidate start that resets whenever you start fresh, and record start/end whenever best improves."]]}],
-fx:{}});
+ f:[["How do you also return the start and end indices?","Track a candidate start that resets whenever you start fresh, and record start/end whenever best improves."]]}]});
 
 MORE({id:"dsa.hashing",
 deep:`<p><b>Python's dict</b> uses open addressing with a compact layout: a sparse index table pointing into a dense array of entries, which is why dicts keep insertion order and are memory-efficient. It resizes when about two-thirds full. <b>Hashing beyond dicts:</b> rolling hashes for substring search, consistent hashing for distributing keys across servers, and Bloom filters for probabilistic membership.</p>`,
@@ -67,8 +66,7 @@ ex:[{t:"Longest consecutive sequence in O(n) with a set",h:`<p>Only start counti
 print(longest_consecutive([100, 4, 200, 1, 3, 2]))       # 4  (1,2,3,4)
 print(longest_consecutive([0, 3, 7, 2, 5, 8, 4, 6, 0, 1]))  # 9`,run:true}],
 q:[{q:"Given a list, return the k most frequent elements in better than O(n log n).",a:`<p>Count with a Counter (O(n)). Then either a heap of size k (O(n log k)), or <b>bucket sort</b> by frequency: an array of lists where index f holds the elements seen f times; walk from the highest frequency down until you have k (O(n)).</p>`,
- f:[["When is the heap approach better than buckets?","When the data is streaming or k is tiny and you don't want an O(n) array of buckets; buckets need the maximum frequency bounded by n."]]}],
-fx:{}});
+ f:[["When is the heap approach better than buckets?","When the data is streaming or k is tiny and you don't want an O(n) array of buckets; buckets need the maximum frequency bounded by n."]]}]});
 
 MORE({id:"dsa.strings",
 deep:`<p><b>String tools by problem type:</b> anagram/permutation checks → letter counts; "contains a permutation of p" → fixed window of counts; palindromes → expand around centre or two pointers; parsing (calculators, decoding "3[a2[c]]") → stack; comparing/aligning strings → DP (LCS, edit distance); pattern search → KMP or rolling hash; many words → trie.</p>`,
@@ -101,7 +99,7 @@ q:[{q:"Check whether s2 contains a permutation of s1.",a:`<p>Slide a window of l
  f:[["How does the 'matches' counter work?","Keep the number of letters (out of 26) whose window count equals the target count; update it only for the letter entering and the letter leaving. The window is a permutation when matches == 26."]]},
  {q:"String compression: turn 'aaabcc' into 'a3b1c2'. What are the pitfalls?",a:`<p>Walk with a run counter, appending char + count when the character changes, and remember to flush the final run after the loop. Build with a list and join. Clarify whether to return the original if the compressed version isn't shorter, and how counts ≥ 10 are written.</p>`,
  f:[["Could itertools.groupby help?","Yes: ''.join(f'{k}{len(list(g))}' for k, g in groupby(s)) is a concise version, though interviewers may want the explicit loop."]]}],
-fx:{0:[["What's Manacher's algorithm, in one sentence?","It reuses palindrome radii mirrored around the current rightmost palindrome's centre to find all maximal palindromes in O(n)."]],1:[["How would you handle Unicode letters?","Use str.isalnum (Unicode-aware) and casefold() rather than lower() for robust case-insensitive comparison."]]}});
+fx:{0:[["Which input is the worst for expanding around the centre?","The same letter again and again, such as <code>aaaa</code>. Every centre grows until it meets an end of the string, so n letters cost about n²/2 comparisons: 50 million for 10,000 letters. In normal text, most centres stop after one or two steps, so it's close to O(n). You can also begin in the middle, and stop when the centres that are left can't give a longer one."]],1:[["How would you handle Unicode letters?",R`<code>isalnum()</code> already knows the letters of all alphabets, so <code>é</code> or <code>ж</code> isn't skipped. Compare with <code>casefold()</code> instead of <code>lower()</code>: the Greek s has two small forms, σ and ς, and only <code>casefold()</code> makes them equal. One trap is left: <code>é</code> can be one character, or an <code>e</code> plus an accent. <code>unicodedata.normalize("NFC", s)</code> brings both into the same form, but it builds a new string.`]]}});
 
 MORE({id:"dsa.two",
 deep:`<p><b>Three-way partition (Dutch national flag)</b>: sort an array of 0s, 1s and 2s in one pass with three pointers (low, mid, high). <b>Merge from the back</b>: merging sorted array B into A that has empty space at the end: fill from the largest position to avoid overwriting. <b>Remove duplicates</b> from a sorted array with a reader and writer.</p>`,
@@ -134,7 +132,7 @@ print(three_sum([-1, 0, 1, 2, -1, -4]))
 print(sort_colors([2, 0, 2, 1, 1, 0]))`,run:true}],
 q:[{q:"Remove duplicates from a sorted array in place and return the new length.",a:`<p>Keep a writer w = 1. For each reader index i from 1, if a[i] ≠ a[w−1], copy a[i] to a[w] and increment w. Return w. O(n), O(1) space. For "at most two of each", compare with a[w−2] instead.</p>`,
  f:[["Why compare with a[w−1] rather than a[i−1]?","a[w−1] is the last kept value; comparing with the writer side generalises cleanly to 'at most k copies' (compare with a[w−k])."]]}],
-fx:{1:[["How many writes does the swap version make, and can you do fewer?","It swaps for every non-zero. To minimise writes, copy non-zeros forward and fill zeros at the end, or swap only when reader ≠ writer."]],2:[["What's the complexity?","O(n) time and O(1) space: each step moves one pointer inward."]]}});
+fx:{1:[["How many writes does the swap version make, and can you do fewer?","A swap writes two places, so k non-zero numbers cost 2k writes. Or copy them forward, and fill the rest with zeros at the end: that's always n writes. So copying wins when most numbers aren't zero, and swapping wins when most of them are. Either way, do nothing while reader and writer stand on the same place, because nothing would change there."]],2:[["Both lines are equally high. Which one do you move?","It doesn't matter. Every later container is narrower, so it can only win if both of its lines are higher than these two. So neither of them can be part of a better one, and you may even move both at once. It's the same reason as before: a line may go as soon as no better container can use it."]]}});
 
 MORE({id:"dsa.window",
 deep:`<p><b>When a sliding window works:</b> the property must be monotonic in the window: if a window is invalid, every bigger window containing it is also invalid (or vice versa), so shrinking from the left is always the right move. Sums of positive numbers and "at most k distinct" have this property; sums with negative numbers don't (use prefix sums instead).</p>
@@ -179,7 +177,7 @@ def exactly(a, k):
 print(exactly([1, 2, 1, 2, 3], 2))   # 7`,run:true}],
 q:[{q:"Maximum of every window of size k in O(n).",a:`<p>Keep a deque of indices whose values are decreasing. For each new index: pop from the back while the back's value ≤ the new value (they can never be the max again), append the new index, pop from the front if it's out of the window, and the front is the window's max.</p>`,
  f:[["Why is it O(n) overall?","Each index is pushed and popped at most once."]]}],
-fx:{1:[["What changes for 'exactly k distinct'?","Use at_most(k) − at_most(k−1), because the exact-k condition isn't monotonic in the window size."]]}});
+fx:{1:[["And the longest one with exactly k different characters?","The same window, with one more check: compare the length only when the Counter has exactly k keys. For each right end, the window is as long as it can be with at most k. If it has fewer, it already reaches back to the first character, so no window with exactly k ends there. The trick atMost(k) − atMost(k − 1) only counts windows. It doesn't find the longest."]]}});
 
 MORE({id:"dsa.prefix",
 deep:`<p><code>prefix[i]</code> = sum of the first i elements, with <code>prefix[0] = 0</code>. Then sum(a[l..r]) = prefix[r+1] − prefix[l] in O(1). <b>Extensions:</b> 2-D prefix sums for rectangle queries (inclusion–exclusion); prefix XOR; prefix counts; difference arrays for many range updates (add v to diff[l], subtract at diff[r+1], prefix-sum at the end); and "prefix sum + hash map" for counting subarrays with a target sum or a sum divisible by k.</p>`,
@@ -208,7 +206,7 @@ q:[{q:"Count subarrays whose sum is divisible by k.",a:`<p>Two prefix sums with 
  f:[["What's the catch in languages like Java or C++?","Their % can return negative values for negative numbers; normalise with ((x % k) + k) % k."]]},
  {q:"Find the pivot index where the sum on the left equals the sum on the right.",a:`<p>Compute the total. Walk left to right keeping leftSum; at index i, rightSum = total − leftSum − a[i]. Return the first i where they're equal. O(n), O(1) space.</p>`,
  f:[["What if there are negative numbers?","The same approach works; nothing relies on positivity."]]}],
-fx:{0:[["Why initialise the map with {0: 1}?","It represents the empty prefix, so subarrays starting at index 0 whose sum is exactly k are counted."]]}});
+fx:{0:[["Now k and all the numbers are positive. Can you do without the dict?","Yes, with a window. The sum only grows on the right and only shrinks on the left, so for each right end at most one start fits. Grow while the sum is too small, shrink while it's too big, and count when it's k. That's still O(n), but with O(1) memory. Zeros already break it: in <code>[0, 0, 3]</code>, three stretches that end at the 3 have the sum 3."]]}});
 
 MORE({id:"dsa.stack",
 deep:`<p><b>Stacks appear whenever the most recent unfinished thing matters:</b> matching brackets, undo, evaluating expressions (Reverse Polish notation, or the two-stack shunting-yard method), parsing nested structures, simplifying paths ("/a/./b/../c" → "/a/c"), and iterative DFS. In Python, a list is the stack: <code>append</code> and <code>pop</code> are O(1).</p>`,
@@ -241,8 +239,7 @@ print(eval_rpn(["2", "1", "+", "3", "*"]), eval_rpn(["4", "13", "5", "/", "+"]))
 print(simplify("/a/./b/../../c/"))
 m = MinStack(); [m.push(x) for x in (5, 3, 7, 2)]; print(m.get_min()); m.pop(); print(m.get_min())`,run:true}],
 q:[{q:"Implement a basic calculator for +, −, and parentheses.",a:`<p>Scan left to right with a running result, a current number and a sign. On '(' push the result and sign, reset them; on ')' finish the current number, pop the sign and previous result, and combine. O(n). For * and / as well, apply them immediately to the last pushed term and sum the stack at the end.</p>`,
- f:[["How do you handle multi-digit numbers?","Accumulate num = num × 10 + digit until a non-digit appears."]]}],
-fx:{}});
+ f:[["How do you handle multi-digit numbers?","Accumulate num = num × 10 + digit until a non-digit appears."]]}]});
 
 MORE({id:"dsa.monostack",
 deep:`<p>A <b>monotonic stack</b> keeps its elements in increasing or decreasing order. When a new element breaks the order, the popped elements have just found their "next greater" (or smaller) element: the new one. Each element is pushed and popped once, so the whole pass is O(n).</p>
@@ -305,7 +302,7 @@ for t in (1, 2, 3, 300): h.hit(t)
 print(h.count(300), h.count(301), h.count(302))   # 4 3 2`,run:true}],
 q:[{q:"How would you implement a stack using queues?",a:`<p>With one queue: on push, append the new element and then rotate the queue by moving the previous n−1 elements from the front to the back, so the newest element is at the front. Push O(n), pop O(1).</p>`,
  f:[["Which is more natural in practice?","Neither: use a list as a stack and a deque as a queue. The exercise tests whether you understand both orderings."]]}],
-fx:{0:[["What does 'amortised O(1)' mean here?","Elements move from the input stack to the output stack only once, so although one pop can cost O(n), n operations cost O(n) total."]],1:[["What if hits can arrive in huge bursts at the same second?","Store (timestamp, count) pairs, or use a fixed 300-slot circular array of counts indexed by t % 300 with the timestamp per slot."]]}});
+fx:{0:[["Now the queue should also tell you its smallest item, in O(1). How?","Give both stacks that skill: next to every item, store the smallest value from there down to the bottom. The smaller of the two values on top is then the smallest of all. When you move items from one stack to the other, you work these values out anew. With a plain queue it's harder: when the smallest item leaves at the front, you don't know the next smallest."]],1:[["For a whole day, nobody asks for the number. What happens to your deque?","It grows all day, because only a query throws old times out. With 100 hits a second, that makes 8.64 million entries, although the answer needs at most 30,000 of them. So tidy up at each hit too: append the new time, then remove what's five minutes old or more. That's still amortised O(1), because every time goes in once and out once."]]}});
 
 MORE({id:"dsa.ll",
 deep:`<p><b>Linked-list toolkit:</b> a <b>dummy head</b> to avoid special cases at the front; <b>fast and slow pointers</b> for the middle, cycles and the k-th node from the end; <b>reversal</b> (three pointers: prev, cur, next), whole list or a sublist; <b>merging</b> two sorted lists; and <b>splitting</b> at the middle (used by merge sort on lists). Draw the pointers before coding; most bugs come from losing the next reference.</p>`,
@@ -359,7 +356,7 @@ q:[{q:"Remove the n-th node from the end of a list in one pass.",a:`<p>Use a dum
  f:[["Why start from a dummy node?","If the node to remove is the head, slow stays at the dummy and the same code works without a special case."]]},
  {q:"Add two numbers stored as linked lists with digits in reverse order.",a:`<p>Walk both lists together with a carry: digit = (a + b + carry) % 10, carry = (a + b + carry) // 10, appending to a dummy-headed result. Continue while either list or the carry remains. O(max(m, n)).</p>`,
  f:[["What if the digits are stored most-significant first?","Reverse both lists first, or push digits onto two stacks and pop to add from the least significant end."]]}],
-fx:{1:[["Which version uses O(1) extra space?","The iterative one. The recursive version uses O(n) call-stack space and can hit Python's recursion limit on long lists."]],2:[["Which Python structure is backed by a linked list?","collections.deque is a doubly linked list of fixed-size blocks, giving O(1) at both ends."]]}});
+fx:{1:[["How do you reverse only the nodes from position 3 to 6?","Walk to the node before position 3 and remember it. Reverse the next four nodes as before. Then join the two open ends: the remembered node points to the new first of the four, and the old first, which is now the last, points to the rest. Start with a dummy node. Then it also works if the part begins at position 1."]],2:[["Which Python structure is backed by a linked list?","collections.deque is a doubly linked list of fixed-size blocks, giving O(1) at both ends."]]}});
 
 CON({id:"dsa.fastslow",d:"dsa",lv:2,after:"dsa.ll",n:"Fast and slow pointers (Floyd's tortoise and hare)",
 eli5:`Two runners go round a track, one twice as fast. If the track is a loop, the fast one eventually laps the slow one. If it's a straight road, the fast one just reaches the end first.`,
@@ -426,7 +423,7 @@ print(power(2, 10), power(2, -2), power(3, 13))
 print(count_inversions([2, 4, 1, 3, 5])[1])   # 3: (2,1) (4,1) (4,3)`,run:true}],
 q:[{q:"Build a binary tree from its preorder and inorder traversals.",a:`<p>The first preorder value is the root. Its position in the inorder list splits it into left and right subtrees, whose sizes tell you how to split the rest of the preorder. Recurse on both sides. Use a dict from value to inorder index for O(1) lookups, giving O(n) overall.</p>`,
  f:[["Why do you need two traversals?","Preorder alone doesn't say where the left subtree ends; inorder provides the split. Preorder + postorder is ambiguous unless the tree is full."]]}],
-fx:{1:[["How do you handle negative exponents and the integer minimum?","For n < 0 compute 1 / x^(−n). In languages with fixed-width ints, −n overflows for the minimum value, so convert to a wider type first; Python ints don't overflow."]]}});
+fx:{1:[["In Java, n can be −2,147,483,648. What goes wrong with 1 / x^(−n) then?","An <code>int</code> only goes up to 2,147,483,647, so −n doesn't fit. It overflows, and without any error you get the same negative number again. A function that then calls itself with −n never gets any further and ends in a stack overflow. So copy n into a <code>long</code> first, and turn the sign there. In Python this can't happen, because its whole numbers grow as needed."]]}});
 
 MORE({id:"dsa.sort",
 deep:`<p><b>Non-comparison sorts</b> beat O(n log n) by exploiting the key structure: <b>counting sort</b> O(n + k) for small integer ranges, <b>radix sort</b> O(d·(n + base)) for fixed-width keys, <b>bucket sort</b> O(n) on average for uniformly distributed values. <b>Python's Timsort</b> merges natural runs, so it's O(n) on nearly sorted data and stable. <b>External sorting</b> handles data bigger than memory: sort chunks that fit, write them to disk, then k-way merge with a heap.</p>`,
@@ -463,21 +460,26 @@ data = [5, 2, 9, 1, 5, 6, 0, 3]
 print(merge_sort(data), quick_sort(data[:]), counting_sort(data, 9))`,run:true}],
 q:[{q:"Sort a huge file of integers that doesn't fit in memory.",a:`<p>External merge sort: read chunks that fit in memory, sort each, write each to a temporary file (a "run"). Then merge all runs with a min-heap holding the current smallest element of each run, streaming the output. With R runs, the merge is O(N log R). If there are too many runs for open files, merge in several passes.</p>`,
  f:[["What if the integers are in a small range, say 0–1,000,000?","Counting: one pass to count occurrences in an array of 1,000,001 counters, then write each value count times. O(N) with tiny memory."]]}],
-fx:{1:[["Which option is best in an interview?","State all three: sort O(n log n), heap of size k O(n log k), quickselect O(n) average. Implement the heap for safety or quickselect if asked for the optimum."]],2:[["How does counting sort get around the lower bound?","It doesn't compare elements; it uses the values as array indices, which only works for small integer ranges."]]}});
+fx:{2:[["Five items: how many comparisons do you need at least in the worst case?","Seven. Five items can stand in 5! = 120 orders, and each comparison has only two answers. So six comparisons can tell at most 2<sup>6</sup> = 64 orders apart, and seven can tell 128. Seven are really enough, but only if you choose the pairs cleverly: merge sort needs up to eight. For a million items, the same count gives roughly 18.5 million."]]}});
 
 CON({id:"dsa.quickselect",d:"dsa",lv:2,after:"dsa.sort",n:"Quickselect: the k-th smallest in linear time",
 eli5:`To find the 10th tallest person, you don't need to line everyone up by height. Pick someone, split the crowd into shorter and taller, and only keep searching the group that must contain the 10th.`,
 body:`<p>Quickselect is quicksort that recurses into only one side. Choose a pivot, partition the array so smaller values are left and larger are right, and look at where the pivot lands: if it's at index k, done; if k is smaller, continue on the left part only; otherwise the right part.</p>
 <ul><li><b>Average</b> O(n): the work is n + n/2 + n/4 + … ≈ 2n with a random pivot.</li>
-<li><b>Worst case</b> O(n²) with consistently bad pivots; a random pivot makes this vanishingly unlikely. The median-of-medians pivot guarantees O(n) but is rarely coded in interviews.</li>
+<li><b>Worst case</b> O(n²) with consistently bad pivots; a random pivot makes this vanishingly unlikely, unless many values are equal (then split into three groups: smaller, equal, bigger). The median-of-medians pivot guarantees O(n) but is rarely coded in interviews.</li>
 <li>It modifies the array in place; copy it first if the caller needs the original.</li></ul>
 <p><b>Uses:</b> k-th largest element, top-k (everything on one side of the k-th is the answer, unordered), the median, and k closest points to the origin.</p>`,
 keys:["Partition, then recurse into one side only.","Average O(n), worst O(n²); randomise the pivot.","k-th largest = (n − k)-th smallest, 0-indexed.","Top-k unordered falls out for free."],
-q:[{q:"Find the k-th largest element. Compare sorting, a heap and quickselect.",a:`<p>Sorting: O(n log n), simplest. A min-heap of size k: O(n log k), O(k) memory, works on streams. Quickselect: O(n) average, in place, but O(n²) worst case and needs the whole array. For a one-off on an in-memory array, quickselect; for a stream or very small k, the heap.</p>`,
- f:[["Why does the partition need care with many duplicates?","Lomuto partitioning degrades to O(n²) when all values are equal. Three-way partitioning (less, equal, greater) handles duplicates: if k falls in the equal block, you're done."],["How would you find the median of an unsorted array?","Quickselect for index n // 2 (and n // 2 − 1 for even n, averaging the two)."]]},
+q:[{q:"Find the k-th largest element. Compare sorting, a heap and quickselect.",a:R`<p>For one question about a list in memory, I take quickselect. For a stream or a very small k, a heap. If the list is short, or if I'm asked for many different k, I sort it.</p>
+<ul>
+<li><b>Sorting</b> is one line of code in O(n log n). After that, each k is just one look, while quickselect has to start again. With a million numbers, log₂ n is about 20, so sorting pays after 20 questions at the latest.</li>
+<li><b>A min-heap of size k</b> takes O(n log k), also in the worst case, and O(k) memory. It reads one number at a time, so a stream or a file too big for memory is fine.</li>
+<li><b>Quickselect</b> takes O(n) on average, but O(n²) in the worst case, and it needs the whole list. In place, it takes hardly any extra memory, but changes the order: the k largest then stand side by side, not sorted.</li>
+</ul>
+<p>So I first ask: does it fit into memory, how big is k, is it always the same k, and do I need the k items in order?</p>`,f:[["Why does the partition need care with many duplicates?","Lomuto partitioning degrades to O(n²) when all values are equal. Three-way partitioning (less, equal, greater) handles duplicates: if k falls in the equal block, you're done."],["How would you find the median of an unsorted array?","Quickselect for index n // 2 (and n // 2 − 1 for even n, averaging the two)."]]},
  {q:"K closest points to the origin.",a:`<p>Quickselect on squared distance to put the k closest points in the first k positions: O(n) average. Alternatively a max-heap of size k on distance: O(n log k). Don't take square roots: comparing squared distances gives the same order.</p>`,
- f:[["Which would you choose if points arrive as a stream?","The size-k max-heap, because quickselect needs all points at once."]]},
- {q:"What is the expected number of comparisons in quickselect, intuitively?","a":`<p>With a random pivot, each partition discards a constant fraction of the elements on average (about a quarter in the worst half of cases), so the sizes shrink geometrically: n + 3n/4 + 9n/16 + … which sums to a constant times n. Careful analysis gives about 2n–3.4n comparisons.</p>`,
+ f:[["The points stay the same, but a thousand people a second ask, each from a different place. What changes?","With a million points, that's a billion distances a second: too many. So I'd put the points into a grid of squares once. For each person, I look in their square and then in the rings around it, until I have k points and nothing further out can be closer. With evenly spread points, about 10 to a square, I look at roughly a hundred of them for the 10 closest, however many there are."]]},
+ {q:"What is the expected number of comparisons in quickselect, intuitively?","a":`<p>With a random pivot, about every second partition is a good one: the pivot lands in the middle half of the values, and at least a quarter of the elements drop out. So the sizes shrink geometrically on average: n + 3n/4 + 9n/16 + … which sums to a constant times n. Careful analysis gives about 2n–3.4n comparisons.</p>`,
  f:[["What does median-of-medians do?","It picks a pivot guaranteed to be between the 30th and 70th percentile by taking medians of groups of five, ensuring O(n) worst case."]]}],
 ex:[{t:"Quickselect with a three-way partition",code:R`import random
 
@@ -552,8 +554,7 @@ def ship_capacity(weights, days):
     return first_true(max(weights), sum(weights), ok)
 print(ship_capacity([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 5))   # 15`,run:true}],
 q:[{q:"Find the minimum in a rotated sorted array.",a:`<p>Binary search comparing mid with the right end: if a[mid] &gt; a[hi], the minimum is to the right of mid (lo = mid + 1); otherwise it's at mid or to its left (hi = mid). Stop when lo == hi. O(log n).</p>`,
- f:[["What changes with duplicates?","When a[mid] == a[hi] you can't tell which side holds the minimum, so shrink hi by one; the worst case becomes O(n)."]]},
+ f:[["Why do you compare the middle with the right end, and not with the left one?","Because the left end can't tell two cases apart. In [1, 2, 3] and in [2, 3, 1], the middle is bigger than the left end. But the minimum is on the left in the first list, and on the right in the second. With the right end you can tell: 2 is smaller than 3, so go left. 3 is bigger than 1, so go right."]]},
  {q:"Find the median of two sorted arrays in O(log(min(m, n))).",a:`<p>Binary search on how many elements to take from the smaller array, i, so that j = (m + n + 1) / 2 − i come from the other. The partition is correct when A[i−1] ≤ B[j] and B[j−1] ≤ A[i]. Then the median comes from the max of the left parts and the min of the right parts.</p>`,
- f:[["Why search the smaller array?","It bounds the search range by min(m, n) and keeps j within the other array's bounds."]]}],
-fx:{2:[["Does Python need it?","No: Python ints are arbitrary precision, so (lo + hi) // 2 never overflows. It matters in Java, C++ and Go with fixed-width integers."]]}});
+ f:[["Why search the smaller array?","It bounds the search range by min(m, n) and keeps j within the other array's bounds."]]}]});
 }

@@ -24,7 +24,7 @@ sol:R`def call_with_retry(results, max_attempts, base, cap):
             return ("ok", total)
     return ("gave up", total)`,
 w:["Retry forever.","Retry a fixed number of times with growing waits.",["Wait before each retry","Stop at ok","Give up after max_attempts"],"Waiting before the very first attempt."]},
-{id:"bdist-intro-3",d:"M",t:"Retries that don't charge twice",p:`A client charges a card with an idempotency key and retries. Each attempt's fate is "lost_request" (the server never saw it), "lost_reply" (the server did the work but the reply was lost) or "ok". The server remembers keys it has processed and charges each key once. Write <code>charge(fates, amount, max_attempts, use_key)</code> returning <code>(total_charged, outcome)</code> where outcome is "ok" as soon as an attempt succeeds, else "gave up" after max_attempts (an attempt is "ok" for the client only when its fate is "ok"). With <code>use_key=False</code> the server can't tell retries apart and charges every attempt it sees.`,
+{id:"bdist-intro-3",d:"M",t:"Retries that don't charge twice",p:`A client charges a card with an idempotency key and retries. Each attempt's fate is "lost_request" (the server never saw it), "lost_reply" (the server did the work but the reply was lost) or "ok". The server remembers keys it has processed and charges each key once. Write <code>charge(fates, amount, max_attempts, use_key)</code> returning <code>(total_charged, outcome)</code> where outcome is "ok" as soon as an attempt succeeds, else "gave up" after max_attempts (an attempt is "ok" for the client only when its fate is "ok"). With <code>use_key=False</code> the server can't tell retries apart and charges every attempt it sees. If <code>fates</code> ends before max_attempts, the client gives up.`,
 sig:"charge(fates, amount, max_attempts, use_key)",st:R`def charge(fates, amount, max_attempts, use_key):
     pass`,
 T:[["charge(['ok'], 5, 3, True)","(5, 'ok')"],["charge(['lost_reply', 'ok'], 5, 3, True)","(5, 'ok')"],["charge(['lost_reply', 'ok'], 5, 3, False)","(10, 'ok')"],["charge(['lost_request', 'lost_reply', 'lost_reply'], 5, 3, True)","(5, 'gave up')"],["charge(['lost_request', 'lost_request'], 5, 2, False)","(0, 'gave up')"]],
@@ -230,7 +230,7 @@ sol:R`def run_steps(steps):
         done.append(name)
     return ("done", done)`,
 w:["Run every step regardless of failures.","Stop at the first failure.",["Run in order","Stop on failure","Report what succeeded"],"Running steps after a failure."]},
-{id:"bdist-2pc-2",d:"M",t:"Undo steps, with retries",p:`Compensations can fail too, so they are retried (up to 3 tries each). Write <code>compensate(done, outcomes)</code>: undo the done steps newest first; <code>outcomes[name]</code> lists what each try returns ("ok" or "fail"; tries past the end of the list fail). Return <code>(log, all_ok)</code>: log is a list of <code>(name, tries_used, ok)</code>.`,
+{id:"bdist-2pc-2",d:"M",t:"Undo steps, with retries",p:`Compensations can fail too, so they are retried (up to 3 tries each). Write <code>compensate(done, outcomes)</code>: undo the done steps newest first, and go on with the others when one still fails after 3 tries; <code>outcomes[name]</code> lists what each try returns ("ok" or "fail"; tries past the end of the list fail). Return <code>(log, all_ok)</code>: log is a list of <code>(name, tries_used, ok)</code>.`,
 sig:"compensate(done, outcomes)",st:R`def compensate(done, outcomes):
     pass`,
 T:[["compensate(['stock', 'pay'], {'stock': ['ok'], 'pay': ['fail', 'ok']})","([('pay', 2, True), ('stock', 1, True)], True)"],["compensate(['stock'], {'stock': ['fail', 'fail', 'fail', 'ok']})","([('stock', 3, False)], False)"],["compensate([], {})","([], True)"]],
@@ -363,7 +363,7 @@ sol:R`def merge(mine, theirs):
         out[n] = max(out.get(n, hb), hb)
     return out`,
 w:["Overwrite with theirs (loses newer local values).","Take the maximum per node.",["Copy mine","Max with theirs"],"Mutating mine instead of returning a new dict."]},
-{id:"bdist-gossip-2",d:"E",t:"One gossip round",p:`Write <code>gossip_round(tables, pairs)</code>: <code>tables</code> maps node → its table. For each pair (a, b) in order, both end up with merge(table[a], table[b]). First, every node increments its own counter by 1. Return the new tables (don't modify the input).`,
+{id:"bdist-gossip-2",d:"E",t:"One gossip round",p:`Write <code>gossip_round(tables, pairs)</code>: <code>tables</code> maps node → its table. For each pair (a, b) in order, both end up with merge(table[a], table[b]). First, every node increments its own counter by 1. Return the new tables (don't modify the input). A node that isn't in its own table yet counts from 0.`,
 sig:"gossip_round(tables, pairs)",st:R`def gossip_round(tables, pairs):
     pass`,
 T:[["gossip_round({'a': {'a': 0}, 'b': {'b': 0}}, [('a', 'b')])","{'a': {'a': 1, 'b': 1}, 'b': {'a': 1, 'b': 1}}"],["gossip_round({'a': {'a': 1}, 'b': {'b': 1}, 'c': {'c': 1}}, [('a', 'b'), ('b', 'c')])","{'a': {'a': 2, 'b': 2}, 'b': {'a': 2, 'b': 2, 'c': 2}, 'c': {'a': 2, 'b': 2, 'c': 2}}"],["gossip_round({'a': {'a': 5, 'b': 2}}, [])","{'a': {'a': 6, 'b': 2}}"]],

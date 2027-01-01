@@ -1,5 +1,5 @@
 "use strict";
-// ============ extra snippets (patterns, JS/React/Node) ============
+// ============ extra snippets (patterns) ============
 Object.assign(C, {
 "pat-state": R`class State:
     def next(self, light):
@@ -70,7 +70,7 @@ class PizzaBuilder:
             raise ValueError("bad size")
         return Pizza(self.size, self.toppings, self.crust)
 
-print(PizzaBuilder().with_size("large").add("olives").add("paneer").with_crust("cheese burst").build())
+print(PizzaBuilder().with_size("large").add("olives").add("mushrooms").with_crust("stuffed").build())
 print(PizzaBuilder().build())`,
 "pat-adapter": R`class OldPaymentLib:                   # can't change this (third-party)
     def make_payment(self, cents):
@@ -122,239 +122,6 @@ e.run(AppendCommand(e.doc, "world"))
 print(e.doc)
 e.undo(); print("after undo:", e.doc)
 e.redo(); print("after redo:", e.doc)`,
-"js-basics": `// variables
-const name = "Asha";          // can't be reassigned
-let count = 0;                // can change
-count += 1;
-
-// arrays (Python lists)
-const nums = [3, 1, 2];
-nums.push(4);                 // append
-nums.length;                  // len(nums)
-const sorted = [...nums].sort((a, b) => a - b);   // copy + numeric sort!
-const evens = nums.filter(x => x % 2 === 0);
-const doubled = nums.map(x => x * 2);
-const total = nums.reduce((sum, x) => sum + x, 0);
-
-// objects and Map (Python dicts)
-const user = { name: "Asha", age: 27 };
-user.age;  user["name"];
-const counts = new Map();
-counts.set("a", (counts.get("a") ?? 0) + 1);
-counts.has("a");
-
-// Set
-const seen = new Set([1, 2]);
-seen.add(3); seen.has(2);
-
-// loops
-for (let i = 0; i < nums.length; i++) { }
-for (const x of nums) { }                 // values
-for (const [k, v] of counts) { }          // Map entries
-for (const key in user) { }               // object keys
-
-// functions
-function add(a, b) { return a + b; }
-const add2 = (a, b) => a + b;
-
-// destructuring and spread
-const { age } = user;
-const [first, ...rest] = nums;
-const merged = { ...user, city: "Pune" };
-
-// classes
-class Account {
-  constructor(owner) { this.owner = owner; this.balance = 0; }
-  deposit(x) {
-    if (x <= 0) throw new Error("Amount must be positive");
-    this.balance += x;
-  }
-}`,
-"js-closure": `function makeCounter() {
-  let count = 0;                 // private
-  return () => ++count;          // remembers count
-}
-const c = makeCounter();
-c(); c();   // 2`,
-"js-loop": `console.log("1");
-setTimeout(() => console.log("2"), 0);
-Promise.resolve().then(() => console.log("3"));
-console.log("4");
-// prints 1, 4, 3, 2`,
-"js-async": `// a promise-returning function
-function wait(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
-}
-
-// async/await reads top to bottom like normal code
-async function loadUser(id) {
-  try {
-    const res = await fetch(\`/api/users/\${id}\`);
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    return await res.json();
-  } catch (err) {
-    console.error("failed", err);
-    return null;
-  }
-}
-
-// run things in parallel
-const [a, b] = await Promise.all([loadUser(1), loadUser(2)]);`,
-"js-debounce": `function debounce(fn, ms) {
-  let timer;
-  return function (...args) {
-    clearTimeout(timer);
-    timer = setTimeout(() => fn.apply(this, args), ms);
-  };
-}
-const onType = debounce(q => search(q), 300);`,
-"js-throttle": `function throttle(fn, ms) {
-  let last = 0;
-  return function (...args) {
-    const now = Date.now();
-    if (now - last >= ms) {
-      last = now;
-      fn.apply(this, args);
-    }
-  };
-}`,
-"js-pall": `function promiseAll(promises) {
-  return new Promise((resolve, reject) => {
-    const results = [];
-    let done = 0;
-    if (promises.length === 0) return resolve([]);
-    promises.forEach((p, i) => {
-      Promise.resolve(p).then(value => {
-        results[i] = value;            // keep the original order
-        done++;
-        if (done === promises.length) resolve(results);
-      }, reject);                       // first failure rejects all
-    });
-  });
-}`,
-"r-counter": `import { useState } from "react";
-
-export default function Counter() {
-  const [count, setCount] = useState(0);
-  return (
-    <div>
-      <p>Count: {count}</p>
-      <button onClick={() => setCount(c => c + 1)}>+1</button>
-      <button onClick={() => setCount(0)}>Reset</button>
-    </div>
-  );
-}`,
-"r-todo": `import { useState } from "react";
-
-export default function Todos() {
-  const [items, setItems] = useState([]);
-  const [text, setText] = useState("");
-
-  function add(e) {
-    e.preventDefault();
-    if (!text.trim()) return;
-    setItems([...items, { id: Date.now(), text, done: false }]);
-    setText("");
-  }
-  function toggle(id) {
-    setItems(items.map(t => t.id === id ? { ...t, done: !t.done } : t));
-  }
-
-  return (
-    <form onSubmit={add}>
-      <input value={text} onChange={e => setText(e.target.value)} />
-      <button>Add</button>
-      <ul>
-        {items.map(t => (
-          <li key={t.id} onClick={() => toggle(t.id)}
-              style={{ textDecoration: t.done ? "line-through" : "none" }}>
-            {t.text}
-          </li>
-        ))}
-      </ul>
-    </form>
-  );
-}`,
-"r-fetch": `import { useEffect, useState } from "react";
-
-export default function Users() {
-  const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/users")
-      .then(r => r.json())
-      .then(data => { if (!cancelled) setUsers(data); })
-      .catch(err => { if (!cancelled) setError(err.message); })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };     // cleanup
-  }, []);                                     // [] = run once
-
-  if (loading) return <p>Loading…</p>;
-  if (error) return <p>Error: {error}</p>;
-  return <ul>{users.map(u => <li key={u.id}>{u.name}</li>)}</ul>;
-}`,
-"r-hook": `import { useEffect, useState } from "react";
-
-export function useDebounce(value, ms = 300) {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const t = setTimeout(() => setDebounced(value), ms);
-    return () => clearTimeout(t);
-  }, [value, ms]);
-  return debounced;
-}
-
-// usage: const q = useDebounce(searchText); useEffect(() => search(q), [q]);`,
-"n-express": `const express = require("express");
-const app = express();
-app.use(express.json());                       // middleware: parse JSON bodies
-
-app.use((req, res, next) => {                  // middleware: logging
-  console.log(req.method, req.url);
-  next();
-});
-
-const books = new Map();
-let nextId = 1;
-
-app.get("/books", (req, res) => res.json([...books.values()]));
-
-app.get("/books/:id", (req, res) => {
-  const book = books.get(Number(req.params.id));
-  if (!book) return res.status(404).json({ error: "Not found" });
-  res.json(book);
-});
-
-app.post("/books", (req, res) => {
-  const { title, author } = req.body;
-  if (!title) return res.status(400).json({ error: "title required" });
-  const book = { id: nextId++, title, author };
-  books.set(book.id, book);
-  res.status(201).json(book);
-});
-
-app.delete("/books/:id", (req, res) => {
-  books.delete(Number(req.params.id));
-  res.status(204).end();
-});
-
-app.use((err, req, res, next) => {             // error handler (4 args)
-  res.status(500).json({ error: "Server error" });
-});
-
-app.listen(3000, () => console.log("listening on 3000"));`,
-"js-play": `// Try anything here, then press Run
-const words = ["eat", "tea", "tan", "ate", "nat", "bat"];
-const groups = new Map();
-for (const w of words) {
-  const key = [...w].sort().join("");
-  if (!groups.has(key)) groups.set(key, []);
-  groups.get(key).push(w);
-}
-console.log([...groups.values()]);`
 });
 
 // ============ helpers ============
@@ -366,9 +133,9 @@ const FS={s:[12.5,19],m:[13.5,21],l:[15,23],xl:[16.5,25]};
 const DEFSET={theme:"light",accent:"deep",ts:"m",font:"hanken",density:"comfy",width:"normal",anim:"auto",
   haptic:true,sb:true,edge:false,sub:true,hdr_solved:true,hdr_cd:true,hdr_mock:true,hdr_sync:true,hero:true,prio:true,diff:true,
   fs:"m",edTheme:"dark",ln:true,wrap:false,close:true,indent:0,activeLine:true,suggest:true,xkeys:"auto",
-  timer:true,tmode:null,hints:"closed",guard:false,confirmReset:true,celebrate:true,hideSolved:false,afterAC:"next",
-  play:"simple",form:"read",recall:true,lesson:"full",ask:"tap",eli5:true,vfirst:false,date:"",vsrc:"auto",vinst:"yewtu.be"};
-const SET=Object.assign({},DEFSET,store.get("settings",{}));
+  timer:true,tmode:null,hints:"closed",confirmReset:true,celebrate:true,hideSolved:false,afterAC:"next",
+  play:"simple",form:"read",recall:true,lesson:"full",ask:"tap",date:"",vsrc:"auto",vinst:"yewtu.be"};
+const SET=Object.assign({},DEFSET),takeSet=o=>{for(const k in SET)if(!(k in o)&&!(k in DEFSET))delete SET[k];for(const k in o)if(DEFSET[k]==null||typeof o[k]===typeof DEFSET[k])SET[k]=o[k]};takeSet(store.get("settings",{}));   // a value of another kind than the default is damaged
 if(SET.tmode==null)SET.tmode=+store.get("tmode",0)||0;
 const PRN={1:"P1 Must do",2:"P2 Likely",3:"P3 Good to know",4:"P4 Rare",5:"Beyond DSA"};
 const DFN={E:"Easy",M:"Medium",H:"Hard"};
@@ -417,32 +184,74 @@ function hl(code,lang){
   return out;
 }
 
-// ============ editor (textarea over highlighted pre) ============
-const EDS=new Set();
+// ============ editor ============
+// An editor listens to the window: one whose page was drawn anew is let go, or it would keep the old page in memory
+const EDS=new Set(),dropEds=()=>EDS.forEach(e=>{if(!e.ta.isConnected){EDS.delete(e);if(e.view)e.view.destroy()}});
 const edPrefs=()=>({dark:SET.edTheme!=="light",lineNumbers:SET.ln,wrap:SET.wrap,closeBrackets:SET.close,activeLine:SET.activeLine,suggest:SET.suggest,indent:SET.indent||0});
 // [label, action, spoken name]
 const XKEYS=[["⇥",{cmd:"tab"},"Tab"],["⇤",{cmd:"outdent"},"Outdent"],["()",{ins:"()",pair:1}],["[]",{ins:"[]",pair:1}],["{}",{ins:"{}",pair:1}],
   [":",{ins:":"}],["=",{ins:"="}],["\"\"",{ins:'""',pair:1},"Quotes"],["'",{ins:"'"}],["_",{ins:"_"}],["#",{ins:"# "}],["<",{ins:"<"}],[">",{ins:">"}],
   ["←",{cmd:"left"},"Left"],["→",{cmd:"right"},"Right"],["↶",{cmd:"undo"},"Undo"]];
 const edFont=()=>(FS[SET.fs]||FS.m)[0];
-// CodeMirror 6 editor (vendor/codemirror.js) with VS Code-style shortcuts
-function mkEditor(host,{code,lang="py",key,onRun,onSubmit,fixedHeight,onCursor,onEdit}){
+// the editor's search box comes with words of its own, all in small letters. Ours take their place as soon as it opens
+const FINDW={next:"Next",previous:"Previous",all:"Select all","match case":"Match case",regexp:"Regex","by word":"Whole words",replace:"Replace","replace all":"Replace all"};
+const findWords=e=>{const s=e.target.closest(".cm-search");if(s&&!s._n){s._n=1;$$("button,label",s).forEach(b=>{const t=[...b.childNodes].find(n=>n.nodeType===3&&FINDW[n.data]);if(t)t.data=FINDW[t.data]});$("[name=close]",s).setAttribute("aria-label","Close")}};
+// Something above the screen (it ended at y) has just changed its height: what is on the screen stays where it is. Browsers do that themselves, but not when an element is taken out and another put in, or when more moves in the same moment
+const stayAt=(e,y)=>{const d=y<0?e.getBoundingClientRect().bottom-y:0;if(Math.abs(d)>1)window.scrollBy({top:d,behavior:"instant"})};
+// CodeMirror 6 editor (vendor/codemirror.js) with VS Code-style shortcuts. The file is big, so it's fetched for the first editor that's opened.
+// Until it's there a plain text field takes its place, and it stays where the file can't be fetched: writing, Run and Submit work in it too.
+// name: what a screen reader says after "Code editor", for pages with more than one
+function mkEditor(host,{code,lang="py",key,name,onRun,onSubmit,fixedHeight,onCursor,onEdit}){
+  dropEds();
   host.innerHTML=`<div class="xkeys" role="toolbar" aria-label="Extra keys">${XKEYS.map((k,i)=>`<button type="button" data-k="${i}" aria-label="${k[2]||k[0]}">${esc(k[0])}</button>`).join("")}</div><div class="cmw ${fixedHeight?"fixed":""}"></div>`;
-  const w=host.querySelector(".cmw"),kb=host.querySelector(".xkeys");if(fixedHeight)host.style.flexDirection="column";
-  const ed=CM.createEditor(w,{doc:code,lang,dark:SET.edTheme!=="light",prefs:edPrefs(),fontSize:edFont(),onRun,onSubmit,onCursor,onChange:v=>{if(key)store.set("code:"+key,v);if(onEdit)onEdit()}});
-  const api={view:ed.view,ta:ed.view.dom,get:ed.get,set(v){ed.set(v);if(key)store.set("code:"+key,v)},focus:ed.focus,find:ed.find,where:ed.where,relayout(pf){ed.configure(Object.assign({fontSize:edFont()},pf||{}))}};
-  // On-screen keys for phones: pointerdown + preventDefault keeps the keyboard open.
-  kb.addEventListener("pointerdown",e=>{const b=e.target.closest("button[data-k]");if(!b)return;e.preventDefault();
-    const k=XKEYS[+b.dataset.k];if(k[1].cmd)ed.command(k[1].cmd);else ed.insert(k[1].ins,!!k[1].pair)});
-  kb.addEventListener("click",e=>e.preventDefault());
-    EDS.add(api);host._ed=api;return api;
+  const w=host.querySelector(".cmw"),kb=host.querySelector(".xkeys");w.addEventListener("focusin",findWords);if(fixedHeight)host.style.flexDirection="column";
+  // A lesson's exercise has a page of its own, too (WS, js/solve.js). That one goes on with what is written here, without asking
+  const onChange=v=>{if(key&&v!==store.get("code:"+key,null)){store.set("code:"+key,v);if(WS&&WS.id===key&&WS.ed!==api)WS.code0=WS.ed.get()}if(onEdit)onEdit()},label="Code editor"+(name?": "+name:"");let ed=null,ta=null,esc1=false;
+  // what was written in the plain field goes over as one change, so Undo leads back to the code from before; so do the selection and the place
+  const start=()=>{const t=ta,on=t&&document.activeElement===t,up=t&&t.selectionDirection==="backward",was=t&&{v:t.value,a:up?t.selectionEnd:t.selectionStart,b:up?t.selectionStart:t.selectionEnd,y:t.scrollTop,x:t.scrollLeft},end=w.getBoundingClientRect().bottom;w.textContent="";ta=null;
+    ed=CM.createEditor(w,{doc:code,lang,label,dark:SET.edTheme!=="light",prefs:edPrefs(),fontSize:edFont(),onRun,onSubmit,onCursor,onChange});if(!t)return;stayAt(w,end);
+    if(on||was.v!==code)ed.view.dispatch(Object.assign({selection:{anchor:was.a,head:was.b}},was.v===code?{}:{changes:{from:0,to:ed.view.state.doc.length,insert:was.v}}));
+    if(on)ed.focus();requestAnimationFrame(()=>{ed.view.scrollDOM.scrollTop=was.y;ed.view.scrollDOM.scrollLeft=was.x})};
+  // the Tab key and the extra keys in the plain field; the browser's own commands, because they can be undone
+  const plain=({cmd,ins,pair})=>{const t=ta,v=t.value,a=t.selectionStart,b=t.selectionEnd,dir=t.selectionDirection,n=+SET.indent||(lang==="js"?2:4);t.focus();
+    const put=x=>{if(!(x?document.execCommand("insertText",false,x):document.execCommand("delete"))){t.setRangeText(x);onChange(t.value)}};
+    if(ins){put(pair?ins[0]+v.slice(a,b)+ins[1]:ins);const c=a+(pair?1:ins.length);t.setSelectionRange(c,pair?c+b-a:c,dir)}
+    else if(cmd==="undo")document.execCommand("undo");
+    else if(cmd==="left"||cmd==="right"){const c=cmd==="left"?a<b?a:Math.max(0,a-1):a<b?b:b+1;t.setSelectionRange(c,c)}
+    else{const l0=a&&v.lastIndexOf("\n",a-1)+1,l1=(v+"\n").indexOf("\n",b-(b>a&&v[b-1]==="\n")),old=v.slice(l0,l1),neu=cmd==="tab"?old.replace(/^/gm," ".repeat(n)):old.replace(new RegExp(`^(\\t| {1,${n}})`,"gm"),"");   // whole lines, as in the editor
+      if(neu!==old){const d=neu.split("\n")[0].length-old.split("\n")[0].length;t.setSelectionRange(l0,l1);put(neu);t.setSelectionRange(Math.max(l0,a+d),Math.max(l0+neu.lastIndexOf("\n")+1,b+neu.length-old.length),dir)}}};
+  if(window.CM)start();else{
+    w.innerHTML=`<textarea class="cmta${SET.ln?" ln":""}" style="font-size:${edFont()}px" rows="${code.split("\n").length}" wrap="${SET.wrap?"soft":"off"}" aria-label="${esc(label)}" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>`;
+    ta=w.firstChild;ta.value=code;ta.addEventListener("input",()=>onChange(ta.value));
+    ta.addEventListener("keydown",e=>{const f=(e.ctrlKey||e.metaKey)&&{"'":onRun,'"':onSubmit}[e.key];if(f){e.preventDefault();f()}
+      if(e.key==="Tab"&&!esc1&&!e.ctrlKey&&!e.altKey&&!e.metaKey){e.preventDefault();plain({cmd:e.shiftKey?"outdent":"tab"})}else if(e.key!=="Shift")esc1=e.key==="Escape"});   // Esc, then Tab: leave the field
+    fetchContent("vendor/codemirror.js").then(start,()=>{})}
+  const api={key,get view(){return ed&&ed.view},get ta(){return ed?ed.view.dom:ta},get:()=>ed?ed.get():ta.value,set(v){if(ed)ed.set(v);else{ta.value=v;onChange(v)}if(key)store.set("code:"+key,v)},
+    focus(){ed?ed.focus():ta.focus()},find(){if(ed)ed.find()},where:()=>ed?ed.where():{line:1,col:1},relayout(pf){if(ed)ed.configure(Object.assign({fontSize:edFont()},pf||{}))}};
+  // On-screen keys for phones: pointerdown + preventDefault keeps the keyboard open. A click that no finger came before is Enter, Space or a screen reader.
+  let down=-1e4;const xkey=e=>{const b=e.target.closest("button[data-k]");if(!b)return;e.preventDefault();
+    const k=XKEYS[+b.dataset.k][1];if(!ed)plain(k);else if(k.cmd)ed.command(k.cmd);else ed.insert(k.ins,!!k.pair)};
+  kb.addEventListener("pointerdown",e=>{down=e.timeStamp;xkey(e)});
+  kb.addEventListener("click",e=>{if(e.detail||e.timeStamp-down<700)e.preventDefault();else xkey(e)});
+  EDS.add(api);host._ed=api;return api;
 }
 
 // ============ static code blocks ============
-function addCopy(p){const w=document.createElement("div");w.className="cpw";p.parentNode.insertBefore(w,p);w.appendChild(p);const b=document.createElement("button");b.className="cp";b.type="button";b.textContent="Copy";b.addEventListener("click",()=>{navigator.clipboard.writeText(p.textContent).then(()=>{b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1500)},()=>{b.textContent="Select & copy"})});w.appendChild(b)}
+// --n1 is the length of the first line: where that line would run under the button, the stylesheet moves the code down
+// code, a table or a list wider or higher than its box can be scrolled with the keyboard too: the box takes the focus while it has something to scroll
+const WIDE=window.ResizeObserver&&new ResizeObserver(es=>es.forEach(({target:p})=>{if(p.scrollWidth>p.clientWidth+1||p.scrollHeight>p.clientHeight+1)p.tabIndex=0;else p.removeAttribute("tabindex")}));
+const wideKeys=el=>{if(WIDE)$$("pre,table,.kgrid",el).forEach(p=>WIDE.observe(p))};
+// The keyboard's place when the button that was pressed goes away or is switched off: the browser would start again at the top of the page.
+// landOn: the answer that took its place gets the focus, so it's read out and Tab goes on from there. With see, after a key press, it also comes into sight. keepOn: the button gets it back after the work.
+const landOn=(el,see)=>{if(!el)return;if(el.tabIndex<0)el.tabIndex=-1;el.focus({preventScroll:true});if(see&&el.matches(":focus-visible"))el.scrollIntoView({block:"nearest"})};
+const keepOn=b=>{const on=document.activeElement===b;return()=>{if(on&&[b,document.body,null].includes(document.activeElement))b.focus({preventScroll:true})}};
+function addCopy(p){const w=document.createElement("div");w.className="cpw";w.style.setProperty("--n1",[...p.textContent.split("\n",1)[0]].length);p.parentNode.insertBefore(w,p);w.appendChild(p);
+  const b=document.createElement("button"),say=(t,ic,cls)=>{b.innerHTML=Ic(ic,cls);b.title=t;b.setAttribute("aria-label",t);b.classList.toggle("ok",ic==="check")};b.className="cp";b.type="button";say("Copy","copy");
+  b.addEventListener("click",()=>(navigator.clipboard?navigator.clipboard.writeText(p.textContent):Promise.reject()).then(()=>{say("Copied","check","tickin");setTimeout(()=>say("Copy","copy"),1600)},()=>getSelection().selectAllChildren(p)));   // where a page may not copy, the code is at least selected
+  w.appendChild(b);wideKeys(w)}
 const PLAIN=new Set(["msg","b-intro"]);
 function codeBlock(p,txt,lang){
-  if(PLAIN.has(p.dataset.c)){p.classList.add("plain");p.textContent=txt}
+  if(PLAIN.has(p.dataset.c)){p.classList.add("plain","words");p.textContent=txt}
   else p.innerHTML=`<code>${hl(txt,lang)}</code>`;
   addCopy(p);
 }
@@ -475,10 +284,13 @@ def _yes():
     yield
 import collections as _cs
 _LISTY = (type({}.keys()), type({}.values()), type({}.items()), range, map, filter, zip, enumerate, reversed, type(reversed([])), type(_yes()), _cs.deque)
+def _leave(code=None):
+    raise SystemExit(code)   # Python's own exit() also closes the input, and every later run would miss it
 def _names():
     # ready without an import, as on LeetCode; found only when the code has nothing of that name itself
     import builtins, collections, heapq, math, bisect, functools, itertools, string, random, re, operator, typing
     d = dict(vars(builtins))
+    d["exit"] = d["quit"] = _leave
     for m in (collections, heapq, math, bisect, functools, itertools, string, random, re, operator, typing):
         d.setdefault(m.__name__, m)
     for m, names in ((collections, "defaultdict Counter deque OrderedDict namedtuple"), (heapq, "heappush heappop heapify heappushpop heapreplace nlargest nsmallest"), (math, "inf sqrt ceil floor gcd lcm comb"), (bisect, "bisect_left bisect_right insort"), (functools, "lru_cache cache reduce cmp_to_key partial"), (itertools, "accumulate chain combinations permutations product groupby zip_longest count cycle islice pairwise"), (string, "ascii_lowercase ascii_uppercase digits"), (typing, "List Dict Set Tuple Optional Any Union Callable Iterable Iterator Deque")):
@@ -616,18 +428,25 @@ def _own_copy(v):
     except Exception:
         return v
 def _einfo(e):
-    ln = None
-    for fr in traceback.extract_tb(e.__traceback__):
-        if fr.filename == "solution.py":
-            ln = fr.lineno
-    if isinstance(e, SyntaxError) and e.filename == "solution.py":
-        ln = e.lineno
+    ln, deep = None, 0
+    tb = e.__traceback__
+    while tb:   # not extract_tb: it looks for the text of each line, which takes a second for a deep recursion
+        if tb.tb_frame.f_code.co_filename == "solution.py":
+            ln, deep = tb.tb_lineno, deep + 1
+        tb = tb.tb_next
+    text = str(e)
+    if isinstance(e, SyntaxError) and e.filename in ("solution.py", "<tests>"):
+        ln, text = e.lineno if e.filename == "solution.py" else None, e.msg   # str(e) names the file and the line too
     if isinstance(e, _TLE):
-        return {"type": "TLE", "msg": "Time Limit Exceeded: your code ran more than %s steps, so it has an endless loop or is too slow for this input. Line %s was running when it was stopped." % (format(_LIM, ","), e.args[0]), "line": e.args[0]}
+        return {"type": "TLE", "msg": "Your code ran more than %s steps, so it has an endless loop or is too slow for this input. Line %s was running when it was stopped." % (format(_LIM, ","), e.args[0]), "line": e.args[0]}
     t = type(e).__name__
-    msg = "%s: %s" % (t, e)
-    if isinstance(e, RecursionError):
-        msg = "RecursionError: the function kept calling itself forever. Check your base case (the 'stop' condition)."
+    msg = "%s: %s" % (t, text if len(text) <= 5000 else text[:5000] + " ...")
+    if isinstance(e, RecursionError) and deep < 20:   # not this code but Python's own called itself: no number would be true
+        msg = "RecursionError: your data has too many levels for one of Python's own functions. copy.deepcopy, print, str, json.dumps and == call themselves once for each level, such as each node of a long chain or each list inside a list. Write a loop of your own there, or use less deep data."
+    elif isinstance(e, RecursionError):
+        msg = "RecursionError: the function called itself about %s times without coming back, and Python stops there. Either the base case (the 'stop' condition) is never reached, or this input goes too deep for recursion and needs a loop." % format(round(deep, -2 if deep > 150 else -1), ",")
+        if 300 < deep < 900 and sys.getrecursionlimit() >= 1000:
+            msg += " Calls through @lru_cache or sorted(key=...) get only about 450 deep here. With a dict of your own for the results, about 1,000 are possible."
     return {"type": t, "msg": msg + ("  (line %s)" % ln if ln else ""), "line": ln}
 def _traced(fn):
     _n[0] = 0
@@ -645,6 +464,7 @@ def _run(job_json):
     g = {"__name__": "__main__", "__builtins__": _names()}
     old = sys.stdout
     sys.stdout = out
+    sys.setrecursionlimit(1000)   # an earlier run may have set another one
     try:
         try:
             if job.get("pre"):
@@ -654,7 +474,7 @@ def _run(job_json):
             _traced(lambda: exec(code, g))
             _solution(g, job.get("tests", []), job.get("setup") or "")
         except BaseException as e:
-            res["err"] = _einfo(e)
+            res["err"], res["out"] = _einfo(e), out.getvalue()   # with what was printed before the error
             return json.dumps(res)
         res["out"] = out.getvalue()
         again, learned = (lambda: None), {k for k, v in g.items() if k not in before or before[k] is not v}
@@ -712,6 +532,8 @@ def _run(job_json):
             res["tests"].append(r)
             if r.get("err") and (r["err"]["type"] == "TLE" or "Output limit" in r["err"]["msg"]):
                 break
+    except BaseException as e:   # the tests' own code already needs what isn't finished yet: a decorator, a class
+        res["err"], res["out"] = _einfo(e), out.getvalue()
     finally:
         sys.stdout = old
         sys.settrace(None)
@@ -816,10 +638,13 @@ function pyWorkerMain(URL_,H_,LOCAL_){
     return URL.createObjectURL(new Blob([...body,...dir,new Uint8Array(end.buffer)],{type:"application/zip"}));
   };
   let py=null;
+  // The network can go while a file is on its way, and loadPyodide would wait for that file for ever: each way in which a file comes says so when it breaks off
+  const lost=e=>{if(!py)postMessage({loadFail:String(e)});throw e},watch=(o,k)=>{const f=o[k];if(f)o[k]=function(...a){return f.apply(this,a).catch(lost)}};
+  watch(self,"fetch");watch(Response.prototype,"arrayBuffer");watch(WebAssembly,"instantiateStreaming");
   (LOCAL_?stdlibZip().then(z=>loadPyodide({indexURL:URL_,stdLibURL:z})):loadPyodide({indexURL:URL_}))
     .then(p=>{py=p;py.runPython(H_);postMessage({ready:true})},e=>postMessage({loadFail:String(e)}));
   let sq=false;
-  onmessage=async e=>{const d=e.data;try{if(!sq&&/\bsqlite3\b/.test(d.job)){if(LOCAL_){const so=new Uint8Array(await(await fetch(URL_+"_sqlite3.wasm")).arrayBuffer());py.FS.writeFile(py.runPython("import sysconfig; sysconfig.get_paths()['purelib']")+"/_sqlite3.so",so)}else await py.loadPackage("sqlite3");sq=true}py.globals.set("_job",d.job);postMessage({id:d.id,r:py.runPython("_run(_job)")})}catch(err){postMessage({id:d.id,fail:String(err)})}};
+  onmessage=async e=>{const d=e.data;try{if(!sq&&/\bsqlite3\b/.test(d.job)){if(LOCAL_){const so=new Uint8Array(await(await fetch(URL_+"_sqlite3.wasm")).arrayBuffer());py.FS.writeFile(py.runPython("import sysconfig; sysconfig.get_paths()['purelib']")+"/_sqlite3.so",so)}else{await py.loadPackage("sqlite3");if(!py.loadedPackages.sqlite3)throw new Error("Python's part for SQL failed to load")}sq=true}postMessage({id:d.id,go:true});py.globals.set("_job",d.job);postMessage({id:d.id,r:py.runPython("_run(_job)")})}catch(err){postMessage({id:d.id,fail:String(err)})}};
 }
 let W=null,Wready=null,pyIsReady=false,seq=0;
 // Inside the Claude artifact, a page may only fetch its own files, so Python's runtime is
@@ -853,19 +678,19 @@ function killPy(){if(W){try{W._rej&&W._rej(new Error("stopped"))}catch(e){}try{W
 class Stopped extends Error{}
 class HardTimeout extends Error{}
 let ACTIVE=null; // {stop()}
+// onStatus(false): Python itself has to load first. onStatus(true): the code starts now
 function runPy(job,onStatus){
   return new Promise((resolve,reject)=>{
     let finished=false,timer=null;
     const fin=(f,v)=>{if(finished)return;finished=true;clearTimeout(timer);ACTIVE=null;f(v)};
     ACTIVE={stop(){if(pyIsReady&&W&&W._cb)killPy();fin(reject,new Stopped("Stopped"))}};
-    if(!pyIsReady&&onStatus)onStatus("Loading Python in your browser (first run only, about 5–15 s)…");
+    if(!pyIsReady&&onStatus)onStatus(false);
     bootPy().then(w=>{
       if(finished)return;
-      if(onStatus)onStatus("Running…");
+      if(onStatus)onStatus(true);
       const id=++seq;
-      w._cb=d=>{if(d.id!==id)return;w._cb=null;w._cbErr=null;if(d.fail){killPy();fin(reject,new Error(d.fail))}else fin(resolve,JSON.parse(d.r))};
+      w._cb=d=>{if(d.id!==id)return;if(d.go){timer=setTimeout(()=>{killPy();fin(reject,new HardTimeout("hard"))},PY_HARD_MS);if(onStatus)onStatus(true);return}w._cb=null;w._cbErr=null;if(d.fail){killPy();fin(reject,new Error(d.fail))}else fin(resolve,JSON.parse(d.r))};
       w._cbErr=er=>{w._cb=null;killPy();fin(reject,er)};
-      timer=setTimeout(()=>{killPy();fin(reject,new HardTimeout("hard"))},PY_HARD_MS);
       w.postMessage({id,job:JSON.stringify(Object.assign({limit:STEP_LIMIT},job))});
     },err=>fin(reject,err));
   });
@@ -910,13 +735,18 @@ function runJS(job){
   });
 }
 function stopActive(){if(ACTIVE)ACTIVE.stop()}
+// One run at a time. A run goes on when you leave its page, but it gives way to one that you start elsewhere: Run would do nothing there, for as long as Python loads
+let RUNAT=null;
+const running=out=>{if(ACTIVE&&RUNAT!==out)stopActive();if(ACTIVE)return true;RUNAT=out;return false};
 
 // ============ friendly error hints ============
 function friendly(msg){
   if(/^TLE|Time Limit/.test(msg))return"Look for a <code>while</code> loop whose condition never becomes false (did you forget <code>i += 1</code> or <code>l += 1</code>?), or a binary search that sets <code>lo = mid</code> instead of <code>mid + 1</code>.";
   if(/Output limit/.test(msg))return"You're printing inside a loop that never ends. Remove the print or fix the loop condition.";
+  if(/^SystemExit/.test(msg))return"<code>exit()</code> ends the whole program. To leave a function early, use <code>return</code>.";
   if(/RecursionError|Maximum call stack/.test(msg))return"Every recursive function needs a base case that returns without calling itself, and each call must move towards it.";
   if(/IndentationError|TabError/.test(msg))return"Indentation problem: every line inside a <code>def</code>/<code>if</code>/<code>for</code> needs the same 4-space indent.";
+  if(/invalid (non-printable )?character/.test(msg))return"Python can't read one character in this line. It often comes along with code copied from a web page: a curly quote, or a space that isn't an ordinary one. Type the quotes and the spaces again.";
   if(/SyntaxError/.test(msg))return"Syntax error: look for a missing colon (<code>:</code>) after def/if/for/while, an unclosed bracket or quote, or <code>=</code> where you meant <code>==</code>.";
   if(/NameError|ReferenceError/.test(msg))return"A name is used before it's defined, or it's misspelled. Names are case-sensitive, and the function name must match the one in the starter code.";
   if(/IndexError/.test(msg))return"You read past the end of a list (off by one?) or popped an empty stack. Check <code>if stack:</code> before popping.";
@@ -925,84 +755,139 @@ function friendly(msg){
   if(/AttributeError/.test(msg))return"That object doesn't have that method or attribute. Check the spelling, and whether it's a list, dict or str.";
   if(/TypeError: 'NoneType'/.test(msg))return"Something is <code>None</code> where a value was expected. Did a function forget to <code>return</code>?";
   if(/TypeError/.test(msg))return"Wrong kind of value: for example adding a str to an int, calling with the wrong number of arguments, or forgetting <code>self</code> in a method.";
+  if(/OSError: \[Errno 29\]/.test(msg))return"<code>input()</code> can't ask for anything here. Use what your function is given, or write the value into the code.";
   if(/ZeroDivisionError/.test(msg))return"Division by zero. Handle the empty or zero case first.";
   if(/ValueError/.test(msg))return"A function got a value it can't use, such as <code>int('abc')</code>, or a <code>ValueError</code> your own code raised.";
   if(/UnboundLocalError/.test(msg))return"You assign to this variable inside the function, so Python treats it as local. Set it before you use it.";
   return"Read the last line of the error first. It says what went wrong and where.";
 }
-function errHTML(err){const tle=err.type==="TLE"||/Output limit/.test(err.msg);return`<div class="errbox ${tle?"tle":""}">${esc(err.msg)}</div><div class="fhint">${Ic("idea")} ${friendly(err.type==="TLE"?"TLE":err.msg)}</div>`}
-function spinner(t){return`<div class="stline"><span class="spin"></span>${esc(t)}</div>`}
+function errHTML(err){const tle=err.type==="TLE"||/Output limit/.test(err.msg);return`<div class="errbox${tle?" tle":""}">${esc(err.msg)}</div>`+errHint(err)}
+const errHint=err=>`<div class="fhint">${Ic("idea")}<span>${friendly(err.type==="TLE"?"TLE":err.msg)}</span></div>`;
+// ---------- while a run works ----------
+// For the first moment only the old answer goes dim: most runs are over by then, and a flash of "Running" helps nobody. After
+// that the logo climbs beside a line that says what happens; from then on only the words change, so the logo never starts again.
+// say: the same words for a screen reader. box: what goes around it all.
+// seen(): false while something else stands in its place, such as the test cases; again() draws it when it comes back there.
+function waitIn(out,title,sub="",say=()=>{},box=h=>h,seen=()=>true){
+  let late=0,slow=0,on=false,now=[];
+  const draw=()=>{if(!on||!seen())return;out.classList.remove("old");out.innerHTML=box(`<div class="wverd">${Lgo("busy",44)}<div><b class="vbusy">${esc(now[0])}</b><p class="small">${esc(now[1])}</p></div></div>`)};
+  const show=(t,x)=>{if(on&&now[0]===t&&now[1]===x)return;const b=on&&$(".vbusy",out);on=true;now=[t,x];if(b){b.textContent=t;b.nextElementSibling.textContent=x}else draw();say(t+". "+x)};
+  const run=()=>{clearTimeout(slow);if(on)show(title,sub);else if(!late)late=setTimeout(()=>show(title,sub),160)};
+  out.classList.add("old");run();
+  return{status(ready){if(ready)return run();clearTimeout(late);show("Getting Python ready","The first time takes a few seconds.");slow=setTimeout(()=>show("Getting Python ready","Still loading. On a slow connection this can take a minute."),12000)},
+    again:draw,end(){clearTimeout(late);clearTimeout(slow);out.classList.remove("old")}};
+}
+// The buttons meanwhile: Stop takes the place of the one that started the run, but only when there is time to press it. The keyboard
+// goes along, and at the end back to the button it had pressed. Returns what puts them back.
+function busyBtns(go,stop,also=[]){
+  const all=[go,...also],from=all.find(b=>b===document.activeElement),back=all.map(keepOn),t=setTimeout(()=>{const on=from&&[from,document.body,null].includes(document.activeElement);go.hidden=true;stop.hidden=false;if(on)stop.focus({preventScroll:true})},400);all.forEach(b=>{b.disabled=true});
+  return()=>{clearTimeout(t);go.hidden=false;all.forEach(b=>{b.disabled=false});if(document.activeElement===stop)(from||go).focus({preventScroll:true});stop.hidden=true;back.forEach(f=>f())};
+}
 
 // ============ scratch editors (run without tests) ============
+// Run looks as it does in the workspace: a page has several of them, and they are never what leads
 function scratch(d){
   const k=d.dataset.scratch,seed=d.dataset.seed,lang=d.dataset.lang||"py";
   const init=seed?C[seed]:(lang==="js"?"// write JavaScript here, then press Run\nconsole.log(\"hello\");\n":"# write Python here, then press Run\nprint(\"hello\")\n");
-  d.innerHTML=`<div class="edh"></div><div class="acts"><button class="go" data-a="run">${Ic("play")} Run</button><button class="stop" data-a="stop" hidden>${Ic("stop")} Stop</button><button data-a="reset">${seed?"Restore original":"Clear"}</button><span class="small">Ctrl+' runs · <a href="#" data-keys>shortcuts</a></span></div><div class="out"></div>`;
+  d.innerHTML=`<div class="edh"></div><div class="acts"><button data-a="run">${Ic("play")} Run</button><button class="stop" data-a="stop" hidden>${Ic("stop")} Stop</button><button class="qbtn" data-a="reset">${seed?"Restore original":"Clear"}</button><span class="small">Ctrl+' runs · <a href="#" data-keys>shortcuts</a></span></div><div class="out" aria-live="polite"></div>`;
   const out=$(".out",d),bRun=$('[data-a="run"]',d),bStop=$('[data-a="stop"]',d);
   const go=async()=>{
-    if(ACTIVE)return;
-    bRun.disabled=true;bStop.hidden=false;out.innerHTML=`<div class="con">${spinner("Running…")}</div>`;
-    const st=t=>{out.innerHTML=`<div class="con">${spinner(t)}</div>`};
-    const t0=performance.now();
+    if(running(out))return;
+    const back=busyBtns(bRun,bStop),wait=waitIn(out,"Running","",undefined,h=>`<div class="con">${h}</div>`);let ran=performance.now();   // the time shown starts when the code does, not while Python loads
     try{
-      const r=lang==="js"?await runJS({src:ed.get(),tests:[]}):await runPy({src:ed.get(),tests:[]},st);
-      const ms=Math.round(performance.now()-t0);
-      out.innerHTML=`<div class="con"><div class="small">${r.err?"Stopped with an error":"Finished"} · ${ms} ms</div>${r.out?`<pre>${esc(r.out)}</pre>`:r.err?"":`<div class="small">(no output: use ${lang==="js"?"console.log":"print"}() to see values)</div>`}${r.err?errHTML(r.err):""}</div>`;
+      const r=lang==="js"?await runJS({src:ed.get(),tests:[]}):await runPy({src:ed.get(),tests:[]},ready=>{if(ready)ran=performance.now();wait.status(ready)});
+      const ms=Math.round(performance.now()-ran);if(r.err&&/^SystemExit: (None|0|)( {2}\(line \d+\))?$/.test(r.err.msg))r.err=null;   // exit() is an ordinary end, exit("No such file") isn't
+      out.innerHTML=`<div class="con"><div class="conh ${r.err?"bad":"ok"}">${Ic(r.err?"warn":"check")}${r.err?"Stopped with an error":"Finished"} · ${inTime(ms)}</div>${r.out?`<pre>${esc(r.out)}</pre>`:r.err?"":`<div class="small">(no output: use ${lang==="js"?"console.log":"print"}() to see values)</div>`}${r.err?errHTML(r.err):""}</div>`;
     }catch(e){out.innerHTML=`<div class="con">${runFail(e)}</div>`}
-    finally{bRun.disabled=false;bStop.hidden=true}
+    finally{wait.end();back()}
   };
-  const ed=mkEditor($(".edh",d),{code:store.get("code:"+k,init),lang,key:k,onRun:go});
+  const ed=mkEditor($(".edh",d),{code:store.get("code:"+k,init),lang,key:k,name:d.dataset.name,onRun:go});
   bRun.addEventListener("click",go);
   bStop.addEventListener("click",stopActive);
-  $('[data-a="reset"]',d).addEventListener("click",()=>{ed.set(seed?C[seed]:"");out.innerHTML=""});
+  $('[data-a="reset"]',d).addEventListener("click",()=>{const now=ed.get(),to=seed?C[seed]:"";if(SET.confirmReset&&now.trim()&&now!==init&&!confirm(seed?"Restore the original? Your code here will be replaced.":"Clear this box? Your code here will be deleted."))return;ed.set(to);out.innerHTML=""});
 }
 // A lesson's exercise (fill the blanks / fix the bug), checked by its tests right inside the lesson.
 function mountExercise(box,p,onDone){
   if(!box)return;const lang=isJS(p)?"js":"py";
-  box.innerHTML=`${p.kind?`<div class="kindtip k-${p.kind}">${KTIP[p.kind]||""}</div>`:""}<div class="exq"><b>${esc(p.t)}</b>${descHTML(p)}</div>${exampleHTML(p)}${givenHTML(p)}${helpersHTML(p)}<div class="edh"></div><div class="acts"><button class="go" data-a="chk">${Ic("check")} Check</button><button class="stop" data-a="stop" hidden>${Ic("stop")} Stop</button><button data-a="reset">${Ic("reset")} Start over</button><span class="small exst">${solved[p.id]?Ic("done")+" Done":`${p.T.length} tests`} · <a href="#solve-${p.id}">open full screen</a></span></div><div class="out"></div>`;
-  const out=$(".out",box),b=$('[data-a="chk"]',box),bStop=$('[data-a="stop"]',box);
+  box.innerHTML=`<div class="exq"><b>${esc(p.t)}</b>${p.kind?`<div class="kindtip k-${p.kind}">${KTIP[p.kind]||""}</div>`:""}${descHTML(p)}</div>${exampleHTML(p)}${givenHTML(p)}${helpersHTML(p)}<div class="edh"></div><div class="acts"><button class="go" data-a="chk">${Ic("check")} Check</button><button class="stop" data-a="stop" hidden>${Ic("stop")} Stop</button><button data-a="reset">${Ic("reset")} Start over</button><span class="small exst"><span></span> · <a href="#solve-${p.id}">open full screen</a></span></div><div class="out" aria-live="polite"></div>`;
+  const out=$(".out",box),b=$('[data-a="chk"]',box),bStop=$('[data-a="stop"]',box);wideKeys(box);
+  const tick=box._tick=()=>{$(".exst>span",box).innerHTML=solved[p.id]?Ic("done")+" Done":p.T.length+" tests"};tick();   // also when it was solved in another tab
   const go=async()=>{
-    if(ACTIVE)return;b.disabled=true;bStop.hidden=false;out.innerHTML=spinner("Checking…");const t0=performance.now();
-    try{const r=lang==="js"?await runJS({src:ed.get(),tests:p.T,setup:p.setup||"",norm:p.norm||""}):await runPy({src:ed.get(),tests:p.T,norm:p.norm||"",setup:p.setup||"",pre:preOf(p),strict:strictOf(p)},t=>{out.innerHTML=spinner(t)});
-      out.innerHTML=resultHTML(r,true,Math.round(performance.now()-t0),p.T.length);wireCases(out);
+    if(running(out))return;const back=busyBtns(b,bStop),wait=waitIn(out,"Running",p.T.length+" tests");let ran=performance.now();
+    try{const r=lang==="js"?await runJS({src:ed.get(),tests:p.T,setup:p.setup||"",norm:p.norm||""}):await runPy({src:ed.get(),tests:p.T,norm:p.norm||"",setup:p.setup||"",pre:preOf(p),strict:strictOf(p)},ready=>{if(ready)ran=performance.now();wait.status(ready)});
+      out.innerHTML=resultHTML(r,true,Math.round(performance.now()-ran),p.T.length);wireCases(out,true);
       if(!r.err&&r.tests.length===p.T.length&&r.tests.every(t=>t.ok)){if(!solved[p.id]){solved[p.id]=true;store.set("solved",solved);logActivity("s");drawHeader()}
-        $(".exst",box).innerHTML=Ic("done")+" Done";if(p.why)out.insertAdjacentHTML("beforeend",`<div class="call tip"><b>Why it works:</b> ${p.why}</div>`);
-        out.insertAdjacentHTML("beforeend",`<details class="exsol"><summary>${Ic("done")} Show the reference solution</summary><pre class="solcode"></pre></details>`);codeBlock($(".exsol .solcode",out),p.sol||"",lang);if(onDone)onDone()}}
-    catch(e){out.innerHTML=runFail(e)}finally{b.disabled=false;bStop.hidden=true}};
-  const ed=mkEditor($(".edh",box),{code:store.get("code:"+p.id,starter(p)),lang,key:p.id,onRun:go,onSubmit:go});
+        tick();if(p.why)out.insertAdjacentHTML("beforeend",`<div class="call tip"><b>Why it works:</b> ${p.why}</div>`);
+        out.insertAdjacentHTML("beforeend",`<details class="exsol"><summary><b>Show the reference solution</b>${Ic("chevd")}</summary><pre class="solcode"></pre></details>`);codeBlock($(".exsol .solcode",out),p.sol||"",lang);cheer(out);if(onDone)onDone();if(!out.getClientRects().length)refreshView()}}
+    catch(e){out.innerHTML=runFail(e)}finally{wait.end();back()}};
+  const ed=mkEditor($(".edh",box),{code:store.get("code:"+p.id,starter(p)),lang,key:p.id,name:p.t,onRun:go,onSubmit:go});
   b.addEventListener("click",go);bStop.addEventListener("click",stopActive);
   $('[data-a="reset"]',box).addEventListener("click",()=>{if(!SET.confirmReset||ed.get()===starter(p)||confirm("Start over? Your code here will be replaced."))ed.set(starter(p))});
 }
+// Chrome has no room for as many calls inside each other as Python allows, if they go through @lru_cache: then all of Python breaks off, not only the code
+const tooDeep=e=>/maximum call stack|too much recursion/i.test(e&&e.message||"");
 function runFail(e){
-  if(e instanceof Stopped)return`<div class="verdict mute">${Ic("stop")} Stopped</div><p class="small">You stopped the run. The next run starts fresh.</p>`;
-  if(e instanceof HardTimeout)return`<div class="verdict warn">Time Limit Exceeded</div>${errHTML({type:"TLE",msg:"Your code ran for more than "+(e.message==="js"?JS_MS:PY_HARD_MS)/1000+" seconds and was stopped. This is usually an endless loop, or one huge calculation."})}`;
-  return`<div class="verdict bad">Could not run</div><div class="errbox">${esc(e.message||e)}</div><p class="small">If Python didn't load, check your internet connection and press Run again. As a backup, use the online Python linked on the Resources page.</p>`;
+  if(tooDeep(e))return verdHTML("bad","warn","Runtime Error")+errHTML({type:"RecursionError",msg:"RecursionError: the function called itself about 450 times without coming back, and there is no room for more. Either the base case (the 'stop' condition) is never reached, or this input goes too deep for recursion and needs a loop. Calls through @lru_cache or sorted(key=...) get only about 450 deep here. With a dict of your own for the results, about 1,000 are possible."});
+  if(e instanceof Stopped)return verdHTML("mute","stop","Stopped","You stopped the run. The next one starts fresh.");
+  if(e instanceof HardTimeout)return`${verdHTML("warn","clock","Time Limit Exceeded")}${errHTML({type:"TLE",msg:"Your code ran for more than "+(e.message==="js"?JS_MS:PY_HARD_MS)/1000+" seconds and was stopped. This is usually an endless loop, or one huge calculation."})}`;
+  const m=String(e.message||e),off=/failed to load/.test(m);
+  return verdHTML("bad","warn",off?"Python didn't load":"Could not run",off?"Check your internet connection, then press Run again.":"")+`<div class="errbox">${esc(m)}</div><p class="small">${off?"":"Press Run again. "}As a backup, there is an online Python on the <a href="#res">Resources page</a>.</p>`;
 }
 
 // ============ quizzes ============
 const qs=store.get("quiz",{});
 function mountQuiz(d){const id=d.dataset.quiz,Q=QZ[id];if(!Q)return;
-  d.innerHTML=Q.map((q,i)=>`<div class="q" data-q="${id}-${i}"><p>${i+1}. ${q.html?q.q:esc(q.q)}</p>${q.c?`<pre class="qcode"><code>${hl(q.c,q.lang||"py")}</code></pre>`:""}<div class="opts">${q.o.map((o,j)=>`<button data-opt="${j}">${esc(o)}</button>`).join("")}</div><div class="why" hidden></div></div>`).join("")+`<div class="sc" id="sc-${id}"></div>`;
+  d.innerHTML=Q.map((q,i)=>`<div class="q" data-q="${id}-${i}"><p id="qz-${id}-${i}">${i+1}. ${q.html?q.q:esc(q.q)}</p>${q.c?`<pre class="qcode"><code>${hl(q.c,q.lang||"py")}</code></pre>`:""}<div class="opts" role="group" aria-labelledby="qz-${id}-${i}">${optOrder(q.o,q.q).map((j,n)=>`<button type="button" class="mopt" data-opt="${j}"><span class="ml"><i>${"ABCDEFGH"[n]}</i></span><span class="mt">${esc(q.o[j])}</span></button>`).join("")}</div><div class="why" hidden></div></div>`).join("")+`<div class="sc" id="sc-${id}"></div>`;
   Q.forEach((q,i)=>{const prev=qs[id+"-"+i];if(prev!=null)qmark(d,id,i,prev)});qscore(id);
-  d.addEventListener("click",e=>{if(e.target.closest("[data-qreset]")){Q.forEach((q,i)=>delete qs[id+"-"+i]);store.set("quiz",qs);mountQuiz(d);return}const b=e.target.closest("button[data-opt]");if(!b)return;const qd=b.closest(".q"),i=+qd.dataset.q.split("-").pop();if(qs[id+"-"+i]!=null)return;qs[id+"-"+i]=+b.dataset.opt;store.set("quiz",qs);qmark(d,id,i,+b.dataset.opt);qscore(id)});
+  d.onclick=e=>{if(e.target.closest("[data-qreset]")){Q.forEach((q,i)=>delete qs[id+"-"+i]);store.set("quiz",qs);mountQuiz(d);const b=$("[data-opt]",d);landOn(b);b.scrollIntoView({block:"center",behavior:Motion.full()?"smooth":"auto"});return}   // the button is gone: on from the first question
+    const b=e.target.closest("button[data-opt]");if(!b)return;const qd=b.closest(".q"),i=+qd.dataset.q.split("-").pop();if(qs[id+"-"+i]!=null)return;qs[id+"-"+i]=+b.dataset.opt;store.set("quiz",qs);qmark(d,id,i,+b.dataset.opt);qscore(id);landOn($(".why",qd),true)};
 }
-function qmark(d,id,i,j){const q=QZ[id][i],qd=$(`[data-q="${id}-${i}"]`,d);$$("button",qd).forEach((b,k)=>{b.classList.toggle("right",k===q.a);b.classList.toggle("wrong",k===j&&j!==q.a);b.disabled=true});const w=$(".why",qd);w.hidden=false;w.innerHTML=(j===q.a?Ic("done")+" Correct. ":Ic("wrong")+" Not quite. ")+esc(q.w)}
-function qscore(id){const Q=QZ[id],a=Q.filter((q,i)=>qs[id+"-"+i]!=null),c=Q.filter((q,i)=>qs[id+"-"+i]===q.a).length;$("#sc-"+id).innerHTML=a.length?`Score: ${c} / ${Q.length}${a.length===Q.length&&c<Q.length-1?". Re-read the explanations for the ones you missed.":""} <button type="button" class="small" data-qreset>${Ic("reset")} Reset answers</button>`:""}
+function qmark(d,id,i,j){const q=QZ[id][i],qd=$(`[data-q="${id}-${i}"]`,d);$$("button[data-opt]",qd).forEach(b=>{const k=+b.dataset.opt,r=k===q.a,x=k===j&&!r;b.classList.toggle("right",r);b.classList.toggle("wrong",x);b.disabled=true;$(".ml",b).insertAdjacentHTML("beforeend",r?Ic("check","tickin")+'<span class="vh">Right answer: </span>':x?Ic("close")+'<span class="vh">Your answer: </span>':"")});const w=$(".why",qd);w.hidden=false;w.innerHTML=(j===q.a?"<b>Correct.</b> ":"<b>Not quite.</b> ")+esc(q.w)}
+function qscore(id){const Q=QZ[id],a=Q.filter((q,i)=>qs[id+"-"+i]!=null),c=Q.filter((q,i)=>qs[id+"-"+i]===q.a).length;$("#sc-"+id).innerHTML=a.length?`<p><b>${c} of ${Q.length} right.</b>${a.length===Q.length&&c<Q.length-1?" Re-read the explanations for the ones you missed.":""}</p><button type="button" class="qbtn" data-qreset>${Ic("reset")} Reset answers</button>`:""}
 
 // ============ progress ============
 function topicStats(tp){const ps=PB.filter(p=>p.tp===tp);return{n:ps.length,s:ps.filter(p=>solved[p.id]).length}}
 function prStats(pr){const ps=PB.filter(p=>p.pr===pr);return{n:ps.length,s:ps.filter(p=>solved[p.id]).length}}
-function pbar(s,n){return`<div class="pbar" title="${s}/${n}"><span style="width:${n?Math.round(s/n*100):0}%"></span></div>`}
-function drawHeader(){const n=PB.filter(p=>solved[p.id]).length;$("#hc-solved").innerHTML=`${Ic("done")} ${n} / ${PB.length} solved`;if(curView)drawNav(curView)}
+function pbar(s,n,key){const w=n?s>=n?100:Math.min(99,Math.round(s/n*100)):0;return`<div class="pbar" title="${nf(s)}/${nf(n)}"${key?` data-g="${key}" data-v="${w}"`:""}><span style="width:${w}%"></span></div>`}   // key: its name for grow() (js/atlas.js), which moves it from the value seen last
+// .lg: words the bar leaves out when it's narrow
+function drawHeader(){const n=PB.filter(p=>solved[p.id]).length,a=$("#hc-solved");a.innerHTML=`${Ic("done")}<span>${nf(n)}<span class="lg"> / ${nf(PB.length)}</span> solved</span>`;a.title=`${nf(n)} of ${nf(PB.length)} problems solved: to the practice arena`;if(curView)drawNav(curView)}
+// The bar's hairline comes as soon as something has scrolled under it. A point at the very top of the page is watched for that, so scrolling itself costs nothing.
+(()=>{const m=document.createElement("i");m.className="topmark";document.body.prepend(m);if("IntersectionObserver" in window)new IntersectionObserver(l=>$("header.top").classList.toggle("scr",!l[l.length-1].isIntersecting)).observe(m)})();
+// Pointing at the name: the mark climbs one step, once. Two copies move up together, and the second arrives where the first one was, so it ends as it began.
+$(".brand").addEventListener("pointerenter",e=>{
+  const a=$(".brand .logo path");if(e.pointerType==="touch"||!Motion.full()||a.getAnimations().length)return;
+  const b=a.cloneNode(),o={duration:640,easing:Motion.EASE};a.after(b);
+  a.animate([{transform:"none",opacity:1},{opacity:1,offset:.5},{transform:"translate(28px,-28px)",opacity:0}],o);
+  b.animate([{transform:"translate(-28px,28px)",opacity:0},{opacity:1,offset:.5},{transform:"none",opacity:1}],o).onfinish=()=>b.remove();
+});
+// The search (js/find.js) is fetched when it's asked for the first time: by the field in the bar, by Ctrl+K or ⌘K anywhere, by "/" where nothing is being typed.
+// What you type until it's there isn't lost and doesn't land on the page: the search opens with it.
+(()=>{
+  const b=$("#find-btn"),mac=/Mac|iP(hone|ad|od)/.test(navigator.platform),here=()=>typeof FIND!=="undefined",get=()=>here()?Promise.resolve():fetchContent("js/find.js");let typed=null;
+  const keep=e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;e.preventDefault();e.stopPropagation();if(e.key==="Backspace")typed=typed.slice(0,-1);else if(e.key.length===1)typed+=e.key};
+  const open=()=>{
+    if(here()){FIND.open();return}if(typed!==null)return;typed="";
+    const spin=document.createElement("i"),t=setTimeout(()=>b.prepend(spin),200);spin.className="spin";addEventListener("keydown",keep,true);
+    get().then(()=>FIND.open(typed),()=>toast("The search couldn't load: you seem to be offline.")).finally(()=>{typed=null;clearTimeout(t);spin.remove();removeEventListener("keydown",keep,true)})};
+  b.addEventListener("click",open);for(const t of ["pointerenter","focus"])b.addEventListener(t,()=>{get().catch(()=>{})},{once:true});   // on its way before the finger is down
+  if(mac){$("kbd",b).textContent="⌘ K";b.setAttribute("aria-keyshortcuts","Meta+K /")}
+  document.addEventListener("keydown",e=>{
+    if(e.defaultPrevented||e.isComposing||e.altKey||!e.target.closest)return;   // the code editor may have used the key
+    if((mac?e.metaKey:e.ctrlKey)&&!e.shiftKey&&(/^k$/i.test(e.key)||e.code==="KeyK"&&!/^[a-z]$/i.test(e.key))){e.preventDefault();const d=$("#find");if(e.repeat)return;if(d&&d.open)d.close();else open()}
+    else if(e.key==="/"&&!e.ctrlKey&&!e.metaKey&&!e.target.closest("input,textarea,select,[contenteditable],.cm-editor,dialog")){e.preventDefault();open()}
+  });
+})();
 
 // ============ navigation & routing ============
 const VIEWS=[["course","The course"],["home","Today's plan"],["atlas","Tech map"],["drill","Question drill"],["tracker","Tracker"],["coach","AI coach"],["trends","Tech & AI trends"],["roadmap","DSA roadmap"],["python","Python basics"],["method","Solve method"],["topics","DSA topics"],["arena","Practice arena"],["oop","OOP"],["patterns","Design patterns"],["lld","LLD recipe"],["designs","LLD designs"],["behav","Behavioural"],["mock","Mock interview"],["cheat","Cheat sheet"],["res","Resources"]];
 const ALIAS={plan:"home",hash:"t-arrays",two:"t-two",stack:"t-stack",run:"t-window",parking:"d-parking",library:"d-library",practice:"designs"};
 const ORDER=["python","method","t-warm","t-arrays","t-strings","t-two","t-stack","t-practical","t-oopcode","oop","patterns","lld","designs","t-window","t-sort","t-ll","t-tree","t-bsearch","t-heap","t-graph","t-dp","t-back","t-greedy","t-matrix","t-math","t-advanced","behav","mock","cheat","res"];
 function viewName(id){const v=VIEWS.find(v=>v[0]===id);if(v)return v[1];if(id.startsWith("dom-")&&DI[id.slice(4)])return DI[id.slice(4)].n;if(id.startsWith("c-")&&CI[id.slice(2).split("/")[0]])return CI[id.slice(2).split("/")[0]].n;if(id.startsWith("ch-")){const ch=courseChapters().find(x=>x.no===+id.slice(3));if(ch)return ch.ch.n}if(id.startsWith("t-")&&TP[id.slice(2)])return TP[id.slice(2)].n;const d=DES.find(d=>"d-"+d.id===id);return d?d.t:id}
-const NAVPR={};
-function navOf(id){if(id.startsWith("c-")){const L=lessonInfo(id.slice(2).split("/")[0]);if(L)return"ch-"+L.ch.no}if(id.startsWith("c-")&&CI[id.slice(2).split("/")[0]])return"dom-"+CI[id.slice(2).split("/")[0]].d;if(id.startsWith("t-"))return"topics";if(id.startsWith("d-"))return"designs";if(id.startsWith("solve-"))return"arena";return id}
-const SIDE=[["Learn",["course","@parts"]],["Practise",["arena","drill","mock","coach"]],["Progress",["tracker","home"]],["More",["@more"]]];
+// a problem opened from its lesson and a chapter's checkpoint belong to a place in the course
+const navLesson=id=>id.startsWith("c-")?lessonInfo(id.slice(2).split("/")[0]):id.startsWith("solve-")&&PCTX==="lesson"?lessonOfProb(id.slice(6)):null;
+function navOf(id){const L=navLesson(id);if(L)return"ch-"+L.ch.no;if(id.startsWith("cp-"))return"ch-"+id.slice(3);if(id.startsWith("solve-"))return"arena";if(/^(c|dom)-/.test(id))return"atlas";if(id.startsWith("t-"))return"topics";if(id.startsWith("d-"))return"designs";return id}
+// The menu is a spine: how far you are and the way on, today, then the one path of the course, then everything else.
+const SIDE=[["",["home","tracker"]],["Learn",["course","@parts"]],["Practise",["arena","drill","mock","coach"]],["More",["@more","@tools"]]];
 // Extra pages, kept for reference: everything in them is also taught in the course.
 const MOREPAGES=["atlas","trends","cheat","res","roadmap","python","method","topics","oop","patterns","lld","designs","behav"];
 // one set of line icons for the menu (24 × 24, drawn with the text colour)
@@ -1015,75 +900,133 @@ function navSoon(){
   if(!DRAWER.narrow()||DRAWER.which()==="side"){drawNavNow();return}
   if(navWait)return;const me=navWait=Math.random();idle(()=>{if(navWait===me)drawNavNow()});
 }
-function drawNavNow(){navWait=0;drawNav(curView);const a=$("#nav a.sl.on")||$("#nav a.on");if(a)a.scrollIntoView({block:"nearest"})}
-function drawNav(cur){
-  const act=cur&&cur.startsWith("solve-")?"arena":navOf(cur||""),curL=cur&&cur.startsWith("c-")?cur.slice(2).split("/")[0]:null;
-  const tot=PB.length,sv=PB.filter(p=>solved[p.id]).length;
-  const all=courseLessons(),M=progMap(all.map(l=>l.c)),ld=all.filter(l=>M.get(l.c.id).s>=2).length,cf=avgF(all.map(l=>l.c),M);
-  const nx=all.find(l=>M.get(l.c.id).s<2),due=dueQs().length,stk=streak();
-  const si=(id,label,extra,cls="")=>`<a class="si ${cls} ${id===act?"on":""}" href="#${id}"${id===act?' aria-current="page"':""}>${extra||""}${label}</a>`;
-  const pip=(z,f)=>`<span class="pip s${z}" style="--f:${f.toFixed(2)}" aria-hidden="true"></span>`,row=(ic,t,ct)=>`${ic}<span class="nm">${t}</span>${ct?`<span class="ct">${ct}</span>`:""}`;
-  // where you are in the course and what's next
-  let h=`<div class="sbcard"><a class="sbtop" href="#course">${ringSVG(cf,20,"Course "+Math.round(cf*100)+"% done")}<b>Your progress</b><span class="ct">${Math.round(cf*100)}%</span></a>
-  <div class="sbst">${ld} of ${all.length} lessons · ${sv} solved${stk?` · ${Ic("fire")} ${stk}-day streak`:""}${due?` · <a href="#drill">${due} to review</a>`:""}</div>
-  ${nx?`<a class="sbgo" href="#c-${nx.c.id}" title="${nx.num} ${esc(nx.c.n)}">${nic("play")}<span><span class="small">${ld||cf>0?"Continue":"Start here"}</span><b>${nx.num} ${esc(nx.c.n)}</b></span></a>`:`<span class="sbgo done">${Ic("party")} Course complete</span>`}</div>`;
-  for(const [g,ids] of SIDE){
-    const vis=ids.filter(id=>id[0]==="@"||SET["nav_"+id]!==false);if(!vis.length)continue;
-    h+=`<div class="sgrp">${g}</div>`;
-    for(const id of vis){
-      if(id==="@parts"){
-        for(const x of courseTree()){const open=x.ch.some(ch=>act==="ch-"+ch.no),pcs=x.ch.flatMap(ch=>ch.ls),pf=avgF(pcs,M);
-          h+=`<details class="spart" ${open?"open":""}><summary title="${esc(x.p.n)}">${row(nic("chev"),esc(x.p.n),x.ch.every(ch=>chState(ch).done)?Ic("check"):pf>0?Math.min(99,Math.round(pf*100))+"%":"")}</summary>`+x.ch.map(ch=>{
-            const X=chState(ch),d=X.d,here=act==="ch-"+ch.no,on=here&&!curL;   // finished = every lesson and the checkpoint
-            let o=`<a class="si sub ${on?"on":here?"in":""}" href="#ch-${ch.no}" title="${esc(ch.ch.n)}${X.done?": finished":X.all?": lessons done, checkpoint left":""}"${on?' aria-current="page"':""}>${row(pip(X.s,Math.min(X.p,.8)),`<span class="nno">${ch.no}</span>${esc(ch.ch.n)}`,d?d+"/"+ch.ls.length+(X.all&&!X.done?" "+Ic("flag"):""):"")}</a>`;
-            if(here&&curL)o+=`<div class="slessons">`+ch.ls.map((c,i)=>{const z=M.get(c.id);return`<a class="sl ${c.id===curL?"on":""}" href="#c-${c.id}" title="${esc(c.n)}"${c.id===curL?' aria-current="page"':""}>${row(pip(z.s>=2?z.s:z.S.f>0?1:0,z.S.f),`<span class="nno">${ch.no}.${i+1}</span>${esc(c.n)}`)}</a>`}).join("")+`</div>`;
-            return o}).join("")+`</details>`}
-        continue}
-      if(id==="@more"){const open=MOREPAGES.includes(act)||(act||"").startsWith("dom-");
-        h+=`<details ${open?"open":""}><summary>${row(nic("chev"),"Reference pages")}</summary>`+MOREPAGES.filter(m=>SET["nav_"+m]!==false).map(m=>si(m,row(nic(m),esc(viewName(m))),"","sub")).join("")+`</details>`;continue}
-      if(id==="@domains"){const open=SET.sub||(act||"").startsWith("dom-");
-        h+=`<details ${open?"open":""}><summary>${DOMS.length} domains</summary>`+DOMS.map(d=>si("dom-"+d.id,`${Ic("d-"+d.id,"nic")}<span>${esc(d.n)}</span><span class="ct">${Math.round(domScore(d)*100)}%</span>`,"","sub")).join("")+`</details>`;continue}
-      let ct="";
-      if(id==="arena")ct=`<span class="ct">${sv}/${tot}</span>`;
-      else if(id==="drill"&&due)ct=`<span class="ct badge">${due}</span>`;
-      else if(id==="course")ct=`<span class="ct">${Math.round(cf*100)}%</span>`;
-      else if(done[id])ct=`<span class="ct">${Ic("check")}</span>`;
-      h+=si(id,row(nic(id),esc(viewName(id)))+ct,NAVPR[id]?`<i style="background:var(--p${NAVPR[id]})"></i>`:"");
-      if(id==="topics"){const open=SET.sub||TOPICS.some(t=>"t-"+t.id===act);
-        h+=`<details ${open?"open":""}><summary>${TOPICS.length} topics</summary>`+TOPICS.map(t=>{const s=topicStats(t.id);return si("t-"+t.id,esc(t.n)+`<span class="ct">${s.s}/${s.n}</span>`,`<i style="background:var(--p${t.pr})"></i>`,"sub")}).join("")+`</details>`}
-      if(id==="designs"){const open=SET.sub||DES.some(d=>"d-"+d.id===act);
-        h+=`<details ${open?"open":""}><summary>${DES.length} designs</summary>`+DES.map(d=>si("d-"+d.id,esc(d.t)+(done["d-"+d.id]?`<span class="ct">${Ic("check")}</span>`:""),`<i style="background:var(--p${d.pr})"></i>`,"sub")).join("")+`</details>`}
-    }
-  }
-  h+=`<div class="sfoot"><button type="button" class="si" data-open-settings>${row(nic("set"),"Settings")}</button></div>`;
-  const side=$("#side"),top=side.scrollTop;$("#nav").innerHTML=h;side.scrollTop=top;
+// A new page: the mark of where you are glides from the old row to the new one. It's a part of the row itself, so it stays with it when a part folds or the panel scrolls.
+let NAVAT=null,NAVAS=null;const NAVF={};   // where the mark was, for which page, and which parts were folded or unfolded by hand
+function drawNavNow(){
+  navWait=0;if(NAVAS!==curView){NAVAS=curView;const p=courseTree().find(x=>x.ch.some(ch=>"ch-"+ch.no===navOf(curView||"")));if(p)delete NAVF[p.pi];if(MOREPAGES.includes(navOf(curView||"")))delete NAVF.more}   // the part you come to is always open
+  drawNav(curView);const a=navRow(),was=NAVAT;if(!a){NAVAT=null;return}
+  const y=NAVAT=a.offsetTop;navSee(a);if(was===null||was===y||DRAWER.narrow()&&!DRAWER.which()||!Motion.some())return;
+  a.animate(Motion.full()?[{transform:`translateY(${was-y}px)`},{transform:"none"}]:[{opacity:0},{opacity:1}],{duration:Motion.full()?420:160,easing:Motion.EASE,pseudoElement:"::before"});
 }
+const navShown=e=>{const d=e.closest("details:not([open])");return!d||e.parentNode===d&&e.localName==="summary"};
+const navRow=()=>$$("#nav .on,#nav .here>summary").find(a=>navShown(a)&&(a.localName!=="summary"||!a.parentNode.open));   // in a part folded by hand, the part's own row
+// Your row is always in view: from the top if it fits there, else with some of the way behind and ahead of it.
+// The head isn't left half cut off by the last page's longer menu, unless the pointer is in here: then nothing moves from under it.
+function navSee(a,anew){
+  const s=$("#side"),H=s.clientHeight,y=a?a.offsetTop:0,h=a?a.offsetHeight:0,cut=s.scrollTop&&s.scrollTop<90&&y+h<H-24&&!s.matches(":hover");if(!H||!anew&&!cut&&y>=s.scrollTop+4&&y+h<=s.scrollTop+H-4)return;
+  s.scrollTop=y+h<H-24?0:y-H*.42;
+}
+// Opened by its button, the menu is laid down row by row. (After a swipe it's all there already.)
+function navRise(){
+  if(!Motion.full())return;const s=$("#side"),top=s.scrollTop,end=top+s.clientHeight;let i=0;
+  for(const e of $$(".sbhd,.sbgo,.sgrp,.si,.sl,summary",s)){if(!navShown(e))continue;const y=e.offsetTop;if(y+e.offsetHeight<top)continue;if(y>end)break;
+    e.animate([{opacity:0,transform:"translate(-10px,12px)"},{opacity:1,transform:"none"}],{duration:360,delay:40+Math.min(i++,14)*12,easing:Motion.EASE,fill:"backwards"})}
+}
+// The menu is made of blocks: the head, the groups, the nine parts. Only a block that changed is drawn again, so most saved changes and most steps
+// to the next page cost next to nothing, and what you folded, point at or stand on stays as it is.
+const NAVB=[],NV={nm:t=>`<span class="nm">${t}</span>`,ct:(t,cls="")=>t?`<span class="ct${cls}">${t}</span>`:"",pip:(z,f)=>`<span class="pip s${z}" style="--f:${f.toFixed(2)}" aria-hidden="true"></span>`};
+let NAVC=-1;   // how far the ring in the head is filled
+function drawNav(cur){
+  const {nm,ct}=NV,id=cur||"",act=navOf(id),L=navLesson(id),curL=L&&L.c.id,sv=PB.filter(p=>solved[p.id]).length,B=[];
+  const all=courseLessons(),M=progMap(all.map(l=>l.c)),ld=all.filter(l=>M.get(l.c.id).s>=2).length,cf=avgF(all.map(l=>l.c),M);
+  const nx=all.find(l=>M.get(l.c.id).s<2),due=dueQs().length,stk=streak(),here=!!nx&&nx.c.id===curL&&id.startsWith("c-");
+  const now=` aria-current="${/^(c-|ch-)/.test(id)||id===act?"page":"location"}"`;
+  const si=(to,mark,label,extra="",cls=to===act?" on":"")=>`<a class="si${cls}" href="#${to}"${cls===" on"?now:""}>${mark}${nm(label)}${extra}</a>`;
+  // how far you are, and the way on
+  B.push(`<div class="sbcard"><div class="sbhd">${ringSVG(cf,46,"Course "+p100(cf)+"% done")}<a class="sbtop" href="#course">${ld} of ${all.length} lessons</a>${stk?`<span class="sbfl" title="${stk}-day streak">${Ic("fire")}${stk}<span class="vh">-day streak</span></span>`:""}<div class="sbst"><span title="${nf(sv)} of ${nf(PB.length)} problems solved">${nf(sv)} solved</span>${due?`<a href="#drill" data-due>${nf(due)} to review</a>`:""}</div></div>
+  ${nx?`<a class="sbgo${here?" here":""}" href="#c-${nx.c.id}" title="${nx.num} ${esc(nx.c.n)}">${nic(here?"lesson":"play")}<span><small>${here?"You're here":ld||cf>0?"Continue":"Start here"}</small><b>${nx.num} ${esc(nx.c.n)}</b></span></a>`:`<span class="sbgo done">${nic("party")}<span><small>All ${all.length} lessons</small><b>Course complete</b></span></span>`}</div>`);
+  for(const [g,ids] of SIDE){
+    let h=g?`<div class="sgrp">${g}</div>`:"";
+    for(const x of ids){
+      if(x==="@parts"||SET["nav_"+x]===false)continue;
+      if(x==="@more"){
+        h+=`<details class="smore${MOREPAGES.includes(act)?" here":""}" data-f="more"${NAVF.more??MOREPAGES.includes(act)?" open":""}><summary>${nic("chev")}${nm("Reference pages")}</summary>`;
+        for(const m of MOREPAGES)if(SET["nav_"+m]!==false){
+          // the section you're in lists its topics or designs (Settings → Layout → Topic lists in sidebar)
+          const sub=m===act&&SET.sub?m==="topics"?TOPICS.map(t=>{const s=topicStats(t.id);return["t-"+t.id,t.n,s.s===s.n,s.s+"/"+s.n]}):m==="designs"?DES.map(d=>["d-"+d.id,d.t,done["d-"+d.id],""]):[]:[];
+          h+=si(m,nic(m),esc(viewName(m)),"",sub.some(t=>t[0]===id)?" in":undefined)+sub.map(([to,n,ok,c])=>`<a class="sl${to===id?" on":""}" href="#${to}" title="${esc(n)}"${to===id?` aria-current="page"`:""}><span class="nic">${ok?Ic("check"):""}</span>${nm(esc(n))}${ct(c)}</a>`).join("")}
+        h+=`</details>`}
+      else if(x==="@tools")   // on small phones the top bar has no room for the sync button: it's here
+        h+=($("#sync-btn").hidden||!SET.hdr_sync?"":`<button type="button" class="si" id="nav-sync">${nic("sync")}${nm("Sync")}<span class="ct"></span></button>`)+`<button type="button" class="si" data-open-settings>${nic("set")}${nm("Settings")}</button>`;
+      else h+=si(x,nic(x),esc(viewName(x)),x==="drill"?due?ct(nf(due)," badge"):"":x!=="course"&&done[x]?ct(Ic("check")):"");
+    }
+    B.push(`<div class="sblk">${h}</div>`);if(ids.includes("@parts"))for(const P of courseTree())B.push(navPart(P,act,curL,M,now));
+  }
+  const nav=$("#nav"),f=nav.contains(document.activeElement)?document.activeElement:null,key=f&&(f.getAttribute("href")||f.parentNode.dataset.f||f.id);
+  B.forEach((h,i)=>{if(NAVB[i]===h)return;NAVB[i]=h;const t=document.createElement("template");t.innerHTML=h;const e=t.content.firstChild,old=nav.children[i];if(old)old.replaceWith(e);else nav.append(e);
+    if(i)return;
+    // the ring fills once, when the app opens; later it grows from where it was, and only if there is progress
+    const arc=$(".rfg",e),C=97.39;if(NAVC>=0){arc.style.animation="none";if(NAVC!==cf&&Motion.full())arc.animate([{strokeDasharray:`${NAVC*C} ${C}`},{}],{duration:900,easing:Motion.EASE})}NAVC=cf});
+  navSync();
+  if(f&&!f.isConnected){const e=$$("a,button,summary",nav).filter(e=>(e.getAttribute("href")||e.parentNode.dataset.f||e.id)===key);(e.find(x=>x.className===f.className)||e[0]||nav).focus({preventScroll:true})}   // its row was drawn again: the keyboard stays there
+}
+// One part: its chapters, and the lessons of the chapter you're in, are stops on one line. Behind everything that's done the line is coloured: so far you've come.
+function navPart({p,pi,ch:chs},act,curL,M,now){
+  const {nm,ct,pip}=NV,here=chs.some(ch=>act==="ch-"+ch.no),pf=avgF(chs.flatMap(ch=>ch.ls),M);let up=false,h="",nw=0;
+  const stop=(cls,to,on,dn,title,mark,no,name,extra="")=>{h+=`<a class="${cls}${up?" up":""}${dn?" dn":""}${on?" on":""}" href="#${to}" title="${title}"${on?now:""}>${mark}${nm(`<span class="nno">${no}</span>${name}`)}${extra}</a>`;up=dn};
+  for(const ch of chs){
+    const X=chState(ch),d=X.d,open=act==="ch-"+ch.no,z=c=>{const x=M.get(c.id);return x.s>=2?x.s:x.S.f>0?1:0};   // finished = every lesson and the checkpoint
+    stop("si sub"+(open&&curL?" in":""),"ch-"+ch.no,open&&!curL,open?z(ch.ls[0])>1:X.done,esc(ch.ch.n)+(X.done?": finished":X.all?": lessons done, checkpoint left":""),pip(X.s,Math.min(X.p,.8)),ch.no,esc(ch.ch.n),ct(d?(X.all&&!X.done?Ic("flag")+" ":"")+d+"/"+ch.ls.length:""));
+    if(open)nw=`${ch.no}.${ch.ls.length}`.length-.5;   // 4.9 and 4.10: the names begin in one column
+    if(open)ch.ls.forEach((c,i)=>{const s=z(c);stop("sl","c-"+c.id,c.id===curL,s>1&&(i<ch.ls.length-1||X.all),`${ch.no}.${i+1} ${esc(c.n)}`,pip(s,M.get(c.id).S.f),`${ch.no}.${i+1}`,esc(c.n),s?`<span class="vh">, ${s>1?"done":"started"}</span>`:"")});
+  }
+  return`<details class="spart${here?" here":""}" data-f="${pi}"${NAVF[pi]??here?" open":""}><summary title="${esc(p.n)}">${nic("chev")}${nm(esc(p.n))}${ct(chs.every(ch=>chState(ch).done)?Ic("check"):pf>0?Math.min(99,Math.round(pf*100))+"%":"")}</summary><div class="spath"${nw?` style="--nw:${nw}ch"`:""}>${h}</div></details>`;
+}
+// The Sync row says what the button in the bar shows, and presses it.
+function navSync(){const r=$("#nav-sync .ct"),b=$("#sync-btn");if(r)r.textContent={off:"Off",busy:"Syncing…",err:"Not synced",pend:"Waiting",ok:"Up to date"}[b.dataset.s]||"Off"}
+new MutationObserver(navSync).observe($("#sync-btn"),{attributes:true,attributeFilter:["data-s"]});
+$("#nav").addEventListener("click",e=>{
+  if(e.target.closest("#nav-sync")){$("#sync-btn").click();return}
+  const s=e.target.closest("summary");if(s)NAVF[s.parentNode.dataset.f]=!s.parentNode.open;   // before the browser folds it: remembered until you leave
+});
 // Code editors and problem tables are built when their page is first shown, not at launch.
 function mountShown(sec){
   $$("[data-plist]",sec).forEach(d=>{if(d._draw&&!d.firstChild)d._draw()});
   if(sec.id!=="concept")$$("[data-scratch]:not([data-lazy])",sec).forEach(d=>{if(!d.firstChild)scratch(d)});
 }
 let curView=null;
-const XROUTES=[];
+const XROUTES=[],TITLE=document.title;
+// Where the keyboard goes on: at the page's heading. On a phone a problem shows one of its three panes, and on a tab like Hints its title isn't to be seen: then in the pane
+const headOf=()=>{const h=$(".view.on h1");return h&&h.offsetHeight>1||!curView.startsWith("solve-")?h:["#ws-left","#solve .wed","#ws-con"].map(k=>$(k)).find(e=>e&&e.offsetHeight)};
+$("#skip").addEventListener("click",()=>{const h=headOf();if(h){landOn(h);h.scrollIntoView({block:"center",behavior:"instant"})}});
+// The page in the address. A link that was cut off in the middle of a letter (é is written %C3%A9 there) can't be decoded: it is taken as it stands
+const addr=()=>{const h=location.hash.slice(1);try{return decodeURIComponent(h)}catch(e){return h}};
 function route(){
-  let id=decodeURIComponent(location.hash.slice(1));if(ALIAS[id])id=ALIAS[id];
-  if(id==="arena")PCTX="arena";else if(/^(c-|ch-|course$|home$|dom-)/.test(id))PCTX="lesson";
+  let id=addr();if(id.split(/[-/]/).some(w=>w in{}))id="course";else if(ALIAS[id])id=ALIAS[id];   // "constructor" and such would be found in every list
+  if(!HIST.move)foldsNote();HIST.at=performance.now();
+  const cut=id.indexOf("/");PART=cut>0?id.slice(cut+1):null;if(cut>0&&!id.startsWith("c-"))id=id.slice(0,cut);   // #page/part: a part of a page; openPart finds it once the page is drawn. A lesson keeps the part in its name
+  if(id==="arena")PCTX="arena";else if(/^(c-|ch-|course$|home$|dom-)/.test(id))PCTX="lesson";else{const e=HIST.move?HIST.s[HIST.i]:HIST.s.find(e=>e.k===(history.state||{}).tic);if(e&&e.p)PCTX=e.p}   // back at a problem, or loaded again: as it was opened
   const xr=XROUTES.find(r=>id.startsWith(r.pre)&&r.ok(id.slice(r.pre.length)));
+  // Back while How to play is open: with its page gone nobody could see it, but it would still block the whole site. A message that stands in it stays
+  $$(".view dialog[open]").forEach(d=>{const t=$("#toast",d);if(t)document.body.append(t);d.close()});
   if(xr){xr.open(id.slice(xr.pre.length))}
   else if(id.startsWith("solve-")&&PBI[id.slice(6)]){openSolve(id.slice(6))}
-  else if(!document.getElementById(id)||!document.getElementById(id).classList.contains("view")||id==="domain"||id==="concept"||id==="solve")id="course";
+  else if(!document.getElementById(id)||!document.getElementById(id).classList.contains("view")||id==="domain"||id==="concept"||id==="chapter"||id==="solve")id="course";
   const secId=xr?xr.sec:id.startsWith("solve-")?"solve":id;
-  $$(".view").forEach(v=>v.classList.toggle("on",v.id===secId));
+  $$(".view").forEach(v=>v.classList.toggle("on",v.id===secId));pauseVids();
   const sec=document.getElementById(secId);if(sec&&sec._onShow)sec._onShow();
-  DRAWER.close();curView=id;document.body.classList.toggle("on-solve",id.startsWith("solve-"));navSoon();if(sec)mountShown(sec);setTimeout(drawToc,60);
-  if(!(xr&&id.includes("/")))window.scrollTo(0,0);
-  histNote(id);
+  const was=curView;document.body.classList.toggle("on-solve",id.startsWith("solve-"));document.documentElement.classList.toggle("on-lesson",secId==="concept");DRAWER.close();curView=id;if(toast.on&&toast.on!==id)toastEnd();navSoon();if(sec)mountShown(sec);PIN.ahead(sec);setTimeout(drawToc,60);
+  const box=xr&&id.includes("/")&&document.getElementById(id.split("/")[1]),bh=box&&$("h2,[role=heading]",box),part=bh&&bh.getBoundingClientRect().top-box.getBoundingClientRect().top<60?bh:box;   // the part that is asked for: its heading, as in the contents
+  if(!(xr&&id.includes("/"))){if(was!==null)window.scrollTo(0,0)}   // not on the first page: after a reload the browser may have put it back to its place already
+  else if(!was||was.split("/")[0]!==id.split("/")[0])window.scrollTo({top:part?part.getBoundingClientRect().top+scrollY-stickyOffset():0,behavior:"instant"});   // another page opens at that part at once, not at its top first
+  // The page's name goes into the window title. The keyboard and a screen reader go on from its heading.
+  const h1=sec&&$("h1",sec);
+  const name=h1?h1.textContent.trim().replace(/\s+/g," "):"";
+  document.title=name&&id!=="course"?name+" · Tech Interview Course":TITLE;
+  const from=histNote(PART&&!id.includes("/")?id+"/"+PART:id);   // a part that a link led to is a place of its own: Back returns to where you were on the page
+  if(was!==null&&was!==id&&!$("dialog[open]"))landOn(id.startsWith("solve-")&&$("#solve .ws.max .wed")||from||(part?bh||part:headOf()));
+  // Not after a reload: the browser finds the old place by the block that stood at the top of the screen. While that one still rises, the page would slip a few pixels, with every reload again
+  if(was!==id&&!PART&&!(xr&&id.includes("/"))&&(was!==null||!/reload|back/.test((performance.getEntriesByType("navigation")[0]||{}).type)))Motion.enter(sec);
 }
 // Tapping a link inside an open panel: let the panel finish closing, then build the page. Doing both at once
 // makes the panel stutter, as building a lesson keeps the phone busy.
 let routeT=0;
+// While a page loads again the browser scrolls it to where it was. Not when the app knows better
+const ownPlace=()=>{if(document.readyState==="complete")return;history.scrollRestoration="manual";addEventListener("load",()=>setTimeout(()=>{history.scrollRestoration="auto"},50),{once:true})};
 addEventListener("hashchange",()=>{clearTimeout(routeT);
-  if(DRAWER.which()&&smooth()){DRAWER.close();routeT=setTimeout(route,210)}else route()});
+  ownPlace();   // reloaded, and gone on before everything was there: the browser's place is the one on the other page
+  const e=HIST.s[HIST.i],s=history.state;if(e&&!HIST.move&&e.u===location.hash&&s&&s.tic===e.k)return;   // two steps at once: the first of the two events has led here already, and the place on the page is being put back
+  if(DRAWER.which()&&Motion.some()){DRAWER.close();routeT=setTimeout(route,210)}else route()});
 // ============ drawers: the menu on the left, the page's contents on the right ============
 // Phones and the Android app: swipe right (or ☰) for the menu, swipe left (or the contents button) for
 // the page's contents. Both open below the top bar, which stays usable. Back closes them.
@@ -1094,13 +1037,14 @@ const DRAWER={
   open(w,swiped,peek){if(w==="side"&&!this.narrow()&&!(peek&&!SET.sb))return;
     this.peek=!!peek;document.body.classList.toggle("edge-peek",!!peek);const was=this.which();if(w==="side"&&navWait)drawNavNow();
     document.body.classList.toggle("sb-open",w==="side");document.body.classList.toggle("toc-open",w==="toc");this.sync();
-    if(w==="toc"){const t=$("#toc");tocSpy();const on=$("#toc .tocl.on");if(on)t.scrollTop=Math.max(0,on.offsetTop+on.offsetParent.offsetTop-t.clientHeight/2);t.classList.remove("tocin");if(!swiped){void t.offsetWidth;t.classList.add("tocin")}setTimeout(tocSpy,30)}   // after a swipe the entries are already on screen: don't fade them in again
+    if(w==="toc"){const t=$("#toc");tocSpy(1);t.classList.remove("tocin");if(!swiped){void t.offsetWidth;t.classList.add("tocin")}}   // after a swipe the entries are already on screen: don't fade them in again
     if(peek)return;
     if(was!==w)haptic("press");
-    const f=w==="toc"?$("#toc .tocl.on")||$("#toc-x"):null;if(f)setTimeout(()=>f.focus({preventScroll:true}),60)},
+    if(w==="side"&&!swiped&&was!==w){navSee(navRow(),true);navRise()}
+    const f=w==="toc"?swiped?$("#toc"):$("#toc .tocl.on")||$("#toc-x"):null;if(f)setTimeout(()=>f.focus({preventScroll:true}),60)},
   close(){const was=this.which();this.peek=false;document.body.classList.remove("sb-open","toc-open","edge-peek");this.sync();return was},
   which(){return document.body.classList.contains("sb-open")?"side":document.body.classList.contains("toc-open")?"toc":null},
-  sync(){const w=this.which();$("#sb-toggle").setAttribute("aria-expanded",w==="side");$("#toc-btn").setAttribute("aria-expanded",w==="toc")}
+  sync(){const w=this.which();$("#sb-toggle").setAttribute("aria-expanded",w==="side"||SET.sb&&!this.narrow());$("#toc-btn").setAttribute("aria-expanded",w==="toc"||PIN.on())}
 };
 // ---------- haptics: a light buzz for ticks, finishing and scrubbing (phones only, Settings can turn it off) ----------
 // In the Android app the phone's own touch feedback is used (it follows the phone's settings);
@@ -1114,15 +1058,22 @@ function haptic(k){
   }catch(e){}
 }
 // Contents of the page: its headings (on a lesson, grouped under the 4 steps, with ✓ on finished ones)
-const smooth=()=>document.documentElement.dataset.anim!=="off"&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
+// A code word with a hyphen, such as --force or max-age, stays in one piece: browsers like to end a line right after the hyphen. So does a short one with a space, such as k = 3
+const onePiece=c=>{const x=c.textContent,sp=/\s/.test(x),ok=w=>w.length>2&&w.length<21&&w.includes("-"),short=sp&&x.length<13;if(!short&&!x.includes("-")||c.closest("pre,td,th,.exs"))return;
+  if(short)c.classList.add("nb");else if(!sp){if(ok(x))c.classList.add("nb")}else if(!c.children.length)c.innerHTML=x.split(/(\s+)/).map(w=>ok(w)?`<span class="nb">${esc(w)}</span>`:esc(w)).join("")};
+// Code, keys and values stay as they are when the browser translates the page: with another word for "return" nothing runs, and Copy would copy that word
+const asIs=n=>{const C="pre,code,kbd,.io,.sqx,.wins .v";if(n.matches(C))n.translate=false;for(const c of n.querySelectorAll(C))c.translate=false};asIs(document.documentElement);
+new MutationObserver(list=>{for(const m of list)for(const n of m.addedNodes)if(n.nodeType===1){asIs(n);for(const c of n.localName==="code"?[n]:n.getElementsByTagName("code"))onePiece(c)}}).observe(document.documentElement,{childList:true,subtree:true});
+const smooth=()=>document.documentElement.dataset.anim==="full"&&!matchMedia("(prefers-reduced-motion: reduce)").matches;   // may the page itself move: scroll and glide? Gentle only fades
 // how much of the top of the window is covered by sticky bars (top bar, lesson bar)
-function stickyOffset(){const bar=document.querySelector(".view.on .lbar");return $("header.top").offsetHeight+(bar?bar.offsetHeight:0)+12}
+function stickyOffset(){const bar=document.querySelector(".view.on .lbar");return $("header.top").offsetHeight+(bar&&getComputedStyle(bar).position==="sticky"?bar.offsetHeight:0)+12}
 function jumpTo(t){
   if(!t)return;if(typeof mountLater==="function")mountLater();const y=t.getBoundingClientRect().top+scrollY-stickyOffset();
   // far away: snap to one screen short of it, then glide the rest (a long smooth scroll feels slow)
   const far=innerHeight*1.5;if(smooth()&&Math.abs(y-scrollY)>far)window.scrollTo({top:Math.max(0,y+(y>scrollY?-1:1)*innerHeight*.8),behavior:"auto"});
   window.scrollTo({top:Math.max(0,y),behavior:smooth()?"smooth":"auto"});
-  t.classList.remove("tocflash");void t.offsetWidth;t.classList.add("tocflash");setTimeout(()=>t.classList.remove("tocflash"),1300);
+  const h=$("h2,h3,[role=heading]",t);if(h&&h.offsetParent&&h.getBoundingClientRect().top-t.getBoundingClientRect().top<60)t=h;landOn(t);   // Tab goes on from there
+  if(t.offsetHeight>innerHeight*.6)return;t.classList.remove("tocflash");void t.offsetWidth;t.classList.add("tocflash");setTimeout(()=>t.classList.remove("tocflash"),1500);
 }
 // ---------- the contents as a column ----------
 // From 1100 px the contents can be pinned: they become a column at the right and the page makes room for it.
@@ -1130,34 +1081,61 @@ function jumpTo(t){
 // (never synced: a laptop and a big monitor want different things).
 const PIN={
   can:()=>innerWidth>=1100,
-  pref(){try{const v=localStorage.getItem("tic-device:pin");return v==null?null:v==="1"}catch(e){return null}},
-  want(){if(!this.can())return false;const p=this.pref();return p==null?innerWidth>=1360:p},
+  pref(){if(this.own!=null)return this.own;try{const v=localStorage.getItem("tic-device:pin");return v==null?null:v==="1"}catch(e){return null}},
+  want(){if(!this.can()||FOCUS.on)return false;const p=this.pref();return p==null?innerWidth>=1360:p},
   on:()=>document.body.classList.contains("toc-pinned"),
-  draw(){const on=this.want()&&!$("#toc-btn").hidden,was=this.on();document.body.classList.toggle("toc-pinned",on);if(on&&DRAWER.which()==="toc")DRAWER.close();
-    const b=$("#toc .tocpin");if(b){b.innerHTML=Ic(on?"unpin":"pin");b.title=on?"Unpin: hide the contents":"Pin: keep the contents open beside the page";b.setAttribute("aria-label",b.title);b.setAttribute("aria-pressed",on)}
-    $("#toc-btn").setAttribute("aria-expanded",on||DRAWER.which()==="toc");if(on!==was)RAILON=null},
+  // The column comes and goes with the page, not a moment after it: whether a page has contents can be told before it is laid out. drawToc() then looks closer
+  ahead(v){if(GLIDE)GLIDE.end();const n=!v||v.id==="solve"?0:/^co(ncept|urse)$/.test(v.id)?6:/^ch-/.test(curView)?$$(".lrow",v).length*3:$$("h1,h2,h3",v).filter(x=>!x.closest("details:not([open]),.updcard,.donecard,dialog")&&(!x.checkVisibility||x.checkVisibility())).length;
+    $("#toc-btn").hidden=n<6;if(n<6)$("#toc-rail").hidden=true;this.draw()},
+  draw(){if(GLIDE){GLIDE.late=1;return}   // the contents are drawn while a column still comes or goes: it finishes first, or the page would jump
+    const t=$("#toc"),on=this.want()&&!$("#toc-btn").hidden,was=this.on(),gone=was&&!on;
+    if(gone)t.style.transition="none";document.body.classList.toggle("toc-pinned",on);if(gone){void getComputedStyle(t).opacity;t.style.transition=""}   // a column that goes is gone: the card it turns into would be seen fading
+    if(on&&DRAWER.which()==="toc")DRAWER.close();
+    const b=$("#toc .tocpin");if(b){b.title=on?"Unpin: hide the contents":"Pin: keep the contents open beside the page";b.setAttribute("aria-label",b.title);b.setAttribute("aria-pressed",on)}
+    $("#toc-btn").setAttribute("aria-expanded",on||DRAWER.which()==="toc");if(on!==was){RAILON=null;nextTwice()}},
   set(on){
-    try{localStorage.setItem("tic-device:pin",on?"1":"0")}catch(e){}
-    const t=$("#toc");
-    if(on)glide(t,"marginRight",true,()=>{this.draw();tocSpy()});
-    else glide(t,"marginRight",false,()=>this.draw());
+    try{localStorage.setItem("tic-device:pin",on?"1":"0");this.own=null}catch(e){this.own=on}   // own: where the browser stores nothing
+    const t=$("#toc"),card=DRAWER.which()==="toc"&&t.getBoundingClientRect();
+    if(on)glide(t,"marginRight",true,()=>{this.draw();tocSpy(1)},card);
+    else{const keys=t.contains(document.activeElement);glide(t,"marginRight",false,()=>{this.draw();if(keys)$("#toc-btn").focus({preventScroll:true})})}
   }
 };
+// ---------- focus: only the text ----------
+// Both side panels and the bar's extras step aside, until Esc, the button in the corner, Android's Back or a reload:
+// nobody should have to look for a menu that they hid last week.
+const FOCUS={on:false,
+  can:()=>innerWidth>1000&&!document.body.classList.contains("on-solve"),
+  cols:()=>[["#side","marginLeft"],["#toc","marginRight"]].map(([s,m])=>[$(s),m]).filter(([e])=>getComputedStyle(e).position==="sticky"),
+  set(on){
+    if(on===this.on||on&&!this.can())return;
+    DRAWER.close();const b=document.body.classList,cols=this.cols;
+    const at=document.activeElement,stay=!on&&at&&at!==document.body&&at.id!=="focus-x";   // Esc while the keyboard stands in the text: it stays there
+    this.on=on;b.toggle("focus-bar",on);haptic("press");
+    if(on)glide(cols,"",false,()=>{b.add("focus-on");PIN.draw()});else glide(cols,"",true,()=>{b.remove("focus-on");PIN.draw();tocSpy(1)});
+    const f=on?$("#focus-x"):$("#toc .toct[data-do=focus]");if(!stay&&f&&f.getClientRects().length)f.focus({preventScroll:true});
+  }
+};
+$("#focus-x").addEventListener("click",()=>FOCUS.set(false));
+document.addEventListener("keydown",e=>{   // Esc first closes what is open and stops what runs; in a field it's the field's
+  if(e.key==="Escape"&&FOCUS.on&&FOCUS.can()&&!e.defaultPrevented&&!DRAWER.which()&&!ACTIVE&&!$("dialog[open]")&&!e.target.closest(".cm-editor,textarea,input,select"))FOCUS.set(false)});
 // A side column opens or closes and the page follows, re-wrapping as it goes (a long lesson takes about 2 ms a frame),
 // while the line you were reading stays where it is.
 let GLIDE=null;
-function glide(el,side,open,apply){   // apply: shows the column (run first) or hides it (run at the end)
+function glide(el,side,open,apply,card){   // apply: shows the column (run first) or hides it (run at the end). el can be a function that lists several. card: where the panel floated: from there it settles into its place
+  const from=GLIDE&&GLIDE.el===el?GLIDE.k:+!open;   // pressed again on its way: it turns round where it stands
   if(GLIDE)GLIDE.end();
   const html=document.documentElement,a=readingSpot(stickyOffset()),y=a?a.getBoundingClientRect().top:0;
   html.classList.add("gliding");
   if(open)apply();
-  const W=el.offsetWidth,done=open?null:apply,MS=smooth()&&W?340:0;let raf=0;
-  const put=k=>{el.style[side]=(-W*(1-k)).toFixed(1)+"px";if(a){const d=a.getBoundingClientRect().top-y;if(Math.abs(d)>.5)window.scrollBy({top:d,behavior:"instant"})}};
+  const cols=(typeof el==="function"?el():[[el,side]]).map(([e,s])=>[e,s,e.offsetWidth]).filter(c=>c[2]),done=open?null:apply,MS=smooth()&&cols.length?340:0;let raf=0;
+  const stay=()=>{if(a&&a.getClientRects().length){const d=a.getBoundingClientRect().top-y;if(Math.abs(d)>.5)window.scrollBy({top:d,behavior:"instant"})}};
+  const dx=card&&card.left-html.clientWidth,dy=card&&card.top-$("header.top").offsetHeight;
+  const put=k=>{G.k=k;for(const[e,s,W]of cols){e.style[s]=(-W*(1-k)).toFixed(1)+"px";if(card)e.style.transform=`translate(${(dx*(1-k)).toFixed(1)}px,${(dy*(1-k)).toFixed(1)}px)`}stay()};
   const ease=t=>1-Math.pow(1-t,3.2);
-  const G=GLIDE={end(){cancelAnimationFrame(raf);GLIDE=null;if(done)done();el.style[side]="";if(a){const d=a.getBoundingClientRect().top-y;if(Math.abs(d)>.5)window.scrollBy({top:d,behavior:"instant"})}html.classList.remove("gliding");movePill($("#toc .tocl.on"))}};
+  const G=GLIDE={el,end(){cancelAnimationFrame(raf);GLIDE=null;if(done)done();if(G.late)PIN.draw();for(const[e,s]of cols)e.style[s]=e.style.transform="";stay();html.classList.remove("gliding")}};
   if(!MS){G.end();return}
-  put(open?0:1);const T0=performance.now();
-  const step=now=>{if(GLIDE!==G)return;const t=Math.min(1,Math.max(0,(now-T0)/MS)),k=ease(t);put(open?k:1-k);if(t<1)raf=requestAnimationFrame(step);else G.end()};
+  put(from);const T0=performance.now();
+  const step=now=>{if(GLIDE!==G)return;const t=Math.min(1,Math.max(0,(now-T0)/MS)),k=ease(t);put(from+(open-from)*k);if(t<1)raf=requestAnimationFrame(step);else G.end()};
   raf=requestAnimationFrame(step);
 }
 // what you're reading: the first block that starts below the bars, or the one that fills the screen
@@ -1166,101 +1144,220 @@ function readingSpot(off){
   for(const x of v.querySelectorAll("p,li,h1,h2,h3,pre,tr,.mcq,.lrow,.pi,.call,.cm-line")){const t=x.getBoundingClientRect();if(!t.height)continue;if(t.top>=off&&t.top<innerHeight)return x;if(t.top<off&&t.bottom>off)best=x}
   return best;
 }
-let pinW=innerWidth;addEventListener("resize",()=>{if(innerWidth===pinW)return;pinW=innerWidth;if(!GLIDE)PIN.draw()});
-let TOC=[];
+let pinW=innerWidth;addEventListener("resize",()=>{if(innerWidth===pinW)return;pinW=innerWidth;if(!GLIDE)PIN.draw();tocSpy(1)});
+
+// ============ the contents of a page ============
+// One path: the page's parts hang on a thin line, its short bright piece is where you are, what lies behind you is quietly filled.
+// Only the part you are in is laid out; what the reader folds by hand stays so on that page (FOLD).
+// TOC: the entries from top to bottom: {el, k: how deep, n: name, g: the part it belongs to, part: its name in a link}
+let TOC=[],CUR=null,PART=null,NEXTS=[],tocN=0;   // NEXTS: the page's own buttons to "Up next". tocN: headings named so far, so that no two pages use a name twice. CUR: the entry that is marked. PART: the part of the page that a link asked for
+const FOLD={},pageId=()=>(curView||"").split("/")[0];
+const slug=s=>s.toLowerCase().replace(/&/g," and ").replace(/['’]/g,"").replace(/[^\p{L}\p{N}]+/gu,"-").slice(0,60).replace(/^-+|-+$/g,"");
+const words=el=>el.textContent.trim().replace(/\s+/g," ").slice(0,90);
 function drawToc(){
-  const v=$(".view.on"),list=$("#toc-list"),btn=$("#toc-btn");TOC=[];
-  const none=()=>{btn.hidden=true;$("#toc-rail").hidden=true;list.innerHTML="";if(DRAWER.which()==="toc")DRAWER.close();PIN.draw();tocEdges()};
+  const v=$(".view.on"),list=$("#toc-list"),btn=$("#toc-btn"),page=pageId();TOC=[];if(list.dataset.page!==page){list.dataset.page=page;list.innerHTML="";tocPin=CUR=null;letGo()}   // what was pressed or held belongs to the page before
+  const none=()=>{CUR=null;btn.hidden=true;$("#toc-rail").hidden=true;list.innerHTML="";if(DRAWER.which()==="toc")DRAWER.close();PIN.draw();tocEdges();openPart(v)};
   if(!v||v.id==="solve")return none();
-  const cid=v.id==="concept"&&curView&&curView.startsWith("c-")?curView.slice(2).split("/")[0]:null,c=cid&&CI[cid],S=c?lessonSteps(c):null,L=c&&lessonInfo(cid);
-  let n=0;
+  const c=v.id==="concept"&&page.startsWith("c-")?CI[page.slice(2)]:null,S=c&&lessonSteps(c),chap=v.id==="chapter"&&/^ch-/.test(page)?courseChapters().find(x=>x.no===+page.slice(3)):null,course=v.id==="course";
   const hs=[...v.querySelectorAll("h1, h2, h3")].filter(x=>x.offsetParent!==null&&!x.closest("details:not([open]),.updcard,.donecard,dialog"));
-  for(const x of hs){
-    if(!x.id)x.id="toc-"+(++n)+"-"+(x.textContent||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,30);
-    TOC.push({el:x,lv:x.tagName==="H1"?1:x.tagName==="H2"?2:3,sec:x.closest(".lsec")});
-  }
-  // a chapter's outline is its lessons
-  const chap=v.id==="chapter"&&/^ch-/.test(curView||"")?courseChapters().find(x=>x.no===+curView.slice(3)):null,rows=chap?[...v.querySelectorAll(".lrow")]:[];
-  if(chap){const h=TOC.filter(t=>t.lv===1);TOC=h.concat(rows.map((el,k)=>{el.id=el.id||"les-"+(k+1);return{el,lv:2,sec:null,c:chap.ls[k]}}))}
-  if(TOC.length<(c||chap||v.id==="course"?3:6))return none();   // a short page has nothing to navigate: no panel, the page keeps the room
-  const h1=TOC[0].lv===1?TOC.shift():null;
-  const M=chap?progMap(chap.ls):v.id==="course"?progMap(courseLessons().map(l=>l.c)):null,all=M?[...M.values()]:[],F=all.length?all.reduce((a,x)=>a+x.S.f,0)/all.length:0,D=all.filter(x=>x.s>=2).length;
-  const title=c?esc(c.n):chap?esc(chap.ch.n):h1?esc(h1.el.textContent.trim()):esc(viewName(curView||""));
-  const done=S?S.st.filter(x=>x.ok).length:0;
-  let h=`<div class="tochead">${S?ringSVG(S.f,20,"This lesson: "+Math.round(S.f*100)+"% done"):M?ringSVG(F,20,Math.round(F*100)+"% done"):""}<div><b>${title}</b>${S?`<span class="tocsub">${L?`Lesson ${L.num} · `:""}${done} of ${S.st.length} steps done</span>`:M?`<span class="tocsub">${chap?`Chapter ${chap.no} · `:""}${D} of ${all.length} lessons done</span>`:""}</div><button type="button" class="tocpin"></button></div><div class="tocbody"><span class="tocind" aria-hidden="true"></span>`;
-  let i=0,open=false,last,st=null,up=0;   // up: the step took its first heading's place, so what follows moves out one level
-  const txt=t=>t.c?t.c.n:t.el.textContent.trim().replace(/\s+/g," ").slice(0,90),A=(tgt,k,label,extra="",cls="")=>`<a class="tocl k${k} ${cls}" href="#${encodeURIComponent(curView||"")}" data-tgt="${tgt}" style="--i:${i++}"><span>${label}</span>${extra}</a>`;
-  for(const t of TOC){
-    t.k=S?t.lv-1:t.lv-2;   // depth: 0 is the outermost
-    if(S&&t.sec!==last){
-      last=t.sec;up=0;if(open)h+=`</div>`;open=true;
-      st=t.sec&&S.st.find(y=>y.k===t.sec.id);h+=`<div class="tocgrp${st&&st.ok?" ok":""}" style="--i:${i}">`;
-      if(st){   // the step's own line; a heading with the same name ("Practice") isn't listed twice
-        const same=txt(t).toLowerCase()===st.n.toLowerCase(),chip=st.ok?`<span class="tocchip" aria-label="Done">${Ic("check")}</span>`:st.f>0?`<span class="tocchip">${Math.round(st.f*100)}%</span>`:"";
-        h+=A(same?t.el.id:t.sec.id,0,Sh(STEPSH[st.k]||"read")+esc(st.n),chip,"tocstep");if(same){t.k=0;up=1;continue}
-      }
-    }
-    if(up)t.k=Math.max(1,t.k-1);
-    if(S&&!st)t.k=Math.max(0,t.lv-2);   // outside the four steps: no step to sit under
-    const pm=t.c?M.get(t.c.id):null,pt=!pm&&M&&t.el.closest(".cpart"),pf=pt?(x=>x?x.textContent:"")(pt.querySelector(".partprog b")):"";
-    const sg=S&&t.lv===2&&t.el.querySelector("svg.sh");h+=A(t.el.id,Math.max(0,t.k),(sg?sg.outerHTML:"")+(t.c?`<i class="tno">${chap.no}.${chap.ls.indexOf(t.c)+1}</i>`:"")+esc(txt(t)),pm?pm.s>=2?`<span class="tocchip ok" aria-label="Done">${Ic("check")}</span>`:pm.S.f>0?`<span class="tocchip">${Math.round(pm.S.f*100)}%</span>`:"":pf&&pf!=="0%"?`<span class="tocchip">${pf}</span>`:"");
-  }
-  if(open)h+=`</div>`;
+  for(const x of hs)if(!x.id)x.id="toc-"+(++tocN)+"-"+slug(x.textContent).slice(0,30);
+  const rows=chap?[...v.querySelectorAll(".lrow")]:[];rows.forEach((x,i)=>{x.id=x.id||"les-"+(i+1)});
+  if((chap?rows.length+1:hs.length)<(c||chap||course?3:6))return none();   // a short page has nothing to navigate
+  // the entries, and in a lesson the parts they belong to (gs). A step whose heading is its name ("Practice") isn't listed twice
+  const used={},gs=[],add=(el,k,name,part,g)=>{part=part||slug(name)||"part";if(used[part])part+="-"+(++used[part]);else used[part]=1;const t={el,k,n:name,part,g};TOC.push(t);return t};
+  if(chap)rows.forEach((el,i)=>{add(el,0,chap.ls[i].n).c=chap.ls[i]});   // a chapter's outline is its lessons
+  else{let last,g=null;for(const x of hs){if(x.tagName==="H1")continue;
+    const lv=+x.tagName[1],sec=S&&x.closest(".lsec");
+    if(sec&&sec!==last){last=sec;const st=S.st.find(y=>y.k===sec.id),own=!st||words(x).toLowerCase()===st.n.toLowerCase();g={k:sec.id,st,own,sub:[]};gs.push(g);g.head=add(own?x:sec,0,own?words(x):st.n,sec.id,g.k);if(own)continue}
+    const t=add(x,g?Math.max(1,lv-(g.own?2:1)):Math.max(0,lv-2),words(x),"",g&&g.k);if(g)g.sub.push(t)}}
+  // the marks are the app's own (.pip); a step that hasn't begun shows its sign
+  const M=chap?progMap(chap.ls):course?progMap(courseLessons().map(l=>l.c)):null,all=M?[...M.values()]:[],pip=(s,f)=>`<i class="pip s${s}" style="--f:${(f||0).toFixed(2)}"></i>`,said=t=>`<span class="vh">, ${t}</span>`,tick=`<span class="tocchip ok">${Ic("check")}</span>`+said("done");
+  const count=(d,t)=>d>=t?tick:d?`<span class="tocchip" aria-hidden="true">${d}/${t}</span>`+said(d+" of "+t+" done"):"";
+  const A=(t,mark="",end="",cls="")=>`<a class="tocl k${t.k}${cls}" href="#${page}/${encodeURIComponent(t.part)}" data-tgt="${esc(t.el.id)}" data-key="${esc(t.part)}"${cls?"":` title="${esc(t.n)}"`}><span>${t.c?`<i class="tno">${chap.no}.${chap.ls.indexOf(t.c)+1}</i> `:""}${esc(t.n)}</span>${mark?`<i class="tocmk" aria-hidden="true">${mark}</i>`:""}${end}</a>`;
+  const sub=t=>{const lv=t.el.closest(".plvl"),q=lv&&/(\d+)\D+(\d+)/.exec(($(".plc",lv)||{}).textContent),ex=t.el.nextElementSibling;   // what's done inside a step
+    return A(t,"",q?count(+q[1],+q[2]):t.el.closest(".pz")&&PLAYER.progress(c.id).done||ex&&ex.matches(".lexr")&&solved[c.exr]?tick:"")};
+  const one=t=>{if(t.c){const x=M.get(t.c.id),s=x.s>=2?x.s:x.S.f>0?1:0;return A(t,pip(s,x.S.f),s>1?said("done"):s?`<span class="tocchip">${pct(x.S.f)}</span>`:"")}
+    const p=course&&t.el.closest(".cpart"),b=p&&$(".partprog b",p),f=b?parseInt(b.textContent)/100:0;return b?A(t,pip(f>=1?2:f?1:0,f),f>=1?said("done"):f?`<span class="tocchip">${pct(f)}</span>`:""):A(t)};
+  const grp=({k,st,head:h,sub:s},i)=>`<div class="tocgrp${st&&st.ok?" ok":""}" data-key="${k}" style="--i:${i+1}"><div class="tocrow">${A(h,!st?($("svg.sh",h.el)||{}).outerHTML||"":st.ok?pip(2,1):st.f?pip(1,st.f):Sh(STEPSH[k]||"read"),!st?"":st.ok?said("done"):st.t>1?count(st.d,st.t):"",st?" tocstep":" tocalso")}${s.length?`<button type="button" class="toctog" aria-label="Parts of ${esc(h.n)}" aria-expanded="false" aria-controls="tocs-${k}">${Ic("chev")}</button>`:""}</div>${s.length?`<div class="tocsub" id="tocs-${k}">${s.map(sub).join("")}</div>`:""}</div>`;
   // what comes after this page
-  const ls=courseLessons(),me=c?ls.findIndex(l=>l.c.id===c.id):-1,nx=me>=0?ls[me+1]:chap?ls.find(l=>l.ch.no===chap.no&&M.get(l.c.id).s<2):v.id==="course"?ls.find(l=>M.get(l.c.id).s<2):null;
-  h+=`</div>`+(nx?`<a class="tocnext" href="#c-${nx.c.id}"><span class="small">${c?"Next lesson":"Up next"}</span><b>${nx.num} ${esc(nx.c.n)}</b>${Ic("fwd")}</a>`:"");
-  list.innerHTML=h;btn.hidden=false;
-  // the rail: one dash per section at the page's right edge
+  const ls=courseLessons(),me=c?ls.findIndex(l=>l.c.id===c.id):-1,nx=me>=0?ls[me+1]:chap?ls.find(l=>l.ch.no===chap.no&&M.get(l.c.id).s<2):course?ls.find(l=>M.get(l.c.id).s<2):null,ns=nx?conStatus(nx.c):0;
+  const f=S?S.f:chap?chState(chap).p:all.length?all.reduce((a,x)=>a+x.S.f,0)/all.length:0,done=S?S.st.filter(x=>x.ok).length:all.filter(x=>x.s>=2).length,tool=(k,ic,name)=>`<button type="button" class="toct" data-do="${k}" aria-label="${name}" title="${name}">${Ic(ic)}</button>`;
+  const h=`<div class="tochead">${S||M?ringSVG(f,27,`${c?"This lesson":chap?"This chapter":"The course"}: ${p100(f)}% done`):""}<b>${S?`${done} of ${S.st.length} steps done`:M?`${done} of ${all.length} lessons done`:"On this page"}</b>${S?tocNext(c,S):M?`<span class="tocdo">${p100(f)}% of ${chap?"this chapter":"the course"}</span>`:""}<button type="button" class="tocpin">${Ic("pin")}</button></div>
+  <div class="tocscr"${S?` style="--n0:${gs.length};--n1:${Math.max(0,...gs.map(g=>g.sub.length))}"`:chap?` style="--nw:${(chap.no+""+chap.ls.length).length}"`:""}><div class="tocbody"><i class="toctrk" aria-hidden="true"></i><i class="tocfil" aria-hidden="true"></i><i class="tocind" aria-hidden="true"></i>${S?gs.map(grp).join(""):TOC.map(one).join("")}</div></div>
+  <div class="tocfoot">${nx?`<a class="tocnext" href="#c-${nx.c.id}" title="${esc(nx.num+" "+nx.c.n)}"><i class="tocmk" aria-hidden="true">${pip(ns,lessonSteps(nx.c).f)}</i><span class="small">${c?"Next lesson":"Up next"}</span><b><i class="tno">${nx.num}</i> ${esc(nx.c.n)}</b>${Ic("fwd")}</a>`:""}<div class="toctools" role="group" aria-label="Tools">${tool("top","fwd","To the top")}${tool("link","link","Copy a link to this part")}${S&&$("#practice",v)?tool("practice","practice","Jump to the practice"):""}<span class="tocsaid" role="status"></span>${tool("focus","expand","Focus: only the text")}</div></div>`;
+  $("#toc").dataset.kind=S?"lesson":M?"marks":"page";btn.hidden=false;
+  // the same page again (after a tick, an answer): only what's different changes. A new page: new contents that fade in
+  const same=list.firstChild,wasOk=same&&$$(".tocgrp.ok",list).map(g=>g.dataset.key),f0=same&&($(".ring",list)||{dataset:{}}).dataset.f,box=document.createElement("nav");box.innerHTML=h;
+  // the rail: one dash per entry at the page's right edge
   let rl=TOC;for(const k of[1,0])if(rl.length>34)rl=rl.filter(t=>t.k<=k);
-  const rail=$("#toc-rail");rail.innerHTML=rl.map(t=>`<i class="k${Math.max(0,t.k)}" data-tgt="${t.el.id}"></i>`).join("");rail.hidden=false;RAILON=null;
-  PIN.draw();tocSpy();tocEdges();
+  const rail=$("#toc-rail"),dash=rl.map(t=>`<i class="k${t.k}" data-tgt="${esc(t.el.id)}"></i>`).join("");if(rail._h!==dash)rail.innerHTML=rail._h=dash;rail.style.setProperty("--gap",(rl.length>26?4:rl.length>14?6:8)+"px");rail.hidden=false;RAILON=null;
+  if(same)layRows(()=>patch(list,box),!tocSeen());else{list.replaceChildren(...box.childNodes);if(Motion.some())for(const x of list.children)x.animate({opacity:[0,1]},{duration:260,easing:"ease-out"})}
+  NEXTS=nx?$$("a.btn",v).filter(a=>a.getAttribute("href")==="#c-"+nx.c.id):[];PIN.draw();tocSpy(same?0:1);tocEdges();
+  if(same&&Motion.some()&&tocSeen()){   // a step that was just finished gets its tick, and the ring fills up
+    for(const g of $$(".tocgrp.ok",list))if(!wasOk.includes(g.dataset.key))$(".tocmk>*",g).animate(Motion.full()?[{transform:"translate(-5px,5px) scale(.3)",opacity:0},{transform:"translate(-1px,1px) scale(1.18)",opacity:1,offset:.5},{transform:"none",opacity:1}]:{opacity:[0,1]},{duration:560,easing:Motion.EASE});
+    const r=$(".ring .rfg",list),a=+f0,b=r&&+$(".ring",list).dataset.f,d=x=>`${(x*.97389).toFixed(2)}px 97.39px`;
+    if(r&&a!==b&&Motion.full())r.animate([{strokeDasharray:d(a)},{strokeDasharray:d(a+(b-a)*.56),offset:.44},{strokeDasharray:d(a+(b-a)*.6),offset:.52},{strokeDasharray:d(b)}],{duration:950,easing:"ease-out"});
+  }
+  openPart(v);
 }
 function tocEdges(){try{if(INAPP&&window.TICApp&&TICApp.setEdges)TICApp.setEdges(DRAWER.narrow(),!$("#toc-btn").hidden)}catch(e){}}
-// the current heading: highlighted in the list, with one pill that slides to it
-let RAILON=null,tocPin=null;   // tocPin: the section just jumped to stays marked until the reader scrolls
-function tocSpy(){
-  if(!TOC.length||!$("#toc-list").firstChild)return;
-  const off=stickyOffset()+innerHeight*.12;let cur=TOC[0];for(const t of TOC){if(t.el.getBoundingClientRect().top<off)cur=t;else break}
+// the line under "3 of 4 steps done": the next thing to do in this lesson
+function tocNext(c,S){
+  const n=nextStep(c),[d,t]=S.hard,A=(w,x,to,href)=>`<a class="tocdo" href="${esc(href||"#c-"+c.id)}"${to?` data-jump="${esc(to)}"`:""} title="${esc(w+": "+x)}"><span>${w}:</span> <b>${esc(x)}</b></a>`;
+  if(!n.done||/^#cp-/.test(n.href))return A(n.first?"Start":"Next",n.t,n.to,n.href);
+  return d<t?A("Bonus",`level 4, ${d} of ${t} solved`,'.plvl[data-lv="4"]'):`<span class="tocdo">Everything here is done</span>`;
+}
+// turns a into b and leaves alone what is the same: scroll, focus, folds and running motion stay
+function patch(a,b){
+  const live=["on","past","open","closing","twice"].filter(x=>a.classList.contains(x)),key=n=>n.nodeType===1?n.dataset.key:undefined;
+  for(const{name,value}of[...b.attributes])if(!/^aria-(expanded|current)$/.test(name)&&a.getAttribute(name)!==value)a.setAttribute(name,value);
+  for(const{name}of[...a.attributes])if(!b.hasAttribute(name)&&!/^(style|data-page|role|id|aria-)/.test(name))a.removeAttribute(name);
+  if(live.length)a.classList.add(...live);
+  const old=new Map([...a.children].filter(key).map(n=>[key(n),n]));let at=a.firstChild;
+  for(const n of[...b.childNodes]){
+    const k=key(n);let m=k?old.get(k):at;if(m&&(m.nodeName!==n.nodeName||key(m)!==k))m=null;
+    if(!m){a.insertBefore(n,at);if(k&&n.animate&&Motion.some())n.animate({opacity:[0,1]},260);continue}
+    while(k&&at&&at!==m&&key(at)){const x=at.nextSibling;at.remove();at=x}   // entries that are gone
+    if(m!==at)a.insertBefore(m,at);else at=at.nextSibling;
+    if(m.nodeType!==1){if(m.data!==n.data)m.data=n.data}else if(m.outerHTML!==n.outerHTML)patch(m,n);
+  }
+  while(at){const x=at.nextSibling;at.remove();at=x}
+}
+const tocSeen=()=>PIN.on()||DRAWER.which()==="toc";
+// The parts take their new places at once and glide there from the old ones; one that closes is clipped away behind them.
+// Only transforms and clips move, so the page can scroll on meanwhile. change(): what makes the difference
+const FOLDMS=300;
+function layRows(change,quiet){
+  const scr=$("#toc .tocscr"),y=()=>scr.getBoundingClientRect().top,full=!quiet&&Motion.full(),was=new Map(),track=()=>$("#toc .toctrk").getBoundingClientRect().height;let len=0;
+  const shown=s=>{const g=s.parentNode;if(s._a&&s._a.playState==="running"){const p=s._a.effect.getComputedTiming().progress||0;return s._h[0]+(s._h[1]-s._h[0])*p}return g.classList.contains("open")?s.offsetHeight:0};
+  if(full){const y0=y();for(const g of $$(".tocgrp",scr)){const s=$(".tocsub",g);was.set(g,[g.getBoundingClientRect().top-y0,s?shown(s):0])}len=track()}
+  for(const g of $$(".tocgrp",scr)){const s=$(".tocsub",g);for(const x of[g,s,$("#toc .toctrk")])if(x&&x._a){x._a.onfinish=null;x._a.cancel();x._a=null}g.classList.remove("closing")}
+  const open0=$$(".tocgrp.open",scr);change();
+  const rows=$$(".tocl",scr).filter(a=>a.offsetHeight),trk=$("#toc .toctrk"),a=rows.length?rowY(rows[0]):0,b=rows.length?rowY(rows[rows.length-1]):0;
+  trk.style.top=a+"px";trk.style.height=b-a+"px";
+  if(!full){if(!quiet&&Motion.some())for(const g of $$(".tocgrp.open",scr))if(!open0.includes(g))$(".tocsub",g).animate({opacity:[0,1]},180);return}
+  const o={duration:FOLDMS,easing:Motion.EASE},y1=y(),now=[...was.keys()].filter(g=>g.isConnected).map(g=>[g,g.getBoundingClientRect().top-y1]);
+  for(const[g,top]of now){
+    const[t0,h0]=was.get(g),s=$(".tocsub",g),h1=s&&g.classList.contains("open")?s.offsetHeight:0;
+    if(Math.abs(t0-top)>.5)g._a=g.animate([{transform:`translateY(${t0-top}px)`},{transform:"none"}],o);
+    if(!s||Math.abs(h0-h1)<=.5)continue;
+    if(!h1)g.classList.add("closing");const H=s.offsetHeight,clip=h=>`inset(0px 0px ${H-h}px 0px)`;
+    s._h=[h0,h1];const an=s._a=s.animate([{clipPath:clip(h0),opacity:h0?1:.3},{clipPath:clip(h1),opacity:h1?1:0}],{...o,fill:"forwards"});an.onfinish=()=>{g.classList.remove("closing");an.cancel();s._a=null};
+  }
+  if(len&&b>a&&Math.abs(len-(b-a))>.5)trk._a=trk.animate([{transform:`scaleY(${len/(b-a)})`},{transform:"none"}],o);
+}
+// a row's middle in the list, once everything has come to rest
+function rowY(a){const body=$("#toc .tocbody");let y=a.offsetHeight/2;for(let e=a;e&&e!==body;e=e.offsetParent)y+=e.offsetTop;return Math.round(y)}
+// ---------- where you are ----------
+let RAILON=null,tocPin=null,pinY=null,pinT=0,holdT=0;   // tocPin: the entry just pressed stays marked until the reader scrolls on (from pinY)
+function pinTo(e){tocPin=e?e.part:null;pinY=null;clearTimeout(pinT);pinT=setTimeout(()=>{pinY=scrollY},400)}
+// What's above a place can still grow after the jump (an editor, a part that loads): the place is kept until the reader moves
+function hold(t,part){let y=-1,h=0,n=0,there=false;letGo();const look=()=>{holdT=0;if(++n>18)return;if(!t.isConnected)t=(TOC.find(e=>e.part===part)||{}).el||t;
+  const d=t.getBoundingClientRect().top-stickyOffset(),H=document.documentElement.scrollHeight,off=t.isConnected&&Math.abs(d)>3,still=scrollY===y||there&&H!==h;if(off&&!still&&there){moved();tocSpy();return}   // the reader left with the scrollbar: no wheel or key to go by. A page that grew was moved by the browser
+  if(off&&still)window.scrollBy({top:d,behavior:"instant"});there=there||!off||still;h=H;y=pinY=scrollY;holdT=setTimeout(look,140)};holdT=setTimeout(look,450)}
+const letGo=()=>{clearTimeout(holdT);holdT=0},free=()=>{letGo();if(HIST.g){clearTimeout(HIST.g);HIST.g=HIST.lock=0}},moved=()=>{tocPin=PART=null;free()};   // free: the reader does something, so the place that Back holds is theirs again
+function tocSpy(now){   // now: the panel is about to be seen: brought up to date without motion
+  if(!TOC.length)return;nextTwice();
+  const off=stickyOffset()+innerHeight*.12;let cur=TOC[0];
+  for(const t of TOC){if(!t.el.isConnected){setTimeout(drawToc);return}if(t.el.getBoundingClientRect().top<off)cur=t;else break}   // its heading was replaced
   if(scrollY>40&&innerHeight+scrollY>=document.documentElement.scrollHeight-4)cur=TOC[TOC.length-1];
-  if(tocPin)cur=TOC.find(t=>t.el.id===tocPin)||cur;
-  if(RAILON!==cur){RAILON=cur;let on=null;for(const x of $("#toc-rail").children){x.classList.remove("on");const t=TOC.find(t=>t.el.id===x.dataset.tgt);if(t&&TOC.indexOf(t)<=TOC.indexOf(cur))on=x}if(on)on.classList.add("on")}
-  if(SCRUB.on||(DRAWER.which()!=="toc"&&!PIN.on()))return;
-  // above the first heading of a lesson you're in its first step
-  const s0=$("#toc-list .tocstep"),top=s0&&cur===TOC[0]&&cur.el.getBoundingClientRect().top>=off&&tocPin!==cur.el.id,step=tocPin&&!TOC.some(t=>t.el.id===tocPin)&&$$("#toc-list .tocstep").some(x=>x.dataset.tgt===tocPin),id=step?tocPin:top?s0.dataset.tgt:cur.el.id;   // step: one of the 4 steps was pressed
-  let on=null;
-  $$("#toc-list .tocl").forEach(a=>{const y=a.dataset.tgt===id;a.classList.toggle("on",y);if(y){a.setAttribute("aria-current","location");on=a}else a.removeAttribute("aria-current")});
-  movePill(on);
-  if(on&&PIN.on()){const t=$("#toc"),a=on.getBoundingClientRect(),b=t.getBoundingClientRect();if(a.top<b.top+60||a.bottom>b.bottom-40)t.scrollTop+=a.top-b.top-b.height/2}
+  if(tocPin)cur=TOC.find(t=>t.part===tocPin)||cur;
+  if(RAILON!==cur){RAILON=cur;const d=[...$("#toc-rail").children],i=TOC.indexOf(cur),at=d.filter(x=>TOC.findIndex(t=>t.el.id===x.dataset.tgt)<=i).length-1;
+    d.forEach((x,j)=>{x.classList.toggle("on",j===at);x.style.setProperty("--d",Math.min(9,Math.abs(j-at)))})}   // pointed at, the dashes fan out from the one you are at
+  if(SCRUB.on||!now&&!tocSeen()||!now&&cur===CUR)return;
+  tocMark(cur,now||!CUR&&!$("#toc .tocl.on"));
 }
-for(const ev of["wheel","touchmove","keydown"])addEventListener(ev,()=>{tocPin=null},{passive:true});
-function movePill(a){
-  const p=$("#toc .tocind");if(!p)return;if(!a){p.style.opacity=0;return}
-  const body=$("#toc .tocbody"),r=a.getBoundingClientRect(),b=body.getBoundingClientRect();
-  p.style.opacity=1;p.style.transform=`translate3d(0,${r.top-b.top+body.scrollTop}px,0)`;p.style.height=r.height+"px";
+// "Up next" at the panel's foot steps back while the page shows its own button to the same lesson
+function nextTwice(){
+  const f=$("#toc .tocfoot"),on=!!f&&PIN.on()&&NEXTS.some(b=>{const r=b.getBoundingClientRect();return r.height&&r.top<innerHeight&&r.bottom>stickyOffset()});
+  if(f&&f.classList.contains("twice")!==on)f.classList.toggle("twice",on);
 }
-let tocRaf=0,railT=0;addEventListener("scroll",()=>{if(tocRaf||!TOC.length)return;tocRaf=requestAnimationFrame(()=>{tocRaf=0;tocSpy();
-  // phones have no room for a permanent rail: it shows where you are while you scroll, then fades
+// marks an entry: its part opens, the others fold (unless the reader decided otherwise)
+function tocMark(cur,quiet){
+  const scr=$("#toc .tocscr"),again=CUR&&CUR.part===cur.part;CUR=cur;if(!scr)return;
+  const rows=$$(".tocl",scr),i=TOC.indexOf(cur),mine=FOLD[pageId()]||{},want=g=>{const k=g.dataset.key;return k in mine?mine[k]:k===cur.g},ch=$$(".tocgrp",scr).filter(g=>$(".tocsub",g)&&g.classList.contains("open")!==want(g));
+  if(ch.length||quiet||!$(".toctrk",scr).style.height)layRows(()=>{for(const g of ch){const o=want(g);g.classList.toggle("open",o);$(".toctog",g).setAttribute("aria-expanded",o)}},quiet);
+  let row=rows[i];const g=row&&row.closest(".tocgrp"),head=g&&$(".tocl",g);if(g&&row!==head&&!g.classList.contains("open"))row=head;   // folded: its station stands for it
+  const how=quiet?0:row&&row.classList.contains("on")?2:1;
+  rows.forEach((a,j)=>{const on=a===row;a.classList.toggle("on",on);a.classList.toggle("past",j<i&&a!==head);if(on)a.setAttribute("aria-current","location");else a.removeAttribute("aria-current")});
+  movePill(row,how);
+  if(row&&(quiet||!again))inView(g,row,quiet);   // the same entry again (an answer, a fold): the list stays where it was scrolled to
+}
+// scrolls the list as far as it takes to see a part, or at least its row
+function inView(g,row,quiet){
+  const scr=$("#toc .tocscr"),H=scr.clientHeight,pad=14;if(!H)return;
+  const all=g&&g.offsetHeight<H-2*pad,top=all?g.offsetTop:rowY(row)-60,end=all?top+g.offsetHeight:rowY(row)+60,to=top-pad<scr.scrollTop?top-pad:end+pad>scr.scrollTop+H?end+pad-H:null;
+  if(to!==null)scr.scrollTo({top:Math.max(0,to),behavior:quiet||!smooth()?"instant":"smooth"});
+}
+// the bright piece stretches towards its new place and gathers there; the filled line follows
+function movePill(a,how=1){   // how: 0 at once, 1 on its own way, 2 with the rows
+  const p=$("#toc .tocind"),fil=$("#toc .tocfil"),body=$("#toc .tocbody");if(!p)return;if(!a){p.style.opacity=0;return}
+  const L=16,y=rowY(a),y0=rowY($(".tocl",body)),b=body.getBoundingClientRect().top,r=p.getBoundingClientRect(),c=(r.top+r.bottom)/2-b,far=y-c,had=p.style.opacity==="1";
+  const at=(m,l)=>`translateY(${(m-L/2).toFixed(1)}px) scaleY(${(l/L).toFixed(3)})`,to=m=>`scaleY(${Math.max(0,m-y0).toFixed(1)})`;
+  for(const x of[p,fil])if(x._a){x._a.cancel();x._a=null}
+  p.style.opacity=1;p.style.transform=at(y,L);fil.style.top=y0+"px";fil.style.transform=to(y);
+  if(!how||!had||Math.abs(far)<1)return;
+  if(!Motion.full()){if(Motion.some())p.animate({opacity:[0,1]},180);return}
+  const mid=how===1&&{m:c+far*.6,l:Math.min(L+Math.abs(far)*.6,72)},o={duration:how===1?380:FOLDMS,easing:how===1?"linear":Motion.EASE},e1="cubic-bezier(.4,0,.3,1)",e2="cubic-bezier(.2,.7,.2,1)";
+  p._a=p.animate(mid?[{transform:at(c,r.height),easing:e1},{transform:at(mid.m,mid.l),offset:.42,easing:e2},{transform:at(y,L)}]:[{transform:at(c,r.height)},{transform:at(y,L)}],o);
+  fil._a=fil.animate(mid?[{transform:to(c),easing:e1},{transform:to(mid.m),offset:.42,easing:e2},{transform:to(y)}]:[{transform:to(c)},{transform:to(y)}],o);
+}
+for(const ev of["wheel","touchmove","keydown"])addEventListener(ev,moved,{passive:true});addEventListener("pointerdown",free,{passive:true});
+let tocRaf=0,railT=0;addEventListener("scroll",()=>{if(tocRaf||!TOC.length)return;tocRaf=requestAnimationFrame(()=>{tocRaf=0;
+  if(tocPin&&!holdT){if(pinY===null){clearTimeout(pinT);pinT=setTimeout(()=>{pinY=scrollY},160)}else if(Math.abs(scrollY-pinY)>24)tocPin=null}   // moved with the scrollbar: no wheel or key to go by
+  tocSpy();
+  // on phones the rail shows only while you scroll
   const r=$("#toc-rail");r.classList.add("live");clearTimeout(railT);railT=setTimeout(()=>r.classList.remove("live"),900)})},{passive:true});
 $("#toc-rail").addEventListener("click",()=>{drawToc();DRAWER.open("toc")});
+// ---------- what can be pressed ----------
+// The panel answers at once, then the page moves. A drawer leaves first
+const stays=()=>DRAWER.peek||PIN.on(),tocGo=fn=>{if(stays())requestAnimationFrame(()=>setTimeout(fn));else setTimeout(()=>{DRAWER.close();setTimeout(fn,Motion.some()?140:0)},Motion.some()?90:0)};
+const tocAt=t=>TOC.find(x=>x.el===t)||TOC.find(x=>t.contains(x.el))||TOC.filter(x=>x.el.compareDocumentPosition(t)&4).pop()||TOC[0];   // the entry a place belongs to: itself, the heading in it, or the last one before it
+function tocJump(t){if(!t)return;const e=tocAt(t);haptic("tick");if(e){pinTo(e);if(stays())tocSpy();else movePill($$("#toc .tocl")[TOC.indexOf(e)])}tocGo(()=>{if(t.tagName==="DETAILS")t.open=true;jumpTo(t);hold(t,tocPin)})}
+const TOOLS={
+  top(){haptic("tick");letGo();pinTo(TOC[0]);if(stays())tocSpy();tocGo(()=>{const far=innerHeight*1.5;if(smooth()&&scrollY>far)window.scrollTo({top:innerHeight*.8,behavior:"instant"});window.scrollTo({top:0,behavior:smooth()?"smooth":"instant"});landOn($(".view.on h1"))})},
+  // a link to the part you're reading; at the very top, to the page
+  async link(b){const t=CUR,top=!t||t===TOC[0]&&t.el.getBoundingClientRect().top>=stickyOffset()+innerHeight*.12,url=location.href.split("#")[0]+"#"+pageId()+(top?"":"/"+encodeURIComponent(t.part));
+    let ok=true;try{await navigator.clipboard.writeText(url)}catch(e){ok=false;try{history.replaceState(history.state,"",url)}catch(e){}}
+    const say=$("#toc .tocsaid");haptic(ok?"tick":"warn");
+    say.textContent=ok?"Link copied":"Copy it from the address bar";if(ok){b.innerHTML=Ic("check");b.classList.add("ok")}
+    clearTimeout(TOOLS.t);TOOLS.t=setTimeout(()=>{say.textContent="";b.innerHTML=Ic("link");b.classList.remove("ok")},ok?1800:5000)},
+  practice(){tocJump((TOC.find(t=>t.part==="practice")||{}).el||$("#practice"))},
+  focus(){FOCUS.set(true)}
+};
 $("#toc-list").addEventListener("click",e=>{
-  if(e.target.closest(".tocpin")){PIN.set(!PIN.on());return}
-  const a=e.target.closest(".tocl");if(!a)return;e.preventDefault();
+  const at=s=>e.target.closest(s);if(at(".tocpin")){PIN.set(!PIN.want());return}
+  const tg=at(".toctog");if(tg){const g=tg.closest(".tocgrp"),k=g.dataset.key,p=FOLD[pageId()]=FOLD[pageId()]||{},o=tg.getAttribute("aria-expanded")!=="true";
+    if(o===(k===CUR.g))delete p[k];else p[k]=o;   // as it would be by itself: automatic again
+    haptic("tick");tocMark(CUR);if(o)inView(g,$(".tocl",g));return}
+  const tool=at(".toct");if(tool){TOOLS[tool.dataset.do](tool);return}
+  const a=at(".tocl,.tocdo[data-jump]");if(!a||e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();
   if(SCRUB.done){SCRUB.done=false;return}
-  const t=document.getElementById(a.dataset.tgt);movePill(a);haptic("tick");tocPin=a.dataset.tgt;
-  if(DRAWER.peek||PIN.on()){jumpTo(t);tocSpy();return}   // opened by the mouse: it stays, to jump again
-  setTimeout(()=>{DRAWER.close();setTimeout(()=>jumpTo(t),smooth()?140:0)},smooth()?90:0);
+  let t=null;try{t=a.dataset.tgt?document.getElementById(a.dataset.tgt):$(a.dataset.jump,$(".view.on"))}catch(x){}tocJump(t);
 });
+// A link can name a part of a page: #c-dsa.window/practice, #cheat/pattern-templates. Some parts load later, so it's looked for each
+// time the contents are drawn, until the reader moves on
+function openPart(v){
+  if(!PART||!v)return;if(HIST.lock){PART=null;return}   // Back: the place where you were counts
+  const e=TOC.find(t=>t.part===PART);let t=e&&e.el;
+  if(!t){t=$$(".lsec,h2,h3",v).find(x=>(x.matches(".lsec")?x.id:slug(words(x)))===PART);if(!t)return;   // not on the page (yet)
+    const d=t.closest("details:not([open])"),L=t.closest("#learn");
+    if(t.closest(".rc-body[hidden]"))t=$("#recap",v);   // the summary waits behind "what do you remember?"
+    else if(d){d.open=true;return drawToc()}
+    else if(L&&!t.offsetParent&&L.dataset.form!=="read"){setForm(v,CI[pageId().slice(2)],"read");return drawToc()}}   // not in the short form of the lesson
+  const own=v.id==="concept"&&/^(practice|explain)$/.test(PART)&&($(`#${PART} h2`,v)||$("#"+PART,v));PART=null;pinTo(tocAt(t));if(!own)jumpTo(t);hold(own||t,tocPin);tocSpy();   // a lesson goes to these two by itself
+}
 // ---------- scrub: press and hold in the contents, slide up or down, let go to jump ----------
 // Each entry you pass gives a light tick; a bubble shows where you'll land; near the ends the list scrolls.
 const SCRUB={on:false,done:false,t:0,a:null,x:0,y:0,raf:0};
 (function scrub(){
   const toc=$("#toc"),bubble=document.createElement("div");bubble.className="scrubtip";bubble.setAttribute("aria-hidden","true");bubble.hidden=true;document.body.appendChild(bubble);
-  const at=(x,y)=>{const el=document.elementFromPoint(Math.min(x,toc.getBoundingClientRect().right-20),y);return el&&el.closest("#toc .tocl")};
+  const at=(x,y)=>{const el=document.elementFromPoint(Math.min(x,toc.getBoundingClientRect().right-60),y);return el&&el.closest("#toc .tocl")};
   const pick=a=>{if(!a||a===SCRUB.a)return;SCRUB.a=a;$$("#toc-list .tocl.scr").forEach(x=>x.classList.remove("scr"));a.classList.add("scr");movePill(a);haptic("tick");
-    bubble.textContent=a.textContent;const r=a.getBoundingClientRect(),t=toc.getBoundingClientRect();bubble.style.left=Math.round(t.left+12)+"px";bubble.style.maxWidth=Math.round(t.width-24)+"px";bubble.style.transform=`translate3d(0,${Math.round(Math.max(t.top+8,r.top-56))}px,0)`};
-  const autoScroll=()=>{if(!SCRUB.on)return;const r=toc.getBoundingClientRect(),edge=56;let d=0;
+    bubble.textContent=a.firstChild.textContent;const r=a.getBoundingClientRect(),t=toc.getBoundingClientRect();bubble.style.left=Math.round(t.left+12)+"px";bubble.style.maxWidth=Math.round(t.width-24)+"px";bubble.style.transform=`translate3d(0,${Math.round(Math.max(t.top+8,r.top-56))}px,0)`};
+  const autoScroll=()=>{if(!SCRUB.on)return;const s=$(".tocscr",toc),r=s.getBoundingClientRect(),edge=44;let d=0;
     if(SCRUB.y<r.top+edge)d=-Math.ceil((r.top+edge-SCRUB.y)/4);else if(SCRUB.y>r.bottom-edge)d=Math.ceil((SCRUB.y-(r.bottom-edge))/4);
-    if(d){toc.scrollTop+=d;pick(at(SCRUB.x,SCRUB.y))}SCRUB.raf=requestAnimationFrame(autoScroll)};
+    if(d){s.scrollTop+=d;pick(at(SCRUB.x,SCRUB.y))}SCRUB.raf=requestAnimationFrame(autoScroll)};
   const stop=()=>{clearTimeout(SCRUB.t);if(!SCRUB.on)return;SCRUB.on=false;cancelAnimationFrame(SCRUB.raf);toc.classList.remove("scrubbing");bubble.hidden=true;$$("#toc-list .tocl.scr").forEach(x=>x.classList.remove("scr"))};
   toc.addEventListener("touchstart",e=>{
     const a=e.target.closest(".tocl");if(!a||e.touches.length!==1)return;const t=e.touches[0];
@@ -1271,11 +1368,11 @@ const SCRUB={on:false,done:false,t:0,a:null,x:0,y:0,raf:0};
     const t=e.touches[0];
     if(!SCRUB.on){if(Math.hypot(t.clientX-SCRUB.x,t.clientY-SCRUB.y)>8)clearTimeout(SCRUB.t);return}
     e.preventDefault();SCRUB.x=t.clientX;SCRUB.y=t.clientY;
-    if(t.clientX<toc.getBoundingClientRect().left-24){stop();return}
+    if(t.clientX<toc.getBoundingClientRect().left-24){stop();movePill($("#toc .tocl.on"));return}
     pick(at(t.clientX,t.clientY));
   },{passive:false});
   const end=()=>{const was=SCRUB.on,a=SCRUB.a;stop();if(!was||!a)return;SCRUB.done=true;setTimeout(()=>{SCRUB.done=false},400);
-    const t=document.getElementById(a.dataset.tgt);haptic("success");tocPin=a.dataset.tgt;setTimeout(()=>{DRAWER.close();setTimeout(()=>jumpTo(t),smooth()?140:0)},smooth()?60:0)};
+    const t=document.getElementById(a.dataset.tgt);haptic("success");pinTo(TOC.find(e=>e.el===t));setTimeout(()=>{DRAWER.close();setTimeout(()=>{jumpTo(t);hold(t,tocPin)},Motion.some()?140:0)},Motion.some()?60:0)};
   toc.addEventListener("touchend",end,{passive:true});toc.addEventListener("touchcancel",stop,{passive:true});
   toc.addEventListener("contextmenu",e=>{if(e.target.closest(".tocl"))e.preventDefault()});
 })();
@@ -1302,7 +1399,7 @@ const SCRUB={on:false,done:false,t:0,a:null,x:0,y:0,raf:0};
       S0.mode=o==="side"?(dx<0?"close-side":null):o==="toc"?(dx>0?"close-toc":null):dx>0?(DRAWER.narrow()?"open-side":null):(!$("#toc-btn").hidden&&!PIN.on()?"open-toc":null);
       if(!S0.mode){S0=null;return}
       S0.x0=S0.x+Math.sign(dx)*Math.min(14,Math.abs(dx));   // leave out the few px it took to tell a swipe from a scroll, so the panel doesn't jump
-      if(S0.mode==="open-side"&&navWait)drawNavNow();
+      if(S0.mode==="open-side"&&navWait)drawNavNow();if(S0.mode==="open-toc")tocSpy(1);
       S0.w=S0.mode.endsWith("side")?"side":"toc";S0.d=el(S0.w);S0.W=S0.d.getBoundingClientRect().width||300;
       document.body.classList.add("drawer-drag");if(S0.mode.startsWith("open"))document.body.classList.add(S0.w==="side"?"sb-peek":"toc-peek");
     }
@@ -1343,7 +1440,7 @@ const SCRUB={on:false,done:false,t:0,a:null,x:0,y:0,raf:0};
   const leave=()=>{if(!closeT&&DRAWER.peek)closeT=setTimeout(()=>{closeT=0;if(DRAWER.peek)DRAWER.close()},CLOSE_MS)};
   // the strip along the edge itself: outside a floating panel, but on the way to it
   const strip=(w,x)=>w==="toc"?x>=document.documentElement.clientWidth-ZONE-8:x<=ZONE;
-  const can=w=>!document.querySelector("dialog[open],.updmodal:not([hidden])")&&(w==="toc"?!$("#toc-btn").hidden&&!PIN.on():DRAWER.narrow()||!SET.sb);
+  const can=w=>!(FOCUS.on&&FOCUS.can())&&!document.querySelector("dialog[open],.updmodal:not([hidden])")&&(w==="toc"?!$("#toc-btn").hidden&&!PIN.on():DRAWER.narrow()||!SET.sb);
   addEventListener("pointermove",e=>{
     if(e.pointerType!=="mouse")return;
     const x=e.clientX,W=document.documentElement.clientWidth,below=e.clientY>$("header.top").offsetHeight;   // W leaves out the scrollbar
@@ -1384,74 +1481,131 @@ document.addEventListener("pointerdown",e=>{
 },{passive:true});
 
 // ============ back / forward with scroll positions ============
-// The Claude artifact has no browser buttons, so the header has its own ← →. Every page visited
-// remembers how far down it was scrolled; going back or forward returns to that exact spot.
-// The browser's own back / forward buttons get the same restore.
-const HIST={s:[],i:-1,move:0,lock:0,n:0};
+// Every page you visited remembers how far down you were, and going back or forward returns to that exact spot. The browser's
+// own buttons do it, Alt+← and Alt+→ too (an artifact on claude.ai has no browser buttons), and Back in the Android app.
+const HIST={s:[],i:-1,move:0,lock:0,n:0,at:0};
+// A reload keeps the way back and the places on it, also when the browser had put the tab to sleep
+{const k=(history.state||{}).tic;try{const p=JSON.parse(sessionStorage.getItem("tic:hist")),i=p.s.findIndex(e=>e.k===k&&e.u===location.hash);if(i>=0)Object.assign(HIST,{s:p.s,i,n:p.n})}catch(e){}}
+for(const ev of["pagehide","visibilitychange"])addEventListener(ev,()=>{foldsNote();try{sessionStorage.setItem("tic:hist",JSON.stringify({s:HIST.s,n:HIST.n}))}catch(e){}});
+// Most pages are drawn anew when you come back. The folds that you opened or closed are put back first, or the same spot would be another line
+addEventListener("toggle",e=>{const c=HIST.s[HIST.i];if(c&&!HIST.lock&&performance.now()-HIST.at>300&&e.target.closest(".view.on"))c.f=1},true);   // not the ones a page is drawn with
+const foldsOf=v=>$$("details",v).filter(d=>!d.closest(".out,.wsubs"));   // not those of a result or of the list of tries: a page that is drawn anew begins without them
+function foldsNote(){const e=HIST.s[HIST.i];if(e&&pageId()===e.h.split("/")[0])e.o=e.f?foldsOf($(".view.on")).map(d=>+d.open).join(""):""}
+function foldsPut(o,v=$(".view.on")){   // gives what is still to do: a part of the page can be on its way
+  const D=foldsOf(v),h=document.documentElement;if(!o||D.length!==o.length)return o;
+  h.classList.add("put");D.forEach((d,i)=>{d.open=+o[i]>0});void h.offsetHeight;h.classList.remove("put");return"";   // at once, without their animation
+}
 // Each browser history entry remembers which HIST entry it is (history.state.tic), so the
 // browser's Back/Forward is told apart from a new visit to a page you were just on.
+// Back on a page, it returns the link you had left it by, if that is in sight: the keyboard goes on from there.
+const kindOf=a=>a.classList[0]||"",sameLinks=(h,k)=>$$(".view.on a[href]").filter(a=>a.getAttribute("href")===h&&kindOf(a)===k);   // k: what kind of link it is. A button and a row of a list can lead to the same page
+const topOf=a=>{let y=a.getBoundingClientRect().top;for(let e=a;e;e=e.parentElement){const m=getComputedStyle(e).transform;if(m!=="none")y-=new DOMMatrix(m).m42}return y};   // where it stands once its block has risen (Motion.enter)
 function histNote(id){
-  const cur=HIST.s[HIST.i],tag=history.state&&history.state.tic;
-  if(cur&&cur.h===id&&!HIST.move&&(tag==null||tag===cur.k)){histTag();drawArrows();return}
-  let j=-1;
+  clearTimeout(HIST.t);clearTimeout(HIST.g);HIST.lock=0;   // from here on, scrolling is about the new page: a link can lead to a part in the middle of it
+  const cur=HIST.s[HIST.i],tag=history.state&&history.state.tic,u=location.hash;
+  if(cur&&cur.h===id&&!HIST.move&&(tag==null||tag===cur.k)){cur.u=u;histTag();return}
+  let j=-1,link;
   if(HIST.move){j=HIST.i;HIST.move=0}
   else if(tag!=null)j=HIST.s.findIndex(e=>e.k===tag&&e.h===id);       // browser back / forward
   if(j>=0){
-    HIST.i=j;const y=HIST.s[j].y||0;HIST.lock=1;if(typeof mountLater==="function")mountLater();   // full height first, so the spot is the same
-    const go=()=>window.scrollTo(0,y);setTimeout(go,30);setTimeout(()=>{go();HIST.lock=0},250);
-  }else{HIST.s.splice(HIST.i+1);HIST.s.push({h:id,y:0,k:++HIST.n});if(HIST.s.length>300)HIST.s.shift();HIST.i=HIST.s.length-1}
-  histTag();drawArrows();
+    HIST.i=j;const e=HIST.s[j],y=e.y||0;e.u=u;HIST.lock=1;if(typeof mountLater==="function")mountLater();   // full height first, so the spot is the same
+    let late=1;const all=()=>{late=0};Promise.all(Object.values(FETCHED).map(x=>x.catch(()=>{}))).then(all);setTimeout(all,6000);   // after a reload a part of the page can still be on its way
+    const back=()=>{window.scrollTo(0,y);const t=e.t&&Math.abs(e.t[0]-y)<2&&e.t,L=t?sameLinks(t[5],t[3]):[],a=t&&L.length===t[4]&&L[t[1]];if(a&&a.getClientRects().length)window.scrollBy(0,topOf(a)-t[2])};   // what stood above it can be gone, such as the result of the exercise
+    const put=n=>{e.o=foldsPut(e.o);back();if(n)HIST.g=setTimeout(put,n>1?30:220,late?1:n-1);else HIST.g=HIST.lock=0};put(2);   // one timer, so that a second press of Back can stop it
+    const seen=a=>{const r=a.getBoundingClientRect();return r.height&&r.bottom>0&&r.top<innerHeight};link=e.a&&$$(".view.on a[href]").find(a=>a.getAttribute("href")===e.a&&seen(a));
+  }else{HIST.s.splice(HIST.i+1);HIST.s.push({h:id,u,y:0,k:++HIST.n,p:PCTX});if(HIST.s.length>300)HIST.s.shift();HIST.i=HIST.s.length-1}
+  histTag();return link;
 }
+// c.a: the link of this page that led away. c.t: where it stood. When the way out was the menu, where the first link in sight stood
+addEventListener("click",e=>{const c=HIST.s[HIST.i],go=e.target.closest("a[href^='#']"),p=go&&go.closest(".view")&&go;if(!c)return;
+  const low=stickyOffset(),a=p||go&&scrollY>0&&$$(".view.on a[href^='#']").find(x=>{const r=x.getBoundingClientRect();return r.height&&r.top>low&&r.top<innerHeight}),h=a&&a.getAttribute("href"),k=a&&kindOf(a),L=a?sameLinks(h,k):[];
+  c.a=p&&h;c.t=a&&[scrollY,L.indexOf(a),topOf(a),k,L.length,h]},true);
 function histTag(){const e=HIST.s[HIST.i];if(!e)return;try{if(!history.state||history.state.tic!==e.k)history.replaceState({tic:e.k},"")}catch(err){}}
 function histGo(d){
-  const j=HIST.i+d;if(j<0||j>=HIST.s.length)return;
+  const j=HIST.i+d;if(j<0||j>=HIST.s.length)return;foldsNote();
   HIST.i=j;HIST.move=1;HIST.lock=1;const h=HIST.s[j].h;
-  if(decodeURIComponent(location.hash.slice(1))===h)route();else location.hash=h;
+  if(addr()===h)route();else location.hash=h;
 }
-function drawArrows(){const b=$("#nav-back"),f=$("#nav-fwd");if(b)b.disabled=HIST.i<=0;if(f)f.disabled=HIST.i>=HIST.s.length-1}
-addEventListener("scroll",()=>{if(HIST.lock)return;const e=HIST.s[HIST.i];if(e)e.y=window.scrollY},{passive:true});
-$("#nav-back").addEventListener("click",()=>histGo(-1));
+// The browser scrolls before the page changes: that isn't where you left the old one. By then the address is already the new one
+addEventListener("scroll",()=>{const e=HIST.s[HIST.i];if(e&&!HIST.lock&&e.u===location.hash)e.y=window.scrollY},{passive:true});
+addEventListener("popstate",()=>{HIST.lock=1;clearTimeout(HIST.t);clearTimeout(HIST.g);HIST.t=setTimeout(()=>{HIST.lock=0},300)});
 // The Android app's Back button: close what's open first, then step back through the course.
 // Returns false at the start, so the app can close.
 window.TICBack=()=>{
   const dl=[...document.querySelectorAll("dialog[open]")].pop();if(dl){dl.close();return true}
   if(DRAWER.which()){DRAWER.close();return true}
+  if(FOCUS.on&&FOCUS.can()){FOCUS.set(false);return true}
   const mx=document.querySelector(".ws.max #ws-full");if(mx){mx.click();return true}
   const sd=document.querySelector("#ws-side.open");if(sd){sd.classList.remove("open");const sc=document.querySelector("#ws-scrim");if(sc)sc.classList.remove("open");return true}
   if(HIST.i>0){histGo(-1);return true}
   return false;
 };
-$("#nav-fwd").addEventListener("click",()=>histGo(1));
-addEventListener("keydown",e=>{if(e.altKey&&!e.ctrlKey&&!e.metaKey&&(e.key==="ArrowLeft"||e.key==="ArrowRight")&&!e.target.closest("input,textarea,.cm-editor")){e.preventDefault();histGo(e.key==="ArrowLeft"?-1:1)}});
+addEventListener("keydown",e=>{if(e.altKey&&!e.ctrlKey&&!e.metaKey&&(e.key==="ArrowLeft"||e.key==="ArrowRight")&&!e.target.closest("input,textarea,.cm-editor")){e.preventDefault();const d=e.key==="ArrowLeft"?-1:1;if(window.top===window&&!INAPP)history.go(d);else histGo(d)}});   // a browser knows the way itself, also from before a reload
 
 // ============ done boxes ============
-function mountDone(d){const id=d.dataset.done,i=ORDER.indexOf(id),nx=i>=0?ORDER[i+1]:null;
-  d.innerHTML=`<label><input type="checkbox" ${done[id]?"checked":""}> I finished this module</label>${nx?`<a class="next" href="#${nx}">Next: ${esc(viewName(nx))} →</a>`:""}`;
-  $("input",d).addEventListener("change",e=>{done[id]=e.target.checked;store.set("done",done);drawNav(curView)})}
+// "I finished this module" at the end of a page. Ticked, the next page is the one filled button
+function mountDone(d){const id=d.dataset.done,i=ORDER.indexOf(id),nx=d.dataset.next||(i>=0?ORDER[i+1]:null);
+  d.innerHTML=`<label class="tick"><input type="checkbox" ${done[id]?"checked":""}><span>I finished this module</span></label>${nx?`<a class="btn next${done[id]?" go":""}" href="#${nx}"><span>Next: ${esc(viewName(nx))}</span>${Ic("fwd")}</a>`:""}`;
+  $("input",d).addEventListener("change",e=>{done[id]=e.target.checked;store.set("done",done);drawNav(curView);const a=$(".next",d);if(a)a.classList.toggle("go",e.target.checked);if(e.target.checked){haptic("success");Motion.burst($("input",d))}})}
 
 // ============ problem lists ============
-function prow(p){return`<tr class="pr" data-open="${p.id}"><td class="st">${solved[p.id]?'<span class="solvedmark" title="Solved">'+Ic("check")+'</span>':""}</td><td><a class="pt" href="#solve-${p.id}">${esc(p.t)}</a> ${kindBadge(p)}</td><td class="hide-s"><a href="#t-${p.tp}" class="small">${esc(TP[p.tp].n)}</a></td><td><span class="df ${p.d}">${DFN[p.d]}</span></td><td>${pill(p.pr)}</td></tr>`}
-const PHEAD=`<tr><th></th><th>Problem</th><th class="hide-s">Topic</th><th>Difficulty</th><th>Priority</th></tr>`;
-document.addEventListener("click",e=>{const tr=e.target.closest("tr[data-open]");if(tr&&!e.target.closest("a"))location.hash="solve-"+tr.dataset.open});
-function mountPlist(d){const tp=d.dataset.plist;const draw=()=>{const ps=sortedPB.filter(p=>p.tp===tp&&(!SET.hideSolved||!solved[p.id]));d.innerHTML=`<div class="scroll"><table class="plist"></table></div>`;lazyRows($("table",d),d.firstChild,ps,prow,"plist-"+tp,"",PHEAD)};d._draw=draw}   // drawn when its page is first shown
+// How much a problem matters, as stairs of small leaves: three filled = must do, one = good to know. The word is in the tooltip and for screen readers.
+const prWord=pr=>PRN[pr].replace(/^P\d /,""),stairs=pr=>`<span class="prm p${pr}"><i></i><i></i><i></i></span>`;
+const prMark=pr=>pr>4?`<span class="small">${prWord(pr)}</span>`:`<span title="${prWord(pr)}">${stairs(pr)}<span class="vh">${prWord(pr)}</span></span>`;
+// one problem, one quiet line: solved or not, name, topic, priority, difficulty (a phone makes two lines of the same cells)
+function prow(p){const s=solved[p.id];return`<tr class="pr" data-open="${p.id}"><td class="c-st"><span class="smk${s?' ok" title="Solved':""}">${s?Ic("check")+'<span class="vh">Solved</span>':""}</span></td><td class="c-n"><a class="pt" href="#solve-${p.id}">${esc(listName(p))}</a>${kindBadge(p)}</td><td class="c-tp"><a href="#t-${p.tp}">${esc(TP[p.tp].n)}</a></td><td class="c-pr">${prMark(p.pr)}</td><td class="c-d"><span class="df ${p.d}">${DFN[p.d]}</span></td></tr>`}
+const PHEAD=`<tr class="phd"><th class="c-st"><span class="vh">Solved</span></th><th>Problem</th><th class="c-tp">Topic</th><th class="c-pr">Priority</th><th class="c-d">Difficulty</th></tr>`;
+let pfrom=null;   // the problem opened from a list: its row shows where you were when you come back
+document.addEventListener("click",e=>{const tr=e.target.closest("[data-open]");if(!tr)return;const a=e.target.closest("a"),id=tr.dataset.open;
+  if(!a||a===tr||a.classList.contains("pt"))pfrom={id,was:!!solved[id]};if(!a)location.hash="solve-"+id});
+function backAt(el){if(!pfrom)return;const tr=$(`[data-open="${pfrom.id}"]`,el);if(tr)tr.classList.add("from",!pfrom.was&&solved[pfrom.id]?"fresh":"seen");pfrom=null}
+const nextP=p=>`<a class="btn go nextp" href="#solve-${p.id}">${Ic("play")}<span>Next problem: ${esc(listName(p))}</span></a>`;
+function mountPlist(d){const tp=d.dataset.plist;const draw=all=>{const L=sortedPB.filter(p=>p.tp===tp),ps=SET.hideSolved&&!all?L.filter(p=>!solved[p.id]):L;
+  if(!ps.length){d.innerHTML=`<p class="allok">${Ic("check")} All ${L.length} solved. They're hidden, as you chose in Settings. <button type="button" class="lnk">Show them</button></p>`;$("button",d).onclick=()=>{draw(true);$("a.pt",d).focus()};return}
+  const nx=L.find(p=>!solved[p.id]);d.innerHTML=(nx?nextP(nx):"")+`<table class="ptab one"></table>`;const t=$("table",d);lazyRows(t,t,ps,prow,"plist-"+tp,"",PHEAD);backAt(d)};d._draw=draw;const v=d.closest(".view");if(v&&!v._onShow)v._onShow=()=>draw()}   // drawn each time its page is shown: a problem may be solved since
 
 // ============ arena ============
-const AF={q:"",tp:"",pr:0,d:"",st:"",lv:0,k:""};
-function seg(el,opts,key){el.innerHTML=opts.map(([v,l])=>`<button data-v="${v}" class="${String(AF[key])===String(v)?"on":""}">${l}</button>`).join("");
-  el.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;AF[key]=key==="pr"||key==="lv"?+b.dataset.v:b.dataset.v;$$("button",el).forEach(x=>x.classList.toggle("on",x===b));drawArena()})}
-function arenaList(){const q=AF.q.trim().toLowerCase();return sortedPB.filter(p=>(!SET.hideSolved||AF.st||!solved[p.id])&&(!AF.lv||p.lv===AF.lv)&&(!AF.k||(p.kind||"code")===AF.k)&&(!q||p.t.toLowerCase().includes(q)||(p.lc||"").includes(q))&&(!AF.tp||p.tp===AF.tp)&&(!AF.pr||p.pr===AF.pr)&&(!AF.d||p.d===AF.d)&&(!AF.st||(AF.st==="s"?solved[p.id]:!solved[p.id])))}
-function drawArena(){const ps=arenaList();$("#af-count").textContent=`${ps.length} problems · ${ps.filter(p=>solved[p.id]).length} solved`;const t=$("#af-table");lazyRows(t,t.parentNode,ps,prow,"arena",JSON.stringify(AF),PHEAD)}
+const AF={q:"",tp:"",pr:0,d:"",st:"",lv:0,k:""},AF0=Object.assign({},AF);
+// what the segments offer. The ones in the Filters panel give the chips their words, too
+const AFO={d:[["","All"],["E","Easy"],["M","Medium"],["H","Hard"]],st:[["","All"],["u","Unsolved"],["s","Solved"]],pr:[[0,"Any"],...[1,2,3,4].map(k=>[k,prWord(k)])],lv:[[0,"Any"],...[1,2,3,4].map(k=>[k,LVNAME[k]])]};
+function afSet(o){Object.assign(AF,o);
+  for(const k in AFO)$$("#af-"+k+" button").forEach(b=>{const on=b.dataset.v===String(AF[k]);b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
+  for(const k of["tp","k","q"])if($("#af-"+k).value!==AF[k])$("#af-"+k).value=AF[k];
+  drawArena()}
+// st: solved, unsolved, or both. "All" is what's left when solved problems are hidden
+function arenaList(st=AF.st||(SET.hideSolved?"u":"")){const q=AF.q.trim().toLowerCase(),ws=q.split(/\s+/);return sortedPB.filter(p=>(!AF.lv||p.lv===AF.lv)&&(!AF.k||(p.kind||"code")===AF.k)&&(!q||ws.every(w=>p.t.toLowerCase().includes(w))||(p.lc||"").includes(q))&&(!AF.tp||p.tp===AF.tp)&&(!AF.pr||p.pr===AF.pr)&&(!AF.d||p.d===AF.d)&&(!st||(st==="s")===!!solved[p.id]))}
+function drawArena(){
+  const ps=arenaList(),t=$("#af-table"),none=$("#af-none"),name=k=>k==="tp"?TP[AF.tp].n:k==="k"?$("#af-k").selectedOptions[0].textContent:AFO[k].find(o=>o[0]===AF[k])[1];
+  $("#af-count").textContent=`${nf(ps.length)} problem${ps.length===1?"":"s"}${AF.st||SET.hideSolved?"":` · ${nf(ps.filter(p=>solved[p.id]).length)} solved`}`;
+  // what is set inside the panel, as chips: in sight when the panel is closed, and one press takes it off
+  const on=["tp","k","pr","lv"].filter(k=>AF[k]!==AF0[k]),any=on.length||AF.q.trim()||AF.d||AF.st,box=$("#af-chips"),n=$("#af-n");
+  const h=on.map(k=>`<button type="button" class="fchip" data-off="${k}" aria-label="Take off: ${esc(name(k))}">${esc(name(k))}${Ic("close")}</button>`).join("")+(any?`<button type="button" class="lnk" data-off="all">Clear</button>`:"");
+  if(box._h!==h){box._h=h;box.innerHTML=h}n.hidden=!on.length;n.textContent=on.length||"";
+  lazyRows(t,t,ps,prow,"arena",JSON.stringify(AF),PHEAD);
+  t.hidden=$("#af-rand").disabled=!ps.length;none.hidden=!!ps.length;
+  if(ps.length)return;
+  // nothing to show, because all of them are solved, because none is yet, or because nothing fits
+  const tot=arenaList("").length,say=(ic,h,p,off,b)=>none.innerHTML=`<span class="leaft">${ic}</span><h2>${h}</h2><p>${p}</p><button type="button" class="go" data-off="${off}">${b}</button>`;
+  if(!tot)say(Ic("search"),"No problem matches all of that","Try another word, or take one of the filters off.","all","Clear the filters");
+  else if(AF.st==="s")say(Ic("code"),"None of these solved yet","Solve one and it shows up here, with its tick.","st","Show what's left");
+  else say(Ic("check","tickin"),tot>1?`All ${tot} solved`:"Solved",`Nothing that matches is left.${AF.st?"":" What you've solved is hidden, as you chose in Settings."}`,"st","Show the solved ones");
+}
+// a quiet button that opens a panel of filters below it
+function foldBtn(b,panel){b.addEventListener("click",()=>{const o=panel.classList.toggle("open");panel.inert=!o;b.setAttribute("aria-expanded",o)})}
 function setupArena(){
   $("#af-tp").innerHTML=`<option value="">All topics</option>`+TOPICS.map(t=>`<option value="${t.id}">${esc(t.n)} (${topicStats(t.id).n})</option>`).join("");
-  $("#af-tp").addEventListener("change",e=>{AF.tp=e.target.value;drawArena()});
+  for(const k in AFO){const el=$("#af-"+k);el.innerHTML=AFO[k].map(([v,l])=>`<button type="button" data-v="${v}" class="${v===AF[k]?"on":""}" aria-pressed="${v===AF[k]}">${k==="pr"&&v?stairs(v):""}${l}</button>`).join("");
+    el.addEventListener("click",e=>{const b=e.target.closest("button");if(b)afSet({[k]:typeof AF0[k]==="number"?+b.dataset.v:b.dataset.v})})}
+  for(const k of["tp","k"])$("#af-"+k).addEventListener("change",e=>afSet({[k]:e.target.value}));
   $("#af-q").addEventListener("input",e=>{AF.q=e.target.value;drawArena()});
-  seg($("#af-pr"),[[0,"All"],[1,"P1"],[2,"P2"],[3,"P3"],[4,"P4"]],"pr");
-  seg($("#af-d"),[["","All"],["E","Easy"],["M","Medium"],["H","Hard"]],"d");
-  seg($("#af-st"),[["","All"],["u","Unsolved"],["s","Solved"]],"st");
-  seg($("#af-lv"),[[0,"All levels"],[1,"Learn the tool"],[2,"Use it"],[3,"Combine it"],[4,"Master it"]],"lv");
-  $("#af-k").addEventListener("change",e=>{AF.k=e.target.value;drawArena()});
-  $("#af-rand").addEventListener("click",()=>{let ps=arenaList().filter(p=>!solved[p.id]);if(!ps.length)ps=arenaList();if(ps.length)location.hash="solve-"+ps[Math.floor(Math.random()*ps.length)].id});
-  $("#arena")._onShow=drawArena;
+  foldBtn($("#af-more"),$("#af-panel"));
+  // a chip, Clear, or "Clear the filters": the keyboard goes on to the next chip, or back to where filters are set
+  $("#arena").addEventListener("click",e=>{const b=e.target.closest("[data-off]");if(!b)return;const k=b.dataset.off,i=$$("#af-chips [data-off]").indexOf(b);
+    afSet(k==="all"?AF0:{[k]:k==="st"?AF.st==="s"?"u":"s":AF0[k]});(k==="st"?$("#af-st .on"):k==="all"?$("#af-more"):$$("#af-chips [data-off]")[i]||$("#af-more")).focus({preventScroll:e.detail>0})});   // a key was pressed: on a small screen the button may be above the window
+  $("#af-rand").addEventListener("click",e=>{const b=e.currentTarget;let ps=arenaList().filter(p=>!solved[p.id]);if(!ps.length)ps=arenaList();if(!ps.length||b.classList.contains("roll"))return;
+    const go=()=>{b.classList.remove("roll");if(curView==="arena")location.hash="solve-"+ps[Math.floor(Math.random()*ps.length)].id};
+    if(!Motion.full())return go();b.classList.add("roll");setTimeout(go,340)});
+  $("#arena")._onShow=()=>{drawArena();backAt($("#af-table"))};
 }
 
 
@@ -1459,19 +1613,25 @@ function setupArena(){
 function buildTopics(){
   Lx.tagLevels();
   const tiers=[1,2,3,4,5];
-  $("#tp-index").innerHTML=tiers.map(pr=>{const ts=TOPICS.filter(t=>t.pr===pr);if(!ts.length)return"";return`<div class="tier">${pill(pr)}<h2>${["","Most likely asked","Likely","Good to know","Rare","Practice for every other part of the course"][pr]}</h2></div><div class="cards c3">${ts.map(tcard).join("")}</div>`}).join("");
-  $("#tp-index").parentNode._onShow=()=>{$("#tp-index").innerHTML=tiers.map(pr=>{const ts=TOPICS.filter(t=>t.pr===pr);return`<div class="tier">${pill(pr)}<h2>${["","Most likely asked","Likely","Good to know","Rare","Practice for every other part of the course"][pr]}</h2></div><div class="cards c3">${ts.map(tcard).join("")}</div>`}).join("")};
+  $("#topics")._onShow=()=>{$("#tp-index").innerHTML=tiers.map(pr=>{const ts=TOPICS.filter(t=>t.pr===pr);return ts.length?tierHead(["","Most likely asked","Likely","Good to know","Rare","Practice for every other part of the course"][pr],pr)+`<div class="cards c3">${ts.map(tcard).join("")}</div>`:""}).join("")};
   const holder=$("#topicpages");
   for(const t of TOPICS){
     const sec=document.createElement("section");sec.className="view";sec.id="t-"+t.id;
-    const L=LESSONS[t.id];
-    if(L){
-      sec.innerHTML=`<p class="small"><a href="#topics">← All topics</a></p><h1>${esc(t.n)}</h1><div class="pmeta">${pill(t.pr)}<span class="small">about ${L.hrs||t.hrs} h · ${topicStats(t.id).n} problems · guided lesson</span><span class="lmode small">${SET.lesson==="quick"?Ic("quick")+" Quick review":Ic("course")+" Full guided"} · <a href="#" data-open-settings>change</a></span></div>${L.intro?`<p class="lede">${L.intro}</p>`:""}${lessonHTML(t,L)}<div class="done" data-done="t-${t.id}"></div>`;
-      C["tpl-"+t.id]=t.tpl;addVids(sec,TPV[t.id]||[],Ic("film")+" Watch first","The best explanations of this pattern. Watch one, then do the lesson.",TALT);holder.appendChild(sec);mountLesson(sec,t,L);
-      sec._onShow=()=>{sec._onLessonShow();const m=$(".lmode",sec);if(m)m.innerHTML=(SET.lesson==="quick"?Ic("quick")+" Quick review":Ic("course")+" Full guided")+` · <a href="#" data-open-settings>change</a>`};
-      continue;
+    if(LESSONS[t.id]){sec.classList.add("guided");
+      const top=`${backTo("topics","All topics")}<h1>${esc(t.n)}</h1>`,open=()=>{const L=LESSONS[t.id];
+      sec.innerHTML=`${top}<div class="pmeta">${pill(t.pr)}<span class="small">about ${t.hrs} h · ${topicStats(t.id).n} problems · guided lesson</span><span class="lmode small">${SET.lesson==="quick"?Ic("quick")+" Quick review":Ic("course")+" Full guided"} · <button type="button" class="lnk" data-open-settings="learn">change</button></span></div>${L.intro?`<p class="lede">${L.intro}</p>`:""}${lessonHTML(t,L)}`;
+      C["tpl-"+t.id]=t.tpl;const vids=vidBlock(TPV[t.id]||[],"Watch first","The best explanations of this pattern. Watch one, then do the lesson.",TALT,null,true);if(vids)$(".lesson",sec).insertAdjacentHTML("beforebegin",vids);mountLesson(sec,t,L);mountParts(sec);
+      (sec._onShow=()=>{sec._onLessonShow();const m=$(".lmode",sec);if(m)m.innerHTML=(SET.lesson==="quick"?Ic("quick")+" Quick review":Ic("course")+" Full guided")+` · <button type="button" class="lnk" data-open-settings="learn">change</button>`})()};
+      // the text of a guided lesson comes when its page is opened for the first time. The sign that it's loading waits a moment: mostly it isn't needed.
+      sec._onShow=()=>{if(LESSONS[t.id].steps)return open();const keep=f=>{const on=sec.contains(document.activeElement);f();if(on)landOn($("h1",sec))};   // the title is drawn anew: the keyboard stays on it
+        const say=(h,go)=>keep(()=>{sec.innerHTML=`${top}<div class="lwait" role="status">${h}</div>`;const b=$("button",sec);if(b)b.addEventListener("click",go,{once:true})});
+        const load=()=>{let late=false;const w=setTimeout(()=>{late=true;say(`${Lgo("busy",44)}<span>Loading the lesson…</span>`)},180);fetchContent(LESSONS[t.id].src).then(()=>{clearTimeout(w);keep(open);if(!sec.matches(".on"))return;
+          mountShown(sec);Motion.enter(sec);if(late)$$(".backl,h1",sec).forEach(e=>e.getAnimations().forEach(a=>a.finish()));setTimeout(drawToc)},   // its editors; and the title stood there already: only what's new moves
+        ()=>{clearTimeout(w);say(`<span>The lesson couldn't be loaded. You may be offline.</span><button type="button" class="btn">Try again</button>`,load)})};
+        if(!sec.firstChild){sec.innerHTML=top;load()}};
+      holder.appendChild(sec);continue;
     }
-    sec.innerHTML=`<p class="small"><a href="#topics">← All topics</a></p><h1>${esc(t.n)}</h1><div class="pmeta">${pill(t.pr)}<span class="small">about ${t.hrs} h · ${topicStats(t.id).n} problems</span></div>
+    sec.innerHTML=`${backTo("topics","All topics")}<h1>${esc(t.n)}</h1><div class="pmeta">${pill(t.pr)}<span class="small">about ${t.hrs} h · ${topicStats(t.id).n} problems</span></div>
     <div class="trig"><b>${Ic("target")} When you see:</b> ${t.trig}</div>
     <div class="cbody basic">${t.eli5}</div>
     <h2>Key ideas</h2><ul>${t.ideas.map(i=>`<li>${i}</li>`).join("")}</ul>
@@ -1480,22 +1640,32 @@ function buildTopics(){
     <h2>Practice problems</h2><p class="meta">Sorted by priority. Click one to open the workspace.</p><div data-plist="${t.id}"></div>
     <div class="done" data-done="t-${t.id}"></div>`;
     C["tpl-"+t.id]=t.tpl;
-    addVids(sec,TPV[t.id]||[],Ic("film")+" Watch first","The best explanations of this pattern. Watch one, then do the lesson.",TALT);
+    addVids(sec,TPV[t.id]||[],"Watch first","The best explanations of this pattern. Watch one, then do the problems.",TALT2);
     holder.appendChild(sec);
     if(t.old){$(".oldlesson",sec).appendChild($("#L-"+t.old))}
     sec._onShow=()=>{const pl=$("[data-plist]",sec);if(pl._draw)pl._draw()};
   }
 }
-function tcard(t){const s=topicStats(t.id);return`<a class="tcard p${t.pr}" href="#t-${t.id}"><div class="row"><b>${esc(t.n)}</b>${pill(t.pr)}</div><p>${t.trig.replace(/<[^>]+>/g,"").slice(0,110)}${t.trig.length>110?"…":""}</p><div class="row small"><span>${s.s} / ${s.n} solved</span><span>~${t.hrs} h</span></div>${pbar(s.s,s.n)}</a>`}
+const shorten=(s,n)=>s.length<=n?s:s.slice(0,n).replace(/,[^,]*$/,"")+", …"; // cut at a comma
+const backTo=(id,t)=>`<a class="backl" href="#${id}">${Ic("back")} ${t}</a>`;
+// a group of cards: its name, how much it matters (once, not on every card), and how much of it you have done
+const tierHead=(t,pr,s)=>`<div class="tier"><h2>${t}</h2>${pill(pr)}${s?`<span class="tfacts">${nf(s.s)} of ${nf(s.n)} P${pr} problems solved${pbar(s.s,s.n)}</span>`:""}</div>`;
+// a card that opens a page: a name, a line on what it's for, small facts at the foot
+const pageCard=(href,t,p,foot)=>`<a class="tcard" href="#${href}"><b>${oneWord(t)}</b><p>${p}</p>${foot||""}</a>`,cardDone=(id,kind)=>`<div class="tcf"><span>${done[id]?Ic("check")+"Done":kind}</span></div>`;
+function tcard(t){const s=topicStats(t.id);return pageCard("t-"+t.id,esc(t.n),shorten(t.trig.replace(/<[^>]+>/g,""),110),`<div class="tcf"><span>${s.n&&s.s===s.n?Ic("check"):""}${s.s} of ${s.n} solved</span><span>about ${t.hrs} h</span></div>${pbar(s.s,s.n)}`)}
 
 // ============ reference videos on topic, design and problem pages ============
 // Each DSA topic and LLD design points at the Atlas concepts (and their verified videos) that teach it.
 const TPV={warm:["method.bigo","method.framework"],arrays:["dsa.arrays","dsa.hashing"],strings:["dsa.strings"],two:["dsa.two"],window:["dsa.window","dsa.prefix"],stack:["dsa.stack","dsa.monostack"],practical:["dsa.queue","dsa.hashing"],oopcode:["lld.oop","lld.lru"],sort:["dsa.sort","dsa.intervals"],ll:["dsa.ll"],tree:["dsa.tree","dsa.bst"],bsearch:["dsa.bsearch"],heap:["dsa.heap"],graph:["dsa.graph","dsa.topo","dsa.dijkstra"],dp:["dsa.dp","dsa.dp2"],back:["dsa.back","dsa.recursion"],greedy:["dsa.greedy"],matrix:["dsa.matrix"],math:["dsa.math","dsa.bits"],advanced:["dsa.trie","dsa.unionfind"]};
-const TALT=vidSummary("No video? Learn it in writing",`<p>The guided lesson on this page teaches the same pattern step by step, with the idea in plain words, a worked example, code you can run and exercises. You don't need the video to finish it.</p>`,true);
-function vidBlock(keys,title,note,alt,lk){
+const NOVIDEO=t=>vidSummary("No video? Learn it in writing",`<p>${t} You don't need the video to finish it.</p>`,true),
+  TALT=NOVIDEO("The guided lesson on this page teaches the same pattern step by step, with the idea in plain words, a worked example, code you can run and exercises."),
+  // most topics have no guided lesson
+  TALT2=NOVIDEO("The key ideas and the template on this page are the same pattern in writing. Every problem under them has hints and a solution.");
+function vidBlock(keys,title,note,alt,lk,fold){
   const v=keys.filter(k=>VID[k]);if(!v.length)return"";
   const cons=keys.filter(k=>typeof CI!=="undefined"&&CI[k]);
-  return`<div class="vblock"><h2>${title}</h2>${note?`<p class="small">${note}</p>`:""}${vnote()}<div class="vids">${v.map(k=>vidCard(VID[k])).join("")}</div>${novidHTML(lk||keys,false,3)}${alt||""}${cons.length?`<p class="small">Concept pages with questions and follow-ups: ${cons.map(k=>`<a href="#c-${k}">${esc(CI[k].n)}</a>`).join(" · ")}</p>`:""}</div>`;
+  const body=`${vnote()}<div class="vids">${v.map(k=>vidCard(VID[k])).join("")}</div>${novidHTML(lk||keys,false,3)}${alt||""}${cons.length?`<p class="small">Concept pages with questions and follow-ups: ${cons.map(k=>`<a href="#c-${k}">${esc(CI[k].n)}</a>`).join(" · ")}</p>`:""}`;
+  return fold?`<details class="fd vfold"><summary><b>${title}</b><span class="small">${note}</span></summary><div>${body}</div></details>`:`<div class="vblock"><h2>${title}</h2>${note?`<p class="small">${note}</p>`:""}${body}</div>`;
 }
 function addVids(sec,keys,title,note,alt){const h=vidBlock(keys,title,note,alt);if(!h)return;const m=$(".pmeta",sec);(m||$("h1",sec)).insertAdjacentHTML("afterend",h)}
 // Reference solution: locked until the learner's own code has passed every test.
@@ -1513,26 +1683,29 @@ function probVid(p){
   return h;
 }
 // ============ design pages ============
+const foldQ=(q,a)=>`<details class="fd"><summary><span>${q}</span></summary><p>${a}</p></details>`;
 function buildDesigns(){
+  // a class outline has two columns of words. A line that is too long for the screen goes on under the second one, on a phone one step in. "+" and "<--" stay with their name
+  const outl=t=>{const L=t.split("\n"),n={};let col=4;for(const l of L){const k=(/^ {4,}|^\S.*? {2,}/.exec(l)||[""])[0].length;if(k&&(n[k]=(n[k]||0)+1)>(n[col]||0))col=k}
+    return`<pre class="plain outl" style="--col:${col}ch">${L.map(l=>`<span${/^ {4}/.test(l)?' class="c2"':""}>${esc(l.replace(/^ {4,}/,"")).replace(/\+ /g,"+&nbsp;").replace(/&lt;-- \w+/g,'<span class="nb">$&</span>')}</span>`).join("")}</pre>`};
   const tiers=[1,2];
-  const idx=()=>tiers.map(pr=>`<div class="tier">${pill(pr)}<h2>${pr===1?"Learn these deeply":"Likely follow-ups and alternates"}</h2></div><div class="cards c3">${DES.filter(d=>d.pr===pr).map(d=>`<a class="tcard p${d.pr}" href="#d-${d.id}"><div class="row"><b>${esc(d.t)}</b>${pill(d.pr)}</div><p>${esc(d.blurb)}</p><div class="small">${done["d-"+d.id]?Ic("done")+" done":"Runnable code · follow-ups"}</div></a>`).join("")}</div>`).join("")+
-   `<div class="tier">${pill(1)}<h2>Coding-style design questions</h2></div><p>LRU cache, tic-tac-toe, bank account, parking system, browser history, shopping cart and more are in the arena with automatic tests: <a href="#t-oopcode">OOP coding problems →</a></p>`;
-  $("#ds-index").innerHTML=idx();$("#designs")._onShow=()=>{$("#ds-index").innerHTML=idx()};
-  $("#talks").innerHTML=TALK.map(t=>`<div class="card"><h4>${esc(t.t)}</h4><details><summary>Questions to ask</summary><p>${esc(t.q)}</p></details><details><summary>Reference entities and methods</summary><p>${esc(t.e)}</p></details><details><summary>What to mention for extra credit</summary><p>${esc(t.x)}</p></details></div>`).join("");
+  $("#designs")._onShow=()=>{$("#ds-index").innerHTML=tiers.map(pr=>tierHead(pr===1?"Learn these deeply":"Likely follow-ups and alternates",pr)+`<div class="cards c3">${DES.filter(d=>d.pr===pr).map(d=>pageCard("d-"+d.id,esc(d.t),esc(d.blurb),done["d-"+d.id]?cardDone("d-"+d.id):"")).join("")}</div>`).join("")+
+   tierHead("Coding-style design questions",1)+`<p>LRU cache, tic-tac-toe, bank account, parking system, browser history, shopping cart and more have automatic tests: <a href="#t-oopcode">OOP coding problems</a>.</p>`};
+  $("#talks").innerHTML=TALK.map(t=>`<div class="card"><h4 aria-level="3">${esc(t.t)}</h4>${[["Questions to ask",t.q],["Reference entities and methods",t.e],["What to mention for extra credit",t.x]].map(([a,b])=>foldQ(a,esc(b))).join("")}</div>`).join("");
   const holder=$("#designpages");
   for(const d of DES){
     const sec=document.createElement("section");sec.className="view";sec.id="d-"+d.id;
     C["des-"+d.id]=d.code;C["req-"+d.id]=d.req;
-    sec.innerHTML=`<p class="small"><a href="#designs">← All designs</a></p><h1>Design: ${esc(d.t)}</h1><div class="pmeta">${pill(d.pr)}<span class="small">${esc(d.blurb)}</span></div>
+    sec.innerHTML=`${backTo("designs","All designs")}<h1>Design: ${esc(d.t)}</h1><div class="pmeta">${pill(d.pr)}<span class="small">${esc(d.blurb)}</span></div>
     <div class="cbody basic">${d.eli5}</div>
-    <h2>Step 1: requirements (type these first)</h2><pre data-c="req-${d.id}"></pre>
-    <h2>Steps 2–3: entities and class outline</h2><pre class="plain">${esc(d.out)}</pre>
-    <h2>Step 4: the code. Press Run.</h2><div class="dslot" data-k="d-${d.id}" data-seed="des-${d.id}"></div>
-    <h2>Step 5: follow-ups they'll ask</h2>${d.follow.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}
+    <h2>Step 1: requirements (type these first)</h2><pre data-c="req-${d.id}" class="softwrap"></pre>
+    <h2>Steps 2–3: entities and class outline</h2>${outl(d.out)}
+    <h2>Step 4: the code. Press Run.</h2><div class="dslot" data-name="The code" data-k="d-${d.id}" data-seed="des-${d.id}"></div>
+    <h2>Step 5: follow-ups they'll ask</h2>${d.follow.map(([q,a])=>foldQ(esc(q),esc(a))).join("")}
     <div class="call say"><b>Wrap-up line:</b> "To summarise: [manager class] coordinates, [resource] classes hold state, [record] tracks each transaction, and the strategy makes [rule] swappable. For concurrency I'd lock around the critical section."</div>
-    <h2>Now retype it from memory</h2><p class="meta">Close the code above and type the core classes and the main flow here.</p><div class="dslot" data-k="d-${d.id}-mine"></div>
+    <h2>Now retype it from memory</h2><p class="meta">Close the code above and type the core classes and the main flow here.</p><div class="dslot" data-name="Retype it from memory" data-k="d-${d.id}-mine"></div>
     <div class="done" data-done="d-${d.id}"></div>`;
-    addVids(sec,["lld."+d.id].concat(d.id==="parking"?["lld.parking2"]:[],["lld.approach"]),Ic("film")+" Watch a walkthrough","Watch how an experienced engineer runs this interview, then follow the five steps below yourself.",vidSummary("No video? The same interview in writing",`<p>Steps 1–5 below are exactly what the video walks through: the requirements to ask for, the entities and classes, runnable code, the follow-up questions with answers, and a wrap-up line to say at the end. Read them in order.</p>`,true));
+    addVids(sec,["lld."+d.id].concat(d.id==="parking"?["lld.parking2"]:[],["lld.approach"]),"Watch a walkthrough","Watch how an experienced engineer runs this interview, then follow the five steps below yourself.",vidSummary("No video? The same interview in writing",`<p>Steps 1–5 below are exactly what the video walks through: the requirements to ask for, the entities and classes, runnable code, the follow-up questions with answers, and a wrap-up line to say at the end. Read them in order.</p>`,true));
     holder.appendChild(sec);
     sec._onShow=()=>{$$(".dslot",sec).forEach(s=>{if(!s.dataset.mounted){s.dataset.mounted=1;s.dataset.scratch=s.dataset.k;scratch(s)}})};
   }
@@ -1541,192 +1714,242 @@ function buildDesigns(){
 // ============ roadmap ============
 const TOP=["h1","s1","ll1","in1","g1","a1","x2","r1","r4","h6","tr1","tr5","w6","dp1","a2","g4","hp2","dp7","st13","st14","x1","pc1","h2","h4","t1","r2","s4","hp1","oc1","pc2"];
 const ROAD=[
- [1,[["page","python","Python basics","Variables, lists, dicts, sets, loops, functions, Big-O. Everything else builds on this."],["page","method","Solve method","The 6-step routine that stops you freezing. Comment-first coding."],["topic","warm"],["topic","arrays"],["topic","strings"],["topic","two"],["topic","stack"],["topic","practical"],["topic","oopcode"],["page","oop","OOP from zero","Classes, objects, the four pillars. LLD is impossible without this."],["page","patterns","Design patterns","SOLID plus Strategy, Factory, Singleton, Observer, State, Decorator, Builder, Adapter, Command."],["page","lld","LLD recipe","Five steps in 25 minutes. What they score."],["design","parking"],["design","library"],["design","vending"],["design","locker"],["design","ratelimiter"],["page","behav","Behavioural","Your 60-second intro and three STAR stories."],["page","mock","Mock interview","A full 60 minutes against the clock, with a scorecard."],["page","cheat","Cheat sheet","Read it on the morning of the interview."]]],
+ [1,[["page","python","Python basics","Variables, lists, dicts, sets, loops, functions, Big-O. Everything else builds on this."],["page","method","Solve method","The 6-step routine for every problem. Comment-first coding."],["topic","warm"],["topic","arrays"],["topic","strings"],["topic","two"],["topic","stack"],["topic","practical"],["topic","oopcode"],["page","oop","OOP from zero","Classes, objects, the four pillars. LLD is impossible without this."],["page","patterns","Design patterns","SOLID plus Strategy, Factory, Singleton, Observer, State, Decorator, Builder, Adapter, Command."],["page","lld","LLD recipe","Five steps in 25 minutes. What they score."],["design","parking"],["design","library"],["design","vending"],["design","locker"],["design","ratelimiter"],["page","behav","Behavioural","Your 60-second intro and three STAR stories."],["page","mock","Mock interview","A full 60 minutes against the clock, with a scorecard."],["page","cheat","Cheat sheet","Read it on the morning of the interview."]]],
  [2,[["topic","window"],["topic","sort"],["topic","ll"],["topic","tree"],["topic","bsearch"],["topic","heap"],["topic","graph"],["design","elevator"],["design","snake"],["design","splitwise"],["design","movie"],["design","logger"],["design","atm"],["design","notify"]]],
  [3,[["topic","dp"],["topic","back"],["topic","greedy"],["topic","matrix"]]],
  [4,[["topic","math"],["topic","advanced"],["page","res","Resources","The best external links for after the interview."]]]
 ];
-function roadCard(pr,it){
-  if(it[0]==="topic"){return tcard(TP[it[1]]).replace(/class="tcard p\d"/,`class="tcard p${pr}"`)}
-  if(it[0]==="design"){const d=DES.find(x=>x.id===it[1]);return`<a class="tcard p${pr}" href="#d-${d.id}"><div class="row"><b>LLD: ${esc(d.t)}</b>${pill(pr)}</div><p>${esc(d.blurb)}</p><div class="small">${done["d-"+d.id]?Ic("done")+" done":"Design · runnable"}</div></a>`}
-  return`<a class="tcard p${pr}" href="#${it[1]}"><div class="row"><b>${esc(it[2])}</b>${pill(pr)}</div><p>${esc(it[3])}</p><div class="small">${done[it[1]]?Ic("done")+" done":"Lesson"}</div></a>`;
+function roadCard(it){
+  if(it[0]==="topic")return tcard(TP[it[1]]);
+  if(it[0]==="design"){const d=DES.find(x=>x.id===it[1]);return pageCard("d-"+d.id,"LLD: "+esc(d.t),esc(d.blurb),cardDone("d-"+d.id,"Design you can run"))}
+  return pageCard(it[1],esc(it[2]),esc(it[3]),cardDone(it[1],"Lesson"));
 }
 function drawRoadmap(){
   const tot=PB.length,sv=PB.filter(p=>solved[p.id]).length;
-  $("#rm-stats").innerHTML=`<div class="stat"><b>${sv} / ${tot}</b>problems solved${pbar(sv,tot)}</div>`+[1,2,3,4].map(pr=>{const s=prStats(pr);return`<div class="stat p${pr}"><b>${s.s} / ${s.n}</b>${PRN[pr]}${pbar(s.s,s.n)}</div>`}).join("");
+  $("#rm-stats").innerHTML=`<b>${nf(sv)} of ${nf(tot)}</b> problems solved`;
   const nxt=TOP.map(i=>PBI[i]).find(p=>!solved[p.id])||sortedPB.find(p=>!solved[p.id]);
-  $("#rm-next").innerHTML=(nxt?`<a class="btn pri" href="#solve-${nxt.id}">${Ic("play")} Next problem: ${esc(nxt.t)}</a>`:"")+`<a class="btn" href="#python">Start from zero: Python basics</a><a class="btn" href="#arena">Open the practice arena</a>`;
-  $("#rm-top").innerHTML=TOP.map((id,i)=>{const p=PBI[id];return`<a class="${solved[id]?"sv":""}" href="#solve-${id}"><span>${solved[id]?Ic("done"):i+1+"."}</span><span class="tt">${esc(p.t)}</span><span class="df ${p.d}">${p.d}</span></a>`}).join("");
-  $("#rm-tiers").innerHTML=ROAD.map(([pr,items])=>`<div class="tier">${pill(pr)}<h2>${["","Must do: most likely asked","Likely: do after P1","Good to know: if time allows","Rare: stretch"][pr]}</h2></div><div class="cards c3">${items.map(it=>roadCard(pr,it)).join("")}</div>`).join("");
+  $("#rm-next").innerHTML=(nxt?nextP(nxt):"")+`<a class="btn" href="#python">Start from zero: Python basics</a><a class="btn" href="#arena">Open the practice arena</a>`;
+  $("#rm-top").innerHTML=TOP.map((id,i)=>{const p=PBI[id];return`<a href="#solve-${id}"><span class="tn">${solved[id]?Ic("check")+'<span class="vh">Solved</span>':i+1}</span><span class="tt">${esc(p.t)}</span><span class="df ${p.d}">${DFN[p.d]}</span></a>`}).join("");
+  $("#rm-tiers").innerHTML=ROAD.map(([pr,items])=>tierHead(["","Most likely asked","Common follow-ups, after P1","If you have time","A stretch"][pr],pr,prStats(pr))+`<div class="cards c3">${items.map(roadCard).join("")}</div>`).join("");
 }
 
 // ============ countdown & mock ============
-function drawCountdown(){const el=$("#hc-cd");if(!SET.date){el.hidden=true;return}el.hidden=false;const T0=new Date(SET.date+"T09:00:00"),ms=T0-new Date();if(ms<=0&&ms>-864e5){el.innerHTML=Ic("alarm")+" Interview day: good luck!";return}if(ms<=0){el.hidden=true;return}const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5);el.innerHTML=`${Ic("alarm")} Interview in ${d?d+"d ":""}${h}h`}
+function drawCountdown(){const el=$("#hc-cd");if(!SET.date){el.hidden=true;return}el.hidden=false;const T0=new Date(SET.date+"T09:00:00"),ms=T0-new Date();if(SET.date===today()){el.innerHTML=Ic("alarm")+`<span><span class="lg">Interview day: </span>good luck!</span>`;return}if(!(ms>0)){el.hidden=true;return}const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5);el.innerHTML=`${Ic("alarm")}<span><span class="lg">Interview in </span>${d?d+"d ":""}${h}h</span>`;el.title="Time until your interview"}
 function tickCd(){drawCountdown()}
-let mk=store.get("mock",{start:null,acc:0});
-function mkElapsed(){return mk.start==null?mk.acc:mk.acc+(Date.now()-mk.start)}
-function drawMock(){const el=Math.min(mkElapsed()/1000,3600),left=3600-el;
-  const clock=`${String(Math.floor(left/60)).padStart(2,"0")}:${String(Math.floor(left%60)).padStart(2,"0")}`;
-  $("#mk-clock").textContent=clock;
-  const hc=$("#hc-mock");hc.hidden=mk.start==null;hc.innerHTML=Ic("mock")+" Mock "+clock;
-  let acc=0,cur=-1;$("#mk-phases").innerHTML=PH.map(([n,m],i)=>{const s=acc*60,e=(acc+m)*60;acc+=m;const p=Math.max(0,Math.min(1,(el-s)/(e-s)));if(el>=s&&el<e)cur=i;return`<div class="ph ${el>=s&&el<e?"cur":""}"><span>${esc(n)}</span><span>${m} min</span><div class="t"><span style="width:${p*100}%"></span></div></div>`}).join("");
-  $("#mk-phase").textContent=el>=3600?"Time's up. Score yourself below.":(mk.start==null&&el===0?"Ready when you are":(cur>=0?"Now: "+PH[cur][0]:""));
-  $("#mk-go").textContent=mk.start==null?(el>0?"Resume":"Start"):"Pause";
+const mkSaved=()=>{const m=store.get("mock",{});return{start:+m.start||null,acc:+m.acc||0}};let mk=mkSaved();
+function mkElapsed(){return mk.start==null?mk.acc:mk.acc+Math.max(0,Date.now()-mk.start)}   // the clock of the device that started it can be ahead of this one
+let mkT=0;
+// The hour as a ring of four arcs, one for each part of the interview: what is left is coloured, so it empties from the top.
+// Called every second on every page while the clock runs: away from the mock page only the chip in the top bar changes. It goes ten minutes
+// after the hour, or a mock that was left alone would stand at 00:00 up there for days.
+function drawMock(){const el=Math.min(mkElapsed()/1000,3600),left=3600-el,run=mk.start!=null,over=left<=0;
+  const sec=Math.ceil(left),clock=`${String(Math.floor(sec/60)).padStart(2,"0")}:${String(sec%60).padStart(2,"0")}`;   // the second that has begun counts: a full hour at the start, 00:00 when it's over
+  const hc=$("#hc-mock");hc.hidden=!run||mkElapsed()>42e5;hc.innerHTML=Ic("mock")+`<span><span class="lg">Mock </span>${clock}</span>`;hc.title="Mock interview: time left";
+  clearTimeout(mkT);if(run)mkT=setTimeout(drawMock,1004-mkElapsed()%1000);   // on the mock's own second, or the first one would take up to two
+  if(!$("#mock").classList.contains("on"))return;
+  const li=$$("#mk-phases>li"),arcs=$$("#mk-ring .f"),m=el/60;let at=0,cur=-1;$("#mk-clock").textContent=clock;
+  PH.forEach(([n,len],i)=>{const a=at,b=at+=len,here=!over&&m>=a&&m<b,on=here&&(run||m>0),d=Math.max(0,Math.min(1,(b-m)/len))*(len-1.6);if(here)cur=i;
+    arcs[i].setAttribute("stroke-dasharray",`${d.toFixed(3)} 60`);arcs[i].setAttribute("stroke-dashoffset",(d+.8-b).toFixed(3));arcs[i].style.visibility=d?"":"hidden";arcs[i].classList.toggle("on",on);
+    li[i].classList.toggle("cur",on);li[i].style.setProperty("--f",Math.max(0,Math.min(1,(m-a)/len)).toFixed(3));if(on)li[i].setAttribute("aria-current","step");else li[i].removeAttribute("aria-current");
+    const ok=m>=b;if(li[i].classList.contains("ok")!==ok){li[i].classList.toggle("ok",ok);$(".nleaf",li[i]).innerHTML=ok?Ic("check","tickin"):i+1}});
+  const ph=$("#mk-phase"),now=over?"Time's up. Score yourself below.":!run&&!m?"Ready when you are":!run?"Paused":PH[cur][0];if(ph.textContent!==now)ph.textContent=now;   // a screen reader says the new part, once
+  const go=$("#mk-go");go.textContent=run&&!over?"Pause":over?"Start again":m?"Resume":"Start";go.classList.toggle("go",!run||over);$("#mk-reset").disabled=!m&&!run;
+  $("#mk-code").classList.toggle("go",run&&cur===1);$("#mk-lld").classList.toggle("go",run&&cur===2);$("#mk-box").classList.toggle("last",run&&left<=60&&!over);
 }
 const LLDMAP={"Parking lot":"parking","Library management":"library","Vending machine":"vending","Elevator system":"elevator","Movie ticket booking":"movie","Splitwise":"splitwise","Snake and ladder":"snake","ATM":"atm"};
 function setupMock(){
-  $("#mk-go").addEventListener("click",()=>{if(mk.start==null)mk.start=Date.now();else{mk.acc+=Date.now()-mk.start;mk.start=null}store.set("mock",mk);drawMock()});
-  $("#mk-reset").addEventListener("click",()=>{mk={start:null,acc:0};store.set("mock",mk);drawMock()});
-  setInterval(()=>{if(mk.start!=null)drawMock()},1000);
-  $("#mk-code").addEventListener("click",()=>{if(mk.start==null){mk.start=Date.now();store.set("mock",mk)}const pool0=PB.filter(p=>p.pr<=2&&!isJS(p)),u=pool0.filter(p=>!solved[p.id]),pool=u.length?u:pool0;location.hash="solve-"+pool[Math.floor(Math.random()*pool.length)].id});
+  $$("#mk-phases>li").forEach((li,i)=>li.insertAdjacentHTML("afterbegin",`<span class="nleaf" aria-hidden="true">${i+1}</span><div class="mphh"><b>${esc(PH[i][0])}</b><span class="small">${PH[i][1]} min</span></div>`));
+  {let at=0;const arc=(cls,a,len)=>`<circle class="${cls}" cx="60" cy="60" r="52" pathLength="60" stroke-dasharray="${len-1.6} 60" stroke-dashoffset="${-a-.8}"/>`,L=PH.map(([,len])=>[at,(at+=len)&&len]);$("#mk-ring").innerHTML=L.map(x=>arc("t",...x)).join("")+L.map(x=>arc("f",...x)).join("")}
+  $("#mk-go").addEventListener("click",()=>{if(mkElapsed()>=36e5)mk={start:Date.now(),acc:0};else if(mk.start==null)mk.start=Date.now();else{mk.acc=mkElapsed();mk.start=null}store.set("mock",mk);drawMock()});
+  $("#mk-reset").addEventListener("click",()=>{mk={start:null,acc:0};store.set("mock",mk);drawMock();$("#mk-go").focus({preventScroll:true})});   // Reset can't be pressed again now: the keyboard goes on to Start
+  $("#mock")._onShow=drawMock;
+  $("#mk-code").addEventListener("click",()=>{if(mk.start==null){mk.start=Date.now();store.set("mock",mk);drawMock()}const pool0=PB.filter(p=>p.pr<=2&&!isJS(p)&&!p.kind),u=pool0.filter(p=>!solved[p.id]),pool=u.length?u:pool0;location.hash="solve-"+pool[Math.floor(Math.random()*pool.length)].id});
   const LL=LLDP.concat([["Amazon Locker","Assign packages to the smallest fitting locker, pickup code, expiry after 3 days."],["Rate limiter","allow(client) with per-client limits; token bucket or sliding window."],["Logging framework","Singleton logger with levels and pluggable outputs."],["Notification service","Users subscribe to events and get them by email / SMS / push."]]);
-  $("#mk-lld").addEventListener("click",()=>{const p=LL[Math.floor(Math.random()*LL.length)];const did=LLDMAP[p[0]]||{"Amazon Locker":"locker","Rate limiter":"ratelimiter","Logging framework":"logger","Notification service":"notify"}[p[0]];$("#mk-lldp").innerHTML=`<h4>Design: ${esc(p[0])}</h4><p>${esc(p[1])}</p><p class="small">Start with: "Before I design, let me clarify a few requirements…"${did?` · Afterwards compare with the <a href="#d-${did}">reference design</a>.`:""}</p>`});
+  $("#mk-lld").addEventListener("click",()=>{const p=LL[Math.floor(Math.random()*LL.length)];const did=LLDMAP[p[0]]||{"Amazon Locker":"locker","Rate limiter":"ratelimiter","Logging framework":"logger","Notification service":"notify"}[p[0]];const box=$("#mk-lldp");box.innerHTML=`<div class="mlld"><h3>Design: ${esc(p[0])}</h3><p>${esc(p[1])}</p><p class="small">Start with: "Before I design, let me clarify a few requirements…"${did?` · Afterwards compare with the <a href="#d-${did}">reference design</a>.`:""}</p></div>`;if(Motion.full())Motion.rise(box.firstChild,0,.7)});
   let scs=store.get("score",{});
-  $("#score").innerHTML=SC.map((s,i)=>`<label style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--plane)"><input type="checkbox" data-sc="${i}" ${scs[i]?"checked":""}> <span>${esc(s)}</span></label>`).join("")+`<p class="next" id="sctot"></p>`;
-  const scTot=()=>{const n=SC.filter((s,i)=>scs[i]).length;$("#sctot").textContent=`${n} / ${SC.length}. `+(n>=8?"Interview-ready behaviour.":n>=5?"Good base. Redo the unchecked habits in your next practice.":"Focus on the habits, not more problems. They're what get scored.")};
+  $("#score").innerHTML=`<p id="sctot" role="status"></p>`+SC.map((s,i)=>`<label class="tick"><input type="checkbox" data-sc="${i}" ${scs[i]?"checked":""}><span>${esc(s)}</span></label>`).join("");
+  const scTot=()=>{const n=SC.filter((s,i)=>scs[i]).length;$("#sctot").innerHTML=`<b>${n} of ${SC.length}</b> `+(n>=8?"Interview-ready behaviour.":n>=5?"Good base. Redo the unchecked habits in your next practice.":n?"Focus on the habits, not more problems. They're what gets scored.":"Tick what you did.")};
   $("#score").addEventListener("change",e=>{const c=e.target;if(c.dataset.sc!=null){scs[c.dataset.sc]=c.checked;store.set("score",scs);scTot()}});scTot();
+  store.onChange(()=>{scs=store.get("score",{});$$("#score input").forEach(c=>{c.checked=!!scs[c.dataset.sc]});scTot();mk=mkSaved();drawMock()});
   drawMock();
 }
 
 // ============ bars ============
-function bars(el,data,max,unit){if(!el)return;el.innerHTML=data.map(([n,v,l])=>{const w=Math.max(3,v/max*100);return`<div class="b"><span>${esc(n)}</span><div class="t"><span style="width:${w}%"></span><em class="${w<35?"out":""}" style="${w<35?`left:calc(${w}% + 8px)`:""}">${esc(l||(v+" "+unit))}</em></div></div>`}).join("")}
+function bars(el,data,max,unit){if(!el)return;el.innerHTML=data.map(([n,v,l])=>`<div class="b"><span>${esc(n)}</span><div class="t"><i style="width:${Math.max(3,v/max*100)}%"></i></div><em>${esc(l||(v+" "+unit))}</em></div>`).join("")}
 
 // ============ boot ============
-buildTopics();buildDesigns();setupArena();setupMock();
-$$("pre[data-c]").forEach(p=>codeBlock(p,C[p.dataset.c]||"",p.dataset.lang||"py"));
-$$("[data-quiz]").forEach(mountQuiz);
-$$("[data-plist]").forEach(mountPlist);
-$$("[data-done]").forEach(mountDone);
+// what a page of its own needs to work: its code, quizzes, lists and the "Mark as done" at its end
+const mountParts=el=>{$$("pre[data-c]",el).forEach(p=>codeBlock(p,C[p.dataset.c]||"",p.dataset.lang||"py"));$$("[data-quiz]",el).forEach(mountQuiz);$$("[data-plist]",el).forEach(mountPlist);$$("[data-done]",el).forEach(mountDone);
+  $$('a[href^="http"]:not([target])',el).forEach(a=>{a.target="_blank";a.rel="noopener";a.insertAdjacentHTML("beforeend",Ic("ext"))})};   // a link that leads out looks and works like all the others: an arrow, and a tab of its own
+buildTopics();buildDesigns();setupArena();setupMock();mountParts();
+// What is typed in a story is saved at once, so the newest text can always go in. Without this the next letter would save the old one over the text from another tab or device
+const stories=()=>$$("[data-story]").forEach(t=>{const v=store.get("story:"+t.dataset.story,"");if(t.value!==v)t.value=v});
 bars($("#hourbars"),[["Intro, small talk",5],["Coding problem",25],["Low-level design",25],["Your questions",5]],25,"min");
 bars($("#lldbars"),[["Requirements",4],["Entities",4],["Class outline",4],["Code the core",10],["Walk-through",3]],10,"min");
 bars($("#bigo"),[["O(1) dict lookup",Math.log10(1)+.15,"1 step"],["O(log n) binary search",Math.log10(10),"about 10"],["O(n) one loop",Math.log10(1000),"1,000"],["O(n log n) sorting",Math.log10(10000),"about 10,000"],["O(n²) nested loops",Math.log10(1e6),"1,000,000"]],6,"");
-if($("#stories")){$("#stories").innerHTML=ST.map(([k,l])=>`<label for="st-${k}"><h3>${esc(l)}</h3></label><textarea class="story" id="st-${k}" data-story="${k}" placeholder="S: …&#10;T: …&#10;A: I … then I … then I …&#10;R: (a number)">${esc(store.get("story:"+k,""))}</textarea>`).join("");
-  document.addEventListener("input",e=>{const t=e.target;if(t.dataset&&t.dataset.story)store.set("story:"+t.dataset.story,t.value)})}
+if($("#stories")){$("#stories").innerHTML=ST.map(([k,l])=>`<label for="st-${k}"><h3>${esc(l).replace(" / ","&nbsp;/ ")}</h3></label><textarea class="story" id="st-${k}" data-story="${k}" placeholder="S: …&#10;T: …&#10;A: I … then I … then I …&#10;R: (a number)">${esc(store.get("story:"+k,""))}</textarea>`).join("");
+  document.addEventListener("input",e=>{const t=e.target;if(t.dataset&&t.dataset.story)store.set("story:"+t.dataset.story,t.value)});
+  store.onChange(stories)}
 $("#roadmap")._onShow=drawRoadmap;
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&ACTIVE)stopActive()});
+// Esc stops a run. What is open closes first: a window, a menu, a suggestion of the editor or its Find. A selected word there doesn't count
+{let open=false;document.addEventListener("keydown",e=>{if(e.key==="Escape")open=!!(DRAWER.which()||$("dialog[open],.cm-tooltip-autocomplete,.cm-search")||e.target.closest(".ws.max .wed"))},true);
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&ACTIVE&&!open&&(!e.defaultPrevented||e.target.closest(".cm-content")))stopActive()})}
 // ============ settings & theme ============
-// ============ settings ============
 // One list drives the whole Settings panel: [key, title, help, type, options]. Types: seg (pick one), on (on/off), date, html.
-const ONOFF=[[true,"On"],[false,"Off"]];
-const NAVOPT=[["python",Ic("python")+" Python basics"],["method",Ic("plan")+" Solve method"],["oop",Ic("blocks")+" OOP"],["patterns",Ic("blocks")+" Design patterns"],["lld",Ic("lld")+" LLD recipe"],["designs",Ic("designs")+" LLD designs"],["mock",Ic("clock")+" Mock interview"],["behav",Ic("behav")+" Behavioural"],["cheat",Ic("copy")+" Cheat sheet"],["res",Ic("link")+" Resources"]];
+// The pages you can take out of the menu, with the icon and the name they have there
+const NAVOPT=["python","method","oop","patterns","lld","designs","mock","behav","cheat","res"].map(id=>[id,Ic(id)+" "+viewName(id)]);
+const DARKTH=new Set(["dark","amoled","nord"]),SKINS=new Set(["amoled","nord","sepia","forest"]);
+// A row: [key, title, what it does, kind, options, class, group]. A group name starts a new group. An option: [value, label, what it does].
 const SETTABS=[
  ["look",Ic("look"),"Appearance",[
-  ["theme","Theme","Pick the look you like. System follows your phone or computer. AMOLED black saves battery on phone screens.","themes",[["light","Light","#fdfcf9","#14202b"],["dark","Dark","#0d141b","#e6ebf0"],["system","System","linear-gradient(135deg,#fdfcf9 50%,#0d141b 50%)","#888"],["amoled","AMOLED","#000000","#e8e8ec"],["nord","Nord","#2e3440","#eceff4"],["sepia","Sepia","#f6efe1","#3b2f22"],["forest","Forest","#f3f8f2","#14261a"]]],
-  ["accent","Accent colour","Used for main buttons, highlights and the active item.","swatch",[["deep","#0f4c81"],["blue","#1a66cc"],["teal","#0f766e"],["violet","#7c3aed"],["pink","#be185d"],["orange","#c2410c"]]],
-  ["ts","Text size","Size of the reading text.","seg",[["s","S"],["m","M"],["l","L"],["xl","XL"]]],
+  ["theme","Theme","System follows your phone or computer. AMOLED black saves battery on phone screens.","themes",[["system","System"],["light","Light"],["forest","Forest"],["sepia","Sepia"],["nord","Nord"],["dark","Dark"],["amoled","AMOLED"]]],
+  ["accent","Accent colour","For main buttons, highlights and the place where you are.","swatch",[["deep","Deep blue"],["blue","Blue"],["teal","Teal"],["violet","Violet"],["pink","Pink"],["orange","Orange"]]],
+  ["ts","Text size","Size of the reading text.","seg",[["s","S"],["m","M"],["l","L"],["xl","XL"]],"","Reading"],
   ["font","Reading font","Atkinson Hyperlegible is designed to be easy to read.","seg",[["hanken","Hanken"],["system","System"],["atkinson","Atkinson"]]],
-  ["density","Spacing","Compact fits more on the screen.","seg",[["comfy","Comfortable"],["compact","Compact"]]],
   ["width","Reading width","How wide paragraphs and pages can get.","seg",[["narrow","Narrow"],["normal","Normal"],["wide","Wide"]]],
-  ["anim","Animations","Small motion when pages change and when you solve something. Auto turns it off if your device asks for less motion.","seg",[["auto","Auto"],["full","Full"],["reduced","Gentle"],["off","Off"]]],
-  ["haptic","Vibration feedback","A light buzz when you tick a step, finish a lesson, open a panel or scrub through a lesson's contents. Phones only.","on",ONOFF]]],
+  ["density","Spacing","Compact fits more on the screen.","seg",[["comfy","Comfortable"],["compact","Compact"]]],
+  ["anim","Animations","","seg",[["auto","Auto","On, unless your device asks for less motion."],["full","Full","Small motion when pages change and when you solve something."],["reduced","Gentle","Things only fade in and out."],["off","Off","Nothing moves."]],"","Motion and touch"],
+  ["haptic","Vibration feedback","A light buzz when you tick a step, finish a lesson, open a panel or scrub through a lesson's contents. Phones only.","on"]]],
  ["layout",Ic("layout"),"Layout",[
-  ["sb","Sidebar","Hide it for a wider workspace. The "+Ic("menu")+" button toggles it too.","on",[[true,"Show"],[false,"Hide"]]],
-  ["edge","Open panels at the screen edge","Move the mouse to the left edge and the menu slides out; move it anywhere along the right edge for this page's contents (the small dashes there always open it). They slide away when the mouse leaves. The menu stops being always visible: press "+Ic("menu")+" to keep it open. Needs a mouse or trackpad.","on",ONOFF],
-  ["sub","Topic lists in sidebar","Show every topic and design under its section.","on",[[true,"Expanded"],[false,"Collapsed"]]],
-  ["nav","Sidebar sections","Untick the reference pages you don't need. The course and the practice tools always stay.","checks",NAVOPT.map(([id,l])=>["nav_"+id,l])],
-  ["hdr","Top bar","Choose what sits in the top bar.","checks",[["hdr_solved",Ic("done")+" Solved counter"],["hdr_cd",Ic("alarm")+" Interview countdown"],["hdr_mock",Ic("dot")+" Running mock timer"],["hdr_sync",Ic("sync")+" Sync button"]]],
-  ["hero","Roadmap welcome card","The big card at the top of the Roadmap with “Next problem”.","on",[[true,"Show"],[false,"Hide"]]],
-  ["prio","Priority colours","Red / orange / blue / grey tags and dots.","on",[[true,"Show"],[false,"Hide"]]],
-  ["diff","Difficulty labels","Easy / Medium / Hard.","on",[[true,"Show"],[false,"Hide"]]]]],
+  ["sb","Sidebar","Hide it for a wider workspace. The "+Ic("menu")+" button does the same.","on",0,"","Menu and panels"],
+  ["edge","Open panels at the screen edge","","on",[[false,"","Move the mouse to the left edge and the menu slides out, move it anywhere along the right edge for this page's contents. Needs a mouse or trackpad."],[true,"","They slide away when the mouse leaves. The menu isn't always visible any more: press "+Ic("menu")+" to keep it open. The small dashes at the right edge always open the contents."]]],
+  ["sub","Topic lists in the sidebar","Show every topic and design under its section.","on"],
+  ["nav","Sidebar sections","Untick the pages you don't need. The rest of the menu always stays.","checks",NAVOPT.map(([id,l])=>["nav_"+id,l])],
+  ["hdr","","","checks",[["hdr_solved",Ic("done")+" Solved counter"],["hdr_cd",Ic("alarm")+" Interview countdown"],["hdr_mock",Ic("dot")+" Running mock timer"],["hdr_sync",Ic("sync")+" Sync button"]],"","Shown in the top bar"],
+  ["hero","Next problem on the Roadmap","The buttons at the top of the Roadmap: your next problem, Python basics and the arena.","on",0,"","On the pages"],
+  ["prio","Priority colours","Red, orange, blue and grey tags and dots.","on"],
+  ["diff","Difficulty labels","Easy, Medium, Hard.","on"]]],
  ["editor",Ic("keys"),"Editor",[
-  ["fs","Code font size","Editor and code blocks.","seg",[["s","S"],["m","M"],["l","L"],["xl","XL"]]],
+  ["fs","Code font size","Editor and code blocks.","seg",[["s","S"],["m","M"],["l","L"],["xl","XL"]],"","Look"],
   ["edTheme","Editor colours","","seg",[["dark",Ic("moon")+" Dark"],["light",Ic("sun")+" Light"]]],
-  ["ln","Line numbers","","on",ONOFF],
-  ["wrap","Wrap long lines","Long lines continue on the next row instead of scrolling sideways.","on",ONOFF],
-  ["suggest","Suggestions while typing","Names, keywords and methods as you type. Turn off to practise like a whiteboard.","on",ONOFF],
-  ["close","Auto-close brackets","Typing ( adds ) for you.","on",ONOFF],
+  ["ln","Line numbers","","on"],
+  ["activeLine","Highlight the current line","","on"],
+  ["wrap","Wrap long lines","Long lines continue on the next row instead of scrolling sideways.","on"],
+  ["suggest","Suggestions while typing","Names, keywords and methods as you type. Turn off to practise like a whiteboard.","on",0,"","Typing"],
+  ["close","Auto-close brackets","Typing ( adds ) for you.","on"],
   ["indent","Indent size","Auto uses 4 spaces for Python and 2 for JavaScript.","seg",[[0,"Auto"],[2,"2"],[4,"4"]]],
-  ["activeLine","Highlight the current line","","on",ONOFF],
   ["xkeys","Extra keys bar","Tab, brackets and arrows above the editor. Auto shows it on touch screens.","seg",[["auto","Auto"],["always","Always"],["off","Off"]]]]],
  ["practice",Ic("practice"),"Practice",[
-  ["timer","Problem timer","The clock in the workspace bar.","on",[[true,"Show"],[false,"Hide"]]],
+  ["timer","Problem timer","The clock in the workspace bar.","on",0,"","Timer"],
   ["tmode","Timer starts as","","seg",[[0,"Stopwatch"],[15,"15 min"],[25,"25 min"],[45,"45 min"]]],
-  ["hints","Hints","","seg",[["closed","Hidden until I ask"],["open","Always open"]]],
-  ["confirmReset","Ask before “Reset code”","","on",ONOFF],
-  ["celebrate","Celebrate when accepted","A small burst of colour on Accepted.","on",ONOFF],
+  ["hints","Hints","","seg",[["closed","Hidden until I ask"],["open","Always open"]],"","While you solve"],
+  ["confirmReset","Ask before “Reset code”","","on"],
+  ["celebrate","Celebrate when accepted","A few leaves fly up on Accepted.","on",0,"","Afterwards"],
   ["afterAC","After Accepted","","seg",[["next","Offer the next problem"],["stay","Just show the result"]]],
-  ["hideSolved","Hide solved problems in lists","Topic lists and the arena show only what's left.","on",[[false,"Show them"],[true,"Hide them"]]]]],
+  ["hideSolved","Hide solved problems in lists","Topic lists and the arena show only what's left.","on"]]],
  ["learn",Ic("lecture"),"Learning",[
-  ["lesson","Lesson style","Full guided walks you from “like you're 5” to expert with practice at each step. Quick review shows only the summary card.","seg",[["full",Ic("course")+" Full guided"],["quick",Ic("quick")+" Quick review"]]],
-  ["form","Lessons open as","Every lesson can be taken in three ways, and you can switch on the lesson itself. <b>Quick</b> is a two-minute version: the idea in plain words, the few things to know, one example and the usual mistake. <b>Read</b> is the full text. <b>Watch</b> puts the video first.","seg",[["quick",Ic("quick")+" Quick"],["read",Ic("read")+" Read"],["watch",Ic("film")+" Watch"]]],
-  ["recall","Recall before the summary","The summary stays folded until you've tried to say what you remember. Trying first makes it stick better than reading it straight away.","on",ONOFF],
-  ["play","Interactive parts","<b>Simple</b> shows your task, the picture and Next; plus buttons open the code, the numbers and the challenges. <b>Everything</b> starts with all of it open.","seg",[["simple",Ic("eye")+" Simple"],["all",Ic("layout")+" Everything"]]],
+  ["form","Lessons open as","","seg",[["quick",Ic("quick")+" Quick","Two minutes: the idea in plain words, the few things to know, an example and the usual mistake."],["read",Ic("read")+" Read","The full text, with an example and the common mistakes. You can also switch on the lesson itself."],["watch",Ic("film")+" Watch","The video first, the text after it. You can also switch on the lesson itself."]],"","Lessons"],
+  ["lesson","Lesson style","","seg",[["full",Ic("course")+" Full guided","From “like you're 5” to expert, with practice at each step."],["quick",Ic("quick")+" Quick review","Only the summary card."]]],
+  ["play","Interactive parts","","seg",[["simple",Ic("eye")+" Simple","Your task, the picture and Next. Plus buttons open the code, the numbers and the challenges."],["all",Ic("layout")+" Everything","Starts with all of it open: the code, the numbers and the challenges."]]],
   ["ask","“Ask yourself” pauses","Lessons stop and ask you a question before showing the answer.","seg",[["tap","Tap to reveal"],["open","Always open"]]],
-  ["vsrc","Videos","Can't open YouTube? Pick <b>University lectures</b>: lessons then lead with full lectures from Harvard CS50 and MIT OpenCourseWare that play on the page from cdn.cs50.net and archive.org, with the written summaries open. <b>Mirror</b> sends YouTube links through a volunteer Invidious server (these are often down). <b>Text only</b> hides all videos. <b>Automatic</b> checks whether YouTube works here and switches to university lectures if it doesn't.","seg",[["auto","Automatic"],["yt","YouTube"],["lec","University lectures"],["inv","Mirror"],["text","Text only"]]],
-  ["vinst","Mirror server","Mirrors are run by volunteers. If one is slow or down, pick another, or find more at <a href=\"https://docs.invidious.io/instances/\" target=\"_blank\" rel=\"noopener\">docs.invidious.io/instances</a>. (Some show a short \u201cyou're not a bot\u201d check first.)","seg",INV_HOSTS.map(h=>[h,h])],
-  ["date","My interview date","Optional. Shows a countdown in the top bar.","date"]]],
+  ["recall","Recall before the summary","The summary stays folded until you've tried to say what you remember. Trying first makes it stick better than reading it straight away.","on"],
+  ["vsrc","Play videos from","","seg",[["auto","Automatic","Checks whether YouTube works here, and switches to the lectures if it doesn't."],["yt","YouTube","The videos chosen for each lesson. Can't open YouTube? Pick <b>Lectures</b>."],["lec","Lectures","Lessons lead with full lectures and talks from universities and open conferences (Harvard CS50, MIT, UC Berkeley, FOSDEM and others). They play on the page, with the written summaries open."],["inv","Mirror","YouTube links go through a volunteer Invidious server. These are often down."],["text","Text only","All videos are hidden."]],"wide","Videos"],
+  ["vinst","Mirror server","Mirrors are run by volunteers. If one is slow or down, pick another, or find more at <a href=\"https://docs.invidious.io/instances/\" target=\"_blank\" rel=\"noopener\">docs.invidious.io/instances</a>. (Some show a short “you're not a bot” check first.)","seg",INV_HOSTS.map(h=>[h,h]),"wide"],
+  ["date","My interview date","Optional. Shows a countdown in the top bar.","date",0,"","Interview"]]],
  ["data",Ic("data"),"Data & app",[
-  ["install",Ic("phone")+" Install as an app",`<span id="set-install-hint">Adds the course to your home screen. It opens full screen and works offline.</span>`,"html",`<button type="button" id="set-install" hidden>Install app</button> <button type="button" id="set-update" hidden>Check for updates</button><span id="set-version" class="small"></span>`],
-  ["daily",Ic("alarm")+" Daily reminder","One notification a day with your next lesson, reviews due and your streak. It's skipped on days you've already studied. Only in the Android app.","html",`<div id="set-daily"><div class="seg" role="group" aria-label="Daily reminder"><button type="button" data-dv="1">On</button><button type="button" data-dv="0">Off</button></div> <label class="small">at <input type="time" id="set-dtime" value="19:00"></label><p class="small" id="set-dmsg"></p></div>`,"app-only"],
-  ["appver",Ic("phone")+" App version","The Android app checks for a newer version once a day and offers it. Lessons and fixes arrive by themselves; a new app version adds phone features.","html",`<div id="set-appver"><span class="small" id="set-appv"></span> <button type="button" id="set-appchk">Check for a new app version</button></div>`,"app-only"],
-  ["sync",Ic("sync")+" Sync across devices","Keep the same progress on your phone and computer with one secret code. No account or sign-in. Your progress and code are encrypted on this device before upload, so the server can't read them.","html",`<div id="set-sync"></div>`],
-  ["backup","Backup & move progress","Progress is saved on this device. Export a file to back it up or move it to another device.","html",`<div class="acts" style="margin:0"><button type="button" id="set-export">${Ic("download")} Export</button><button type="button" id="set-import">${Ic("upload")} Import</button><input type="file" id="set-file" accept="application/json,.json" hidden></div>`],
-  ["resetset","Reset settings","Puts every setting back to its default. Your progress stays.","html",`<button type="button" id="set-defaults">Reset settings</button>`],
-  ["resetall","Reset progress","Clears solved marks, saved code, quiz answers, stories and the mock timer on this device.","html",`<button type="button" class="danger" id="set-reset">Reset everything…</button>`,"danger"]]]];
+  ["install","Install as an app",`<span id="set-install-hint">Adds the course to your home screen. It opens full screen and works offline.</span>`,"html",`<button type="button" id="set-install" hidden>Install app</button>`,"","App"],
+  ["update","Updates",`<span id="set-upd" role="status"></span>`,"html",`<div class="acts"><span id="set-version" class="small"></span><button type="button" id="set-update" hidden>Check for updates</button></div>`],
+  ["daily","Daily reminder","One notification a day with your next lesson, the number of cards to review and your streak. It's skipped on days you've already studied.","on",`<label class="dayt">Every day at <input type="time" class="dinp" id="set-dtime"></label><p class="shelp" id="set-dmsg" role="status"></p>`,"app-only"],
+  ["appver","App version","The Android app checks for a newer version once a day and offers it. Lessons and fixes arrive by themselves; a new app version adds phone features.","html",`<div id="set-appver" class="acts"><span class="small" id="set-appv"></span> <button type="button" id="set-appchk">Check for a new app version</button></div>`,"app-only"],
+  ["sync","Sync across devices","Keep the same progress on your phone and computer with one secret code. No account or <span class='nb'>sign-in</span>. Your progress and code are encrypted on this device before upload, so the server can't read them.","html",`<div id="set-sync"></div>`,"wide","Your progress"],
+  ["backup","Backup and move","Progress is saved on this device. Export a file to back it up or move it to another device.","html",`<div class="acts"><button type="button" id="set-export">${Ic("download")} Export</button><button type="button" id="set-import">${Ic("upload")} Import</button><input type="file" id="set-file" accept="application/json,.json" hidden></div>`],
+  ["resetset","Reset settings","Puts every setting back to its default. Your progress stays.","html",`<button type="button" id="set-defaults">Reset settings</button>`,"","Start again"],
+  ["resetall","Reset progress","Clears solved marks, saved code, quiz answers, stories and the mock timer on this device.","html",`<button type="button" class="danger" id="set-reset">Reset everything…</button>`]]]];
 let SETTAB="look";
-function setRow([k,t,help,type,opt,cls]){
-  const head=`<div class="sinfo"><b>${t}</b>${help?`<p class="small">${help}</p>`:""}</div>`;
-  let ctl="";
-  if(type==="seg"||type==="on")ctl=`<div class="seg" role="group" aria-label="${esc(t)}" data-set="${k}">${opt.map(([v,l])=>`<button type="button" data-v='${JSON.stringify(v)}'>${l}</button>`).join("")}</div>`;
-  else if(type==="themes")ctl=`<div class="themes" role="group" aria-label="${esc(t)}" data-set="${k}">${opt.map(([v,l,bg,ink])=>`<button type="button" data-v='${JSON.stringify(v)}' aria-label="${l} theme"><span class="tsw" style="background:${bg};color:${ink}" aria-hidden="true">Aa<i></i></span><span class="tnm">${l}</span></button>`).join("")}</div>`;
-  else if(type==="swatch")ctl=`<div class="swatches" role="group" aria-label="${esc(t)}" data-set="${k}">${opt.map(([v,c])=>`<button type="button" data-v='${JSON.stringify(v)}' style="--c:${c}" aria-label="${v}" title="${v}"></button>`).join("")}</div>`;
-  else if(type==="checks")ctl=`<div class="checks">${opt.map(([kk,l])=>`<label><input type="checkbox" data-check="${kk}"> ${l}</label>`).join("")}</div>`;
-  else if(type==="date")ctl=`<input type="date" id="set-date" class="dinp" aria-label="${esc(t)}">`;
-  else ctl=opt;
-  return`<div class="srow ${cls||""} ${type==="checks"?"wide":""}" ${k==="install"?'id="set-install-row"':""}>${head}${ctl}</div>`;
+function setRow([k,t,help,type,opt,cls]){   // a row without a title is named by its group
+  const J=v=>`'${JSON.stringify(v)}'`,own=Array.isArray(opt)&&opt.some(o=>o[2]),more=!own&&opt||"",name=`aria-labelledby="${t?"st":"sg"}-${k}"${help||own?` aria-describedby="sh-${k}"`:""}`,grp=`role="group" ${name} data-set="${k}"`;
+  const text=`${t?`<b id="st-${k}">${t}</b>`:""}${own?`<span class="shelp" id="sh-${k}">${opt.map(o=>`<span data-o=${J(o[0])}>${o[2]}${help?" "+help:""}</span>`).join("")}</span>`:help?`<span class="shelp" id="sh-${k}">${help}</span>`:""}`;
+  const pic=(th,skin)=>`<span class="tpv" data-theme="${th}"${skin?` data-skin="${skin}"`:""}><b>Aa</b><i></i></span>`;
+  const ctl=type==="on"?`<span class="swi" ${more?`id="set-${k}"`:`data-set="${k}"`}><button type="button" role="switch" id="ss-${k}" ${name}></button></span>${more}`
+    :type==="seg"?`<div class="seg" ${grp}>${opt.map(([v,l])=>`<button type="button" data-v=${J(v)}>${l}</button>`).join("")}</div>`
+    :type==="themes"?`<div class="themes" ${grp}>${opt.map(([v,l])=>`<button type="button" data-v=${J(v)}><span class="tpb" aria-hidden="true">${v==="system"?pic("light")+pic("dark"):pic(DARKTH.has(v)?"dark":"light",SKINS.has(v)&&v)}</span>${l}</button>`).join("")}</div>`
+    :type==="swatch"?`<div class="swatches" ${grp}>${opt.map(([v,l])=>`<button type="button" data-v=${J(v)} aria-label="${l}" title="${l}"><span class="tpv" data-accent="${v}">${Ic("check")}</span></button>`).join("")}</div>`
+    :type==="checks"?`<div class="checks" role="group" ${name}>${opt.map(([kk,l])=>`<label><input type="checkbox" data-check="${kk}"> ${l}</label>`).join("")}</div>`
+    :type==="date"?`<input type="date" id="set-date" class="dinp" max="9999-12-31" ${name}>`:opt;
+  return`<div class="srow${type==="on"?" sw":""}${own?" opt":""}${type==="checks"||type==="themes"?" wide":""}${cls?" "+cls:""}"${k==="install"?' id="set-install-row"':k==="vinst"&&SET.vsrc!=="inv"?" hidden":""}>${type==="on"?`<label class="sinfo" for="ss-${k}">${text}</label>`:text&&`<div class="sinfo">${text}</div>`}${ctl}</div>`;
+}
+// Most settings are classes on the page. These are read while a page is drawn, so the page behind the settings is told.
+function followSet(k){const sec=$(".view.on"),g=k==="recall"&&$("#recall1",sec);
+  if(k==="play"&&typeof PLAYER!=="undefined")PLAYER.refresh();
+  if(WS&&k==="tmode"&&WS.setLimit)WS.setLimit(+SET.tmode);
+  if(WS&&k==="hints"&&WS.setHints)WS.setHints();
+  if((k==="hideSolved"||k==="lesson")&&$("[data-plist],#af-table,.lmode",sec))refreshView();
+  if(g){g.hidden=!SET.recall;$(".rc-body",sec).hidden=SET.recall}
+  if(k==="form"&&sec&&sec.id==="concept"){setForm(sec,CI[pageId().slice(2).split("/")[0]],SET.form,true);sec._upd(true)}
 }
 function setupSettings(){
   const dlg=$("#settings"),body=$("#set-body"),tabs=$("#set-tabs");
-  tabs.innerHTML=SETTABS.map(([id,ic,n])=>`<button type="button" role="tab" data-tab="${id}"><span>${ic}</span> ${n}</button>`).join("");
-  body.innerHTML=SETTABS.map(([id,ic,n,rows])=>`<section class="stab" data-tab="${id}" role="tabpanel"><h4>${ic} ${n}</h4>${rows.map(setRow).join("")}</section>`).join("");
-  const showTab=id=>{SETTAB=id;$$("button",tabs).forEach(b=>{b.classList.toggle("on",b.dataset.tab===id);b.setAttribute("aria-selected",b.dataset.tab===id)});$$(".stab",body).forEach(x=>x.hidden=x.dataset.tab!==id);body.scrollTop=0};
+  const groups=rows=>{let s="";for(const r of rows){if(r[6]||!s)s+=(s?"</div>":"")+(r[6]?`<div class="setg" role="group" aria-labelledby="sg-${r[0]}"><h5 id="sg-${r[0]}">${r[6]}</h5>`:`<div class="setg">`);s+=setRow(r)}return s+"</div>"};
+  tabs.innerHTML=SETTABS.map(([id,ic,n])=>`<button type="button" role="tab" id="stab-${id}" aria-controls="spane-${id}" data-tab="${id}">${ic} ${n}</button>`).join("");
+  body.innerHTML=SETTABS.map(([id,ic,n,rows])=>`<section class="stab" data-tab="${id}" id="spane-${id}" role="tabpanel" aria-labelledby="stab-${id}"><h4>${n}</h4>${groups(rows)}</section>`).join("");
+  const seeTab=(b,soft)=>{tabs.scrollTo({left:b.offsetLeft-(tabs.clientWidth-b.offsetWidth)/2,behavior:soft?"smooth":"auto"});const r=b.offsetTop-tabs.scrollTop;if(r<0||r+b.offsetHeight>tabs.clientHeight)tabs.scrollTop=b.offsetTop-20};
+  const showTab=(id,focus)=>{const now=SETTAB!==id;SETTAB=id;
+    $$("button",tabs).forEach(b=>{const on=b.dataset.tab===id;b.classList.toggle("on",on);b.setAttribute("aria-selected",on);b.tabIndex=on?0:-1;b.autofocus=on;
+      if(on){if(focus)b.focus({preventScroll:true});seeTab(b,now&&Motion.full())}});
+    $$(".stab",body).forEach(x=>{x.hidden=x.dataset.tab!==id;if(!x.hidden&&now&&dlg.open&&Motion.full())$$(".setg",x).slice(0,4).forEach((g,i)=>Motion.rise(g,i,.5))});body.scrollTop=0};
   tabs.addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(b)showTab(b.dataset.tab)});
+  tabs.addEventListener("keydown",e=>{const B=$$("button",tabs),i=B.indexOf(document.activeElement),n={ArrowDown:i+1,ArrowRight:i+1,ArrowUp:i-1,ArrowLeft:i-1,Home:0,End:-1}[e.key];if(i<0||n==null)return;e.preventDefault();showTab(B[(n+B.length)%B.length].dataset.tab,true)});
   const mark=()=>{
-    $$("[data-set]",body).forEach(g=>$$("button",g).forEach(b=>{const on=JSON.stringify(SET[g.dataset.set])===b.dataset.v;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)}));
+    $$("[data-set]",body).forEach(g=>{const v=SET[g.dataset.set],is=JSON.stringify(v);
+      if(g.matches(".swi")){const b=g.firstChild;b.classList.toggle("on",!!v);b.setAttribute("aria-checked",!!v);b.dataset.v=!v}   // a switch says what pressing it would set
+      else $$("button",g).forEach(b=>{const on=is===b.dataset.v;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
+      $$("[data-o]",g.parentNode).forEach(x=>x.classList.toggle("on",x.dataset.o===is))});
     $$("[data-check]",body).forEach(c=>c.checked=SET[c.dataset.check]!==false);
-    $("#set-date").value=SET.date||"";
+    $("#set-date").value=SET.date||"";$("#st-vinst").closest(".srow").hidden=SET.vsrc!=="inv";
+    // the themes are shown in the chosen accent, the accents as they look in this theme
+    $$(".themes .tpv",body).forEach(x=>x.dataset.accent=SET.accent);$$(".swatches .tpv",body).forEach(x=>x.dataset.theme=document.documentElement.dataset.theme);
   };
+  const from=(b,fn)=>{const r=b.getBoundingClientRect();Motion.swap(fn,r.left+r.width/2,r.top+r.height/2)};   // the new look grows out of the button
   body.addEventListener("click",e=>{const b=e.target.closest("[data-set] button");if(!b)return;const k=b.closest("[data-set]").dataset.set;const v=JSON.parse(b.dataset.v);
     // the menu can only slide out if it isn't always visible; turning this off puts it back as it was
     if(k==="edge"&&v!==SET.edge){if(v){SET.sbWas=SET.sb;SET.sb=false}else{SET.sb=SET.sb||SET.sbWas!==false;delete SET.sbWas}}
-    SET[k]=v;saveSettings();mark();if(k==="play"&&typeof PLAYER!=="undefined")PLAYER.refresh();if(k==="tmode"&&WS){if(WS.setLimit)WS.setLimit(+SET.tmode)}});   // the open problem's timer follows
+    const go=()=>{SET[k]=v;saveSettings();mark();followSet(k)};
+    if((k==="theme"||k==="accent")&&v!==SET[k])from(b,go);else go()});
   body.addEventListener("change",e=>{const c=e.target.closest("[data-check]");if(c){SET[c.dataset.check]=c.checked;saveSettings()}});
-  const open=()=>{mark();showTab(SETTAB);dlg.showModal()};
+  const foot=()=>{const f=$(".setfoot",dlg),to=innerWidth>700&&innerHeight>480?body.parentNode:body;if(f.parentNode!==to)to.append(f)};   // on a phone the footnote stands at the end of the section
+  setupSettings.mark=()=>{if(dlg.open)mark()};   // changed in another tab, or on another device
+  const open=()=>{mark();showTab(SETTAB);foot();dlg.showModal();showTab(SETTAB)};
+  addEventListener("resize",()=>{if(dlg.open){foot();seeTab($(".on",tabs))}});   // the phone was turned, or the window made smaller
   $("#set-btn").addEventListener("click",open);
   OPEN_SETTINGS=tab=>{if(tab)SETTAB=tab;open()};
-  document.addEventListener("click",e=>{if(e.target.closest("[data-open-settings]"))open()});
+  document.addEventListener("click",e=>{const b=e.target.closest("[data-open-settings]");if(b)OPEN_SETTINGS(b.dataset.openSettings)});   // with a name: that section
   dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close()});
   setupSyncBtn();
   $("#sb-toggle").addEventListener("click",()=>{if(DRAWER.narrow()){if(DRAWER.which()==="side")DRAWER.close();else DRAWER.open("side")}else{DRAWER.close();SET.sb=!SET.sb;const sd=$("#side");if(SET.sb)glide(sd,"marginLeft",true,()=>saveSettings());else{store.set("settings",SET);glide(sd,"marginLeft",false,()=>applySettings())}}});
-  $("#toc-btn").addEventListener("click",()=>{if(PIN.can()){PIN.set(!PIN.on());return}if(DRAWER.which()==="toc"&&!DRAWER.peek)DRAWER.close();else{drawToc();DRAWER.open("toc")}});
+  $("#toc-btn").addEventListener("click",()=>{if(PIN.can()){PIN.set(!PIN.want());return}if(DRAWER.which()==="toc"&&!DRAWER.peek)DRAWER.close();else{drawToc();DRAWER.open("toc")}});
   $("#toc-x").addEventListener("click",()=>{DRAWER.close();$("#toc-btn").focus()});
   $("#scrim").addEventListener("click",()=>DRAWER.close());
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&DRAWER.which()&&!document.querySelector("dialog[open]")){const p=DRAWER.peek,w=DRAWER.close();if(!p)(w==="toc"?$("#toc-btn"):$("#sb-toggle")).focus()}});
   matchMedia("(max-width:1000px)").addEventListener("change",()=>{DRAWER.close();tocEdges()});
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{if(SET.theme==="system")applySettings()});
+  for(const q of ["(prefers-color-scheme: dark)","(forced-colors: active)"])matchMedia(q).addEventListener("change",applySettings);
+  addEventListener("beforeprint",()=>{const r=document.documentElement;r.dataset.theme="light";delete r.dataset.skin});addEventListener("afterprint",applySettings);   // paper is white: light words from a dark theme are too pale on it
   matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change",()=>{if(SET.anim==="auto")applySettings()});
-  $("#set-defaults").addEventListener("click",()=>{if(!confirm("Put every setting back to its default? Your progress stays."))return;const keep={date:SET.date};for(const k of Object.keys(SET))delete SET[k];Object.assign(SET,DEFSET,keep);saveSettings();mark();toast("Settings reset to default.")});
+  $("#set-defaults").addEventListener("click",()=>{if(!confirm("Put every setting back to its default? Your progress stays."))return;from($("#set-defaults"),()=>{const keep={date:SET.date,tmode:0},was=Object.assign({},SET);for(const k of Object.keys(SET))delete SET[k];Object.assign(SET,DEFSET,keep);saveSettings();mark();for(const k in DEFSET)if((was[k]||0)!==(SET[k]||0))followSet(k);toast("Settings reset to default.")})});
   $("#set-reset").addEventListener("click",()=>{if(!confirm("Reset ALL progress? Solved marks, saved code, quiz answers and stories will be deleted. This can't be undone. (Tip: export a backup first.)"+(typeof SYNC!=="undefined"&&SYNC.state()?" Sync will be turned off on this device; your synced copy stays on the server until you delete it.":"")))return;
-    for(const k of store.keys())if(k!=="settings")store.set(k,null);store.clearAll(["settings","_ts"]);location.hash="home";setTimeout(()=>location.reload(),1200)});
+    for(const k of store.keys())if(k!=="settings")store.set(k,null);store.clearAll(["settings","_ts","_daily"]);try{localStorage.removeItem("tic-device:today");for(const k of Object.keys(sessionStorage))if(/^(read:|sum:|xdraft$)/.test(k))sessionStorage.removeItem(k)}catch(e){}for(const o of[XDRAFT,TYPED])for(const k in o)delete o[k];takeIn();   // what is in memory goes too: the next press would write it back
+    location.hash="home";setTimeout(()=>store.sent().then(()=>location.reload()),1200)});
   if(typeof SYNC!=="undefined")SYNC.mount($("#set-sync"));
-  $("#set-export").addEventListener("click",()=>{const name="techinterview-progress-"+new Date().toISOString().slice(0,10)+".json";
+  $("#set-export").addEventListener("click",()=>{const name="techinterview-progress-"+today()+".json";
     if(window.TICApp&&TICApp.saveFile){TICApp.saveFile(name,JSON.stringify(store.exportAll(),null,1));return}
-    const blob=new Blob([JSON.stringify(store.exportAll(),null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="techinterview-progress-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)});
+    const blob=new Blob([JSON.stringify(store.exportAll(),null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)});
   $("#set-import").addEventListener("click",()=>$("#set-file").click());
-  $("#set-file").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{store.importAll(JSON.parse(await f.text()));alert("Progress imported.");location.reload()}catch(err){alert("Import failed: "+err.message)}e.target.value=""});
+  // the page is loaded again with what came in. Not when some of it is only in memory: that would lose it
+  $("#set-file").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{store.importAll(JSON.parse(await f.text()));
+    if(store.kept()){await store.sent();alert("Progress imported.");location.reload()}else{alert("Progress imported. But this browser's storage is full or blocked, so it may be gone when you close the page.");dlg.close()}}catch(err){alert("Import failed: "+(err instanceof SyntaxError?"This is not a progress file from this course, or it is damaged.":err.message))}e.target.value=""});
   $("#set-date").addEventListener("change",e=>{SET.date=e.target.value||"";saveSettings()});
   document.addEventListener("click",e=>{const k=e.target.closest("[data-keys]");if(k){e.preventDefault();$("#keys").showModal()}});
-  $("#keys").addEventListener("click",e=>{if(e.target.id==="keys")e.target.close()});
+  $("#keys").addEventListener("click",e=>{if(e.target.id==="keys")e.target.close()});wideKeys($("#keys"));
 }
-const DARKTH=new Set(["dark","amoled","nord"]),SKINS=new Set(["amoled","nord","sepia","forest"]);
 let OPEN_SETTINGS=()=>{};
 // ============ sync button in the top bar ============
 function setupSyncBtn(){
   const b=$("#sync-btn");if(!b)return;
   if(window.top!==window||typeof SYNC==="undefined"){b.hidden=true;return}
+  b.insertAdjacentHTML("beforeend",`<span class="spin" aria-hidden="true"></span>${Ic("check").replace('class="','class="sok ')}`);let tick=0;
   const paint=()=>{
     const s=SYNC.state(),busy=SYNC.busy();
     const st=!s?"off":busy?"busy":s.err?"err":s.pend?"pend":"ok";
+    if(b.dataset.s==="busy"&&st==="ok"){b.dataset.tick=1;clearTimeout(tick);tick=setTimeout(()=>delete b.dataset.tick,1700)}else if(st!=="ok")delete b.dataset.tick;   // it worked: a tick, once
     b.dataset.s=st;
     const ago=s&&s.last?Math.max(0,Math.round((Date.now()-s.last)/60000)):null;
     const when=ago==null?"":ago<1?"just now":ago<60?ago+" min ago":Math.round(ago/60)+" h ago";
@@ -1740,13 +1963,13 @@ function setupSyncBtn(){
     if(SYNC.busy())return;
     const r=await SYNC.now();paint();
     if(r.ok)toast(r.pushed?"Synced. Your other devices will get this.":"Up to date.");
-    else toast("Couldn't sync: "+(r.why==="Failed to fetch"?"you seem to be offline":r.why),"Settings",()=>OPEN_SETTINGS("data"));
+    else if(r.why!=="off")toast("Couldn't sync: "+r.why,"Settings",()=>OPEN_SETTINGS("data"));
   });
 }
 const ACCENTS=new Set(["blue","teal","violet","pink","orange"]),OLDAC={green:"teal",purple:"violet"};   // deep (blue) is the default and has no attribute
 const TS={s:15,m:16.5,l:18,xl:19.5};
 function applySettings(){
-  const th=SET.theme,dark=DARKTH.has(th)||(th==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);
+  const th=matchMedia("(forced-colors: active)").matches?"system":SET.theme,dark=DARKTH.has(th)||(th==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);
   const r=document.documentElement;r.dataset.theme=dark?"dark":"light";
   if(SKINS.has(th))r.dataset.skin=th;else delete r.dataset.skin;
   const f=FS[SET.fs]||FS.m;r.style.setProperty("--edfs",f[0]+"px");r.style.setProperty("--edlh",f[1]+"px");
@@ -1758,65 +1981,153 @@ function applySettings(){
     "no-hc-solved":!SET.hdr_solved,"no-hc-cd":!SET.hdr_cd,"no-hc-mock":!SET.hdr_mock,"no-hc-sync":!SET.hdr_sync,
     "xk-always":SET.xkeys==="always","xk-off":SET.xkeys==="off","ed-light":SET.edTheme==="light","lesson-quick":SET.lesson==="quick"};
   for(const [c,on] of Object.entries(cls))r.classList.toggle(c,!!on);
-  document.body.classList.toggle("sb-hidden",!SET.sb);document.body.classList.toggle("edge-on",!!SET.edge);
-  const pf=edPrefs();EDS.forEach(e=>e.ta.isConnected?e.relayout(pf):EDS.delete(e));
+  document.body.classList.toggle("sb-hidden",!SET.sb);document.body.classList.toggle("edge-on",!!SET.edge);DRAWER.sync();
+  const pf=edPrefs();dropEds();EDS.forEach(e=>e.relayout(pf));
   drawCountdown();
   const bg=getComputedStyle(r).getPropertyValue("--bg").trim()||(dark?"#0d141b":"#fdfcf9");
   $$('meta[name="theme-color"]').forEach(m=>{m.content=bg;m.removeAttribute("media")});
+  const bg0=r.dataset.theme+" "+bg;try{if(localStorage.getItem("tic-device:bg")!==bg0)localStorage.setItem("tic-device:bg",bg0)}catch(e){}   // the next start begins in this colour, before the styles are there
   try{if(window.TICApp&&TICApp.setTheme)TICApp.setTheme(bg,dark)}catch(e){}
   if(typeof curView!=="undefined"&&curView)drawNav(curView);
 }
 function saveSettings(){store.set("settings",SET);applySettings();refreshVids();checkYouTube()}
 applySettings();setupSettings();
+// The small editors on the page show the newest code. A problem's own page asks first when something was typed there (codeFromAfar)
+const newCode=()=>{dropEds();EDS.forEach(e=>{const v=e.key&&!(WS&&WS.ed===e)?store.get("code:"+e.key,null):null;if(typeof v==="string"&&v!==e.get())e.set(v)})};
 // Progress arrived from another device (or an import): take it in without disturbing what's on screen.
-store.onChange(()=>{
+const takeIn=()=>{
   atlasLoad();done=store.get("done",{});solved=store.get("solved",{});resolve=store.get("resolve",{});solvedAt=store.get("solvedAt",{});
-  Object.assign(qs,store.get("quiz",{}));Object.assign(SET,store.get("settings",{}));applySettings();drawHeader();refreshView();
-});
+  for(const k in qs)delete qs[k];Object.assign(qs,store.get("quiz",{}));
+  const v=SET.vsrc+SET.vinst;takeSet(store.get("settings",{}));applySettings();setupSettings.mark();if(v!==SET.vsrc+SET.vinst){refreshVids();checkYouTube()}drawHeader();
+  for(const d of $$("[data-quiz],[data-done]")){const a=document.activeElement,on=d.contains(a),q=on&&a.closest("[data-q]");d.dataset.quiz?mountQuiz(d):mountDone(d);if(on)landOn(q?$(`[data-q="${q.dataset.q}"]`,d):$(a.localName,d)||d)}   // drawn once, not at each visit. The keyboard stays at its question
+  newCode();refreshView();if(typeof PLAYER!=="undefined")PLAYER.refresh();
+};
+store.onChange(takeIn);
+// Another tab saved something. Each tab keeps the progress in memory and saves it whole: without this, the next tick here would write
+// this tab's older copy over it. A tab in the background waits until somebody looks at it. What belongs to one problem ("tic:code:h1")
+// is read when it's needed. If that problem is open here too, this tab takes it over when you come back to it.
+{let t=0,far=false;const take=()=>{t=document.hidden?-1:0;if(!t)store.tell()},here=()=>{if(far&&!document.hidden){far=false;newCode();if((curView||"").startsWith("solve-"))refreshView()}},
+  open=k=>WS&&k.endsWith(":"+WS.id)||[...EDS].some(e=>e.key&&k==="tic:code:"+e.key);
+ addEventListener("storage",e=>{const k=e.key||"";if(k.startsWith("tic:story:"))stories();else if(/^tic:[a-z]\w*$/i.test(k)){clearTimeout(t);t=setTimeout(take,120)}else if(/^tic:(code|note|cases|subs):/.test(k)&&open(k))far=true});
+ addEventListener("focus",here);document.addEventListener("visibilitychange",here);
+ document.addEventListener("visibilitychange",()=>{if(t&&!document.hidden){clearTimeout(t);take()}});
+ addEventListener("pageshow",e=>{if(e.persisted)take()})}   // back from another site, with the page as it was left: meanwhile nobody told it anything
+// Left open over night: a new day has a new plan, more is due, and the streak counts from today. Drawn again as soon as somebody looks
+{let day=today();const turn=()=>{if(document.hidden||day===today())return;day=today();navSoon();if(/^(home|tracker)$/.test(curView))refreshView()};
+ document.addEventListener("visibilitychange",turn);setInterval(turn,30000)}
 function refreshView(){
   const id=curView||"";if(!id)return route();
-  if(id.startsWith("solve-")){codeFromAfar();return}
+  if(id.startsWith("solve-")){WS.look();codeFromAfar();return}
   const el=$("#concept");if(id.startsWith("c-")&&el._upd&&el._upd(true)!==false)return;
   if(/^(drill|coach|mock|trends|cp-)/.test(id))return;   // in the middle of a question or a chat: the next visit shows the new progress
   const sec=$(".view.on");if(!sec)return route();
   const y=scrollY,open=$$("details",sec).map(d=>d.open),xr=XROUTES.find(r=>id.startsWith(r.pre)&&r.ok(id.slice(r.pre.length)));
+  const a=document.activeElement,who=e=>e.getAttribute("href")||e.textContent,was=sec.contains(a)&&who(a);
   if(xr)xr.open(id.slice(xr.pre.length));else if(sec._onShow)sec._onShow();else return;
   const now=$$("details",sec);if(now.length===open.length)now.forEach((d,i)=>{d.open=open[i]});
+  if(was&&!sec.contains(document.activeElement)){const e=$$(a.tagName,sec).find(x=>who(x)===was);if(e){if(e.tabIndex<0)e.tabIndex=-1;e.focus({preventScroll:true})}}   // the keyboard stays on its link, though that is drawn anew
   window.scrollTo(0,y);setTimeout(drawToc,60);
 }
-// The open problem's code changed on another device. If nothing was typed here, show it; otherwise ask.
+// The open problem's code changed on another device or in another tab. If nothing was typed here, show it; otherwise ask.
 function codeFromAfar(){
   if(!WS||!WS.ed)return;const w=WS,far=store.get("code:"+w.id,null);
-  if(far==null||far===w.ed.get())return;
+  if(typeof far!=="string"||far===w.ed.get())return;
   if(w.ed.get()===w.code0){w.ed.set(far);w.code0=far;return}
-  toast("There's different code for this problem from your other device.","Load it",()=>{$("#toast").hidden=true;if(WS===w){w.ed.set(far);w.code0=far}});
+  toast("There's different code for this problem from another device or tab.","Load it",()=>{$("#toast").hidden=true;if(WS===w){w.ed.set(far);w.code0=far}});toast.on="solve-"+w.id;
 }
-atlasBoot();drawHeader();tickCd();setInterval(tickCd,30000);route();refreshVids();checkYouTube();
+atlasBoot();drawHeader();tickCd();setInterval(tickCd,30000);
+// a page that fails must not take the menu, the settings and the updates with it: the course opens instead, and the error is still reported
+try{route()}catch(e){setTimeout(()=>{throw e});try{sessionStorage.removeItem("tic:updPlace")}catch(x){}location.replace("#course");route()}
+refreshVids();checkYouTube();
 
-// ============ update progress: a thin bar at the top while a new version downloads ============
-// f from 0 to 1; at 1 the bar finishes and fades out. "wait" = no numbers yet (a moving sheen).
-function updBar(f,wait){
-  const b=$("#updbar");if(!b)return;clearTimeout(updBar._t);
-  b.hidden=false;b.classList.toggle("wait",!!wait);b.classList.remove("out");
-  const v=Math.round(Math.max(0,Math.min(1,f))*100);b.firstChild.style.transform=`scaleX(${v/100})`;b.setAttribute("aria-valuenow",v);
-  if(v>=100&&!wait)updBar._t=setTimeout(()=>{b.classList.add("out");updBar._t=setTimeout(()=>{b.hidden=true;b.classList.remove("out")},450)},500);
+// ============ the start screen (#boot in index.html) ============
+// The page is there: the logo glides to its place in the top bar. After an update (and in the Android app) the logo's blue covers the page and
+// draws back into the top bar. Nothing waits for this: the start screen lets every click through.
+const topLogo=()=>{const e=$("header.top .lgo,header.top .logo"),r=e&&e.getBoundingClientRect();return r&&r.width&&r.bottom>0?[e,r]:null};
+const flyTo=(R,e)=>`translate(${R.left+R.width/2-innerWidth/2}px,${R.top+R.height/2-innerHeight/2}px) scale(${R.width/e.offsetWidth})`;   // from the middle of the page into the box R
+let COVER=null;   // a copy of the start screen: an update ends with the same picture that the next start begins with
+function startDone(){
+  const b=$("#boot");if(window.BOOT){BOOT.end();if(BOOT.slow){$("#toast").hidden=true;$("#said").textContent=""}}if(!b)return;
+  COVER=b.cloneNode(true);$(".stepln",COVER).remove();$("p",COVER).textContent="";
+  const tile=$("span",b),cv=$(".bcv",b),full=b.classList.contains("full"),L=topLogo(),seen=b.classList.contains("on")?+getComputedStyle(tile).opacity:0;
+  const end=()=>{b.remove();if(L)L[0].style.visibility=""};
+  if(!seen||!Motion.some()||document.hidden)return end();
+  const quick=(e,o,ms=160)=>e&&e.animate([{opacity:getComputedStyle(e).opacity},{opacity:0}],Object.assign({duration:ms,easing:"ease-out",fill:"forwards"},o));
+  if(!Motion.full()||!L||(!full&&seen<.6)){const a=b.animate([{opacity:1},{opacity:0}],{duration:200,easing:"ease-out",fill:"forwards"});a.onfinish=end;setTimeout(end,400);return}
+  quick(b,{pseudoElement:"::before"},200);quick($(".stepln",b),{},120);quick($("p",b),{},120);
+  const R=L[1],MS=430,o={duration:MS,easing:full?"cubic-bezier(.5,.02,.15,1)":Motion.EASE,fill:"forwards"};
+  L[0].style.visibility="hidden";
+  if(full)cv.animate([{transform:"none"},{transform:flyTo(R,cv)}],o);
+  else{   // the climb takes its last step while the logo lands
+    const up=$(".up",b),mk=$(".mk",b),an=up.getAnimations()[0];
+    if(an){const c=an.currentTime||0,n=Math.floor(c/950);an.effect.updateTiming({iterations:n+1});an.updatePlaybackRate(Math.max(.4,((n+1)*950-c)/(MS-60)))}
+    mk.animate([{opacity:0},{opacity:0,offset:.55},{opacity:1}],o);up.animate([{opacity:1},{opacity:1,offset:.6},{opacity:0}],o);
+  }
+  tile.animate([{transform:"none"},{transform:flyTo(R,tile)}],o).onfinish=end;setTimeout(end,MS+250);
 }
-// the pop-up's staged bar: 1 saving your progress, 2 installing, 3 restarting
+
+// ============ updates: what is seen of them ============
+// While a new version downloads, a thin line fills at the very top. Then a small dialog asks (#upd), and its tile shows the rest: the empty mark
+// fills from its lower leaf (saving) to its upper leaf (installing) and grows over the page, which reloads under it.
+const stepLine=(e,f)=>$$("i",e).forEach((x,i)=>{x.style.transform=`scaleX(${Math.max(0,Math.min(1,2*f-i))})`});
+// f from 0 to 1, then the line fades out; below 0 it just goes. Settings tells the same in words, and lies over the line
+function updBar(f){
+  const b=$("#updbar");clearTimeout(updBar._t);if(f<0){b.hidden=true;return}
+  b.hidden=$("#settings").open;b.classList.remove("out");stepLine(b,f);b.setAttribute("aria-valuenow",Math.round(Math.min(1,f)*100));
+  updBar._t=f<1?setTimeout(()=>updBar(-1),60000):setTimeout(()=>{b.classList.add("out");updBar._t=setTimeout(()=>updBar(-1),420)},500);
+}
+// a line of text that changes softly: the old words leave fast, the new ones rise into their place
+function softText(e,t){
+  if(e._t===t&&e.textContent)return;e._t=t;if(!e.textContent||!Motion.full()||!e.offsetWidth){e.textContent=t;return}
+  if(e._out)return;   // the old words are leaving already: the newest ones follow them
+  const out=e._out=e.animate([{opacity:1,transform:"none"},{opacity:0,transform:"translate(3px,-5px)"}],{duration:110,easing:"ease-in",fill:"forwards"});
+  out.onfinish=()=>{e._out=null;e.textContent=e._t;out.cancel();e.animate([{opacity:0,transform:"translate(-4px,8px)"},{opacity:1,transform:"none"}],{duration:300,easing:Motion.EASE})};
+}
+// 0 asks · 1 saving your progress · 2 installing · 3 restarting
 function updStage(n){
-  const pb=$("#upd-pb");if(!pb)return;const v=[8,40,78,100][n]||0;
-  pb.firstChild.style.transform=`scaleX(${v/100})`;pb.setAttribute("aria-valuenow",v);
-  $$("#upd .updsteps li").forEach(li=>{const k=+li.dataset.st;li.classList.toggle("on",k===n);li.classList.toggle("ok",k<n)});
+  const m=$("#upd"),pb=$("#upd-pb");m.classList.toggle("busy",n>0);m.dataset.st=n;
+  pb.style.setProperty("--f",[0,.5,.9,1][n]);pb.setAttribute("aria-valuenow",[0,45,85,100][n]);pb.toggleAttribute("inert",!n);
+  if(n)softText($("#upd-st"),["","Saving your progress","Installing the new version","Restarting"][n]);
+}
+// The tile (or the logo in the top bar) grows until its blue covers the page: the last picture before the reload, and the first one after it.
+function coverPage(R){
+  if(!COVER||!Motion.some()||document.hidden)return Promise.resolve();
+  const b=COVER,full=Motion.full()&&R&&R.width,o={duration:full?440:180,easing:full?"cubic-bezier(.5,.02,.15,1)":"ease-out",fill:"both"};
+  b.className="boot on full"+(INAPP?" app":"");($("dialog[open]")||document.body).append(b);if(b.showPopover){b.popover="manual";b.showPopover()}   // above every dialog
+  const A=full?[$(".bcv",b),$("span",b)].map(e=>e.animate([{transform:flyTo(R,e)},{transform:"none"}],o)):[b.animate([{opacity:0},{opacity:1}],o)];
+  return new Promise(r=>{A[0].onfinish=r;setTimeout(r,o.duration+250)});
 }
 // ============ coming back to the same spot after an update ============
-function savePlace(){try{sessionStorage.setItem("tic:updPlace",JSON.stringify({h:location.hash,y:scrollY,t:Date.now()}))}catch(e){}}
-(function restorePlace(){
-  let p=null;try{p=JSON.parse(sessionStorage.getItem("tic:updPlace")||"null");sessionStorage.removeItem("tic:updPlace")}catch(e){}
+// the page and how far down it was, what was open on it, and the way back
+function savePlace(key="tic:updPlace"){
+  const on=q=>{const e=$(q+" .on");return e&&(e.dataset.t||e.dataset.v)},L=$("#ws-left");
+  try{sessionStorage.setItem(key,JSON.stringify({t:Date.now(),h:location.hash,y:scrollY,o:foldsOf($(".view.on")).map(d=>+d.open).join(""),
+    w:/^solve-/.test(curView)&&L?[on("#ws-ltabs"),on("#ws-mob"),L.scrollTop]:0,s:HIST.s,i:HIST.i,n:HIST.n}))}catch(e){}
+}
+// Gives a promise when parts of the page are still on their way: the start screen stays until everything is in its place.
+function restorePlace(){
+  let p=null,early=false;const take=k=>{const v=JSON.parse(sessionStorage.getItem(k));sessionStorage.removeItem(k);return v};
+  // early: the start itself installed what waited (index.html). It loads twice, and the browser forgets the place then: it was noted when the page was left
+  try{p=take("tic:updPlace");if(sessionStorage.getItem("tic:early")==="1"){early=true;sessionStorage.setItem("tic:early","2");const l=take("tic:latePlace");if(l&&l.h===location.hash){l.t=Date.now();p=l}}}catch(e){}
+  // did it work? The new version clears the old one's files away
+  const tell=(t,k=0)=>setTimeout(async()=>{let n=1;try{n=(await caches.keys()).filter(k=>k.startsWith("tic-shell-")).length}catch(e){}if(PWA.upd==="moved")return;if(n<2)toast(t);else if(k<9)tell(t,k+1)},900);   // a slow phone is still at it. moved: this page is still the old version
+  if(early)tell("Updated to the newest version.");   // while the start screen was up (index.html)
+  const e=HIST.s[HIST.i],again=!p&&e&&e.o;if(again)p={t:Date.now(),h:location.hash,y:e.y,o:e.o};   // loaded again, with folds that you had opened: the browser's own way to the spot doesn't know them
   if(!p||Date.now()-p.t>120000)return;
-  if(p.h&&p.h!==location.hash){location.hash=p.h}
-  const go=()=>window.scrollTo(0,p.y||0);setTimeout(go,120);setTimeout(go,600);
-  updBar(.75);setTimeout(()=>updBar(1),60);
-  setTimeout(async()=>{let v="";try{v=await appVersion()}catch(e){}toast("Updated"+(v&&v!=="unknown"&&v!=="not cached"?" to version "+v:"")+". Carry on where you left off.")},700);
-})();
+  ownPlace();   // a start that loaded twice was at its top in between, and the browser would go there
+  if(p.h!==location.hash){history.replaceState(null,"",p.h||"#");route()}
+  if(p.s&&p.s[p.i]&&p.s[p.i].h.startsWith(curView)){Object.assign(HIST,{s:p.s,i:p.i,n:p.n});histTag()}
+  if(typeof mountLater==="function")mountLater();   // full height first, so the spot is the same
+  const v=$(".view.on"),press=(q,x)=>{const b=x&&$(`${q}="${x}"]`);if(b&&!b.classList.contains("on"))b.click()};
+  if(p.w&&$("#ws-left")){press("#ws-ltabs [data-t",p.w[0]);press("#ws-mob [data-v",p.w[1]);$("#ws-left").scrollTop=p.w[2]}
+  let own=false;for(const e of["wheel","touchstart","pointerdown","keydown"])addEventListener(e,()=>{own=true},{once:true,passive:true,capture:true});
+  const at=curView;HIST.lock=1;   // as after Back: the place counts, not the part that the address names
+  let open=p.o;const put=()=>{if(own||curView!==at)return;open=foldsPut(open,v);window.scrollTo(0,p.y||0)};
+  put();if(!early&&!again)tell("Updated. Back where you left off.");
+  const parts=Promise.all(Object.values(FETCHED).map(x=>x.catch(()=>{})));parts.then(()=>setTimeout(put,30));setTimeout(()=>{put();if(curView===at)HIST.lock=0},600);   // a lesson fetches some of its parts (js/play.js); fonts can still move it a little
+  return Promise.race([parts,new Promise(r=>setTimeout(r,800))]).then(()=>{put();if(p.y&&!again)Motion.enter(v)});
+}
+const back=restorePlace();if(back)back.then(startDone);else startDone();
 
 // ============ installable app (PWA) ============
 // The service worker only runs on a real website (https or localhost), not from a file or inside an embedded frame.
@@ -1825,13 +2136,40 @@ if(INAPP)document.documentElement.classList.add("in-app");
 const PWA={prompt:null,standalone:INAPP||matchMedia("(display-mode: standalone)").matches||navigator.standalone===true,
   ios:/iphone|ipad|ipod/i.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1),
   web:(location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1")&&window.top===window};
-function toast(msg,action,onAction){
-  const t=$("#toast"),a=$("#toast-a");$("#toast-t").textContent=msg;
-  a.hidden=!action;a.textContent=action||"";a.onclick=onAction||null;t.hidden=false;
-  clearTimeout(toast._t);if(!action)toast._t=setTimeout(()=>{t.hidden=true;if(toast._update)toast._update()},5000);
+// ============ short messages ============
+// speak("Saved.") is for a screen reader alone. Its place is always on the page and gets the words a moment later: words that come
+// together with their place are often not read out. While a dialog is open the rest of the page can't be reached: then it stands in there.
+const SAID=$("#said");
+function speak(msg){
+  const host=$$("dialog[open]").pop()||document.body;if(!host.contains(SAID)||(host===document.body&&SAID.closest("dialog")))host.append(SAID);
+  clearTimeout(speak._t);SAID.textContent="";speak._t=setTimeout(()=>{SAID.textContent=msg;speak._t=setTimeout(()=>{SAID.textContent=""},5000)},80);
 }
+// toast("Saved.") goes by itself, but not while the pointer or the keyboard is on it. With an action it stays until somebody answers.
+// The sign follows the words, or say it: toast(text, "", null, "ok" | "warn" | "info"). toast.on: the page it is about; it goes with that page.
+function toast(msg,action,onAction,kind){
+  const t=$("#toast"),a=$("#toast-a"),x=$("#toast-t"),was=!t.hidden,same=was&&x.textContent===msg,host=$$("dialog[open]").pop()||document.body,foot=$(".wmain>.wact");
+  kind=kind||(/\b(couldn't|can't|didn't|failed|offline)\b/i.test(msg)?"warn":/^(saved|synced|up to date|updated|installed|copied|settings reset|your earlier)|complete!?$/i.test(msg)?"ok":"info");
+  if(was&&!same&&Motion.some()){   // a picture of the old message leaves while the new one comes
+    const g=t.cloneNode(true),r=t.getBoundingClientRect();g.inert=true;for(const e of[g,...$$("[id]",g)])e.removeAttribute("id");g.removeAttribute("role");g.style.cssText=`left:${r.left}px;right:auto;top:${r.top}px;bottom:auto;width:${r.width}px;max-width:none`;
+    t.parentNode.append(g);g.animate([{opacity:1,transform:"none"},{opacity:0,transform:Motion.full()?"translate(5px,-12px) scale(.98)":"none"}],{duration:130,easing:"ease-in",fill:"forwards"}).onfinish=()=>g.remove();
+  }
+  // an open dialog makes the rest of the page unreachable: then the message belongs into the dialog
+  if(t.parentNode!==host&&(host!==document.body||t.closest("dialog"))){host.append(t);if(host!==document.body)host.addEventListener("close",()=>document.body.append(t),{once:true})}
+  t.style.setProperty("--foot",(foot&&foot.offsetHeight||0)+"px");t.dataset.k=kind;$(".tleaf",t).innerHTML=Ic({ok:"check",warn:"warn",info:"info"}[kind]);
+  x.textContent=msg;toast.on=null;a.hidden=!action;a.textContent=action||"";a.onclick=onAction?()=>{toastEnd();onAction()}:null;t.hidden=false;
+  if(!same)if(Motion.full())t.animate([{opacity:0,transform:"translate(-8px,24px) scale(.96)"},{opacity:1,transform:"translate(-2px,6px)",offset:.42},{opacity:1,transform:"none"}],{duration:480,delay:was?100:0,fill:"backwards",easing:Motion.EASE});else if(Motion.some())t.animate([{opacity:0},{opacity:1}],{duration:160,delay:was?100:0,fill:"backwards"});
+  toast.ms=action?0:Math.max(4500,2200+msg.length*60);toastGo();speak(msg+(action?` ${action}.`:""));
+}
+// without storage everything works as long as the page is open: said once, with the way to keep it
+store.onLost(blocked=>toast(`This browser ${blocked?"blocks its storage":"has no storage left"}. What you do now is lost when you close the page, unless you export it first.`,"Open Settings",()=>OPEN_SETTINGS("data"),"warn"));
+let toastHeld=0,toastFrom=null;   // held: 1 the pointer, 2 the keyboard is on it; from: where the focus was before
+const toastGo=ms=>{clearTimeout(toast._t);if(toast.ms&&!toastHeld)toast._t=setTimeout(()=>{$("#toast").hidden=true},ms||toast.ms)};
+const toastEnd=()=>{const t=$("#toast"),back=t.contains(document.activeElement)&&toastFrom;t.hidden=true;toastHeld=0;if(back&&back.isConnected)back.focus()};
+{const t=$("#toast"),on=k=>{toastHeld|=k;clearTimeout(toast._t)},off=k=>{toastHeld&=~k;toastGo(2500)};
+ t.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse")on(1)});t.addEventListener("pointerleave",()=>off(1));
+ t.addEventListener("focusin",e=>{if(!t.contains(e.relatedTarget))toastFrom=e.relatedTarget;on(2)});t.addEventListener("focusout",()=>off(2));
+ $("#toast-x").addEventListener("click",toastEnd);t.addEventListener("keydown",e=>{if(e.key==="Escape"&&!t.hidden){e.preventDefault();toastEnd()}})}
 async function appVersion(){try{const k=(await caches.keys()).find(k=>k.startsWith("tic-shell-"));return k?k.slice(10):"not cached"}catch(e){return"unknown"}}
-$("#toast-x").addEventListener("click",()=>{$("#toast").hidden=true;toast._update=null});
 function drawInstall(){
   const can=!!PWA.prompt&&!PWA.standalone;
   $("#set-install").hidden=!can;
@@ -1840,7 +2178,7 @@ function drawInstall(){
     :can?"Adds the course to your home screen. It opens full screen and works offline."
     :PWA.ios?"On iPhone or iPad: open this site in Safari, tap Share, then “Add to Home Screen”."
     :!PWA.web?"Open the course website to install it as an app."
-    :"Android: in Chrome, open the ⋮ menu and tap “Install app” (or “Add to Home screen”). Computer: use the install icon in the address bar.";
+    :"Android: in Chrome, open the menu (three dots) and tap “Install app” (or “Add to Home screen”). Computer: use the install icon in the address bar.";
 }
 async function doInstall(){
   if(!PWA.prompt)return;const ev=PWA.prompt;PWA.prompt=null;
@@ -1848,7 +2186,19 @@ async function doInstall(){
   drawInstall();
 }
 $("#set-install").addEventListener("click",doInstall);
-if(PWA.web&&"serviceWorker" in navigator){$("#set-update").hidden=false;$("#set-update").addEventListener("click",()=>PWA.check&&PWA.check());appVersion().then(v=>{$("#set-version").textContent=" Version "+v})}
+// Settings → Data & app → Updates: where an update stands, and its button.
+const UPDT={idle:"New lessons and fixes arrive by themselves.",look:"Looking for a new version",none:"You have the newest version.",off:"Couldn't look for a new version: you seem to be offline.",early:"Updates work on the course website, after it has loaded once.",
+  load:"A new version is downloading",fail:"The download stopped. It starts again by itself.",ready:"A new version is ready. Your progress and your place are kept.",moved:"The new version is already running in another tab. Reload to use it here."};
+function drawUpd(k,f){
+  const b=$("#set-update"),t=$("#set-upd"),go=k==="ready"||k==="moved";PWA.upd=k;document.documentElement.toggleAttribute("data-upd",go);
+  if(f)t.textContent=t._t=UPDT[k]+": "+Math.round(f*100)+"%";else softText(t,UPDT[k]);
+  b.disabled=k==="look"||k==="load";b.classList.toggle("go",go);b.textContent=k==="moved"?"Reload":go?"Update now":"Check for updates";
+  const s=$("#sync-on");if(s)s.classList.toggle("go",!go);   // one filled button at a time
+  for(const[q,n]of[["#set-btn","Settings"],["#set-tabs [data-tab=data]","Data & app"]]){const e=$(q);if(e)e.setAttribute("aria-label",n+(go?": a new version is ready":""))}   // the leaf on them, in words
+}
+if(PWA.web&&"serviceWorker" in navigator){$("#set-update").hidden=false;$("#set-update").addEventListener("click",()=>PWA.check&&PWA.check());appVersion().then(v=>{$("#set-version").textContent="Version "+v})}
+else $("#set-update").closest(".srow").hidden=true;
+drawUpd("idle");
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();if(INAPP)return;PWA.prompt=e;drawInstall()});
 addEventListener("appinstalled",()=>{PWA.prompt=null;drawInstall();toast("Installed! Open “Interview Prep” from your home screen.");keepData()});
 function keepData(){try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}}
@@ -1856,10 +2206,10 @@ if(PWA.standalone)keepData();
 drawInstall();
 // ============ Android app: the widget, the daily reminder and haptics ============
 // The app keeps a small summary for its home-screen widget and daily notification: course %, the next lesson,
-// reviews due and the streak. It stays on the phone.
+// cards due and the streak. It stays on the phone.
 function appSummary(){
   const all=courseLessons(),cs=all.map(l=>l.c),M=progMap(cs),nx=all.find(l=>M.get(l.c.id).s<2);
-  return{pct:Math.round(avgF(cs,M)*100),done:cs.filter(c=>M.get(c.id).s>=2).length,total:cs.length,
+  return{pct:p100(avgF(cs,M)),done:cs.filter(c=>M.get(c.id).s>=2).length,total:cs.length,
     next:nx?{id:nx.c.id,num:nx.num,t:nx.c.n}:null,due:dueQs().length,streak:streak(),today:!!alog[today()],day:today()};
 }
 const HASAPP=k=>INAPP&&window.TICApp&&typeof TICApp[k]==="function";
@@ -1872,15 +2222,14 @@ store.onSet(k=>{if(/^(cst|solved|mcq|srs|alog|xatt|xdone)$/.test(k))pushSummary(
 document.addEventListener("visibilitychange",()=>{if(document.hidden)pushSummary(true)});
 // Settings → Data & app → Daily reminder (only in the app)
 function setupDaily(){
-  const row=$("#set-daily")&&$("#set-daily").closest(".srow");if(!row)return;
-  row.hidden=!HASAPP("setDaily");if(row.hidden)return;
+  const b=$("#ss-daily"),tm=$("#set-dtime"),row=b.closest(".srow");row.hidden=!HASAPP("setDaily");if(row.hidden)return;
   const d=Object.assign({on:false,t:"19:00"},store.local("_daily")||{});
-  const draw=msg=>{$$("#set-daily [data-dv]").forEach(b=>{const on=(b.dataset.dv==="1")===d.on;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});$("#set-dtime").value=d.t;$("#set-dtime").disabled=!d.on;if(msg!=null)$("#set-dmsg").textContent=msg};
-  const apply=()=>{store.local("_daily",d);const[h,m]=d.t.split(":").map(Number);try{TICApp.setDaily(d.on,h||19,m||0)}catch(e){}pushSummary(true)};
-  window.TICDaily=ok=>{if(!ok){d.on=false;store.local("_daily",d);draw("Notifications are blocked for the app. Allow them in your phone's Settings → Apps → Tech Interview → Notifications, then turn this on again.")}else draw(d.on?`On: every day at ${d.t}, unless you've already studied.`:"Off.")};
-  $("#set-daily").addEventListener("click",e=>{const b=e.target.closest("[data-dv]");if(!b)return;d.on=b.dataset.dv==="1";haptic("press");draw(d.on?`On: every day at ${d.t}, unless you've already studied.`:"Off.");apply()});
-  $("#set-dtime").addEventListener("change",e=>{if(!/^\d\d:\d\d$/.test(e.target.value))return;d.t=e.target.value;draw(`On: every day at ${d.t}, unless you've already studied.`);apply()});
-  draw(d.on?`On: every day at ${d.t}, unless you've already studied.`:"");
+  const draw=msg=>{b.classList.toggle("on",d.on);b.setAttribute("aria-checked",d.on);tm.value=d.t;tm.parentNode.hidden=!d.on;$("#set-dmsg").textContent=msg||""};
+  const apply=()=>{draw();store.local("_daily",d);try{TICApp.setDaily(d.on,...d.t.split(":").map(Number))}catch(e){}pushSummary(true)};
+  window.TICDaily=ok=>{if(ok)return draw();d.on=false;store.local("_daily",d);draw("Notifications are blocked for the app. Allow them in your phone's Settings → Apps → Tech Interview → Notifications, then turn this on again.")};
+  b.addEventListener("click",()=>{d.on=!d.on;haptic("press");apply()});
+  tm.addEventListener("change",()=>{if(/^\d\d:\d\d$/.test(tm.value)){d.t=tm.value;apply()}});
+  draw();
 }
 setupDaily();pushSummary();
 (function setupAppVer(){
@@ -1890,58 +2239,81 @@ setupDaily();pushSummary();
   $("#set-appchk").addEventListener("click",()=>{haptic("press");try{TICApp.checkUpdate()}catch(e){}});
 })();
 if(PWA.web&&"serviceWorker" in navigator){
-  // Updates: a new release installs in the background, then takes over:
-  // - at once if the app was just opened and not touched yet, or comes back after 10+ minutes away
-  //   (code is saved as you type, and the address keeps your place);
-  // - otherwise a "Reload" offer stays on screen (other messages don't replace it for good).
-  let switching=false,touched=false,hiddenAt=0;const boot=Date.now();
+  // Updates. A new release downloads in the background and waits: the page goes on with the files of its own version. It takes over
+  // - at once, if the app was just opened and not touched yet, or comes back after 10+ minutes away (code is saved as you type, and savePlace() keeps the place);
+  // - otherwise when the learner says so. A dialog asks once, in a calm moment. "Later" is safe: the leaf on the settings button stays, and the next start installs it.
+  const SW=navigator.serviceWorker,m=$("#upd");
+  let had=!!SW.controller,took=null,moved=false,mine=false,broke=false,switching=false,asked=false,later=false,touched=false,hiddenAt=0,typed=0;const boot=Date.now();
   addEventListener("pointerdown",()=>{touched=true},{capture:true,once:true});
-  addEventListener("keydown",()=>{touched=true},{capture:true,once:true});
-  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!switching)return;updStage(3);updBar(1,true);setTimeout(()=>location.reload(),$("#upd").hidden?60:380)});
-  // a release downloading in the background: the thin bar at the top fills as its files arrive
-  // (only for people who already have the app; a first visit installs quietly)
-  navigator.serviceWorker.addEventListener("message",e=>{const d=e.data||{};if(d.type!=="tic-upd"||!navigator.serviceWorker.controller||!d.total)return;updBar(d.done/d.total)});
-  // remember where the learner is, so the reloaded page opens on the same spot
-  const apply=w=>{switching=true;savePlace();updStage(1);if($("#upd").hidden)updBar(.9,true);
-    Promise.race([typeof SYNC!=="undefined"&&SYNC.flush?SYNC.flush():null,new Promise(r=>setTimeout(r,2500))]).catch(()=>{}).then(()=>{updStage(2);w.postMessage("skipWaiting")})};
-  const fresh=()=>!touched&&Date.now()-boot<20000;
-  // A new release: a pop-up over the page with one button. Progress is already saved as you go.
-  const offer=w=>{if(fresh())return apply(w);updModal(w)};
-  function updModal(w){
-    const m=$("#upd");if(!m.hidden&&m._w===w)return;m._w=w;
-    $("#upd-ask").hidden=false;$("#upd-wait").hidden=true;m.hidden=false;updStage(0);
-    const b=$("#updbar");if(b&&!b.hidden)updBar(1);
-    $("#upd-go").onclick=()=>{$("#upd-ask").hidden=true;$("#upd-wait").hidden=false;apply(w)};
-    setTimeout(()=>$("#upd-go").focus(),50);
+  addEventListener("keydown",()=>{touched=true;typed=Date.now()},true);
+  const waiting=()=>SW.controller&&PWA.reg&&PWA.reg.waiting,fresh=()=>!touched&&Date.now()-boot<20000;
+  // a release is downloading: the line at the top fills as its files arrive (only for people who already have the app; a first visit installs quietly)
+  SW.addEventListener("message",e=>{const d=e.data||{};if(d.type!=="tic-upd"||!SW.controller||!d.total||broke)return;updBar(d.done/d.total);if(PWA.upd==="load")drawUpd("load",d.done/d.total)});
+  // it took over: because this page asked for it, or because another tab did. Then this page still runs the old version, with the new one's files
+  SW.addEventListener("controllerchange",()=>{
+    if(!had){had=true;return}   // the very first visit
+    moved=true;if(took)return took();if(switching)return;
+    drawUpd("moved");if(fresh())return apply();if(!m.open)toast(mine?"The new version is ready now.":"The course was updated in another tab.","Reload",()=>apply());   // mine: asked for here, but it took too long
+  });
+  const show=busy=>{$("#upd-ask").hidden=busy;$("#upd-wait").hidden=!busy;m.setAttribute("aria-labelledby",busy?"upd-w":"upd-h");if(busy)m.removeAttribute("aria-describedby");m.hidden=false;if(!m.open)m.showModal()};
+  const slow=t=>{softText($("#upd-st"),t);$("#upd-re").hidden=false};
+  // The three stages. Without the dialog (just opened, or back after a while) only the cover is seen.
+  async function apply(open){
+    if(switching)return;switching=true;$("#updbar").hidden=true;
+    const w=waiting(),tile=$("#upd-pb"),card=tile.parentNode,wait=t=>new Promise(r=>setTimeout(r,m.open&&Motion.full()?t:0)),was=m.open&&tile.getBoundingClientRect();
+    if(was){   // the card keeps its size, and the tile glides into its middle
+      card.style.minHeight=card.offsetHeight+"px";if(Motion.some())await $("#upd-ask").animate([{opacity:1},{opacity:0}],{duration:120,fill:"forwards"}).finished.catch(()=>{});
+      show(true);const r=tile.getBoundingClientRect();if(Motion.full())tile.animate([{transform:`translateY(${was.top-r.top}px)`},{transform:"none"}],{duration:420,easing:Motion.EASE});
+    }else if(open)show(true);
+    $("#upd-re").hidden=true;if(m.open)$("#upd-wait").focus();savePlace();updStage(1);
+    await Promise.all([Promise.race([typeof SYNC!=="undefined"&&SYNC.flush?SYNC.flush():null,new Promise(r=>setTimeout(r,2500))]).catch(()=>{}),wait(450)]);
+    updStage(2);
+    if(w&&!moved){
+      const late=setTimeout(()=>{if(m.open)slow("This is taking longer than usual");else{switching=false;took=null;drawUpd("ready")}},8000);
+      w.addEventListener("statechange",()=>{if(w.state==="redundant"&&!moved)slow("The new version couldn't be installed")});
+      await Promise.all([new Promise(r=>{took=r;mine=true;w.postMessage("skipWaiting")}),wait(500)]);clearTimeout(late);
+    }
+    updStage(3);if(m.open&&Motion.full())tile.animate([{transform:"none"},{transform:"scale(1.08)",offset:.45},{transform:"none"}],{duration:360,easing:"ease-in-out"});await wait(260);
+    savePlace();const L=m.open?[0,tile.getBoundingClientRect()]:topLogo();await coverPage(L&&L[1]);location.reload();
   }
-  // keep keyboard focus inside the pop-up; Escape does nothing
-  document.addEventListener("keydown",e=>{const m=$("#upd");if(m.hidden)return;if(e.key==="Escape"){e.preventDefault();e.stopPropagation()}if(e.key==="Tab"){e.preventDefault();const b=$("#upd-go");if(!$("#upd-ask").hidden)b.focus()}},true);
+  // Ask, once, and in a calm moment: not while somebody types, sits an exam or has another dialog open
+  const calm=()=>Date.now()-typed>3000&&!document.hidden&&!$("dialog[open]")&&!/^(mock|cp-)/.test(curView||"");
+  const offer=()=>{if(fresh())return apply();drawUpd("ready");if(asked)return;asked=true;
+    (function look(){if(!waiting()||later)return;if(switching||!calm())return setTimeout(look,1000);$("#upd-pb").parentNode.style.minHeight="";updStage(0);show(false);document.documentElement.removeAttribute("data-upd")})()};
+  // "Later": the new leaf goes to the settings button, where it can be found again
+  const park=()=>{
+    const a=$(".ul",m).getBoundingClientRect(),b=$("#set-btn").getBoundingClientRect();if(m.open)m.close();if(!Motion.full()||!b.width)return;
+    const e=document.createElement("i"),x=b.right-13,y=b.top+4,k=a.width/9,dx=a.left+a.width/2-x-4.5,dy=a.top+a.height/2-y-4.5;e.className="leaf";e.style.cssText=`left:${x}px;top:${y}px;width:9px;height:9px;background:var(--spark)`;document.body.append(e);
+    e.animate([{transform:`translate(${dx}px,${dy}px) scale(${k})`},{transform:`translate(${dx*.4}px,${dy*.52}px) scale(${1+(k-1)*.4})`,offset:.42},{transform:"none"}],{duration:620,easing:"cubic-bezier(.45,.05,.2,1)"}).onfinish=()=>e.remove();
+  };
+  $("#upd-go").addEventListener("click",()=>apply());$("#upd-later").addEventListener("click",park);$("#upd-re").addEventListener("click",()=>{savePlace();location.reload()});
+  m.addEventListener("cancel",e=>{e.preventDefault();if(!switching)park()});   // Escape
+  m.addEventListener("click",e=>{if(e.target===m&&!switching)park()});
+  m.addEventListener("keydown",e=>{if(!e.target.closest("button")&&/^( |Page|Arrow|Home|End)/.test(e.key))e.preventDefault()});   // the page behind stays where it is
+  m.addEventListener("close",()=>{m.hidden=true;if(switching&&$("#upd-re").hidden)return;switching=false;took=null;later=true;drawUpd(moved?"moved":"ready")});   // one that hangs can be started again
+  const watch=w=>{if(!w||!SW.controller)return;let got=false;broke=false;drawUpd("load");
+    w.addEventListener("statechange",()=>{if(w.state==="installed"){got=true;offer()}else if(w.state==="redundant"&&!got){broke=true;updBar(-1);drawUpd(waiting()?"ready":"fail")}})};   // broke: its last word can come after its end and mustn't bring the line back. ready: one that came before it can still be waiting
   const startSW=()=>{
-    navigator.serviceWorker.register("sw.js").then(reg=>{
-      PWA.reg=reg;
-      if(reg.waiting&&navigator.serviceWorker.controller)offer(reg.waiting);
-      reg.addEventListener("updatefound",()=>{const w=reg.installing;if(!w)return;
-        w.addEventListener("statechange",()=>{if(w.state==="installed"&&navigator.serviceWorker.controller)offer(w)})});
+    SW.register("sw.js").then(reg=>{
+      PWA.reg=reg;if(waiting())offer();else watch(reg.installing);
+      reg.addEventListener("updatefound",()=>watch(reg.installing));
       setInterval(()=>reg.update().catch(()=>{}),60*60*1000);
-      // Android keeps an installed app alive in the background: look for a new release each time it comes back
+      // an installed app stays alive in the background: look for a new release each time it comes back. After "Later" only a night away counts as a new start
       document.addEventListener("visibilitychange",()=>{
-        if(document.hidden){hiddenAt=Date.now();return}
-        const away=hiddenAt&&Date.now()-hiddenAt>10*60*1000;
-        if(away&&reg.waiting&&navigator.serviceWorker.controller)return apply(reg.waiting);
+        if(document.hidden){hiddenAt=Date.now();if(waiting())savePlace("tic:latePlace");return}
+        if(waiting()&&hiddenAt&&Date.now()-hiddenAt>(later?8*36e5:6e5))return apply();
         reg.update().catch(()=>{});
       });
     }).catch(e=>console.warn("service worker",e));
   };
-  // Settings → "Check for updates": shows the version and fetches a new one if there is one
+  // Settings → "Check for updates", and "Update now" when there is one: the answer comes in the same place, so nothing asks a second time
   PWA.check=async()=>{
-    const reg=PWA.reg||await navigator.serviceWorker.getRegistration();
-    if(!reg){toast("Updates work on the course website, after it has loaded once.");return}
-    toast("Checking for a new version…");
-    try{await reg.update()}catch(e){toast("Couldn't check: you seem to be offline.");return}
-    const w=reg.waiting||reg.installing;
-    if(!w){toast("You have the latest version ("+(await appVersion())+").");return}
-    if(w.state==="installed")return updModal(w);
-    w.addEventListener("statechange",()=>{if(w.state==="installed")updModal(w)});
+    if(moved||waiting())return apply(true);
+    const reg=PWA.reg||await SW.getRegistration();if(!reg)return drawUpd("early");
+    drawUpd("look");const t=Date.now();let k="none";
+    try{await reg.update();if(waiting()||reg.installing){k=waiting()?"ready":"load";asked=later=true}}catch(e){k="off"}
+    await new Promise(r=>setTimeout(r,Math.max(0,500-(Date.now()-t))));
+    if(PWA.upd==="look")drawUpd(k);   // else the download has told already
   };
   if(document.readyState==="complete")startSW();else addEventListener("load",startSW);
 }

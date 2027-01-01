@@ -1,7 +1,7 @@
 // More runnable practice for software engineering (swe.*), graphics (gfx.*) and mobile (mobile.*).
 
 // ---------- swe ----------
-P({id:"zf1",tp:"eng",c:"swe.cli",t:"Parse command-line arguments by hand",d:"M",pr:2,p:`Write <code>parse_args(argv)</code> returning <code>(flags, options, positional)</code>: <code>--name=value</code> and <code>--name value</code> set options (a <code>--name</code> followed by another option, or by nothing, is a flag); <code>-abc</code> sets flags a, b and c; everything after <code>--</code> is positional; anything else is positional. flags is a sorted list, options a dict.`,
+P({id:"zf1",tp:"eng",c:"swe.cli",t:"Parse command-line arguments by hand",d:"M",pr:2,p:`Write <code>parse_args(argv)</code> returning <code>(flags, options, positional)</code>: <code>--name=value</code> and <code>--name value</code> set options (a <code>--name</code> followed by another option, or by nothing, is a flag); <code>-abc</code> sets flags a, b and c; everything after <code>--</code> is positional; anything else is positional. A single <code>-</code> is an ordinary word, not an option: it can be positional or the value of a <code>--name</code>. flags is a sorted list without repeats, options a dict.`,
 sig:"parse_args(argv)",
 T:[["parse_args(['-vx', '--out=build', '--force', '--level', '3', 'src', '--', '--not-an-option'])","(['force', 'v', 'x'], {'out': 'build', 'level': '3'}, ['src', '--not-an-option'])"],["parse_args([])","([], {}, [])"],["parse_args(['--dry-run', '-q', 'a', 'b'])","(['dry-run', 'q'], {}, ['a', 'b'])"]],
 h:["Walk with an index so '--name value' can consume the next item."],
@@ -17,7 +17,7 @@ sol:R`def parse_args(argv):
             name, eq, val = a[2:].partition("=")
             if eq:
                 opts[name] = val
-            elif i + 1 < len(argv) and not argv[i + 1].startswith("-"):
+            elif i + 1 < len(argv) and (argv[i + 1] == "-" or not argv[i + 1].startswith("-")):
                 opts[name] = argv[i + 1]
                 i += 1
             else:
@@ -312,7 +312,7 @@ def rollout(start_day, phases, bake_days, holidays):
 why:`A design doc's rollout plan should be concrete: when each step happens and how long it bakes before widening. Skipping weekends and holidays avoids widening a release when nobody is watching.`,
 w:["'Roll out gradually' with no dates.","Compute calendar dates for each phase, skipping non-working days.",["Start on a working day","Each phase bakes N working days","Skip weekends and holidays"],"Never start a phase on a Friday before a holiday if you can avoid it; the schedule makes that visible."]});
 
-P({id:"zf12",tp:"eng",c:"swe.agile",t:"Burndown: are we on track?",d:"E",pr:2,p:`Write <code>burndown(total, remaining, sprint_days)</code>: <code>remaining</code> is the list of points left at the end of each day so far. Return <code>(ideal_today, behind_by, projected_day)</code>: ideal_today = total × (1 − days_so_far / sprint_days) rounded to 1; behind_by = remaining today − ideal rounded to 1; projected_day = the day the work finishes at the average burn rate so far (ceil), or None if nothing has burned.`,
+P({id:"zf12",tp:"eng",c:"swe.agile",t:"Burndown: are we on track?",d:"E",pr:2,p:`Write <code>burndown(total, remaining, sprint_days)</code>: <code>remaining</code> is the list of points left at the end of each day so far. Return <code>(ideal_today, behind_by, projected_day)</code>: ideal_today = total × (1 − days_so_far / sprint_days) rounded to 1; behind_by = remaining today − ideal rounded to 1; projected_day = the day the work finishes at the average burn rate so far (ceil), or None if nothing has burned. Rounding must not add a day: at 7 points in 5 days, 21 points take exactly 15 days.`,
 sig:"burndown(total, remaining, sprint_days)",
 T:[["burndown(40, [38, 35, 33, 30], 10)","(24.0, 6.0, 16)"],["burndown(20, [20, 20], 10)","(16.0, 4.0, None)"],["burndown(30, [24, 18, 12], 10)","(21.0, -9.0, 5)"]],
 h:["Average burn per day = (total − remaining[-1]) / days so far."],
@@ -323,12 +323,12 @@ def burndown(total, remaining, sprint_days):
     ideal = round(total * (1 - days / sprint_days), 1)
     behind = round(remaining[-1] - ideal, 1)
     burned = total - remaining[-1]
-    proj = math.ceil(total / (burned / days)) if burned > 0 else None
+    proj = math.ceil(total * days / burned) if burned > 0 else None      # multiply first: one division, one rounding
     return ideal, behind, proj`,
 why:`A burndown makes slippage visible early: on day 4 the team is 6 points behind and will finish around day 16 of a 10-day sprint, a conversation to have now, not on the last day.`,
 w:["Discovering on the last day that the sprint won't finish.","Compare with the ideal line and project the finish from the actual burn rate.",["Ideal remaining today","Gap","Average rate","Projected finish day"],"Projection is from day 0: total / rate."]});
 
-P({id:"zf13",tp:"eng",c:"swe.semver",t:"Next version from conventional commits",d:"M",pr:2,p:`Write <code>next_version(current, commits)</code>. Commit messages follow Conventional Commits: a "!" after the type (like <code>feat!:</code>) or a line starting with <code>BREAKING CHANGE:</code> means major; <code>feat</code> means minor; <code>fix</code> or <code>perf</code> means patch; anything else (docs, chore, test…) doesn't release. For versions below 1.0.0, breaking changes bump minor instead of major. Return the new version string, or the current one if nothing releases.`,
+P({id:"zf13",tp:"eng",c:"swe.semver",t:"Next version from conventional commits",d:"M",pr:2,p:`Write <code>next_version(current, commits)</code>. Commit messages follow Conventional Commits: a "!" after the type (like <code>feat!:</code>) or a line starting with <code>BREAKING CHANGE:</code> means major; <code>feat</code> means minor; <code>fix</code> or <code>perf</code> means patch; anything else (docs, chore, test…) doesn't release, and neither does a message that doesn't begin with a type and a colon, such as a merge commit. For versions below 1.0.0, breaking changes bump minor instead of major. Return the new version string, or the current one if nothing releases.`,
 sig:"next_version(current, commits)",
 T:[["[next_version('1.4.2', ['fix: null check']), next_version('1.4.2', ['feat(api): add search', 'fix: typo']), next_version('1.4.2', ['feat!: drop v1 endpoints']), next_version('1.4.2', ['docs: readme'])]","['1.4.3', '1.5.0', '2.0.0', '1.4.2']"],["next_version('0.9.3', ['refactor: x\\n\\nBREAKING CHANGE: config renamed'])","'0.10.0'"],["next_version('2.0.0', [])","'2.0.0'"]],
 h:["re.match(r'(\\w+)(\\([^)]*\\))?(!)?:', msg)."],
@@ -482,7 +482,7 @@ why:`Duplication is the main signal for "extract function": fix a bug in one cop
 w:["Copy-paste, then forget the copy.","Normalise lines and look for repeated windows.",["Strip and filter lines","Slide a window","Group identical windows","Report repeats"],"Comments and indentation shouldn't hide a duplicate."]});
 
 // ---------- gfx ----------
-P({id:"zf18",tp:"eng",c:"gfx.color",t:"Convert between RGB and HSL",d:"M",pr:2,p:`Write <code>rgb_to_hsl(r, g, b)</code> (0–255 inputs) returning <code>(h, s, l)</code> with h in degrees 0–360 and s, l in percent, all rounded to whole numbers, and <code>hsl_to_rgb(h, s, l)</code> returning integer RGB (rounded with Python's <code>round</code>). Then <code>lighten(hex_color, amount)</code>: convert, add amount to l (clamped 0–100), convert back, return "#rrggbb".`,
+P({id:"zf18",tp:"eng",c:"gfx.color",t:"Convert between RGB and HSL",d:"M",pr:2,p:`Write <code>rgb_to_hsl(r, g, b)</code> (0–255 inputs) returning <code>(h, s, l)</code> with h in degrees (0 to 359; 360 counts as 0) and s, l in percent, all rounded to whole numbers, and <code>hsl_to_rgb(h, s, l)</code> returning integer RGB (rounded with Python's <code>round</code>). Then <code>lighten(hex_color, amount)</code>: convert, add amount to l (clamped 0–100), convert back, return "#rrggbb".`,
 sig:"rgb_to_hsl(r, g, b)",st:R`def rgb_to_hsl(r, g, b):
     pass
 
@@ -800,7 +800,7 @@ sol:R`def project(K, p):
     return round(K["fx"] * X / Z + K["cx"], 1), round(K["fy"] * Y / Z + K["cy"], 1)
 
 def unproject(K, u, v, depth):
-    return round((u - K["cx"]) * depth / K["fx"], 3), round((v - K["cy"]) * depth / K["fy"], 3), depth`,
+    return round((u - K["cx"]) * depth / K["fx"], 3), round((v - K["cy"]) * depth / K["fy"], 3), round(depth, 3)`,
 why:`AR anchors virtual objects to the real world by projecting 3D points into the camera image every frame. Depth sensors run the inverse: pixel plus depth gives a 3D point.`,
 w:["Hard-coding screen positions.","Project with the intrinsics; unproject with depth.",["Divide by Z","Scale by focal length","Shift by the principal point","Reverse for unproject"],"Points behind the camera must not be drawn."]});
 
@@ -964,7 +964,7 @@ def renders(prop_history):
 why:`Passing a new object or inline function as a prop ({color: "red"} written in render) defeats memoisation because it's a different object every time. Hoist constants or use useMemo/useCallback.`,
 w:["Deep-comparing props on every render.","Compare props shallowly: same references, or equal primitives.",["Same keys","Identity for objects","Equality for primitives","Count changes"],"An identical-looking object literal is still a new reference."]});
 
-P({id:"zf36",tp:"eng",c:"mobile.flutter",t:"Which widgets rebuild after setState?",d:"M",pr:2,p:`The widget tree is a dict name → list of children; <code>const_widgets</code> is a set of widgets created with const constructors. Write <code>rebuilt(tree, root, changed, const_widgets)</code>: calling setState on <code>changed</code> rebuilds it and its descendants, except that a const widget (and its whole subtree) is skipped. Return the sorted list of rebuilt widget names.`,
+P({id:"zf36",tp:"eng",c:"mobile.flutter",t:"Which widgets rebuild after setState?",d:"M",pr:2,p:`The widget tree is a dict name → list of children; <code>const_widgets</code> is a set of widgets created with const constructors. Write <code>rebuilt(tree, root, changed, const_widgets)</code>: calling setState on <code>changed</code> rebuilds it (even if it's a const widget itself) and its descendants, except that a const widget below it is skipped, with its whole subtree. Return the sorted list of rebuilt widget names.`,
 sig:"rebuilt(tree, root, changed, const_widgets)",
 setup:R`TREE = {"App": ["Home"], "Home": ["Header", "Counter", "Footer"], "Header": ["Logo", "Title"], "Counter": ["Text", "Button"], "Footer": ["Links"],
         "Logo": [], "Title": [], "Text": [], "Button": [], "Links": []}`,
@@ -1007,7 +1007,7 @@ sol:R`def install_problems(manifest, https, has_sw):
 why:`Browsers only offer "Install app" when the manifest, HTTPS and a service worker are all in place. A checker like this (or Lighthouse) saves a lot of "why isn't the install button showing?"`,
 w:["Guessing why the install prompt doesn't appear.","Check each installability requirement and list what's missing.",["HTTPS","Service worker","Name and start_url","Display mode","Icon sizes"],"An icon entry can list several sizes in one string."]});
 
-P({id:"zf38",tp:"eng",c:"mobile.sd",t:"Delta sync: merge server changes with local edits",d:"M",pr:2,p:`Write <code>sync(local, pending, server_changes)</code>. local maps id → record (dict with <code>v</code>, a version number). pending is the set of ids edited locally and not yet uploaded. server_changes is a list of records (with <code>id</code>, <code>v</code>, and <code>deleted</code> optional). For each change: if the id isn't pending, apply it (or delete); if it is pending and the server version is newer than the local base version, record a conflict and keep the local edit. Return <code>(new_local, conflicts_sorted)</code>.`,
+P({id:"zf38",tp:"eng",c:"mobile.sd",t:"Delta sync: merge server changes with local edits",d:"M",pr:2,p:`Write <code>sync(local, pending, server_changes)</code>. local maps id → record (dict with <code>v</code>, a version number). pending is the set of ids edited locally and not yet uploaded. server_changes is a list of records (with <code>id</code>, <code>v</code>, and <code>deleted</code> optional). For each change: if the id isn't pending, apply it (or delete), storing the record without its <code>id</code>, which is the key already; if it is pending and the server version is newer than the local base version, record a conflict and keep the local edit. Return <code>(new_local, conflicts_sorted)</code>, with each conflict id once. A pending id that isn't in local counts as version 0.`,
 sig:"sync(local, pending, server_changes)",
 setup:R`LOCAL = {1: {"title": "Milk", "v": 3}, 2: {"title": "Eggs (6)", "v": 2}, 3: {"title": "Bread", "v": 1}}
 PENDING = {2}
@@ -1016,12 +1016,12 @@ T:[["sync(LOCAL, PENDING, CHANGES)","({1: {'title': 'Oat milk', 'v': 4}, 2: {'ti
 h:["Build records without the 'id' key: {k: v for k, v in c.items() if k != 'id'}."],
 sol:R`def sync(local, pending, server_changes):
     out = {k: dict(v) for k, v in local.items()}
-    conflicts = []
+    conflicts = set()
     for c in server_changes:
         i = c["id"]
         if i in pending:
             if c["v"] > out.get(i, {}).get("v", 0):
-                conflicts.append(i)
+                conflicts.add(i)
             continue
         if c.get("deleted"):
             out.pop(i, None)

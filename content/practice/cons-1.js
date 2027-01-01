@@ -183,7 +183,7 @@ zf5: fails(xs) is True for the list you get | 1 ≤ len(xs) ≤ 100 | fails can 
 xi5: 0 ≤ len(tests) ≤ 1000 | a test passes when it doesn't raise
 ni8: 0 ≤ len(returns) ≤ 1000 | arguments can be any values
 en22: fixed versions must not change their inputs unless the problem says so
-zf7: text can have no traceback; if it has one, it is complete and has at least one frame
+zf7: text can have no traceback; if it has one, it is complete and has at least one frame | the error message is one line, and nothing follows it
 xi7: 0 ≤ len(items) ≤ 10⁴ | per_page ≥ 1 | page ≥ 1
 en25: 1 ≤ len(velocities) ≤ 100 | every velocity ≥ 1 | backlog_points ≥ 1
 zf12: total ≥ 1 | 1 ≤ len(remaining) ≤ sprint_days

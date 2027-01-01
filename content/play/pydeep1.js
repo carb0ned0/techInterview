@@ -18,6 +18,13 @@
     story: { e: "A baker says what a cake costs: 3 coins for each guest. Each desk in front of the baker does one small extra job.", c: `${c("price")} is a plain function. Each decorator takes a function and returns a ${c("wrapper")} that calls it.` },
     task: inp => layers(inp).length > 1 ? { e: "Say who hears the answer next. At the end, press a desk to move it, and see what changes.", c: "Say which wrapper gets the result next. At the end, press a wrapper to change the order." } : { e: "Follow the question in and the answer out. Then open <b>Change it</b> and add another desk.", c: "Follow the call in and the result out. Then open <b>Change it</b> and add another decorator." },
     press: { e: "Press a desk to move it to the front. The front one moves next to the baker.", c: `Press a wrapper to move it to the outside. The outermost one moves next to ${c("price")}.` },
+    watch: { e: "How far each question gets, and what each desk does with the answer on its way back.", c: "How far each call gets, and what each wrapper does with the result on its way back." },
+    got: inp => inp.back === "no" ? { e: "The baker did the work, but one desk didn't pass the answer on, so everyone further out got nothing. Each desk must hand the answer on, even if its own job is only to write things down.", c: `A wrapper without ${c("return result")} gives back ${c("None")}, so the real result is lost for everyone outside it. Each wrapper must return a result, even if its own job is only to print.` }
+      : inp.use.includes("cache") && layers(inp).length > 1 ? { e: "The desks add small jobs around the baker, who doesn't change at all. A question goes in past them, and its answer comes out in the opposite order. If a desk knows the answer already, nobody behind it is asked.", c: `Each ${c("@")} line adds a wrapper around ${c("price")}, whose own code stays the same. A call goes from the outermost wrapper in, and the result comes back out. If ${c("cache")} has the result, nothing inside it runs.` }
+        : { e: "Each desk adds a small job around the baker, who doesn't change at all. It sees every question before the baker does, and every answer before the customer does.", c: `An ${c("@")} line replaces ${c("price")} by a wrapper around the original. So extra code can run before and after it, and the original stays as it was. The wrapper is a closure: it remembers ${c("fn")}.` },
+    quiz: { q: { e: "The baker says 10 coins. The desk next to the baker adds 5. The desk in front of that one doubles the number it gets. What does the customer hear?", c: `${c("@double")} stands above ${c("@add5")}. The first doubles a result, the second adds 5. ${c("price")} itself returns 10. What does the caller get?` },
+      opts: ["25", "30", "10"], a: 1,
+      why: { e: "The answer comes from the inside out. First 10 becomes 15, then 15 is doubled to 30. With the two desks swapped, the customer would hear 25.", c: `The result comes from the inside out: ${c("add5")} gets 10 and returns 15, then ${c("double")} returns 30. With the two lines swapped, the caller would get 25.` } },
     start: { order: ["cache", "log", "delivery"], use: ["log", "cache", "delivery"], calls: [4, 4], back: "yes" },
     inputs: [
       { k: "use", n: { e: "Desks", c: "Decorators" }, t: "many", opts: ALL.map(k => [k, { e: NAME[k], c: "@" + k }]) },
@@ -177,7 +184,7 @@
       add(null, s, `You swap the ${was} gram apple for one of ${now} grams. ${past ? (lazy ? "Mara has already looked at this place, so it changes nothing in this round." : "But the crate was filled before that, so nothing changes in there.") : "This place comes past Mara later, and then the new one counts."}`,
         `${c(`belt[${i}] = ${now}`)}. ${past ? (lazy ? "The generator has already gone past this position, or has ended." : `${c("picked")} was made earlier, so it doesn't change.`) : "The generator will read this position later, and find the new value there."}`); return;
     }
-    if (endless && (key === "rest" || none)) { add(null, s, key === "rest" ? "This belt never ends, so \"all the rest\" would never be finished. Ask for one apple at a time instead." : "There's no big apple on the belt, and it never ends. Mara would look for ever. Press an apple to swap it for a big one first.", key === "rest" ? `${c("list(it)")} would never finish and would fill the memory, so it isn't called here. Take single items with ${c("next(it)")}, or a fixed number with ${c("itertools.islice")}.` : `No value reaches 100, so ${c("next(it)")} would loop for ever. It isn't called here. Press an apple to change its value first.`); return; }
+    if (endless && (key === "rest" || none)) { add(null, s, key === "rest" ? "This belt never ends, so \"all the rest\" would never be finished. Ask for one apple at a time instead." : "There's no big apple on the belt, and it never ends. Mara would look for ever. Press an apple to swap it for a big one first.", key === "rest" ? `${c("list(it)")} would never finish and would fill the memory, so it isn't called here. Take single items with ${c("next(it)")}, or a fixed number with ${c("itertools.islice")}.` : `No value reaches 100, so ${c("next(it)")} would loop for ever. It isn't called here. Press a value to change it first.`); return; }
     if (key === "next") {
       if (!lazy) {
         const w = s.crate.shift(); if (w === undefined) { s.st = "ended"; s.log.push("StopIteration"); add(null, s, "The crate is empty. Mara says \"that was all\".", `The list has nothing left to give, so ${c("next(it)")} raises ${c("StopIteration")}, just as a generator does.`); return; }
@@ -200,6 +207,13 @@
     task: inp => inp.way === "ask" ? { e: "Guess which apples Mara looks at each time you ask for one. Then swap an apple and ask again.", c: "Say where the function goes on after each next(it). Then change a value while it is paused." }
       : { e: "Count how many apples Mara looks at before you get the first one. Then swap an apple.", c: "Count how many values are checked before next(it) gives you one. Then change a value." },
     press: { e: "Press an apple to swap it: a small one for a big one, or a big one for a small one.", c: "Press a value to change it, even while the generator is paused." },
+    watch: inp => inp.way === "ask" ? { e: "The mark \"Mara\" under the apples: when does it move on, and when does it stand still?", c: `The mark ${c("apple")} under the values: when does it move on, and when does it stand still?` }
+      : { e: "The crate, and the apples you got. Which of the two fills up first?", c: `The list ${c("picked")}, and the values you got. Which of the two fills up first?` },
+    got: inp => inp.way === "ask" ? { e: "Mara works only when you ask, stops at the next big apple and later goes on from there. Nothing is collected in advance, so even an endless belt works. But a round that is over gives you nothing more.", c: `Calling ${c("big_only")} runs none of its code: each ${c("next(it)")} runs it up to the next ${c("yield")} and pauses there. No list is built, so even endless data works. But a generator that has ended gives nothing more.` }
+      : { e: "Mara went through the whole belt before you got one apple, and the crate had to hold every big one. That is fine for a short belt. A very long one makes you wait and needs a huge crate.", c: `The list version does all its work in the call, and ${c("picked")} keeps every hit in memory. After that, ${c("next(it)")} only reads. With ${c("yield")}, each value is found when somebody asks for it.` },
+    quiz: { q: { e: "1,000 apples lie on the belt. The first two are small, the third is big. Mara looks only when asked, and you ask once. How many does Mara look at?", c: `A file has 1,000,000 lines, and the first hit is on line 3. A generator yields the hits, and you call ${c("next")} once. How many lines does it look at?` },
+      opts: [{ e: "All 1,000", c: "All 1,000,000" }, "Only 1", "3"], a: 2,
+      why: { e: "The belt stops at the first big apple. Nobody asked for a second one, so Mara never looks at the other 997.", c: `The body pauses at its first ${c("yield")}, on line 3. It looks at line 4 only if somebody calls ${c("next")} again.` } },
     start: { belt: [130, 60, 85, 150, 70, 110], way: "ask", belt_ends: "yes", first: ["next", "next"] },
     inputs: [
       { k: "way", n: { e: "Mara", c: "big_only" }, t: "pick", opts: [["ask", { e: "looks when asked", c: "uses yield" }], ["all", { e: "fills a crate first", c: "builds a list" }]] },
@@ -213,7 +227,7 @@
       { n: { e: "Ask twice for all the rest", c: "Use it twice" }, inp: { belt: [130, 60, 85, 150, 70, 110], way: "ask", belt_ends: "yes", first: ["next", "rest", "rest"] } },
     ],
     random(r) { const belt = Array.from({ length: 4 + Math.floor(r() * 4) }, () => 5 * (8 + Math.floor(r() * 28))), way = r() < .65 ? "ask" : "all"; return { belt, way, belt_ends: way === "ask" && r() < .3 ? "no" : "yes", first: [["next"], ["next", "next"], ["rest"]][Math.floor(r() * 3)] }; },
-    hint: { e: "Press an apple at any time: it is swapped for a big one, or for a small one. Does Mara notice?", c: `Press an apple to change its value in ${c("belt")} at any time, even while the generator is paused.` },
+    hint: { e: "Press an apple at any time: it is swapped for a big one, or for a small one. Does Mara notice?", c: `Press a value in ${c("belt")} to change it at any time, even while the generator is paused.` },
     code: inp => source(inp).join("\n"),
     run(inp, add) {
       const s = { belt: inp.belt.slice(), asked: [], log: [], swaps: [], pos: -1, from: -1, looked: 0, crate: [], full: null, got: [], st: "off", hand: null, mark: -1, inv: false, played: false };
@@ -247,7 +261,7 @@
     think: ["Do you need <b>all of it at the same time</b>, or one after the other? One after the other means a generator.", "Ask <b>when</b> the work happens: at the call (a list), or at each request (a generator).", "Need the values twice? Keep them in a list, or make a new generator."],
     life: ["Reading a huge log file line by line, instead of loading it all.", "Films and music online: the next part is loaded while you watch, not the whole film first.", "Lists of posts that load more when you scroll down."],
     map: [["Telling Mara what to look for", "Calling " + c("big_only(...)")], ["\"The next one, please\"", c("next(it)")], ["Mara hands one over and the belt stops", c("yield")], ["The place where the belt stopped", "The local name " + c("apple") + " and the paused line"], ["\"That was all\"", c("StopIteration") + ", which a " + c("for") + " loop waits for"], ["The crate", "The list " + c("picked") + " in memory"]],
-    limit: "Six apples save no memory. The difference counts with millions of items: a list grows with them, a paused generator keeps only a few local names. Mara could also get tired of waiting; a generator doesn't.",
+    limit: "A few apples save no memory. The difference counts with millions of items: a list grows with them, a paused generator keeps only a few local names. Mara could also get tired of waiting; a generator doesn't.",
     py: (inp, acts) => `src = ${JSON.stringify(source(inp).join("\n"))}
 exec(compile(src, "<shown>", "exec"), globals())
 log = []
@@ -266,7 +280,6 @@ RESULT = [log, belt]`,
   });
 })();
 // ==== pydeep.context ====
-{
 {
 // Context managers: a key that must come back. Alone you can run off with it; with a caretaker at the door, every way out goes past them.
 (() => {
@@ -346,6 +359,12 @@ def with_block(jobs):
     name: { e: "Who hangs the key back?", c: "with: every way out goes through __exit__" },
     story: { e: "A music school has three keys for its practice rooms. You go in alone, or with a caretaker at the door.", c: `Three connections wait in ${c("free")}. ${c("by_hand")} gives its own back near its end, ${c("with_block")} leaves that to ${c("__exit__")}.` },
     task: { e: "Guess where the key ends up each time. Then go in yourself and try to lose one.", c: "Say if the connection comes back each time. Then call both functions and try to lose one." },
+    watch: { e: "The way out of the room: does it always go past the place where the key is hung back?", c: "The way out of the function: does it always pass the line that gives the connection back?" },
+    got: ({ exit }) => exit === "quiet" ? { e: "With a caretaker at the only door, the key always comes back. But this caretaker tells nobody about the trouble, so nobody can repair anything. Taking care of the key and hiding a problem are two different jobs.", c: `${c("with")} runs ${c("__exit__")} on every way out, so the connection always comes back. But ${c("return True")} swallows the exception, and the caller never hears of it. Do that only on purpose.` }
+      : { e: "Alone, hanging the key back is the last thing on your list, so every early way out skips it. With a caretaker at the only door, the key comes back whatever happens. The trouble itself is still reported.", c: `Cleanup at the end of a function is skipped by an early ${c("return")} or an exception. ${c("with")} runs ${c("__exit__")} on every way out of the block. It returns ${c("False")}, so the exception still goes on.` },
+    quiz: { q: { e: "You pass two caretakers on your way in: the first gives you a key, the second a guitar. A string breaks, and you run out. What do they take back?", c: `${c("with B():")} stands inside ${c("with A():")}, and the inner block raises an exception. Which ${c("__exit__")} methods run?` },
+      opts: [{ e: "Both, the guitar first", c: "B's, then A's" }, { e: "Both, the key first", c: "A's, then B's" }, { e: "Only one of them, because you run", c: "Only B's, the inner one" }], a: 0,
+      why: { e: "On your way out you meet the second caretaker first, and then the first one. Each of them takes back what they gave you, whatever your reason for leaving.", c: `The exception leaves the inner block first, then the outer one. Each ${c("with")} cleans up on the way out, so the order is the way in, backwards.` } },
     start: { exit: "tell", first: START },
     inputs: [{ k: "exit", n: { e: "If there's trouble, the caretaker", c: "__exit__ ends with" }, t: "pick", opts: [["tell", { e: "tells the office", c: "return False" }], ["quiet", { e: "keeps quiet", c: "return True" }]] }],
     tries: [
@@ -386,7 +405,7 @@ def with_block(jobs):
     think: ["Whenever you open, borrow or lock something, ask: <b>what must happen on every way out?</b>", "Count the ways out of a block: the normal end, an early " + c("return") + ", and an exception.", "Clean up always, but hide an error almost never. Someone needs to hear about it."],
     life: ["Files: " + c("with open(path) as f:") + " closes the file, even if reading it fails.", "Locks: " + c("with lock:") + " lets the next thread in, whatever happens inside.", "Databases: a transaction is finished at the end of the block, or undone if there was an error."],
     map: [["A key", "A connection, an open file, a lock"], ["The caretaker gives you the key", c("__enter__") + ", whose result gets the name after " + c("as")], ["Being in the room", "The " + c("with") + " block"], ["The caretaker takes the key", c("__exit__")], ["Telling the office", c("return False") + ": the exception goes on"], ["Keeping quiet", c("return True") + ": the exception is swallowed"]],
-    limit: `A caretaker could be ill, but ${c("__exit__")} runs on every way out of the block. Only a program that is killed from outside, or a power cut, skips it. ${c("try")} with ${c("finally")} gives the same promise, and ${c("@contextmanager")} is a shorter way to write your own.`,
+    limit: `A caretaker could be ill, but ${c("__exit__")} runs on every way out of the block. It is skipped only when the whole program stops dead, for example because it is killed from outside or the power fails. ${c("try")} with ${c("finally")} gives the same promise, and ${c("@contextmanager")} is a shorter way to write your own.`,
     pre: `sent = []
 def send(conn, event): sent.append(conn)
 class Pause(BaseException): pass`,
@@ -414,7 +433,6 @@ RESULT = now or look()`,
   });
 })();
 }
-}
 // ==== pydeep.names ====
 // Two people, notes and lists: a note only says where the lists are. What a change reaches depends on which papers are shared.
 (() => {
@@ -440,6 +458,15 @@ RESULT = now or look()`,
     story: { e: "Ana and Ben shop for a party. What to buy is on two shopping lists. Ana's note only says where they hang.", c: "<code>a</code> is a list of lists. Follow the arrows: a name only points at an object." },
     task: { e: "Before each change, guess what the other person will find. Then press a list to write on it.", c: "Before each line, say what the other name shows. Then press an inner list to append to it." },
     press: { e: "Press a list to write on it, \"list 1\" to hang up a new one, or a person to start again.", c: "Press an inner list to append, [0] to put a new list there, or a name to point it at a new list." },
+    watch: { e: "The paper that changes. Follow its arrows back: do they come from one person or from both?", c: "The object that changes. Follow its arrows back: do they come from one name or from both?" },
+    got: ({ how }) => ({
+      same: { e: "Nobody made a copy. When two people read one paper, a change on it reaches both. Starting again with new papers changes nothing on the old ones, so the other person doesn't notice.", c: "<code>b = a</code> copies nothing: one object now has two names. A change in place shows through every name that points at it. <code>b = [...]</code> changes no object: it only moves the name." },
+      shallow: { e: "A copy of the note still leads to the same lists, so a word on a shared list reaches both people. A new list is different: only the note of the person who hung it up leads there.", c: "<code>a[:]</code> is a shallow copy: a new outer list with the same inner lists. <code>append</code> on a shared inner list shows through both names. <code>b[1] = [...]</code> changes only one outer list, so the other name doesn't see it." },
+      deep: { e: "A copy protects only the papers that were really copied. Here that was the note and both lists, so whatever one person changes, the other never finds out.", c: "<code>deepcopy</code> makes a new list at every level, so no change through one name can show through the other. A shallow copy protects only the outer list." },
+    })[how],
+    quiz: { q: { e: "Ana, Ben and Cho read one note. Cho starts again with new papers. Then Ben writes \"milk\" on list 1. Who will find it?", c: "<code>a</code>, <code>b</code> and <code>c</code> point at one list. <code>c = []</code> runs, then <code>b.append(1)</code>. Which names show the 1?" },
+      opts: [{ e: "Only Ben", c: "Only b" }, { e: "Ana and Ben", c: "a and b" }, { e: "Ana, Ben and Cho", c: "a, b and c" }], a: 1,
+      why: { e: "Cho left the old papers without changing them, so nothing that is written there reaches Cho. Ana and Ben still read the same list.", c: "<code>c = []</code> only moves the name <code>c</code> to a new list. <code>append</code> changes the old list itself, and <code>a</code> and <code>b</code> still point at it." } },
     start: START,
     inputs: [{ k: "how", n: { e: "What does Ben do?", c: "How is b made?" }, t: "pick", opts: Object.keys(HOW).map(k => [k, { e: HOW[k][0], c: { same: "b = a", shallow: "a[:]", deep: "deepcopy(a)" }[k] }]) }],
     keep: true,
@@ -459,7 +486,7 @@ RESULT = now or look()`,
       share(s, how); s.now = { p: "b", k: "copy" }; s.todo = P[0] ? say(P[0]) : null;
       const turn = k => k < P.length || Q(ops) !== Q(START.ops) ? ["", ""] : [" Your turn: press a list, or open <b>Change it</b> and let Ben copy something.", " Your turn: press a list, or open <b>Change it</b> and make <code>b</code> another way."];
       add(4, s, { same: "Ben gets no paper at all. Ana and Ben look at the same note, so they also use the same lists.", shallow: "There are two notes now. But only the places were copied, not the lists, so both notes lead to <b>the same two lists</b>.", deep: "Ben copied the note and both lists. Everything looks the same, but no paper is shared." }[how] + turn(0)[0],
-        { same: "<code>=</code> never copies. <code>b</code> is one more name for the object that <code>a</code> points at.", shallow: "<code>a[:]</code> makes a new outer list. Its places hold the same inner lists, so this is a <b>shallow</b> copy.", deep: "<code>deepcopy</code> makes new objects at every level. The values are equal, but <code>a is b</code> is False, inside too." }[how] + turn(0)[1],
+        { same: "<code>=</code> never copies. <code>b</code> is one more name for the object that <code>a</code> points at.", shallow: "<code>a[:]</code> makes a new outer list. Its places hold the same inner lists, so this is a <b>shallow</b> copy.", deep: "<code>deepcopy</code> makes a new list at every level. The values are equal, but <code>a is b</code> is False, inside too." }[how] + turn(0)[1],
         { q: { e: `"${HOW[how][0]}": how many new papers does Ben need for that?`, c: `<code>${HOW[how][1]}</code>: how many new lists does Python make?` }, opts: [{ e: "Three", c: "3" }, { e: "One", c: "1" }, { e: "None", c: "0" }], a: { deep: 0, shallow: 1, same: 2 }[how], why: { same: { e: "Nothing is copied when two people read one note.", c: "Assignment gives the object one more name. Nothing is copied, however big the list is." }, shallow: { e: "Only the note is copied. The lists stay where they hang.", c: "Only the outer list is new. The inner ones aren't copied." }, deep: { e: "One note and two lists. Nothing is shared after that.", c: "One outer list and two inner ones: every level is copied." } }[how] });
       const asked = {};
       P.forEach((x, k) => {
@@ -488,16 +515,16 @@ RESULT = now or look()`,
       const wide = id => Math.max(64, (code ? py(s.obj[id]) : s.obj[id].join(", ")).length * (code ? 6.1 : 6.8) + 16);
       const by = f => has.includes("b") && f("b") ? "b" : "a";   // who does it: Ben, if both can
       for (const p of has) {
-        const on = now.p === p, o = s[p], sh = "s" + o;
+        const on = now.p === p, o = s[p], sh = "s" + o, mine = s[now.p] === o;   // mine: the note that is read by the person who does something
         nodes.push({ k: p, x: 21, y: p === "a" ? 55 : 164, r: 18, ...(code ? {} : { pic: p === "a" ? "woman" : "man", pw: 38 }), v: code ? p : NM[p], tap: tap(p + "="), lbl: code ? `Point ${p} at a new list` : `${NM[p]} starts again with new papers`, cls: on ? "on" : "" });
         if (!done[sh]) {
           done[sh] = 1; nodes.push({ k: "t" + o, x: 67, y: Y[p][0] + 17, r: 1, v: "" }, ...(one ? code ? [100, 118] : [96, 112] : [80, 96]).map((X, i) => ({ k: "h" + o + i, x: X, y: Y[p][0] - 26, hide: true, v: "" })));
           edges.push({ k: "h" + o, a: "h" + o + 0, b: "h" + o + 1, v: code ? "outer list" : "the note" });
           s.obj[o].forEach((id, i) => {
-            const w = by(q => s[q] === o); nodes.push({ k: sh + "-" + i, x: 93, y: Y[p][i], box: true, bw: 48, v: code ? `[${i}]` : `list ${i + 1}`, tap: tap(w + i + "="), lbl: code ? `Put a new list at ${w}[${i}]` : `${NM[w]} hangs up a new list ${i + 1}`, cls: on && x === "swap" && now.i === i ? "on" : "" });
-            if (!done[id]) { done[id] = 1; const X = Math.min(180, 356 - wide(id)), L = s.obj[id], v = code ? py(L) : L.join(", "), bw = wide(id), u = by(q => s.obj[s[q]][i] === id); nodes.push({ k: "g" + id, x: X - 3, y: Y[p][i] + (i ? 5 : -5), r: 1, v: "" }, { k: "l" + id, x: X + bw / 2, y: Y[p][i] + (i ? 5 : -5), box: true, bw, v, tap: tap(u + i + "+"), lbl: code ? `Append a word to ${u}[${i}]` : `${NM[u]} writes on this list`, cls: on && now.i === i && (x === "add" || x === "swap") || x === "new" && on ? "on" : "" }); }
+            const w = by(q => s[q] === o); nodes.push({ k: sh + "-" + i, x: 93, y: Y[p][i], box: true, bw: 48, v: code ? `[${i}]` : `list ${i + 1}`, tap: tap(w + i + "="), lbl: code ? `Put a new list at ${w}[${i}]` : `${NM[w]} hangs up a new list ${i + 1}`, cls: mine && x === "swap" && now.i === i ? "on" : "" });
+            if (!done[id]) { done[id] = 1; const X = Math.min(180, 356 - wide(id)), L = s.obj[id], v = code ? py(L) : L.join(", "), bw = wide(id), u = by(q => s.obj[s[q]][i] === id); nodes.push({ k: "g" + id, x: X - 3, y: Y[p][i] + (i ? 5 : -5), r: 1, v: "" }, { k: "l" + id, x: X + bw / 2, y: Y[p][i] + (i ? 5 : -5), box: true, bw, v, tap: tap(u + i + "+"), lbl: code ? `Append a word to ${u}[${i}]` : `${NM[u]} writes on this list`, cls: x === "new" ? mine ? "on" : "" : (x === "add" || x === "swap") && s.obj[s[now.p]][now.i] === id ? "on" : "" }); }
             nodes.push({ k: "f" + sh + "-" + i, x: 118, y: Y[p][i], r: 1, v: "" });
-            edges.push({ k: sh + "-" + i, a: "f" + sh + "-" + i, b: "g" + id, dir: true, cls: on && now.i === i ? "on" : "" });
+            edges.push({ k: sh + "-" + i, a: "f" + sh + "-" + i, b: "g" + id, dir: true, cls: mine && now.i === i ? "on" : "" });
           });
         }
         edges.push({ k: "n" + p, a: p, b: "t" + o, dir: true, cls: on ? "on" : "" });
@@ -518,7 +545,7 @@ RESULT = now or look()`,
     think: ["For every line, ask: does it <b>change an object</b> (<code>append</code>, <code>x[0] = ...</code>) or does it <b>move a name</b> (<code>x = ...</code>)?", "Draw the arrows when a program surprises you. A change shows up through every arrow that leads to the changed object.", "A flat list needs only <code>a[:]</code>. With lists inside lists, copy every level you want to change, or use <code>copy.deepcopy</code>.", "Backtracking: <code>res.append(path)</code> stores the same list again and again. Store <code>path[:]</code>."],
     life: ["Sending a link to a shared document, or sending a copy of the file: only with the link does everyone see later changes.", "A shortcut on a computer's desktop leads to the file. Copying the shortcut doesn't copy the file.", "Two people with one bank account: when one pays, the other sees less money too."],
     map: [["Ana, Ben", "The names <code>a</code> and <code>b</code>"], ["The note that says where the lists hang", "The outer list"], ["A shopping list", "An inner list"], ["Both read one note", "<code>b = a</code>"], ["Copying only the note", "A shallow copy: <code>a[:]</code>"], ["Copying the note and the lists", "<code>copy.deepcopy(a)</code>"], ["Writing on a list", "<code>append</code>, a change in place"], ["Starting again with new papers", "<code>b = ...</code>, moving a name"]],
-    limit: "The words are objects too, and the inner lists point at them. A shallow copy of a list shares its words, but that never shows: text, numbers and tuples are immutable, so nobody can change them in place.",
+    limit: "The words are objects too, and the inner lists point at them. A shallow copy of a list shares its words, but that never shows: text and numbers are immutable, so nobody can change them in place.",
     // the shown lines are run in a clean place, one after the other
     pre: `def go(src):
     g = {}
@@ -529,7 +556,6 @@ RESULT = now or look()`,
   });
 })();
 // ==== pydeep.oop ====
-{
 {
 // A family of rule books: every question starts at the object itself and climbs to its class and the class above, until somebody has an answer.
 (() => {
@@ -562,6 +588,11 @@ RESULT = now or look()`,
     story: { e: "Two shops of one chain make a door sign. Each looks in its own rule book first, then in the books above it.", c: "<code>nara.closes</code> is looked up on the object, then on its class, then on the parent class. The first one found wins." },
     task: { e: "Guess which closing time goes on each door sign. Then press a rule to change it.", c: "Say which closing time each sign shows. Then press an attribute to add or remove it." },
     press: { e: "Press a rule to add it or take it out. Press a shop to let it go first.", c: "Press an attribute to add or remove it. Press nara or oslo to call it first." },
+    watch: { e: "The book where each search starts, and the book where it ends.", c: "Where each search starts, and on which object or class it ends." },
+    got: { e: "What all shops share is written once, in a book higher up. Each shop looks in its own book first and then goes up, and the first answer counts. So one shop can differ without changing the others.", c: "A value in the class is shared by all its objects. The same name on one object hides it for that object only. Python looks on the object, then on its class, then on the parent class, and takes the first one it finds." },
+    quiz: { q: { e: "40 shops use the closing time of the head office. One of them now writes down its own. Then the head office changes its time. How many shops use the new one?", c: "40 objects read <code>closes</code> from <code>Shop</code>. One gets <code>x.closes = 20</code>. Then <code>Shop.closes = 19</code> runs. How many of the 40 show 19?" },
+      opts: [{ e: "None, each shop keeps the old time", c: "None, each object keeps the old value" }, "All 40", "39"], a: 2,
+      why: { e: "No shop has a copy of the time. Each one looks it up when it needs it, so it finds the new one. Only the shop with a time of its own never looks that high.", c: "The value isn't copied into the objects. Every read climbs to the class and finds the new one. Only the object with its own <code>closes</code> stops before that." } },
     start: START,
     inputs: [
       { k: "who", n: { e: "Who makes a sign first?", c: "First call" }, t: "pick", opts: [["nara", { e: "Nara shop", c: "nara.sign()" }], ["oslo", { e: "Oslo shop", c: "oslo.sign()" }]] },
@@ -657,7 +688,7 @@ RESULT = now or look()`,
       { n: { e: "Let both signs say 18 by taking out one rule", c: "Remove one attribute, so that both signs say 18" }, ok: x => x.end && !x.result.err && x.result.out.every(v => v.endsWith("18")), by: { inp: { who: "nara", kind: "Shop", own: ["Shop.closes", "Shop.sign"] } } },
       { n: { e: "Nara's sign gets finished, but Oslo finds no closing time on its way up", c: "Print nara's sign, then get an AttributeError for closes on oslo" }, ok: x => x.end && x.inp.who === "nara" && x.result.out.length === 1 && x.result.err.endsWith("'closes'"), by: { inp: { who: "nara", kind: "Shop", own: ["Shop.sign", "Station.closes"] } } },
     ],
-    think: ["To read <code>obj.x</code>, climb: the object, its class, the parent class. Stop at the <b>first</b> one that has <code>x</code>.", "Assigning is different: <code>obj.x = 5</code> doesn't climb. It always writes on the object itself, and the class keeps its value.", "Something that is the same for all objects goes in the class. Something each object has for itself goes in <code>__init__</code>, on <code>self</code>.", "Never keep a list that changes in the class (<code>items = []</code>): every object would find that one list."],
+    think: ["To read <code>obj.x</code>, climb: the object, its class, the parent class. Stop at the <b>first</b> one that has <code>x</code>.", "Assigning is different: <code>obj.x = 5</code> doesn't climb. It writes on the object itself, and the class keeps its value.", "Something that is the same for all objects goes in the class. Something each object has for itself goes in <code>__init__</code>, on <code>self</code>.", "Never keep a list that changes in the class (<code>items = []</code>): every object would find that one list."],
     life: ["Phone settings: ringing is set once for all calls, and you can give one contact a sound of its own.", "A school has rules, a class adds some, and a teacher can allow one pupil an exception.", "Web pages: a style set on one button counts more than the style for all buttons."],
     map: [["The rule book of one shop", "An object, also called an instance: <code>nara</code>"], ["The station rules, the head office", "The class <code>Station</code>, its parent <code>Shop</code>"], ["The town, in each shop's own book", "An instance attribute: <code>self.city</code>"], ["A closing time higher up", "A class attribute, shared by all objects"], ["\"Your\" in the instructions", "<code>self</code>"], ["\"Track 1\", then as the head office does it", "Overriding a method and calling <code>super()</code>"], ["No book has an answer", "<code>AttributeError</code>"]],
     limit: "With one parent, the way up is a simple line. With several parents, Python follows a fixed order, the MRO: <code>Station.__mro__</code> shows it. And a <code>@property</code> in the class counts even before the object's own values.",
@@ -679,7 +710,6 @@ __builtins__ = dict(vars(builtins), __build_class__=lambda *x: Quiet)`,
     py: i => `go(${Q(program(i).src)})`,
   });
 })();
-}
 }
 // ==== pydeep.dunder ====
 // Stickers on a parcel: a machine doesn't know parcels, it only reads one certain sticker. No sticker, no service (or a poor default).
@@ -703,6 +733,11 @@ __builtins__ = dict(vars(builtins), __build_class__=lambda *x: Quiet)`,
     story: { e: "A parcel office has five machines. They can't look into a parcel. They only read stickers and do what those say.", c: "<code>len()</code>, <code>+</code>, <code>in</code>, <code>==</code> and dict keys don't know your class. Each calls a method with a fixed name." },
     task: { e: "Guess which machines can help. Then add the missing stickers until all five can.", c: "Say what each line does. Then add the missing methods until all five lines work." },
     press: { e: "Press a sticker to put it on both parcels or to take it off.", c: "Press a method to add it to the class or to remove it." },
+    watch: { e: "Which sticker each machine looks for, and what it does when that one is missing.", c: "Which method each line calls, and what happens when the class doesn't have it." },
+    got: { e: "Each machine looks for certain stickers and does what they say. It knows nothing else about a parcel. So the right stickers make a brand new parcel work with all the old machines.", c: "Operators and built-ins call methods with fixed names: <code>len(a)</code> runs <code>__len__</code>, <code>a + b</code> runs <code>__add__</code>. Write them, and your class works like a built-in type. <code>__eq__</code> without <code>__hash__</code> makes its objects unhashable." },
+    quiz: { q: { e: "You may put only one sticker on a parcel. The Tea finder should find the tea, and a new machine should hand out the things one by one. Which sticker?", c: "You may write only one method. <code>\"tea\" in bag</code> has to work, and <code>for x in bag</code> too. Which one do you write?" },
+      opts: [{ e: "Take out in turn", c: "__iter__" }, { e: "Is it inside?", c: "__contains__" }, { e: "How many inside?", c: "__len__" }], a: 0,
+      why: { e: "It helps both: one machine hands the things out, the other looks at each of them until it finds tea. \"Is it inside?\" only gives a yes or a no, and nobody can hand that out.", c: "<code>for</code> calls <code>__iter__</code>, and <code>in</code> falls back on it when there is no <code>__contains__</code>. <code>__contains__</code> only answers yes or no, so a loop can't use it." } },
     start: START,
     inputs: [{ k: "b", n: { e: "What is in parcel 2?", c: "Items of b" }, t: "pick", opts: [["tea,jam", "tea, jam"], ["tea", "tea"], ["fig,jam", "fig, jam"]] }],
     keep: true,
@@ -745,7 +780,7 @@ __builtins__ = dict(vars(builtins), __build_class__=lambda *x: Quiet)`,
         why: found ? { e: "Same locker, and the Twin check agrees. Both stickers are needed for that.", c: "Equal hash and equal value: a dict needs both to find a key." } : has("eq") && !has("hash") ? { e: "It knows that two parcels can count as the same. But nobody said that those two must get the same locker.", c: "A class with <code>__eq__</code> but no <code>__hash__</code> is unhashable. Python sets <code>__hash__</code> to None." } : !same && has("eq") ? { e: "Other things inside, so another locker.", c: "The items differ, so <code>b</code> isn't equal to the key." } : { e: `Without the sticker "Are we the same?", two parcels never count as one.`, c: "Without <code>__eq__</code>, a dict only finds the very same object again." } };
       if (has("eq") && !has("hash")) {
         no("key", "hash");
-        add(at.opkey, s, `The wall refuses. Parcels can count as the same here, but no sticker makes sure that the same parcels get the same locker.`, `<code>TypeError: unhashable type: 'Bag'</code>. If you define <code>__eq__</code> and not <code>__hash__</code>, Python switches hashing off, because equal objects could end up in different places.`, qk);
+        add(at.opkey, s, `The wall refuses. Parcels can count as the same here, but no sticker makes sure that the same parcels get the same locker.`, `A <code>TypeError</code>: <code>Bag</code> is unhashable. If you define <code>__eq__</code> and not <code>__hash__</code>, Python switches hashing off, because equal objects could end up in different places.`, qk);
       } else {
         const one = has("hash") && same; s.wall = [["1", "paid"]];
         s.read = has("hash") ? "hash" : ""; s.miss = has("hash") ? "" : "hash";
@@ -798,7 +833,7 @@ __builtins__ = dict(vars(builtins), __build_class__=lambda *x: Quiet)`,
     think: ["When a line fails with your own class, ask: <b>which method does this syntax call</b>, and does my class have it?", "<code>__eq__</code> and <code>__hash__</code> go together and use the same fields. And don't change those fields while the object is a key.", "Start every class with a clear <code>__repr__</code>. Add <code>__lt__</code> when you want to sort, or put objects in a heap.", "If <code>__add__</code> gets a type it doesn't know, return <code>NotImplemented</code>. Then Python can still try the other side's <code>__radd__</code>."],
     life: ["A supermarket till knows no products. It only reads a barcode, so it can also handle things that were invented after it was built.", "Any lamp with the right plug works in the socket. The socket doesn't know what a lamp is.", "Python's own <code>Path</code> uses this: <code>folder / \"notes.txt\"</code> joins a path, because the class defines <code>/</code>."],
     map: [["A machine", "Built-in syntax: <code>len()</code>, <code>+</code>, <code>in</code>, <code>==</code>, a dict"], ["A sticker", "A special method, also called a dunder method"], ["The stickers all parcels carry", "The methods in the class <code>Bag</code>"], ["\"It refuses\"", "<code>TypeError</code>"], ["The very same parcel, or one packed the same way", "<code>a is b</code>, or <code>a == b</code>"], ["Which locker?", "<code>__hash__</code>"], ["No note in the locker", "<code>KeyError</code>"]],
-    limit: "In a real program the first error stops everything. Here each line is tried on its own, as in the Python console. For <code>in</code> there is also a third way: <code>__getitem__</code>. Real lockers, the slots of a dict, are also shared by unequal keys now and then, and the dict sorts that out with <code>==</code>.",
+    limit: "In a real program the first error stops everything. Here each line is tried on its own, as in the Python console. For <code>in</code> there is also a third way: <code>__getitem__</code>. In a real dict, two different keys can lead to the same locker, called a slot. The dict then compares their full hashes, and asks <code>==</code> only if those are equal.",
     // each line is tried on its own, because some of them are meant to fail
     pre: `import ast, builtins
 def go(src):
@@ -820,7 +855,6 @@ __builtins__ = dict(vars(builtins), __build_class__=lambda *x: lambda *y: "tea")
 })();
 // ==== pydeep.gil ====
 {
-{
 // The GIL: several cooks, one knife. Chopping needs the knife, the oven doesn't. The learner writes each cook's plan box by box.
 (() => {
   const WHO = ["Ana", "Ben", "Cho", "Dev"], c = x => `<code>${x}</code>`, min = n => n + (n === 1 ? " minute" : " minutes"), turns = n => n + (n === 1 ? " turn" : " turns");
@@ -837,6 +871,12 @@ __builtins__ = dict(vars(builtins), __build_class__=lambda *x: lambda *y: "tea")
     task: ({ gil }) => gil === "on" ? { e: "Guess who gets the knife next. Then swap chopping and oven, and try to finish sooner.", c: "Say which thread gets the GIL next. Then press a box to swap cpu and io. Does the time change?" }
       : { e: "Guess when all the cooks are done. Then swap chopping and oven. Does the time change?", c: "Guess when the last thread is done. Then press a box to swap cpu and io. Does the time change?" },
     press: { e: "Press a box to swap chopping and oven.", c: "Press a box to swap cpu and io." },
+    watch: { e: "In each minute: how many cooks chop, and how many dishes are in the oven?", c: "In each turn: how many threads run a <code>cpu</code> part, and how many wait in an <code>io</code> part?" },
+    got: ({ gil }) => gil === "on" ? { e: "One knife means that one cook chops at a time, however many cooks there are. Ovens need no knife, so dishes bake side by side. Extra cooks save waiting time, not chopping time.", c: "Only the thread with the GIL runs Python code, so <code>cpu</code> parts never overlap. A thread that waits gives the GIL away, so <code>io</code> parts do overlap. Threads save waiting time, not pure Python computing time." }
+      : { e: "With a knife each, the chopping goes on side by side too, like the baking. Everyone is done when their own work is done, however much of it is chopping.", c: "Without the GIL, <code>cpu</code> parts overlap too, if there's a free core for each thread. Then the time is that of one job, and swapping <code>cpu</code> and <code>io</code> doesn't change it. This needs the free-threaded build." },
+    quiz: { q: { e: "Five cooks each chop for 1 minute, and then their dish bakes for 10. There is one knife, but an oven for everyone. When are all five done?", c: "Five threads each compute for 1 second in pure Python and then wait 10 seconds for the network. With the GIL, when are all of them done?" },
+      opts: [{ e: "After 55 minutes", c: "After about 55 seconds" }, { e: "After 11 minutes", c: "After about 11 seconds" }, { e: "After 15 minutes", c: "After about 15 seconds" }], a: 2,
+      why: { e: "The chopping goes one after the other: 5 minutes. The dishes bake side by side, so the last one is ready 10 minutes later. One cook alone would need 55.", c: "The Python parts take turns: 5 seconds in all. The waiting overlaps, so the last thread is done 10 seconds later. One thread doing all of it in turn would need 55." } },
     start: START, keep: true,
     inputs: [
       { k: "gil", n: { e: "Knives", c: "Python build" }, t: "pick", opts: [["on", { e: "One for all", c: "Standard (GIL)" }], ["off", { e: "One each", c: "Free-threaded" }]] },
@@ -873,7 +913,7 @@ def run(jobs):
       const S = (x = {}) => Object.assign({ now: t, bars, pos, active: [], want: [], oven: [], fin, done: false, waited }, x);
       const enter = (i, woke) => { const p = P[i], k = pos[i]; if (k > 3) fin[i] = t; else if (p[k] === "C") { queue.push(i); if (woke) back.push(i); } else { let n = k; while (p[n] === "O") n++; until[i] = t + n - k; put.push(i); } };
       add([10, 11, 13, 14], S(), many ? `${["", "", "Two", "Three", "Four"][cooks]} cooks start together, each with four minutes of work. That's ${total} minutes in all, and ${all ? "all of it is chopping" : chops ? `${chops} of them ${chops === 1 ? "is" : "are"} chopping` : "none of it is chopping"}.` : "One cook with four minutes of work. There's nobody to share the knife with.",
-        `${c("start()")} starts ${cooks === 1 ? "one thread" : cooks + " threads"}. Together their jobs are ${total} turns long, and ${chops} of these ${chops === 1 ? "is" : "are"} ${c("cpu")}. A turn is 5 ms: the time after which Python makes a thread let go of the GIL if others want it.`);
+        `${c("start()")} starts ${cooks === 1 ? "one thread" : cooks + " threads"}. Together their jobs are ${total} turns long, and ${chops} of these ${chops === 1 ? "is" : "are"} ${c("cpu")}. ${one ? "A turn is 5 ms: the time after which Python makes a thread let go of the GIL if others want it." : "A turn is 5 ms of work."}`);
       P.forEach((_, i) => enter(i));
       while (fin.includes(null)) {
         const H = one ? queue.slice(0, 1) : queue.slice(), W = one ? queue.slice(1) : [], O = P.map((_, i) => i).filter(i => fin[i] === null && !queue.includes(i));
@@ -922,7 +962,7 @@ def run(jobs):
     goals: [
       { n: { e: "One knife, 3 or more cooks, everybody chops at least once, and nobody ever waits for the knife", c: "Standard build, 3 or more threads, each with a cpu part, and no thread ever waits for the GIL" }, ok: x => x.end && x.inp.gil === "on" && x.inp.cooks > 2 && x.s.waited === 0 && x.inp.plan.slice(0, x.inp.cooks).every(p => p.includes("C")), by: { inp: { gil: "on", cooks: 3, plan: ["COOO", "OCOO", "OOCO", "CCOO"] } } },
       { n: { e: "3 or more cooks, nothing but chopping, and all finished after 4 minutes", c: "3 or more threads, only cpu parts, finished after 4 turns" }, ok: x => x.end && x.inp.cooks > 2 && !x.inp.plan.slice(0, x.inp.cooks).join("").includes("O") && x.result[0] === 4, by: { inp: { gil: "off", cooks: 3, plan: ["CCCC", "CCCC", "CCCC", "CCCC"] } } },
-      { n: { e: "One knife, 4 cooks, 10 or more boxes of chopping, and the knife never lies unused", c: "Standard build, 4 threads, 10 or more cpu boxes, and somebody always holds the GIL" }, ok: x => { if (!x.end || x.inp.gil !== "on" || x.inp.cooks < 4) return false; const k = x.inp.plan.join("").replace(/O/g, "").length; return k >= 10 && k < 16 && x.result[0] === k; }, by: { inp: { gil: "on", cooks: 4, plan: ["CCCC", "CCCC", "COOO", "COOO"] } } },
+      { n: { e: "One knife, 4 cooks, 10 to 15 boxes of chopping, and the knife never lies unused", c: "Standard build, 4 threads, 10 to 15 cpu boxes, and somebody always holds the GIL" }, ok: x => { if (!x.end || x.inp.gil !== "on" || x.inp.cooks < 4) return false; const k = x.inp.plan.join("").replace(/O/g, "").length; return k >= 10 && k < 16 && x.result[0] === k; }, by: { inp: { gil: "on", cooks: 4, plan: ["CCCC", "CCCC", "COOO", "COOO"] } } },
     ],
     think: ["First ask: does the program <b>work</b> or does it <b>wait</b>? If it waits, threads help. If it computes in pure Python, they don't.", "For heavy computing use processes: each has its own Python and its own GIL. Or use a library such as NumPy that lets go of the GIL while it computes.", "Look for the one thing everybody needs. More helpers can't make that part faster.", "One knife doesn't make a recipe safe. <code>x += 1</code> takes several small steps, and a switch in between can lose an update. Shared data still needs a lock."],
     life: ["Downloading many files in Python: the program mostly waits for the network, so threads make it much faster.", "Python itself releases the GIL while it reads a file, waits for the network or sleeps.", "One bathroom in the morning: more people in the flat don't make the showers go faster, but someone can make breakfast meanwhile."],
@@ -967,9 +1007,7 @@ class time:
     perf_counter = staticmethod(lambda: K.now * 0.005)`; }
 })();
 }
-}
 // ==== pydeep.threads ====
-{
 {
 // Threads, processes or asyncio: the same dishes, cooked by three kinds of crew. Which one fits depends on the dishes.
 (() => {
@@ -1004,7 +1042,7 @@ class time:
         if (!ended.length) queue.push(...H);
       }
       let q = null;
-      if (one && C.length > 1 && !asked.knife) { asked.knife = 1; q = { q: { e: `${E(C)} ${C.length > 2 ? "all" : "both"} have to chop, ${min(size)} each. There's one knife. How does that go?`, c: `${NUM[C.length]} threads run pure Python for ${sec(size)} each. How does that go?` }, opts: [{ e: `Side by side, done after ${min(size)}`, c: `In parallel, done after ${sec(size)}` }, { e: "They take turns, and it takes longer", c: "They take turns with the GIL and take longer" }], a: 1, why: { e: "A second cook doesn't bring a second knife.", c: "In standard Python, only the thread that holds the GIL runs Python code. The other one waits." } }; }
+      if (one && C.length > 1 && !asked.knife) { asked.knife = 1; q = { q: { e: `${E(C)} ${C.length > 2 ? "all" : "both"} have to chop, ${min(size)} each. There's one knife. How does that go?`, c: `${NUM[C.length]} threads run pure Python for ${sec(size)} each. How does that go?` }, opts: [{ e: `Side by side, done after ${min(size)}`, c: `In parallel, done after ${sec(size)}` }, { e: "They take turns, and it takes longer", c: "They take turns with the GIL and take longer" }], a: 1, why: { e: "A second cook doesn't bring a second knife.", c: "In standard Python, only the thread that holds the GIL runs Python code. Every other thread has to wait for it." } }; }
       else if (first && O.length === W && line.length && !asked.line) { asked.line = 1; const x = D([line[0]]), y = J([line[0]]); q = { q: { e: `${W > 1 ? `The ${low(W)} cooks put a dish into the oven each` : "The cook puts a dish into the oven"} and ${W > 1 ? "stay" : "stays"} with it. What about ${x}?`, c: `${W > 1 ? `All ${W} workers call` : "The only worker calls"} ${c("time.sleep()")}. What about ${y}?` }, opts: [{ e: "It goes into the oven too", c: "It starts too" }, { e: "It waits until a cook is free", c: "It waits until a worker is free" }], a: 1, why: { e: "The ovens have room, but every cook stays with one dish until it's done.", c: "A worker handles one job at a time, also when that job only waits. More waiting at once needs more workers." } }; }
       const e = [], x = [];
       if (T.length) { const L = T.map(w => job[w]); e.push(`${E(T)} ${T.length > 1 ? "take" : "takes"} ${D(L)}.`); x.push(`${T.length > 1 ? "Workers" : "Worker"} ${and(T.map(w => w + 1))} ${T.length > 1 ? "take" : "takes"} ${J(L)}.`); }
@@ -1052,6 +1090,11 @@ class time:
     story: { e: "The same dishes, three kinds of crew: cooks who share <b>one knife</b>, separate kitchens, or one cook who never waits at an oven.", c: "Each job computes (<code>cpu</code>) or waits (<code>io</code>). Is it threads, processes or asyncio? This is standard Python, with the GIL." },
     task: { e: "Guess which crew is fastest for these dishes. At the end, press a dish and see if that changes.", c: "Guess which tool is fastest for these jobs. At the end, press a job and see if that changes." },
     press: { e: "Press a dish to swap oven and chopping.", c: "Press a job to swap io and cpu." },
+    watch: { e: "The bars in the time picture: which run side by side, and which come one after the other?", c: "The bars of the jobs: which run side by side, and which come one after the other?" },
+    got: { e: "Which crew is best depends on the dishes. An oven needs no hands, so one organised cook can keep many going. A lot of chopping needs more knives: that means more kitchens, and they take time to set up.", c: "Which tool is best depends on the jobs. Waiting suits <code>asyncio</code> or threads. A lot of computing in pure Python needs processes: each has a GIL of its own, but takes time to start." },
+    quiz: { q: { e: "100 dishes have to bake first. After that, each of them needs a lot of chopping. Which crew do you take for which part?", c: "A program downloads 1,000 pages and then computes a lot on each one, in pure Python with the GIL. Which choice is fastest on a computer with 8 cores?" },
+      opts: [{ e: "Several kitchens bake, one cook chops", c: "processes to download, asyncio to compute" }, { e: "One cook bakes, several kitchens chop", c: "asyncio to download, processes to compute" }, { e: "Three cooks with one knife do both", c: "threads for both parts" }], a: 1,
+      why: { e: "Baking needs no hands, so one cook can watch all the ovens. Chopping needs hands and a knife the whole time, so several kitchens are faster there, even with the time to set them up.", c: "Waiting needs no CPU, so one thread can keep many downloads going. Computing needs a core and a GIL for each worker. With a lot to compute, that makes up for starting the processes." } },
     start: START, keep: true,
     inputs: [
       { k: "mode", n: { e: "Crew", c: "Tool" }, t: "pick", opts: [["threads", { e: "Cooks, one knife", c: "threads" }], ["processes", { e: "More kitchens", c: "processes" }], ["asyncio", { e: "One cook", c: "asyncio" }]] },
@@ -1172,5 +1215,4 @@ class Loop(asyncio.SelectorEventLoop):
         if not self._ready and self._scheduled: K.now = max(K.now, round(self._scheduled[0]._when * 10))
         super()._run_once()`; }
 })();
-}
 }

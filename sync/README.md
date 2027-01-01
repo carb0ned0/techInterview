@@ -28,7 +28,7 @@ Only the sites in `ALLOWED_ORIGINS` (plus `localhost` for testing) may call it f
    - **Variables and secrets → Add**: text variable `ALLOWED_ORIGINS` = `https://carb0ned0.github.io`.
    - **Observability**: turn **Logs** and **Traces** off, so the account keeps no record of learners' IP addresses or browsers.
 4. Stay on the **Free** plan (Workers and D1 both). On the free plan, going over a limit makes requests fail for the rest of the day; nothing is ever charged.
-5. Optional: under **Account settings → Workers subdomain**, pick a neutral name, because the subdomain is part of the public address.
+5. Optional: on the **Workers & Pages** page, press **Change** beside **Your subdomain** and pick a neutral name, because the subdomain is part of the public address.
 
 Then set `SYNC_URL` in `js/sync.js` as below.
 

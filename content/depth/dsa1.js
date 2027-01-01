@@ -1,9 +1,4 @@
-// More depth for the lessons of Chapter 4 (Core patterns): for each lesson one worked example traced step by step,
-// the questions people ask about it, and ideas that sound right but aren't.
-// MORE({id, wk: {t, h, steps: [[title, html]]}, faq: [[question, answer]], myth: [[what people think, what is true]]}).
-// The lesson page shows them in Read, after the example (js/walk.js, depthHTML). tests/content.js checks their shape,
-// and tests/practice.py runs every piece of code in a worked example that ends with a line "# -> expected value".
-
+// ==== dsa.arrays ====
 MORE({id:"dsa.arrays",
 wk:{t:"The best day to buy and the best day to sell, in one pass",
 h:`<p>Prices over six days: <code>[7, 1, 5, 3, 6, 4]</code>. Buy on one day and sell on a later one. What is the most you can make?</p>`,
@@ -32,7 +27,7 @@ myth:[
 ["Deleting from the middle is cheap: the list just gets shorter", `Every item after the deleted one moves one place to the left, so it is O(n). Only <code>pop()</code> from the end moves nothing.`],
 ["Comparing all pairs needs two loops", `Most questions about pairs can be answered in one pass that carries something along: the lowest value so far, a set of values seen, or two pointers on sorted data.`],
 ["I can remove items from a list while I loop over it", `Removing shifts the later items, and the loop then skips the one that moved into the gap. Build a new list instead: <code>[x for x in a if keep(x)]</code>.`]]});
-
+// ==== dsa.hashing ====
 MORE({id:"dsa.hashing",
 wk:{t:"Two numbers that add up to a target, in one pass",
 h:`<p><code>nums = [3, 9, 4, 6, 1]</code>, <code>target = 10</code>. Return the positions of two numbers that add up to the target.</p>`,
@@ -62,7 +57,7 @@ myth:[
 ["A dict keeps its keys sorted", `It keeps the order in which keys were added, not sorted order. If you need them sorted, write <code>sorted(d)</code>, and count the O(n log n) for it.`],
 ["A hash map makes the solution free", `It costs O(n) extra memory. Always say the trade: memory for time.`],
 ["Storing the same key twice keeps both values", `A key is in the map once, and a second assignment replaces the value. To keep several values for one key, make the value a list: <code>groups[key].append(x)</code> with a <code>defaultdict(list)</code>.`]]});
-
+// ==== dsa.strings ====
 MORE({id:"dsa.strings",
 wk:{t:"Group the words that are anagrams of each other",
 h:`<p><code>words = ["tea", "tan", "eat", "bat", "nat", "ate"]</code>. Put words that use exactly the same letters into one group.</p>`,
@@ -92,18 +87,18 @@ myth:[
 ["<code>s[0] = \"x\"</code> changes the first letter", `It raises a TypeError: strings can't be changed in place. Make a list of characters, change that, and join it: <code>t = list(s); t[0] = "x"; s = "".join(t)</code>.`],
 ["<code>len(s)</code> has to count the characters", `Python stores the length, so <code>len(s)</code> is one step. Calling it inside a loop costs nothing extra.`],
 ["Comparing two strings with <code>==</code> is one step", `It compares character by character, so it is O(n) when the strings are long and alike. Inside a loop over n strings, that matters.`]]});
-
+// ==== dsa.two ====
 MORE({id:"dsa.two",
 wk:{t:"Remove the repeats from a sorted list, in place",
 h:`<p><code>nums = [1, 1, 2, 2, 2, 3]</code>. Keep one of each value at the front of the same list, and return how many there are. No second list.</p>`,
 steps:[
 ["1. Two fingers, both starting on the left", `<p>This is the second shape of two pointers. One finger, <code>read</code>, looks at every item. The other, <code>write</code>, marks the place where the next item you keep will go. Everything left of <code>write</code> is the answer so far.</p>`],
 ["2. The rule", `<p>The list is sorted, so equal values stand next to each other. An item is new exactly when it differs from the last one you kept, which is <code>nums[write - 1]</code>. If it is new, copy it to <code>write</code> and move <code>write</code> on. If not, do nothing.</p>`],
-["3. Trace it", `<table class="trace"><tr><th>read</th><th>nums[read]</th><th>last kept</th><th>what happens</th><th>write after</th></tr>
-<tr><td>1</td><td>1</td><td>1</td><td>repeat: skip</td><td>1</td></tr><tr><td>2</td><td>2</td><td>1</td><td>new: copy to place 1</td><td>2</td></tr>
+["3. Trace it", `<table class="trace"><tr><th>read</th><th>item</th><th>last kept</th><th>what happens</th><th>write</th></tr>
+<tr><td>1</td><td>1</td><td>1</td><td>repeat: skip</td><td>1</td></tr><tr><td>2</td><td>2</td><td>1</td><td>new: goes to 1</td><td>2</td></tr>
 <tr><td>3</td><td>2</td><td>2</td><td>repeat: skip</td><td>2</td></tr><tr><td>4</td><td>2</td><td>2</td><td>repeat: skip</td><td>2</td></tr>
-<tr><td>5</td><td>3</td><td>2</td><td>new: copy to place 2</td><td>3</td></tr></table>
-<p>The list now begins with <code>1, 2, 3</code>, and the answer is 3. What stands after place 2 doesn't matter.</p>`],
+<tr><td>5</td><td>3</td><td>2</td><td>new: goes to 2</td><td>3</td></tr></table>
+<p>The item is <code>nums[read]</code>, and the last column shows where <code>write</code> stands afterwards. The list now begins with <code>1, 2, 3</code>, and the answer is 3. What stands after place 2 doesn't matter.</p>`],
 ["4. The code", `<pre><code class="py">def remove_repeats(nums):
     if not nums:
         return 0
@@ -125,7 +120,7 @@ myth:[
 ["Two pointers means two loops", `It is one loop. The two fingers together move about n times, which is why it is O(n) and not O(n²).`],
 ["The pointers always start at the two ends", `That is one shape. In the other, both start on the left: a reader and a writer, or a slow and a fast one.`],
 ["<code>while left &lt;= right</code> is always the right condition", `When you need two different items, use <code>left &lt; right</code>. With <code>&lt;=</code> the last step lets an item pair with itself.`]]});
-
+// ==== dsa.window ====
 MORE({id:"dsa.window",
 wk:{t:"The largest total of 3 days in a row",
 h:`<p>Visitors per day: <code>[2, 1, 5, 1, 3, 2]</code>. Which 3 days in a row had the most visitors together?</p>`,
@@ -155,7 +150,7 @@ myth:[
 ["A loop inside a loop makes it O(n²)", `The left end only ever moves forward, so in total it moves at most n times. Both ends together make about 2n moves: O(n).`],
 ["The window has to hold its items", `Usually it holds only a summary of them: a total, a count per value, or a set. The two ends say which items are in it.`],
 ["A window solves any question about a part of a list", `It needs items that stand next to each other, and a rule that shrinking can always repair.`]]});
-
+// ==== dsa.prefix ====
 MORE({id:"dsa.prefix",
 wk:{t:"How many stretches add up to 3?",
 h:`<p><code>nums = [1, 2, 3, -3, 3]</code>, <code>k = 3</code>. Count the stretches of neighbouring numbers that add up to k. There is a negative number, so a sliding window can't be trusted.</p>`,
@@ -186,7 +181,7 @@ faq:[
 myth:[
 ["Prefix sums are only for sums", `They work for anything you can undo by subtracting: counts ("how many vowels in this range"), XOR, or a count per letter.`],
 ["<code>pre[j] - pre[i]</code> is the sum from i to j", `It is the sum of items i to j − 1. To include item j, use <code>pre[j + 1] - pre[i]</code>. Check with a list of three numbers by hand.`]]});
-
+// ==== dsa.stack ====
 MORE({id:"dsa.stack",
 wk:{t:"Remove neighbouring pairs of the same letter",
 h:`<p><code>s = "abbaca"</code>. Whenever two equal letters stand next to each other, remove both. Go on until no such pair is left.</p>`,
@@ -218,7 +213,7 @@ myth:[
 ["For brackets, counting openers and closers is enough", `<code>([)]</code> has matching counts and is still wrong. The order matters, and only a stack remembers which opener is the newest.`],
 ["<code>pop()</code> on an empty list gives None", `It raises an IndexError and the program stops. Check <code>if stack:</code> before you take from it or look at the top.`],
 ["A list is too slow to be a stack", `Adding and removing at the end of a list are O(1). Only the front is slow, and a stack never touches the front.`]]});
-
+// ==== dsa.queue ====
 MORE({id:"dsa.queue",
 wk:{t:"A queue built from two stacks",
 h:`<p>A classic interview task: you may only use stacks (put on top, take from top). Build a queue, where the first item in is the first one out.</p>`,
@@ -256,135 +251,3 @@ faq:[
 myth:[
 ["A deque is just a faster list", `Only at its two ends. Reading an item in the middle of a deque is O(n), where a list does it in O(1).`],
 ["Queue or stack: only the name differs", `The order in which things are handled changes the result. The same search with a queue finds the shortest way, and with a stack it may find a long one first.`]]});
-
-MORE({id:"dsa.ll",
-wk:{t:"Find the middle in one walk",
-h:`<p>A linked list <code>1 → 2 → 3 → 4 → 5</code>. Return the middle node. You can't ask for its length, and you can't jump to a position.</p>`,
-steps:[
-["1. The plain way", `<p>Walk once to count the nodes, then walk again to the middle. That is correct and O(n). Say it first. Then show the way with one walk, because the same trick finds cycles and the n-th node from the end.</p>`],
-["2. A slow and a fast walker", `<p>Two pointers start at the head. In each round, <code>slow</code> takes one step and <code>fast</code> takes two. When fast reaches the end, slow has gone half as far: it stands in the middle.</p>`],
-["3. Trace it", `<table class="trace"><tr><th>round</th><th>slow</th><th>fast</th></tr>
-<tr><td>start</td><td>1</td><td>1</td></tr><tr><td>1</td><td>2</td><td>3</td></tr><tr><td>2</td><td>3</td><td>5</td></tr></table>
-<p>Now <code>fast.next</code> is None, so the loop stops with slow at 3. With six nodes, fast runs off the end after three rounds (1, 3, 5, None) and slow stops at 4: the second of the two middle nodes.</p>`],
-["4. The code", `<pre><code class="py">class Node:
-    def __init__(self, val, nxt=None):
-        self.val, self.next = val, nxt
-
-def middle(head):
-    slow = fast = head
-    while fast and fast.next:
-        slow = slow.next
-        fast = fast.next.next
-    return slow
-
-head = None
-for v in [5, 4, 3, 2, 1]:
-    head = Node(v, head)
-middle(head).val  # -&gt; 3</code></pre>`],
-["5. The order of the two checks", `<p><code>while fast and fast.next</code>: first "is there a node?", then "does it have a next one?". The other way round, <code>fast.next</code> is asked of None when the list has an even length, and the program stops with an error. Test with no node, one node and two nodes.</p>`]]},
-faq:[
-["Why learn linked lists when Python has lists?", `<p>Interviews use them to see whether you can change pointers without losing anything. And they are real: a cache that forgets the least recently used item is a dict plus a doubly linked list, because a node you hold can be unlinked in O(1).</p>`],
-["What is a dummy node?", `<p>An extra node placed before the head. With it, "insert at the front" and "delete the first node" are the same code as anywhere else, because every real node has a node before it. At the end you return <code>dummy.next</code>.</p>`],
-["How do I avoid losing nodes?", `<p>Before a line overwrites a <code>next</code> pointer, ask if anything else still points to what it pointed to. If not, save it in a variable first. Drawing boxes and arrows, and changing one arrow at a time, catches most mistakes.</p>`],
-["What should I test?", `<p>An empty list, one node, two nodes, and the operation at the head and at the tail. Most linked-list bugs live at the two ends.</p>`]],
-myth:[
-["Getting item i is one step, like in a list", `There is no address arithmetic here. You walk i steps from the head: O(n).`],
-["Inserting into a linked list is always O(1)", `Only once you stand at the place. Getting there is a walk of O(n).`],
-["If <code>fast</code> is not None, <code>fast.next.next</code> is safe", `<code>fast.next</code> itself can be None, and then asking for its <code>next</code> is an error. Check <code>fast and fast.next</code>.`]]});
-
-MORE({id:"dsa.recursion",
-wk:{t:"How many ways up the stairs?",
-h:`<p>A staircase has n steps. You go up 1 or 2 steps at a time. In how many different ways can you reach the top? Take n = 4.</p>`,
-steps:[
-["1. Say what the function gives back", `<p>One sentence first: <b><code>ways(n)</code> is the number of ways to climb n steps</b>. Don't think about how yet.</p>`],
-["2. The smallest cases", `<p>With 0 steps left there is one way: do nothing. With 1 step there is one way. So <code>ways(0) = 1</code> and <code>ways(1) = 1</code>. Two base cases are needed, because a jump of 2 from step 2 lands on 0, and from step 3 on 1.</p>`],
-["3. Trust it for smaller stairs", `<p>Your first move is 1 step or 2 steps. After 1 step, n − 1 steps are left, and after 2 steps, n − 2. Trust that the function is right for those: <code>ways(n) = ways(n - 1) + ways(n - 2)</code>.</p>`],
-["4. Trace it for n = 4", `<p><code>ways(4) = ways(3) + ways(2)</code>. <code>ways(2) = ways(1) + ways(0) = 2</code>. <code>ways(3) = ways(2) + ways(1) = 3</code>. So <code>ways(4) = 3 + 2 = 5</code>. Check by hand: 1111, 112, 121, 211, 22.</p>`],
-["5. The problem: the same work again and again", `<p><code>ways(2)</code> was worked out twice above. It gets worse quickly: <code>ways(30)</code> makes about 2.7 million calls, almost all of them repeats. The tree of calls roughly doubles with every level.</p>`],
-["6. Remember the answers", `<pre><code class="py">from functools import lru_cache
-
-@lru_cache(maxsize=None)
-def ways(n):
-    if n &lt;= 1:
-        return 1
-    return ways(n - 1) + ways(n - 2)
-
-[ways(4), ways(30)]  # -&gt; [5, 1346269]</code></pre>
-<p>With the answers remembered, each n is worked out once: 31 pieces of work for <code>ways(30)</code>, not 2.7 million. This is called memoisation, and it is the door to dynamic programming.</p>`]]},
-faq:[
-["How do I start writing a recursive function?", `<p>In this order: one sentence for what it gives back, the smallest inputs and their answers, then how the answer for n follows from answers for smaller inputs. Trust the smaller calls. Don't follow them in your head.</p>`],
-["How do I find the cost?", `<p>Draw the tree of calls. If every level does the same amount of work, the cost is work per level times number of levels: merge sort is n times log n. With remembered answers, count the different calls and multiply by the work in one.</p>`],
-["What does Python's recursion limit mean for me?", `<p>Python stops after about 1,000 calls inside each other and raises a RecursionError. A recursion that goes n deep, like walking a list of 100,000 items, needs a loop or your own stack.</p>`],
-["Recursion or a loop?", `<p>Recursion when the data is nested or splits into parts: trees, folders, divide and conquer. A loop for a simple walk along a list. If both are easy, the loop is safer in Python.</p>`]],
-myth:[
-["Recursion is slow", `It is slow when it solves the same smaller problem many times. Remember the answers, and each one is worked out once.`],
-["One base case, <code>n == 0</code>, is always enough", `The base cases must catch every smallest input a call can reach. With steps of 1 and 2 that is 0 and 1. With lists it is often the empty list and the list of one.`],
-["All the calls share the same variables", `Each call has its own local variables. Only objects that are passed in and changed, like a list, are shared between calls.`]]});
-
-MORE({id:"dsa.sort",
-wk:{t:"Sort by two things at once",
-h:`<p>Results of a test: <code>[("Mia", 82), ("Tom", 90), ("Ana", 82), ("Raj", 90)]</code>. Show the highest score first. Where scores are equal, order the names from A to Z.</p>`,
-steps:[
-["1. Say the order exactly", `<p>First by score, biggest first. Then, among equal scores, by name, A first. Writing this down first prevents most sorting bugs.</p>`],
-["2. One key that says both", `<p>Python compares tuples from left to right: the first parts decide, and the second parts only matter on a tie. So give each person the key <code>(-score, name)</code>. The minus sign makes a bigger score come earlier.</p>`],
-["3. Trace the keys", `<table class="trace"><tr><th>person</th><th>key</th></tr>
-<tr><td>Mia, 82</td><td>(−82, "Mia")</td></tr><tr><td>Tom, 90</td><td>(−90, "Tom")</td></tr><tr><td>Ana, 82</td><td>(−82, "Ana")</td></tr><tr><td>Raj, 90</td><td>(−90, "Raj")</td></tr></table>
-<p>Smallest key first: (−90, "Raj"), (−90, "Tom"), (−82, "Ana"), (−82, "Mia").</p>`],
-["4. The code", `<pre><code class="py">people = [("Mia", 82), ("Tom", 90), ("Ana", 82), ("Raj", 90)]
-sorted(people, key=lambda p: (-p[1], p[0]))  # -&gt; [('Raj', 90), ('Tom', 90), ('Ana', 82), ('Mia', 82)]</code></pre>`],
-["5. When you can't put a minus in front", `<p>A minus works for numbers, not for names. Then sort twice, the less important thing first:</p>
-<pre><code class="py">people = [("Mia", 82), ("Tom", 90), ("Ana", 82), ("Raj", 90)]
-by_name = sorted(people, key=lambda p: p[0])
-sorted(by_name, key=lambda p: p[1], reverse=True)  # -&gt; [('Raj', 90), ('Tom', 90), ('Ana', 82), ('Mia', 82)]</code></pre>
-<p>This works because Python's sort is <b>stable</b>: people with equal scores keep the order they had, which is the order by name from the first sort.</p>`],
-["6. Cost", `<p>O(n log n) for each sort. The key is worked out once per item, not once per comparison.</p>`]]},
-faq:[
-["Which algorithm does Python use?", `<p>Timsort, a mix of merge sort and insertion sort. It is O(n log n) in the worst case, close to O(n) when the data is already nearly in order, and stable.</p>`],
-["<code>a.sort()</code> or <code>sorted(a)</code>?", `<p><code>a.sort()</code> changes the list itself and gives back None. <code>sorted(a)</code> leaves <code>a</code> alone and gives back a new list, and it takes anything you can loop over, such as a set or the keys of a dict.</p>`],
-["What does stable mean, and when does it matter?", `<p>Items with equal keys keep the order they had before. It matters when you sort by several things one after another, and when the order of equal items means something, like "earliest order first".</p>`],
-["Will I have to write a sort myself in an interview?", `<p>To use one, no: call <code>sorted</code>. But be ready to write merge sort and the partition step of quicksort, to give their costs, and to say when counting sort beats both: small whole numbers in a known range.</p>`]],
-myth:[
-["A cleverer comparison sort could beat n log n", `No sort that works only by comparing two items can do better than about n log n comparisons in the worst case. Faster sorts use what the keys are, like counting sort for small numbers.`],
-["<code>x = a.sort()</code> gives me the sorted list", `It gives None, because <code>sort()</code> changes <code>a</code> in place. Use <code>x = sorted(a)</code>.`],
-["Sorting first doesn't change the cost of my solution", `Sorting costs O(n log n). If the rest is O(n), the whole solution is O(n log n). Say so.`]]});
-
-MORE({id:"dsa.bsearch",
-wk:{t:"The smallest truck that ships everything in 3 days",
-h:`<p>Parcels weigh <code>[3, 2, 2, 4, 1, 4]</code> and must go in this order. Each day the truck takes as many of the next parcels as fit. What is the smallest capacity that gets everything out in 3 days? There is no sorted list here: you search among the possible <i>answers</i>.</p>`,
-steps:[
-["1. A question with a yes or no answer", `<p>Don't ask "what is the capacity?". Ask <b>"is capacity c enough?"</b>. That is easy to check: load parcels until the next one doesn't fit, start a new day, and count the days.</p>`],
-["2. Why binary search is allowed", `<p>If a capacity is enough, every bigger one is enough too. So along the capacities the answers read no, no, no, yes, yes, yes: they flip once. You want the first yes, and that is what the template finds.</p>`],
-["3. The smallest and biggest sensible answers", `<p>The truck must carry the heaviest parcel: at least 4. A truck that takes everything in one day needs 3 + 2 + 2 + 4 + 1 + 4 = 16. So the answer lies from 4 to 16.</p>`],
-["4. Trace it", `<table class="trace"><tr><th>lo</th><th>hi</th><th>mid</th><th>days needed</th><th>enough?</th><th>so</th></tr>
-<tr><td>4</td><td>16</td><td>10</td><td>2</td><td>yes</td><td>hi = 10</td></tr><tr><td>4</td><td>10</td><td>7</td><td>3</td><td>yes</td><td>hi = 7</td></tr>
-<tr><td>4</td><td>7</td><td>5</td><td>4</td><td>no</td><td>lo = 6</td></tr><tr><td>6</td><td>7</td><td>6</td><td>3</td><td>yes</td><td>hi = 6</td></tr></table>
-<p>Now lo equals hi: the answer is 6. With capacity 6 the days are (3, 2), (2, 4) and (1, 4).</p>`],
-["5. The code", `<pre><code class="py">def days_needed(weights, cap):
-    days, load = 1, 0
-    for w in weights:
-        if load + w &gt; cap:
-            days, load = days + 1, 0
-        load += w
-    return days
-
-def smallest_truck(weights, days):
-    lo, hi = max(weights), sum(weights)
-    while lo &lt; hi:
-        mid = (lo + hi) // 2
-        if days_needed(weights, mid) &lt;= days:
-            hi = mid
-        else:
-            lo = mid + 1
-    return lo
-
-smallest_truck([3, 2, 2, 4, 1, 4], 3)  # -&gt; 6</code></pre>`],
-["6. Cost", `<p>Each check walks through the n parcels, and the search makes about log of (sum − max) checks: O(n log S). Trying every capacity from 4 upwards would be O(n · S).</p>`]]},
-faq:[
-["<code>lo &lt;= hi</code> or <code>lo &lt; hi</code>?", `<p>Pick one way and never mix them. This course uses: <code>lo, hi = 0, n</code>, then <code>while lo &lt; hi</code>, then <code>hi = mid</code> or <code>lo = mid + 1</code>. It ends with lo at the first place where the condition is true, and it can't loop for ever.</p>`],
-["How do I know that I may binary search?", `<p>Either the data is sorted, or you can ask a yes or no question whose answer flips only once as the value grows: no, no, no, yes, yes. "Smallest value that is enough" and "largest value that still fits" are the usual wording.</p>`],
-["What does <code>bisect</code> give me?", `<p><code>bisect_left(a, x)</code> is the first position whose value is at least x. <code>bisect_right(a, x)</code> is the first position whose value is greater than x. The difference of the two is how often x occurs.</p>`],
-["Why do people write <code>lo + (hi - lo) // 2</code>?", `<p>In languages where whole numbers have a fixed size, <code>lo + hi</code> can become too big and wrap around. Python's numbers grow as needed, so <code>(lo + hi) // 2</code> is safe here. Knowing the reason is worth a sentence in an interview.</p>`]],
-myth:[
-["Binary search only finds a value in a list", `It finds a boundary: the first place where something becomes true. That covers "where would x go?", "how many are smaller?" and "what is the smallest answer that works?".`],
-["It says by itself when the value isn't there", `The template gives the place where the value would stand. Check <code>i &lt; len(a) and a[i] == x</code> yourself.`],
-["It's O(log n), so sorting first costs nothing", `Sorting is O(n log n), far more than one search. Sort only when many searches follow, or use a set for plain "is it there?".`]]});

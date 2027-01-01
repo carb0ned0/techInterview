@@ -1,7 +1,6 @@
-// Behavioural interviews (part 1: explain, STAR, tell me about yourself, why us, conflict, failure, project
-// deep dive): each lesson's exercise (fill the blanks / fix the bug), new problems so every lesson has an
-// easy, a medium and a hard one, and 3-level hints for the existing problems: what you need to know, how it
-// connects to this problem, then the plan.
+// Behavioural interviews (part 1: explain, STAR, tell me about yourself, why us, conflict, failure, project deep
+// dive): each lesson's exercise (fill the blanks / fix the bug), new problems so every lesson has an easy, a medium
+// and a hard one, and constraints for some of the existing problems. The hints are in content/hints/.
 {
 // ---------- behav.explain ----------
 P({id:"xj1",tp:"eng",c:"behav.explain",t:"Headline, signpost, points, check-in (fill the blanks)",d:"E",pr:1,kind:"fill",
@@ -30,7 +29,6 @@ def stuck(obstacle, options, next_try):
     return f"I'm stuck on {obstacle}. Options I see are {' or '.join(___)}. Let me try {next_try} on the example."`,
 T:[["answer(\"I'd use a hash map: one pass, O(n).\", ['the idea', 'an example'])","\"I'd use a hash map: one pass, O(n). I'll cover 2 things. First, the idea. Second, an example. Should I go deeper on any part?\""],["answer('Add an index first.', ['why', 'how', 'the risk'], 'Questions?').endswith('Third, the risk. Questions?')","True"],["answer('Add an index first.', ['why']).startswith('Add an index first. ')","True"],["err(answer, 'A.', ['a', 'b', 'c', 'd'])","'ValueError'"],["err(answer, 'A.', [])","'ValueError'"],["stuck('avoiding the second loop', ['sorting', 'a hash map'], 'the hash map')","\"I'm stuck on avoiding the second loop. Options I see are sorting or a hash map. Let me try the hash map on the example.\""]],
 h:["The headline is the first thing said, unchanged.","The signpost counts the points.","ORDINALS is indexed from 0, like enumerate."],
-hz:["The shape is headline → signpost → points → check-in, with two or three points at most. <code>enumerate</code> gives each point's position from 0, which matches the list of ordinal words. <code>' or '.join(list)</code> glues options together with \" or \".","The first line is the headline itself; the signpost needs the number of points; each point sentence picks its ordinal word by the loop index; the last line is the check-in argument. The narration joins the list of options.","Blanks in order: the maximum number of points (3), <code>headline</code>, <code>len(points)</code>, <code>i</code>, <code>check</code>, and <code>options</code>."],
 sol:R`ORDINALS = ["First", "Second", "Third"]
 
 def answer(headline, points, check="Should I go deeper on any part?"):
@@ -64,7 +62,6 @@ def err(f, *a):
     return "no error"`,
 T:[["explain_plan(C, 'cdn', set())","['table', 'database', 'memory', 'cache', 'server', 'cdn']"],["explain_plan(C, 'cdn', {'cache'})","['server', 'cdn']"],["explain_plan(C, 'table', {'table'})","[]"],["explain_plan({'x': ['y', 'z'], 'y': ['w'], 'z': ['w']}, 'x', set())","['w', 'y', 'z', 'x']"],["err(explain_plan, {'a': ['b'], 'b': ['a']}, 'a', set())","'ValueError'"],["explain_plan(C, 'cache', {'table'})","['database', 'memory', 'cache']"]],
 h:["This is a depth-first search that adds a term after all its prerequisites."],
-hz:["\"Every term after its prerequisites\" is a topological order. A depth-first search that appends a node only after visiting all its children (post-order) produces one. Cycle detection needs three states: not visited, in progress, done.","Start the search at the target. A known term stops the search there, so its prerequisites are never reached through it. Visiting prerequisites in sorted order makes the result deterministic, and the \"done\" state stops a shared prerequisite being listed twice. Meeting a term that is still \"in progress\" means you went round a circle.","Write <code>visit(t)</code>: return if t is known or done; raise if t is in progress; mark it in progress; visit each prerequisite in sorted order; mark it done and append it. Call <code>visit(target)</code> and return the list."],
 sol:R`def explain_plan(concepts, target, known):
     order, state = [], {}
 
@@ -84,14 +81,8 @@ sol:R`def explain_plan(concepts, target, known):
 why:`This is exactly how a good explanation is built: find the layer the listener already has, then add one layer at a time. The same post-order search orders build steps, course prerequisites and package installs.`,
 w:["Explain the target term straight away, using words the listener doesn't know yet.","Search depth-first from the target and write each term down only after its prerequisites.",["stop at known terms","visit prerequisites alphabetically","mark terms done so they appear once","append after the children","raise on a term still in progress"],"Using a single visited set, which can't tell a cycle from a shared prerequisite."]});
 
-PX("zb1",{cons:["up to 50 glossary terms","text up to 10⁴ characters"],hz:[
-"Regular expressions can match whole words with <code>\\b</code> boundaries and ignore case with <code>re.I</code>. <code>re.escape</code> makes a term with spaces or symbols safe to put in a pattern.",
-"Some jargon terms contain other terms (\"p99 latency\" contains \"latency\"), so replace longer terms first. Check with <code>re.search</code> whether a term appears before replacing it, and record it if it does.",
-"Sort the glossary keys by length, longest first. For each term build <code>\\b + escaped term + \\b</code>; if it's found (ignoring case), add it to the found list and substitute its plain version. Return the new text and the sorted found list."]});
-PX("zb2",{cons:["text has at least one sentence and one word"],hz:[
-"Sentences can be split on <code>[.!?]</code> with <code>re.split</code>; empty pieces are dropped. Words can be found with <code>re.findall</code>. Syllables are estimated as groups of vowels, with a silent final \"e\" removed.",
-"Count words and sentences separately, then the average is words / sentences. A word is \"long\" when its estimated syllable count is 3 or more; the percentage is long words / all words. Write the syllable estimate as its own helper so it's easy to test.",
-"Helper: count <code>[aeiouy]+</code> groups, subtract 1 if the word ends in \"e\" and the count is above 1, never below 1. Main: split sentences, find lowercase words, count long words, and return the four values with the average rounded to 1 decimal and the percentage to a whole number."]});
+PX("zb1",{cons:["up to 50 glossary terms","text up to 10⁴ characters"]});
+PX("zb2",{cons:["text has at least one sentence and one word","the only letters are A to Z, large or small"]});
 
 // ---------- behav.star ----------
 P({id:"xj2",tp:"eng",c:"behav.star",t:"STAR proportions checker (fix the bugs)",d:"E",pr:1,kind:"bug",
@@ -112,7 +103,6 @@ st:R`def star_timing(seconds):
     return shares, warnings`,
 T:[["star_timing({'S': 20, 'T': 10, 'A': 70, 'R': 20})","({'S': 17, 'T': 8, 'A': 58, 'R': 17}, [])"],["star_timing({'S': 60, 'T': 20, 'A': 30})","({'S': 55, 'T': 18, 'A': 27, 'R': 0}, ['no result', 'more action', 'too much setup'])"],["star_timing({'S': 10, 'T': 10, 'A': 60, 'R': 40})[1]","[]"],["star_timing({'S': 20, 'T': 20, 'A': 100, 'R': 40})[1]","['too long']"],["star_timing({'S': 15, 'T': 15, 'A': 60, 'R': 30})[0]['A']","50"]],
 h:["Rounding and floor division give different answers for 16.7.","Setup means Situation and Task.","A missing key is not the same as zero."],
-hz:["Percentages should be rounded with <code>round()</code>, not cut down with <code>//</code>. The setup is the Situation plus the Task. A missing part has no key in the dict, so look it up with <code>.get(key, 0)</code>.","Trace the first test: 20 of 120 seconds is 16.7%, which should become 17, but floor division gives 16. Trace the second: there's no \"R\" key, so <code>seconds[\"R\"]</code> crashes. Trace the third: S + T is 16%, fine, but the code adds S and R.","Use <code>round(100 * seconds.get(p, 0) / total)</code>; check <code>seconds.get(\"R\", 0) == 0</code>; and add <code>shares[\"S\"] + shares[\"T\"]</code> for the setup."],
 sol:R`def star_timing(seconds):
     total = sum(seconds.values())
     shares = {p: round(100 * seconds.get(p, 0) / total) for p in "STAR"}
@@ -130,7 +120,7 @@ why:`Timing a rehearsal is the fastest way to find the usual STAR problems: a lo
 w:["Assume the story is fine because it felt complete.","Measure each part's share and compare with the target proportions.",["shares rounded to whole percentages","no R → no result","A under 50% → more action","S + T over 25% → too much setup","total over 150 s → too long"],"Indexing a part that might be missing, which crashes on exactly the story that needs the warning."]});
 
 P({id:"nj2",tp:"eng",c:"behav.star",t:"Parse a labelled STAR answer",d:"M",pr:2,
-p:`When you draft a story, label the parts: "S: ... T: ... A: ... R: ...". Write <code>star_parse(text)</code> returning <code>(counts, pct, problems)</code>. A label is one of <code>S:</code>, <code>T:</code>, <code>A:</code>, <code>R:</code> followed by whitespace, at the start of the text or after whitespace; text before the first label is ignored. <code>counts</code> maps each of S, T, A, R to the number of words in its parts (0 if missing; a label used twice adds up). <code>pct</code> maps each to its whole-number share of all labelled words (all 0 if there are none). <code>problems</code> is a sorted list with "missing X" for each missing part, "out of order" if the labels first appear in a different order from S, T, A, R, and "action under 50%" if there are words and A's share is under 50.`,
+p:`When you draft a story, label the parts: "S: ... T: ... A: ... R: ...". Write <code>star_parse(text)</code> returning <code>(counts, pct, problems)</code>. A label is one of <code>S:</code>, <code>T:</code>, <code>A:</code>, <code>R:</code> followed by whitespace, at the start of the text or after whitespace; text before the first label is ignored. <code>counts</code> maps each of S, T, A, R to the number of words in its parts (0 if missing; a label used twice adds up). <code>pct</code> maps each to its share of all labelled words in percent, rounded to the nearest whole number (all 0 if there are none). <code>problems</code> is a sorted list with "missing X" for each label that isn't there, "out of order" if the labels first appear in a different order from S, T, A, R, and "action under 50%" if there are words and A's rounded share is under 50.`,
 sig:"star_parse(text)",st:R`def star_parse(text):
     pass`,
 cons:["text up to 10⁴ characters"],
@@ -139,11 +129,10 @@ setup:R`GOOD = ("S: Our checkout API was slow before a big sale. T: I owned the 
         "so repeated reads skip the database entirely. R: p95 fell from 2 s to 300 ms.")`,
 T:[["star_parse(GOOD)","({'S': 9, 'T': 4, 'A': 26, 'R': 8}, {'S': 19, 'T': 9, 'A': 55, 'R': 17}, [])"],["star_parse('A: I fixed it quickly. S: It was broken.')","({'S': 3, 'T': 0, 'A': 4, 'R': 0}, {'S': 43, 'T': 0, 'A': 57, 'R': 0}, ['missing R', 'missing T', 'out of order'])"],["star_parse('')","({'S': 0, 'T': 0, 'A': 0, 'R': 0}, {'S': 0, 'T': 0, 'A': 0, 'R': 0}, ['missing A', 'missing R', 'missing S', 'missing T'])"],["star_parse('Intro words. S: one two T: three A: four five six seven R: eight')[0]","{'S': 2, 'T': 1, 'A': 4, 'R': 1}"]],
 h:["re.split with a capturing group keeps the labels in the result."],
-hz:["<code>re.split</code> with a capturing group returns the pieces between matches <i>and</i> the captured labels: <code>['', 'S', 'body', 'T', 'body', ...]</code>. A pattern like <code>(?:^|\\s)([STAR]):\\s</code> finds a label at the start or after whitespace. Word counts are <code>len(body.split())</code>.","Pair labels with bodies using the odd and even slices of the split result, adding each body's word count to its label. Remember the order labels first appear in; it's in order exactly when sorting that list by position in \"STAR\" leaves it unchanged. Percentages need a guard for zero words.","Split; loop over <code>zip(parts[1::2], parts[2::2])</code> adding counts and recording first appearances; compute pct (0s if total is 0); build problems from missing labels, the order check and A's share; return the three values with problems sorted."],
 sol:R`import re
 
 def star_parse(text):
-    parts = re.split(r"(?:^|\s)([STAR]):\s", text)
+    parts = re.split(r"(?:^|\s)([STAR]):(?=\s)", text)       # (?=\s) looks at the space but leaves it for the next label
     counts = {p: 0 for p in "STAR"}
     seen = []
     for label, body in zip(parts[1::2], parts[2::2]):
@@ -170,7 +159,6 @@ setup:R`BANK = {"Billing outage": {"failure", "ownership"}, "Checkout latency": 
         "Schema debate": {"conflict"}, "Vendor deadline": {"conflict", "deadline"}}`,
 T:[["plan_loop(BANK, ['ownership', 'failure', 'conflict', 'deadline'])","['Checkout latency', 'Billing outage', 'Schema debate', 'Vendor deadline']"],["plan_loop(BANK, ['conflict', 'conflict', 'conflict'])","None"],["plan_loop(BANK, [])","[]"],["plan_loop(BANK, ['impact', 'ownership'])","['Checkout latency', 'Billing outage']"],["plan_loop(BANK, ['leadership'])","None"]],
 h:["Backtracking: try a story, recurse, and undo the choice if the rest fails."],
-hz:["This is a matching problem: each question needs a different story that fits. Backtracking solves it for small sizes: make a choice, try to complete the rest, and undo the choice if that fails.","Greedy fails on the first test: giving \"Billing outage\" to the ownership question leaves nothing for failure. A recursive function <code>go(i)</code> that tries every unused fitting story for question i, in alphabetical order, and recurses to i + 1 finds the first plan in the required order.","Keep a list <code>plan</code> and a set <code>used</code>. <code>go(i)</code>: if i equals the number of questions, return True; for each story in sorted order that shows the theme and isn't used, add it, recurse, return True on success, otherwise remove it. Return <code>plan</code> if <code>go(0)</code> succeeds, else None."],
 sol:R`def plan_loop(bank, questions):
     plan, used = [], set()
 
@@ -191,10 +179,7 @@ sol:R`def plan_loop(bank, questions):
 why:`Interviewers compare notes in the debrief, so the same story told twice is a wasted chance to show something new. Thinking about the whole loop at once, not question by question, is what avoids it.`,
 w:["Give each question your best-fitting story as it comes.","Search for a full assignment, undoing choices that block later questions.",["recursive go(i) over questions","try unused fitting stories alphabetically","recurse; undo on failure","succeed when every question has a story"],"Committing to the first fit for each question, which fails when one story is the only option for a later theme."]});
 
-PX("en47",{cons:["answer up to 10⁴ characters"],hz:[
-"A strong STAR answer uses \"I\" for the actions, contains numbers, stays under about 300 words, and ends with a result. Each check is a simple scan: words with <code>re.findall</code>, digits with <code>re.search</code>.",
-"Tokenise the lowercased answer into words once and count the I-forms and we-forms. \"No numbers\" looks at the original text for a digit or %. The result check passes if any word is one of the result words or starts with one of the stems (reduc, increas, improv...).",
-"Find the words; compare the counts of I-forms and we-forms; search for <code>[\\d%]</code>; count words with <code>split()</code> for length; check result words and stems; append each warning and return them sorted."]});
+PX("en47",{cons:["answer up to 10⁴ characters"]});
 
 // ---------- behav.tellme ----------
 P({id:"xj3",tp:"eng",c:"behav.tellme",t:"Fit the pitch into 90 seconds (fill the blanks)",d:"E",pr:1,kind:"fill",
@@ -221,7 +206,6 @@ def build_pitch(present, past, future, wpm=150, limit=90):
     return " ".join([___] + middle + [future])`,
 T:[["seconds(words(150, 'x'))","60"],["seconds('')","0"],["order(build_pitch(P_, PAST, F_))","['now', 'b', 'c', 'next']"],["seconds(build_pitch(P_, PAST, F_))","82"],["order(build_pitch(P_, PAST, F_, limit=120))","['now', 'a', 'b', 'c', 'd', 'next']"],["order(build_pitch(P_, PAST, F_, limit=40))","['now', 'next']"]],
 h:["Words per minute → seconds needs the number of seconds in a minute.","Sort by priority, highest first; sorted is stable, so ties keep their order."],
-hz:["Speaking time is words ÷ words-per-minute × 60. To take the most important items first, sort indexes by a key that is the negative priority; Python's sort is stable, so equal priorities stay in their original order.","Start with the time of the present and future sentences, then go through the past highlights by priority, keeping each one that still fits under the limit. Afterwards, sort the kept indexes so the story is told in its original order, and put the present sentence first.","Blanks in order: 60, <code>-past[i][1]</code>, <code>limit</code>, <code>keep</code>, <code>present</code>."],
 sol:R`def seconds(text, wpm=150):
     return round(len(text.split()) / wpm * 60)
 
@@ -251,7 +235,6 @@ setup:R`H = ["Built a Kafka pipeline processing 2M events a day",
 K = ["kafka", "postgres", "python", "mentor"]`,
 T:[["tailor(H, K, 25)","[2, 3]"],["tailor(H, K, 10)","[3]"],["tailor(H, K, 0)","[]"],["tailor(H, K, 100)","[2, 3]"],["tailor(H, ['rust'], 50)","[]"]],
 h:["With at most 12 highlights you can try every subset."],
-hz:["Coverage counts distinct keywords, so two highlights that mention the same keyword don't add up; that's why choosing greedily by \"most keywords per word\" can go wrong. With n ≤ 12 there are at most 4 096 subsets, so trying them all is fast. <code>itertools.combinations</code> lists subsets of each size in index order.","Precompute each highlight's set of covered keywords and its word count. For each subset within budget, the coverage is the size of the union of its sets. Compare candidates with the tuple <code>(-coverage, words, indexes)</code>: the smallest tuple is the best by all three rules at once.","Loop r from 0 to n and over <code>combinations(range(n), r)</code>; skip subsets over budget; compute the union and the tuple; keep the smallest tuple; return its index list."],
 sol:R`from itertools import combinations
 
 def tailor(highlights, keywords, budget):
@@ -272,14 +255,8 @@ def tailor(highlights, keywords, budget):
 why:`Tailoring is a budget problem: you have about ninety seconds and want to hit what this job cares about. Covering distinct needs beats repeating the same strength twice.`,
 w:["Mention the highlights with the most keywords each, in order.","Try every subset within the word budget and compare by coverage, then length, then indexes.",["keyword sets and word counts per highlight","all subsets with combinations","union for coverage","compare (-coverage, words, indexes)"],"Adding up keyword counts per highlight, which rewards saying the same thing twice."]});
 
-PX("zb3",{cons:["0 < wpm ≤ 300"],hz:[
-"Speaking time in seconds is words ÷ words per minute × 60. A spoken self-introduction should land between about 45 and 120 seconds.",
-"Count words with <code>split()</code> (which also handles the empty string), convert to seconds and round, then compare the seconds with the two thresholds to choose the verdict.",
-"Compute <code>words = len(text.split())</code>, <code>secs = round(words / wpm * 60)</code>, then return \"too short\" under 45, \"too long\" over 120, otherwise \"good\", together with words and secs."]});
-PX("zb4",{cons:["up to 50 sentences"],hz:[
-"Tagging means checking each sentence against keyword patterns in a fixed priority order (future, then present, then past). Whole words with <code>\\b</code> and <code>re.I</code>. Merging consecutive repeats turns a tag list into the sequence of sections.",
-"Tag every sentence with the first pattern that matches, or None. Then drop the Nones and collapse runs of the same tag (<code>present, past, past</code> → <code>present, past</code>). The pitch is in order exactly when the collapsed sequence equals present, past, future.",
-"Keep a list of (tag, pattern) in priority order; for each sentence use <code>next(...)</code> to find the first match or None. Build the collapsed sequence by appending a tag only when it differs from the last one. Return the tags and the comparison."]});
+PX("zb3",{cons:["0 < wpm ≤ 300"]});
+PX("zb4",{cons:["up to 50 sentences"]});
 
 // ---------- behav.whyus ----------
 P({id:"xj4",tp:"eng",c:"behav.whyus",t:"Is each part of the answer specific? (fix the bugs)",d:"E",pr:1,kind:"bug",
@@ -303,7 +280,6 @@ def why_us(them, you, link, names):
     return answer, problems`,
 T:[["why_us('Your reconciliation API matches 2 million payments a day.', 'I built similar matching in our event pipeline.', 'This role would take that to 10x the scale.', N)[1]","[]"],["why_us('Great culture and fast-paced.', 'I love learning.', \"It's a top company.\", N)[1]","['them is generic', 'them has a cliché', 'you is generic', 'link is generic', 'link has a cliché']"],["why_us('Ledgerly ships weekly.', 'I ship daily.', 'Growth opportunities at Ledgerly.', N)[1]","['you is generic', 'link has a cliché']"],["why_us('A.', 'B.', 'C.', N)[0]","'A. B. C.'"],["is_specific('LEDGERLY rocks', N)","True"]],
 h:["Lowercase both sides of a case-insensitive comparison.","Count the parts in the joined answer."],
-hz:["A case-insensitive substring test lowercases <i>both</i> strings. Clichés are stored in lowercase, so the part has to be lowercased before checking. The answer should contain all three parts.","<code>is_specific</code> lowercases the part but compares it with names that start with a capital, so \"Ledgerly\" never matches. The cliché check compares lowercase clichés with the original text, so \"Great culture\" slips through. And the joined answer forgets the link.","Use <code>n.lower() in low</code>, <code>c in part.lower()</code>, and <code>f\"{them} {you} {link}\"</code>."],
 sol:R`CLICHES = ("great culture", "fast-paced", "innovative", "top company", "growth opportunities")
 
 def is_specific(part, names):
@@ -332,7 +308,6 @@ AL = {"k8s": "kubernetes", "postgres": "postgresql", "golang": "go", "py": "pyth
 AD = "We run Golang and Python services on K8s, with Postgres and Kafka. Terraform for infra."`,
 T:[["stack_overlap(AD, ['python', 'postgres', 'react'], TECH, AL)","(['postgresql', 'python'], ['go', 'kafka', 'kubernetes', 'terraform'], 33)"],["stack_overlap(AD, ['Py', 'GO', 'kubernetes', 'PostgreSQL', 'kafka', 'terraform'], TECH, AL)","(['go', 'kafka', 'kubernetes', 'postgresql', 'python', 'terraform'], [], 100)"],["stack_overlap('We value kindness.', ['python'], TECH, AL)","([], [], 0)"],["stack_overlap('C++ and c++ again', ['c++'], TECH, AL)","(['c++'], [], 100)"]],
 h:["re.findall(r\"[a-z0-9+#]+\", text.lower()) gives the tokens."],
-hz:["Normalising means mapping every spelling to one canonical name before comparing: <code>aliases.get(token, token)</code>. Sets make \"which of these do I have\" a single intersection and \"which am I missing\" a difference.","Tokenise the job text, normalise each token and keep those in <code>tech</code>: that's the stack, as a set so repeats count once. Normalise your own skills the same way. Then have = stack ∩ mine, missing = stack − mine, and the percentage is |have| / |stack|.","Build <code>stack = {aliases.get(t, t) for t in tokens} & tech</code> and <code>mine = {aliases.get(s.lower(), s.lower()) for s in my_skills}</code>; return sorted(stack &amp; mine), sorted(stack − mine) and the rounded percentage with a zero guard."],
 sol:R`import re
 
 def stack_overlap(job_text, my_skills, tech, aliases):
@@ -358,7 +333,6 @@ setup:R`POSTS = [("Moving search indexing to streaming", "2024-05-01", ["streami
 I = {"kafka", "streaming", "postgres"}`,
 T:[["interview_brief(POSTS, I, '2024-06-30')","[('Moving search indexing to streaming', 1.59), ('Kafka consumer lag', 0.93)]"],["interview_brief(POSTS, I, '2024-06-30', k=5)","[('Moving search indexing to streaming', 1.59), ('Kafka consumer lag', 0.93), ('Postgres at scale', 0.22)]"],["interview_brief(POSTS, {'rust'}, '2024-06-30')","[]"],["interview_brief([], I, '2024-06-30')","[]"]],
 h:["date.fromisoformat turns the strings into dates you can subtract."],
-hz:["Exponential decay with a half-life: <code>0.5 ** (age / half_life)</code> is 1 for a new post, 0.5 after one half-life, 0.25 after two. Dates subtract to a <code>timedelta</code> whose <code>.days</code> is the age. A multi-part sort uses a tuple key.","For each post, skip it if its date is after today; compute the relevance (tags ∩ interests) and the decayed score; skip zero scores. Sort by a key of (−score, −date ordinal, title) so higher scores come first, then newer posts, then titles. Round only for the output, after sorting.","Parse today once; build a list of (score, date, title); sort with <code>key=lambda x: (-x[0], -x[1].toordinal(), x[2])</code>; return <code>[(title, round(score, 2)) ...]</code> for the first k."],
 sol:R`from datetime import date
 
 def interview_brief(posts, interests, today, k=2):
@@ -376,14 +350,8 @@ def interview_brief(posts, interests, today, k=2):
 why:`The best "Why us?" answers mention something recent and relevant to you. Weighting relevance by recency is the same trick news feeds and search engines use to rank results.`,
 w:["Read the newest posts, whatever they're about.","Score by relevance, decay by age, then sort by several keys.",["skip future posts","relevance = tags ∩ interests","decay with a 180-day half-life","drop zero scores","sort by score, date, title; round at the end"],"Rounding before sorting, which turns close scores into false ties."]});
 
-PX("zb5",{cons:["up to 50 values and 50 stories"],hz:[
-"Picking the best match is an arg-max: keep the best candidate so far and its score. Case-insensitive counting means lowercasing the text before <code>str.count</code>. Iterating titles in sorted order makes ties go to the alphabetically first one automatically.",
-"For each value, score every story by adding up how often each keyword appears in its lowercased text. Replace the best only when a score is strictly higher, starting from a best score of 0, so stories with no hits never win and the value maps to None.",
-"Loop over values; inside, loop over <code>sorted(stories)</code>, compute the score, and update (best, best_score) on a strictly higher score. Store best for the value and return the dict."]});
-PX("zb6",{cons:["answer up to 2 000 characters"],hz:[
-"Specificity can be approximated by counting concrete things (company terms you mention and numbers); genericness by counting clichés. <code>re.findall(r\"\\d+(?:\\.\\d+)?\", text)</code> finds numbers.",
-"Lowercase the answer once. Specific = company terms found (case-insensitive) + number of numbers. Generic = number of clichés found. The verdict compares the two, and a tie counts as generic.",
-"Compute the two counts, then return <code>(specific, generic, \"specific\" if specific &gt; generic else \"generic\")</code>."]});
+PX("zb5",{cons:["up to 50 values and 50 stories"]});
+PX("zb6",{cons:["answer up to 2 000 characters"]});
 
 // ---------- behav.conflict ----------
 P({id:"xj5",tp:"eng",c:"behav.conflict",t:"Decide with agreed criteria, then commit (fill the blanks)",d:"E",pr:1,kind:"fill",
@@ -419,7 +387,6 @@ def commit_message(mine, decision):
     return f"I argued for {mine}, but we're going with {___} and I'm fully behind it."`,
 T:[["totals(W, S)","{'postgres': 25, 'document db': 19}"],["decide(W, S)","'postgres'"],["decide({'a': 1}, {'x': {'a': 3}, 'y': {'a': 3}})","'run an experiment'"],["err(totals, W, {'x': {'refund safety': 5}})","'ValueError'"],["commit_message('document db', 'postgres')","\"I argued for document db, but we're going with postgres and I'm fully behind it.\""],["commit_message('postgres', 'postgres')","\"We're going with postgres.\""]],
 h:["The sum runs over criteria c.","A tie means more than one option has the best total."],
-hz:["A weighted total is the sum over criteria of weight × score. A tie at the top means several options share the maximum; the lesson's answer to a tie is to gather data rather than argue. \"Disagree and commit\" names the decision you're supporting.","In the sum, each term looks up the option's score for the same criterion c as the weight. The winners are the options whose total equals the best total. The commit message must name the decision, not your option.","Blanks in order: <code>c</code>, <code>best</code>, <code>\"run an experiment\"</code>, <code>decision</code>."],
 sol:R`def totals(weights, scores):
     out = {}
     for option, s in scores.items():
@@ -449,7 +416,6 @@ sig:"escalation_ok(events)",st:R`def escalation_ok(events):
 cons:["up to 1 000 events","0 ≤ day ≤ 10⁴"],
 T:[["escalation_ok([(1, 'noticed'), (2, 'talked privately'), (3, 'shared data'), (5, 'decided'), (12, 'followed up')])","[]"],["escalation_ok([(1, 'noticed'), (1, 'escalated'), (4, 'decided')])","['escalated before talking', 'no data', 'no follow-up']"],["escalation_ok([(5, 'followed up'), (2, 'talked privately'), (3, 'proposed criteria'), (8, 'decided')])","['no follow-up']"],["escalation_ok([])","['no data', 'no decision']"],["escalation_ok([(3, 'escalated'), (3, 'talked privately'), (4, 'shared data'), (6, 'decided'), (6, 'followed up')])","['escalated before talking']"]],
 h:["sorted(events, key=lambda e: e[0]) is stable for equal days."],
-hz:["Python's sort is stable, so sorting by day alone keeps the original order within a day. \"Before\" questions are about positions in the sorted list: find the index of the first occurrence of each action.","After sorting, the escalation problem exists if there's an escalation and either no private talk or the first escalation comes before the first private talk. The data and decision checks are simple membership tests. The follow-up check compares days: some \"followed up\" must have a day ≥ the first \"decided\" day.","Sort; make a list of actions; use a helper that returns the index of an action's first occurrence (or None); add each problem whose condition holds; return them sorted."],
 sol:R`def escalation_ok(events):
     ev = sorted(events, key=lambda e: e[0])
     acts = [a for _, a in ev]
@@ -485,7 +451,6 @@ setup:R`def err(f, *a):
     return "no error"`,
 T:[["decide([['x', 'y', 'z'], ['y', 'x', 'z'], ['x', 'z', 'y']])","('x', 'condorcet')"],["decide([['a', 'b', 'c'], ['b', 'c', 'a'], ['c', 'a', 'b']])","('a', 'borda')"],["decide([['a', 'b', 'c', 'd'], ['b', 'c', 'a', 'd'], ['c', 'a', 'b', 'd'], ['a', 'b', 'c', 'd']])","('a', 'borda')"],["decide([['solo', 'other']])","('solo', 'condorcet')"],["err(decide, [])","'ValueError'"]],
 h:["Store each ballot's positions in a dict so 'is a above b?' is one lookup."],
-hz:["Head-to-head: for options a and b, count the ballots where a's position is smaller than b's. A Condorcet winner wins every such pair strictly; there may be none (preferences can form a cycle: a beats b, b beats c, c beats a). Borda converts positions to points and adds them up.","Precompute, for each ballot, a dict option → position. For each candidate a, check every other b: wins = ballots with pos[a] &lt; pos[b]; a must have wins &gt; len(ballots) − wins. If no candidate passes, compute Borda points n − 1 − position and pick the max, alphabetical on ties.","Raise if empty; options = sorted(ballots[0]); positions per ballot; loop candidates in sorted order and return the first that beats all others; otherwise sum Borda points into a dict and return <code>min(options, key=lambda o: (-points[o], o))</code> with \"borda\"."],
 sol:R`def decide(ballots):
     if not ballots:
         raise ValueError("no ballots")
@@ -500,14 +465,8 @@ sol:R`def decide(ballots):
 why:`When a team can't agree, a transparent rule agreed in advance is better than whoever argues longest. Condorcet respects head-to-head majorities; Borda breaks the cycles that majorities sometimes produce.`,
 w:["Count only first choices.","Look for an option that wins every head-to-head; if none, add up rank points.",["positions per ballot","a beats b if more than half rank it higher","first candidate that beats all → condorcet","otherwise Borda points n − 1 − position","max points, alphabetical ties"],"Treating a head-to-head tie as a win, which can declare two Condorcet winners."]});
 
-PX("zb7",{cons:["story up to 10⁴ characters"],hz:[
-"A blame detector counts words: first-person words versus third-person words, plus a list of blaming words. Whole words come from <code>re.findall(r\"[a-z']+\", text.lower())</code>; set membership makes each check fast.",
-"Count words that are in the I-set and in the they-set. For blame words you want the distinct ones present, which is the intersection of the set of words with the blame set, sorted. The verdict uses either condition: two or more blame words, or they-words more than twice the I-words.",
-"Tokenise once; compute i, they and <code>sorted(set(words) &amp; BLAME)</code>; set the verdict with the two conditions; return the four values."]});
-PX("zb8",{cons:["story up to 10⁴ characters"],hz:[
-"A checklist is a dict from part name to phrases that show it. A part is present if any of its phrases appears in the lowercased story (substring is enough).",
-"Lowercase the story once, then for each part test <code>any(phrase in low for phrase in phrases)</code>. Collect the parts where that is False.",
-"Return <code>sorted(part for part, phrases in PARTS.items() if not any(x in low for x in phrases))</code>."]});
+PX("zb7",{cons:["story up to 10⁴ characters"]});
+PX("zb8",{cons:["story up to 10⁴ characters"]});
 
 // ---------- behav.failure ----------
 P({id:"xj6",tp:"eng",c:"behav.failure",t:"Incident numbers for a blameless postmortem (fix the bugs)",d:"E",pr:1,kind:"bug",
@@ -536,7 +495,6 @@ def missing_owner_or_date(items):
     return [i["title"] for i in items if not i.get("owner") and not i.get("due")]`,
 T:[["incident_metrics(TL)","{'time_to_detect': 7, 'time_to_mitigate': 18, 'impact': 25}"],["incident_metrics(TL2)","{'time_to_detect': 30, 'time_to_mitigate': 45, 'impact': 75}"],["missing_owner_or_date(ITEMS)","['Alert on errors', 'Load-test with real data']"],["missing_owner_or_date([{'title': 'x', 'owner': 'a', 'due': 'd'}])","[]"],["incident_metrics([('23:00', 'impact start'), ('23:10', 'detected'), ('23:50', 'detected'), ('23:59', 'mitigated')])","{'time_to_detect': 10, 'time_to_mitigate': 49, 'impact': 59}"]],
 h:["A dict comprehension keeps the last value for a repeated key.","Mitigation is measured from detection.","\"Either is missing\" is or."],
-hz:["Building a dict from pairs keeps the <i>last</i> value for a repeated key; <code>dict.setdefault</code> keeps the first. Time to mitigate starts at detection, not at impact start. \"No owner or no due date\" is an <code>or</code> of two negations.","In TL the second \"detected\" at 14:41 overwrites 14:12, so detection looks like 36 minutes. In TL2 the mitigation time is measured from 09:00 instead of 09:30. The action-item filter only catches items missing both fields.","Fill <code>when</code> with a loop using <code>when.setdefault(event, t)</code>; use <code>minutes(det, mit)</code> for time_to_mitigate; change <code>and</code> to <code>or</code>."],
 sol:R`from datetime import datetime
 
 def minutes(a, b):
@@ -561,7 +519,7 @@ P({id:"nj9",tp:"eng",c:"behav.failure",t:"Root causes from a chain of whys",d:"H
 p:`Asking "why?" repeatedly builds a graph: <code>causes</code> maps each effect to its direct causes. Write <code>root_causes(causes, incident)</code> returning <code>(roots, depth)</code>: <code>roots</code> is the sorted list of causes reachable from the incident that have no causes of their own (not in the dict, or an empty list); the incident itself counts if it has no causes. <code>depth</code> is the length of the longest chain of whys from the incident to a root, counted in steps. If the graph reachable from the incident has a cycle, raise <code>ValueError</code>.`,
 sig:"root_causes(causes, incident)",st:R`def root_causes(causes, incident):
     pass`,
-cons:["at most 500 effects"],
+cons:["at most 300 effects"],
 setup:R`C = {"bookings down": ["table locked"], "table locked": ["migration on big table"],
      "migration on big table": ["staging too small", "no lock timeout"],
      "staging too small": ["no prod-sized data"], "no lock timeout": []}
@@ -573,7 +531,6 @@ def err(f, *a):
     return "no error"`,
 T:[["root_causes(C, 'bookings down')","(['no lock timeout', 'no prod-sized data'], 4)"],["root_causes(C, 'no lock timeout')","(['no lock timeout'], 0)"],["err(root_causes, {'a': ['b'], 'b': ['a']}, 'a')","'ValueError'"],["root_causes({'x': ['y', 'z'], 'y': ['w'], 'z': ['w']}, 'x')","(['w'], 2)"],["root_causes(C, 'migration on big table')","(['no lock timeout', 'no prod-sized data'], 2)"]],
 h:["A depth-first search that returns each node's longest depth, with memoisation."],
-hz:["The why-graph is a directed graph; a root cause is a reachable node with no outgoing edges. The longest path in an acyclic graph is found with a depth-first search that remembers each node's answer. Cycle detection again needs an \"in progress\" state.","Write <code>dfs(node)</code> returning the longest number of steps from node to a root. A node with no causes is a root (depth 0) and is recorded. Otherwise its depth is 1 + the maximum over its causes. Memoising results stops shared causes being re-explored; meeting a node still in progress means a cycle.","Keep <code>memo</code>, <code>active</code> and <code>roots</code>. dfs: return memo if present; raise if active; mark active; if no causes, add to roots and the depth is 0, else 1 + max of dfs over causes; unmark, store and return. Return sorted roots and <code>dfs(incident)</code>."],
 sol:R`def root_causes(causes, incident):
     memo, active, roots = {}, set(), set()
 
@@ -598,14 +555,8 @@ sol:R`def root_causes(causes, incident):
 why:`Stopping at the first "why" fixes a symptom. Following every branch to the end finds the real root causes (often more than one), which is what a failure story's "what I changed" should address.`,
 w:["Fix the first cause you find.","Follow every chain of whys to the end, remembering what you've explored.",["dfs returns the longest depth","no causes → a root at depth 0","else 1 + max over causes","memoise shared nodes","in-progress node → cycle"],"Counting nodes instead of steps, so a direct root reports depth 1."]});
 
-PX("zb9",{cons:["up to 100 sentences"],hz:[
-"Classify each sentence with keyword lists checked in priority order (lesson words first, then fix words, else story). Proportions compare a count with the total number of sentences.",
-"Lowercase each sentence and check the lesson phrases before the fix phrases, because a sentence like \"since then I fixed...\" is about the lesson. After counting, test \"no lesson\" first, then whether story sentences exceed 60% of all sentences.",
-"Start counts at zero for the three tags; increment one per sentence; return \"no lesson\" if the lesson count is 0, \"too much story\" if story &gt; 0.6 × total, else \"balanced\", together with the counts."]});
-PX("zb10",{cons:["up to 1 000 lines","dates are YYYY-MM-DD"],hz:[
-"Each action-item line has a checkbox, a title and optional fields. Regular expressions pull out fields like <code>owner: @name</code> and <code>due: YYYY-MM-DD</code>. ISO dates compare correctly as strings.",
-"Only lines starting with \"- [\" count. The item text is what follows the checkbox up to \" (\". Check the owner pattern and the due pattern separately; \"overdue\" needs the item unchecked and its due date before today.",
-"For each matching line: done = starts with \"- [x]\"; item = <code>line[6:].split(\" (\")[0]</code>; search owner and due; append (item, problem) for each failing check; return the list sorted."]});
+PX("zb9",{cons:["up to 100 sentences"]});
+PX("zb10",{cons:["up to 1 000 lines","dates are YYYY-MM-DD"]});
 
 // ---------- behav.project ----------
 P({id:"xj7",tp:"eng",c:"behav.project",t:"Know your project's numbers (fill the blanks)",d:"E",pr:1,kind:"fill",
@@ -624,7 +575,6 @@ def one_liner(what, per_day, latency_ms):
     return f"A service that {what}: about {per_day:,} a day, {qps(per_day)[0]} per second on average, under {___} ms."`,
 T:[["qps(5_000_000)","(58, 174)"],["qps(86_400, 2)","(1, 2)"],["storage_gb_per_year(5_000_000, 1000)","5475.0"],["storage_gb_per_year(1000, 500, 1)","0.2"],["one_liner('searches products', 5_000_000, 200)","'A service that searches products: about 5,000,000 a day, 58 per second on average, under 200 ms.'"]],
 h:["A day has 86 400 seconds.","A year of daily records needs the number of days in a year."],
-hz:["Back-of-the-envelope maths: requests per second = requests per day ÷ 86 400; peak is a multiple of the average; storage per year = records per day × 365 × bytes per record × replicas.","The seconds-per-day constant is missing its last factor; the peak multiplies the average by the peak factor argument; the yearly storage needs the days in a year; the sentence uses the latency argument.","Blanks in order: 60, <code>peak_factor</code>, 365, <code>latency_ms</code>."],
 sol:R`SECONDS_PER_DAY = 24 * 60 * 60
 
 def qps(per_day, peak_factor=3):
@@ -650,7 +600,6 @@ setup:R`D = [{"decision": "message bus", "chosen": "Kafka", "alternatives": ["SQ
      {"decision": "cache", "chosen": "Redis", "alternatives": ["in-process"], "reason": " "}]`,
 T:[["review_decisions(D)","([('cache', 'no cost'), ('cache', 'no reason'), ('database', 'no alternatives'), ('database', 'no cost')], ['Why Kafka over SQS?', 'Why Kafka over RabbitMQ?', 'What did PostgreSQL cost you?', 'Why Redis over in-process?', 'What did Redis cost you?'])"],["review_decisions([])","([], [])"],["review_decisions(D[:1])","([], ['Why Kafka over SQS?', 'Why Kafka over RabbitMQ?'])"]],
 h:["Treat a blank string the same as a missing one: (d.get('reason') or '').strip()."],
-hz:["A good decision record states the choice, the alternatives considered, the reason and the cost. Missing and blank fields can be treated the same with <code>(d.get(key) or \"\").strip()</code>.","For each record, check the three fields and record problems as (decision, issue) pairs. Build prompts in record order: one per alternative, then the cost question if the cost is missing. Only the problems are sorted; prompts keep their order.","Loop over records; append problems for empty alternatives, blank reason, blank cost; append the alternative prompts and, if needed, the cost prompt; return <code>(sorted(problems), prompts)</code>."],
 sol:R`def review_decisions(decisions):
     problems, prompts = [], []
     for d in decisions:
@@ -685,7 +634,6 @@ def err(f, *a):
     return "no error"`,
 T:[["layers(E)","[['client'], ['api'], ['cache', 'queue'], ['worker'], ['db', 'email']]"],["layers([])","[]"],["err(layers, [('a', 'b'), ('b', 'c'), ('c', 'a')])","'ValueError'"],["layers([('lb', 'web1'), ('lb', 'web2'), ('web1', 'db'), ('web2', 'db')])","[['lb'], ['web1', 'web2'], ['db']]"]],
 h:["Kahn's algorithm processes nodes in topological order; relax layer[b] = max(layer[b], layer[a] + 1)."],
-hz:["Longest paths in a directed acyclic graph are computed in topological order. Kahn's algorithm gives that order: repeatedly take nodes with no remaining incoming edges. If some nodes are never taken, there's a cycle.","Count incoming edges for every node. Start with the nodes at zero (layer 0). When you take node a, for each b it sends to, set <code>layer[b] = max(layer[b], layer[a] + 1)</code> and decrement b's count, adding b when it reaches zero. A node's layer is final when it's taken, because all its predecessors are done.","Build adjacency lists and in-degree counts from the edges; run Kahn's algorithm with a queue; raise if fewer nodes were processed than exist; group nodes by layer and sort each group."],
 sol:R`from collections import defaultdict, deque
 
 def layers(edges):
@@ -714,12 +662,6 @@ def layers(edges):
 why:`Drawing your architecture left to right, from clients to storage, is the fastest way to explain a system in a deep dive. The layering rule is the same one diagram tools use to lay out graphs automatically.`,
 w:["Place components wherever there's space, so arrows cross everywhere.","Assign each component the longest distance from an entry point, then draw column by column.",["in-degree counts","Kahn's algorithm from layer 0","layer[b] = max(layer[b], layer[a] + 1)","unprocessed nodes → cycle","group by layer, sort each"],"Using the shortest distance (plain BFS), which puts the database next to the API even though the worker also writes to it later."]});
 
-PX("zb11",{cons:["text up to 10⁴ characters"],hz:[
-"Quantified claims have recognisable shapes: a number followed by %, x, ms or a time word, or a $ followed by a number and an optional k/M. A single regular expression with alternatives can find them all with <code>re.findall</code>.",
-"Write one alternative for money (<code>\\$\\d+(?:\\.\\d+)?[kKmM]?</code>) and one for numbers with a suffix (%, x as a whole word, ms, or a space and day/week/hour/month with an optional s). Use non-capturing groups so <code>findall</code> returns whole matches.",
-"Build the combined pattern, return <code>sorted(re.findall(PAT, text))</code>."]});
-PX("zb12",{cons:["1 ≤ len(sentences) ≤ 100 for score"],hz:[
-"Classify sentences by word sets: first-person words mean the work is yours, team words mean shared work, otherwise unclear. A percentage is the share of sentences that are yours.",
-"Check \"mine\" before \"team\", because a sentence like \"I and the team...\" shows your contribution. Use a set of the sentence's words and intersect it with the I-set and the we-set; \"the team\" is a two-word phrase, so check it as a substring.",
-"Loop with <code>enumerate</code>, append the index to mine, team or unclear; <code>score</code> calls ownership and returns <code>round(100 × len(mine) / len(sentences))</code>."]});
+PX("zb11",{cons:["text up to 10⁴ characters"]});
+PX("zb12",{cons:["1 ≤ len(sentences) ≤ 100 for score"]});
 }

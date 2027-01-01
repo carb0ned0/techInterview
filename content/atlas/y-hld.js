@@ -8,8 +8,8 @@ MORE({id:"hld.intro",
 obj:["Run a system design interview in clear stages: requirements, estimates, API, data, high-level design, deep dives","Separate functional requirements from non-functional ones (scale, latency, availability, consistency)","Keep a written list of decisions and trade-offs as you go"],
 lead:`<p>A system design interview gives you a vague prompt ("design a URL shortener") and 45 minutes. Nobody expects a perfect system. They want to see you turn vagueness into a plan: ask what it must do, how big it is, then sketch something simple that works and improve the weakest part.</p>
 <p>Think of it like an architect meeting a client. Before drawing anything, they ask: how many people live here, what's the budget, any must-haves? Then a rough floor plan, then details for the tricky rooms. Skipping straight to "we'll use Kafka and Cassandra" is like choosing tiles before knowing how many bedrooms there are.</p>`,
-ex0:[{t:"Turning a prompt into requirements and a time plan",h:`<p>A tiny helper that keeps the interview on schedule.</p>${tr(["Stage","Minutes","Output"],[["Requirements","5","features, users, scale, latency, consistency"],["Estimates","5","QPS, storage, bandwidth"],["API + data model","10","endpoints, tables, keys"],["High-level design","10","boxes and arrows"],["Deep dives","15","bottlenecks, failures, trade-offs"]])}`,code:R`PLAN = [("Requirements", 5), ("Estimates", 5), ("API + data model", 10),
-        ("High-level design", 10), ("Deep dives", 15)]
+ex0:[{t:"Turning a prompt into requirements and a time plan",h:`<p>A tiny helper that keeps the interview on schedule.</p>${tr(["Stage","Minutes","Output"],[["Requirements","5","features, users, scale, latency, consistency"],["Estimates","5","QPS, storage, bandwidth"],["API + data model","5","endpoints, tables, keys"],["High-level design","10","boxes and arrows"],["Deep dives","15","the two or three hardest parts"],["Wrap-up","5","bottlenecks, failures, what comes next"]])}`,code:R`PLAN = [("Requirements", 5), ("Estimates", 5), ("API + data model", 5),
+        ("High-level design", 10), ("Deep dives", 15), ("Wrap-up", 5)]
 
 def schedule(start_minute=0):
     t = start_minute
@@ -20,7 +20,7 @@ def schedule(start_minute=0):
 schedule()`,run:true}],
 pit:["Drawing boxes before agreeing on requirements and scale.","Naming technologies instead of explaining why (\"Kafka\" is not a design).","Spending the whole time on one component and never covering failures or bottlenecks."],
 chk:[{k:"pick",q:"Which is a non-functional requirement?",o:["Users can post a photo","p99 feed load under 200 ms","Users can follow each other"],a:1,why:"Latency is a quality the system must have, not a feature it offers."},
-{k:"pick",q:"What should you do first after hearing the prompt?",o:["Pick a database","Ask clarifying questions about features and scale","Draw the load balancer"],a:1,why:"Requirements decide everything else."}],
+{k:"pick",q:"What should you do first after hearing the prompt?",o:["Choose the database, as the rest depends on it","Ask which features matter and what scale it needs","Sketch the main boxes, so that you have a base"],a:1,why:"Requirements decide everything else: the numbers, the database and the boxes."}],
 q:[{q:"How do you handle a deep-dive question on a component you don't know well?",a:"Say what you do know and reason from first principles: what it must guarantee, where the bottleneck would be, how you'd measure it, and what the simplest working version is. Interviewers reward clear reasoning and honest trade-offs over name-dropping."}]});
 
 MORE({id:"hld.estimation",
@@ -61,7 +61,7 @@ for shared in (False, True):
     a.store("ann")                     # login lands on A
     print("shared store" if shared else "local memory", "->", b.check("ann"))  # next request on B`,run:true}],
 pit:["Keeping sessions or uploaded files on one server's disk.","Scaling the app tier while every server still hits one database.","Autoscaling on CPU when the real bottleneck is a downstream service."],
-chk:[{k:"pick",q:"Which makes horizontal scaling easiest?",o:["Sticky sessions in server memory","Stateless servers with state in a shared store","One very large server"],a:1,why:"Stateless servers are interchangeable."},
+chk:[{k:"pick",q:"Which makes horizontal scaling easiest?",o:["Servers that keep each user's session in their own memory","Servers that keep all sessions in one shared store","Servers that copy every session to all the other servers"],a:1,why:"Such servers are stateless and interchangeable: any of them can answer any request, so you can add or remove one at any time. If every server gets a copy of every session, each new server makes more work for all the others."},
 {k:"pick",q:"You double the app servers but latency stays the same. Most likely?",o:["The load balancer is too fast","The database is the bottleneck","Python is slow"],a:1,why:"Adding servers in front of a saturated database doesn't help."}],
 q:[{q:"What are sticky sessions, and why are they a trade-off?",a:"The load balancer pins a user to one server (by cookie or IP) so in-memory state works. It's simple, but load spreads unevenly, a server failure logs those users out, and scaling down is disruptive. Prefer a shared session store and stateless servers."}]});
 
@@ -85,7 +85,7 @@ def least_connections(n_servers, durations):
 print("round robin:", ["AB"[s] for s in round_robin(2, 4)])
 print("least conn: ", least_connections(2, [9, 1, 1, 1]))`,run:true}],
 pit:["The load balancer itself as a single point of failure (run two, with failover).","Health checks that only test that the process is up, not that it can reach its database.","Cutting servers off abruptly on deploy instead of draining in-flight requests."],
-chk:[{k:"pick",q:"Requests vary a lot in duration. Which strategy spreads load best?",o:["Round robin","Least connections","Random by IP"],a:1,why:"It accounts for work still in progress."},
+chk:[{k:"pick",q:"Requests vary a lot in duration. Which strategy spreads load best?",o:["Round robin","Least connections","Hashing the client IP"],a:1,why:"It accounts for work still in progress: a server with a slow request gets fewer new ones. Round robin and hashing don't look at how busy a server is."},
 {k:"pick",q:"Which load balancer can route /api and /images to different pools?",o:["Layer 4","Layer 7","Neither"],a:1,why:"Only a layer 7 balancer reads the HTTP path."}],
 q:[{q:"What is connection draining?",a:"Before removing a server (deploy, scale-in), the load balancer stops sending it new requests but lets in-flight ones finish, up to a timeout. Combined with a readiness check that fails first, this gives zero-downtime deploys."}]});
 
@@ -112,7 +112,7 @@ print(get(42), get(42), db_calls[0])   # Ann Ann 1
 update(42, "Bo")
 print(get(42), db_calls[0])            # Bo 3`,run:true}],
 pit:["Writing the new value into the cache on update: a race can leave the old value there until it expires, or forever without a TTL.","No TTL, so a missed invalidation means stale data forever.","Many requests missing the same hot key at once and all hitting the database (a stampede)."],
-chk:[{k:"pick",q:"On an update, cache-aside usually…",o:["Updates the cache first","Deletes the cache entry after writing the database","Leaves the cache alone"],a:1,why:"Deleting avoids races that leave stale values cached."},
+chk:[{k:"pick",q:"On an update, cache-aside usually…",o:["Writes the new value to the database and to the cache","Writes the database and then deletes the cache entry","Writes the cache, which updates the database later"],a:1,why:"Deleting avoids races that leave stale values cached, and the next read loads the fresh value. Writing to both is write-through; updating the database later is write-back."},
 {k:"val",q:"90% of reads hit the cache. What fraction reach the database? (as a decimal)",a:"0.1",why:"Only misses reach the database."}],
 q:[{q:"How do you prevent a cache stampede on a hot key?",a:"Let one request recompute while others wait or get the stale value (a lock or request coalescing), refresh popular keys before they expire, and add random jitter to TTLs so many keys don't expire together."}]});
 
@@ -135,7 +135,7 @@ for t in (0, 10, 70):
 print("origin requests at:", origin_hits)`,run:true}],
 pit:["Overwriting style.css in place and waiting for every edge to expire.","Caching personalised pages at the edge and showing one user's data to another.","Forgetting that a cache miss storm on a new release can hammer the origin."],
 chk:[{k:"pick",q:"How do you make users get a new JavaScript file immediately?",o:["Purge and hope","Give it a new content-hashed file name","Lower the TTL to 1 second forever"],a:1,why:"A new name is a new cache entry; no purge needed."},
-{k:"pick",q:"What should never be cached publicly at a CDN?",o:["Product images","A logged-in user's account page","A font file"],a:1,why:"Personal data must not be served to other users."}],
+{k:"pick",q:"What should never be cached publicly at a CDN?",o:["A price list that changes every hour","The account page of a logged-in user","A video file of several gigabytes"],a:1,why:"Personal data must not be served to other users: mark such a page <code>private</code> or <code>no-store</code>. A public list that changes can still be cached, with a short TTL."}],
 q:[{q:"What is origin shielding?",a:"Edges in a region fetch through one designated mid-tier cache instead of each going to the origin. A miss then costs the origin one request per region rather than one per edge server, which protects it during cache warm-up or purges."}]});
 
 MORE({id:"hld.sqlnosql",
@@ -182,9 +182,12 @@ for u in (10, 11, 12):
 print(db.execute("SELECT COUNT(*) FROM likes WHERE post_id = 1").fetchone(),
       db.execute("SELECT like_count FROM posts WHERE id = 1").fetchone())`,run:true}],
 pit:["Designing tables before listing the queries.","Denormalising without deciding what keeps the copies in sync.","Using auto-increment ids that leak volume or clash across shards."],
-chk:[{k:"pick",q:"A composite primary key (post_id, user_id) on likes guarantees…",o:["Fast counting","A user can like a post only once","Posts are sorted"],a:1,why:"The pair must be unique."},
-{k:"pick",q:"Why update like_count in the same transaction as the insert?",o:["Speed","So the counter can't drift from the likes table","It's required by SQL"],a:1,why:"Both change together or neither does."}],
-q:[{q:"How would you model followers for a social network with celebrities?",a:"A follows(follower_id, followee_id) table indexed both ways (who I follow, who follows me), with follower counts kept as counters. For huge accounts, avoid fanning out to all followers on write; read their posts at feed time instead."}]});
+chk:[{k:"pick",q:"A composite primary key (post_id, user_id) on likes guarantees…",o:["A user can like only one post in total","A user can like a post only once","A like points to a post that exists"],a:1,why:"The pair must be unique, so the same user can't like the same post twice. Other users and other posts are fine. Checking that the post exists is the job of a foreign key."},
+{k:"pick",q:"Why update like_count in the same transaction as the insert?",o:["So the counter is updated without locking the post","So the counter can't drift away from the likes table","So a user can't like the same post a second time"],a:1,why:"Both change together or neither does. A second like is stopped by the unique key, not by the transaction."}],
+q:[{q:"Your messages are stored by chat. Once or twice a day, somebody asks for all the messages they have ever written. Do you build a second table for that?",a:R`<p>No. A second table, split by author, would mean one more write for every message. At 100 million messages a day, that's 100 million extra writes, to answer two questions. The rare question should pay, not the common one.</p>
+<p>So this one may be slow. The person gets the answer "we'll send you a link", and a job goes through their chats, one after the other. With 300 chats of 20,000 messages each, it reads 6 million rows and keeps what this person wrote. At 10,000 rows a second, that's ten minutes.</p>
+<p>One trap: the app only knows the chats that the person is in today. What they wrote in a group that they've left would be missing. So leaving a group must not delete the entry, only give it an end date.</p>
+<p>If the answer had to be there within a second, I'd need the second table after all.</p>`,f:[[R`Next year, "My messages" becomes a page that thousands of people open every minute. What now?`,"Then it's a common question, and the second table pays off: split by author, sorted by time. New messages get there through events, and a job copies the old ones once. If the page is a few seconds behind, that does no harm."],["The person wants all these messages deleted. Is that the same job?","The way through the chats is the same. But this job has to note how far it has got, so that it can go on after a crash. And it has to think of the copies: the search index, the pictures, and the backups, where the messages only disappear when a backup gets too old."]]}]});
 
 MORE({id:"hld.sharding",
 obj:["Split data across machines by a shard key, using hash or range partitioning","Pick a shard key that spreads load and keeps common queries on one shard","Recognise hot shards and cross-shard queries, and plan resharding"],
@@ -203,9 +206,9 @@ def range_shard(key, bounds=(100, 200)):
 
 for uid in (7, 150, 151, 999):
     print(uid, "hash ->", hash_shard(uid, 3), " range ->", range_shard(uid))`,run:true}],
-pit:["Sharding by a key your main query doesn't include, so every query fans out to every shard.","Range sharding on time: all new writes hit the newest shard.","hash % N: changing N moves almost every key (use consistent hashing or many virtual shards)."],
+pit:["Sharding by a key your main query doesn't include, so every query fans out to every shard.","Range sharding on time: all new writes hit the newest shard.","hash % N: one more shard moves almost every key (use consistent hashing or many virtual shards)."],
 chk:[{k:"pick",q:"Best shard key for a chat app's messages table?",o:["message_id","chat_id","timestamp"],a:1,why:"The main query reads one chat's messages."},
-{k:"pick",q:"Range-sharding a log table by date causes…",o:["Even load","All writes hitting one shard","Fewer indexes"],a:1,why:"Every new row has today's date."}],
+{k:"pick",q:"Range-sharding a log table by date causes…",o:["An even load on all the shards","All new writes hitting the same shard","A query for one day hitting every shard"],a:1,why:"Every new row has today's date, so it goes to the shard that holds the newest range. A query for one day finds all its rows together."}],
 q:[{q:"How do you reshard without downtime?",a:"Use many logical shards mapped to fewer physical machines, so you move whole logical shards. Copy data to the new location while still writing to the old, replay changes (double writes or change data capture), verify, then switch routing and stop the old copy."}]});
 
 MORE({id:"hld.replication",
@@ -237,7 +240,7 @@ print(read("ann", "name", now=1))      # ('Bo', 'leader')
 replicate()
 print(read("ann", "name", now=10))     # ('Bo', 'follower')`,run:true}],
 pit:["Reading from a follower right after a write and showing stale data.","Failing over with asynchronous replication and silently losing the last writes.","Two nodes both believing they are leader (split brain) without fencing."],
-chk:[{k:"pick",q:"Synchronous replication's main cost is…",o:["Lost writes","Higher write latency","Stale reads"],a:1,why:"Each write waits for a follower to confirm."},
+chk:[{k:"pick",q:"Synchronous replication's main cost is…",o:["Writes that get lost when the leader fails","Writes that take longer to be confirmed","Reads that return old values for a while"],a:1,why:"Each write waits for a follower to confirm. Lost writes and stale reads are the risks of asynchronous replication."},
 {k:"pick",q:"Followers mainly help scale…",o:["Writes","Reads","Schema changes"],a:1,why:"All writes still go through the leader."}],
 q:[{q:"What is semi-synchronous replication?",a:"The leader waits for at least one follower to acknowledge each write before confirming it, while the others replicate asynchronously. You lose no confirmed write if the leader dies (one copy exists), without waiting on every follower."}]});
 
@@ -282,8 +285,8 @@ ex0:[{t:"A partition: CP vs AP behaviour",h:`${tr(["Request during partition","C
 for mode in ("CP", "AP"):
     print(mode, "| minority:", handle(mode, "write", 1, 3), "| majority:", handle(mode, "write", 2, 3))`,run:true}],
 pit:["Saying \"pick two of three\" as if you can drop partition tolerance in a distributed system.","Calling a system CA: networks do partition, so you must decide what happens then.","Treating a whole product as CP or AP: different features can choose differently."],
-chk:[{k:"pick",q:"During a partition, an AP system…",o:["Refuses writes","Stays available but may return stale data","Loses all data"],a:1,why:"It favours answering over agreeing."},
-{k:"pick",q:"Which fits CP best?",o:["Like counts","Seat booking for a concert","View counters"],a:1,why:"Selling one seat twice is worse than a brief error."}],
+chk:[{k:"pick",q:"Which fits CP best?",o:["The number of likes on a photo","The booking of a concert seat","The contents of a shopping cart"],a:1,why:"Selling one seat twice is worse than a brief error. Likes and carts can be merged or corrected later."},
+{k:"pick",q:"During a partition, an AP system…",o:["Refuses writes until the network is repaired","Keeps answering, but possibly with stale data","Keeps answering, and all nodes still agree"],a:1,why:"It favours answering over agreeing: the copies are reconciled after the partition."}],
 q:[{q:"What does PACELC add to CAP?",a:"If there is a Partition, choose Availability or Consistency; Else, choose Latency or Consistency. For example DynamoDB and Cassandra are PA/EL (fast, eventually consistent by default), while a single-leader SQL database with synchronous replicas is PC/EC."}]});
 
 MORE({id:"hld.queues",
@@ -309,7 +312,7 @@ while queue:
 print(sent)        # each email exactly once despite the redelivery`,run:true}],
 pit:["Assuming exactly-once delivery and charging a card twice on redelivery.","Retrying a poison message forever: move it to a dead-letter queue after N tries.","Ignoring queue depth: a growing backlog is your earliest warning sign."],
 chk:[{k:"pick",q:"Your queue delivers at least once. Consumers must be…",o:["Fast","Idempotent","Single-threaded"],a:1,why:"The same message can arrive twice."},
-{k:"pick",q:"A dead-letter queue holds…",o:["Messages that failed too many times","Old acknowledged messages","Duplicates"],a:0,why:"So one bad message doesn't block the rest."}],
+{k:"pick",q:"A dead-letter queue holds…",o:["Messages that have failed too many times","Messages that have been acknowledged","Messages that are waiting for a free consumer"],a:0,why:"They are set aside so that one bad message doesn't block the rest, and somebody can look at them."}],
 q:[{q:"When would you NOT use a queue?",a:"When the caller needs the result right away to continue (a login check, a price quote), when ordering and latency requirements make async hard to reason about, or when the extra moving part costs more than it saves for a low-traffic system."}]});
 
 MORE({id:"hld.kafka",
@@ -332,9 +335,11 @@ consumers = {"c1": [0, 1], "c2": [2]}          # one consumer group, partitions 
 for c, ps in consumers.items():
     print(c, [partitions[p] for p in ps])`,run:true}],
 pit:["Expecting order across partitions: Kafka only orders within a partition.","More consumers than partitions: the extras sit idle.","Committing offsets before processing, so a crash skips events."],
-chk:[{k:"pick",q:"To keep all events of one order in sequence you…",o:["Use one consumer","Use order_id as the message key","Turn off batching"],a:1,why:"Same key → same partition → ordered."},
+chk:[{k:"pick",q:"To keep all events of one order in sequence you…",o:["Read all partitions with one consumer","Use the order ID as the message key","Switch off batching in all producers"],a:1,why:"Same key → same partition → ordered. Kafka gives no order between partitions, not even to a single consumer that reads them all."},
 {k:"val",q:"A topic has 4 partitions. What's the most consumers in one group that can all be busy?",a:"4",why:"Each partition goes to at most one consumer in a group."}],
-q:[{q:"How is Kafka different from a traditional message queue like RabbitMQ?",a:"Kafka keeps messages in a retained log that many consumer groups can read independently and replay from any offset; a classic queue deletes a message once it's acknowledged and focuses on routing to workers. Kafka suits event streams and high throughput; queues suit task distribution with per-message acks."}]});
+q:[{q:"The Kafka consumers of one team were down for two days. What happens when you start them again?",a:R`<p>They go on at their last committed offset, if the events are still there. With 7 days of retention, nothing is lost. With 1 day, about half of the missed events are gone.</p>
+<p>Then they have to catch up, and that takes longer than many expect. New events keep coming, so only the <b>spare</b> speed counts. Say 1,000 events arrive per second and the group manages 1,500. Then 172.8 million events are waiting, and the pile shrinks by only 500 per second: that's four more days. With 3,000 per second, it's one day. So I'd add consumers first, up to the number of partitions.</p>
+<p>And I'd ask whether the old events are still useful. For statistics, yes. But nobody wants a message from two days ago that says "your taxi is here". Such a consumer should look at the time of each event and skip the old ones.</p>`,f:[["The events at the group's old position are already deleted. Where does it go on?","<code>auto.offset.reset</code> decides. With the default, <code>latest</code>, it jumps to the end and also skips the events that are still there. If every event counts, set it to <code>earliest</code>."],["What else can break while they catch up at full speed?","Whatever comes after them. The database or the mail service suddenly gets several times its normal load. So limit the speed, or write in bigger batches."]]}]});
 
 MORE({id:"hld.api",
 obj:["Design clear REST endpoints: nouns, HTTP methods, status codes, pagination","Compare REST, GraphQL and gRPC and pick one for a situation","Make writes safe to retry with idempotency keys"],
@@ -356,7 +361,10 @@ while True:
 pit:["Verbs in URLs (/getUser) instead of resources with HTTP methods.","Returning 200 with an error message inside the body.","Offset pagination on large, changing lists."],
 chk:[{k:"pick",q:"Which status code means \"slow down, you're rate limited\"?",o:["403","429","503"],a:1,why:"429 Too Many Requests."},
 {k:"pick",q:"Which method should be idempotent?",o:["POST /orders","PUT /users/42","Both"],a:1,why:"PUT replaces with the same result each time; POST creates a new resource."}],
-q:[{q:"How do you version an API?",a:"Put the major version in the path (/v1/...) or a header, add fields in a backward-compatible way (clients ignore unknown fields), never change the meaning of an existing field, and run old and new versions side by side with a deprecation period."}]});
+q:[{q:"A shop sends you 500 new prices in one request, and three of them are wrong. What does your API answer?",a:R`<p>It says that 497 prices are saved, and lists the other three with line and reason, such as "line 17: the price is negative". The prices don't depend on each other, so one typing mistake shouldn't hold up the rest.</p>
+<p>The status code has to say so too: after a plain 200, many programs never look at the errors. I'd take 207 (Multi-Status, borrowed from WebDAV), which means: look at each line. Some programs take any 2xx for a success, so the documentation must say it too.</p>
+<p>If the lines do belong together, such as the two halves of a transfer, I save nothing, answer 422, and name all the mistakes, not only the first.</p>
+<p>The shop may send the whole list again, so a repeat must do no harm. "Set the price to 12.50" can run twice. "Raise the price by 10%" can't, so it needs an idempotency key.</p>`,f:[["Why don't you let the shop send 500 single requests?","At 50 ms each, one after the other, that takes 25 seconds. They could also go out at the same time, but then my server checks the login 500 times and opens 500 transactions. With one list, it does that once."],["Next time it's two million prices. Does this request still work?","No. If a request runs for minutes, it often breaks off, and then nobody knows how far it got. So there's a limit, say 1,000 lines per request. For more, the shop uploads a file, gets a job number at once, and asks for the result later."]]}]});
 
 MORE({id:"hld.realtime",
 obj:["Compare polling, long polling, server-sent events and WebSockets","Pick the right one for chat, notifications, dashboards and games","Scale persistent connections with a connection registry and pub/sub"],
@@ -376,8 +384,8 @@ def long_polling():
 print("poll 5s:", polling(5))
 print("long poll:", long_polling())`,run:true}],
 pit:["Polling every second from millions of clients.","Keeping connection state only in one server's memory with no way to find which server holds a user.","Forgetting reconnect logic and missed messages after a drop."],
-chk:[{k:"pick",q:"A live sports score page (server → client only) is a good fit for…",o:["WebSockets only","Server-sent events","FTP"],a:1,why:"One-way streaming over plain HTTP."},
-{k:"pick",q:"With many WebSocket servers, how does a message reach the right user?",o:["Broadcast to every server","A registry of user → server, or pub/sub per user","DNS"],a:1,why:"You need to know where the connection lives."}],
+chk:[{k:"pick",q:"A live sports score page (server → client only) is a good fit for…",o:["WebSockets, because both sides have to send data","Server-sent events over one open HTTP response","Webhooks that the server sends to every browser"],a:1,why:"One-way streaming over plain HTTP, with automatic reconnect built in. The page only listens, so it doesn't need the second direction of a WebSocket, and a browser can't receive webhooks."},
+{k:"pick",q:"With many WebSocket servers, how does a message reach the right user?",o:["The load balancer picks the least busy server","A shared registry says which server holds the user","The sender's server keeps it until the user connects there"],a:1,why:"You need to know where the connection lives: look it up, then publish to that server's channel. One pub/sub channel per user works too: the server that holds the connection subscribes to it."}],
 q:[{q:"What happens when a WebSocket client reconnects after a network drop?",a:"It reconnects (often to a different server), re-authenticates and sends the id of the last message it saw; the server replays anything newer from durable storage. Messages must have ids or sequence numbers for this to work."}]});
 
 MORE({id:"hld.blob",
@@ -406,9 +414,11 @@ print(storage_accepts("photos/42.jpg", exp, sig, now=1100))   # True
 print(storage_accepts("photos/43.jpg", exp, sig, now=1100))   # False: other key
 print(storage_accepts("photos/42.jpg", exp, sig, now=2000))   # False: expired`,run:true}],
 pit:["Streaming every upload through your app servers.","Storing files as database BLOBs that bloat backups and replication.","Making buckets public instead of using signed URLs."],
-chk:[{k:"pick",q:"Where should a 2 GB video go?",o:["A database column","Object storage, with metadata in the database","The web server's disk"],a:1,why:"Object storage is built for large blobs."},
-{k:"pick",q:"A pre-signed URL lets a client…",o:["Read any file forever","Do one operation on one key until it expires","Delete the bucket"],a:1,why:"It is scoped and time-limited."}],
-q:[{q:"How do you upload a 10 GB file reliably?",a:"Use multipart upload: split it into parts (say 100 MB), upload parts in parallel with retries per part, then call complete to stitch them. A failed part is retried alone instead of restarting the whole upload."}]});
+chk:[{k:"pick",q:"Fifty phones have their pre-signed URLs, and each one is uploading a photo. At this moment your app server crashes. What happens to the fifty uploads?",o:["They break off and have to start again","They wait and go on when the server is back","They go on and finish as usual"],a:2,why:"Your server's part was over when it handed out the links. The photos go from the phones straight to the storage, so nothing that is on its way passes through your server. Only new uploads have to wait, because nobody gives them a link."},
+{k:"pick",q:"A pre-signed URL lets a client…",o:["Read every file in the bucket without an account","Do one kind of operation on one key until it expires","Send a file to your server, which stores it"],a:1,why:"It's signed for one method (such as PUT), one key and a limited time. The bytes go straight to storage, not through your server."}],
+q:[{q:"A user deletes a photo, but an hour later the old link still shows it. How can that be, and how do you delete it properly?",a:R`<p>Most likely, the CDN still has a copy. It was told to keep the photo for a day, and nobody has told it anything else. And there are more copies: the smaller sizes, and with versioning on, the storage keeps the old version too.</p>
+<p>So deleting is a job with several steps. First I mark the row in the database as deleted. From then on, my API gives out no more links. Then a worker deletes the original, all sizes and versions, and tells the CDN to drop its copies (a purge). The row goes last, because only the row knows all the names. If the worker crashes half way, it starts again: deleting something twice does no harm.</p>
+<p>Some copies I can't reach: in somebody's browser, or a screenshot. So browsers may keep private photos only for a short time, and I don't promise more than I can do.</p>`,f:[["Would a signed link that's valid for five minutes have prevented this?","For the link, yes: a CDN that checks signatures does so for every request, even if it already has the photo. After five minutes, the link is dead. But the copies are still there, so the worker has to delete them all the same."],["The user pressed the wrong button and wants the photo back. What does your design need?","A pause between hiding and deleting. The files move at once to a locked place that no link reaches, and the CDN drops its copies. The worker deletes the files only after, say, 30 days. Until then, undo moves them back. The page has to say so, because some people want their photo to be gone today."]]}]});
 
 MORE({id:"hld.search",
 obj:["Build an inverted index from words to documents","Rank results with a simple relevance score (term frequency, rarer words count more)","Keep a search index in sync with the main database"],
@@ -430,7 +440,9 @@ print(search("red shoes"))     # [1]`,run:true}],
 pit:["Using SQL LIKE '%word%' on big tables (it scans everything).","Treating the search index as the source of truth instead of a derived copy.","Forgetting text normalisation (case, plurals, accents)."],
 chk:[{k:"pick",q:"An inverted index maps…",o:["Documents to words","Words to documents","Users to queries"],a:1,why:"That's the inversion."},
 {k:"pick",q:"Which word should weigh more in ranking?",o:["\"the\"","\"crimson\"","Both the same"],a:1,why:"Rare words are more informative (IDF)."}],
-q:[{q:"How do you keep Elasticsearch in sync with your database?",a:"Treat the database as the source of truth and stream its changes (change data capture, or an outbox table published to a queue) to an indexer that updates the search index. Accept a little lag, and be able to rebuild the index from scratch."}]});
+q:[{q:"You split a search index by document, so every search has to ask every shard. Why not split it by word instead?",a:R`<p>Because of searches with more than one word. With a single word, one shard would have it all. But take "crimson shoes": the list for "crimson" is on shard 3, and the one for "shoes", with millions of entries, on shard 9. To find the documents with both words, one list has to travel over the network first. And everybody who searches for shoes hits the same shard.</p>
+<p>Writing gets worse too. With 20 shards, a new product with 50 different words would change lists on about 18 of them. Split by document, it goes to one shard.</p>
+<p>By document, each shard is a small search engine of its own, and sends back only its 10 best. The price is that each search keeps all shards busy, and the slowest one decides how long you wait. So don't use more shards than you need, and add replicas for more searches.</p>`,f:[["Somebody opens page 500 of the results. Why is that slow?","With 10 results per page, every shard must send its 5,000 best, because all of them could be on one shard. With 20 shards that's 100,000 entries for 10 results. So limit how far people can page, or go on after the last result they saw."],["One shard doesn't answer. What do you show?","First ask a replica of that shard. If none answers in time, show what the others found. With 20 shards, about 5% of the documents are missing, and that's better than no page at all."]]}]});
 
 MORE({id:"hld.microservices",
 obj:["Weigh a modular monolith against microservices for a team and product","Draw service boundaries around business capabilities and owned data","Handle cross-service calls: timeouts, retries, circuit breakers and sagas"],
@@ -461,9 +473,12 @@ b = Breaker()
 print([b.call(down, t) for t in range(4)])   # error x3, then fail fast
 print(b.call(up, 20))                         # ok after the cool-down`,run:true}],
 pit:["Splitting into services that share one database (a distributed monolith).","Chains of synchronous calls: one slow service makes everything slow.","Starting with 30 services for a 5-person team."],
-chk:[{k:"pick",q:"A circuit breaker's main purpose is…",o:["Encrypt traffic","Stop hammering a failing dependency and fail fast","Balance load"],a:1,why:"It protects both sides during an outage."},
-{k:"pick",q:"Each microservice should…",o:["Share one big database","Own its own data","Call every other service"],a:1,why:"Shared tables couple services tightly."}],
-q:[{q:"How do you do a 'transaction' that spans the order, payment and inventory services?",a:"Use a saga: a sequence of local transactions, each publishing an event that triggers the next, with a compensating action for each step (refund payment, release stock) if a later step fails. An orchestrator or event choreography drives it, and every step is idempotent."}]});
+chk:[{k:"pick",q:"Each microservice should…",o:["Share one big database","Own its own data","Call every other service"],a:1,why:"Shared tables couple services tightly."},
+{k:"pick",q:"A circuit breaker's main purpose is…",o:["To repeat failed calls until the dependency answers","To stop calling a dependency that keeps failing","To spread the calls over healthy servers"],a:1,why:"It protects both sides during an outage: callers fail fast instead of waiting, and the dependency gets room to recover."}],
+q:[{q:"A customer wants all their data deleted. It's spread over 14 services. How do you do that, and how do you know that it's done?",a:R`<p>Each service deletes its own part, because only it knows its tables. And one small service keeps the list of who has finished.</p>
+<p>It tells all of them: "delete customer 812". Each service removes what it has and answers "done". Deleting twice does no harm, so whoever hasn't answered gets the message again. If somebody is still missing after a day, a person looks into it. The customer hears that it's done only when all 14 have answered.</p>
+<p>Not everything may go. In many countries, invoices have to be kept for years. So the invoice service keeps those, deletes the rest, and says so in its answer.</p>
+<p>The hard part is what nobody thinks of: logs, backups, the search index, the company that sends the emails. They belong on the list too. So no new service goes live without a line that says how it deletes a person.</p>`,f:[[R`An hour later, a late event reaches the newsletter service: "customer 812 has moved". What happens?`,"If nobody has thought of it, the service creates the customer again, and the data is back. So each service remembers the numbers of deleted customers, only the number and no name, and throws away late events about them."],["One service loses its disk and loads the backup from last week. What about the people who were deleted since then?","They'd be back. So the list with the numbers of deleted customers must live outside this backup. After loading the backup, the service first runs all deletions since that day again. After that it takes requests."]]}]});
 
 MORE({id:"hld.availability",
 obj:["Translate availability targets (99.9%, 99.99%) into allowed downtime","Compute availability of components in series and in parallel","Remove single points of failure with redundancy and failover"],
@@ -511,8 +526,8 @@ ex0:[{t:"A token bucket allows a burst, then a steady rate",h:`<p>Capacity 3, re
 
 print(bucket([0, 0, 0, 0, 1, 1.5, 3]))`,run:true}],
 pit:["Fixed windows letting 2× the limit through at a window boundary.","Limiting only by IP, punishing users behind one corporate NAT.","Returning 500 instead of 429 with a Retry-After header."],
-chk:[{k:"pick",q:"Which algorithm allows short bursts while capping the average rate?",o:["Fixed window","Token bucket","No limiter"],a:1,why:"Saved-up tokens allow a burst; refill sets the average."},
-{k:"pick",q:"Which response tells a client when to retry?",o:["500 with a message","429 with Retry-After","200 with an empty body"],a:1,why:"Clients can back off precisely."}],
+chk:[{k:"pick",q:"Which response tells a client when to retry?",o:["500 with a message","429 with Retry-After","200 with an empty body"],a:1,why:"Clients can back off precisely."},
+{k:"pick",q:"Which algorithm allows short bursts while capping the average rate?",o:["Fixed window","Token bucket","No limiter"],a:1,why:"Saved-up tokens allow a burst; refill sets the average."}],
 q:[{q:"Where should a rate limiter run?",a:"At the edge (API gateway or load balancer) to stop abuse before it costs anything, with finer per-endpoint or per-tenant limits in the service. Shared counters live in a fast store like Redis so all instances agree."},
 {q:"How do you rate limit by cost rather than by request count?",a:"Give each request a cost (an expensive search might cost 10 tokens, a cheap read 1) and spend that many tokens from the bucket. The limit then reflects load on the system rather than raw request count."}]});
 }

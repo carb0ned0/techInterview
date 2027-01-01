@@ -154,7 +154,7 @@ def sync(log, local, since, limit):
 why:`Edits and deletes are events too, so 'everything after seq N' brings a phone fully up to date, a page at a time.`,
 w:["Re-download the whole conversation on every reconnect.","Pull the change log after the last seq you saw.",["Page by seq","Apply edits and tombstones","Repeat while has_more"],"Deleting a message server-side but never telling the phones that cached it."]});
 
-P({id:"lh54",tp:"sysd",c:"hld.feed",t:"Merge timelines into a feed page",d:"H",pr:2,p:`Each author's timeline is a list of <code>(ts, post_id, original_id)</code>, newest first; original_id is None, or the id of the post being reposted. Write <code>feed(timelines, follows, muted, limit, before=None)</code>: merge the timelines of followed, unmuted authors newest first (ties: author name), skipping posts with ts ≥ before when a cursor is given, and showing each original at most once (a post's key is its original_id, or its own id). Return <code>(post_ids, next_cursor)</code>, where next_cursor is the ts of the last post shown, or None if no posts are left.`,
+P({id:"lh54",tp:"sysd",c:"hld.feed",t:"Merge timelines into a feed page",d:"H",pr:2,p:`Each author's timeline is a list of <code>(ts, post_id, original_id)</code>, newest first; original_id is None, or the id of the post being reposted. Write <code>feed(timelines, follows, muted, limit, before=None)</code>: merge the timelines of followed, unmuted authors newest first (ties: author name), skipping posts with ts ≥ before when a cursor is given, and showing each original at most once (a post's key is its original_id, or its own id). Return <code>(post_ids, next_cursor)</code>, where next_cursor is the ts of the last post shown, or None if no posts are left. An author who is missing from timelines has no posts.`,
 sig:"feed(timelines, follows, muted, limit, before=None)",st:R`import heapq
 
 def feed(timelines, follows, muted, limit, before=None):
@@ -258,7 +258,7 @@ def best(riders, drivers):
 why:`Matching a few seconds' worth of requests together lets the system avoid greedy choices that strand later riders; real systems use the Hungarian algorithm instead of brute force.`,
 w:["Match each request the moment it arrives.","Batch a short window and minimise total distance.",["Greedy baseline","Every distinct assignment","Keep the cheapest"],"Brute force is n!; fine for a handful, not for a city (use min-cost matching)."]});
 
-P({id:"lh57",tp:"sysd",c:"hld.notification",t:"Fail over between SMS providers",d:"H",pr:2,p:`Messages arrive at integer seconds (<code>sends</code>). Each second, waiting messages (oldest first) go to providers in priority order, each taking up to its per-second capacity, skipping providers that are down that second (<code>down[name]</code> is a set of seconds). Whatever isn't sent waits for the next second. Write <code>deliver(sends, providers, down)</code> with providers a list of <code>(name, capacity)</code>; return <code>(sent_by_provider, max_delay)</code>.`,
+P({id:"lh57",tp:"sysd",c:"hld.notification",t:"Fail over between SMS providers",d:"H",pr:2,p:`Messages arrive at integer seconds (<code>sends</code>). Each second, waiting messages (oldest first) go to providers in priority order, each taking up to its per-second capacity, skipping providers that are down that second (<code>down[name]</code> is a set of seconds). Whatever isn't sent waits for the next second. Write <code>deliver(sends, providers, down)</code> with providers a list of <code>(name, capacity)</code>; return <code>(sent_by_provider, max_delay)</code>, where every provider appears, also one with 0. Without any messages, max_delay is 0.`,
 sig:"deliver(sends, providers, down)",st:R`def deliver(sends, providers, down):
     pass`,
 T:[["deliver([0, 0, 0, 1], [('twilio', 2), ('backup', 1)], {})","({'twilio': 3, 'backup': 1}, 0)"],["deliver([0] * 5, [('p1', 2), ('p2', 1)], {'p1': {0, 1}})","({'p1': 2, 'p2': 3}, 2)"],["deliver([0] * 4 + [10], [('only', 1)], {'only': {1}})","({'only': 5}, 4)"]],
@@ -640,7 +640,7 @@ def balance_at(events, snaps, n):
 why:`Replay cost becomes at most 'every' events instead of the whole history, and the log stays the source of truth.`,
 w:["Replay every event from the start on each read.","Periodic snapshots, replay only the tail.",["Snapshot every k events","Find the latest snapshot ≤ n","Replay the rest"],"Treating a snapshot as truth and deleting the events (you lose audit and rebuilds)."]});
 
-P({id:"lh67",tp:"sysd",c:"hld.metrics",t:"p99 from histograms across servers",d:"H",pr:2,p:`Each server reports cumulative latency buckets: dict upper_bound → count of requests ≤ that bound, with "inf" for the total. Write <code>quantile(q, servers)</code>: sum the buckets across servers, then find the first bucket whose count ≥ q × total and interpolate linearly between the previous bound (0 for the first) and this one; if that's the "inf" bucket return the highest finite bound. Round to 3. Also write <code>avg_of_quantiles(q, servers)</code> (the wrong way: mean of each server's own quantile), rounded to 3.`,
+P({id:"lh67",tp:"sysd",c:"hld.metrics",t:"p99 from histograms across servers",d:"H",pr:2,p:`Each server reports cumulative latency buckets: dict upper_bound → count of requests ≤ that bound, with "inf" for the total. Write <code>quantile(q, servers)</code>: sum the buckets across servers, then find the first bucket whose count ≥ q × total and interpolate linearly between the previous bound (0 for the first) and this one; if that's the "inf" bucket return the highest finite bound. Round to 3. Also write <code>avg_of_quantiles(q, servers)</code> (the wrong way: mean of each server's own quantile), rounded to 3. The bounds can be in any order in the dict.`,
 sig:"quantile(q, servers) / avg_of_quantiles(q, servers)",st:R`def quantile(q, servers):
     pass
 
@@ -717,17 +717,15 @@ sol:R`from datetime import datetime, timedelta
 def _field(spec, lo, hi):
     out = set()
     for part in spec.split(","):
-        step = 1
-        if "/" in part:
-            part, s = part.split("/")
-            step = int(s)
+        part, _, s = part.partition("/")
+        step = int(s or 1)
         if part == "*":
             a, b = lo, hi
         elif "-" in part:
             a, b = map(int, part.split("-"))
         else:
             a = int(part)
-            b = hi if step > 1 else a
+            b = hi if s else a             # 5/10 runs from 5 to the end, a plain 5 is only 5
         out.update(range(a, b + 1, step))
     return out
 

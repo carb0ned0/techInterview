@@ -277,30 +277,30 @@ sol:R`def balance(counts, r, limit):
 why:`Salting turns one reducer doing 90% of the work into several sharing it; a second step then merges the salted partial results.`,
 w:["Ignore skew and wait for the slowest reducer.","Split hot keys, then give big pieces out first.",["Split keys above the limit","Sort pieces biggest first","Assign to the lightest reducer"],"Splitting a key into pieces but forgetting the remainder records."]});
 
-P({id:"lq16",tp:"sysd",c:"dist.blockchain",t:"Fork choice: the heaviest chain",d:"H",pr:3,p:`Blocks arrive as <code>(id, parent, work)</code>; the genesis block has parent None. Several blocks can share a parent (a fork). A block whose parent never arrived is an orphan and is ignored (so are its descendants). Write <code>best_chain(blocks)</code> returning the list of block ids from genesis to the tip with the greatest total work along its path (ties: the tip with the smaller id). Assume exactly one genesis block.`,
+P({id:"lq16",tp:"sysd",c:"dist.blockchain",t:"Fork choice: the heaviest chain",d:"H",pr:3,p:`Blocks arrive as <code>(id, parent, work)</code>, in any order (a child can come before its parent); the genesis block has parent None. Several blocks can share a parent (a fork). A block whose parent never arrived is an orphan and is ignored (so are its descendants). Write <code>best_chain(blocks)</code> returning the list of block ids from genesis to the tip with the greatest total work along its path (ties: the tip with the smaller id). Assume exactly one genesis block.`,
 sig:"best_chain(blocks)",st:R`def best_chain(blocks):
     pass`,
 T:[["best_chain([('g', None, 1), ('a', 'g', 2), ('b', 'a', 2)])","['g', 'a', 'b']"],["best_chain([('g', None, 1), ('a', 'g', 1), ('b', 'a', 1), ('c', 'g', 5)])","['g', 'c']"],["best_chain([('g', None, 1), ('x', 'zzz', 100), ('a', 'g', 1)])","['g', 'a']"],["best_chain([('g', None, 1), ('b', 'g', 3), ('a', 'g', 3)])","['g', 'a']"],["best_chain([('g', None, 1)])","['g']"]],
-h:["Total work of a block = its work + its parent's total (only if the parent is reachable from genesis).","Blocks may arrive before their parent: compute totals with recursion or repeated passes."],
+h:["Total work of a block = its work + its parent's total (only if the parent is reachable from genesis).","Blocks may arrive before their parent: group them by parent first, then walk down from the genesis block."],
 sol:R`def best_chain(blocks):
-    info = {b: (p, w) for b, p, w in blocks}
-    total = {}
-    def tot(b):
-        if b not in total:
-            p, w = info[b]
-            if p is None:
-                total[b] = w
-            elif p in info and tot(p) is not None:
-                total[b] = tot(p) + w
-            else:
-                total[b] = None
-        return total[b]
-    tips = [b for b in info if tot(b) is not None]
-    tip = min(tips, key=lambda b: (-total[b], b))
+    parent, children, total = {}, {}, {}
+    todo = []
+    for b, p, w in blocks:
+        parent[b] = p
+        children.setdefault(p, []).append((b, w))
+        if p is None:
+            total[b] = w
+            todo.append(b)
+    while todo:                        # down from the genesis block: an orphan is never reached
+        b = todo.pop()
+        for child, w in children.get(b, []):
+            total[child] = total[b] + w
+            todo.append(child)
+    tip = min(total, key=lambda b: (-total[b], b))
     path = []
     while tip is not None:
         path.append(tip)
-        tip = info[tip][0]
+        tip = parent[tip]
     return path[::-1]`,
 why:`Bitcoin follows the chain with the most work, not the most blocks, so an attacker needs most of the hash power to rewrite history.`,
 w:["Pick the longest chain by block count.","Sum work along each path and follow the heaviest.",["Total work per block (skip orphans)","Pick the heaviest tip","Walk parents back to genesis"],"Counting orphans whose parent never arrived."]});

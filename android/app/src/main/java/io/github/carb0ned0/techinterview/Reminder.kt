@@ -17,7 +17,7 @@ import java.util.Calendar
 
 /**
  * The daily reminder. It is scheduled with an inexact alarm (no special permission, kind to the battery),
- * shows one notification with the next lesson, reviews due and streak, and stays quiet on days the
+ * shows one notification with the next lesson, cards to review and streak, and stays quiet on days the
  * learner has already studied.
  */
 object Reminder {
@@ -59,12 +59,12 @@ object Reminder {
         nm.createNotificationChannel(ch)
     }
 
-    /** The reminder's text, e.g. "Continue 2.5 Functions · 3 reviews due · 4-day streak". */
+    /** The reminder's text, e.g. "Continue 2.5 Functions · 12 cards to review · 4-day streak". */
     fun text(ctx: Context, s: Summary?): String {
         if (s == null) return ctx.getString(R.string.daily_fallback)
         val bits = mutableListOf<String>()
         s.nextLabel()?.let { bits.add("Continue $it") }
-        if (s.due > 0) bits.add("${s.due} review${if (s.due == 1) "" else "s"} due")
+        if (s.due > 0) bits.add("${s.due} card${if (s.due == 1) "" else "s"} to review")
         if (s.streak > 0) bits.add("${s.streak}-day streak")
         return if (bits.isEmpty()) ctx.getString(R.string.daily_fallback) else bits.joinToString(" · ")
     }

@@ -21,7 +21,7 @@ function unfold(p,code,want,deep){
   code=code.trim();if(deep>4)return null;let m;
   // err(lambda: X): what X raises
   if((m=/^(\w+)\(lambda:\s*/.exec(code))&&closeAt(code,m[1].length)===code.length-1){const f=new RegExp("def "+m[1]+"\\(\\w+\\):[\\s\\S]*?except").test(p.setup||"");
-    if(f){const x=code.slice(m[0].length,-1),e=/^(['"])(\w*(?:Error|Exception|Exit|Iteration)\w*)(.*)\1$/.exec(want);return[[x,want==="True"&&m[1]==="raises"?"raises an error":e?"raises "+e[2]+(e[3]||""):want]]}}
+    if(f){const x=code.slice(m[0].length,-1),e=/^(['"])(\w*(?:Error|Exception|Exit|Iteration)\w*)(.*)\1$/.exec(want);if(!e&&/\breturn str\(\w+\)/.test(p.setup))return null;return[[x,want==="True"&&m[1]==="raises"?"raises an error":e?"raises "+e[2]+(e[3]||""):want]]}}
   // (lambda a, b: body)(x, y): a = x, b = y, then the body's steps
   if(/^\(lambda\b/.test(code)){const e=closeAt(code,0),e2=code[e+1]==="("?closeAt(code,e+1):-1,ix=code.slice(e2+1);if(e2<0||(ix&&!/^\[-?\d*:?-?\d*\]$/.test(ix)))return null;
     const colon=(()=>{let d=0;for(let k=7;k<e;k++){const c=code[k];if(PAIR[c])d++;else if(")]}".includes(c))d--;else if(c===":"&&!d)return k}return-1})();
@@ -29,9 +29,9 @@ function unfold(p,code,want,deep){
     let k=0;for(const n of names){const[a,dv]=n.split(/=(.*)/s);if(/^\*/.test(a))return null;const v=args[k]!==undefined?args[k++]:dv;if(v===undefined)return null;pre.push([`${a.trim()} = ${v.trim()}`,null])}
     if(k<args.length)return null;const body=code.slice(colon+1,e).trim()+ix;if(ix&&closeAt(body,0)!==body.length-1-ix.length)return null;const r=bodySteps(p,body,want,deep);return pre.concat(r)}
   // helper() from the setup, with no inputs: show what it does
-  if((m=/^(\w+)\(\)$/.exec(code))&&(m=new RegExp("^def "+m[1]+"\\(([^\\n]*)\\):\\n((?:[ \\t]+.*\\n?|\\n)+)","m").exec((p.setup||"")+"\n"+(p.st||"")))){
-    const ps=(splitTop("["+m[1]+"]")||[]).filter(x=>!/^\*/.test(x)&&x.trim()),ls=m[2].replace(/\s+$/,"").split("\n"),ind=/^\s*/.exec(ls[0])[0].length;let b=ls.map(l=>l.slice(ind));
-    if(/^["']{3}.*["']{3}$/.test(b[0]))b.shift();if(ps.some(x=>!/=/.test(x))||b.length>18||/___/.test(m[2])||!b.length)return null;
+  if((m=/^(\w+)\(\)$/.exec(code))&&(m=new RegExp("^def "+m[1]+"\\(([^\\n]*)\\):\\n((?:[ \\t]+.*\\n?|\\n)+)","m").exec(p.setup||""))){
+    const ps=(splitTop("["+m[1]+"]")||[]).filter(x=>x&&!/^\*(\*|$)/.test(x)).map(x=>x.replace(/^\*(\w+)$/,"$1 = ()")),ls=m[2].replace(/\s+$/,"").split("\n"),ind=/^\s*/.exec(ls[0])[0].length;let b=ls.map(l=>l.slice(ind));
+    if(/^["']{3}.*["']{3}$/.test(b[0]))b.shift();if(ps.some(x=>!/=/.test(x))||b.length>18||/___/.test(m[2])||b.every(l=>/^(pass|\.\.\.)?$/.test(l)))return null;
     b=ps.map(x=>x.trim().replace(/\s*=\s*/," = ")).concat(b);const whole=[[b.join("\n"),wordy(want)]],q=x=>x.replace(/^(['"])(.*)\1$/,"$2");
     // try: something that fails, and the helper returns the error's name
     const t0=b.indexOf("try:");if(t0>=0){const x=b.findIndex((l,k)=>k>t0&&/^except\b/.test(l)),e=x>0&&/^except\s*(?:\(?([\w., ]+?)\)?)?(?:\s+as\s+\w+)?:(.*)$/.exec(b[x]),i0=/^\s*/.exec(b[t0+1])[0].length;if(!e||b.slice(0,t0).some(l=>/\breturn\b/.test(l)))return whole;
@@ -54,7 +54,7 @@ function bodySteps(p,body,want,deep,top){
     return top?null:[[body,wordy(want)]]}
   // [f(x) for x in [1, 2, 3]]: one line per value
   if(body[0]==="["&&closeAt(body,0)===body.length-1){const inn=body.slice(1,-1),f=topFor(inn),g=f>0&&/^ for ([\w, ()]+?) in (.+)$/s.exec(inn.slice(f)),expr=inn.slice(0,f);
-    if(g&&/\w\(/.test(expr)&&topFor(g[2])<0&&!/^[^"'([{]*\bif\b/.test(g[2])){const src=g[2].trim(),r=/^range\((\d+)(?:, (\d+))?\)$/.exec(src),str=/^(['"])([^'"\\]+)\1$/.exec(src);
+    if(g&&/\w\(/.test(expr)&&topFor(g[2])<0&&!/^[^"'([{]*\bif\b/.test(g[2])&&!new RegExp("\\bf(['\"]).*\\{[^}]*\\b(?:"+g[1].replace(/[()\s]/g,"").split(",").filter(Boolean).join("|")+")\\b").test(expr)){const src=g[2].trim(),r=/^range\((\d+)(?:, (\d+))?\)$/.exec(src),str=/^(['"])([^'"\\]+)\1$/.exec(src);
       const xs=r?Array.from({length:Math.max(0,(r[2]?+r[2]-+r[1]:+r[1]))},(_,i)=>String(i+(r[2]?+r[1]:0))):str?[...str[2]].map(c=>`'${c}'`):partsOf(src),out=partsOf(want),names=g[1].replace(/[()]/g,"").split(",").map(x=>x.trim()).filter(Boolean);
       if(xs&&out&&xs.length===out.length&&xs.length>1&&xs.length<=10)
         {const rows=xs.map((x,i)=>{const vs=names.length>1?partsOf(x):[x];if(!vs||vs.length!==names.length)return null;let c=expr,tmp=names.map((n,j)=>"\u0001"+j+"\u0002");names.forEach((n,j)=>{if(n!=="_")c=putName(c,n,tmp[j])});vs.forEach((v,j)=>{c=c.split(tmp[j]).join(v)});return[c.trim(),wordy(out[i])]});if(rows.every(Boolean))return rows}}}
@@ -76,7 +76,7 @@ const unfoldSafe=(p,call,want)=>{try{const r=!p||isJS(p)?null:unfold(p,String(ca
 function stepsOf(p,t){if(!STEPS.has(t))STEPS.set(t,unfoldSafe(p,t[0],t[1]));return STEPS.get(t)}
 // the same steps with what the learner's code gave: [[code, expected, got], …], or null when the shapes differ
 function stepsGot(p,call,want,got){const a=unfoldSafe(p,call,want);if(!a)return null;const b=unfoldSafe(p,call,got);return b&&b.length===a.length&&b.every((x,i)=>x[0]===a[i][0]&&(x[1]==null)===(a[i][1]==null))?a.map((x,i)=>[x[0],x[1],b[i][1]]):null}
-const stepsHTML=r=>`<div class="exs">${r.map(([c,o])=>`<div${o===null||o===undefined?' class="pre"':""}><code>${esc(c)}</code>${o===null||o===undefined?"":`<span class="exo"><span class="arrow" aria-label="gives">→</span><code>${esc(o)}</code></span>`}</div>`).join("")}</div>`;
+const stepsHTML=r=>`<div class="exs">${r.map(([c,o])=>`<div${o===null||o===undefined?' class="pre"':/\n.*\n/.test(c)?' class="many"':""}><code>${esc(c)}</code>${o===null||o===undefined?"":`<span class="exo"><span class="arrow" aria-label="gives">→</span><code>${esc(o)}</code></span>`}</div>`).join("")}</div>`;
 // ---------- reading a test as named inputs ----------
 // "total(2.5, qty=4)" → [["price","2.5"],["qty","4"]], from the names in the function's signature.
 function paramsOf(p){
@@ -105,8 +105,8 @@ function namedArgs(p,call){
 const DATA_OF=new WeakMap();
 function dataOf(p){if(DATA_OF.has(p))return DATA_OF.get(p);const out=new Map(),ls=(p.setup||"").split("\n"),touched=new Set();
   for(let i=0;i<ls.length;i++){const m=/^([A-Za-z_]\w*)\s*=\s*(?!=)(\S.*)$/.exec(ls[i]);
-    if(!m){const t=/^(?:([A-Za-z_]\w*)\s*[.[+\-*|&,(]|for |while |if |with |try)/.exec(ls[i]);if(t){if(t[1])touched.add(t[1]);else for(let k=i;k<ls.length&&(k===i||/^\s|^$/.test(ls[k]));k++)for(const w of ls[k].match(/[A-Za-z_]\w*/g)||[])touched.add(w)}continue}
-    let v=m[2],k=i;const open=x=>{const b=x.search(/[[({]/);return(x.match(/"""/g)||[]).length%2===1||(b>=0&&!/"""/.test(x)&&/[[({]\s*$|,\s*$/.test(x)&&closeAt(x,b)<0)||(b>=0&&closeAt(x,b)<0)};
+    if(!m){const t=/^(?:(?:del\s+|@)?([A-Za-z_]\w*)\s*[.[+\-*|&,(]|for |while |if |with |try)/.exec(ls[i]);if(t){if(t[1])touched.add(t[1]);else for(let k=i;k<ls.length&&(k===i||/^\s|^$/.test(ls[k]));k++)for(const w of ls[k].match(/[A-Za-z_]\w*/g)||[])touched.add(w)}continue}
+    let v=m[2],k=i;const open=x=>{const b=x.search(/[[({]/);return(x.match(/"""|'''/g)||[]).length%2===1||(b>=0&&!/"""|'''/.test(x)&&/[[({]\s*$|,\s*$/.test(x)&&closeAt(x,b)<0)||(b>=0&&closeAt(x,b)<0)};
     while(open(v)&&k+1<ls.length)v+="\n"+ls[++k];i=k;if(out.has(m[1]))touched.add(m[1]);out.set(m[1],v.replace(/\s+#[^"'\n]*$/,""))}
   // a list the helpers fill in while the tests run isn't a value to show
   for(const[n,v]of out)if(/^(\[\s*\]|\{\s*\}|set\(\)|dict\(\)|list\(\)|None)$/.test(v.trim())||new RegExp("\\bglobal [\\w, ]*\\b"+n+"\\b|\\b"+n+"(?:\\[[^\\]\\n]*\\]\\s*[-+*]?=(?!=)|\\.(?:append|add|update|clear|pop|setdefault|extend|insert|remove)\\()").test(p.setup))touched.add(n);
@@ -116,16 +116,16 @@ const flat=v=>v.replace(/\n\s*/g," ");
 function withData(p,code,exact){const D=dataOf(p),where=[];let c=String(code);if(!D.size||isJS(p))return{code:c,where};
   const bare=c.replace(/"""[\s\S]*?"""|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g,"''");
   const own=n=>new RegExp("\\b"+n+"\\s*=(?!=)|\\b(?:lambda|for)\\b[^:\\]]*\\b"+n+"\\b|\\bdef "+n+"\\b").test(bare);
-  for(const n of new Set(bare.match(/(?<![\w.])[A-Za-z_]\w*/g)||[])){if(!D.has(n)||own(n))continue;const v=D.get(n),f=flat(v);
-    if(!/"""/.test(v)&&((exact&&c.trim()===n&&f.length<=200)||f.length<=40&&/^[[({'"\d-]/.test(f)&&new RegExp("^"+n+"$").test(c.trim())||f.length<=40&&pyLit(f)!==undefined&&!/[\])]$/.test(n))){c=putName(c,n,f)}else if(v.split("\n").length<=14&&v.length<=900)where.push([n,v])}
+  for(const n of new Set(bare.match(/(?<![\w.])[A-Za-z_]\w*/g)||[])){if(!D.has(n)||own(n))continue;const v=D.get(n),f=flat(v),same=new RegExp("\\bis(?: not)? "+n+"\\b|\\b"+n+" is\\b").test(bare);   // beside "is" the object itself counts: there its name stays
+    if(!same&&!/"""|'''/.test(v)&&((exact&&c.trim()===n&&f.length<=200)||f.length<=40&&/^[[({'"\d-]/.test(f)&&new RegExp("^"+n+"$").test(c.trim())||f.length<=40&&pyLit(f)!==undefined&&!/[\])]$/.test(n))){c=putName(c,n,f)}else if(v.split("\n").length<=14&&v.length<=900)where.push([n,v])}
   return{code:c,where}}
 // the "where" lines of an example; a name explained in an earlier example isn't repeated
 const whereNew=(w,seen)=>w.filter(([n])=>!seen.has(n)&&seen.add(n));
 // a call as named inputs, with the tests' data filled in
 function inputsOf(p,call){const a=namedArgs(p,call),where=[];const put=(v,ex)=>{const x=withData(p,v,ex);for(const w of x.where)if(!where.some(y=>y[0]===w[0]))where.push(w);return x.code};
   return a?{args:a.map(([n,v])=>[n,put(v,true)]),where}:{call:put(call),where}}
-function inputWith(p,call){const x=inputsOf(p,call),a=x.args;
-  return{where:x.where,html:a?a.length?a.map(([n,v])=>`<i>${esc(n)}</i> = ${esc(v)}`).join(a.map(y=>y[1]).join("").length>70?"\n":", "):`<span class="mut">no inputs</span>`:esc(x.call)}}
+function inputWith(p,call){const x=inputsOf(p,call),a=x.args,rows=a&&a.map(y=>y[1]).join("").length>70;   // a name and its value stay on one line where they fit
+  return{where:x.where,html:a?a.length?a.map(([n,v],i)=>`<span><i>${esc(n)}</i> = ${esc(v)}${rows||i===a.length-1?"":","}</span>`).join(rows?"\n":" "):`<span class="mut">no inputs</span>`:esc(x.call)}}
 // ---------- SQL problems: the tables a query reads and the rows it returns, as tables ----------
 // a Python literal (tuples, None, True) as a JavaScript value; undefined when it isn't one
 function pyLit(src){let o="",i=0;while(i<src.length){const c=src[i];if(c==='"'||c==="'"){let v="";for(i++;i<src.length&&src[i]!==c;i++)v+=src[i]==="\\"?src[++i]:src[i];o+=JSON.stringify(v);i++;continue}o+=c==="("?"[":c===")"?"]":c;i++}
@@ -147,12 +147,13 @@ function sqlCase(p,t){const m=/^run\((\w+)\(\)(?:,\s*([\s\S]*))?\)$/.exec(t[0]),
   const q=sql.replace(/^[\s\S]*?"""|"""[\s\S]*$/g,"");
   return{tables:used.map(n=>[n,db.cols[n],over[n]||db.rows[n]||[]]),out,head:out.length?sqlSaid(p,m[1],out[0].length)||sqlHead(q,out[0].length):null}}
 const cell=v=>v===null?'<i>NULL</i>':v===""?"<i>''</i>":esc(String(v));
-const gridHTML=(cols,rows)=>`<table>${cols?`<tr>${cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr>`:""}${rows.map(r=>`<tr>${r.map(v=>`<td${typeof v==="number"?' class="sn"':""}>${cell(v)}</td>`).join("")}</tr>`).join("")||`<tr><td class="none"${cols?` colspan="${cols.length}"`:""}>no rows</td></tr>`}</table>`;
+// a column of numbers stands at the right, with its name and its NULLs
+const gridHTML=(cols,rows,num=(rows[0]||[]).map((_,i)=>rows.some(r=>typeof r[i]==="number")&&rows.every(r=>r[i]==null||typeof r[i]==="number")?' class="sn"':""))=>`<table>${cols?`<tr>${cols.map((c,i)=>`<th${num[i]||""}>${esc(c).replace(/_/g,"_<wbr>")}</th>`).join("")}</tr>`:""}${rows.map(r=>`<tr>${r.map((v,i)=>`<td${num[i]||""}>${cell(v)}</td>`).join("")}</tr>`).join("")||`<tr><td class="none"${cols?` colspan="${cols.length}"`:""}>no rows</td></tr>`}</table>`;
 const sqlHTML=(q,noOut)=>`<div class="sqx"><div class="sqin">${q.tables.map(([n,c,r])=>`<figure><figcaption>${esc(n)}</figcaption>${gridHTML(c,r)}</figure>`).join("")}</div>${noOut?"":`<figure class="sqout"><figcaption>Result</figcaption>${gridHTML(q.head,q.out)}</figure>`}</div>`;
 // the description, without the list of every table when the examples already show the ones it needs
 const descHTML=p=>p.T&&sqlDB(p)&&sqlCase(p,p.T[0])?p.p.replace(/<details class="sqdoc">[\s\S]*?<\/details>/,""):p.p;
-// what the learner sees: input, output and, where the result isn't obvious, why (p.xp[i])
-function exampleHTML(p){const seen=new Set();return p.T.slice(0,Math.min(3,p.T.length)).map((t,i)=>{
+// what the learner sees: input, output and, where the result isn't obvious, why (p.xp[i]). "Predict" has no example: its output is the answer
+function exampleHTML(p){if(p.kind==="trace")return"";const seen=new Set();return p.T.slice(0,Math.min(3,p.T.length)).map((t,i)=>{
   const q=sqlCase(p,t),rows=!q&&stepsOf(p,t),why=(p.xp||[])[i]||"";let body;
   if(q)body=sqlHTML(q);
   else if(rows){const all=rows.map(r=>r[0]).join("\n"),w=[],out=rows.map(([c,o])=>{const x=withData(p,c);w.push(...x.where.filter(([n])=>!new RegExp("^"+n+"\\s*=","m").test(all)));return[x.code,o]});

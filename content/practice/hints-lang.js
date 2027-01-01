@@ -1,5 +1,6 @@
-// How programming languages work: each lesson's exercise (fill the blanks / fix the bugs), new ladder problems
-// so every lesson has an understand → use → think-it-through set, and 3-level hints for the older problems.
+// How programming languages work: each lesson's exercise (fill the blanks / fix the bugs), new ladder problems so
+// every lesson has an understand → use → think-it-through set, and constraints for some of the older problems. The
+// hints are in content/hints/.
 {
 // ---------- exercises (one per lesson, shown inline in Learn) ----------
 P({id:"xb1",tp:"pyl",c:"lang.interpreter",t:"Compile once, run many times (fill the blanks)",d:"E",pr:1,kind:"fill",
@@ -35,7 +36,6 @@ def run_source(src):
     return run(CACHE[src])`,
 T:[["compile_rpn(['2', '3', '+'])","[('PUSH', 2), ('PUSH', 3), ('ADD',)]"],["run([('PUSH', 7), ('PUSH', 2), ('SUB',)])","5"],["run_source('2 3 + 4 *')","20"],["run_source('10 2 3 * -')","4"],["run_source('5')","5"],["(CACHE.clear(), run_source('1 1 +'), run_source('1 1 +'), len(CACHE))[3]","1"]],
 h:["Tokens are strings; the bytecode holds numbers.","The right operand is on top of the stack, so it comes off first.","The cache is a dict keyed by the source text."],
-hz:["A compiler translates once; a virtual machine runs the result. On a stack machine, an operator pops its two operands and pushes the result. A dict can remember work already done.","Compiling a number token needs a conversion from text. When running, the first value popped is the right-hand operand, so pass the operands to the operation in the order (left, right). <code>run_source</code> should only compile when the source isn't remembered yet.","Blanks, in order: the int conversion, the stack method that removes the top item, the left operand then the right operand, and the name of the cache dict."],
 sol:R`OPS = {"+": "ADD", "-": "SUB", "*": "MUL"}
 APPLY = {"ADD": lambda a, b: a + b, "SUB": lambda a, b: a - b, "MUL": lambda a, b: a * b}
 CACHE = {}
@@ -89,7 +89,6 @@ def emit(n):
     return emit(n[2]) + emit(n[1]) + [NAMES[n[0]]]`,
 T:[["fold(('-', 10, 4))","6"],["fold(('+', ('*', 2, 3), 'x'))","('+', 6, 'x')"],["fold(('*', 'x', ('-', 5, 3)))","('*', 'x', 2)"],["fold(7)","7"],["emit(('-', 'x', 1))","['LOAD x', 'PUSH 1', 'SUB']"],["emit(fold(('+', ('*', 2, 3), ('*', 'y', 4))))","['PUSH 6', 'LOAD y', 'PUSH 4', 'MUL', 'ADD']"]],
 h:["Fold the children before looking at them.","Check the order of the operands for subtraction.","On a stack machine the left operand must be pushed first."],
-hz:["Constant folding is a recursive walk over the tree: simplify the children, then see whether the node itself has become constant. Stack code is postfix: both operands, then the operator.","<code>fold</code> looks at <code>n[1]</code> and <code>n[2]</code> as they are, so a nested constant like <code>2 * 3</code> is never simplified. When both are numbers the operation must get (left, right). <code>emit</code> must push the left subtree first so <code>SUB</code> computes left − right.","Fold <code>n[1]</code> and <code>n[2]</code> recursively before the int check, call <code>OPS[op](a, b)</code>, and emit <code>emit(n[1]) + emit(n[2])</code> before the operator name."],
 sol:R`OPS = {"+": lambda a, b: a + b, "-": lambda a, b: a - b, "*": lambda a, b: a * b}
 NAMES = {"+": "ADD", "-": "SUB", "*": "MUL"}
 
@@ -140,7 +139,6 @@ def area(w: int, h: int) -> int:
     return w * h`,
 T:[["strict_add(2, 3)","5"],["err(lambda: strict_add('2', 3))","'TypeError'"],["loose_add('5', 2)","'52'"],["loose_add(5, 2)","7"],["check_call(area, 2, 3)","6"],["err(lambda: check_call(area, 2, '3'))","'TypeError'"],["area('ab', 2)","'abab'"]],
 h:["Compare the two types by identity.","JavaScript converts both sides to text.","Annotations are stored in a dunder attribute of the function."],
-hz:["Strong typing refuses to mix types; weak typing converts silently. Python stores a function's hints in a dictionary on the function object and never checks them itself.","<code>strict_add</code> must raise when the types differ, so the comparison is the negated identity test. <code>loose_add</code> converts both operands to the same type before joining. <code>check_call</code> reads the hints dictionary and pairs each parameter name with the matching argument.","Blanks: <code>is not</code>, <code>str</code> twice, and <code>__annotations__</code>."],
 sol:R`def strict_add(a, b):
     if type(a) is not type(b):
         raise TypeError(f"can't add {type(a).__name__} and {type(b).__name__}")
@@ -179,7 +177,6 @@ def expensive(prices, limit):
     return list(filter(lambda p: p < limit, prices))`,
 T:[["discount([100, 50], 0.1)","[90.0, 45.0]"],["(lambda p: (discount(p, 0.1), p)[1])([100, 50])","[100, 50]"],["(cart_total([1, 2]), cart_total([1, 2]))[1]","3"],["cart_total([])","0"],["expensive([5, 25, 40], 20)","[25, 40]"],["expensive([20], 20)","[20]"]],
 h:["Build a new list instead of writing into the old one.","A pure function doesn't read or write globals.","\"At least\" includes the limit itself."],
-hz:["A pure function's result depends only on its arguments, and it changes nothing outside itself: no mutating arguments, no globals. <code>filter</code> keeps the items for which the function returns True.","<code>discount</code> writes into the caller's list, so the caller sees changed prices (the double-discount bug). <code>cart_total</code> accumulates into a global, so each call adds to the last result. <code>expensive</code> keeps the cheap items instead of the expensive ones.","Return a list comprehension of rounded discounted prices; return <code>sum(prices)</code> without any global; keep items with <code>p &gt;= limit</code>."],
 sol:R`def discount(prices, rate):
     return [round(p * (1 - rate), 2) for p in prices]
 
@@ -220,7 +217,6 @@ setup:R`def deep(n):
     return x`,
 T:[["nested_sum([1, [2, [3]]])","6"],["nested_sum([])","0"],["nested_sum(deep(5000))","5001"],["max_depth([1, [2, [3]], [4]])","3"],["max_depth([])","1"],["max_depth(deep(5000))","5001"]],
 h:["Take the most recent item off the stack.","Put all of a list's items on the stack at once.","Each child is one level deeper than its parent."],
-hz:["A recursive call pushes a frame on the limited call stack; a loop with your own list does the same bookkeeping on the heap, which can grow as large as memory allows. Pushing and popping at the end of a list is last-in, first-out.","For the sum, pop an item; if it's a list, push all its items so they'll be visited later; otherwise add it. For the depth, store each item together with its depth, so a list at depth d records d and its children get one more.","Blanks: <code>pop</code>, <code>extend</code>, <code>d</code>, <code>d + 1</code>."],
 sol:R`def nested_sum(x):
     total, stack = 0, [x]
     while stack:
@@ -244,7 +240,7 @@ why:`The call stack is small and fixed; the heap is large. Any recursion can be 
 w:["Recurse into each sub-list.","Keep your own list of work still to do; store extra state (the depth) with each item.",["pop the last item","extend with a list's items","record d for a list","push children with d + 1"],"Using append instead of extend, which pushes the list itself back and loops forever."]});
 
 P({id:"xb6",tp:"pyl",c:"lang.gc",t:"Fix the garbage collector",d:"E",pr:1,kind:"bug",
-p:`The heap is a dict mapping each object's name to the names it references. <code>collect(heap, roots)</code> is a mark-and-sweep collector: it marks every object reachable from the roots and returns <code>(live, freed)</code>, where <code>live</code> is the heap without the garbage and <code>freed</code> is the sorted list of collected names. <code>refcounts(heap, roots)</code> returns each object's reference count: one for every reference from another object, plus one for every root that holds it. There are three bugs.`,
+p:`The heap is a dict mapping each object's name to the names it references. <code>collect(heap, roots)</code> is a mark-and-sweep collector: it marks every object reachable from the roots and returns <code>(live, freed)</code>, where <code>live</code> is the heap without the garbage and <code>freed</code> is the sorted list of collected names. <code>refcounts(heap, roots)</code> returns each object's reference count: one for every reference from an object (also from itself), plus one for every root that holds it. There are three bugs.`,
 sig:"collect(heap, roots) / refcounts(heap, roots)",
 st:R`def collect(heap, roots):
     marked, todo = set(), list(roots)
@@ -267,7 +263,6 @@ def refcounts(heap, roots):
     return count`,
 T:[["collect({'a': ['b'], 'b': [], 'c': []}, ['a'])[1]","['c']"],["collect({'a': ['b'], 'b': ['c'], 'c': []}, ['a'])[1]","[]"],["collect({'a': [], 'x': ['y'], 'y': ['x']}, ['a'])","({'a': []}, ['x', 'y'])"],["collect({'a': ['a']}, [])","({}, ['a'])"],["refcounts({'a': ['b'], 'b': ['a']}, ['a'])","{'a': 2, 'b': 1}"],["refcounts({'a': [], 'b': ['a']}, [])","{'a': 1, 'b': 0}"]],
 h:["Marking must follow references, not just mark the roots.","Garbage is what was NOT marked.","A root adds to the count; it doesn't replace it."],
-hz:["Mark-and-sweep has two phases: mark everything reachable by following references from the roots, then sweep (free) everything unmarked. A reference count is the total number of places pointing at an object.","After marking an object, its references must go on the to-do list too, or only the roots get marked. The freed list must hold the objects outside the marked set. In <code>refcounts</code>, setting the count to 1 for a root throws away the references from other objects.","Add <code>todo.extend(heap[o])</code> after marking, use <code>if o not in marked</code> for <code>freed</code>, and use <code>count[r] += 1</code> for roots."],
 sol:R`def collect(heap, roots):
     marked, todo = set(), list(roots)
     while todo:
@@ -315,7 +310,6 @@ def c_strlen(mem, p):
     return n`,
 T:[["addr_of(1000, 3, 4)","1012"],["(lambda m: (store_i32(m, 4, -7), load_i32(m, 4))[1])(bytearray(16))","-7"],["(lambda m: (store_i32(m, 0, 1), store_i32(m, 4, 2), swap_i32(m, 0, 4), (load_i32(m, 0), load_i32(m, 4)))[3])(bytearray(8))","(2, 1)"],["load_i32(bytearray([255, 255, 255, 255]), 0)","-1"],["c_strlen(bytearray(b'cat') + bytearray(1), 0)","3"],["c_strlen(bytearray(b'hi') + bytearray(1) + bytearray(b'there') + bytearray(1), 3)","5"]],
 h:["a[i] lives at base + i × element size.","An int here is 4 bytes.","A swap writes each value into the other's place."],
-hz:["A pointer is an address; an array is consecutive elements, so element i is i element-sizes after the start. A C string ends at the first zero byte.","<code>addr_of</code> scales the index by the element size. <code>load_i32</code> reads as many bytes as <code>store_i32</code> writes. <code>swap_i32</code> has already read both values, so it writes each into the other pointer. <code>c_strlen</code> counts until the terminator value.","Blanks: <code>i</code>, <code>4</code>, <code>b</code>, <code>a</code>, <code>0</code>."],
 sol:R`def addr_of(base, i, size):
     return base + i * size
 
@@ -364,7 +358,6 @@ def load_all(cfgs):
     return out, None`,
 T:[["parse_port('8080')","(8080, None)"],["parse_port('http')","(None, 'bad port: http')"],["parse_port('0')","(None, 'port out of range: 0')"],["load_config({'host': 'db', 'port': '5432'})","('db:5432', None)"],["load_config({'port': 'x'})","(None, 'load config: bad port: x')"],["load_all([{'port': '1'}, {'port': '99999'}])","(None, 'load config: port out of range: 99999')"],["load_all([{}, {'host': 'a', 'port': '2'}])","(['localhost:80', 'a:2'], None)"]],
 h:["Every returned error must be checked before the value is used.","Port 0 isn't a valid port."],
-hz:["With errors as values, every caller checks <code>err</code> right after the call and either handles it or returns it, usually wrapped with context saying what it was doing.","<code>load_config</code> receives an error from <code>parse_port</code> and ignores it, so it builds an address out of <code>None</code>. The range check also lets 0 through, though valid ports start at 1.","In <code>load_config</code>, add <code>if err is not None: return None, \"load config: \" + err</code> before building the address. Change the range check to <code>1 &lt;= port &lt;= 65535</code>."],
 sol:R`def parse_port(s):
     if not s.isdigit():
         return None, "bad port: " + s
@@ -426,7 +419,6 @@ def first_use_after_move(ops):
     return -1`,
 T:[["can_borrow([], '&mut')","True"],["can_borrow(['&'], '&mut')","False"],["can_borrow(['&', '&'], '&')","True"],["can_borrow(['&mut'], '&')","False"],["mean_of([(10, 2), (9, 3)])","('Ok', 4)"],["mean_of([(1, 0), (4, 2)])","('Err', 'division by zero')"],["first_use_after_move([('let', 'a'), ('move', 'a', 'b'), ('use', 'a')])","2"],["first_use_after_move([('let', 'a'), ('use', 'a'), ('move', 'a', 'b'), ('use', 'b')])","-1"]],
 h:["A mutable borrow must be the only one.","Which tag means failure?","After a move, the old name no longer owns anything."],
-hz:["Rust allows many shared borrows or exactly one mutable borrow. Errors are values tagged Ok or Err, and <code>?</code> returns the error immediately. A move transfers ownership, leaving the old name empty.","For <code>&amp;mut</code>, the list of active borrows must be empty; for <code>&amp;</code>, it must not contain a mutable borrow. In <code>mean_of</code>, return as soon as the tag says failure. On a move, remove the old owner from the set before adding the new one.","Blanks: <code>0</code>, <code>\"&amp;mut\"</code>, <code>\"Err\"</code>, <code>discard</code> (or <code>remove</code>)."],
 sol:R`def can_borrow(active, kind):
     if kind == "&mut":
         return len(active) == 0
@@ -496,7 +488,6 @@ setup:R`def err(f):
     return "no error"`,
 T:[["i32(2**31)","-2147483648"],["(lambda m: (m.store(8, -5), m.load(8))[1])(Memory())","-5"],["(lambda m: (m.store(0, 2**32 + 7), m.load(0))[1])(Memory())","7"],["err(lambda: Memory().load(65533))","'RuntimeError'"],["Memory().load(65532)","0"],["(lambda m: (m.grow(1), m.store(70000, 9), m.load(70000))[2])(Memory())","9"],["Memory().grow(2)","1"]],
 h:["i32 means 32 bits.","The limit is the current size of the memory.","Wasm stores numbers little-endian."],
-hz:["Wasm integers wrap modulo 2³² into the signed range. The sandbox is a bounds check: every access must lie completely inside the memory, whose size can change when it grows.","<code>i32</code> uses the bit width as the exponent. The check compares the end of the access with the memory's current length (not a fixed number, since memory can grow). Loading must decode with the same byte order used for storing. Growing adds that many pages.","Blanks: <code>32</code>, <code>len(self.data)</code>, <code>\"little\"</code>, <code>pages</code>."],
 sol:R`PAGE = 65536
 
 def i32(x):
@@ -550,7 +541,6 @@ class Point:
         return id(self)`,
 T:[["java_hash('hello')","99162322"],["java_hash('polygenelubricants')","-2147483648"],["bucket(0x10003, 16)","2"],["bucket(java_hash('a'), 16)","1"],["len({Point(1, 2), Point(1, 2)})","1"],["Point(1, 2) in {Point(1, 2)}","True"],["Point(1, 2) == Point(2, 1)","False"]],
 h:["Java ints are 32 bits: wrap inside the loop.","To keep the low bits for n buckets, mask with n − 1.","The hash must be built from the same fields as equality."],
-hz:["Java's int arithmetic wraps at 32 bits on every step. For a power-of-two table, <code>h &amp; (n - 1)</code> keeps the low bits, giving an index from 0 to n − 1. Objects that are equal must have equal hashes, or hash tables look in the wrong bucket.","The hash loop never wraps, so long strings grow past 32 bits and the final adjustment can't fix them. Masking with <code>n</code> keeps only one bit. Hashing by <code>id</code> gives two equal points different hashes, so the set keeps both.","Mask with <code>&amp; 0xFFFFFFFF</code> inside the loop, return <code>h &amp; (n - 1)</code>, and return <code>hash((self.x, self.y))</code>."],
 sol:R`def java_hash(s):
     h = 0
     for c in s:
@@ -582,7 +572,6 @@ sig:"jit_order(calls, threshold)",st:R`def jit_order(calls, threshold):
 cons:["0 ≤ len(calls) ≤ 10⁵","1 ≤ threshold ≤ 1000"],
 T:[["jit_order(['f', 'g', 'f', 'h', 'f', 'g', 'g'], 2)","['f', 'g']"],["jit_order([], 3)","[]"],["jit_order(['a'] * 5, 1)","['a']"],["jit_order(['a', 'b', 'b', 'a'], 3)","[]"],["jit_order(['x', 'y', 'y', 'x', 'x'], 2)","['y', 'x']"]],
 h:["Count calls per function name."],
-hz:["A JIT decides what is \"hot\" by counting how often code runs. A dict maps each name to its count so far.","Walk the calls in order, adding one to the name's count. A function is compiled at the exact moment its count reaches the threshold, so test for equality: that happens once per function.","For each call: increment <code>count[name]</code>; if it now equals <code>threshold</code>, append the name to the result. Return the result list."],
 sol:R`def jit_order(calls, threshold):
     count, out = {}, []
     for name in calls:
@@ -612,7 +601,6 @@ SUM_PROG = [("PUSH", 0), ("STORE", "s"), ("PUSH", 1), ("STORE", "i"),
 cons:["Programs have at most 1,000 instructions","Jump targets are valid indexes"],
 T:[["run_vm(SUM_PROG)","[15]"],["run_vm([('PUSH', 2), ('PUSH', 3), ('SUB',), ('PRINT',)])","[-1]"],["run_vm([('PUSH', 1), ('PRINT',), ('HALT',), ('PUSH', 2), ('PRINT',)])","[1]"],["run_vm([('PUSH', 0), ('JUMP_IF_FALSE', 3), ('PUSH', 9), ('PUSH', 4), ('PRINT',)])","[4]"],["err(lambda: run_vm([('JUMP', 0)]))","'RuntimeError'"],["err(lambda: run_vm([('LOAD', 'x')]))","'NameError'"],["run_vm([])","[]"]],
 h:["Keep a program counter (pc) instead of a for loop, so jumps can change it."],
-hz:["A virtual machine is a loop: fetch the instruction at the program counter, execute it, move on. Jumps work by setting the program counter instead of adding one. Variables live in a dict; values in a stack.","Use <code>while pc &lt; len(code)</code>. Most instructions end with <code>pc += 1</code>; <code>JUMP</code> sets <code>pc</code> directly; <code>JUMP_IF_FALSE</code> pops and either jumps or steps. Count executed instructions and raise once the count passes the limit. For the binary operators, pop the right operand first.","State: <code>stack, env, out, pc, steps</code>. Loop: increment steps and check the limit, read <code>ins = code[pc]</code>, branch on <code>ins[0]</code> (PUSH/LOAD/STORE/arithmetic/LT/PRINT/HALT/JUMP/JUMP_IF_FALSE), update <code>pc</code>. Return <code>out</code>."],
 sol:R`def run_vm(code):
     stack, env, out = [], {}, []
     pc = steps = 0
@@ -654,7 +642,6 @@ sig:"undefined_names(lines)",st:R`def undefined_names(lines):
 cons:["Up to 1,000 lines","Names are valid Python identifiers"],
 T:[["undefined_names(['a = 1', 'b = a + c', 'c = 2', 'd = c * e + c'])","['c', 'e']"],["undefined_names(['x = x + 1'])","['x']"],["undefined_names([])","[]"],["undefined_names(['a = 5', 'b = a * a'])","[]"],["undefined_names(['y = z', 'w = z + z'])","['z']"]],
 h:["Keep a set of defined names; check the right-hand side before adding the left one."],
-hz:["Semantic analysis checks meaning, such as whether every name is defined before it's used. It walks the program in order, keeping a table of what's been declared so far (a symbol table).","For each line, split it into the target and the expression tokens. Check every token that is a name (<code>str.isidentifier()</code>) against the defined set, and only afterwards add the target.","Keep <code>defined</code> (a set) and <code>bad</code> (a list). For each line: <code>target, expr = line.split(\" = \")</code>; for each token in <code>expr.split()</code>, if it's an identifier not in <code>defined</code> and not already in <code>bad</code>, append it; then add <code>target</code> to <code>defined</code>."],
 sol:R`def undefined_names(lines):
     defined, bad = set(), []
     for line in lines:
@@ -673,7 +660,6 @@ sig:"to_number(x)",st:R`def to_number(x):
     pass`,
 T:[["to_number('5')","5"],["to_number(' 2.5 ')","2.5"],["to_number('')","0"],["to_number('abc')","None"],["to_number(True)","1"],["to_number(None)","0"],["to_number(7.5)","7.5"]],
 h:["Check bool before int: in Python, True is an int.","Try int(), then float(), catching ValueError."],
-hz:["Weak typing means the language picks a conversion for you. Python's <code>int()</code> and <code>float()</code> raise <code>ValueError</code> for text that isn't a number. <code>bool</code> is a subclass of <code>int</code>.","Handle the types in order: bool first (so True isn't treated as an ordinary int), then None, then numbers, then strings. For strings, strip, treat empty as 0, then attempt the two conversions.","<code>if isinstance(x, bool): return int(x)</code>; <code>if x is None: return 0</code>; numbers: return x; strings: <code>s = x.strip()</code>, return 0 if empty, then <code>try: return int(s)</code>, then <code>try: return float(s)</code>, else return None."],
 sol:R`def to_number(x):
     if isinstance(x, bool):
         return int(x)
@@ -696,13 +682,12 @@ why:`Weak typing is a set of conversion rules the language applies silently. Wri
 w:["Call float(x) and hope.","One branch per input type, bool first; strings try int, then float.",["bool → int","None → 0","numbers unchanged","strip; empty → 0; int, float, else None"],"Testing int before bool, so True comes back as True instead of 1."]});
 
 P({id:"nb5",tp:"pyl",c:"lang.typing",t:"A static type checker",d:"H",pr:2,
-p:`Write <code>type_errors(program)</code>, which checks a program <b>without running it</b> and reports every statement with a type error. Statements: <code>("let", name, type)</code> declares a variable (types <code>"int"</code>, <code>"str"</code>, <code>"bool"</code>); <code>("set", name, expr)</code> assigns; <code>("print", expr)</code>. Expressions: a Python <code>int</code>, <code>str</code> or <code>bool</code> literal, <code>("var", name)</code>, <code>("+", e1, e2)</code> (int + int → int, str + str → str), <code>("==", e1, e2)</code> (same types → bool), <code>("not", e)</code> (bool → bool). Return a list of <code>(index, message)</code> with the first error in each bad statement, using these messages: <code>"undeclared: x"</code>, <code>"redeclared: x"</code>, <code>"bad operands for +: int, str"</code> (or <code>==</code>), <code>"bad operand for not: int"</code>, <code>"x is int, got str"</code>.`,
+p:`Write <code>type_errors(program)</code>, which checks a program <b>without running it</b> and reports every statement with a type error. Statements: <code>("let", name, type)</code> declares a variable (types <code>"int"</code>, <code>"str"</code>, <code>"bool"</code>); <code>("set", name, expr)</code> assigns; <code>("print", expr)</code>. Expressions: a Python <code>int</code>, <code>str</code> or <code>bool</code> literal, <code>("var", name)</code>, <code>("+", e1, e2)</code> (int + int → int, str + str → str), <code>("==", e1, e2)</code> (same types → bool), <code>("not", e)</code> (bool → bool). Return a list of <code>(index, message)</code> with the first error in each bad statement (for a <code>set</code>, first look whether the name is declared), using these messages: <code>"undeclared: x"</code>, <code>"redeclared: x"</code>, <code>"bad operands for +: int, str"</code> (or <code>==</code>), <code>"bad operand for not: int"</code>, <code>"x is int, got str"</code>.`,
 sig:"type_errors(program)",st:R`def type_errors(program):
     pass`,
 cons:["Up to 1,000 statements","Expressions nest at most 20 levels"],
 T:[["type_errors([('let', 'x', 'int'), ('set', 'x', ('+', 1, 2)), ('print', ('var', 'x'))])","[]"],["type_errors([('let', 'x', 'int'), ('set', 'x', 'hi')])","[(1, 'x is int, got str')]"],["type_errors([('print', ('+', 1, 'a')), ('print', ('var', 'y')), ('let', 'y', 'str'), ('let', 'y', 'int')])","[(0, 'bad operands for +: int, str'), (1, 'undeclared: y'), (3, 'redeclared: y')]"],["type_errors([('let', 'b', 'bool'), ('set', 'b', ('==', 1, 2)), ('set', 'b', ('not', 3))])","[(2, 'bad operand for not: int')]"],["type_errors([('let', 'f', 'bool'), ('set', 'f', True), ('print', ('==', ('var', 'f'), 'x'))])","[(2, 'bad operands for ==: bool, str')]"],["type_errors([('set', 'z', 1)])","[(0, 'undeclared: z')]"]],
 h:["Write a recursive function that returns an expression's type or raises an error."],
-hz:["A static checker computes the type of every expression from the types of its parts, using a table of declared variables, and reports problems without executing anything. Recursion follows the shape of the expression tree. Remember that <code>True</code> is also an <code>int</code> in Python.","Write <code>typeof(expr)</code>: literals give their type (check bool before int), variables look up the table, operators compute their operands' types and either return the result type or raise a custom exception carrying the message. Each statement is checked in a <code>try</code>, so one bad statement doesn't stop the others.","Loop over statements with their index: <code>let</code> checks for redeclaration and records the type; <code>set</code> checks the name is declared, computes the expression's type and compares; <code>print</code> just computes the type. Catch your exception and append <code>(i, message)</code>."],
 sol:R`class TypeErr(Exception):
     pass
 
@@ -764,7 +749,6 @@ def pure_remove(lst, x):
     pass`,
 T:[["pure_append([1, 2], 3)","[1, 2, 3]"],["(lambda a: (pure_append(a, 3), a)[1])([1, 2])","[1, 2]"],["(lambda d: (pure_set(d, 'b', 2), d)[1])({'a': 1})","{'a': 1}"],["pure_set({'a': 1}, 'a', 5)","{'a': 5}"],["pure_remove([1, 2, 1], 1)","[2, 1]"],["(lambda a: pure_remove(a, 9) is a)([1])","False"],["(lambda a: (pure_remove(a, 2), a)[1])([1, 2, 3])","[1, 2, 3]"]],
 h:["Build new containers with + and ** (or copy first, then change the copy)."],
-hz:["A pure function has no side effects: it must not mutate its arguments. In Python, <code>lst + [x]</code> and <code>{**d, k: v}</code> build new objects; <code>append</code>, <code>remove</code> and item assignment change objects in place.","Each function constructs its result from the input without touching it. For removal, find the index of the first match, then join the parts before and after it; if there's no match, still return a new list.","<code>return lst + [x]</code>; <code>return {**d, k: v}</code>; for remove: if <code>x in lst</code>, <code>i = lst.index(x)</code> and <code>return lst[:i] + lst[i + 1:]</code>, else <code>return list(lst)</code>."],
 sol:R`def pure_append(lst, x):
     return lst + [x]
 
@@ -786,7 +770,6 @@ sig:"set_in(data, path, value)",st:R`def set_in(data, path, value):
 cons:["Paths are at most 50 long","List indexes on the path exist"],
 T:[["set_in({'a': {'b': 1}}, ['a', 'b'], 2)","{'a': {'b': 2}}"],["(lambda d: (set_in(d, ['a', 'b'], 2), d)[1])({'a': {'b': 1}})","{'a': {'b': 1}}"],["(lambda d: set_in(d, ['x'], 0)['y'] is d['y'])({'x': 1, 'y': [1, 2]})","True"],["set_in({'l': [1, {'z': 0}]}, ['l', 1, 'z'], 5)","{'l': [1, {'z': 5}]}"],["set_in({}, ['a', 'b', 'c'], 1)","{'a': {'b': {'c': 1}}}"],["set_in(3, [], 4)","4"],["(lambda d: set_in(d, ['a', 0], 9)['a'] is d['a'])({'a': [1]})","False"]],
 h:["Copy only the containers on the path; recurse one level at a time."],
-hz:["Immutable updates copy the path from the root to the change and reuse everything else (structural sharing), so an update costs O(depth) instead of copying the whole structure. A shallow copy (<code>dict(d)</code>, <code>list(l)</code>) makes a new container holding the same children.","Recursion: to set at <code>[k, *rest]</code>, make a shallow copy of the current container and replace its <code>k</code> entry with the result of setting <code>rest</code> inside the old child. The other entries stay the same objects automatically.","Base case: empty path returns <code>value</code>. Otherwise <code>k, rest = path[0], path[1:]</code>; for a list, <code>new = list(data)</code> and <code>new[k] = set_in(data[k], rest, value)</code>; for a dict, <code>new = dict(data)</code> and <code>new[k] = set_in(data.get(k, {}), rest, value)</code>. Return <code>new</code>."],
 sol:R`def set_in(data, path, value):
     if not path:
         return value
@@ -808,7 +791,6 @@ sig:"stack_peak(trace, frame_size)",st:R`def stack_peak(trace, frame_size):
 cons:["Up to 10⁵ events; traces are balanced"],
 T:[["stack_peak(['call main', 'call a', 'ret', 'call b', 'call c', 'ret', 'ret', 'ret'], {'main': 64, 'a': 512, 'b': 128, 'c': 256})","576"],["stack_peak([], {})","0"],["stack_peak(['call f'] * 3 + ['ret'] * 3, {'f': 100})","300"],["stack_peak(['call g', 'ret', 'call g', 'ret'], {'g': 40})","40"]],
 h:["Keep a stack of the active frames' sizes and a running total."],
-hz:["Each call pushes a frame on the stack and each return pops the most recent one; stack memory in use is the sum of the active frames. Last in, first out.","Keep a list of the sizes of active frames and the current total. On a call, push the function's frame size and add it; on a return, pop and subtract. Track the maximum total.","<code>sizes, used, best = [], 0, 0</code>; for each event: if it starts with <code>\"call \"</code>, look up <code>frame_size[event[5:]]</code>, push it, add it, update <code>best</code>; otherwise <code>used -= sizes.pop()</code>. Return <code>best</code>."],
 sol:R`def stack_peak(trace, frame_size):
     sizes, used, best = [], 0, 0
     for ev in trace:
@@ -843,7 +825,6 @@ setup:R`def script(size, ops):
 cons:["1 ≤ size ≤ 10⁶","1 ≤ n","Up to 1,000 operations"],
 T:[["script(100, [('m', 30), ('m', 30), ('f', 0), ('m', 10)])","([0, 30, 'ok', 0], [(10, 20), (60, 40)])"],["script(100, [('m', 50), ('m', 50), ('m', 1)])","([0, 50, None], [])"],["script(100, [('m', 10), ('f', 0), ('f', 0)])","([0, 'ok', 'err'], [(0, 100)])"],["script(90, [('m', 30), ('m', 30), ('m', 30), ('f', 0), ('f', 60), ('f', 30), ('m', 90)])","([0, 30, 60, 'ok', 'ok', 'ok', 0], [])"],["script(10, [('f', 5)])","(['err'], [(0, 10)])"],["script(100, [('m', 40), ('m', 20), ('m', 40), ('f', 0), ('f', 60), ('m', 50)])","([0, 40, 60, 'ok', 'ok', None], [(0, 40), (60, 40)])"]],
 h:["Keep the free blocks sorted by address and a dict of allocated blocks (start → size)."],
-hz:["An allocator tracks which byte ranges are free. First fit takes the lowest-address free block that's big enough and splits off the rest. Freeing returns a range, and adjacent free ranges must be merged (coalesced), or memory fragments into pieces too small to use.","Store free blocks as a sorted list of <code>(start, size)</code> and allocated blocks as a dict. <code>malloc</code> scans the list, shrinks or removes the chosen block and records the allocation. <code>free</code> looks the start up in the dict (missing → error), puts the block back in order, then merges any blocks where one ends exactly where the next starts.","<code>malloc</code>: for each <code>(s, sz)</code>, if <code>sz &gt;= n</code>: replace it with <code>(s + n, sz - n)</code> (or remove it if exactly used), set <code>used[s] = n</code>, return <code>s</code>. <code>free</code>: <code>n = used.pop(p)</code> (raise ValueError if absent), append <code>(p, n)</code>, sort, then rebuild the list merging neighbours with <code>start == prev_start + prev_size</code>."],
 sol:R`class Heap:
     def __init__(self, size):
         self.holes = [(0, size)]
@@ -884,7 +865,6 @@ sig:"refcounts(refs, roots)",st:R`def refcounts(refs, roots):
     pass`,
 T:[["refcounts({'a': ['b'], 'b': []}, ['a'])","{'a': 1, 'b': 1}"],["refcounts({'a': ['b', 'b'], 'b': []}, [])","{'a': 0, 'b': 2}"],["refcounts({'x': ['x']}, [])","{'x': 1}"],["refcounts({}, [])","{}"],["refcounts({'a': [], 'b': ['a']}, ['a', 'a'])","{'a': 3, 'b': 0}"]],
 h:["Start every object at 0, then add one per reference."],
-hz:["Reference counting gives each object a counter of how many references point at it; the object is freed when it reaches 0. Both object-to-object references and variables (roots) count.","Make a dict with every object at 0. Each target in each object's list adds 1; each root adds 1. A self-reference counts too, which is why a self-cycle never reaches 0.","<code>count = {o: 0 for o in refs}</code>; for each list in <code>refs.values()</code>, for each target, <code>count[t] += 1</code>; for each root, <code>count[r] += 1</code>; return <code>count</code>."],
 sol:R`def refcounts(refs, roots):
     count = {o: 0 for o in refs}
     for targets in refs.values():
@@ -903,7 +883,6 @@ sig:"copy_collect(heap, roots)",st:R`def copy_collect(heap, roots):
 cons:["Up to 10⁵ objects","References are valid addresses"],
 T:[["copy_collect([[1], [], [0]], [0])","([[1], []], [0])"],["copy_collect([[], [0], [3], [2]], [3])","([[1], [0]], [0])"],["copy_collect([[]], [])","([], [])"],["copy_collect([[1, 2], [2], [0]], [2, 2])","([[1], [2, 0], [0]], [0, 0])"],["copy_collect([[0]], [0])","([[0]], [0])"]],
 h:["Keep a forwarding map old → new address, and use the copied list itself as the BFS queue."],
-hz:["A copying collector only touches live objects: it copies them to a new space and leaves the old space, garbage included, to be reused as a whole. A forwarding address records where an object went, so each is copied once and references can be rewritten.","Copying an object means giving it the next new address and recording it in the forwarding map (unless it's already there). Copy the roots first, then walk the copied objects in order with a scan index, copying each one's children: the list of copied objects is the queue.","<code>fwd = {}</code>, <code>order = []</code>; <code>copy(a)</code> assigns <code>fwd[a] = len(order)</code> and appends if new, and returns <code>fwd[a]</code>. <code>new_roots = [copy(r) for r in roots]</code>; then scan <code>order</code> with an index (it grows as you go), copying each child. Finally <code>new_heap = [[fwd[c] for c in heap[a]] for a in order]</code>."],
 sol:R`def copy_collect(heap, roots):
     fwd, order = {}, []
 
@@ -936,7 +915,6 @@ setup:R`def err(f):
     return "no error"`,
 T:[["deref({100: 200, 200: 300, 300: 42}, 100, 3)","42"],["deref({100: 200}, 100, 1)","200"],["deref({}, 7, 0)","7"],["err(lambda: deref({100: 0}, 100, 2))","'null pointer'"],["err(lambda: deref({100: 5}, 100, 2))","'bad address'"]],
 h:["Loop k times: check the address, then replace it with the value stored there."],
-hz:["Dereferencing reads the value stored at an address. A pointer to a pointer holds an address whose content is another address. Address 0 is the null pointer: reading it is an error (a crash in C).","Repeat k times: before each read, check the current address for 0 and for not being in memory, then replace the current value with what's stored there.","<code>for _ in range(k)</code>: if <code>p == 0</code> raise <code>ValueError(\"null pointer\")</code>; if <code>p not in mem</code> raise <code>ValueError(\"bad address\")</code>; <code>p = mem[p]</code>. Return <code>p</code>."],
 sol:R`def deref(mem, p, k):
     for _ in range(k):
         if p == 0:
@@ -955,7 +933,6 @@ sig:"check_trace(events)",st:R`def check_trace(events):
 cons:["Up to 10⁵ events"],
 T:[["check_trace([('malloc', 1, 8), ('write', 1, 0), ('free', 1)])","[]"],["check_trace([('malloc', 1, 8), ('write', 1, 8)])","['overflow at 1', 'leak: 1 (8 bytes)']"],["check_trace([('malloc', 1, 4), ('free', 1), ('read', 1, 0), ('free', 1)])","['use after free at 2', 'double free at 3']"],["check_trace([('free', 5), ('read', 9, 0)])","['invalid free at 0', 'invalid access at 1']"],["check_trace([('malloc', 2, 4), ('malloc', 1, 4), ('free', 2), ('malloc', 2, 16), ('write', 2, 10)])","['leak: 1 (4 bytes)', 'leak: 2 (16 bytes)']"],["check_trace([('malloc', 3, 2), ('read', 3, -1)])","['overflow at 1', 'leak: 3 (2 bytes)']"]],
 h:["Keep two pieces of state: live blocks (start → size, in allocation order) and freed starts."],
-hz:["Memory checkers track every block's state: allocated (with its size), freed, or never seen. Each access is checked against that state, and blocks still allocated at the end are leaks. Python dicts keep insertion order, which gives \"allocation order\" for free.","On <code>malloc</code>, record the block as live and forget any freed mark for that address; to keep allocation order after reuse, delete and re-insert. On <code>free</code>, the block must be live; otherwise decide between double free (in the freed set) and invalid free. On access, check live (then the offset range), then freed, then unknown.","<code>live = {}</code>, <code>freed = set()</code>, <code>errs = []</code>. For each <code>(i, ev)</code>: malloc → <code>live.pop(p, None)</code>, <code>live[p] = size</code>, <code>freed.discard(p)</code>; free → if live, move it to freed, else append the right message; read/write → if live check <code>0 &lt;= off &lt; size</code>, elif freed → use after free, else invalid access. At the end append a leak message for each live block."],
 sol:R`def check_trace(events):
     live, freed, errs = {}, set(), []
     for i, ev in enumerate(events):
@@ -996,7 +973,6 @@ setup:R`def counter(name, n):
         yield f"{name}{i}"`,
 T:[["run_round_robin([counter('a', 2), counter('b', 3)])","['a0', 'b0', 'a1', 'b1', 'b2']"],["run_round_robin([])","[]"],["run_round_robin([counter('x', 0), counter('y', 1)])","['y0']"],["run_round_robin([counter('p', 1), counter('q', 1), counter('r', 2)])","['p0', 'q0', 'r0', 'r1']"]],
 h:["Use a deque as the run queue."],
-hz:["Go's runtime multiplexes many goroutines onto a few threads by running each until it pauses, then switching. Generators pause at every <code>yield</code>, so a loop calling <code>next</code> on each in turn is a cooperative scheduler.","Keep a FIFO queue of tasks. Take one from the front, advance it one step; if it produced a value, record it and put the task at the back; if it raised <code>StopIteration</code>, it's finished, so drop it.","<code>q = deque(tasks)</code>; <code>while q</code>: <code>t = q.popleft()</code>; <code>try: out.append(next(t))</code> then <code>q.append(t)</code>; <code>except StopIteration: pass</code>. Return <code>out</code>."],
 sol:R`from collections import deque
 
 def run_round_robin(tasks):
@@ -1019,7 +995,6 @@ sig:"worker_pool(durations, workers)",st:R`def worker_pool(durations, workers):
 cons:["0 ≤ len(durations) ≤ 10⁵","1 ≤ workers ≤ 1000","Durations are positive ints"],
 T:[["worker_pool([3, 1, 2], 2)","([1, 0, 2], 3)"],["worker_pool([5], 3)","([0], 5)"],["worker_pool([], 2)","([], 0)"],["worker_pool([2, 2, 2, 2], 2)","([0, 1, 2, 3], 4)"],["worker_pool([4, 1, 1, 1], 2)","([1, 2, 3, 0], 4)"],["worker_pool([1, 1, 1], 1)","([0, 1, 2], 3)"]],
 h:["A min-heap of (time the worker is free, worker id) gives you the next worker."],
-hz:["Simulating parallel workers is an event simulation: what matters is when each worker becomes free. A min-heap always gives the earliest free worker, and storing <code>(free_time, worker_id)</code> breaks ties by id automatically.","Jobs are taken in order. For each job, pop the earliest free worker; the job starts at that worker's free time and finishes after its duration; push the worker back with its new free time. Record <code>(finish, job)</code> for every job.","Heap of <code>(0, w)</code> for each worker. For <code>j, d</code>: <code>t, w = heappop(heap)</code>; <code>heappush(heap, (t + d, w))</code>; record <code>(t + d, j)</code>. Sort the records; <code>order</code> is their job indexes and <code>total</code> the largest finish time (0 if empty)."],
 sol:R`import heapq
 
 def worker_pool(durations, workers):
@@ -1041,7 +1016,6 @@ sig:"first_bad_borrow(events)",st:R`def first_bad_borrow(events):
     pass`,
 T:[["first_bad_borrow([('take', '&'), ('take', '&'), ('drop', '&'), ('drop', '&'), ('take', '&mut')])","-1"],["first_bad_borrow([('take', '&'), ('take', '&mut')])","1"],["first_bad_borrow([('take', '&mut'), ('take', '&')])","1"],["first_bad_borrow([('take', '&mut'), ('drop', '&mut'), ('take', '&mut'), ('take', '&mut')])","3"],["first_bad_borrow([])","-1"]],
 h:["Count active shared and mutable borrows."],
-hz:["Rust's borrow rule: while a mutable borrow exists, no other borrow may; while shared borrows exist, no mutable borrow may. You only need to know how many of each kind are active.","Keep two counters. Before a shared take, there must be no mutable borrow; before a mutable take, both counters must be zero. Drops decrease the matching counter.","<code>shared = mut = 0</code>; for each <code>(i, (op, kind))</code>: if op is take, return i when <code>kind == \"&amp;\"</code> and <code>mut</code>, or when <code>kind == \"&amp;mut\"</code> and <code>shared or mut</code>; otherwise increase the counter. On drop decrease it. Return -1."],
 sol:R`def first_bad_borrow(events):
     shared = mut = 0
     for i, (op, kind) in enumerate(events):
@@ -1078,7 +1052,6 @@ setup:R`def err(f):
 cons:["-2³¹ ≤ a, b < 2³¹"],
 T:[["i32_div_s(7, 2)","3"],["i32_div_s(-7, 2)","-3"],["i32_rem_s(-7, 2)","-1"],["i32_rem_s(7, -2)","1"],["err(lambda: i32_div_s(1, 0))","'ZeroDivisionError'"],["err(lambda: i32_div_s(-2**31, -1))","'OverflowError'"],["i32_rem_s(-2**31, -1)","0"]],
 h:["Python's // floors; work with absolute values and fix the sign."],
-hz:["Python's <code>//</code> and <code>%</code> round toward negative infinity, but Wasm, C and Java truncate toward zero. The only i32 division that overflows is the most negative value divided by −1, whose answer 2³¹ doesn't fit.","Compute the quotient of the absolute values, then make it negative when exactly one operand is negative. For the remainder, take the absolute values' remainder and give it the dividend's sign. Check the trap cases first.","<code>div</code>: trap on <code>b == 0</code> and on <code>(-2**31, -1)</code>; <code>q = abs(a) // abs(b)</code>; return <code>q</code> if the signs match else <code>-q</code>. <code>rem</code>: trap on 0; <code>r = abs(a) % abs(b)</code>; return <code>r</code> if <code>a &gt;= 0</code> else <code>-r</code>."],
 sol:R`def i32_div_s(a, b):
     if b == 0:
         raise ZeroDivisionError("integer divide by zero")
@@ -1096,7 +1069,7 @@ why:`Fixed-width integer semantics differ from Python's: truncating division, tr
 w:["Use Python's // and %.","Trap cases first, then compute on absolute values and restore the sign.",["b == 0 → trap","MIN / −1 → overflow trap","quotient sign: negative if signs differ","remainder sign: the dividend's"],"Using //, which gives -4 for -7 // 2 instead of -3."]});
 
 P({id:"nb18",tp:"pyl",c:"lang.wasm",t:"WebAssembly control flow: block, loop and br_if",d:"H",pr:2,
-p:`Write <code>run_wasm(code, args)</code> for a Wasm-style stack machine with structured control flow. Instructions: <code>("i32.const", n)</code>, <code>("local.get", i)</code>, <code>("local.set", i)</code>, <code>("i32.add",)</code>, <code>("i32.sub",)</code>, <code>("i32.mul",)</code>, <code>("i32.lt_s",)</code> (push 1 if a &lt; b else 0), <code>("i32.eqz",)</code> (push 1 if the popped value is 0, else 0), <code>("block",)</code>, <code>("loop",)</code>, <code>("end",)</code>, <code>("br", n)</code> and <code>("br_if", n)</code> (pop; branch if non-zero). A branch with depth <code>n</code> targets the n-th enclosing block or loop (0 = innermost): branching to a <code>block</code> continues after its matching <code>end</code>; branching to a <code>loop</code> continues at the loop's first instruction. Locals start as <code>args</code> padded with zeros to 4 slots. Arithmetic wraps to signed 32 bits. Raise <code>RuntimeError</code> after 10,000 instructions. Return the top of the stack at the end, or <code>None</code>.`,
+p:`Write <code>run_wasm(code, args)</code> for a Wasm-style stack machine with structured control flow. Instructions: <code>("i32.const", n)</code>, <code>("local.get", i)</code>, <code>("local.set", i)</code>, <code>("i32.add",)</code>, <code>("i32.sub",)</code>, <code>("i32.mul",)</code>, <code>("i32.lt_s",)</code> (push 1 if a &lt; b else 0), <code>("i32.eqz",)</code> (push 1 if the popped value is 0, else 0), <code>("block",)</code>, <code>("loop",)</code>, <code>("end",)</code>, <code>("br", n)</code> and <code>("br_if", n)</code> (pop; branch if non-zero). A branch with depth <code>n</code> targets the n-th enclosing block or loop (0 = innermost): branching to a <code>block</code> continues after its matching <code>end</code>; branching to a <code>loop</code> continues at the loop's first instruction. Locals start as <code>args</code> padded with zeros to 4 slots. Arithmetic wraps to signed 32 bits. Raise <code>RuntimeError</code> after 10,000 instructions. Return the top of the stack at the end, or <code>None</code>. A loop doesn't repeat by itself: at its <code>end</code>, the program just goes on. A branch leaves the stack as it is, except that <code>br_if</code> pops its condition. (Real WebAssembly also drops what the block had pushed.)`,
 sig:"run_wasm(code, args)",st:R`def run_wasm(code, args):
     pass`,
 setup:R`def err(f):
@@ -1114,7 +1087,6 @@ SUM_TO_N = [("block",), ("loop",),
 cons:["Programs have at most 1,000 instructions and are well nested"],
 T:[["run_wasm(SUM_TO_N, [5])","15"],["run_wasm(SUM_TO_N, [0])","0"],["run_wasm([('block',), ('i32.const', 1), ('br', 0), ('i32.const', 2), ('end',)], [])","1"],["run_wasm([('i32.const', 2**30), ('i32.const', 4), ('i32.mul',)], [])","0"],["run_wasm([('local.get', 0), ('local.get', 1), ('i32.lt_s',)], [3, 5])","1"],["err(lambda: run_wasm([('loop',), ('br', 0), ('end',)], []))","'RuntimeError'"],["run_wasm([], [])","None"]],
 h:["Pre-compute the matching end of every block and loop, and keep a stack of active labels."],
-hz:["Wasm has no arbitrary jumps: <code>block</code>, <code>loop</code> and <code>end</code> nest like brackets, and a branch names how many levels out it goes. A block's branch target is its end (like <code>break</code>); a loop's target is its start (like <code>continue</code>).","First match every <code>block</code>/<code>loop</code> with its <code>end</code> using a stack, as for brackets. While running, keep a control stack of the active labels (kind, start, end). For <code>br n</code>, pick the label n from the top: for a block, drop it and everything above, and continue after its end; for a loop, keep the loop label, drop those above it, and continue just after the <code>loop</code> instruction.","Helpers: <code>wrap(x)</code> for i32. Loop with a pc and a step counter. <code>block</code>/<code>loop</code> push <code>(kind, pc, match[pc])</code>; <code>end</code> pops. <code>br_if</code> pops a value and only branches if it's non-zero. Implement the branch with the rules above; everything else is ordinary stack arithmetic."],
 sol:R`def run_wasm(code, args):
     def wrap(x):
         return (x + 2**31) % 2**32 - 2**31
@@ -1174,7 +1146,6 @@ def buckets(keys, n):
 cons:["n is a power of 2, 1 ≤ n ≤ 2³⁰","Strings up to 1,000 characters"],
 T:[["java_bucket('a', 16)","1"],["java_bucket('Aa', 16) == java_bucket('BB', 16)","True"],["java_bucket('hello', 16)","11"],["java_bucket('polygenelubricants', 64)","0"],["buckets(['Aa', 'BB', 'a'], 16)","{0: ['Aa', 'BB'], 1: ['a']}"],["buckets([], 8)","{}"]],
 h:["Mask the string hash to 32 bits as you go; then spread and mask with n − 1."],
-hz:["A hash table maps a hash to a bucket index. With a power-of-two table, <code>h &amp; (n - 1)</code> is the remainder by n using only the low bits. Java mixes the high bits in first so hashes that differ only in their upper bits don't all collide.","Compute the string hash with <code>&amp; 0xFFFFFFFF</code> after each step, which keeps it as the unsigned view of the 32-bit value (exactly what <code>&gt;&gt;&gt;</code> needs). Then XOR with itself shifted right by 16 and mask. <code>buckets</code> groups keys by that index.","<code>h = 0</code>; for each char <code>h = (31 * h + ord(c)) &amp; 0xFFFFFFFF</code>; <code>h ^= h &gt;&gt; 16</code>; return <code>h &amp; (n - 1)</code>. For <code>buckets</code>, <code>out.setdefault(java_bucket(k, n), []).append(k)</code> for each key."],
 sol:R`def java_bucket(s, n):
     h = 0
     for c in s:
@@ -1190,101 +1161,26 @@ def buckets(keys, n):
 why:`This is exactly how Java finds a key: hash, spread, mask. Keys with equal hashes (like "Aa" and "BB") share a bucket and are told apart by equals, which is why both methods must agree.`,
 w:["Use Python's hash() and % n.","Java's string hash with 32-bit wrap, spread the top bits down, mask with n − 1.",["31 * h + ord(c), masked to 32 bits","h ^= h >> 16","h & (n - 1)","group with setdefault"],"Using the signed value with Python's >>, which sign-extends negative hashes."]});
 
-// ---------- 3-level hints and constraints for the lessons' older problems ----------
-PX("lg1",{cons:["1 ≤ len(tokens) ≤ 10⁴","The expression is valid; no division by zero"],hz:[
-"In reverse Polish notation each operator comes after its two operands, so a stack evaluates it in one pass. Python's <code>int(a / b)</code> truncates toward zero, while <code>a // b</code> floors.",
-"Numbers go on the stack. An operator pops two values: the first popped is the right operand, the second the left. It pushes the result, so at the end one value remains.",
-"Loop over tokens: if the token is one of + - * / (and has length 1, so \"-3\" counts as a number), pop <code>b</code> then <code>a</code> and push the result (use <code>int(a / b)</code> for division); otherwise push <code>int(token)</code>. Return the single value left."]});
-PX("zp12",{cons:["Up to 1,000 lines","Values fit in Python ints"],hz:[
-"An interpreter needs an environment (a dict from names to values) and a way to evaluate expressions. Tokens split on spaces; a token is either a number, a name, or an operator.",
-"Evaluate an expression by taking the first operand's value, then walking the rest in (operator, operand) pairs from left to right. A name looks up the environment and raises <code>NameError</code> if it's missing. <code>let</code> stores the value; <code>print</code> records it.",
-"Write <code>val(tok)</code> (int if it's digits, possibly with a leading minus, else look up <code>env</code>), and <code>ev(tokens)</code> folding pairs from <code>tokens[1::2]</code> and <code>tokens[2::2]</code>. For each non-empty line: <code>let</code> → <code>env[t[1]] = ev(t[3:])</code>; <code>print</code> → append <code>ev(t[1:])</code>."]});
-PX("lg2",{cons:["len(src) ≤ 10⁴"],hz:[
-"A lexer reads characters left to right and groups them into tokens. A number is a run of digits; a name starts with a letter or underscore and continues with letters, digits or underscores.",
-"Use an index instead of a for loop, so you can consume several characters for one token. Look at the current character to decide which kind of token starts here, then advance past all of it.",
-"While <code>i &lt; len(src)</code>: skip spaces; on a digit, move <code>j</code> forward over digits and append <code>int(src[i:j])</code>; on a letter or underscore, move over <code>isalnum()</code>/underscore and append the text; otherwise append the single character. Set <code>i = j</code> after each multi-character token."]});
-PX("lg3",{cons:["len(s) ≤ 10⁴","The expression is valid; no division by zero"],hz:[
-"Precedence comes from the grammar: one function per level (expr for + and −, term for * and /, factor for numbers and parentheses), each calling the next tighter level. This is recursive descent.",
-"Tokenize first, then share a position index among the parser functions. <code>expr</code> reads a term, then while the next token is + or − reads another term and combines; <code>term</code> does the same with factors; <code>factor</code> returns a number or parses a bracketed <code>expr</code>.",
-"Build the token list (multi-digit numbers and symbols). Write <code>peek()</code> and <code>take()</code>. <code>factor</code>: take; if \"(\", parse <code>expr</code> and take the \")\". <code>term</code>: loop on * and / with <code>int(v / r)</code> for division. <code>expr</code>: loop on + and −. Return <code>expr()</code>."]});
-PX("lk9",{cons:["1 ≤ len(s) ≤ 3 × 10⁵","The expression is valid"],hz:[
-"With only + and −, an expression is a sum of signed numbers. Brackets just change the sign applied to everything inside, and a stack can save the state outside a bracket while you work inside.",
-"Keep a running total, the current sign and the number being read. On + or −, add <code>sign * num</code> to the total and set the new sign. On \"(\", push the total and sign so far and start fresh; on \")\", finish the inner total and combine it with what you pushed.",
-"For each character: digit → <code>num = num * 10 + d</code>; + or − → <code>total += sign * num</code>, reset <code>num</code>, set <code>sign</code>; ( → push <code>(total, sign)</code>, reset both; ) → <code>total += sign * num</code>, pop <code>(t, s)</code>, <code>total = t + s * total</code>. Return <code>total + sign * num</code>."]});
-PX("sk2",{cons:["1 ≤ len(tokens) ≤ 10⁴","The expression is valid; no division by zero"],hz:[
-"Postfix (reverse Polish) notation puts each operator after its operands, so a stack evaluates it left to right without brackets. <code>int(a / b)</code> truncates toward zero.",
-"Push numbers. For an operator, pop the right operand first and then the left, compute, and push the result back. The final answer is the only value left on the stack.",
-"For each token: if it's a single-character operator, <code>b = pop()</code>, <code>a = pop()</code>, push <code>a op b</code> (with <code>int(a / b)</code> for /); else push <code>int(token)</code>. Return <code>stack[0]</code>."]});
-PX("lg4",{cons:["Up to 100 fields"],hz:[
-"<code>isinstance(v, t)</code> checks a value's type at run time. In Python <code>bool</code> is a subclass of <code>int</code>, so <code>isinstance(True, int)</code> is True; a type's name is <code>t.__name__</code>.",
-"Go through the schema's fields. A missing field gives a \"missing\" error and nothing else for that field. A present field is wrong when it isn't an instance of the type, or when it's a bool but the schema wanted something other than bool.",
-"For each <code>field, t</code> in the schema: if absent append <code>\"missing: \" + field</code>; else compute <code>ok = isinstance(v, t) and not (isinstance(v, bool) and t is not bool)</code> and append <code>f\"{field}: expected {t.__name__}\"</code> when not ok. Return the errors sorted."]});
-PX("zp13",{cons:["Nesting up to 20 levels"],hz:[
-"A type checker infers a container's type from its elements. Recursion handles nesting; a set of type strings removes duplicates, and sorting gives a stable order for the union.",
-"Base cases: None gives \"None\", other scalars give <code>type(value).__name__</code> (bool is its own type name). Lists infer every element and join the distinct results with \" | \"; dicts do the same separately for keys and values. An empty collection gives \"Never\".",
-"Write <code>union(types)</code>: sorted set joined with \" | \", or \"Never\" if empty. <code>infer</code>: None → \"None\"; list → <code>\"list[\" + union(infer(v) for v in value) + \"]\"</code>; dict → <code>\"dict[\" + union(keys) + \", \" + union(values) + \"]\"</code>; else the type name."]});
-PX("lg5",{hz:[
-"Functions are values: you can pass them around and return them. <code>functools.reduce(f, items, start)</code> folds a sequence into one value by applying <code>f(acc, item)</code> repeatedly.",
-"Piping x through functions left to right is a fold where the accumulator is the current value and each step applies the next function to it. With no functions, the fold returns the start value unchanged.",
-"Return <code>lambda x: reduce(lambda acc, f: f(acc), fns, x)</code>."]});
-PX("zp14",{cons:["1 ≤ n ≤ 10"],hz:[
-"Currying turns a function of n arguments into a chain of calls that collect arguments. A closure can remember the arguments collected so far; <code>*args</code> lets each call take any number.",
-"Write an inner function that holds the arguments gathered so far. When it has at least n, call f with the first n; otherwise return a new function that, when called with more arguments, calls the inner function with the old and new arguments together. Never modify a shared list.",
-"<code>def take(*have): if len(have) &gt;= n: return f(*have[:n])</code>; otherwise <code>return lambda *more: take(*have, *more)</code>. Return <code>take</code>."]});
-PX("lg6",{cons:["Up to 10⁵ events"],hz:[
-"The call stack grows by one frame on each call and shrinks by one on each return, last in, first out. A return with nothing on the stack, or frames left at the end, means the trace is broken.",
-"Simulate it with a list (or a counter): push on \"call\", pop on \"ret\", and track the largest size seen. Check for an empty stack before popping, and for a non-empty stack at the end.",
-"For each event: if it starts with \"call \", push the name and update <code>best</code>; else if the stack is empty raise <code>ValueError(\"unbalanced\")</code>, otherwise pop. After the loop raise if the stack isn't empty; return <code>best</code>."]});
-PX("zp15",{cons:["1 ≤ size ≤ 10⁹","align is a power of 2"],hz:[
-"A bump (arena) allocator keeps one pointer to the next free byte and only moves it forward; freeing happens all at once with reset. Aligning an offset means rounding it up to the next multiple of <code>align</code>.",
-"For each allocation, round the current top up to the alignment to get the block's start, check that start + n fits in the arena, then move the top to the end of the block.",
-"<code>start = (self.top + align - 1) // align * align</code>; if <code>start + n &gt; self.size</code> return None; else set <code>self.top = start + n</code> and return <code>start</code>. <code>used()</code> returns <code>top</code>; <code>reset()</code> sets it to 0."]});
-PX("lg7",{cons:["Up to 10⁵ objects"],hz:[
-"A tracing garbage collector keeps everything reachable from the roots by following references; everything else is garbage. That's a graph traversal (DFS or BFS) with a visited set.",
-"Start from all the roots, visit each object once, and push the objects it references. After the traversal, the garbage is every object in the heap that wasn't visited.",
-"<code>marked, stack = set(), list(roots)</code>; while the stack isn't empty, pop <code>o</code>, skip it if marked, else mark it and extend with <code>refs.get(o, [])</code>. Return <code>sorted(o for o in refs if o not in marked)</code>."]});
-PX("zp16",{cons:["Up to 10⁴ objects"],hz:[
-"Reference counting frees an object when its count reaches zero, and then decrements everything it pointed to, which can cascade. Objects in a cycle keep each other's counts above zero even when nothing else reaches them; reachability from the roots tells you which are truly dead.",
-"First compute every count (one per root plus one per incoming reference). Remove the dropped variables' references. Then free objects at zero with a work list, decrementing their targets and adding any that hit zero. Finally find what's still reachable from the remaining roots: anything neither freed nor reachable has leaked.",
-"Build <code>count</code>; subtract 1 for each dropped root; work list of zero-count objects; pop, mark freed, decrement targets, push those reaching 0. Then DFS from <code>roots - set(drop)</code>. Leaked = not freed and not reached. Return both lists sorted."]});
-PX("lg8",{hz:[
-"Python's <code>struct</code> module converts between values and C-style bytes using a format string. <code>&lt;</code> means little-endian with no padding; <code>H</code> is an unsigned 16-bit int, <code>i</code> a signed 32-bit int, <code>B</code> an unsigned byte.",
-"The struct's fields, in order, map to one format character each, after the byte-order prefix. The same format string is used to pack and to unpack.",
-"Use the format <code>\"&lt;HiB\"</code>: <code>pack</code> returns <code>struct.pack(fmt, id, temp, flags)</code> and <code>unpack</code> returns <code>struct.unpack(fmt, b)</code>."]});
-PX("zp17",{cons:["Strings are ASCII and properly terminated","Copies fit in memory"],hz:[
-"A C string is a run of bytes ending in a zero byte; its length isn't stored anywhere. A pointer is just an index into the memory array.",
-"<code>strlen</code> counts bytes from the pointer until it meets a 0. <code>strcpy</code> copies byte by byte, including the terminating 0, then stops. Turning a C string into a Python string means slicing up to its length and decoding.",
-"<code>c_strlen</code>: count n while <code>mem[p + n] != 0</code>. <code>c_strcpy</code>: loop i from 0, copy <code>mem[src + i]</code> to <code>mem[dst + i]</code>, and return <code>dst</code> right after copying a 0. <code>c_str</code>: <code>bytes(mem[p:p + c_strlen(mem, p)]).decode(\"ascii\")</code>."]});
-PX("lg9",{cons:["0 ≤ len(jobs) ≤ 10⁵","1 ≤ workers ≤ 1000"],hz:[
-"Fan-out spreads jobs across several workers; fan-in merges their results back into one stream. Round-robin assignment sends job i to worker <code>i % workers</code>.",
-"Build one queue per worker, put each job in its worker's queue, let each worker transform its own jobs, then collect everything into one list. Since workers finish in an unknown order, sort the merged results.",
-"<code>queues = [[] for _ in range(workers)]</code>; append each job to <code>queues[i % workers]</code>; extend a results list with <code>x * x</code> for each job in each queue; return it sorted."]});
-PX("zp18",{cons:["0 ≤ cap ≤ 10⁴"],hz:[
-"A buffered channel is a FIFO queue with a capacity. Sending to a full buffer blocks; receiving from an empty open channel blocks; receiving from an empty closed channel returns the zero value with ok = false; sending on a closed channel panics.",
-"Model it with a <code>deque</code> and a closed flag. Without real blocking, return a marker (\"blocked\") where Go would wait. Check the closed state first when sending.",
-"<code>send</code>: raise RuntimeError if closed; return \"blocked\" if <code>len(buf) &gt;= cap</code>; else append and return True. <code>recv</code>: if the buffer has items, <code>return buf.popleft(), True</code>; else <code>(None, False)</code> if closed, otherwise <code>(None, \"blocked\")</code>. <code>close</code> sets the flag."]});
-PX("lg10",{cons:["Up to 10⁵ operations"],hz:[
-"In Rust a value has exactly one owner. A move transfers ownership, so the old name can't be used any more. Using or moving a name that owns nothing is an error.",
-"Keep the set of names that currently own a value. <code>let</code> adds a name; <code>move</code> needs the source to own a value, then removes it and adds the destination; <code>use</code> needs the name to own a value.",
-"Loop with indexes: <code>let</code> → add; <code>move</code> → if the source isn't in the set return i, else discard it and add the target; <code>use</code> → if not in the set return i. Return -1 at the end."]});
-PX("zp19",{hz:[
-"A Result is either Ok(value) or Err(error). <code>map</code> transforms only an Ok's value; <code>and_then</code> chains a function that itself returns a Result; errors pass through both untouched.",
-"Write two classes with the same methods. On Ok, <code>map(f)</code> wraps <code>f(value)</code> in a new Ok and <code>and_then(f)</code> returns <code>f(value)</code> directly; on Err, both return the Err itself. <code>unwrap_or</code> returns the value or the default.",
-"Ok: <code>map</code> → <code>Ok(f(self.value))</code>, <code>and_then</code> → <code>f(self.value)</code>, <code>unwrap_or</code> → value, <code>is_ok</code> → True. Err: return <code>self</code> from map and and_then, return the default from <code>unwrap_or</code>, False from <code>is_ok</code>. Both need <code>__eq__</code> (same class and same payload) and <code>__repr__</code> using <code>!r</code>."]});
-PX("zp20",{cons:["Programs have at most 10⁴ instructions and are valid"],hz:[
-"WebAssembly is a stack machine: constants and locals are pushed, arithmetic pops two values and pushes the result. i32 values wrap to the signed 32-bit range.",
-"Keep a value stack and a locals list (the args padded to 4). For binary operators, pop the right operand first, compute, wrap and push. <code>local.set</code> pops into a slot; <code>local.get</code> pushes a slot's value.",
-"<code>wrap(x) = (x + 2**31) % 2**32 - 2**31</code>. Loop over instructions and dispatch on <code>ins[0]</code>: const pushes <code>wrap(n)</code>; get/set move between the stack and locals; add/sub/mul pop <code>b</code>, <code>a</code> and push <code>wrap(a op b)</code>. Return <code>stack[-1]</code> or None."]});
-PX("zp21",{cons:["0 ≤ n < 2⁶⁴"],hz:[
-"Unsigned LEB128 stores 7 bits of the number per byte, lowest group first; the high bit (0x80) of a byte is set when more bytes follow. <code>n &amp; 0x7F</code> takes the low 7 bits and <code>n &gt;&gt;= 7</code> drops them.",
-"Encoding: repeatedly take the low 7 bits, shift them off, and emit the byte with the continuation bit if anything is left. Decoding: for each byte, add its low 7 bits shifted into place, and stop at the first byte without the continuation bit.",
-"<code>leb_encode</code>: loop, <code>b = n &amp; 0x7F</code>, <code>n &gt;&gt;= 7</code>, append <code>b | 0x80</code> if n else append b and return the bytes. <code>leb_decode</code>: <code>value |= (b &amp; 0x7F) &lt;&lt; shift</code>, <code>shift += 7</code>, and return <code>(value, i + 1)</code> when <code>b &amp; 0x80</code> is 0; raise if the data ends first."]});
-PX("zp22",{cons:["len(s) ≤ 10⁴"],hz:[
-"Java's String.hashCode is a polynomial in 31 over the character codes, computed with 32-bit int arithmetic that wraps on overflow. Python ints never overflow, so you must wrap yourself.",
-"Use Horner's rule (<code>h = 31 * h + code</code>) and keep h inside 32 bits after each step by masking with <code>0xFFFFFFFF</code>. At the end, convert the unsigned 32-bit value to signed.",
-"<code>h = 0</code>; for each character <code>h = (31 * h + ord(c)) &amp; 0xFFFFFFFF</code>; return <code>h - 2**32</code> if <code>h &gt;= 2**31</code> else <code>h</code>."]});
-PX("zp23",{cons:["Up to 1,000 tokens; the expression is valid"],hz:[
-"A stack machine runs postfix code: operands first, then the operator. The shunting-yard algorithm converts infix to postfix using an operator stack, popping operators of higher or equal precedence (for left associativity) before pushing a new one.",
-"Numbers and variables go straight to the output as <code>iconst</code>/<code>iload</code>. An operator first pops operators from the stack while the top isn't \"(\" and has precedence ≥ its own, emitting each, then is pushed. \"(\" is pushed; \")\" pops and emits until the matching \"(\".",
-"Precedence map <code>{+: 1, -: 1, *: 2, /: 2}</code> and an opcode map. Loop over <code>src.split()</code> applying the rules above; at the end, pop and emit everything left. Return the instruction list."]});
+// ---------- constraints for the lessons' older problems ----------
+PX("lg1",{cons:["1 ≤ len(tokens) ≤ 10⁴","The expression is valid; no division by zero"]});
+PX("zp12",{cons:["Up to 1,000 lines","Values fit in Python ints"]});
+PX("lg2",{cons:["len(src) ≤ 10⁴"]});
+PX("lg3",{cons:["len(s) ≤ 10⁴","The expression is valid; no division by zero"]});
+PX("lk9",{cons:["1 ≤ len(s) ≤ 3 × 10⁵","The expression is valid"]});
+PX("sk2",{cons:["1 ≤ len(tokens) ≤ 10⁴","The expression is valid; no division by zero"]});
+PX("lg4",{cons:["Up to 100 fields"]});
+PX("zp13",{cons:["Nesting up to 20 levels"]});
+PX("zp14",{cons:["1 ≤ n ≤ 10"]});
+PX("lg6",{cons:["Up to 10⁵ events"]});
+PX("zp15",{cons:["1 ≤ size ≤ 10⁹","align is a power of 2"]});
+PX("lg7",{cons:["Up to 10⁵ objects"]});
+PX("zp16",{cons:["Up to 10⁴ objects"]});
+PX("zp17",{cons:["Strings are ASCII and properly terminated","Copies fit in memory"]});
+PX("lg9",{cons:["0 ≤ len(jobs) ≤ 10⁵","1 ≤ workers ≤ 1000"]});
+PX("zp18",{cons:["0 ≤ cap ≤ 10⁴"]});
+PX("lg10",{cons:["Up to 10⁵ operations"]});
+PX("zp20",{cons:["Programs have at most 10⁴ instructions and are valid"]});
+PX("zp21",{cons:["0 ≤ n < 2⁶⁴"]});
+PX("zp22",{cons:["len(s) ≤ 10⁴"]});
+PX("zp23",{cons:["Up to 1,000 tokens; the expression is valid"]});
 }

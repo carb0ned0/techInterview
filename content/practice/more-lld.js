@@ -148,7 +148,7 @@ class Planner:
 why:`Strategy swaps an algorithm without touching the code that uses it. NoTolls shows strategies can wrap other strategies too.`,
 w:["if/elif on a mode string inside the planner.","Each choice rule is an object with choose(); the planner just delegates.",["One class per rule","Filter-then-delegate wrapper","Planner holds and swaps a strategy"],"Handle an empty list after filtering."]});
 
-P({id:"zl5",tp:"lld",c:"lld.observer",t:"Price alerts with unsubscribe",d:"M",pr:2,p:`Write <code>Ticker</code> with <code>subscribe(symbol, callback)</code> returning a function that unsubscribes, and <code>update(symbol, price)</code> that calls every callback for that symbol with <code>(symbol, old, new)</code> only if the price changed (no call for the first price, which has no old value). Write <code>Alert(limit)</code>, a callable that records <code>(symbol, new)</code> in <code>self.hits</code> when the price crosses the limit in either direction.`,
+P({id:"zl5",tp:"lld",c:"lld.observer",t:"Price alerts with unsubscribe",d:"M",pr:2,p:`Write <code>Ticker</code> with <code>subscribe(symbol, callback)</code> returning a function that unsubscribes, and <code>update(symbol, price)</code> that calls every callback for that symbol with <code>(symbol, old, new)</code> only if the price changed (no call for the first price, which has no old value). Write <code>Alert(limit)</code>, a callable that records <code>(symbol, new)</code> in <code>self.hits</code> when the price crosses the limit in either direction. A price equal to the limit counts as above it.`,
 sig:"Ticker",st:R`class Ticker:
     pass
 
@@ -523,7 +523,7 @@ sol:R`class Lockers:
 why:`Lockers are a resource pool with time-based cleanup. The same pattern (allocate, release, reclaim stale) appears in connection pools and leases.`,
 w:["Never freeing lockers of packages nobody picks up.","Record when each locker was filled and reclaim old ones.",["Find the lowest free locker","Store package and day","Pickup frees it","Expire by age"],"Day 5 minus day 2 is 3: not more than 3 days, so it stays."]});
 
-P({id:"zl16",tp:"lld",c:"lld.elevator",t:"Which elevator should answer a call?",d:"M",pr:2,p:`Each elevator is <code>(id, floor, direction)</code> with direction "up", "down" or "idle". Write <code>assign(elevators, call_floor, call_dir)</code>: an elevator moving toward the call in the same direction (up and below the floor, or down and above it) costs its distance; an idle one costs its distance + 1; any other costs distance + 10. Return the id with the lowest cost, ties broken by lowest id.`,
+P({id:"zl16",tp:"lld",c:"lld.elevator",t:"Which elevator should answer a call?",d:"M",pr:2,p:`Each elevator is <code>(id, floor, direction)</code> with direction "up", "down" or "idle". Write <code>assign(elevators, call_floor, call_dir)</code>: an elevator moving toward the call in the same direction (up and below the floor, or down and above it) costs its distance; an idle one costs its distance + 1; any other costs distance + 10. Return the id with the lowest cost, ties broken by lowest id. Below and above include the call's own floor.`,
 sig:"assign(elevators, call_floor, call_dir)",
 setup:R`ELEVATORS = [(1, 2, "up"), (2, 9, "down"), (3, 6, "idle"), (4, 7, "up")]`,
 T:[["assign(ELEVATORS, 5, 'up')","3"],["assign(ELEVATORS, 4, 'down')","3"],["assign(ELEVATORS, 8, 'down')","2"],["assign([(1, 0, 'idle')], 3, 'up')","1"]],
@@ -542,7 +542,7 @@ sol:R`def assign(elevators, call_floor, call_dir):
 why:`A cost function makes the dispatch policy explicit and easy to tune: penalise elevators going the wrong way, prefer ones already on the way.`,
 w:["Always picking the nearest elevator, even if it's going away.","Score each elevator; pick the cheapest.",["Distance","Bonus for moving toward the call in its direction","Small penalty for idle","Big penalty otherwise"],"Elevator 4 is at 7 going up: it's not on its way to floor 5."]});
 
-P({id:"zl17",tp:"lld",c:"lld.snake",t:"The snake game: move, eat, grow, crash",d:"M",pr:1,p:`Write <code>Snake(width, height, food)</code> on a grid with the snake starting at <code>[(0, 0)]</code> (head first) and <code>food</code> a list of cells appearing one at a time. Cells are <code>(row, col)</code>, and <code>(0, 0)</code> is the top left corner, so D goes to the next row and R to the next column. <code>move(d)</code> with d in "U D L R" returns the score (food eaten) or -1 if the game is over (wall or own body). Eating food grows the snake by one. Moving into the cell the tail is leaving is allowed.`,
+P({id:"zl17",tp:"lld",c:"lld.snake",t:"The snake game: move, eat, grow, crash",d:"M",pr:1,p:`Write <code>Snake(width, height, food)</code> on a grid with the snake starting at <code>[(0, 0)]</code> (head first) and <code>food</code> a list of cells appearing one at a time. Cells are <code>(row, col)</code>, and <code>(0, 0)</code> is the top left corner, so D goes to the next row and R to the next column. <code>move(d)</code> with d in "U D L R" returns the score (food eaten) or -1 if the game is over (wall or own body). After that, every further move returns -1 too. Eating food grows the snake by one. Moving into the cell the tail is leaving is allowed.`,
 sig:"Snake",st:R`class Snake:
     pass`,
 setup:R`def play(w, h, food, moves):
@@ -557,16 +557,21 @@ class Snake:
     def __init__(self, width, height, food):
         self.w, self.h, self.food = width, height, deque(food)
         self.body, self.cells, self.score = deque([(0, 0)]), {(0, 0)}, 0
+        self.over = False
     def move(self, d):
+        if self.over:
+            return -1
         dr, dc = self.STEP[d]
         r, c = self.body[0][0] + dr, self.body[0][1] + dc
         if not (0 <= r < self.h and 0 <= c < self.w):
+            self.over = True
             return -1
         eat = self.food and self.food[0] == (r, c)
         if not eat:
             tail = self.body.pop()
             self.cells.discard(tail)
         if (r, c) in self.cells:
+            self.over = True
             return -1
         self.body.appendleft((r, c))
         self.cells.add((r, c))
@@ -577,7 +582,7 @@ class Snake:
 why:`A deque for the body plus a set for O(1) collision checks is the standard design. The subtle rule is that the tail moves away in the same tick.`,
 w:["Scanning the whole body list on every move.","Deque for order, set for membership.",["Compute the new head","Check walls","Remove the tail unless eating","Check self-collision","Add the head"],"Checking collision before removing the tail wrongly kills the snake."]});
 
-P({id:"zl18",tp:"lld",c:"lld.splitwise",t:"Split an expense equally, exactly or by percent",d:"M",pr:2,p:`Write <code>Ledger</code> with <code>add(payer, amount_cents, split)</code> where split is <code>("equal", [people])</code>, <code>("exact", {person: cents})</code> or <code>("percent", {person: pct})</code>. Equal splits give the leftover cents one each to the first people in the list. Exact must sum to the amount and percents to 100, else raise <code>ValueError</code>. <code>balances()</code> returns a dict person → net cents (positive = is owed), omitting zeros.`,
+P({id:"zl18",tp:"lld",c:"lld.splitwise",t:"Split an expense equally, exactly or by percent",d:"M",pr:2,p:`Write <code>Ledger</code> with <code>add(payer, amount_cents, split)</code> where split is <code>("equal", [people])</code>, <code>("exact", {person: cents})</code> or <code>("percent", {person: pct})</code>. Shares are whole cents. Equal and percent splits give the leftover cents, one each, to the first people in the list or dict. Exact must sum to the amount and percents to 100, else raise <code>ValueError</code>. <code>balances()</code> returns a dict person → net cents (positive = is owed), omitting zeros.`,
 sig:"Ledger",st:R`class Ledger:
     pass`,
 setup:R`def demo():
@@ -608,7 +613,9 @@ sol:R`class Ledger:
             return dict(data)
         if sum(data.values()) != 100:
             raise ValueError("percent must add to 100")
-        return {p: amount * pct // 100 for p, pct in data.items()}
+        shares = {p: amount * pct // 100 for p, pct in data.items()}
+        left = amount - sum(shares.values())
+        return {p: s + (1 if i < left else 0) for i, (p, s) in enumerate(shares.items())}
     def add(self, payer, amount, split):
         shares = self._shares(amount, split)
         self.net[payer] = self.net.get(payer, 0) + amount
@@ -740,7 +747,7 @@ sol:R`class ATM:
 why:`ATM questions test session state: what's allowed before and after authentication, and security rules like retaining a card after repeated failures.`,
 w:["Letting withdraw work without a PIN.","Explicit session state: card, authenticated, tries.",["insert resets the session","pin counts failures","Retain at three","withdraw requires auth"],"A retained card must stay retained in later sessions."]});
 
-P({id:"zl23",tp:"lld",c:"lld.notify",t:"Render one notification for many channels",d:"M",pr:2,p:`Write <code>render(template, data, channel)</code>. Replace <code>{name}</code> placeholders with values from data (raise <code>KeyError</code> if missing). Then apply channel rules: "sms" — at most 160 characters, cutting to 157 and adding "..."; "push" — at most 60 characters the same way (57 + "..."); "email" — returns <code>(subject, body)</code> where the subject is the first sentence (up to and including the first ".", or the whole text) and the body is the full text.`,
+P({id:"zl23",tp:"lld",c:"lld.notify",t:"Render one notification for many channels",d:"M",pr:2,p:`Write <code>render(template, data, channel)</code>. Replace <code>{name}</code> placeholders with values from data (raise <code>KeyError</code> if missing). Then apply channel rules: "sms" — at most 160 characters, cutting to 157 and adding "..." (one message holds 160 plain characters; with an emoji in it only 70, which you can ignore here); "push" — at most 60 characters the same way (57 + "..."); "email" — returns <code>(subject, body)</code> where the subject is the first sentence (up to and including the first ".", or the whole text) and the body is the full text.`,
 sig:"render(template, data, channel)",
 setup:R`T1 = "Hi {name}. Your order {order} has shipped and will arrive on {day}. Track it in the app."
 D1 = {"name": "Ana", "order": "#1042", "day": "Friday"}`,

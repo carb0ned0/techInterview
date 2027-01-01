@@ -131,13 +131,13 @@ def make_level(n, small, medium, large):
     return Level(n, spots)
 
 lot = ParkingLot([make_level(1, 1, 1, 1), make_level(2, 0, 2, 0)], HourlyFee())
-t0 = datetime(2026, 12, 15, 9, 0)
-car = Vehicle("KA01AB1234", VehicleType.CAR)
+t0 = datetime(2026, 3, 10, 9, 0)
+car = Vehicle("CAR-1234", VehicleType.CAR)
 t1 = lot.park(car, t0)
 print("Car parked at", t1.spot.id, "with ticket", t1.id)
-truck = Vehicle("MH12TR0001", VehicleType.TRUCK)
+truck = Vehicle("TRUCK-0001", VehicleType.TRUCK)
 print("Truck parked at", lot.park(truck, t0).spot.id)
-print("Second truck:", lot.park(Vehicle("DL01TR0002", VehicleType.TRUCK), t0))
+print("Second truck:", lot.park(Vehicle("TRUCK-0002", VehicleType.TRUCK), t0))
 print("Free spots:", lot.free_spots())
 print("Car pays:", lot.unpark(t1.id, t0 + timedelta(hours=2, minutes=10)))
 try:
@@ -230,15 +230,15 @@ lib = Library()
 book = Book("978-0132350884", "Clean Code", "Robert Martin")
 lib.add_copy(BookCopy("C1", book))
 lib.add_copy(BookCopy("C2", book))
-lib.add_member(Member("M1", "Asha"))
-loan = lib.checkout("C1", "M1", date(2026, 12, 1))
+lib.add_member(Member("M1", "Ana"))
+loan = lib.checkout("C1", "M1", date(2026, 3, 1))
 print("Due:", loan.due)
 print("On shelf:", [c.id for c in lib.search("clean") if c.borrowed_by is None])
 try:
-    lib.checkout("C1", "M1", date(2026, 12, 2))
+    lib.checkout("C1", "M1", date(2026, 3, 2))
 except ValueError as e:
     print("Error:", e)
-print("Fine:", lib.return_copy("C1", date(2026, 12, 18)))`,
+print("Fine:", lib.return_copy("C1", date(2026, 3, 18)))`,
 follow:[["Members can reserve a borrowed book?","reservations: dict ISBN → deque of members. On return, notify the first in line (Observer)."],["Students 3 books, faculty 10?","MembershipType enum mapped to limits (simplest), or Member subclasses overriding MAX_BOOKS."],["Search is slow with a million books?","Index: dict from each lowercase title word → set of ISBNs, maintained on add."]]});
 
 D({id:"vending",t:"Vending machine",pr:1,blurb:"States (idle / has money), stock, change. Introduces the State pattern.",
@@ -313,7 +313,7 @@ print(vm.select("B1"))
 print("Refund:", vm.cancel())`,
 follow:[["More states (dispensing, maintenance)?","Switch to the State pattern: one class per state, each implementing insert_money/select/cancel. See Design patterns → State."],["Exact coins for change?","A coin inventory dict + greedy change-making from largest coin (or a Chain of Responsibility like the ATM)."],["Two people press buttons at once?","One machine = one user; but guard balance/stock updates with a lock if accessed concurrently."]]});
 
-D({id:"locker",t:"Amazon Locker",pr:1,blurb:"Very Amazon-specific: assign a package to the smallest fitting locker, pickup code, expiry.",
+D({id:"locker",t:"Amazon Locker",pr:1,blurb:"Assign a package to the smallest fitting locker, pickup code, expiry.",
 req:R`# Requirements
 # 1. A location has lockers of size SMALL / MEDIUM / LARGE
 # 2. assign(package) -> smallest free locker that fits + a 6-digit pickup code
@@ -509,7 +509,7 @@ for t in range(6, 9):
 print("Final floors:", [e.floor for e in c.elevators])`,
 follow:[["Peak-hour optimisation?","Swap the SelectionStrategy (e.g. zone-based) without touching Controller."],["Elevator states (moving, doors open, maintenance)?","State pattern per elevator."],["Real concurrency?","Each elevator in its own thread consuming a request queue; controller pushes requests."]]});
 
-D({id:"snake",t:"Snake and ladder",pr:2,blurb:"Board, dice, players, turns. A favourite for junior machine-coding rounds.",
+D({id:"snake",t:"Snake and ladder",pr:2,blurb:"Board, dice, players, turns.",
 req:R`# Requirements
 # 1. Board of size N (e.g. 100) with snakes (head -> tail) and ladders (bottom -> top)
 # 2. 2+ players take turns rolling a dice
@@ -577,7 +577,7 @@ class Game:
             max_turns -= 1
 
 board = Board(30, snakes={27: 5, 21: 9, 17: 4, 19: 7}, ladders={3: 22, 5: 8, 11: 26, 20: 29})
-Game(board, [Player("Asha"), Player("Ravi")], Dice(seed=7)).play()`,
+Game(board, [Player("Ana"), Player("Tom")], Dice(seed=7)).play()`,
 follow:[["Crooked dice / two dice?","Dice as a Strategy: NormalDice, CrookedDice (only even), count parameter."],["Validate the board?","No jump starts at 1 or N, no snake head on a ladder bottom, no cycles."],["Undo a move?","Command pattern: store each move; undo pops it."]]});
 
 D({id:"splitwise",t:"Splitwise (expense sharing)",pr:2,blurb:"Equal / exact / percent splits as strategies; netted balances.",
@@ -606,27 +606,28 @@ class Split(ABC):
 
 class EqualSplit(Split):
     def shares(self, amount, users, values=None):
-        each = round(amount / len(users), 2)
-        result = {u: each for u in users}
-        result[users[0]] = round(amount - each * (len(users) - 1), 2)  # rounding leftover
-        return result
+        each, left = divmod(amount, len(users))
+        return {u: each + (i < left) for i, u in enumerate(users)}     # leftover cents: one each for the first users
 
 class ExactSplit(Split):
     def shares(self, amount, users, values):
-        if round(sum(values), 2) != round(amount, 2):
+        if sum(values) != amount:
             raise ValueError("Exact amounts must add up to the total")
         return dict(zip(users, values))
 
 class PercentSplit(Split):
     def shares(self, amount, users, values):
-        if round(sum(values), 2) != 100:
+        if sum(values) != 100:
             raise ValueError("Percentages must add up to 100")
-        return {u: round(amount * p / 100, 2) for u, p in zip(users, values)}
+        result = {u: amount * p // 100 for u, p in zip(users, values)}
+        for u in users[:amount - sum(result.values())]:                # leftover cents again
+            result[u] += 1
+        return result
 
 class ExpenseManager:
     def __init__(self):
         self.users = {}
-        self.balance = defaultdict(float)        # (debtor, creditor) -> amount
+        self.balance = defaultdict(int)          # (debtor, creditor) -> cents
 
     def add_user(self, user):
         self.users[user.id] = user
@@ -643,22 +644,22 @@ class ExpenseManager:
                 self.balance[(uid, paid_by)] += share - reverse
 
     def show(self):
-        lines = [f"{self.users[a].name} owes {self.users[b].name}: {amt:.2f}"
-                 for (a, b), amt in self.balance.items() if amt > 0.004]
+        lines = [f"{self.users[a].name} owes {self.users[b].name}: {cents / 100:.2f}"
+                 for (a, b), cents in self.balance.items() if cents]
         return lines or ["All settled"]
 
 m = ExpenseManager()
-for uid, name in [("u1", "Asha"), ("u2", "Ravi"), ("u3", "Meena")]:
+for uid, name in [("u1", "Ana"), ("u2", "Tom"), ("u3", "Mia")]:
     m.add_user(User(uid, name))
-m.add_expense("u1", 300, ["u1", "u2", "u3"], EqualSplit())
-m.add_expense("u2", 120, ["u1", "u2"], ExactSplit(), [70, 50])
-m.add_expense("u3", 200, ["u1", "u3"], PercentSplit(), [25, 75])
+m.add_expense("u1", 30000, ["u1", "u2", "u3"], EqualSplit())           # amounts in cents
+m.add_expense("u2", 12000, ["u1", "u2"], ExactSplit(), [7000, 5000])
+m.add_expense("u3", 20000, ["u1", "u3"], PercentSplit(), [25, 75])
 print("\n".join(m.show()))
 try:
-    m.add_expense("u1", 100, ["u1", "u2"], PercentSplit(), [50, 40])
+    m.add_expense("u1", 10000, ["u1", "u2"], PercentSplit(), [50, 40])
 except ValueError as e:
     print("Error:", e)`,
-follow:[["Simplify debts across the group?","Compute each person's net balance; repeatedly match the biggest creditor with the biggest debtor (heaps)."],["Groups?","Group class holding members and its own ExpenseManager."],["Money as floats?","Use integers (paise/cents) or Decimal in real systems."]]});
+follow:[["Simplify debts across the group?","Compute each person's net balance; repeatedly match the biggest creditor with the biggest debtor (heaps)."],["Groups?","Group class holding members and its own ExpenseManager."],["Why whole cents and not floats?","As floats, 0.1 + 0.2 isn't exactly 0.3, so balances drift. With integers every cent is somewhere, and the code says who gets a leftover one."]]});
 
 D({id:"movie",t:"Movie ticket booking",pr:2,blurb:"Shows, seats, temporary seat holds, no double booking.",
 req:R`# Requirements
@@ -748,15 +749,15 @@ class BookingService:
 # ---------------- demo (time in seconds) ----------------
 svc = BookingService()
 svc.add_show(Show("S1", "Interstellar", "18:00", ["A1", "A2", "A3"]))
-print("Asha holds A1,A2:", svc.hold("asha", "S1", ["A1", "A2"], now=0))
-print("Ravi holds A2:", svc.hold("ravi", "S1", ["A2"], now=10))
-print("Asha confirms -> booking", svc.confirm("asha", "S1", ["A1", "A2"], now=60).id)
-print("Ravi holds A3:", svc.hold("ravi", "S1", ["A3"], now=100))
+print("Ana holds A1,A2:", svc.hold("ana", "S1", ["A1", "A2"], now=0))
+print("Tom holds A2:", svc.hold("tom", "S1", ["A2"], now=10))
+print("Ana confirms -> booking", svc.confirm("ana", "S1", ["A1", "A2"], now=60).id)
+print("Tom holds A3:", svc.hold("tom", "S1", ["A3"], now=100))
 print("Available at t=200:", svc.available("S1", now=200))
-print("Available at t=500 (Ravi's hold expired):", svc.available("S1", now=500))`,
+print("Available at t=500 (Tom's hold expired):", svc.available("S1", now=500))`,
 follow:[["Across many servers?","The lock must live in the database: UPDATE seat SET status='HELD' WHERE id=? AND status='AVAILABLE' (atomic), or Redis locks with TTL."],["Pricing by seat type / time?","PricingStrategy."],["Send tickets by email?","Observer/NotificationService on booking confirmed."]]});
 
-D({id:"ratelimiter",t:"Rate limiter",pr:1,blurb:"Token bucket and sliding window behind one interface. Common for backend/support teams.",
+D({id:"ratelimiter",t:"Rate limiter",pr:1,blurb:"Token bucket and sliding window behind one interface.",
 req:R`# Requirements
 # 1. allow(client_id, now) -> True/False
 # 2. Limits are per client
@@ -834,7 +835,7 @@ class Level(Enum):
 
 class LogRecord:
     def __init__(self, level, message):
-        self.time = datetime(2026, 12, 15, 12, 0, 0)   # fixed for the demo
+        self.time = datetime(2026, 3, 10, 12, 0, 0)   # fixed for the demo
         self.level, self.message = level, message
 
     def format(self):
@@ -999,7 +1000,7 @@ print(atm.withdraw(1700))
 print(atm.withdraw(150))
 print(atm.balance())
 print(atm.eject())`,
-follow:[["Why plan before commit?","So a failed withdrawal never removes notes — atomicity."],["Greedy fails for some note sets?","With 500/200/100 greedy works; for arbitrary denominations use DP (coin change)."],["More states (out of cash, maintenance)?","State pattern with one class per state."]]});
+follow:[["Why plan before commit?","So a failed withdrawal never removes notes — atomicity."],["When does taking the largest notes first fail?","When notes run out: with one 500 and three 200s it takes the 500 for an amount of 600 and gets stuck, although 3 × 200 works. Then try fewer of the large notes, or use DP (coin change with limited coins)."],["How many wrong PINs?","Count them with the card at the bank, not in this machine, and block the card after three. Otherwise the next machine gives three new tries."],["More states (out of cash, maintenance)?","State pattern with one class per state."]]});
 
 D({id:"notify",t:"Notification service",pr:2,blurb:"Observer + Strategy + Factory together: events, channels, user preferences.",
 req:R`# Requirements
@@ -1061,8 +1062,8 @@ class NotificationService:                 # the "subject" in Observer
         return sent
 
 svc = NotificationService()
-svc.subscribe("order_shipped", User("Asha", "asha@example.com", "555-0101", ["email", "push"]))
-svc.subscribe("order_shipped", User("Ravi", "ravi@example.com", "555-0102", ["sms"]))
+svc.subscribe("order_shipped", User("Ana", "ana@example.com", "555-0101", ["email", "push"]))
+svc.subscribe("order_shipped", User("Tom", "tom@example.com", "555-0102", ["sms"]))
 for line in svc.publish("order_shipped", "Your order #42 has shipped"):
     print(line)
 print(svc.publish("price_drop", "nobody subscribed"))`,

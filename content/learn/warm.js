@@ -1,125 +1,5 @@
 // Guided lesson: Warm-ups (loops, counting, "best so far", digits)
-{
-// ---------- new practice exercises ----------
-P({id:"lw1",tp:"warm",t:"Count the even numbers (fill the blanks)",d:"E",pr:2,kind:"fill",
-p:`Return how many numbers in <code>nums</code> are even. The loop is written for you: fill in the two blanks.`,
-sig:"count_evens(nums)",T:[["count_evens([3, 8, 5, 2, 10])","3"],["count_evens([])","0"],["count_evens([1, 3])","0"],["count_evens([0, -2, 4])","3"]],
-st:R`def count_evens(nums):
-    count = ___
-    for x in nums:
-        if x % 2 == ___:
-            count += 1
-    return count`,
-h:[`A counter starts at nothing.`,`An even number leaves no remainder when divided by 2.`],
-sol:R`def count_evens(nums):
-    count = 0
-    for x in nums:
-        if x % 2 == 0:
-            count += 1
-    return count`,why:`Start at 0, add 1 for each match. O(n) time, O(1) space.`});
-P({id:"lw2",tp:"warm",t:"Fix the total",d:"E",pr:2,kind:"bug",
-p:`<code>total(nums)</code> should return the sum of the list. It's wrong for every test. Find the one-character bug.`,
-sig:"total(nums)",T:[["total([1, 2, 3])","6"],["total([])","0"],["total([-4, 4])","0"],["total([10])","10"]],
-st:R`def total(nums):
-    s = 1
-    for x in nums:
-        s += x
-    return s`,
-h:[`What should the running total be before you've looked at anything?`],
-sol:R`def total(nums):
-    s = 0
-    for x in nums:
-        s += x
-    return s`,why:`A sum starts at 0 (a product would start at 1).`});
-P({id:"lw3",tp:"warm",t:"Fix the biggest number",d:"E",pr:1,kind:"bug",
-p:`<code>biggest(nums)</code> should return the largest number in a non-empty list. It passes some tests and fails others. Why?`,
-sig:"biggest(nums)",T:[["biggest([3, 9, 2])","9"],["biggest([7])","7"],["biggest([-5, -2, -9])","-2"],["biggest([-1])","-1"]],
-st:R`def biggest(nums):
-    best = 0
-    for x in nums:
-        if x > best:
-            best = x
-    return best`,
-h:[`Try it with only negative numbers.`,`Start the note with a real value from the list.`],
-sol:R`def biggest(nums):
-    best = nums[0]
-    for x in nums:
-        if x > best:
-            best = x
-    return best`,why:`Starting at 0 invents a number that isn't in the list. Start with nums[0].`});
-P({id:"lw4",tp:"warm",t:"Where is the smallest?",d:"E",pr:2,
-p:`Return the <b>index</b> of the smallest number. If it appears more than once, return the first index.`,
-sig:"index_of_smallest(nums)",T:[["index_of_smallest([4, 2, 7, 2])","1"],["index_of_smallest([5])","0"],["index_of_smallest([-1, -3, 0])","1"],["index_of_smallest([9, 8, 7, 6])","3"]],
-h:[`Keep two notes: the best value and where you found it. Or keep only the index.`,`Use <code>&lt;</code>, not <code>&lt;=</code>, so you keep the first one.`],
-sol:R`def index_of_smallest(nums):
-    best_i = 0
-    for i in range(1, len(nums)):
-        if nums[i] < nums[best_i]:
-            best_i = i
-    return best_i`,why:`"Best so far" can be an index. Strict < keeps the first of equal values.`});
-P({id:"lw5",tp:"warm",t:"Add up the digits (fill the blanks)",d:"E",pr:2,kind:"fill",
-p:`Return the sum of the digits of a non-negative whole number. <code>1005</code> → 1 + 0 + 0 + 5 = 6.`,
-sig:"digit_sum(n)",T:[["digit_sum(123)","6"],["digit_sum(0)","0"],["digit_sum(9)","9"],["digit_sum(1005)","6"]],
-st:R`def digit_sum(n):
-    total = 0
-    while n > 0:
-        total += n % ___
-        n = n // ___
-    return total`,
-h:[`<code>n % 10</code> is the last digit. <code>n // 10</code> chops it off.`],
-sol:R`def digit_sum(n):
-    total = 0
-    while n > 0:
-        total += n % 10
-        n = n // 10
-    return total`,why:`Peel digits from the right with % 10 and // 10. O(number of digits).`});
-P({id:"lw6",tp:"warm",t:"Predict: what does the loop print?",d:"E",pr:2,kind:"trace",
-p:`Work this out on paper, one line at a time. Then return the number it prints.<pre>x = 0
-for i in range(1, 5):
-    if i % 2 == 1:
-        x += i
-    else:
-        x -= 1
-print(x)</pre>`,
-sig:"answer()",T:[["answer()","2"]],
-st:R`def answer():
-    # write a table: i, is it odd?, x after
-    return ___`,
-h:[`range(1, 5) gives 1, 2, 3, 4.`,`x goes 1, 0, 3, 2.`],
-sol:R`def answer():
-    return 2`,why:`i=1 → x=1, i=2 → x=0, i=3 → x=3, i=4 → x=2. Tracing by hand is a real interview skill.`});
-P({id:"lw7",tp:"warm",t:"Collatz steps",d:"M",pr:3,
-p:`Start from a positive whole number <code>n</code>. If it's even, halve it. If it's odd, make it <code>3n + 1</code>. Return how many steps it takes to reach 1.`,
-sig:"collatz_steps(n)",T:[["collatz_steps(1)","0"],["collatz_steps(6)","8"],["collatz_steps(7)","16"],["collatz_steps(27)","111"]],
-h:[`You don't know how many steps in advance, so use <code>while n != 1:</code>.`],
-sol:R`def collatz_steps(n):
-    steps = 0
-    while n != 1:
-        n = n // 2 if n % 2 == 0 else 3 * n + 1
-        steps += 1
-    return steps`,why:`A while loop with a counter. Use // so the number stays a whole number.`});
-P({id:"lw8",tp:"warm",t:"Pascal's triangle row",d:"M",pr:3,
-p:`Return row <code>k</code> of Pascal's triangle (row 0 is <code>[1]</code>). Each number is the sum of the two numbers above it.`,
-sig:"pascal_row(k)",T:[["pascal_row(0)","[1]"],["pascal_row(1)","[1, 1]"],["pascal_row(4)","[1, 4, 6, 4, 1]"],["pascal_row(6)","[1, 6, 15, 20, 15, 6, 1]"]],
-h:[`Build row by row. The new row is 1, then the sums of neighbours, then 1.`],
-sol:R`def pascal_row(k):
-    row = [1]
-    for _ in range(k):
-        row = [1] + [row[i] + row[i + 1] for i in range(len(row) - 1)] + [1]
-    return row`,why:`Each row comes from the one before it. O(k²) time.`});
-P({id:"lw9",tp:"warm",t:"Running sum",d:"E",pr:2,
-p:`Return a new list where item <code>i</code> is the sum of <code>nums[0]</code> up to <code>nums[i]</code>.`,
-sig:"running_sum(nums)",T:[["running_sum([1, 2, 3, 4])","[1, 3, 6, 10]"],["running_sum([])","[]"],["running_sum([5])","[5]"],["running_sum([3, -1, 2])","[3, 2, 4]"]],
-h:[`Keep a running total and append it after each step.`],
-sol:R`def running_sum(nums):
-    out, total = [], 0
-    for x in nums:
-        total += x
-        out.append(total)
-    return out`,why:`The running note, saved at every step. This is called a prefix sum and comes back in Arrays & hashing.`});
-
-// ---------- the lesson ----------
-LESSON({id:"warm",hrs:2,intro:`Every coding problem, even a hard one, is built from three tiny moves: <b>walk</b> through the items, <b>remember</b> something on a sticky note, and <b>update</b> the note. This lesson makes those moves automatic.`,
+LESSON({id:"warm",intro:`Every coding problem, even a hard one, is built from three tiny moves: <b>walk</b> through the items, <b>remember</b> something on a sticky note, and <b>update</b> the note. This lesson makes those moves automatic.`,
 steps:[
 {type:"level",n:0,t:"Like you're 5",short:"Like you're 5",sub:"No code yet. Just the idea."},
 {type:"story",html:`<p>Imagine a jar of sweets. Your mum asks: <i>"How many red ones are there?"</i></p>
@@ -139,7 +19,7 @@ a:`<p>A <b>counter</b>: one number that starts at <code>0</code> and goes up by 
 {type:"idea",t:"The running-note pattern",html:`<p>Almost every warm-up problem has the same shape:</p>
 <ol><li><b>Start</b> the note: <code>count = 0</code> (or <code>total = 0</code>, or <code>best = nums[0]</code>).</li><li><b>Walk</b>: <code>for x in nums:</code></li><li><b>Update</b> the note when the rule says so: <code>if x % 2 == 0: count += 1</code></li><li><b>Return</b> the note.</li></ol>
 <p>Programmers call this note an <b>accumulator</b>, because it accumulates (collects) the answer as you go.</p>`},
-{type:"viz",t:"Watch the counter grow",html:`<p>Press <b>Next</b> (or Play). The yellow box is the number we're looking at.</p>`,
+{type:"viz",t:"Watch the counter grow",html:`<p>Press <b>Next</b> (or Play). The coloured box is the number we're looking at.</p>`,
 frames:[
 {arr:[3,8,5,2,10],vars:{count:0},note:"Before the loop: the note says <code>count = 0</code>."},
 {arr:[3,8,5,2,10],ptr:{x:0},hi:[0],vars:{count:0},note:"3 is odd. The rule doesn't fire. count stays 0."},
@@ -216,4 +96,3 @@ a:`<p>Use the number itself: <code>n % 10</code> gives the <b>last digit</b> (10
 {type:"recap"},
 {type:"next",html:`<p>A running note can count <b>one</b> thing. But what if you need to count <b>every different</b> word in a book, or ask "have I seen this before?" a million times? One note isn't enough. You need a whole notebook that finds any page instantly…</p>`,to:"t-arrays"}
 ]});
-}

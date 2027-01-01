@@ -44,7 +44,7 @@ bdsa-bits-2: −2³¹ ≤ n ≤ 2³¹
 bdsa-bits-3: 1 ≤ len(a) ≤ 10⁵, always odd | a can have negative numbers | use O(1) extra memory
 xb38: 0 ≤ x ≤ 2³¹ | 0 ≤ k ≤ 31 | nums has the numbers from 0 to len(nums), except one
 g1: 1 ≤ rows, columns ≤ 300 | every cell is "1" or "0"
-g3: 1 ≤ rows, columns ≤ 50 | every cell is 0 or 1
+g3: 1 ≤ rows, columns ≤ 30 | every cell is 0 or 1
 g4: 1 ≤ rows, columns ≤ 10 | every cell is 0, 1 or 2
 mx1: 1 ≤ n ≤ 20 | change the matrix you get, don't build another one
 mx2: 1 ≤ rows, columns ≤ 10
@@ -169,7 +169,7 @@ bdsa-knapsack-3: 0 ≤ len(a) ≤ 200 | 1 ≤ a[i] ≤ 100
 xb49: 0 ≤ len(items) ≤ 100 | 0 ≤ cap, amount ≤ 10⁴ | weights and coins are ≥ 1
 hp6: −10⁵ ≤ num ≤ 10⁵ | up to 5 × 10⁴ calls | find_median is only called after a number was added
 dx7: 1 ≤ k ≤ len(nums) ≤ 10⁵ | nums can have duplicates and negative numbers
-dx8: 1 ≤ k ≤ 10⁵ | 0 ≤ w ≤ 10⁹ | 1 ≤ len(profits) ≤ 10⁵, and capital has the same length
+dx8: 1 ≤ k ≤ 10⁵ | 0 ≤ w ≤ 10⁹ | 1 ≤ len(profits) ≤ 10⁵, and capital has the same length | 0 ≤ profits[i], capital[i]
 lx11: 0 ≤ len(stream) ≤ 10⁴
 lx17: 0 ≤ len(tasks) ≤ 10⁵ | enqueue_time ≥ 0 | duration ≥ 1
 bdsa-twoheaps-1: 0 ≤ len(stream) ≤ 10⁵

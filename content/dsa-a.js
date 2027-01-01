@@ -195,7 +195,7 @@ def can_construct(ransom_note, magazine):
             return False
         have[ch] -= 1
     return True`,why:`Same shape as anagram: count one side, spend on the other.`});
-P({id:"a1",tp:"arrays",t:"Top K frequent elements",d:"M",pr:1,lc:"top-k-frequent-elements",p:`Return the <code>k</code> most frequent numbers (any order). Very common at Amazon.`,
+P({id:"a1",tp:"arrays",t:"Top K frequent elements",d:"M",pr:1,lc:"top-k-frequent-elements",p:`Return the <code>k</code> most frequent numbers (any order).`,
 sig:"top_k_frequent(nums, k)",T:[["top_k_frequent([1, 1, 1, 2, 2, 3], 2)","[1, 2]"],["top_k_frequent([1], 1)","[1]"],["top_k_frequent([4, 4, 5, 5, 5, 6], 1)","[5]"]],norm:"lambda v: sorted(v)",
 h:[`Count with <code>Counter</code>.`,`<code>Counter.most_common(k)</code> returns (value, count) pairs.`],
 sol:R`from collections import Counter
@@ -447,7 +447,7 @@ sig:"length_of_last_word(s)",T:[["length_of_last_word('Hello World')","5"],["len
 h:[`<code>s.split()</code> ignores extra spaces.`],
 sol:R`def length_of_last_word(s):
     return len(s.split()[-1])`,why:`Know your built-ins.`});
-P({id:"st13",tp:"strings",t:"Most common word",d:"E",pr:1,lc:"most-common-word",p:`Return the most frequent word not in <code>banned</code>. Ignore case and punctuation (!?',;.). An Amazon favourite.`,
+P({id:"st13",tp:"strings",t:"Most common word",d:"E",pr:1,lc:"most-common-word",p:`Return the most frequent word not in <code>banned</code>. Ignore case and punctuation (!?',;.).`,
 sig:"most_common_word(paragraph, banned)",T:[["most_common_word('Bob hit a ball, the hit BALL flew far after it was hit.', ['hit'])","'ball'"],["most_common_word('a.', [])","'a'"],["most_common_word('a, a, a, a, b,b,b,c, c', ['a'])","'b'"]],
 h:[`Replace punctuation with spaces, lowercase, split.`,`Counter of the words not in a banned SET.`],
 sol:R`from collections import Counter
@@ -457,8 +457,8 @@ def most_common_word(paragraph, banned):
         paragraph = paragraph.replace(ch, " ")
     banned = set(banned)
     words = [w for w in paragraph.lower().split() if w not in banned]
-    return Counter(words).most_common(1)[0][0]`,why:`Text cleaning + hashmap counting: exactly what real tooling code does.`});
-P({id:"st14",tp:"strings",t:"Reorder log files",d:"M",pr:2,lc:"reorder-data-in-log-files",p:`Each log is "identifier rest". Letter-logs come first, sorted by content then identifier; digit-logs keep their original order after them. A classic Amazon question.`,
+    return Counter(words).most_common(1)[0][0]`,why:`Text cleaning + hashmap counting.`});
+P({id:"st14",tp:"strings",t:"Reorder log files",d:"M",pr:2,lc:"reorder-data-in-log-files",p:`Each log is "identifier rest". Letter-logs come first, sorted by content then identifier; digit-logs keep their original order after them.`,
 sig:"reorder_log_files(logs)",T:[["reorder_log_files(['dig1 8 1 5 1','let1 art can','dig2 3 6','let2 own kit dig','let3 art zero'])","['let1 art can', 'let3 art zero', 'let2 own kit dig', 'dig1 8 1 5 1', 'dig2 3 6']"],["reorder_log_files(['a1 9 2 3 1','g1 act car','zo4 4 7','ab1 off key dog','a8 act zoo'])","['g1 act car', 'a8 act zoo', 'ab1 off key dog', 'a1 9 2 3 1', 'zo4 4 7']"]],
 h:[`<code>log.split(" ", 1)</code> gives [identifier, rest].`,`Sort letter-logs by the tuple (rest, identifier).`],
 sol:R`def reorder_log_files(logs):
@@ -894,7 +894,7 @@ sol:R`def decode_string(s):
             cur = prev + cur * n
         else:
             cur += ch
-    return cur`,why:`Stack remembers the context outside each bracket. Amazon favourite.`});
+    return cur`,why:`Stack remembers the context outside each bracket.`});
 P({id:"sk6",tp:"stack",t:"Queue using two stacks",d:"E",pr:2,lc:"implement-queue-using-stacks",p:`Class <code>MyQueue</code> with push, pop, peek, empty — using only two stacks (lists with append/pop).`,
 st:R`class MyQueue:
     def __init__(self):

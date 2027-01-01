@@ -630,7 +630,7 @@ sol:R`class NumArray:
 
     def sum_range(self, l, r):
         return self._prefix(r) - (self._prefix(l - 1) if l else 0)`,why:`O(log n) each. A segment tree also works and supports min/max; a Fenwick tree is shorter for sums.`});
-P({id:"ad7",tp:"advanced",t:"Word search II (trie + DFS)",d:"H",pr:3,lc:"word-search-ii",p:`Return every word from <code>words</code> that can be traced on the board through adjacent cells without reusing a cell.`,
+P({id:"ad7",tp:"advanced",t:"Word search II (trie + DFS)",d:"H",pr:3,lc:"word-search-ii",p:`Return every word from <code>words</code> that can be traced on the board through adjacent cells without reusing a cell. Adjacent means up, down, left or right, not diagonal.`,
 sig:"find_words(board, words)",norm:"lambda v: sorted(v)",T:[["find_words([['o','a','a','n'],['e','t','a','e'],['i','h','k','r'],['i','f','l','v']], ['oath','pea','eat','rain'])","['eat', 'oath']"],["find_words([['a','b'],['c','d']], ['abcb'])","[]"],["find_words([['a','b'],['c','d']], ['ab', 'abdc', 'ad'])","['ab', 'abdc']"]],
 h:[`Put all words in a trie. DFS from each cell, following trie edges, so all words are searched at once.`,`Store the full word at its end node; remove it once found to avoid duplicates.`],
 sol:R`def find_words(board, words):

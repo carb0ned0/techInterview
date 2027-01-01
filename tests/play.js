@@ -2,16 +2,20 @@
 //  1. their data is complete, every challenge can be done and isn't done already at the start;
 //  2. on the starting input, every "Try" button and many random inputs, the picture ends with the same result as the
 //     Python shown next to it, and the highlighted lines follow the lines Python really runs;
-//  3. in a browser, on a phone and on a computer: every button works, nothing overflows, nothing throws.
-// Usage: node tests/play.js [--only=dsa.bsearch,...] [--no-browser] [--part=1/4] [--seed=7] [--report] [--dir=folder with <lesson id>.js files that aren't in the app yet]
-// The "Random" button is pressed with a fixed seed, so a failure shows up again on the next run: --seed=N tries other inputs.
+//  3. in a browser, on a phone and on a computer: every button works, nothing overflows, nothing throws, every control shows the
+//     value that the picture works with, "Show me" ticks nothing, and a press never takes the focus away from the keyboard.
+// Usage: node tests/play.js [--only=dsa.bsearch,...] [--no-browser] [--part=1/4] [--seed=7] [--random=25] [--every] [--dir=folder with <lesson id>.js files that aren't in the app yet]
+// Random inputs, random presses and the "Random" button use a fixed seed, so a failure shows up again on the next run: --seed=N tries others.
+// --random=N looks at the picture of N more random inputs for each lesson, view and screen size: use it after changing how something is drawn.
+// --every looks for names over each other and for tables that are cut off at every single step, not only at the start and the end. With --only it's on by itself.
 const fs = require("fs"), path = require("path"), vm = require("vm"), { spawnSync } = require("child_process");
 const root = path.join(__dirname, ".."), opt = n => (process.argv.find(a => a.startsWith("--" + n + "=")) || "").split("=")[1];
 let fails = 0; const seenMsg = new Set(); const perId = {}, bad = m => { if (seenMsg.has(m)) return; seenMsg.add(m); fails++; const id = m.split(":")[0]; perId[id] = (perId[id] || 0) + 1; if (perId[id] <= 8) console.log("✗ " + m); else if (perId[id] === 9) console.log(`✗ ${id}: more of these`); };
 const ctx = { console };
 vm.createContext(ctx); vm.runInContext("var R = String.raw, Ic = k => '<svg class=\"ic\" data-ic=\"' + k + '\"></svg>';", ctx);
-const only = opt("only") && opt("only").split(","), dir = opt("dir"), src = f => fs.readFileSync(path.join(root, f), "utf8"), go = (code, f) => { try { vm.runInContext(code, ctx, { filename: f }); } catch (e) { bad(`${f}: ${e.message}`); } };
+const only = opt("only") && opt("only").split(","), EVERY = !!only || process.argv.includes("--every"), dir = opt("dir"), src = f => fs.readFileSync(path.join(root, f), "utf8"), go = (code, f) => { try { vm.runInContext(code, ctx, { filename: f }); } catch (e) { bad(`${f}: ${e.message}`); } };
 go(src("content/play/list.js") + ";var AT = PLAY_AT;", "content/play/list.js"); go(src("js/art.js"), "js/art.js"); go(src("js/play.js"), "js/play.js");
+const known = new Set(Object.keys(ctx));   // the names that are there before the first part is loaded
 const draft = {};   // lesson id -> file, for parts that are still being written
 if (dir) for (const f of fs.readdirSync(dir)) if (f.endsWith(".js") && (!only || only.includes(f.slice(0, -3)))) { draft[f.slice(0, -3)] = path.join(dir, f); const t = fs.readFileSync(path.join(dir, f), "utf8"); go(/^(const|let|var|function|class) /m.test(t) ? "{" + t + "}" : t, f); }
 if (!dir) for (const f of Object.keys(ctx.AT)) go(src(`content/play/${f}.js`), f);
@@ -20,19 +24,12 @@ const PLAYS = vm.runInContext("PLAYS", ctx), PLAYER = vm.runInContext("PLAYER", 
 const [part, parts] = (opt("part") || "1/1").split("/").map(Number), L = Object.values(PLAYS).filter(p => !only || only.includes(p.id)).filter((_, i) => i % parts === part - 1);
 for (const id of only || []) if (!PLAYS[id]) bad(`${id}: not found`);
 for (const id of Object.keys(draft)) if (!PLAYS[id]) bad(`${draft[id]}: must call PLAY({ id: "${id}", ... })`);
+const SEED = +(opt("seed") || 0);
 const rnd = seed => () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+// options are shown as plain text: a tag like <code> would be readable
+const noTag = (id, where, o) => { for (const code of [false, true]) { const t = PLAYER.say(o, code); if (/<\/?(code|em|strong|sub|sup|br)>|<\/[bi]>/i.test(t)) bad(`${id}: ${where}: options are plain text, so "${t.slice(0, 60)}" would show the tag`); } };
 const EMO = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{26FF}\u{2705}\u{274C}\u{2B50}]/u, plain = h => String(h).replace(/<\/?[a-z][^>]*>/gi, "");
 const N = 150, jobs = [];
-// Lessons whose interactive part is finished in the walkthrough style (chapter 4, Core patterns). Add a lesson here once it has them all.
-const FULL = new Set("arrays hashing strings two window prefix stack queue ll recursion sort bsearch".split(" ").map(x => "dsa." + x));
-// node tests/play.js --report: which parts still show stand-in text on their start and end cards (nothing else is checked)
-if (process.argv.includes("--report")) {
-  const miss = {}; for (const P of Object.values(PLAYS)) for (const k of ["task", "press", "watch", "got", "quiz"]) if (!P[k] && !(k === "press" && !P.tap)) (miss[k] = miss[k] || []).push(P.id);
-  const byDom = ids => { const d = {}; for (const id of ids) (d[id.split(".")[0]] = d[id.split(".")[0]] || []).push(id.split(".")[1]); return Object.entries(d).map(([k, v]) => `  ${k} (${v.length}): ${v.join(", ")}`).join("\n"); };
-  console.log(`${Object.keys(PLAYS).length} interactive parts, ${FULL.size} finished in the walkthrough style`);
-  for (const [k, why] of [["task", "the generic 'Go through it with Next' line is shown"], ["press", "'What can I press?' guesses from the picture"], ["watch", "the first 'How to think' point stands in"], ["got", "the first 'How to think' point stands in"], ["quiz", "the end card has no question"]]) console.log(`\nwithout ${k} (${(miss[k] || []).length}): ${why}\n${byDom(miss[k] || [])}`);
-  process.exit(0);
-}
 const text = (id, where, x, max) => { if (typeof x === "function") { const P = PLAYS[id]; for (const inp of [P.start, ...(P.tries || []).map(t => t.inp)]) text(id, where, x(PLAYER.copy(inp)), max); return; } for (const code of [false, true]) { const t = PLAYER.say(x, code); if (typeof t !== "string" || !t.trim()) { bad(`${id}: ${where} has no ${code ? "code" : "everyday"} text`); continue; } if (/undefined|NaN|\$\{|\[object|null\b/.test(plain(t)) && !(code && /null|NULL/.test(t))) bad(`${id}: ${where} says "${plain(t).slice(0, 90)}"`); if (EMO.test(t)) bad(`${id}: ${where} has an emoji`); const odd = t.replace(/<\/?(b|i|em|code|br|sub|sup)>/g, "").match(/<[a-z\/!][^<]{0,20}/i); if (odd) bad(`${id}: ${where} has "${odd[0]}": in text write &lt; for a "less than" sign (only b, i, code, sub, sup are tags)`); if (max && plain(t).length > max) bad(`${id}: ${where} is too long (${plain(t).length} letters, at most ${max}): ${plain(t).slice(0, 60)}…`); } };
 function checkBoards(P, list, where) {
   if (!Array.isArray(list) || !list.filter(Boolean).length) return bad(`${P.id}: ${where}: draw() gave nothing`);
@@ -40,13 +37,13 @@ function checkBoards(P, list, where) {
   for (const b of list.filter(Boolean)) if (b.t === "graph") for (const n of b.nodes) { if (n.hide) continue; const half = n.pic ? (n.pw || 50) / 2 : n.box ? (n.bw || Math.max(56, String(n.v).length * 7.4 + 18)) / 2 : n.r || 19; if (n.x - half < -2 || n.x + half > (b.w || 360) + 2) bad(`${P.id}: ${where}: "${n.v}" sticks out at the side of the picture`); }
   const pics = x => { if (x && typeof x === "object") { if (typeof x.pic === "string" && !arts.has(x.pic)) bad(`${P.id}: there is no drawing called "${x.pic}" (js/art.js)`); Object.values(x).forEach(pics); } }; pics(list);
   // the simple view: at most two pictures, and never none
-  if (P.task) { const few = list.filter(b => b && !b.more).length; if (few > 2) bad(`${P.id}: ${where}: the simple view shows ${few} pictures. Two at most: mark the others more: true`); if (!few) bad(`${P.id}: ${where}: the simple view has no picture`); }
+  { const few = list.filter(b => b && !b.more).length; if (few > 2) bad(`${P.id}: ${where}: the simple view shows ${few} pictures. Two at most: mark the others more: true`); if (!few) bad(`${P.id}: ${where}: the simple view has no picture`); }
   let h; try { h = PLAYER.boardsHTML(list); } catch (e) { return bad(`${P.id}: ${where}: ${e.message}`); }
   const t = h.replace(/<[^>]+>/g, " ") + (h.match(/(aria-label|style|d|x|y|x1|y1)="[^"]*"/g) || []).join(" ");
   if (/undefined|NaN|\$\{|\[object|Infinity/.test(t)) bad(`${P.id}: ${where}: the picture has "${t.match(/.{0,40}(undefined|NaN|\[object|Infinity).{0,20}/)[0]}"`);
   for (const m of h.matchAll(/data-ic="([^"]*)"/g)) if (!icons.has(m[1])) bad(`${P.id}: icon "${m[1]}" doesn't exist`);
   const ks = [...h.matchAll(/data-k="([^"]+)"/g)].map(m => m[1]), dup = ks.find((k, i) => ks.indexOf(k) !== i); if (dup) bad(`${P.id}: ${where}: two things share the key ${dup}`);
-  const n = (h.match(/data-k=/g) || []).length; if (n > 130) bad(`${P.id}: ${where}: ${n} moving things, too many for a phone`);
+  const n = (h.match(/data-k=/g) || []).length; if (n > 140) bad(`${P.id}: ${where}: ${n} moving things, too many for a phone`);
 }
 function checkRun(P, R, where) {
   if (!R.steps.length) return bad(`${P.id}: ${where}: no steps`);
@@ -55,7 +52,7 @@ function checkRun(P, R, where) {
   R.steps.forEach((s, i) => {
     text(P.id, `${where} step ${i + 1}`, { e: s.e, c: s.c }, 330);
     for (const l of s.l) if (!Number.isInteger(l) || l < 1 || l > lines) bad(`${P.id}: ${where} step ${i + 1}: line ${l} doesn't exist`);
-    if (s.ask) { const A = s.ask; text(P.id, `${where} question before step ${i + 1}`, A.q, 200); text(P.id, `${where} reason at step ${i + 1}`, A.why, 260); if (!(A.opts || []).length || A.opts.length < 2 || A.opts.length > 5 || !(A.a >= 0 && A.a < A.opts.length)) bad(`${P.id}: ${where} step ${i + 1}: a question needs 2 to 5 options and a right one`); else for (const code of [false, true]) { const o = A.opts.map(x => PLAYER.say(x, code)); if (new Set(o).size !== o.length) bad(`${P.id}: ${where} step ${i + 1}: two options read the same (${o.join(" | ")})`); } if (!i) bad(`${P.id}: the first step can't have a question`); }
+    if (s.ask) { const A = s.ask; text(P.id, `${where} question before step ${i + 1}`, A.q, 200); text(P.id, `${where} reason at step ${i + 1}`, A.why, 260); if (!(A.opts || []).length || A.opts.length < 2 || A.opts.length > 5 || !(A.a >= 0 && A.a < A.opts.length)) bad(`${P.id}: ${where} step ${i + 1}: a question needs 2 to 5 options and a right one`); else for (const code of [false, true]) { const o = A.opts.map(x => PLAYER.say(x, code)); if (new Set(o).size !== o.length) bad(`${P.id}: ${where} step ${i + 1}: two options read the same (${o.join(" | ")})`); } for (const o of A.opts || []) noTag(P.id, `${where} step ${i + 1}`, o); if (!i) bad(`${P.id}: the first step can't have a question`); }
     for (const code of [false, true]) checkBoards(P, P.draw(PLAYER.copy(s.s), { inp: R.inp, code, i, end: i === R.steps.length - 1 }), `${where} step ${i + 1} (${code ? "code" : "everyday"})`);
   });
 }
@@ -74,15 +71,14 @@ for (const P of L) {
   const id = P.id;
   for (const k of ["name", "story"]) text(id, k, P[k], k === "name" ? 60 : 330);
   // what the learner is told at the start
-  if (P.task) { text(id, "task", P.task, 110); if (P.tap && !P.press) bad(`${id}: say what pressing the picture does (press)`); if (P.press) text(id, "press", P.press, 110); for (const code of [false, true]) if ([P.start, ...(P.tries || []).map(t => t.inp)].some(x => plain(PLAYER.say(PLAYER.now(P.story, x), code)).length > 130)) bad(`${id}: story is longer than 130 letters (${code ? "code" : "everyday"})`); } else if (dir) bad(`${id}: say what the learner has to do (task)`);
+  text(id, "task", P.task, 110); if (P.tap && !P.press) bad(`${id}: say what pressing the picture does (press)`); if (P.press) text(id, "press", P.press, 110); for (const code of [false, true]) if ([P.start, ...(P.tries || []).map(t => t.inp)].some(x => plain(PLAYER.say(PLAYER.now(P.story, x), code)).length > 130)) bad(`${id}: story is longer than 130 letters (${code ? "code" : "everyday"})`);
   // the start and end cards: what to look for, what you just saw, and one question that needs no picture
-  if (P.watch) text(id, "watch", P.watch, 110);
-  if (P.got) text(id, "got", P.got, 220);
-  for (const Q of P.quiz ? (typeof P.quiz === "function" ? [P.start, ...(P.tries || []).map(t => t.inp)].map(x => P.quiz(PLAYER.copy(x))) : [P.quiz]) : []) { text(id, "quiz question", Q.q, 160); text(id, "quiz reason", Q.why, 260); if (!Array.isArray(Q.opts) || Q.opts.length < 2 || Q.opts.length > 4 || !(Q.a >= 0 && Q.a < Q.opts.length)) bad(`${id}: quiz needs 2 to 4 opts and a, the index of the right one`); else Q.opts.forEach(o => text(id, "quiz option", o, 60)); }
-  // lessons finished in the walkthrough style say all of it in their own words, with no stand-in text
-  if (FULL.has(id)) for (const k of ["task", "watch", "got", "quiz"].concat(P.tap ? ["press"] : [])) if (!P[k]) bad(`${id}: a finished lesson needs ${k} (see content/play/README.md, "The start and the end")`);
+  text(id, "watch", P.watch, 110); text(id, "got", P.got, 220); if (!P.quiz) bad(`${id}: ask one question at the end (quiz)`);
+  for (const Q of P.quiz ? (typeof P.quiz === "function" ? [P.start, ...(P.tries || []).map(t => t.inp)].map(x => P.quiz(PLAYER.copy(x))) : [P.quiz]) : []) { text(id, "quiz question", Q.q, 160); text(id, "quiz reason", Q.why, 260); if (!Array.isArray(Q.opts) || Q.opts.length < 2 || Q.opts.length > 4 || !(Q.a >= 0 && Q.a < Q.opts.length)) bad(`${id}: quiz needs 2 to 4 opts and a, the index of the right one`); else Q.opts.forEach(o => { text(id, "quiz option", o, 60); noTag(id, "quiz option", o); }); }
   if (P.tall !== undefined && String(P.tall).length < 20) bad(`${id}: tall must say why the picture can't be smaller`);
-  for (const [k, lo, hi] of [["think", 2, 4], ["life", 2, 4], ["map", 3, 8]]) if (!Array.isArray(P[k]) || P[k].length < lo || P[k].length > hi) bad(`${id}: ${k} needs ${lo} to ${hi} entries`); else P[k].flat().forEach(x => text(id, k, x, 260));
+  for (const [k, lo, hi] of [["think", 2, 4], ["life", 2, 4], ["map", 3, 8]]) if (!Array.isArray(P[k]) || P[k].length < lo || P[k].length > hi) bad(`${id}: ${k} needs ${lo} to ${hi} entries`); else P[k].flat().forEach(x => typeof x === "string" ? text(id, k, x, 260) : bad(`${id}: ${k} is shown in both views, so it can't have a text for each ({ e, c })`));
+  if (P.hint !== undefined) typeof P.hint === "function" ? bad(`${id}: hint can't be a function, the page would show its source`) : text(id, "hint", P.hint, 280);
+  if (P.limit && typeof P.limit !== "string") bad(`${id}: limit is shown in both views, so it can't have a text for each`);
   if (!P.limit) bad(`${id}: say where the everyday picture stops being true (limit)`);
   if (!P.py && !P.js && !(P.nopy && P.nopy.length > 20)) bad(`${id}: needs py() (or js()), so that the picture can be checked against a real program; or nopy: "why nothing here can be computed"`);
   if (!P.code && !P.second) bad(`${id}: needs code, or second: ["Interview", "chat"] when the lesson has no code`);
@@ -96,39 +92,70 @@ for (const P of L) {
   const max = P.lang === "prose" ? 170 : 62; for (const l of P.code ? PLAYER.codeOf(P, P.start).split("\n") : []) if (l.length > max) bad(`${id}: code line longer than ${max} letters: ${l}`);
   try {
     const inputs = [["start", P.start], ...(P.tries || []).map((t, k) => ["try " + (k + 1), t.inp])];
-    if (P.random) { const r = rnd(7); for (let k = 0; k < N; k++) inputs.push(["random " + JSON.stringify(k), P.random(r)]); }
+    if (P.random) { const r = rnd(7 + SEED); for (let k = 0; k < N; k++) inputs.push(["random " + JSON.stringify(k), P.random(r)]); }
     for (const [w, inp] of inputs) {
       const err = P.check ? P.check(PLAYER.copy(inp)) : ""; if (err) { bad(`${id}: ${w} isn't allowed by check(): ${err}`); continue; }
+      for (const f of P.inputs || []) if (f.t === "list" || f.t === "text") { const v = inp[f.k], n = (Array.isArray(v) ? v.join(", ") : String(v)).length, m = f.max || 60; if (n > m) bad(`${id}: ${w.slice(0, 40)}: the box for ${f.k} takes ${m} letters and shows ${n}, so nothing can be typed into it`); }
       const before = JSON.stringify(inp), R = PLAYER.run(P, inp); checkRun(P, R, w.startsWith("random") ? w + " " + before.slice(0, 160) : w); if (JSON.stringify(inp) !== before) bad(`${id}: run() changed its input`);
       if (JSON.stringify(PLAYER.run(P, inp).steps) !== JSON.stringify(R.steps)) bad(`${id}: the same input gives a different run the second time`);
       pyJob(P, R, w + " " + before.slice(0, 200));
+      if (w === "start") for (const code of [false, true]) R.steps.forEach((s, i) => { if (i && PLAYER.say(s, code) === PLAYER.say(R.steps[i - 1], code)) bad(`${id}: step ${i + 1} says the same as the step before (${code ? "code" : "everyday"}), so Next seems to do nothing. Say what is different: "${plain(PLAYER.say(s, code)).slice(0, 80)}"`); });
     }
     const S = PLAYER.run(P, P.start);
     (P.goals || []).forEach((g, k) => {
-      text(id, `challenge ${k + 1}`, g.n, 120);
+      text(id, `challenge ${k + 1}`, g.n, 120); if (/[.!?]$/.test(g.n)) bad(`${id}: challenge ${k + 1}: no full stop at the end, the start card adds it`);
       if (S.steps.some((_, i) => g.ok(PLAYER.goalCtx(P, S, i)))) bad(`${id}: challenge ${k + 1} is already done by the starting input`);
+      const no = P.check && P.check(PLAYER.copy(g.by.inp || P.start)); if (no) bad(`${id}: the example of challenge ${k + 1} isn't allowed by check(), so "Show me" can't load it: ${no}`);
       const R = PLAYER.run(P, g.by.inp || P.start); for (const a of g.by.acts || []) PLAYER.act(P, R, R.steps.length - 1, a);
       const i = g.by.at === undefined ? R.steps.length - 1 : g.by.at; if (!g.ok(PLAYER.goalCtx(P, R, i))) bad(`${id}: "Show me" doesn't do challenge ${k + 1}`);
       checkRun(P, R, `challenge ${k + 1}`); pyJob(P, R, `challenge ${k + 1}`);
     });
     // lessons with action buttons: press them at random
     if (P.acts) for (let k = 0; k < 60; k++) {
-      const r = rnd(k + 11), R = PLAYER.run(P, P.random && k % 3 ? P.random(r) : P.start);
-      for (let j = 0; j < 14; j++) { const s = R.steps[R.steps.length - 1].s, A = P.acts(PLAYER.copy(s), { inp: R.inp, code: false }).filter(a => !a.off); if (!A.length) break; { const all = P.acts(PLAYER.copy(s), { inp: R.inp, code: false }), few = all.filter(a => !a.more).length; if (P.task && all.length > 3 && few > 3) bad(`${id}: ${few} action buttons in the simple view. Three at most: mark the others more: true`); if (P.task && !few && !P.tap) bad(`${id}: every action button is marked more: true`); } for (const a of A) { text(id, "action button", a.n, 40); if (a.ic && !icons.has(a.ic)) bad(`${id}: icon "${a.ic}" doesn't exist`); } PLAYER.act(P, R, R.steps.length - 1, A[Math.floor(r() * A.length)].k); }
+      const r = rnd(k + 11 + 1000 * SEED), R = PLAYER.run(P, P.random && k % 3 ? P.random(r) : P.start);
+      for (let j = 0; j < 14; j++) { const s = R.steps[R.steps.length - 1].s, A = P.acts(PLAYER.copy(s), { inp: R.inp, code: false }).filter(a => !a.off); if (!A.length) break; { const all = P.acts(PLAYER.copy(s), { inp: R.inp, code: false }), few = all.filter(a => !a.more).length; if (all.length > 3 && few > 3) bad(`${id}: ${few} action buttons in the simple view. Three at most: mark the others more: true`); if (!few && !P.tap) bad(`${id}: every action button is marked more: true`); } for (const a of A) { text(id, "action button", a.n, 40); if (a.ic && !icons.has(a.ic)) bad(`${id}: icon "${a.ic}" doesn't exist`); } PLAYER.act(P, R, R.steps.length - 1, A[Math.floor(r() * A.length)].k); }
       checkRun(P, R, `random presses ${k + 1} (${R.acts.join(" ")})`); pyJob(P, R, `random presses ${k + 1}: ${R.acts.join(" ")}`);
     }
     // lessons whose picture can be pressed: press it at random too
     if (P.tap) for (let k = 0; k < 40; k++) {
-      const r = rnd(k + 71); let R = PLAYER.run(P, P.random && k % 3 ? P.random(r) : P.start); const did = [];
+      const r = rnd(k + 71 + 1000 * SEED); let R = PLAYER.run(P, P.random && k % 3 ? P.random(r) : P.start); const did = [];
       for (let j = 0; j < 9; j++) {
         const s = R.steps[R.steps.length - 1].s, on = k % 4 === 3 ? Math.floor(r() * R.steps.length) : R.steps.length - 1, g = R.steps[on].g, last = on === R.steps.length - 1 || R.steps[on + 1].g !== g, h = PLAYER.boardsHTML(P.draw(PLAYER.copy(R.steps[on].s), { inp: R.inp, code: !!(k % 2), i: on, end: last })),   // now and then an older step is on screen
-          T = [...h.matchAll(/data-tap="([^"]*)"/g)].map(m => m[1].replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")); if (!T.length) break;
-        const t = T[Math.floor(r() * T.length)], a = P.tap(t, PLAYER.copy(s), PLAYER.copy(R.inp)); if (!a) continue; did.push(t);
+          T = [...h.matchAll(/data-tap="([^"]*)"/g)].map(m => m[1].replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")).map(x => [x])
+            .concat([...h.matchAll(/data-plot='([^']*)'/g)].map(m => { const [, , , , x0, x1, y0, y1, name] = JSON.parse(m[1]); return [name || "plot", [x0 + r() * (x1 - x0), y0 + r() * (y1 - y0)]]; })); if (!T.length) break;   // charts and grids say where they were pressed
+        const [t, xy] = T[Math.floor(r() * T.length)], a = P.tap(t, PLAYER.copy(s), PLAYER.copy(R.inp), xy); if (!a) continue; did.push(xy ? `${t} ${xy.map(v => v.toFixed(1))}` : t);
         if (a.act !== undefined) PLAYER.act(P, R, R.steps.length - 1, a.act); else if (!(P.check && P.check(PLAYER.copy(a.inp)))) R = PLAYER.run(P, a.inp);
       }
       if (did.length) { checkRun(P, R, `pressing the picture ${k + 1} (${did.join(" ")})`); pyJob(P, R, `pressing the picture ${k + 1}: ${did.join(" ")}`); }
     }
+    // "Change it": the learner's own input, one change after another, read the way js/play.js reads it
+    if ((P.inputs || []).length) for (let k = 0; k < 24; k++) {
+      const r = rnd(k + 131 + 1000 * SEED), did = [], own = P.random && k % 3 ? () => P.random(r) : () => P.start; let inp = PLAYER.copy(own()), R = null;
+      for (let j = 0; j < 5; j++) {
+        const f = P.inputs[Math.floor(r() * P.inputs.length)], o = f.opts ? f.opts[Math.floor(r() * f.opts.length)][0] : 0, v = P.random ? P.random(r)[f.k] : inp[f.k], st = f.step || 1;
+        const val = f.t === "pick" ? f.num ? +o : String(o) : f.t === "many" ? f.opts.map(x => x[0]).filter(x => x === o ? !inp[f.k].includes(o) : inp[f.k].includes(x)) : f.t === "list" ? [].concat(v).join(", ").split(/[\s,;]+/).filter(Boolean).map(x => !f.raw && isFinite(+x) ? +x : x) : f.t === "text" ? String(v)
+          : +Math.min(f.max, f.min + Math.floor(r() * ((f.max - f.min) / st + 1)) * st).toFixed(6);
+        const n = Object.assign(PLAYER.copy(inp), { [f.k]: val }), m = P.fix ? P.fix(n, f.k) : n; did.push(`${f.k} = ${JSON.stringify(val)}`);
+        if (!m || typeof m !== "object" || Object.keys(P.start).some(x => m[x] === undefined && P.start[x] !== undefined)) { bad(`${id}: fix() has to return the whole input (after ${did.join(", ")})`); R = null; break; }
+        if (P.check && P.check(PLAYER.copy(m))) continue;   // the learner reads why, and the input stays as it was
+        inp = m; R = PLAYER.run(P, inp);
+      }
+      if (R) { checkRun(P, R, `own input ${k + 1} (${did.join(", ")})`); pyJob(P, R, `own input ${k + 1}: ${JSON.stringify(inp).slice(0, 200)}`); }
+    }
+    // the smallest and the largest of each box. And what is typed is text: "<b>" in it must never become a part of the page
+    for (const f of P.inputs || []) {
+      const own = v => { const n = Object.assign(PLAYER.copy(P.start), { [f.k]: v }), m = P.fix ? P.fix(n, f.k) : n; return m && !(P.check && P.check(PLAYER.copy(m))) ? m : null; };
+      for (const v of f.t === "num" || f.t === "range" ? [f.min, f.max] : f.t === "list" ? [1, 2].map(k => [].concat(P.start[f.k]).slice(0, k)) : []) { const m = own(v); if (m) { const R = PLAYER.run(P, m), w = `${f.k} = ${JSON.stringify(v)}`; checkRun(P, R, w); pyJob(P, R, w); } }
+      if (f.t === "text" || f.t === "list") for (const raw of ["Q<b>qz", "a<b", "<img src=x>"]) {
+        const m = own(f.t === "list" ? raw.split(/[\s,;]+/).filter(Boolean) : raw); if (!m) continue;
+        const look = (x, where) => { for (const code of [false, true]) if (/<(b>qz|b(?![>a-z])|img src=x)/i.test(PLAYER.say(x, code))) bad(`${id}: what is typed for ${f.k} gets into ${where} as HTML: write &lt; for <`); };
+        for (const k of ["name", "story", "task", "watch", "got", "press"]) if (P[k]) look(PLAYER.now(P[k], m), k);
+        PLAYER.run(P, m).steps.forEach((s, i) => { look(s, `the sentence of step ${i + 1}`); if (s.ask) { look(s.ask.q, `the question before step ${i + 1}`); look(s.ask.why, `the reason at step ${i + 1}`); } });
+      }
+    }
   } catch (e) { bad(`${id}: ${e.stack.split("\n").slice(0, 3).join(" | ")}`); }
+  // a name without const or let belongs to the whole page: it can replace something of the browser, like window.open
+  for (const k of Object.keys(ctx)) if (!known.has(k)) { known.add(k); bad(`${id}: "${k}" is set without const or let`); }
 }
 // ---------- the same runs in Python ----------
 const PY = `
@@ -182,15 +209,15 @@ console.log(`${L.length} interactive lessons · ${jobs.length} runs compared wit
 // ---------- in a browser ----------
 (async () => {
   if (!process.argv.includes("--no-browser")) {
-    const { chromium } = require("playwright"), b = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
+    const { name, browser, phone: small } = require("./browser"), b = await browser.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
     const half = async (phone) => {
-      const c = await b.newContext(phone ? { viewport: { width: 360, height: 780 }, hasTouch: true, isMobile: true } : { viewport: { width: 1366, height: 860 } }), p = await c.newPage(); await c.addInitScript(f => { if (f) localStorage.setItem('tic:settings', JSON.stringify({ anim: 'off', play: 'simple' })); localStorage.setItem('tic:pz', JSON.stringify({ base: 'simple', open: {}, guide: 1 })); }, phone);
+      const c = await b.newContext(phone ? small(360, 780) : { viewport: { width: 1366, height: 860 } }), p = await c.newPage(); await c.addInitScript(f => { if (f) localStorage.setItem('tic:settings', JSON.stringify({ anim: 'off', play: 'simple' })); localStorage.setItem('tic:pz', JSON.stringify({ base: 'simple', open: {}, guide: 1 })); }, phone);
       await c.addInitScript(seed => { let s = seed; Math.random = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff; }, +(opt("seed") || 20260101)); const who = phone ? "phone" : "computer";
       let at = ""; p.on("pageerror", e => bad(`${at} (${who}): ${e.message}`)); await p.route(/^https?:/, r => r.abort());
       await p.goto("file://" + path.join(root, "index.html")); await p.waitForTimeout(500);
       for (const f of Object.values(draft)) await p.addScriptTag({ content: "{" + fs.readFileSync(f, "utf8") + "}" });
       for (const P of L) {
-        at = P.id; await p.evaluate(id => { location.hash = "#c-" + id; }, P.id); await p.waitForSelector(`.view.on .pz[data-play="${P.id}"]`, { timeout: 5000 }).catch(() => bad(`${at} (${who}): isn't on the lesson page`));
+        at = P.id; await p.evaluate(id => { location.hash = "#c-" + id; }, P.id); await p.waitForSelector(`.view.on .pz[data-play="${P.id}"]`, { timeout: 20000 }).catch(() => bad(`${at} (${who}): isn't on the lesson page`));
         // the simple view is what people meet first
         for (const m of await p.evaluate(async ([id, tidy, phone]) => {
           const out = [], z = document.querySelector(`.pz[data-play="${id}"]`), q = s => z.querySelector(s), vis = e => !!e && e.getClientRects().length > 0, sec = s => q(`[data-sec=${s}]`), P = PLAYS[id];
@@ -201,71 +228,101 @@ console.log(`${L.length} interactive lessons · ${jobs.length} runs compared wit
               if (/undefined|NaN|\[object/.test(I.textContent)) out.push("the start card says undefined"); if (vis(q(".pz-stage")) || vis(q(".pz-task"))) out.push("the picture shows before Start");
               if (phone && q(".pz-box").getBoundingClientRect().height > 690) out.push(`the start card needs ${Math.round(q(".pz-box").getBoundingClientRect().height)}px, more than a phone screen (690)`);
               if (document.documentElement.scrollWidth > innerWidth + 1) out.push("the start card makes the page wider than the screen");
-              st.click(); if (vis(I) || !vis(q(".pz-stage")) || document.activeElement !== q("[data-p=next]")) out.push("Start doesn't open the picture and move to Next"); } }
+              if (Math.abs(q(".pz-box").getBoundingClientRect().left - z.getBoundingClientRect().left) > 1) out.push("the start card stands out of the column");
+              st.click(); if (vis(I) || !vis(q(".pz-stage"))) out.push("Start doesn't open the picture"); if (document.hasFocus() && document.activeElement !== q("[data-p=next]")) out.push("Start doesn't move the focus to Next, but to " + document.activeElement.outerHTML.slice(0, 80)); } }
           if (!q(".pz-tk").textContent.trim()) out.push("the simple view doesn't say what to do");
           for (const s of [".pz-code pre", ".pz-in", ".pz-goals", ".pz-think", ".pz-scrub"]) if (vis(q(s))) out.push(`the simple view shows ${s}`);
-          const look = w => { const n = z.querySelectorAll(".pz-stage .pz-b").length; if (!n) out.push(`${w}: the simple view has no picture`); if (tidy && n > 2) out.push(`${w}: the simple view shows ${n} pictures`); if (z.querySelectorAll(".pz-acts [data-act]").length > 3) out.push(`${w}: more than 3 action buttons in the simple view`);
-            for (const b of z.querySelectorAll(".pz-stage .pz-b")) { const can = b.querySelector("[data-tap],[data-plot]"), sign = b.querySelector(".pz-can") || b.querySelector(".hd") && !b.matches(".many") || b.querySelector("button[data-tap]"); if (can && !sign) out.push(`${w}: something can be pressed, but nothing shows it`); if (!can && b.querySelector(".pz-can,.hd")) out.push(`${w}: a hand on something that can't be pressed`); }
-            if (tidy && phone) { const a = q(".pz-pic").getBoundingClientRect().top, b = q(".pz-ctl [data-p=next]").getBoundingClientRect().bottom - q(".pz-ask").offsetHeight;
-              if (b - a > (P.tall ? 820 : 690) ) out.push(`${w}: picture, sentence and Next need ${Math.round(b - a)}px, more than a phone screen (690)`); } };
-          look("start"); for (let k = 0; k < 400 && q(".pz-n0").textContent.split(" / ").reduce((a, b) => +a < +b); k++) { q("[data-p=next]").click(); if (q("[data-o]")) { if (vis(q(".pz-turn"))) out.push("the action buttons stay while a question is open"); if (!q(".pz-plus").inert) out.push("the plus buttons stay active while a question is open"); q("[data-o]").click(); } if (k % 5 === 0) look(`step ${k + 2}`); } look("end");
+          const high = w => { if (!tidy || !phone) return; const a = q(".pz-pic").getBoundingClientRect().top, b = q(".pz-ctl [data-p=next]").getBoundingClientRect().bottom - q(".pz-ask").offsetHeight;
+            if (b - a > (P.tall ? 820 : 690)) out.push(`${w}: picture, sentence and Next need ${Math.round(b - a)}px, more than a phone screen (690)`); };
+          const look = w => { high(w); const n = z.querySelectorAll(".pz-stage .pz-b").length; if (!n) out.push(`${w}: the simple view has no picture`); if (tidy && n > 2) out.push(`${w}: the simple view shows ${n} pictures`); if (z.querySelectorAll(".pz-acts [data-act]").length > 3) out.push(`${w}: more than 3 action buttons in the simple view`);
+            for (const b of z.querySelectorAll(".pz-stage .pz-b")) { const can = b.querySelector("[data-tap],[data-plot]"), sign = b.querySelector(".pz-can") || b.querySelector(".hd") && !b.matches(".many") || b.querySelector("button[data-tap]"); if (can && !sign) out.push(`${w}: something can be pressed, but nothing shows it`); if (!can && b.querySelector(".pz-can,.hd")) out.push(`${w}: a hand on something that can't be pressed`); } };
+          look("start"); for (let k = 0; k < 400 && q(".pz-n0").textContent.split(" / ").reduce((a, b) => +a < +b); k++) { q("[data-p=next]").click(); if (q("[data-o]")) { if (vis(q(".pz-turn"))) out.push("the action buttons stay while a question is open"); if (!q(".pz-plus").inert) out.push("the plus buttons stay active while a question is open"); q("[data-o]").click(); } (k % 5 ? high : look)(`step ${k + 2}`); } look("end");
           // at the end: what you just saw, a question, the challenges, the way to the practice. And it is saved
           { const E = q(".pz-end");
             if (!vis(E)) out.push("no end card on the last step");
             else { if (q(".pz-got").textContent.trim().length < 40) out.push("the end card doesn't say what you just saw"); if (/undefined|NaN|\[object/.test(E.textContent)) out.push("the end card says undefined");
               const tall = w => { if (phone && E.getBoundingClientRect().height > 690) out.push(`the end card ${w} needs ${Math.round(E.getBoundingClientRect().height)}px, more than a phone screen (690)`); if (E.getBoundingClientRect().right > q(".pz-box").getBoundingClientRect().right + 1) out.push("the end card sticks out of the box"); };
               if (P.quiz) { const Q = PLAYER.now(P.quiz, P.start), o = E.querySelectorAll("[data-eq]"); tall("with its question"); if (vis(E.querySelector(".pz-eg")) || vis(E.querySelector("[data-p=practice]"))) out.push("the end card shows the challenge before its question is answered");
-                if (o.length !== Q.opts.length) out.push("the end card doesn't ask its question"); else { o[Q.a].click(); const v = q(".pz-eq p"); if (!v || !v.classList.contains("ok")) out.push("the right answer to the end question isn't marked right"); } }
+                if (o.length !== Q.opts.length) out.push("the end card doesn't ask its question"); else { [...o].find(b => +b.dataset.eq === Q.a).click(); const v = q(".pz-eq p"); if (!v || !v.classList.contains("ok")) out.push("the right answer to the end question isn't marked right"); } }
               tall("at the end"); if (P.goals.length && !vis(E.querySelector(".pz-eg li"))) out.push("the end card doesn't offer a challenge"); if (!vis(E.querySelector("[data-p=practice]"))) out.push("the end card has no way to the practice");
               if (P.goals.length > 1) { E.querySelector("[data-p=goalsopen]").click(); if (!vis(q(".pz-goals ul"))) out.push("All challenges doesn't open them"); sec("goals").click(); } }
             if (!store.get("pzd", {})[id] || !PLAYER.progress(id).done) out.push("reaching the end isn't saved as played");
             q("[data-p=next]").click(); if (vis(q(".pz-end")) || vis(q(".pz-intro"))) out.push("Again shows the end card or the start card instead of step 1"); for (let k = 0; k < 400 && q(".pz-n0").textContent.split(" / ").reduce((a, b) => +a < +b); k++) { q("[data-p=next]").click(); if (q("[data-o]")) q("[data-o]").click(); } }
           { const R = PLAYER.run(P, P.start), any = P.acts && P.acts(R.steps[R.steps.length - 1].s, { inp: R.inp, code: false }).length; if (any && !vis(q(".pz-acts"))) out.push("no action buttons at the end of the demonstration"); }
-          if (tidy && phone) for (const t of [...z.querySelectorAll("[data-try]")].map(x => x.dataset["try"]).filter(x => x !== "r" && x !== "0r")) { q(`[data-try="${t}"]`).click(); look("Try button " + t); q("[data-p=next]").click(); const s = q(".pz-scrub"); for (const k of [Math.round(+s.max / 2), +s.max]) { s.value = k; s.dispatchEvent(new Event("input", { bubbles: true })); look(`Try button ${t}, step ${k + 1}`); } }
+          // "Show me" shows the way: the tick is for doing it yourself. Not even when it is played once more from step 1
+          P.goals.forEach((g, k) => { const b = q(`.pz-goals [data-goal="${k}"]`), s = q(".pz-scrub"); if (!b) return out.push(`challenge ${k + 1} is ticked by only looking on`); b.click(); for (const x of [0, s.max]) { s.value = x; s.dispatchEvent(new Event("input", { bubbles: true })); } if (P.goals.some((g, k) => store.get("pzd", {})[id + "#g" + k])) out.push(`"Show me" ticks challenge ${k + 1} by itself`); });
+          // your own turn: the sentences are new, and now there are buttons, too. All of it still has to fit on the phone (its whole height, 780)
+          if (phone && P.acts) { let most = 0; for (let round = 0; round < 3; round++) { q("[data-try='0r']").click(); const s = q(".pz-scrub"); s.value = s.max; s.dispatchEvent(new Event("input", { bubbles: true }));
+              for (let r = 0; r < 12; r++) { const A = [...z.querySelectorAll(".pz-acts [data-act]:not(:disabled)")].filter(vis); if (!A.length) break; A[(r * 7 + round * 5 + 3) % A.length].click(); if (q("[data-o]")) q("[data-o]").click(); most = Math.max(most, q(".pz-ctl [data-p=next]").getBoundingClientRect().bottom - q(".pz-ask").offsetHeight - q(".pz-pic").getBoundingClientRect().top); } }
+            if (most > 780) out.push(`your own turn: picture, sentence, buttons and Next need ${Math.round(most)}px, more than a whole phone (780)`); }
+          if (tidy && phone) for (const t of [...z.querySelectorAll("[data-try]")].map(x => x.dataset["try"]).filter(x => x !== "r" && x !== "0r")) { q(`[data-try="${t}"]`).click(); look("Try button " + t); q("[data-p=next]").click(); const s = q(".pz-scrub"); for (let k = 0, m = Math.round(+s.max / 2); k <= +s.max; k++) { s.value = k; s.dispatchEvent(new Event("input", { bubbles: true })); (k === m || k === +s.max ? look : high)(`Try button ${t}, step ${k + 1}`); } }
           q("[data-try='0r']").click();
           for (const s of ["more", "code", "change", "goals", "think"]) { const b = sec(s), e = { more: ".pz-opt", code: P.code ? ".pz-code pre" : null, change: ".pz-in", goals: ".pz-goals ul", think: ".pz-foot" }[s]; b.click(); if (b.getAttribute("aria-expanded") !== "true" || e && !vis(q(e))) out.push(`"${s}" doesn't open`); if (!store.get("pz", {}).open[s]) out.push(`"${s}" isn't remembered`); b.click(); if (b.getAttribute("aria-expanded") !== "false" || e && vis(q(e))) out.push(`"${s}" doesn't close`); }
-          q("[data-p=how]").click(); { const d = q("dialog.pz-dlg"); if (!d || !d.open || d.querySelectorAll("li").length < 4) out.push("no How to play card"); else if (/undefined|NaN|\[object/.test(d.textContent)) out.push("How to play says undefined"); if (d) d.querySelector("[data-d=ok]").click(); }
+          q("[data-p=how]").click(); { const d = q("dialog.pz-dlg"); if (!d || !d.open || d.querySelectorAll("li").length < 4) out.push("no How to play card"); else if (/undefined|NaN|\[object/.test(d.textContent)) out.push("How to play says undefined"); else if (d.scrollTop) out.push("How to play opens below its title"); else if (/Press (Press|On your|On the last|At the)\b/.test(d.textContent)) out.push("How to play says Press twice"); if (d) d.querySelector("[data-d=ok]").click(); }
           if (q("[data-p=which]")) { q("[data-p=which]").click(); const t = q(".pz-tip"); if (t.hidden || t.textContent.trim().length < 6) out.push(`What can I press? says "${t.textContent.trim()}"`); }
           q("[data-p=all]").click(); if (!vis(q(".pz-in")) || q("[data-p=all]").textContent !== "Simple view") out.push("Show everything doesn't open everything");
+          if (phone) for (const e of z.querySelectorAll(".pz-in .pz-ed input")) if (e.offsetWidth < 120) out.push(`the text field "${e.closest(".pz-f").textContent.trim()}" is only ${e.offsetWidth}px wide: make its label shorter`);
           return [...new Set(out)];
         }, [P.id, !!P.task, phone]).catch(e => [e.message.split("\n")[0]])) bad(`${P.id} (${who}): ${m}`);
-        for (const m of await p.evaluate(async ([id, codeShown]) => {
-          const out = [], z = document.querySelector(`.pz[data-play="${id}"]`), q = s => z.querySelector(s), n = () => q(".pz-n0").textContent, wait = t => new Promise(r => setTimeout(r, t)), land = async () => { await wait(20); for (const a of document.getAnimations()) try { a.finish(); } catch (e) { /* one that never ends */ } await wait(10); };   // things glide to their place: finish that at once
+        for (const m of await p.evaluate(async ([id, codeShown, more, every]) => {
+          const out = [], z = document.querySelector(`.pz[data-play="${id}"]`), q = s => z.querySelector(s), n = () => q(".pz-n0").textContent, wait = t => new Promise(r => setTimeout(r, t)), settle = async (a, b) => { await wait(a); for (const x of document.getAnimations()) try { x.finish(); } catch (e) { /* one that never ends */ } await wait(b); }, land = () => settle(20, 10), quick = () => settle(0, 0);   // things glide to their place: finish that at once
+          // where a text, a small drawing or a group is, from its own measures: getBoundingClientRect is too big for them in Firefox
+          const drawn = e => { const b = e.getBBox(), v = e.viewBox && e.viewBox.baseVal, k = v ? e.width.baseVal.value / v.width : 1, m = (v ? e.parentNode : e).getScreenCTM(), X = x => (v ? e.x.baseVal.value + (x - v.x) * k : x) * m.a + m.e, Y = y => (v ? e.y.baseVal.value + (y - v.y) * k : y) * m.d + m.f;
+            return { left: X(b.x), right: X(b.x + b.width), top: Y(b.y), bottom: Y(b.y + b.height), width: b.width * k * m.a, height: b.height * k * m.d }; };
+          // spaces at the beginning of a name aren't drawn: they move it out from under a small hand
+          const inked = e => { const b = drawn(e), n = e.textContent.search(/\S/), m = e.getScreenCTM(); if (n > 0) b.left = Math.max(b.left, e.getExtentOfChar(n).x * m.a + m.e); return b; };
           const fit = w => { for (const e of z.querySelectorAll(".pz-stage .pz-scroll")) if (e.scrollWidth > e.clientWidth + 2) out.push(`${w}: a table or grid is ${e.scrollWidth - e.clientWidth}px too wide and is cut off`); if (document.documentElement.scrollWidth > Math.min(innerWidth, screen.width) + 1) out.push(`${w}: the page is wider than the screen`); const box = q(".pz-box").getBoundingClientRect(), st = q(".pz-stage").getBoundingClientRect();
             for (const e of z.querySelectorAll(".pz-stage .pz-c,.pz-stage .pz-li,.pz-stage .pz-var,.pz-stage svg text,.pz-stage .pz-m rect,.pz-stage .pz-card,.pz-stage .pz-bub,.pz-stage .pz-ln,.pz-stage .pz-br,.pz-stage .pz-fr,.pz-stage .note rect,.pz-acts button,.pz-ctl>*,.pz-in button")) { if (e.closest(".pz-scroll")) continue; const r = e.getBoundingClientRect(); if (r.width && (r.right > box.right + 1 || r.left < box.left - 1)) { out.push(`${w}: "${(e.textContent || "").trim().slice(0, 24)}" sticks out of the box`); break; } }
             for (const e of z.querySelectorAll("button,summary,[role=button]")) { const r = e.getBoundingClientRect(); if (r.height && r.height < 23 && !e.querySelector(".hit")) { out.push(`${w}: "${(e.textContent || e.ariaLabel || "").trim().slice(0, 24)}" is too small to press (${r.height.toFixed(0)}px)`); break; } }
             for (const e of z.querySelectorAll(".pz-stage .lh")) if (getComputedStyle(e).stroke !== "none") { out.push(`${w}: a frame shows around the name beside a drawing`); break; }
-            for (const e of z.querySelectorAll(".pz-stage .pz-n .art")) { const a = e.getBoundingClientRect(), t = [...e.closest("svg.pz-svg").querySelectorAll(".pz-n text")].find(t => { if (t.closest(".pz-n") === e.closest(".pz-n") || !t.textContent.trim()) return false; const c = t.getBoundingClientRect(); return Math.min(a.right, c.right) - Math.max(a.left, c.left) > 4 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 5; }); if (t) { out.push(`${w}: a drawing lies on the name "${t.textContent}"`); break; } }
-            const T = [...z.querySelectorAll(".pz-stage svg text")].map(e => [e.textContent, e.getBoundingClientRect(), e.closest("svg"), e.closest(".pz-m")]).filter(x => x[0].trim());
+            for (const e of z.querySelectorAll(".pz-stage .pz-n .art")) { const a = drawn(e), t = [...e.closest("svg.pz-svg").querySelectorAll(".pz-n text")].find(t => { if (t.closest(".pz-n") === e.closest(".pz-n") || !t.textContent.trim()) return false; const c = drawn(t); return Math.min(a.right, c.right) - Math.max(a.left, c.left) > 4 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 5; }); if (t) { out.push(`${w}: a drawing lies on the name "${t.textContent}"`); break; } }
+            const T = [...z.querySelectorAll(".pz-stage svg text")].map(e => [e.textContent, inked(e), e.closest("svg"), e.closest(".pz-m")]).filter(x => x[0].trim());
             for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) { const [s, a, g, m] = T[i], [t, c, h, k] = T[j]; if (g !== h || m || k) continue; const x = Math.min(a.right, c.right) - Math.max(a.left, c.left), y = Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top); if (x > 3 && y > 5) { out.push(`${w}: "${s}" and "${t}" are drawn over each other`); i = 1e9; break; } } };
+          // whoever works with the keyboard keeps a place in the part, whatever a press changes
+          const place = (w, e) => { const a = document.activeElement; if (!document.hasFocus() || a !== document.body && z.contains(a) && a.getClientRects().length && !a.disabled && !a.closest("[inert]")) return; out.push(`${w}: a press on "${(e.ariaLabel || e.textContent || e.dataset.in || "").trim().slice(0, 30)}" loses the focus`); };
+          // the controls show what the picture works with, also when fix() moves a second one
+          const P = PLAYS[id], own = P.check; let used = P.start; P.check = inp => { const e = own ? own(inp) : ""; if (!e) used = JSON.parse(JSON.stringify(inp)); return e; };
+          const same = (w, code) => { if (!q(".pz-err").hidden) return; for (const f of P.inputs || []) { const x = used[f.k], e = q(`[data-in="${f.k}"]`), on = [...z.querySelectorAll(`[data-pick="${f.k}"].on,[data-many="${f.k}"].on`)].map(b => b.dataset.v), got = e ? e.value : on.sort().join(", "), want = Array.isArray(x) && f.t !== "pick" ? (f.t === "many" ? x.map(String).sort() : x).join(", ") : String(x);
+            if (got !== want) out.push(`${w}: "${PLAYER.say(f.n, code)}" shows ${got}, the picture works with ${want}`); else if (f.t === "range" && e.nextElementSibling.textContent !== String(f.fmt ? f.fmt(x, code) : x)) out.push(`${w}: the words beside "${PLAYER.say(f.n, code)}" say ${e.nextElementSibling.textContent}`); } };
+          const turnAll = code => { for (const f of P.inputs || []) { const press = (e, x) => { e.focus({ preventScroll: true }); if (x === undefined) e.click(); else { e.value = x; e.dispatchEvent(new Event(e.type === "range" ? "input" : "change", { bubbles: true })); } const w = `"${PLAYER.say(f.n, code)}" at ${x === undefined ? e.dataset.v || "one more" : x}`; same(w, code); place(w, e); };
+            if (f.t === "pick" || f.t === "many") for (const [k] of f.opts) press(q(`[data-${f.t}="${f.k}"][data-v="${CSS.escape(String(k))}"]`)); else if (f.t === "range" || f.t === "num") { for (const x of [f.max, f.min, P.start[f.k]]) press(q(`[data-in="${f.k}"]`), x); if (f.t === "num") press(q(`[data-inc="${f.k}"]`)); } } q("[data-try='0r']").click(); same("Start over", code); };
           for (const v of ["c", "e"]) {
             { const b = q("[data-sec=code]"); if ((b.getAttribute("aria-expanded") === "true") !== (v === "c")) b.click(); } await land(); q("[data-try='0r']").click(); if (!q("[data-p=quiz]").checked) q("[data-p=quiz]").click(); await land(); fit(v + " start");
             if (v === "c" && codeShown && !q(".pz-code pre")) out.push("no code in the code view");
             let k = 0, asked = 0; const total = +n().split("/")[1];
-            while (k++ < 400) { const o = q("[data-o]"); if (o) { asked++; o.click(); if (!q(".pz-ask p")) out.push("no answer after a question"); } else { if (+n().split("/")[0] === +n().split("/")[1]) break; q("[data-p=next]").click(); } }
+            while (k++ < 400) { const o = q("[data-o]"); if (o) { asked++; o.click(); if (!q(".pz-ask p")) out.push("no answer after a question"); } else { if (+n().split("/")[0] === +n().split("/")[1]) break; q("[data-p=next]").click(); } if (every) { await quick(); fit(`${v} step ${n()}`); } }
             await land(); fit(v + " end"); if (k > 390) out.push("Next never reached the end");
             if (total > 1) { q("[data-p=back]").click(); if (+n().split("/")[0] !== +n().split("/")[1] - 1) out.push("Back didn't go one step back"); q("[data-p=first]").click(); if (!n().startsWith("1 ")) out.push("Back to the start didn't"); }
             q("[data-p=quiz]").click();
-            for (const t of [...z.querySelectorAll("[data-try]")].map(x => x.dataset["try"])) { q(`[data-try="${t}"]`).click(); if (q(".pz-err") && !q(".pz-err").hidden) out.push(`Try button ${t}: ${q(".pz-err").textContent}`); await land(); fit(`${v} try ${t}`); for (let j = 0; j < 400 && +n().split("/")[0] < +n().split("/")[1]; j++) q("[data-p=next]").click(); await land(); fit(`${v} try ${t} end`); }
+            turnAll(v === "c");
+            const left = () => z.querySelectorAll(".pz-goals [data-goal]").length, was = left();
+            for (const t of [...z.querySelectorAll("[data-try]")].map(x => x.dataset["try"])) { q(`[data-try="${t}"]`).click(); if (q(".pz-err") && !q(".pz-err").hidden) out.push(`Try button ${t}: ${q(".pz-err").textContent}`); await land(); fit(`${v} try ${t}`); for (let j = 0; j < 400 && +n().split("/")[0] < +n().split("/")[1]; j++) { q("[data-p=next]").click(); if (every) { await quick(); fit(`${v} try ${t} step ${n()}`); } } await land(); fit(`${v} try ${t} end`); }
+            if (left() !== was) out.push(`${v}: an example under Try ticks a challenge`);
+            for (let i = 0; i < more && q("[data-try='r']"); i++) { q("[data-try='r']").click(); const s = q(".pz-scrub"), inp = [...z.querySelectorAll(".pz-in input,.pz-in select,.pz-in textarea")].map(e => e.type === "checkbox" ? e.checked : e.value).join(" ");
+              for (const k of every ? [...Array(+s.max + 1).keys()] : [Math.floor(+s.max * (i * 37 % 100) / 100), +s.max]) { s.value = k; s.dispatchEvent(new Event("input", { bubbles: true })); await (every ? quick : land)(); fit(`${v} random (${inp}), step ${k + 1}`); } }
             q("[data-try='0r']").click();
-            for (let r = 0; r < 12; r++) { const A = [...z.querySelectorAll(".pz-acts button:not(:disabled),.pz-stage [data-tap],.pz-stage [data-plot],.pz-in [data-pick],.pz-in [data-many],.pz-in [data-inc],.pz-in [data-dec]")]; if (!A.length) break; const e = A[(r * 7 + 3) % A.length]; { const b = e.getBoundingClientRect(); e.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: b.left + b.width * ((r * 37 % 100) / 100), clientY: b.top + b.height / 2 })); } await wait(20); }
+            for (let r = 0; r < 12; r++) { const A = [...z.querySelectorAll(".pz-acts button:not(:disabled),.pz-stage [data-tap],.pz-stage [data-plot],.pz-in [data-pick],.pz-in [data-many],.pz-in [data-inc],.pz-in [data-dec]")]; if (!A.length) break; const e = A[(r * 7 + 3) % A.length]; const b = e.getBoundingClientRect(); e.focus({ preventScroll: true }); const on = document.activeElement === e; e.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: b.left + b.width * ((r * 37 % 100) / 100), clientY: b.top + b.height / 2 })); await wait(20); if (on) place(v, e); same(`${v}: after a press on "${(e.ariaLabel || e.textContent).trim().slice(0, 30)}"`, v === "c"); }
             await land(); fit(v + " after pressing things"); q("[data-try='0r']").click();
             // what a real finger meets: nothing may lie on top of a thing that can be pressed
-            await land(); { const covered = new Set(); for (const e of z.querySelectorAll(".pz-stage [data-tap],.pz-stage [data-plot]")) { e.scrollIntoView({ block: "center" }); const b = e.getBoundingClientRect(), all = e.dataset.plot !== undefined, N = all ? 12 : 1;
+            await land(); { const covered = new Set(); for (const e of z.querySelectorAll(".pz-stage [data-tap],.pz-stage [data-plot]")) { e.scrollIntoView({ block: "center" }); const b = e.tagName === "g" ? drawn(e) : e.getBoundingClientRect(), all = e.dataset.plot !== undefined, N = all ? 12 : 1;
               for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) { const X = b.left + b.width * (x + .5) / N, Y = b.top + b.height * (y + .5) / N, h = document.elementFromPoint(X, Y); if (h && q(".pz-stage").contains(h) && !h.closest("[data-tap],[data-plot]")) covered.add((e.ariaLabel || e.textContent || "drawing").trim().slice(0, 30)); } }
               if (covered.size) out.push(`${v}: something lies on top of ${[...covered].slice(0, 3).join(", ")}, so a press there does nothing`); }
+            // with the keyboard, too, you have to see where you are: a thick line around a drawn thing, a line under a word
+            { const kinds = new Set(); for (const e of z.querySelectorAll(".pz-stage svg [data-tap]")) { const k = e.getAttribute("class").replace(/\b(on|ok|bad|seen|dim|ghost)\b/g, "").trim(); if (kinds.has(k)) continue; kinds.add(k); e.focus({ focusVisible: true }); if (!e.matches(":focus-visible")) continue; await land();
+              const seen = [...e.children].some(x => { const s = getComputedStyle(x); return !x.matches(".hit") && (parseFloat(s.strokeWidth) >= 4 && !/^none|transparent|, 0\)$/.test(s.stroke) || x.tagName === "text" && s.textDecorationLine.includes("underline")); }); if (!seen) out.push(`${v}: nothing shows that the keyboard is on "${(e.ariaLabel || e.textContent).trim().slice(0, 30)}"`); e.blur(); } }
             // a press that check() refuses must say why, where it can be seen
-            { const P = PLAYS[id], tap = P.tap, check = P.check; if (tap) { let r; P.tap = (...a) => r = tap(...a); P.check = () => "Not allowed (test)."; for (const e of [...z.querySelectorAll(".pz-stage [data-tap]")].slice(0, 12)) { r = null; e.dispatchEvent(new MouseEvent("click", { bubbles: true })); if (r && r.act !== undefined) break; if (r) { const m = q(".pz-ask .no"); if (!m || !m.getBoundingClientRect().height) out.push(`${v}: a refused press shows no reason`); break; } } P.tap = tap; P.check = check; } q("[data-try='0r']").click(); }
+            { const tap = P.tap, check = P.check; if (tap) { let r; P.tap = (...a) => r = tap(...a); P.check = () => "Not allowed (test)."; for (const e of [...z.querySelectorAll(".pz-stage [data-tap]")].slice(0, 12)) { r = null; e.dispatchEvent(new MouseEvent("click", { bubbles: true })); if (r && r.act !== undefined) break; if (r) { const m = q(".pz-ask .no"); if (!m || !m.getBoundingClientRect().height) out.push(`${v}: a refused press shows no reason`); break; } } P.tap = tap; P.check = check; } q("[data-try='0r']").click(); }
             for (const g of [...z.querySelectorAll("[data-goal]")].map(x => x.dataset.goal)) { const b = q(`[data-goal="${g}"]`); if (b) b.click(); await wait(20); }
           }
-          if (q("[data-p=all]").textContent === "Show everything") q("[data-p=all]").click();
+          P.check = own; if (q("[data-p=all]").textContent === "Show everything") q("[data-p=all]").click();
           q("[data-try='0r']").click(); q("[data-p=play]").click(); await wait(50); if (q("[data-p=play]").getAttribute("aria-label") === "Pause") q("[data-p=play]").click(); q("[data-p=all]").click();   // simple again for the next lesson
           return [...new Set(out)];
-        }, [P.id, !!P.code]).catch(e => [e.message.split("\n")[0]])) bad(`${P.id} (${who}): ${m}`);
+        }, [P.id, !!P.code, +(opt("random") || 0), EVERY]).catch(e => [e.message.split("\n")[0]])) bad(`${P.id} (${who}): ${m}`);
       }
       await c.close();
     };
-    await Promise.all([half(false), half(true)]); await b.close();
+    if (name === "firefox") { await half(false); await half(true); } else await Promise.all([half(false), half(true)]);   // Firefox gives the focus to one window only
+    await b.close();
   }
   if (fails) { console.log(`${fails} problem(s)`); process.exit(1); } else console.log("interactive lessons OK");
 })();

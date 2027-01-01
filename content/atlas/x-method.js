@@ -74,7 +74,6 @@ import time
 data = list(range(5000)) * 2
 for f in (dedupe_slow, dedupe_fast):
     t = time.perf_counter(); f(data); print(f.__name__, round(time.perf_counter() - t, 3), "s")`,run:true}],
-fx:{},
 q:[{q:"What is the time complexity of this code: for i in range(n): for j in range(i, n): ...?",a:`<p>The inner loop runs n, n−1, …, 1 times: a total of n(n+1)/2, which is O(n²). Halving the constant doesn't change the class.</p>`,
  f:[["And for i in range(n): j = 1; while j < n: j *= 2?","The inner loop runs log₂ n times, so O(n log n)."]]},
  {q:"What does amortised O(1) mean? Use list.append as the example.",a:`<p>A single operation can be expensive, but the average over any long sequence is constant. A Python list over-allocates; when it's full, it allocates a bigger block and copies all elements (O(n)). Because the size grows geometrically, copies happen rarely enough that n appends cost O(n) total, so O(1) each on average.</p>`,
@@ -101,8 +100,8 @@ code:`def unique_paths(m, n):
 print(unique_paths(2, 2))  # 2
 print(unique_paths(3, 7))  # 28`,run:true}],
 q:[{q:"You're given a hint you don't understand. What do you do?",a:`<p>Repeat it back in your own words and ask a confirming question: “So you're suggesting I store something per prefix? Would that be the running sum?” This shows you're engaging, and the interviewer will clarify. Pretending to understand wastes the hint.</p>`,
- f:[["Does taking a hint fail the interview?","No. A small hint that you use well usually costs little. Needing many hints, or ignoring them, costs more. How you respond to a hint is itself a signal of how you would work with colleagues."]]}],
-fx:{0:[["How long should you stay stuck before asking for help?","About 3–5 minutes of silent struggle is the limit. Keep talking through what you've tried; when you run out of ideas, ask a specific question rather than “Can I have a hint?”."]],1:[["What if two patterns both seem to fit?","Test each against the constraints and a small example. For instance, a sliding window needs contiguity and a monotonic validity condition; if negative numbers break that, switch to prefix sums with a hash map."]]}});
+ f:[["You understand the hint, but you think that it's wrong. What do you do?",R`I test it on a small example, out loud: "Let me try that with [3, −1, 2]." Usually I then see what I've missed, because the interviewer knows this problem well. If the example really breaks the idea, we both see it, and I don't have to argue. What I don't do: nod, and quietly go on with my own plan.`]]}],
+fx:{0:[["You said: if time is getting short. When is that, in a round of 45 minutes?",R`After about 25 minutes. Writing the brute force takes around ten minutes, testing it five, and the last five often belong to your own questions. So that's the latest moment to begin. I say it out loud: "I'll write the simple version now, and make it faster if there's time." Then the interviewer knows that it's a decision, and not the best I can think of.`]],1:[["Often the task is a story about fruit or lifts, without any of these words. How do you find the signal then?",R`I take the story away and say in one sentence what is really asked. "Two baskets, each for one kind of fruit: from how many trees in a row can you pick?" becomes "the longest stretch with at most two different values". Now the signal is there: the longest stretch in one piece, so a sliding window. I say my sentence out loud, so that the interviewer can correct me.`]]}});
 
 MORE({id:"method.testing",
 deep:`<p><b>A dry run done properly:</b> write a small table of the variables, step through each line with a concrete input, and update the table. Don't run the code “in your head” at the level of intent; run it at the level of what the code literally does. Most interview bugs are off-by-one errors, an unhandled empty input, or a variable updated in the wrong order, and all three show up in a literal trace.</p>`,
@@ -127,7 +126,7 @@ for t in [1, 3, 5, 0, 6]:
 print(search([], 1))`,run:true}],
 q:[{q:"What's the difference between testing your code and proving it correct?",a:`<p>Tests check specific inputs; a proof (or a convincing argument) covers all inputs. In interviews, combine both: state the invariant that makes the algorithm work (“everything left of <code>lo</code> is smaller than the target”), then trace two or three chosen inputs, including edge cases.</p>`,
  f:[["What is a loop invariant?","A statement that is true before the loop, stays true after each iteration, and, together with the exit condition, implies the result. It's the standard way to argue a loop is correct."]]}],
-fx:{0:[["What if you can't find the bug by tracing?","Shrink the failing input to the smallest case that still fails, then trace that. Check the usual suspects: loop bounds, the initial values, the update order, and the return in the 'not found' case."]],1:[["Which of those edge cases would break Kadane's algorithm if you initialised best = 0?","An all-negative array: the true answer is the largest (least negative) element, but best = 0 would return 0. Initialise with the first element."]]}});
+fx:{0:[["The input that fails has 1,000 numbers. How do you make it small, if you can't see which ones matter?","Cut it in half and run both halves. If one of them still fails, go on with that one: after about ten cuts, only one or two numbers are left. If neither half fails alone, the bug needs something from both. Then take out smaller pieces, such as a quarter or a tenth, and keep each cut after which it still fails."]],1:[["You only have time for two of these cases. Which ones do you take?","First <code>[-3]</code>: it's all negative and a single element in one, so it catches a wrong start value. Then a mix such as <code>[2, -5, 4, -1, 3, -2]</code>, whose best part, 4 − 1 + 3 = 6, lies in the middle. It fails if the code never drops the bad start, starts again at every negative number, or returns the last sum instead of the best."]]}});
 
 CON({id:"method.edgecases",d:"method",lv:1,after:"method.testing",n:"Edge cases: a checklist for every input type",
 eli5:`Before a bridge opens, engineers test it with no cars, one car, a traffic jam and a hurricane. Edge cases are the empty, tiny, huge and weird inputs that break code which works on “normal” examples.`,
@@ -179,7 +178,7 @@ ex:[{t:"Questions to ask the recruiter (a template)",h:`<ul><li>How many rounds,
 <li>What's the timeline, and when will I hear back after each stage?</li></ul>`}],
 q:[{q:"How do you prepare differently for a practical coding round than for an algorithm round?",a:`<p>Practical rounds (build a small API, parse a log file, extend an existing class) reward clean structure, tests, error handling and reading unfamiliar code fast. Practise by building small programs end to end in Python: reading files, handling bad input, writing a few unit tests, and naming things well. Algorithm rounds reward pattern recognition and complexity analysis.</p>`,
  f:[["What do interviewers watch for when you work in an existing codebase?","Whether you read before you write, follow the existing conventions, run the tests, make small safe changes, and explain trade-offs."]]}],
-fx:{0:[["Is it fine to ask the recruiter for preparation material?","Yes. Many companies share prep guides or example questions, and recruiters want you to do well."]],1:[["How should you treat an online assessment with hidden test cases?","Read the constraints for the target complexity, handle edge cases explicitly, and test on your own tricky inputs before submitting, because you may not see why a hidden test failed."]]}});
+fx:{1:[["Your code passes 8 of 10 hidden tests, and you have ten minutes left. What do you do?","First I keep a copy of this version, so that I can't end up with less. Then I read what the site says about the other two. A wrong answer often comes from an edge case, such as an empty list or equal values. A time limit usually means that the whole approach is too slow. So I begin with the wrong answer: for that, ten minutes can be enough."]]}});
 
 MORE({id:"method.rubric",
 deep:`<p>Most companies score coding interviews on five things, each on a scale like Strong No → Strong Yes:</p>
@@ -192,7 +191,7 @@ deep:`<p>Most companies score coding interviews on five things, each on a scale 
 ex:[{t:"Same solution, two scores",h:`<p><b>Candidate A</b> codes the optimal solution silently in 15 minutes, says "done", and an edge case fails when the interviewer checks it. <b>Candidate B</b> explains brute force then the optimisation, codes for 20 minutes while narrating, traces an example, catches the same edge case and fixes it. B usually scores higher on communication and verification, and equal on problem solving.</p>`}],
 q:[{q:"How do interviewers evaluate the quality of your code beyond correctness?",a:`<p>Readable names, small functions with one job, no repeated logic, clear handling of edge cases, idiomatic Python (enumerate, comprehensions, collections), and no needless cleverness. They ask themselves: would I approve this in a code review?</p>`,
  f:[["Should you write helper functions in a 45-minute interview?","Yes, when they make the main logic clearer, for example is_valid(r, c) in a grid problem. You can even leave a helper's body until the end and say so."]]}],
-fx:{0:[["What is a 'signal' in interviewer language?","Evidence for or against a hiring criterion. Interviewers write down what you did and said that shows, for example, problem solving or ownership."]],1:[["Is arguing with the interviewer a red flag?","Respectful disagreement with reasons is fine, even positive. Dismissing feedback or getting defensive is the red flag."]]}});
+fx:{0:[["Which of the five do you lose first when the time gets short?","Testing and the cost, because most people leave both for the end. So I say the cost together with the plan, before I write any code, and I keep the last five minutes for one small example. If the time still runs out, I name the two inputs that I'd test, and what I expect. Then at least these two boxes aren't empty."]],1:[["The interviewer says that your code is O(n²), but you're sure it's O(n). What do you say?",R`That I get O(n), and I show how I count: "Each name goes into the set once and is looked up once. That's about 2n steps. Have I missed something?" If I'm right, the interviewer can follow it. If I'm wrong, I often notice it while I'm counting. So disagreeing is fine, if there's a reason. What sounds defensive is "No, it's O(n)" and nothing else.`]]}});
 
 MORE({id:"method.learn",
 deep:`<p><b>What research on learning says works:</b> retrieval practice (testing yourself instead of re-reading), spacing (reviewing after increasing gaps), interleaving (mixing problem types so you must recognise the pattern), and explaining in your own words (the Feynman technique). Watching solutions feels productive but builds recognition, not recall.</p>
@@ -206,7 +205,7 @@ q:[{q:"Should you solve many problems quickly or a few problems deeply?",a:`<p>D
  f:[["How do you know a pattern is learned?","You can solve a new problem in that pattern within the time limit without hints, and explain why the technique works."]]},
  {q:"How do you stop forgetting problems you solved a month ago?",a:`<p>Spaced repetition: re-solve each problem after about 2 days, 1 week and 1 month, moving it to a longer interval each time you solve it cleanly and back to a short one if you struggle. The tracker and drills in this course do this scheduling for you.</p>`,
  f:[["Is re-reading your old solution enough?","No. Re-reading creates familiarity, which feels like knowing. Writing it again from a blank editor tests whether you can actually produce it."]]}],
-fx:{0:[["What's a good daily routine?","One or two problems with full attempts, one re-solve from your review list, and some reading or videos on a concept. Consistency beats long weekend sessions."]]}});
+fx:{0:[["Why does dynamic programming come last in your order?","Because it's made of two things that come earlier. From trees, you know recursion: the answer for n is built from the answers for smaller inputs. From hashing, you know how to keep an answer and look it up again. If both are new at the same moment, you can only learn one finished solution by heart, and that doesn't help with the next problem."]]}});
 
 MORE({id:"method.recognise",
 deep:`<p><b>Signals in the problem statement:</b></p>
@@ -243,7 +242,7 @@ print(min_speed([30, 11, 23, 4, 20], 5))    # 30`,run:true}],
 q:[{q:"A problem asks for the minimum number of operations to transform one state into another. What patterns come to mind?",a:`<p>If each operation has the same cost and states can be enumerated, <b>BFS</b> over states gives the minimum steps (word ladder, open the lock). If operations have different costs, <b>Dijkstra</b>. If the transformation is on strings with insert/delete/replace, it's <b>edit-distance DP</b>. If there's a greedy property that can be proved, greedy.</p>`,
  f:[["Why does BFS give the minimum number of steps?","It explores states in order of distance from the start, so the first time it reaches the target is along a shortest path."]]}]});
 
-MORE({id:"method.bigo",keys:["n ≤ 10⁵ usually means O(n log n) or better is expected."]});
+
 
 CON({id:"method.mock",d:"method",lv:1,after:"method.rubric",n:"Mock interviews: rehearsing under real conditions",
 eli5:`A fire drill isn't a real fire, but practising it means nobody panics when the alarm rings. A mock interview is a drill for the real interview: same clock, same pressure, someone watching.`,
@@ -252,11 +251,16 @@ body:`<p>Solving problems alone and solving them while being watched, timed and 
 <ol><li>Pick a problem you haven't seen, at the right difficulty (mostly medium).</li>
 <li>Set a 45-minute timer. Use a plain editor without autocomplete if the real interview will.</li>
 <li>Have a partner play interviewer (a friend, a peer platform, or the AI interviewer in this course). They give hints only when you're stuck, and ask follow-ups at the end.</li>
-<li>Afterwards, score yourself on the rubric axes (problem solving, coding, verification, communication) and write down one thing to fix next time.</li></ol>
+<li>Afterwards, score yourself on the rubric areas (problem solving, coding, verification, communication, complexity) and write down one thing to fix next time.</li></ol>
 <p>For system design and behavioural rounds the same idea applies: speak your design or story out loud to someone, on a timer, and get feedback.</p>`,
 keys:["Practise being watched, not only solving.","45 minutes, real conditions, then a written debrief.","Record yourself to hear filler words and long silences.","Do several mocks in the final weeks before interviews."],
-q:[{q:"What should you look for when reviewing a mock interview recording?",a:`<p>Long silences, starting to code before agreeing an approach, not stating complexity, skipping testing, unclear variable names, defensive reactions to hints, and running out of time. Note the single biggest issue and work on it in the next mock.</p>`,
- f:[["How do you fix 'running out of time'?","Time-box the phases: about 5 minutes clarifying and examples, 5–10 on approach, 15–20 coding, 5 testing, 5 for questions. Check the clock at each phase change."]]},
+q:[{q:"What should you look for when reviewing a mock interview recording?",a:R`<p>I look for the moments that cost points, one area of the rubric at a time:</p>
+<ul><li><b>Problem solving:</b> did I start to code before we agreed on an approach?</li>
+<li><b>Coding:</b> are there unclear names, or one long function?</li>
+<li><b>Verification:</b> did I say "done" without going through an example?</li>
+<li><b>Communication:</b> are there long silences? Did I defend myself when I got a hint?</li>
+<li><b>Complexity:</b> did I forget to say what my solution costs?</li></ul>
+<p>I also write down where the minutes went, and on the next day I solve the problem once more, cleanly. Then I choose the <b>one</b> thing that cost me the most, practise exactly that, and check it in the next mock.</p>`,f:[["How do you fix 'running out of time'?","Time-box the phases: about 5 minutes clarifying and examples, 5–10 on approach, 15–20 coding, 5 testing, 5 for questions. Check the clock at each phase change."]]},
  {q:"How do you play the interviewer well in a peer mock?",a:`<p>Read the problem and its solution beforehand. Stay mostly quiet, answer clarifying questions, give graduated hints only after the candidate has been stuck for a few minutes, ask for complexity and tests, add a follow-up at the end, and give specific feedback against the rubric.</p>`,
  f:[["Why is interviewing others useful for your own preparation?","You see from the other side which behaviours make a candidate easy or hard to evaluate, which changes how you present yourself."]]},
  {q:"How many mock interviews are enough?",a:`<p>There's no fixed number, but many people find their nervousness drops noticeably after five to ten mocks. Keep going until you consistently finish medium problems in time while explaining clearly, and your debriefs stop finding the same issue.</p>`,
@@ -265,7 +269,8 @@ ex:[{t:"A mock interview debrief template",h:`<table><tr><th>Axis</th><th>Score 
 <tr><td>Problem solving</td><td>3</td><td>Found the hash-map idea after one hint.</td></tr>
 <tr><td>Coding</td><td>3</td><td>Clean, but one 30-line function.</td></tr>
 <tr><td>Verification</td><td>2</td><td>Didn't trace; interviewer found the empty-input bug.</td></tr>
-<tr><td>Communication</td><td>4</td><td>Clear narration; asked good clarifying questions.</td></tr></table>
+<tr><td>Communication</td><td>4</td><td>Clear narration; asked good clarifying questions.</td></tr>
+<tr><td>Complexity</td><td>3</td><td>Said O(n) time and why, but forgot the memory for the map.</td></tr></table>
 <p><b>One fix for next time:</b> always trace one example and the empty input before saying "done".</p>`}],
 rel:{c:["method.rubric","method.thinkaloud","method.learn"]}});
 }

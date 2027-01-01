@@ -1,6 +1,5 @@
 // ==== pydeep.async ====
 {
-{
 // async / await: one person, several chores. Machines run alone, so one pair of hands can keep many chores going.
 (() => {
   const JOBS = [["laundry", "load the washing machine", "hang up the clothes", "The washing machine"], ["soup", "put the soup on the stove", "fill the bowls", "The pot of soup"], ["toast", "put bread into the toaster", "butter the toast", "The toaster"], ["dishes", "load the dishwasher", "put the plates away", "The dishwasher"]];
@@ -20,7 +19,7 @@
     const grow = () => all.forEach(i => { const q = timers.find(x => x.i === i); if (q) { const b = bars[i][bars[i].length - 1]; if (b && b.cls === "seen") b.b = Math.min(t, q.at); else bar(i, q.from, Math.min(t, q.at), "seen", "runs"); if (t > q.at) bar(i, q.at, t, "wait"); } else if (ready.includes(i) && began[i]) { const b = bars[i][bars[i].length - 1]; if (b.cls === "wait") b.b = t; else bar(i, b.b, t, "wait"); } });
     let rest = 0; const began = all.map(() => false); let no = 0;
     say(gather ? [11, 12] : [11, 12, 13], S(null), `${NUM[n]} and one pair of hands. ${gather ? "You may switch between them, but you can only do one thing at a time." : `You take them one by one: a new chore begins only when the one before is completely done.`}`,
-      gather ? `${c("gather")} turns ${n > 1 ? `all ${n} coroutines into tasks and puts them` : "the coroutine into a task and puts it"} in line on the event loop. There is one thread, so only one task runs at a time.` : `The loop awaits each ${c("chore()")} to its end before it even calls the next one.`);
+      gather ? `${c("gather")} turns ${n > 1 ? `all ${n} coroutines into tasks and puts them` : "the coroutine into a task and puts it"} in line on the event loop. There is one thread, so only one task runs at a time.` : `The ${c("for")} loop awaits each ${c("chore()")} to its end before it even calls the next one.`);
     while (fin.includes(null)) {
       if (!ready.length) {                                  // nothing to do: go straight to the next machine that stops
         const a = t, L = names(timers.map(x => x.i)); t = Math.min(...timers.map(x => x.at)); idle += t - a; grow(); const who = timers.slice().sort((x, y) => x.at - y.at || x.no - y.no);
@@ -71,6 +70,12 @@
     story: { e: "You are alone at home. Each chore needs your hands for a minute, then a machine runs, then it needs your hands again.", c: `Each chore is a coroutine. At ${c("await")} it pauses, and the <b>event loop</b> runs another one that is ready. One thread does it all.` },
     task: ({ way, n, watch }) => way === "gather" ? { e: `Guess which chore needs you next. At the end, press "${watch.slice(0, n).every(Boolean) ? "watch it" : "walk away"}" and see what changes.`, c: watch.slice(0, n).every(Boolean) ? "Guess which task runs next. At the end, press a time.sleep to turn it into an await." : "Guess which task runs next. At the end, press an await to make that call block." } : { e: "Look for the minutes when you only wait. Then open \"Change it\" and do the chores side by side.", c: "Look for the seconds when nothing runs. Then open \"Change it\" and use gather." },
     press: { e: "Press \"walk away\" to stay and watch a machine instead. Press the minutes to make it run longer.", c: "Press an await to turn it into a blocking call. Press the seconds to add one." },
+    watch: { e: "The lowest row of the time picture: what do your hands do while a machine runs?", c: "The lowest row of the time picture: what does the event loop do while a task waits?" },
+    got: ({ way }) => way === "gather" ? { e: "A machine that runs doesn't need you, so one pair of hands can keep many chores going. Only the waiting overlaps, not your own work. If you stay and watch one machine, no other chore gets your hands.", c: `One thread can keep many tasks going: at an ${c("await")}, a task that has to wait hands control back to the event loop. Only the waits overlap, not the work. A blocking call holds up every task.` }
+      : { e: "If you finish each chore before you begin the next, you wait beside every machine. Start them all first and walk away, and the machines run side by side. Your hands do the same work either way.", c: `${c("await")} in a ${c("for")} loop runs one coroutine after the other, so all the waits add up. The code is async, but nothing overlaps. ${c("asyncio.gather")} starts them together, so their waits can overlap.` },
+    quiz: { q: { e: "A hairdresser works alone and has three customers in the chairs. Which of these holds up the other two?", c: "A web server runs 200 requests as tasks on one event loop. Which of these, inside one coroutine, holds up all the others?" },
+      opts: [{ e: "Half an hour of cutting one customer's hair", c: "A calculation that takes 5 seconds" }, { e: "Hair colour that has to soak in for half an hour", c: "An await on a database that takes 5 seconds" }, { e: "Half an hour under the dryer for one customer", c: "await asyncio.sleep(5)" }], a: 0,
+      why: { e: "Colour and dryer work by themselves, so the hairdresser can go to somebody else. Cutting needs the hairdresser's hands the whole time, and nobody else is there for the other two.", c: `A task gives control back only at an ${c("await")} that has to wait. A calculation has none, so the loop can't switch until it's over. During the other two, the loop runs other tasks.` } },
     start: START, keep: true,
     inputs: [
       { k: "way", n: { e: "How you do them", c: "main()" }, t: "pick", opts: [["gather", { e: "Side by side", c: "gather" }], ["loop", { e: "One by one", c: "await in a loop" }]] },
@@ -121,7 +126,7 @@ asyncio.run(main(chores))`),
       { n: { e: "3 or more chores, nothing watched, and your hands are never free for a moment", c: "3 or more coroutines, no blocking call, and the loop is never idle" }, ok: x => x.end && x.inp.n > 2 && !x.inp.watch.slice(0, x.inp.n).some(Boolean) && x.result[2] === 0, by: { inp: { way: "gather", n: 3, wait: [2, 2, 2, 5], watch: [0, 0, 0, 0] } } },
       { n: { e: "3 or more chores side by side, and yet it takes as long as one by one", c: "gather with 3 or more coroutines that is no faster than one after the other" }, ok: x => x.end && x.inp.way === "gather" && x.inp.n > 2 && x.result[0] === x.s.seq, by: { inp: { way: "gather", n: 3, wait: START.wait, watch: [1, 1, 1, 0] } } },
     ],
-    think: ["Ask of every slow line: does it <b>wait</b> for something else, or does it <b>work</b>? Only waiting can overlap in one thread.", "Look for calls without <code>await</code> that take long: <code>time.sleep</code>, <code>requests.get</code>, a big calculation. Each one freezes all tasks. Use an async library or <code>asyncio.to_thread</code>.", "<code>await</code> in a loop means one after the other. To let the waits overlap, start them together with <code>gather</code>.", "With thousands of tasks, set a limit with <code>asyncio.Semaphore</code>, or the other side will be flooded."],
+    think: ["Ask of every slow line: does it <b>wait</b> for something else, or does it <b>work</b>? Only waiting can overlap in one thread.", "Look for calls without <code>await</code> that take long: <code>time.sleep</code>, <code>requests.get</code>, a big calculation. Each one freezes all tasks. For a wait, use an async library or <code>asyncio.to_thread</code>. For a calculation, use a process.", "<code>await</code> in a loop means one after the other. To let the waits overlap, start them together with <code>gather</code>.", "With thousands of tasks, set a limit with <code>asyncio.Semaphore</code>, or the other side will be flooded."],
     life: ["Web servers written with FastAPI use it: while one request waits for the database, others are answered.", "A program that checks many web pages keeps lots of requests open at once, all in one thread.", "Your browser works in a similar way. When a page's own code runs too long without a pause, the page freezes."],
     map: [["You, with one pair of hands", "The event loop in one thread"], ["A chore", "A coroutine, run as a task"], ["\"It runs alone, I walk away\"", "<code>await asyncio.sleep()</code>, or a network call"], ["Standing there and watching", "A blocking call such as <code>time.sleep()</code>"], ["Things that need your hands next", "The queue of ready tasks"], ["Starting all the machines", "<code>asyncio.gather()</code>"]],
     limit: "A washing machine that has finished waits for you, and so does a paused task. But the times are a model: a second of your own code between two waits would be far too long in a real async program. Usually it takes a tiny part of a second, so one loop can handle thousands of tasks.",
@@ -154,9 +159,7 @@ chores = []`,
   });
 })();
 }
-}
 // ==== pydeep.typing ====
-{
 {
 // Type hints: labels on jars. A checker compares labels before anything runs; the robot (Python) never reads them.
 (() => {
@@ -183,6 +186,14 @@ chores = []`,
     story: { e: "A robot makes pudding from three jars. It <b>can't read</b> labels. Kim can, and looks at the jars before the robot starts.", c: "A type checker such as mypy reads the hints <b>before</b> the program runs. Then Python runs it." },
     task: { e: "Guess who notices a wrong jar: Kim or the robot. Then swap what is in a jar and look again.", c: "Guess who notices a wrong value: the checker or Python. Then change a value and look again." },
     press: { e: "Press what is inside a jar to swap it. Press a label to change it to \"anything\".", c: "Press a value to change it. Press a hint to turn it into Any, and again to put it back." },
+    watch: { e: "The rows \"Kim\" and \"robot\": do the two agree about each jar?", c: "The rows <code>mypy</code> and <code>run</code>: do the two agree about each value?" },
+    // three scenes: a wrong thing that its label can't show, a robot with a test of its own, and all the others
+    got: inp => F.some((_, i) => thing(inp, i).does !== "fine" && fits(inp, i)) ? { e: "Kim can only compare a jar with its label. A label that says \"anything\" is never wrong, and \"milk\" doesn't tell you whether it's still good. For that, somebody has to test what is inside.", c: `A type checker can only compare a value with its hint. ${T("Any")} switches that off, and a value of the right type can still be wrong. To catch that, your own code has to check the value while it runs.` }
+      : inp.door ? { e: "The robot can't read, so a label never stops it. A test of its own does: it looks at the thing inside, whatever the label says, and finds a wrong one before the cooking starts.", c: `Hints check nothing while the program runs, but your own code can. A test in ${T("__post_init__")} looks at the value itself and raises an error at once, before a wrong value is used anywhere.` }
+      : { e: "A label helps only those who read it. Kim does, so a warning can come before the cooking starts. The robot takes whatever is inside, and then a wrong jar shows up late, or never.", c: "Python doesn't check type hints while it runs. A type checker does it earlier, without running the program. A wrong type that gets through can raise an error later, or give a wrong result in silence." },
+    quiz: { q: { e: "A sorting machine without a camera throws parcels onto a belt. One of them has a sticker: \"Glass, be careful\". What does the sticker do?", c: "A script has the line <code>age: int = input(\"Age? \")</code>. You run it without a type checker and type 42. What is in <code>age</code>?" },
+      opts: [{ e: "The machine puts this parcel down gently", c: "The number 42" }, { e: "The machine stops and calls for help", c: "Nothing, because Python raises a TypeError" }, { e: "Only people who read it take more care", c: "The text \"42\"" }], a: 2,
+      why: { e: "The machine can't see the sticker, so this is a parcel like all the others. A sticker doesn't protect the glass by itself. It helps only people who read it in time.", c: "<code>input()</code> always returns text, and a hint neither converts nor checks it. A type checker would report this line. To get a number, write <code>int(input(\"Age? \"))</code>." } },
     start: { has: [0, 0, 1], any: [false, false, false], door: false },
     inputs: [{ k: "door", n: { e: "The robot", c: "Check at runtime" }, t: "pick", opts: [[false, { e: "Just starts", c: "No check" }], [true, { e: "Tests each jar first", c: "__post_init__" }]] }],
     tries: [
@@ -224,7 +235,7 @@ def main() -> str:
         const x = X[i], ok = fits(inp, i), any = inp.any[i], sly = any && x.t !== f.type || x.sour; s.at = i; s.kim[i] = ok ? "ok" : "bad"; if (!ok) warn.push(f.k);
         const ask = sly && !asked ? { q: { e: `The label says ${lab(inp, i)}, and there ${/s$/.test(x.e) ? "are" : "is"} ${x.e} inside. Will Kim say something?`, c: `The hint is ${lab(inp, i, true)} and the value is ${x.c}. Does the checker complain?` }, opts: [{ e: "Yes, that can't be right", c: "Yes, this is a mistake" }, { e: "No, label and jar agree", c: "No, the type fits the hint" }], a: 1, why: any ? { e: "Everything fits \"anything\". A label that promises nothing can't be broken.", c: "Any switches checking off for this field. Every value fits it." } : { e: "It is milk, so the label is true. Kim compares, but doesn't taste.", c: "-3 is an int. A hint says which type, not which values make sense." } } : null;
         if (ask) asked++;
-        add(null, s, any ? `The label says "anything", so whatever is inside fits. Kim has nothing to compare it with.` : ok ? x.sour ? `The label says "milk", and it is milk. Labels say what kind of thing it is, not whether it's any good.` : `Label and contents agree. Nothing to say.` : `The label says ${lab(inp, i)}, but there ${/s$/.test(x.e) ? "are" : "is"} ${x.e} inside. Kim writes a note. The jar stays where it is.`,
+        add(null, s, any ? `The label says "anything", so whatever is inside fits. Kim has nothing to compare it with.` : ok ? x.sour ? `The label says "milk", and it is milk. Labels say what kind of thing it is, not whether it's any good.` : `The label says ${lab(inp, i)}, and there ${/s$/.test(x.e) ? "are" : "is"} ${x.e} inside. Nothing to say.` : `The label says ${lab(inp, i)}, but there ${/s$/.test(x.e) ? "are" : "is"} ${x.e} inside. Kim writes a note. The jar stays where it is.`,
           any ? `${T("Any")} means "don't check this one". The checker accepts every value here.` : ok ? x.sour ? `${T("-3")} is an ${T("int")}, so the type is right. That a negative number makes no sense is not a question of type.` : `${T(x.c)} is ${x.t === "int" ? "an" : "a"} ${T(x.t)}. That fits the hint.` : `${x.t === "None" ? `${T("None")} is not a ${T(f.type)}` : `${T(x.c)} is a ${T(x.t)}, but the hint says ${T(f.type)}`}. The checker reports it. It changes nothing in the program.`, ask);
       });
       const bad = X.findIndex(x => x.does !== "fine"), W = warn.length;
@@ -290,7 +301,7 @@ def main() -> str:
     think: ["Ask <b>who checks this, and when</b>: a tool before the program runs, or your own code while it runs?", "Write hints for the people and tools that read your code. Then really run the checker, or the labels help nobody.", "Test values that come from outside, such as a web form or a file, while the program runs. No label can know what a stranger types.", "A right type is not yet a right value. \"-3 items\" is a number too."],
     life: ["Your code editor underlines a wrong argument while you type. It reads the hints.", "Pydantic, used by the FastAPI web framework, reads hints and checks incoming data at runtime.", "Many teams run mypy or pyright on every change, so that mistakes are found before the program is used."],
     map: [["A label on a jar", "A type hint, such as <code>items: int</code>"], ["What is really inside", "The value"], ["Kim, who compares before the start", "A type checker (mypy, pyright)"], ["The robot that can't read", "Python at runtime"], ["A label that says \"anything\"", "<code>Any</code>"], ["The robot tests each jar itself", "Your own check in <code>__post_init__</code>"]],
-    limit: "Kim is a small model of a type checker: it only compares each value with its own label. Real checkers read the whole program, follow values through every function, and also use hints on return values. One thing in Python does read the hints here: <code>@dataclass</code> takes the field names from them, but it doesn't check any value.",
+    limit: "Kim is a small model of a type checker: it only compares each value with its own label. Real checkers read the whole program, follow values from one function to the next, and also use hints on return values. One thing in Python does read the hints here: <code>@dataclass</code> takes the field names from them, but it doesn't check any value.",
     pre: `from dataclasses import dataclass
 from typing import Any
 def play(values):
@@ -304,7 +315,6 @@ def play(values):
     py: inp => `play([${F.map((_, i) => thing(inp, i).c).join(", ")}])`,
   });
 })();
-}
 }
 // ==== pydeep.pytest ====
 // Tests as a card of checks: choose which numbers to check, run them on a till someone has changed, and see which faults slip through.
@@ -333,7 +343,7 @@ def play(values):
     B: ["The discount starts at 11 pens, not at 10.", "The line says <code>qty > 10</code> where the rule needs <code>>=</code>."],
     C: ["It always takes 10 off, not a tenth. For exactly 10 pens that happens to be the same.", "<code>cost -= 10</code> gives the right answer only when a tenth is 10."],
     D: ["It no longer refuses a number below zero.", "The check for <code>qty < 0</code> is gone."],
-    E: ["It refuses 0 pens too, but buying nothing should simply cost nothing.", "<code>qty <= 0</code> refuses an empty cart too."],
+    E: ["It refuses 0 pens too, but buying nothing should cost nothing.", "<code>qty <= 0</code> refuses an empty cart too."],
     F: ["The discount starts at 5 pens already.", "The line says <code>qty >= 5</code>, so 5 to 9 pens get a discount too."],
   };
   for (const v in FAULT) FAULT[v][1] = FAULT[v][1].replace(/<(?!\/?code>)/g, "&lt;");
@@ -343,6 +353,11 @@ def play(values):
     story: { e: "Pens cost 10 each, a tenth less from 10 pens on. Below 0 is refused. Noor tests a changed till with the numbers on a card.", c: "<code>total(qty)</code> comes in six versions, and most have a bug. The same tests run after every change." },
     task: { e: "Guess if Noor's card can find a fault in this till. Then press another number to put it on the card.", c: "Guess if these tests can find a bug in this version. Then press another qty to test it too." },
     press: { e: "Press a number of pens to put it on the card or take it off. At the end, press a till to check it.", c: "Press a qty to add or remove a test case. At the end, press a letter to load that version." },
+    watch: { e: "Where do the rows \"rule\" and \"till\" differ? And is that number on the card?", c: "Where do the rows <code>want</code> and <code>got</code> differ? And is that <code>qty</code> one of the test cases?" },
+    got: { e: "A card finds only what it asks about, so \"all fine\" can still hide a fault. Choose the numbers with care: the one where a rule begins, the one before it, zero, and one that must be refused.", c: "A test sees only the inputs it uses, so a green run can still hide a bug. Choose the inputs with care: both sides of a boundary, zero, and one that must be refused." },
+    quiz: { q: { e: "On a bus, children under 6 ride free. From 6 to 17 they pay half, and from 18 on it's the full price. Which four ages are the best test?", c: "<code>fare(age)</code> gives 0 under 6, half price from 6 to 17, and full price from 18 on. You may write four test cases. Which ages are best?" },
+      opts: ["3, 10, 30 and 60", "5, 6, 17 and 18", "5, 6, 7 and 8"], a: 1,
+      why: { e: "Mistakes like to sit where a rule begins or ends: a child of 6 rides free, or somebody of 17 pays the full price. These four ages stand on both sides of each border. The other lists miss at least one border.", c: "A mix-up of <code>&lt;</code> and <code>&lt;=</code> shows up only right at a boundary. These four cases stand on both sides of each one. The other lists miss at least one boundary." } },
     start: { ver: "B", tests: [3, 9, 20] },
     inputs: [],
     check: n => n.tests.length ? "" : "Leave at least one number on the list. Without any checks you would learn nothing.",
@@ -392,7 +407,7 @@ def play(values):
     draw(s, { inp, code }) {
       const v = (e, c) => code ? c : e, on = q => inp.tests.includes(q), word = x => x === "err" ? v("no", "err") : x;
       return [
-        { t: "grid", k: "pens", can: v("Press a number of pens", "Press a qty"), cap: v("Pens (marked: on the card). \"no\" means refused", "Cases (marked: in the tests). err: ValueError"), rows: [v("pens", "qty"), v("correct", "want"), v("till asks", "got")], cells: [
+        { t: "grid", k: "pens", can: v("Press a number of pens", "Press a qty"), cap: v("Pens (marked: on the card). \"no\" means refused", "Cases (marked: in the tests). err: ValueError"), rows: [v("pens", "qty"), v("rule", "want"), v("till", "got")], cells: [
           NUM.map(q => ({ v: q, tap: "n" + q, lbl: v(`${q} pens: ${on(q) ? "take it off the card" : "put it on the card"}`, `qty ${q}: ${on(q) ? "remove this case" : "add this case"}`), cls: s.now === q ? "on" : on(q) ? "seen" : "" })),
           NUM.map(q => ({ v: word(want(q)), cls: on(q) ? "seen" : "" })),
           NUM.map(q => { const g = s.got[q], ok = g === want(q); return { v: g === undefined ? on(q) ? "?" : "" : word(g), cls: g === undefined ? "" : ok ? on(q) ? "ok" : "" : "bad" }; })] },
@@ -465,6 +480,8 @@ def play(versions):
   const expr = (s, d) => { let w = Object.keys(P).filter(p => s.hold[p]).map(p => [p, s.hold[p]]); const was = []; while (w.length) { const [x, o] = w.shift(); if (o === d) return x; if (!was.includes(o)) { was.push(o); if (s.hold[o]) w.push([x + ".other", s.hold[o]]); } } return "?"; };
   const line = (s, o) => { if (o === "gc") return "gc.collect()"; const [h, t] = o; if (P[h]) return t === "-" ? `del ${h}` : `${h} = ${expr(s, t)}`; return `${expr(s, h)}.other = ${t === "-" ? "None" : expr(s, t)}`; };
   const drop = (s, L) => { for (const d of L) { s.gone.push(d); s.hold[d] = null; } };
+  // left behind for good: no person leads there, and it isn't about to go home by itself (count 0, or held only by a dog that is about to go)
+  const leaked = s => { const c = { hold: { ...s.hold }, gone: s.gone.slice() }; for (let d; (d = live(c).find(x => !count(c, x)));) drop(c, [d]); return lost(c); };
   // a change, then everything that falls to zero because of it. tell() is called after each part
   const apply = (s, o, tell = () => {}) => {
     if (o === "gc") { const L = lost(s); tell("walk", L); drop(s, L); if (L.length) tell("swept", L); return; }
@@ -480,6 +497,11 @@ def play(versions):
     story: { e: "One rule in this park: a dog whose lead <b>nobody holds</b> goes home at once. Dogs can hold a lead in their mouth too.", c: "An object lives as long as something refers to it: a name, or an attribute such as <code>other</code>. At a count of zero it is freed." },
     task: { e: "Guess which dogs will have to go home. At the end, press a lead to let go of it.", c: "Guess which objects will be freed. At the end, press an arrow to remove that reference." },
     press: { e: "Press a lead to let go. To take one: press who takes it, then the dog. The keeper looks for lost dogs.", c: "Press an arrow to remove it. To add one: press a name or object, then an object. gc.collect() finds leaks." },
+    watch: { e: "The number on each dog: when does it change, and what is it when a dog goes home?", c: "The number on each object: when does it change, and what is it when an object is freed?" },
+    got: { e: "A dog goes home the moment nobody holds its lead. But dogs that hold each other's leads can stay for good, although no person leads to them. To find those, somebody has to start at the people and follow every lead.", c: "CPython frees an object the moment its last reference goes. Objects in a cycle keep each other's count above zero, so counting can't free them. For those, a collector looks for what the program can't reach any more." },
+    quiz: { q: { e: "In a club you may stay if somebody there knows you. Two strangers slip in. They know each other, but nobody else knows them. What does this rule do?", c: "Three objects form a ring: each refers to the next. The list <code>todo</code> still holds one of them. How many of the three does <code>gc.collect()</code> free?" },
+      opts: [{ e: "It lets both of them stay", c: "None" }, { e: "It sends both of them away", c: "All three, because they are a cycle" }, { e: "It sends one of them away", c: "The two that the list doesn't hold" }], a: 0,
+      why: { e: "The rule only asks if somebody knows you, and each of the two has somebody. To find them, you have to start at the people who run the club and follow who knows whom.", c: "The collector frees only what the program can't reach any more. From <code>todo</code> you get to one object, and from there round the ring to the others. A cycle is garbage only when no way leads into it." } },
     start: START, inputs: [], keep: true,
     check: n => n.no ? "No person or name leads to this one any more, so nobody can use it. Only a walk through everything (gc.collect) can still find it." : n.ops.length > MAX ? "Ten changes are plenty. Take the last one back, or open Change it and start over." : "",
     tries: [
@@ -495,7 +517,7 @@ def play(versions):
       const turn = last => { if (!last) return ["", ""]; if (lost(s).length) return [" <b>Your turn:</b> let the keeper walk round.", ` <b>Your turn:</b> press ${T("gc.collect()")}.`]; if (!live(s).length) return [" The park is empty. Take it back, or open <b>Change it</b> to start over.", " Nothing is left. Remove the last line, or open <b>Change it</b> to start over."];
         return s.hold.R === "L" && s.hold.L === "R" ? [" <b>Your turn:</b> press the last lead that a person holds. What happens to the two dogs?", " <b>Your turn:</b> press the last arrow that comes from a name. What happens to the cycle?"] : [" <b>Your turn:</b> press a lead, or a person.", " <b>Your turn:</b> press an arrow, or a name."]; };
       const say = (l, e, c, q, last) => { const t = turn(last); add(l, s, e + t[0], c + t[1], q); };
-      say([5, 6, 7], "Three people, three dogs, and every lead is held by one hand. So all the dogs may stay.", `Three objects, and one name refers to each. Every reference count is 1. (${T("sys.getrefcount")} would show one more, for its own argument.)`, null, !ops.length);
+      say([5, 6, 7], "Three people, three dogs, and every lead is held by one hand. So all the dogs may stay.", `Three objects, and one name refers to each. Every reference count is 1. (${T("sys.getrefcount")} usually shows one more, for its own argument.)`, null, !ops.length);
       ops.forEach((o, k) => {
         const l = HEAD.length + 1 + k, src = line(s, o), before = JSON.parse(JSON.stringify(s)), h = o[0], t = o[1] === "-" ? null : o[1], old = o === "gc" ? null : s.hold[h], after = JSON.parse(JSON.stringify(s)), log = []; s.n = k + 1; apply(after, o, (...x) => log.push(x[0]));
         const who = P[h] || D[h], person = !!P[h], gone = after.gone.filter(d => !before.gone.includes(d)), stuck = lost(after).filter(d => !lost(before).includes(d)); let m = 0;
@@ -524,7 +546,7 @@ def play(versions):
       return { alive: live(s).map(d => NO[d]), counts: live(s).map(d => count(s, d)) };
     },
     draw(s, { inp, code, end }) {
-      const v = (e, c) => code ? c : e, R = reach(s), sel = inp.sel && inp.sel[0] === s.n ? inp.sel[1] : null, L = lost(s), none = !live(s).length, key = x => s.n + ":" + x, name = x => code ? P[x] ? x : NO[x] : P[x] || D[x], o = s.now || "";
+      const v = (e, c) => code ? c : e, R = reach(s), sel = inp.sel && inp.sel[0] === s.n ? inp.sel[1] : null, L = leaked(s), none = !live(s).length, key = x => s.n + ":" + x, name = x => code ? P[x] ? x : NO[x] : P[x] || D[x], o = s.now || "";
       const nodes = Object.entries(code ? AT : PLACE).map(([k, [x, y]]) => {
         if (P[k]) return { k, x, y, r: 21, pic: code ? undefined : WHO[k], v: name(k), tap: none ? undefined : key(k), lbl: v(`${P[k]}: press, then a dog, to take its lead`, `${k}: press, then an object, to make ${k} refer to it`), cls: k === sel || o[0] === k ? "on" : s.hold[k] ? "" : "dim", sub: s.hold[k] ? undefined : v("free hands", "deleted") };
         const g = s.gone.includes(k), n = count(s, k), cut = L.includes(k);
@@ -598,9 +620,14 @@ def go(src):
   PLAY({
     id: "pydeep.bytecode",
     name: { e: "One pile of cards works out any sum", c: "Bytecode on a stack machine" },
-    story: { e: "Nia turns a sum into tiny orders. Omar knows only two: <b>put a card on the pile</b>, or <b>swap the top two for their result</b>.", c: "CPython compiles code to <b>bytecode</b>: small instructions. A virtual machine runs them, and values wait on a <b>stack</b>." },
+    story: { e: "Nia turns a sum into tiny orders. Omar only <b>puts a card on the pile</b> or <b>swaps the top two for their result</b>, until it's done.", c: "CPython compiles code to <b>bytecode</b>: small instructions. A virtual machine runs them, and values wait on a <b>stack</b>." },
     task: { e: "Guess which number lands on the pile next. At the end, press a sign in the sum to change it.", c: "Guess which value comes on top of the stack next. At the end, press an operator to change it." },
     press: { e: "Press a sign, a number or a letter in the sum to change it. The sum is there at the start and the end.", c: "Press an operator, a name or a number to change it. You see them at the start and the end." },
+    watch: { e: "The pile of cards: how high does it get, and which orders make it shrink again?", c: "The stack: how high does it get, and which instructions make it shrink again?" },
+    got: { e: "One pile of cards is enough for any sum, if somebody puts the steps in the right order first. In the list, each sign comes after the two things it needs. So Omar can follow it without knowing the sum.", c: "CPython first translates your code into bytecode: small instructions, in the order in which they have to run. So the machine needs no brackets. It pushes values on a stack, and an operator takes the top two." },
+    quiz: { q: { e: "Some pocket calculators use a pile too: a sign takes the top two numbers and puts the result back. You enter 8, 2 and 3, then +, then −. What do you get?", c: "A function pushes <code>a</code>, <code>b</code> and <code>c</code>, then runs <code>BINARY_OP +</code>, then <code>BINARY_OP -</code>, and returns the result. Which line is its source?" },
+      opts: [{ e: "9, because it's 8 − 2 + 3", c: "return a - b + c" }, { e: "−3, because it's (2 + 3) − 8", c: "return (b + c) - a" }, { e: "3, because it's 8 − (2 + 3)", c: "return a - (b + c)" }], a: 2,
+      why: { e: "The plus takes the top two, 2 and 3, and puts 5 back. Then the minus takes 8 and 5. The 8 was put down earlier, so it stands on the left: 8 − 5 is 3.", c: "The <code>+</code> pops the top two, <code>c</code> and <code>b</code>, and pushes their sum. Then the <code>-</code> finds that sum on top and <code>a</code> below. The deeper one is the left value, so it's <code>a - (b + c)</code>." } },
     start: { expr: "a - b * (c + 1)", a: 20, b: 3, c: 4 },
     inputs: [
       { k: "expr", n: { e: "Your own sum", c: "return ..." }, t: "text" },
@@ -682,7 +709,7 @@ def run(code, names):
       { n: { e: "Take the first sum. Move only the brackets, so that the answer becomes 69", c: "From a - b * (c + 1), move only the brackets and return 69" }, ok: x => x.end && toks(x.inp.expr).filter(t => !/[()]/.test(t)).join("") === "a-b*c+1" && x.inp.a === 20 && x.inp.b === 3 && x.inp.c === 4 && x.result.value === 69, by: { inp: { expr: "(a - b) * c + 1", a: 20, b: 3, c: 4 } } },
       { n: { e: "Write a sum in which Nia works out a part before Omar even starts", c: "Write an expression in which the compiler folds two constants into one" }, ok: x => x.end && x.steps.some(s => s.s.list && s.s.list.some(o => o[2])), by: { inp: { expr: "a * (2 + 5)", a: 3, b: 1, c: 1 } } },
     ],
-    think: ["Compile and run are two steps. A syntax error stops you before the first line runs, because it is found while the list is being written.", "Working out a sum with one stack is a well-known interview problem (reverse Polish notation). Values are pushed, an operator pops two.", "Mind the order: the first value you pop is the right one. With minus and divided by, that matters.", "To see the real instructions of a function, call <code>dis.dis(f)</code>. Use it to explain a speed difference, not to guess one."],
+    think: ["Compile and run are two steps. A syntax error stops you before the first line runs, because it is found while the list is being written.", "Working out a sum with one stack is a well-known interview problem (reverse Polish notation). Values are pushed, an operator pops two.", "Mind the order: the first value you pop belongs on the right of the sign. With minus and divided by, that matters.", "To see the real instructions of a function, call <code>dis.dis(f)</code>. Use it to explain a speed difference, not to guess one."],
     life: ["Java programs are compiled to bytecode for a stack machine too, called the JVM.", "The <code>__pycache__</code> folders next to your Python files hold saved bytecode, so an import needn't compile again.", "WebAssembly, which browsers can run, is described as a stack machine as well."],
     map: [["The sum Nia wants to know", "The source code"], ["Nia, who writes the list", "The compiler"], ["The list of tiny orders", "The bytecode"], ["Omar, who follows it", "The virtual machine"], ["The pile of cards", "The stack"], ["\"Put a card on the pile\"", "<code>LOAD_FAST</code>, <code>LOAD_CONST</code>"], ["\"Take the top two\"", "<code>BINARY_OP</code>"]],
     limit: "This machine knows four instructions, and the real one has far more. Their names and details change with the Python version: 3.13, for example, can load two local variables with one instruction. The real machine is written in C, not in Python.",

@@ -223,7 +223,7 @@ def best_pair(latency, users, allowed):
 why:`Region choice trades latency, cost and legal constraints (GDPR, data residency). A second region near your other big user base often cuts latency more than any code optimisation.`,
 w:["Picking the region closest to the office.","Weight latency by where traffic comes from, within allowed regions.",["Weighted sum per region","Filter by residency","For pairs, each country uses the nearer region"],"Residency rules can exclude the latency-optimal region."]});
 
-P({id:"ze9",tp:"eng",c:"cloud.aws",t:"Presigned URLs: sign, verify, expire",d:"M",pr:2,p:`Write <code>presign(secret, method, path, expires_at)</code> returning <code>"{path}?expires={expires_at}&amp;sig={hex}"</code> where hex is HMAC-SHA256 (key = secret) over <code>"{method}\\n{path}\\n{expires_at}"</code>. Write <code>verify(secret, method, url, now)</code> returning "ok", "expired" (now &gt; expires) or "bad signature" (compare with <code>hmac.compare_digest</code>; check the signature first).`,
+P({id:"ze9",tp:"eng",c:"cloud.aws",t:"Presigned URLs: sign, verify, expire",d:"M",pr:2,p:`Write <code>presign(secret, method, path, expires_at)</code> returning <code>"{path}?expires={expires_at}&amp;sig={hex}"</code> where hex is HMAC-SHA256 (key = secret) over <code>"{method}\\n{path}\\n{expires_at}"</code>. Write <code>verify(secret, method, url, now)</code> returning "ok", "expired" (now &gt; expires) or "bad signature" (compare with <code>hmac.compare_digest</code>; check the signature first). A url whose <code>expires</code> or <code>sig</code> is missing or was changed has a bad signature.`,
 sig:"presign(secret, method, path, expires_at)",st:R`def presign(secret, method, path, expires_at):
     pass
 
@@ -249,10 +249,10 @@ def presign(secret, method, path, expires_at):
 def verify(secret, method, url, now):
     path, _, query = url.partition("?")
     q = parse_qs(query)
-    exp, sig = int(q["expires"][0]), q["sig"][0]
-    if not hmac.compare_digest(sig, _sig(secret, method, path, exp)):
+    exp, sig = q.get("expires", [""])[0], q.get("sig", [""])[0]      # still text: anybody can write anything here
+    if not hmac.compare_digest(sig.encode(), _sig(secret, method, path, exp).encode()):
         return "bad signature"
-    return "expired" if now > exp else "ok"`,
+    return "expired" if now > int(exp) else "ok"`,
 why:`Presigned URLs let a browser upload or download directly from object storage without your servers in the path and without sharing credentials. Changing any signed field (path, method, expiry) breaks the signature.`,
 w:["Making the bucket public.","Sign the method, path and expiry; the server recomputes and compares.",["Build the message","HMAC it","Verify in constant time","Then check expiry"],"Plain == on signatures can leak timing information."]});
 
@@ -324,7 +324,7 @@ sol:R`def lint(dockerfile):
 why:`Each of these is a real cost: unpinned images break builds, copying all code before installing dependencies busts the layer cache on every change, apt lists bloat images, and root containers widen the blast radius of a compromise.`,
 w:["Reviewing Dockerfiles by eye every time.","Check each instruction against simple rules.",["Parse instruction and arguments","Apply rules per instruction","Track ordering state","Report missing USER"],"Order matters: COPY . after installing dependencies keeps the cache."]});
 
-P({id:"ze12",tp:"eng",c:"cloud.serverless",t:"Concurrency limits with Little's law",d:"E",pr:2,p:`By Little's law, concurrent executions ≈ requests per second × average duration. Write <code>concurrency(rps, duration_ms)</code> (rounded up), and <code>throttled(rps, duration_ms, limit)</code> returning the fraction of requests rejected in steady state if concurrency is capped at <code>limit</code>: <code>max(0, 1 − limit / needed)</code> rounded to 3.`,
+P({id:"ze12",tp:"eng",c:"cloud.serverless",t:"Concurrency limits with Little's law",d:"E",pr:2,p:`By Little's law, concurrent executions ≈ requests per second × average duration. Write <code>concurrency(rps, duration_ms)</code> (rounded up), and <code>throttled(rps, duration_ms, limit)</code> returning the fraction of requests rejected in steady state if concurrency is capped at <code>limit</code>: <code>max(0, 1 − limit / needed)</code> rounded to 3. Here <code>needed</code> is the exact number, not the one rounded up.`,
 sig:"concurrency(rps, duration_ms)",st:R`def concurrency(rps, duration_ms):
     pass
 
@@ -343,7 +343,7 @@ def throttled(rps, duration_ms, limit):
 why:`Serverless scales per request, but accounts have concurrency limits. A slow downstream call doubles duration and doubles concurrency at the same traffic, which is how one slow database throttles a whole function.`,
 w:["Counting requests per second only.","Concurrency = rate × duration.",["Convert ms to s","Multiply","Compare with the limit"],"Faster functions need less concurrency for the same traffic."]});
 
-P({id:"ze13",tp:"eng",c:"cloud.cicd",t:"Pipeline critical path",d:"M",pr:2,p:`Jobs are a dict name → <code>(minutes, [needs])</code>. With unlimited runners every job starts as soon as all its needs finish. Write <code>critical_path(jobs)</code> returning <code>(total_minutes, path)</code> where path is the chain of jobs that determines the total (from first to last; when two needs finish at the same time pick the alphabetically first).`,
+P({id:"ze13",tp:"eng",c:"cloud.cicd",t:"Pipeline critical path",d:"M",pr:2,p:`Jobs are a dict name → <code>(minutes, [needs])</code>. With unlimited runners every job starts as soon as all its needs finish. Write <code>critical_path(jobs)</code> returning <code>(total_minutes, path)</code> where path is the chain of jobs that determines the total (from first to last; when two needs, or two last jobs, finish at the same time pick the alphabetically first).`,
 sig:"critical_path(jobs)",
 setup:R`JOBS = {"lint": (2, []), "build": (6, []), "unit": (5, ["build"]), "e2e": (12, ["build"]), "image": (3, ["build"]),
         "deploy-staging": (4, ["unit", "e2e", "image", "lint"]), "smoke": (2, ["deploy-staging"])}`,
@@ -588,7 +588,7 @@ def rank_risks(risks):
 why:`Security budgets are limited. A simple likelihood × impact matrix makes priorities explicit and arguable, so the team fixes ransomware exposure before polishing low-risk issues.`,
 w:["Fixing whatever was in the news.","Score each risk and sort.",["Score = L × I","Map to a level","Sort with tie-breaks"],"Equal scores: prefer the higher impact."]});
 
-P({id:"ze22",tp:"eng",c:"sec.owasp",t:"Stop open redirects",d:"M",pr:2,p:`After login, apps redirect to a <code>next</code> parameter. Write <code>safe_next(next_url, allowed_hosts, default="/")</code>: allow relative paths that start with a single "/" (not "//" and not "/\\"), and absolute http(s) URLs whose host (lowercased, without port) is in allowed_hosts; return the URL if safe, otherwise <code>default</code>. Reject anything with a backslash, control characters or a scheme other than http/https.`,
+P({id:"ze22",tp:"eng",c:"sec.owasp",t:"Stop open redirects",d:"M",pr:2,p:`After login, apps redirect to a <code>next</code> parameter. Write <code>safe_next(next_url, allowed_hosts, default="/")</code>: allow relative paths that start with a single "/" (not "//" and not "/\\"), and absolute http(s) URLs whose host (lowercased, without port) is in allowed_hosts; return the URL if safe, otherwise <code>default</code>. Reject anything with a backslash, a control character (code below 32, or 127), a scheme other than http/https, or an address that can't be parsed (such as <code>https://[</code>, or one whose port isn't a number).`,
 sig:"safe_next(next_url, allowed_hosts, default='/')",
 setup:R`OK = {"app.example.com"}
 BS = chr(92)`,
@@ -598,18 +598,22 @@ sol:R`from urllib.parse import urlsplit
 
 def safe_next(next_url, allowed_hosts, default="/"):
     u = next_url or ""
-    if not u or chr(92) in u or any(ord(c) < 32 for c in u):
+    if not u or chr(92) in u or any(ord(c) < 32 or ord(c) == 127 for c in u):
         return default
     if u.startswith("/") and not u.startswith("//"):
         return u
-    p = urlsplit(u)
+    try:
+        p = urlsplit(u)
+        p.port                  # raises if the port isn't a number
+    except ValueError:          # such as "https://["
+        return default
     if p.scheme.lower() in ("http", "https") and (p.hostname or "") in allowed_hosts:
         return u
     return default`,
 why:`An open redirect makes phishing links look trustworthy: login.yourbank.com/?next=//evil.com. Browsers treat "//host" and "/\\host" as other sites, so naive "starts with /" checks aren't enough.`,
 w:["Redirecting to whatever next says.","Allow only same-site paths or allowlisted hosts, rejecting tricky forms.",["Reject backslashes and control chars","Allow '/path' but not '//host'","Parse absolute URLs and check scheme and host"],"'app.example.com.evil.com' is a different host."]});
 
-P({id:"ze23",tp:"eng",c:"sec.sqli",t:"Build safe dynamic queries",d:"M",pr:2,p:`Search forms need dynamic WHERE clauses. Write <code>build_query(table, filters, order_by=None)</code> returning <code>(sql, params)</code>. Allowed columns and operators come from allowlists: columns <code>name, city, age, created</code>; operators <code>eq "=", gt "&gt;", lt "&lt;", like "LIKE"</code>. Filters are <code>(column, op, value)</code>; values always go into params as <code>?</code> placeholders; anything not allowlisted (table must be "users", unknown column or operator, order_by not in columns, optionally prefixed with "-" for DESC) raises <code>ValueError</code>.`,
+P({id:"ze23",tp:"eng",c:"sec.sqli",t:"Build safe dynamic queries",d:"M",pr:2,p:`Search forms need dynamic WHERE clauses. Write <code>build_query(table, filters, order_by=None)</code> returning <code>(sql, params)</code>. Allowed columns and operators come from allowlists: columns <code>name, city, age, created</code>; operators <code>eq "=", gt "&gt;", lt "&lt;", like "LIKE"</code>. Filters are <code>(column, op, value)</code>; values always go into params as <code>?</code> placeholders; anything not allowlisted (table must be "users", unknown column or operator, order_by not in columns, optionally prefixed with "-" for DESC) raises <code>ValueError</code>. Only <code>None</code> means no ORDER BY: an empty text isn't one of the columns, so it raises <code>ValueError</code> too.`,
 sig:"build_query(table, filters, order_by=None)",
 setup:R`def err(*a, **k):
     try:
@@ -633,7 +637,7 @@ def build_query(table, filters, order_by=None):
     sql = "SELECT * FROM users"
     if where:
         sql += " WHERE " + " AND ".join(where)
-    if order_by:
+    if order_by is not None:
         col = order_by.lstrip("-")
         if col not in COLS or order_by.count("-") > 1:
             raise ValueError("order")
@@ -667,7 +671,7 @@ def accept(req, site):
 why:`CSRF works because browsers attach cookies to cross-site requests. Checking Origin/Referer and requiring a token the attacker's page can't read blocks it; SameSite cookies add another layer.`,
 w:["Relying on the session cookie alone.","Verify where the request came from and that it carries a token only your page knows.",["Skip safe methods","Check Origin, else Referer","Compare tokens in constant time"],"Referer prefix check needs the trailing '/'."]});
 
-P({id:"ze25",tp:"eng",c:"sec.authz",t:"Attribute-based access control",d:"M",pr:2,p:`Policies are dicts: <code>{"effect": "allow"|"deny", "action": a, "when": [conditions]}</code>; a condition is <code>(attr_path, op, value)</code> where attr_path is like "user.dept" or "resource.owner" or "env.hour", op is "eq", "ne", "in", "lt", "gt" or "eq_attr" (value is another attr_path to compare with). Write <code>decide(policies, action, ctx)</code>: deny if any matching deny policy applies; else allow if any matching allow policy applies; else deny. ctx is a nested dict with keys user, resource, env.`,
+P({id:"ze25",tp:"eng",c:"sec.authz",t:"Attribute-based access control",d:"M",pr:2,p:`Policies are dicts: <code>{"effect": "allow"|"deny", "action": a, "when": [conditions]}</code>; a condition is <code>(attr_path, op, value)</code> where attr_path is like "user.dept" or "resource.owner" or "env.hour", op is "eq", "ne", "in", "lt", "gt" or "eq_attr" (value is another attr_path to compare with). Write <code>decide(policies, action, ctx)</code>: deny if any matching deny policy applies; else allow if any matching allow policy applies; else deny. ctx is a nested dict with keys user, resource, env. When an attribute is missing from it, only "ne" holds (AWS IAM does the same): someone without a clearance must not slip past a rule that denies everybody whose clearance isn't high.`,
 sig:"decide(policies, action, ctx)",
 setup:R`POL = [
     {"effect": "allow", "action": "read", "when": [("user.dept", "eq_attr", "resource.dept")]},
@@ -678,9 +682,13 @@ def ctx(uid="u1", dept="eng", clr="low", owner="u1", rdept="eng", level="normal"
     return {"user": {"id": uid, "dept": dept, "clearance": clr}, "resource": {"owner": owner, "dept": rdept, "level": level}, "env": {"hour": hour}}`,
 T:[["decide([], 'read', ctx())","'deny'"],["[decide(POL, 'read', ctx()), decide(POL, 'read', ctx(rdept='hr')), decide(POL, 'read', ctx(level='secret')), decide(POL, 'read', ctx(level='secret', clr='high'))]","['allow', 'deny', 'deny', 'allow']"],["[decide(POL, 'edit', ctx()), decide(POL, 'edit', ctx(hour=22)), decide(POL, 'edit', ctx(owner='u2')), decide(POL, 'delete', ctx())]","['allow', 'deny', 'deny', 'deny']"]],
 h:["get(ctx, 'user.dept') walks the dotted path."],
-sol:R`def get(ctx, path):
+sol:R`MISSING = object()
+
+def get(ctx, path):
     v = ctx
     for p in path.split("."):
+        if not isinstance(v, dict) or p not in v:
+            return MISSING
         v = v[p]
     return v
 
@@ -688,7 +696,9 @@ def holds(ctx, cond):
     path, op, val = cond
     x = get(ctx, path)
     if op == "eq_attr":
-        return x == get(ctx, val)
+        op, val = "eq", get(ctx, val)
+    if x is MISSING or val is MISSING:
+        return op == "ne"
     if op == "eq":
         return x == val
     if op == "ne":
@@ -730,7 +740,7 @@ def check(data, integrity):
 why:`If a CDN or package host is compromised, a changed file no longer matches its hash and the browser refuses to run it. The same idea protects downloads and lockfiles.`,
 w:["Trusting whatever the CDN serves.","Pin a cryptographic hash and verify it before use.",["Hash the bytes","Base64 the digest","Prefix the algorithm","Accept any supported matching hash"],"A single changed byte (even a space) must fail."]});
 
-P({id:"ze27",tp:"eng",c:"sec.ddos",t:"Spot a SYN flood from half-open connections",d:"M",pr:2,p:`Events are <code>(t, src, kind)</code> with kind "SYN" (start of a handshake) or "ACK" (handshake completed for that source's oldest open SYN). Write <code>syn_flood(events, now, timeout=5, limit=3)</code> returning the sorted sources that, at time <code>now</code>, have more than <code>limit</code> half-open handshakes (SYNs without an ACK) that started within the last <code>timeout</code> seconds (now − t ≤ timeout); older half-open ones have been dropped.`,
+P({id:"ze27",tp:"eng",c:"sec.ddos",t:"Spot a SYN flood from half-open connections",d:"M",pr:2,p:`Events are <code>(t, src, kind)</code> with kind "SYN" (start of a handshake) or "ACK" (handshake completed for that source's oldest open SYN, however old it is). Write <code>syn_flood(events, now, timeout=5, limit=3)</code> returning the sorted sources that, at time <code>now</code>, have more than <code>limit</code> half-open handshakes (SYNs without an ACK) that started within the last <code>timeout</code> seconds (now − t ≤ timeout); older half-open ones have been dropped. Ignore events after <code>now</code>.`,
 sig:"syn_flood(events, now, timeout=5, limit=3)",
 setup:R`EV = [(0, "a", "SYN"), (0.1, "a", "ACK"), (1, "b", "SYN"), (1.1, "b", "SYN"), (1.2, "b", "SYN"), (1.3, "b", "SYN"),
       (2, "c", "SYN"), (2.5, "c", "ACK"), (3, "d", "SYN"), (3.1, "d", "SYN"), (3.2, "d", "SYN"), (3.3, "d", "SYN"), (3.4, "d", "SYN")]`,
@@ -809,7 +819,7 @@ def access_tier(device, min_os):
 why:`Zero trust checks the device on every request, not just the user's password. A personal laptop might get web-only access while a managed, patched one gets everything.`,
 w:["Trusting anything on the office network.","Grade the device's health and grant a matching tier.",["Known OS?","Version check","Full requirements","Limited fallback"],"Compare versions numerically: '13.6' < '14.0'."]});
 
-P({id:"ze30",tp:"eng",c:"sec.supply",t:"Catch typosquatted package names",d:"M",pr:2,p:`Write <code>suspicious(deps, popular)</code> returning sorted <code>(dep, lookalike)</code> pairs where a dependency is not itself popular but is within edit distance 1 of a popular package, or equals a popular name after normalising (lowercase, "-" "_" "." treated as the same) but isn't spelt identically. Use Levenshtein distance (insert, delete, substitute).`,
+P({id:"ze30",tp:"eng",c:"sec.supply",t:"Catch typosquatted package names",d:"M",pr:2,p:`Write <code>suspicious(deps, popular)</code> returning sorted <code>(dep, lookalike)</code> pairs where a dependency is not itself popular but is within edit distance 1 of a popular package, or equals a popular name after normalising (lowercase, and any run of "-", "_" and "." counts as one "-") but isn't spelt identically. Use Levenshtein distance (insert, delete, substitute).`,
 sig:"suspicious(deps, popular)",
 setup:R`POP = ["requests", "numpy", "django", "python-dateutil", "urllib3"]`,
 T:[["suspicious(['requests', 'reqeusts', 'requets', 'numpi', 'flask', 'python_dateutil', 'Django'], POP)","[('Django', 'django'), ('numpi', 'numpy'), ('python_dateutil', 'python-dateutil'), ('requets', 'requests')]"],["suspicious(['numpy'], POP)","[]"],["suspicious(['urllib4'], POP)","[('urllib4', 'urllib3')]"]],
@@ -860,7 +870,7 @@ sol:R`def cheapest(node):
 why:`Attack trees show where defence money matters: here the cheapest path is a public bucket plus a key committed to a repo, not the SQL injection everyone worries about.`,
 w:["Defending the most famous attack.","Compute the attacker's cheapest path through AND/OR goals.",["Leaves cost themselves","OR: minimum child","AND: sum of children","Collect the leaves on the path"],"Raising the cost of anything off the cheapest path doesn't change the answer."]});
 
-P({id:"ze32",tp:"eng",c:"sec.secrets",t:"Find high-entropy strings that look like secrets",d:"M",pr:2,p:`Write <code>entropy(s)</code>: Shannon entropy in bits per character, <code>−Σ p·log2(p)</code>, rounded to 2. Write <code>find_secrets(text, min_len=20, threshold=4.0)</code> returning the sorted unique tokens (runs of <code>[A-Za-z0-9+/=_-]</code>) at least min_len long whose entropy is ≥ threshold.`,
+P({id:"ze32",tp:"eng",c:"sec.secrets",t:"Find high-entropy strings that look like secrets",d:"M",pr:2,p:`Write <code>entropy(s)</code>: Shannon entropy in bits per character, <code>−Σ p·log2(p)</code>, rounded to 2. Write <code>find_secrets(text, min_len=20, threshold=4.0)</code> returning the sorted unique tokens (runs of <code>[A-Za-z0-9+/=_-]</code>) at least min_len long whose entropy, rounded to 2, is ≥ threshold.`,
 sig:"find_secrets(text, min_len=20, threshold=4.0)",st:R`def entropy(s):
     pass
 

@@ -40,7 +40,7 @@ def fanout_p99(p99_single, n):
 why:`Parallel fan-out hides latency but multiplies tail risk: with 100 backends, 63% of requests wait for at least one slow call. That's why big systems hedge requests and cut tail latency.`,
 w:["Adding all calls together.","Sequential parts add; parallel parts take the maximum.",["Base case: a call","seq sums","par takes max","Tail: 1 - (0.99)^n"],"An empty parallel block takes 0 ms."]});
 
-P({id:"zh3",tp:"sysd",c:"hld.scaling",t:"An autoscaler with a cooldown",d:"M",pr:2,p:`Write <code>autoscale(load, per_server, start, cooldown, lo=1, hi=20)</code>. <code>load</code> is requests per second each minute. Each minute the desired count is <code>ceil(load / (per_server * 0.7))</code> (target 70% use), clamped to [lo, hi]. Scale up immediately; scale down only if at least <code>cooldown</code> minutes have passed since the last change. Return the server count for each minute.`,
+P({id:"zh3",tp:"sysd",c:"hld.scaling",t:"An autoscaler with a cooldown",d:"M",pr:2,p:`Write <code>autoscale(load, per_server, start, cooldown, lo=1, hi=20)</code>. <code>load</code> is requests per second each minute. Each minute the desired count is <code>ceil(load / (per_server * 0.7))</code> (target 70% use), clamped to [lo, hi]. Scale up immediately; scale down only if at least <code>cooldown</code> minutes have passed since the last change. Return the server count for each minute. Before the first change it may scale down at once.`,
 sig:"autoscale(load, per_server, start, cooldown, lo=1, hi=20)",
 T:[["autoscale([100, 300, 900, 900, 200, 200, 200, 200], 100, 2, 3)","[2, 5, 13, 13, 13, 3, 3, 3]"],["autoscale([5000], 100, 1, 0)","[20]"],["autoscale([0, 0, 0], 100, 5, 0)","[1, 1, 1]"]],
 h:["Track the minute of the last change; compare minute - last ≥ cooldown before going down."],
@@ -57,7 +57,7 @@ def autoscale(load, per_server, start, cooldown, lo=1, hi=20):
 why:`Horizontal scaling only works with a policy: scale up fast for spikes, scale down slowly so a brief dip doesn't throw away capacity you need a minute later (flapping).`,
 w:["Matching servers to load every minute, which flaps.","Target utilisation plus a cooldown before scaling down.",["Desired = ceil(load / target capacity)","Clamp","Up: now","Down: only after cooldown"],"Record the time of every change, up or down."]});
 
-P({id:"zh4",tp:"sysd",c:"hld.cdn",t:"Can the CDN cache this response, and for how long?",d:"M",pr:2,p:`Write <code>cdn_ttl(headers)</code> for a dict of response headers (keys lowercase). Return 0 if <code>cache-control</code> contains <code>private</code>, <code>no-store</code> or <code>no-cache</code>, or if <code>set-cookie</code> is present. Otherwise return <code>s-maxage</code> if present, else <code>max-age</code>, else 0. Directives are comma-separated and may have spaces.`,
+P({id:"zh4",tp:"sysd",c:"hld.cdn",t:"Can the CDN cache this response, and for how long?",d:"M",pr:2,p:`Write <code>cdn_ttl(headers)</code> for a dict of response headers (keys lowercase). Return 0 if <code>cache-control</code> contains <code>private</code>, <code>no-store</code> or <code>no-cache</code>, or if <code>set-cookie</code> is present. Otherwise return <code>s-maxage</code> if present, else <code>max-age</code>, else 0. Directives are comma-separated and may have spaces. Directive names can be in upper or lower case.`,
 sig:"cdn_ttl(headers)",
 T:[["cdn_ttl({'cache-control': 'public, max-age=600, s-maxage=3600'})","3600"],["cdn_ttl({'cache-control': 'max-age=60'})","60"],["[cdn_ttl({'cache-control': 'private, max-age=600'}), cdn_ttl({'cache-control': 'max-age=600', 'set-cookie': 'sid=1'}), cdn_ttl({}), cdn_ttl({'cache-control': 'no-store'})]","[0, 0, 0, 0]"]],
 h:["Parse into a dict: 'max-age=600' → {'max-age': '600'}, 'public' → {'public': ''}."],
@@ -449,7 +449,7 @@ def storage_gb(source_height, minutes):
 why:`Every upload becomes several files so players can switch quality with bandwidth. The ladder decides both quality and the storage bill, which is the dominant cost of a video site.`,
 w:["Storing only the original.","Encode each rung up to the source height and add up bitrates.",["Filter the ladder","Never upscale","Sum bitrates × duration","Convert bits to GB"],"Megabits / 8 = megabytes."]});
 
-P({id:"zh20",tp:"sysd",c:"hld.uber",t:"Surge pricing per zone",d:"E",pr:2,p:`Write <code>surge(requests, drivers)</code>, both dicts zone → count, returning zone → multiplier for every zone in requests: ratio = requests / max(drivers, 1); multiplier = 1.0 if ratio ≤ 1, otherwise <code>min(3.0, 1 + 0.5 * (ratio - 1))</code>, rounded to 1 decimal.`,
+P({id:"zh20",tp:"sysd",c:"hld.uber",t:"Surge pricing per zone",d:"E",pr:2,p:`Write <code>surge(requests, drivers)</code>, both dicts zone → count, returning zone → multiplier for every zone in requests: ratio = requests / max(drivers, 1); multiplier = 1.0 if ratio ≤ 1, otherwise <code>min(3.0, 1 + 0.5 * (ratio - 1))</code>, rounded to 1 decimal with <code>round()</code>.`,
 sig:"surge(requests, drivers)",
 T:[["surge({'center': 30, 'airport': 12, 'suburb': 4}, {'center': 10, 'airport': 8, 'suburb': 9})","{'center': 2.0, 'airport': 1.2, 'suburb': 1.0}"],["surge({'x': 50}, {})","{'x': 3.0}"],["surge({}, {'a': 1})","{}"]],
 h:["max(drivers.get(z, 0), 1) avoids dividing by zero."],
@@ -483,7 +483,7 @@ sol:R`def digest(events, window):
 why:`"Bo and 2 others liked your post" is a digest. Batching cuts notification volume, provider costs and user annoyance; it needs per-user windows in the notification service.`,
 w:["Sending one push per event.","Group each user's events into time windows.",["Track an open window per user","Add events inside it","Close it when an event falls outside","Flush remaining windows"],"t = start + window starts a new window."]});
 
-P({id:"zh22",tp:"sysd",c:"hld.crawler",t:"Normalise URLs so the crawler doesn't fetch duplicates",d:"M",pr:2,p:`Write <code>normalize(url)</code> using <code>urllib.parse</code>: lowercase the scheme and host; drop the default port (80 for http, 443 for https); drop the fragment; use "/" for an empty path; remove the query parameters <code>utm_source, utm_medium, utm_campaign</code> and sort the remaining ones by name (keep blank values). Then <code>unique(urls)</code> returns the distinct normalised URLs in first-seen order.`,
+P({id:"zh22",tp:"sysd",c:"hld.crawler",t:"Normalise URLs so the crawler doesn't fetch duplicates",d:"M",pr:2,p:`Write <code>normalize(url)</code> using <code>urllib.parse</code>: lowercase the scheme and host; drop the default port (80 for http, 443 for https); drop the fragment; use "/" for an empty path; remove the query parameters <code>utm_source, utm_medium, utm_campaign</code> and sort the remaining ones by name, those with the same name by value (keep blank values). Then <code>unique(urls)</code> returns the distinct normalised URLs in first-seen order.`,
 sig:"normalize(url)",st:R`def normalize(url):
     pass
 

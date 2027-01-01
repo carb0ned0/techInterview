@@ -696,7 +696,7 @@ def merge_lists(lists):
             heapq.heappush(h, (lists[i][j + 1], i, j + 1))
     return out`,
 w:["Concatenate and sort.","A heap holding each list's current front: O(N log k).",["Push fronts","Pop smallest","Push its successor"],"Pushing only the value loses which list it came from."]},
-{id:"bdsa-heap-3",d:"M",t:"Run jobs by priority",p:`Write <code>run_jobs(jobs)</code>: jobs are <code>(arrival, priority, name)</code>. At each time step from 0, add the jobs that have arrived, then run the one with the lowest priority number (ties: earliest arrival, then name). One job per step; if none is waiting, time still moves on. Return the names in run order.`,
+{id:"bdsa-heap-3",d:"M",t:"Run jobs by priority",p:`Write <code>run_jobs(jobs)</code>: jobs are <code>(arrival, priority, name)</code>, in any order. At each time step from 0, add the jobs that have arrived, then run the one with the lowest priority number (ties: earliest arrival, then name). One job per step; if none is waiting, time still moves on. Return the names in run order.`,
 sig:"run_jobs(jobs)",st:R`def run_jobs(jobs):
     pass`,
 T:[["run_jobs([(0, 2, 'b'), (0, 1, 'a'), (1, 0, 'c')])","['a', 'c', 'b']"],["run_jobs([(3, 1, 'late')])","['late']"],["run_jobs([])","[]"],["run_jobs([(0, 5, 'x'), (0, 5, 'w')])","['w', 'x']"]],

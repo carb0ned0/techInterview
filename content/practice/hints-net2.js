@@ -1,9 +1,9 @@
-// Networking, part 2 (NAT, routing, proxies, status codes, troubleshooting): exercises, new ladder
-// problems and 3-level hints for the older problems. Part 1 is hints-net.js.
+// Networking, part 2 (NAT, routing, proxies, status codes, troubleshooting): exercises, new ladder problems and
+// constraints for some of the older problems. Part 1 is hints-net.js. The hints are in content/hints/.
 {
 // ---------- net.nat ----------
 P({id:"xf28",tp:"net",c:"net.nat",t:"Fix the NAT: mappings, timeouts and filtering",d:"E",pr:1,kind:"bug",
-p:`A home router's NAT. <code>out(t, ip, port, remote)</code> handles an outgoing packet from a private <code>(ip, port)</code> to <code>remote</code>: it reuses the pair's public port if the mapping exists and has seen traffic within <code>timeout</code> seconds, otherwise it allocates the next public port (40000, 40001…) and records the mapping both ways; either way it refreshes the mapping's last-seen time and remembers the remote. <code>inbound(t, pub, remote)</code> lets a reply through to the private pair only if the mapping is alive <b>and</b> the private side has sent to that remote before (an address-restricted NAT), refreshing it; otherwise <code>"drop"</code>. <code>run</code> in the tests replays operations. The code has three bugs. Find and fix them.`,
+p:`A home router's NAT. <code>out(t, ip, port, remote)</code> handles an outgoing packet from a private <code>(ip, port)</code> to <code>remote</code>: it reuses the pair's public port if the mapping exists and its last traffic was less than <code>timeout</code> seconds ago, otherwise it allocates the next public port (40000, 40001…) and records the mapping both ways; either way it refreshes the mapping's last-seen time and remembers the remote. <code>inbound(t, pub, remote)</code> lets a reply through to the private pair only if the mapping is alive <b>and</b> the private side has sent to that remote before (an address-restricted NAT), refreshing it; otherwise <code>"drop"</code>. <code>run</code> in the tests replays operations. The code has three bugs. Find and fix them.`,
 sig:"Nat(timeout) with out(t, ip, port, remote), inbound(t, pub, remote)",
 st:R`class Nat:
     def __init__(self, timeout, start=40000):
@@ -42,7 +42,6 @@ def run(timeout, ops):
     return out`,
 T:[["run(60, [('out', 0, A, 5000, '8.8.8.8'), ('out', 1, A, 5000, '8.8.8.8'), ('out', 2, '192.168.1.9', 5000, '8.8.8.8')])","[40000, 40000, 40001]"],["run(60, [('out', 0, A, 5000, '8.8.8.8'), ('in', 5, 40000, '8.8.8.8')])","[40000, ('192.168.1.5', 5000)]"],["run(60, [('out', 0, A, 5000, '8.8.8.8'), ('in', 5, 40000, '6.6.6.6'), ('in', 6, 40001, '8.8.8.8')])","[40000, 'drop', 'drop']"],["run(60, [('out', 0, A, 5000, '8.8.8.8'), ('in', 60, 40000, '8.8.8.8')])","[40000, 'drop']"],["run(60, [('out', 0, A, 5000, '8.8.8.8'), ('out', 50, A, 5000, '8.8.8.8'), ('in', 100, 40000, '8.8.8.8')])","[40000, 40000, ('192.168.1.5', 5000)]"],["run(60, [('out', 0, A, 5000, '8.8.8.8'), ('out', 70, A, 5000, '1.1.1.1')])","[40000, 40001]"]],
 h:["A new mapping must be findable from both sides.","Does outgoing traffic keep a mapping alive?","Who is allowed to send replies in?"],
-hz:["NAT rewrites a private (address, port) to the router's public address and a public port, and keeps the mapping both ways so replies can be translated back. Mappings expire when idle, and most home NATs only accept packets from hosts the inside has contacted.","When a new mapping is made, both dicts need an entry. Every outgoing packet must refresh the mapping's last-seen time. The inbound check must also require that the remote is in the mapping's set of contacted hosts.","Add <code>self.by_private[key] = pub</code> when allocating, add <code>entry[1] = t</code> in <code>out</code>, and add <code>or remote not in entry[2]</code> to the inbound condition."],
 sol:R`class Nat:
     def __init__(self, timeout, start=40000):
         self.timeout = timeout
@@ -83,7 +82,6 @@ SYM = ("dependent", "port")`,
 cons:["a and b are \"public\" or one of the (mapping, filtering) pairs above"],
 T:[["traverse('public', 'public')","('direct', 1)"],["[traverse('public', PORT), traverse(PORT, 'public')]","[('direct', 2), ('direct', 1)]"],["traverse(PORT, PORT)","('direct', 2)"],["traverse(FULL, SYM)","('direct', 2)"],["[traverse(SYM, REST), traverse(REST, SYM)]","[('direct', 3), ('direct', 2)]"],["[traverse(SYM, PORT), traverse(PORT, SYM)]","[('relay', None), ('relay', None)]"],["traverse(SYM, SYM)","('relay', None)"]],
 h:["Write a small NAT class with send(private, dest) → public address and accept(public_addr, source) → bool."],
-hz:["Peers behind NAT can't be reached until their own NAT has a mapping and permission for the other side. Hole punching makes both send to each other's STUN-discovered address so each NAT opens a path. It fails when a symmetric NAT uses a different port for the peer than the one STUN saw, and the other NAT filters on exact ports.","Model each NAT with a dict of mappings (key: private address, plus the destination for dependent mapping) and, per public port, the set of destinations sent to. <code>send</code> returns the public source address; <code>accept</code> checks filtering against that set. Then replay STUN and the three rounds in order and test each delivery.","<code>send</code>: public kind returns the private address; else <code>key = (priv, None if mapping == \"eim\" else dest)</code>, allocate on first use, add <code>dest</code> to <code>sent[port]</code>. <code>accept</code>: public → True; port never used → False; \"none\" → True; \"addr\" → any sent IP equals the source IP; \"port\" → source in sent. Rounds: <code>src = sender.send(priv, target)</code>; if <code>receiver.accept(target, src)</code> return direct."],
 sol:R`STUN = ("198.51.100.1", 3478)
 
 class Box:
@@ -178,7 +176,6 @@ setup:R`NET = {"home": [("192.168.1.0/24", "local"), ("0.0.0.0/0", "isp")],
        "transit": [("203.0.113.0/24", "local"), ("10.9.0.0/16", "isp")]}`,
 T:[["lookup(NET['core'], '10.1.200.1')","'dc1'"],["path(NET, 'home', '10.1.2.3')","['home', 'isp', 'core', 'dc1']"],["path(NET, 'home', '192.168.1.7')","['home']"],["path(NET, 'dc1', '203.0.113.5')","['dc1', 'core', 'isp', 'transit']"],["path(NET, 'home', '10.9.9.9', ttl=5)","['home', 'isp', 'core', 'isp', 'core', 'ttl exceeded']"],["path(NET, 'transit', '8.8.8.8')","['transit', 'unreachable']"]],
 h:["Mask both sides.","Longer prefix wins.","Which hop name means delivered?"],
-hz:["Each router only decides the next hop, by longest-prefix match on the destination. Delivery happens at the router whose table says the network is attached. The TTL stops packets caught in a loop, like the isp ↔ core loop for 10.9.0.0/16 here.","<code>matches</code> compares the masked destination with the masked network. <code>lookup</code> replaces the best route only with a strictly longer prefix. <code>path</code> stops when the next hop is the attached marker, otherwise moves to the next router and records it.","Blanks: <code>mask</code>, <code>&gt;</code>, <code>\"local\"</code>, <code>here</code>."],
 sol:R`def to_int(ip):
     v = 0
     for part in ip.split("."):
@@ -222,7 +219,6 @@ setup:R`L = [("A", "B", 1), ("B", "C", 1), ("A", "C", 5), ("C", "D", 1), ("A", "
 cons:["0 ≤ len(links) ≤ 10⁴","1 ≤ cost ≤ 10⁶"],
 T:[["next_hops(L, 'A')","{'B': (1, 'B'), 'C': (2, 'B'), 'D': (3, 'B'), 'E': (2, 'E')}"],["next_hops(L, 'D')","{'A': (3, 'C'), 'B': (2, 'C'), 'C': (1, 'C'), 'E': (1, 'E')}"],["next_hops([('A', 'B', 1), ('A', 'C', 1), ('B', 'D', 1), ('C', 'D', 1)], 'A')","{'B': (1, 'B'), 'C': (1, 'C'), 'D': (2, 'B')}"],["next_hops([('A', 'B', 1), ('C', 'D', 1)], 'A')","{'B': (1, 'B')}"],["next_hops([('A', 'B', 1)], 'Z')","{}"]],
 h:["Run Dijkstra on (cost, first_hop) pairs instead of plain costs."],
-hz:["A router's forwarding table doesn't store whole paths, only the first hop towards each destination. Dijkstra finds the cheapest paths; carrying the first hop along each path gives the table directly.","Build an adjacency list for both directions. Use a heap of <code>(cost, first_hop, node)</code>. When relaxing an edge out of <code>src</code>, the first hop is the neighbour itself; otherwise it's inherited. Compare candidates as tuples <code>(cost, first_hop)</code> so ties go to the smaller first hop.","<code>best = {src: (0, None)}</code>, <code>heap = [(0, \"\", src)]</code>; pop, skip finished nodes; for each neighbour <code>nd = d + c</code>, <code>nf = nb if node == src else first</code>; if better, store and push. Return <code>{n: v for n, v in sorted(best.items()) if n != src}</code>."],
 sol:R`import heapq
 
 def next_hops(links, src):
@@ -276,7 +272,6 @@ st:R`class Proxy:
         return 200, backend, out`,
 T:[["(lambda p: [p.handle('1.1.1.1', {})[1] for _ in range(4)])(Proxy(['a', 'b', 'c']))","['a', 'b', 'c', 'a']"],["(lambda p: (p.down.add('b'), [p.handle('1.1.1.1', {})[1] for _ in range(4)])[1])(Proxy(['a', 'b', 'c']))","['a', 'c', 'a', 'c']"],["(lambda p: (p.down.update({'a', 'b'}), p.handle('1.1.1.1', {}))[1])(Proxy(['a', 'b']))","(503, None, None)"],["Proxy(['a']).handle('203.0.113.9', {'Host': 'x.com'})","(200, 'a', {'Host': 'x.com', 'X-Forwarded-For': '203.0.113.9', 'X-Forwarded-Proto': 'https'})"],["Proxy(['a']).handle('10.0.0.2', {'X-Forwarded-For': '203.0.113.9'})[2]['X-Forwarded-For']","'203.0.113.9, 10.0.0.2'"],["(lambda h: (Proxy(['a']).handle('10.0.0.2', h), h)[1])({'X-Forwarded-For': '203.0.113.9'})","{'X-Forwarded-For': '203.0.113.9'}"]],
 h:["What happens to the index when a backend is down?","Assignment doesn't copy a dict.","Earlier proxies' entries must survive."],
-hz:["A reverse proxy spreads requests over healthy backends and tells them who the real client is: each proxy appends the address it received the request from to X-Forwarded-For. It must not modify the request object it was given.","In <code>pick</code> the index only moves on success, so a down backend is checked again and again. In <code>handle</code>, <code>out = headers</code> is the same dict as the caller's, and assigning the client IP throws away the existing chain.","Move <code>self.i += 1</code> before the <code>if</code>, use <code>out = dict(headers)</code>, and set <code>out[\"X-Forwarded-For\"] = prior + \", \" + client_ip if prior else client_ip</code> with <code>prior = out.get(\"X-Forwarded-For\")</code>."],
 sol:R`class Proxy:
     def __init__(self, backends):
         self.backends = list(backends)
@@ -310,7 +305,6 @@ sig:"strip_hop(headers)",st:R`def strip_hop(headers):
 cons:["0 ≤ len(headers) ≤ 100"],
 T:[["strip_hop({'Host': 'a.com', 'Connection': 'keep-alive', 'Keep-Alive': 'timeout=5', 'Accept': '*/*'})","{'Host': 'a.com', 'Accept': '*/*'}"],["strip_hop({'connection': 'close, X-Debug', 'X-Debug': '1', 'x-trace': '7', 'Proxy-Authorization': 'Basic abc'})","{'x-trace': '7'}"],["strip_hop({'Transfer-Encoding': 'chunked', 'TE': 'trailers', 'Upgrade': 'websocket', 'Content-Type': 'text/html'})","{'Content-Type': 'text/html'}"],["strip_hop({})","{}"]],
 h:["Collect the extra names from the Connection header first."],
-hz:["A proxy is two separate HTTP connections joined together. Headers about one hop (how that connection is framed, kept alive or upgraded, credentials for the proxy itself) must not leak onto the next hop.","Make a lowercase set of the fixed hop-by-hop names. Find the Connection header (any case) and add each comma-separated token, stripped and lowercased. Then keep every header whose lowercased name is in neither set.","<code>named = {x.strip().lower() for x in v.split(\",\") if x.strip()}</code> for the Connection value; return <code>{k: v for k, v in headers.items() if k.lower() not in HOP and k.lower() not in named}</code>."],
 sol:R`HOP = {"connection", "keep-alive", "proxy-authorization", "proxy-authenticate",
        "te", "trailer", "transfer-encoding", "upgrade"}
 
@@ -331,7 +325,6 @@ setup:R`R = [(0, 10, "GET"), (1, 10, "GET"), (2, 10, "POST"), (3, 1, "GET"), (5,
 cons:["0 ≤ len(requests) ≤ 10⁴","1 ≤ n_backends ≤ 100"],
 T:[["balance(R, 3, set())","([0, 1, 2, 0, 0, 1], [2, 1, 1])"],["balance(R, 3, {0})","([1, 2, 502, 1, 1, 502], [0, 2, 1])"],["balance(R, 2, {1})","([0, 0, 502, 0, 0, 502], [3, 0])"],["balance([], 2, set())","([], [0, 0])"],["balance([(0, 5, 'GET')], 1, {0})","([502], [0])"]],
 h:["Keep a list of end times per backend and drop the finished ones before each request."],
-hz:["Least-connections sends work where there is the least of it, which adapts to slow backends better than round-robin. Its known weakness: a backend that fails instantly never holds connections, so it always looks the least loaded and keeps attracting traffic, as test 2 shows.","For each request, first remove end times ≤ t from every backend. Sort backend indexes by (active count, index). Try the first one, and for idempotent methods the second too; a failing backend is skipped as a 502; a healthy one gets the end time added and its peak updated.","<code>active[b] = [e for e in active[b] if e &gt; t]</code>; <code>order = sorted(range(n), key=lambda b: (len(active[b]), b))</code>; <code>tries = order[:2] if method in IDEM else order[:1]</code>; first non-failing try gets <code>active[b].append(t + dur)</code> and <code>peak[b] = max(peak[b], len(active[b]))</code>; else 502."],
 sol:R`IDEM = {"GET", "HEAD", "PUT", "DELETE", "OPTIONS"}
 
 def balance(requests, n_backends, failing):
@@ -400,7 +393,6 @@ st:R`class Api:
         return 405, {"Allow": "DELETE, PUT"}`,
 T:[["Api().handle('GET', '/items')","(401, {'WWW-Authenticate': 'Bearer'})"],["(lambda a: [a.handle('POST', '/items', {'name': 'pen'}, user='ann'), a.handle('POST', '/items', {}, user='ann')])(Api())","[(201, {'Location': '/items/1'}), (422, {})]"],["(lambda a: (a.handle('POST', '/items', {'name': 'pen'}, user='ann'), [a.handle('DELETE', '/items/1', user='bob'), a.handle('DELETE', '/items/1', user='ann'), a.handle('DELETE', '/items/1', user='ann')])[1])(Api())","[(403, {}), (204, {}), (404, {})]"],["(lambda a: (a.handle('POST', '/items', {'name': 'pen'}, user='ann'), [a.handle('PUT', '/items/1', {'name': 'ink'}, {'If-Match': '1'}, 'ann'), a.handle('PUT', '/items/1', {'name': 'cap'}, {'If-Match': '1'}, 'ann')])[1])(Api())","[(200, {'ETag': '2'}), (412, {})]"],["[Api().handle('PATCH', '/items', user='ann'), Api().handle('GET', '/users', user='ann')]","[(405, {'Allow': 'GET, POST'}), (404, {})]"]],
 h:["Not authenticated: who are you?","Well-formed but semantically invalid.","Authenticated, but not allowed."],
-hz:["Status codes tell the client what to do next: 401 means send credentials, 403 means don't bother retrying, 405 means use another method (and Allow lists which), 422 means fix the data, 412 means your copy is out of date.","The first blank is the code that goes with WWW-Authenticate. The second is for a valid JSON body missing a required field. The third is the unsupported-method code (it appears again at the bottom). The fourth is for a logged-in user who isn't the owner.","Blanks: <code>401</code>, <code>422</code>, <code>405</code>, <code>403</code>."],
 sol:R`class Api:
     def __init__(self):
         self.items = {}
@@ -449,7 +441,6 @@ sig:"call(responses, method=\"GET\", max_attempts=4, base=1, cap=8)",st:R`def ca
 cons:["responses has enough entries for the call to finish","1 ≤ max_attempts ≤ 20"],
 T:[["call([(200, {})])","{'status': 200, 'requests': 1, 'waited': 0, 'method': 'GET'}"],["call([(503, {}), (503, {}), (200, {})])","{'status': 200, 'requests': 3, 'waited': 3, 'method': 'GET'}"],["call([(429, {'Retry-After': '30'}), (200, {})], 'POST')","{'status': 200, 'requests': 2, 'waited': 30, 'method': 'POST'}"],["call([(502, {}), (200, {})], 'POST')","{'status': 502, 'requests': 1, 'waited': 0, 'method': 'POST'}"],["call([(504, {})] * 6)","{'status': 504, 'requests': 4, 'waited': 7, 'method': 'GET'}"],["call([(503, {})] * 9, max_attempts=6)","{'status': 503, 'requests': 6, 'waited': 23, 'method': 'GET'}"],["[call([(302, {}), (201, {})], 'POST')['method'], call([(303, {}), (200, {})], 'PUT')['method']]","['GET', 'GET']"],["call([(307, {}), (503, {}), (201, {})], 'POST')","{'status': 201, 'requests': 3, 'waited': 1, 'method': 'POST'}"],["call([(301, {})] * 7)","{'status': 'too many redirects', 'requests': 6, 'waited': 0, 'method': 'GET'}"]],
 h:["Loop over the responses; keep separate counters for requests, retries and redirects."],
-hz:["Good clients treat status codes as instructions: 3xx says where to go (and whether the method survives), 429 and 503 say \"later\", 502 and 504 say \"maybe later, if repeating is safe\". Exponential backoff with a cap (and Retry-After when given) keeps retries from piling onto a struggling server.","Iterate over the scripted responses, counting each as a request. A redirect bumps the redirect counter, maybe changes the method, and continues. Otherwise decide if it's retryable; if not, or if this was the last allowed attempt, return. Else count a retry and add the wait.","Retryable: <code>status in (429, 503) or (status in (502, 504) and method in IDEMPOTENT)</code>. Final if <code>not retryable or retries + 1 &gt;= max_attempts</code>. Then <code>retries += 1</code>; wait <code>int(ra)</code> if <code>Retry-After</code> is present, else <code>min(cap, base * 2 ** (retries - 1))</code>."],
 sol:R`IDEMPOTENT = {"GET", "HEAD", "PUT", "DELETE", "OPTIONS"}
 
 def call(responses, method="GET", max_attempts=4, base=1, cap=8):
@@ -495,19 +486,21 @@ st:R`def diagnose(r):
     return "ok"
 
 def listening(ss_lines, port):
+    found = []
     for line in ss_lines:
         state, recvq, sendq, local, peer = line.split()
         addr, p = local.split(":")
         if state == "LISTEN" and int(p) == port:
-            return "loopback only" if addr in ("127.0.0.1", "[::1]") else "ok"
-    return "not listening"`,
+            found.append(addr)
+    if not found:
+        return "not listening"
+    return "loopback only" if all(a in ("127.0.0.1", "[::1]") for a in found) else "ok"`,
 setup:R`SS = ["LISTEN 0 128 127.0.0.1:8080 0.0.0.0:*",
       "LISTEN 0 128 [::]:443 [::]:*",
       "ESTAB 0 0 10.0.0.5:5432 10.0.0.9:51000",
       "LISTEN 0 64 [::1]:9000 [::]:*"]`,
 T:[["diagnose({'dns': None})","'dns: name does not resolve'"],["diagnose({'dns': '203.0.113.5', 'tcp': 'timeout'})","'tcp: no answer (firewall drop, wrong address or host down)'"],["diagnose({'dns': '203.0.113.5', 'tcp': 'refused'})","'tcp: refused (host up, nothing listening on the port)'"],["diagnose({'dns': '203.0.113.5', 'tcp': 'ok', 'tls': 'certificate expired'})","'tls: certificate expired'"],["[diagnose({'dns': '1.2.3.4', 'tcp': 'ok', 'http': s}) for s in (200, 404, 500, 502, 504)]","['ok', 'http: client error', 'http: server error', 'http: the proxy cannot reach a healthy backend', 'http: the proxy cannot reach a healthy backend']"],["[listening(SS, p) for p in (8080, 443, 9000, 5432, 22)]","['loopback only', 'ok', 'loopback only', 'not listening', 'not listening']"]],
 h:["Which one involves an RST?","Specific checks must come before general ones.","IPv6 addresses contain colons too."],
-hz:["Work bottom-up and read each symptom precisely: refused proves the packet reached a live host; a timeout means it was dropped or went nowhere. Specific 5xx codes from proxies point upstream. On the server, the bind address decides who can connect.","The two TCP messages are swapped. The 502/504 test can never run because the general <code>&gt;= 500</code> test catches those codes first. Splitting <code>[::]:443</code> on every colon gives too many parts; only the last colon separates the port.","Swap the two TCP messages back, move the <code>(502, 504)</code> check above the <code>&gt;= 500</code> one, and use <code>addr, _, p = local.rpartition(\":\")</code>."],
 sol:R`def diagnose(r):
     if r.get("dns") is None:
         return "dns: name does not resolve"
@@ -527,12 +520,15 @@ sol:R`def diagnose(r):
     return "ok"
 
 def listening(ss_lines, port):
+    found = []
     for line in ss_lines:
         state, recvq, sendq, local, peer = line.split()
         addr, _, p = local.rpartition(":")
         if state == "LISTEN" and int(p) == port:
-            return "loopback only" if addr in ("127.0.0.1", "[::1]") else "ok"
-    return "not listening"`,
+            found.append(addr)
+    if not found:
+        return "not listening"
+    return "loopback only" if all(a in ("127.0.0.1", "[::1]") for a in found) else "ok"`,
 why:`"Refused" versus "timeout" is the single most useful distinction in network debugging: refused sends you to the server process (is it running, on which port?), timeout sends you to firewalls, security groups and routing. A server bound to 127.0.0.1:8080 inside a container answers curl inside the container and refuses or ignores everyone else.`,
 w:["Report the last failing check, or treat all 5xx the same.","First failure bottom-up, specific codes before general ones, and parse addresses from the right.",["dns → tcp → tls → http","refused = RST; timeout = silence","502/504 before the generic 5xx","rpartition(\":\") for IPv6-safe ports"],"Splitting addresses on every colon, which breaks as soon as an IPv6 address appears."]});
 
@@ -546,7 +542,6 @@ def mss(link_mtus):
 cons:["1 ≤ len(link_mtus) ≤ 64","68 ≤ each MTU ≤ 65535"],
 T:[["pmtu([1500, 1500, 1500], False, [64, 1500])","['ok', 'ok']"],["pmtu([1500, 1420, 1500, 1400], False, [1400, 1450, 1500])","['ok', 'frag needed: 1420', 'frag needed: 1420']"],["pmtu([1500, 1420], True, [1200, 1500])","['ok', 'black hole']"],["[mss([1500, 1420, 1500]), mss([9000, 1500])]","[1380, 1460]"]],
 h:["The first link with MTU < size is the one that reports."],
-hz:["A VPN or tunnel adds headers, lowering the MTU on part of the path (1420 for WireGuard is typical). Small packets (pings, SSH keystrokes, small API responses) fit; full-size ones don't. With ICMP blocked, connections open fine but hang as soon as large data flows.","For each size, find the first link whose MTU is smaller than the size. None → ok; otherwise the outcome depends on whether ICMP gets back. The MSS uses the smallest MTU on the whole path.","<code>small = next((m for m in link_mtus if m &lt; size), None)</code>; return \"ok\", \"black hole\" or <code>\"frag needed: %d\" % small</code>. <code>mss</code> is <code>min(link_mtus) - 40</code>."],
 sol:R`def pmtu(link_mtus, icmp_blocked, sizes):
     out = []
     for size in sizes:
@@ -574,7 +569,6 @@ setup:R`LINES = ["dns=0.020 connect=0.050 tls=0.110 ttfb=0.900 total=0.950",
 cons:["1 ≤ len(lines) ≤ 10⁴","times are non-decreasing among the non-zero marks"],
 T:[["breakdown(LINES)","({'dns': 20, 'tcp': 30, 'tls': 60, 'server': 790, 'transfer': 50}, 'server')"],["breakdown(['dns=0.300 connect=0.320 tls=0 ttfb=0.400 total=0.410'])","({'dns': 300, 'tcp': 20, 'tls': 0, 'server': 80, 'transfer': 10}, 'dns')"],["breakdown(['dns=0.010 connect=0.200 tls=0.420 ttfb=0.450 total=0.460'])","({'dns': 10, 'tcp': 190, 'tls': 220, 'server': 30, 'transfer': 10}, 'tls')"]],
 h:["Subtract from the last non-zero mark, not from the previous field."],
-hz:["Splitting a slow request into DNS, TCP, TLS, server wait and transfer tells you whom to talk to: a slow DNS resolver, a long network path (TCP and TLS are each about one round trip), or a slow backend (server time). Medians over several runs avoid being fooled by one outlier.","Parse each line into a dict of floats. Walk the five marks in order with <code>prev = 0</code>: a zero mark gives a zero phase and leaves <code>prev</code> alone; otherwise the phase is <code>mark - prev</code> and <code>prev</code> moves. Collect per-phase lists, take <code>statistics.median</code>, multiply by 1000 and round.","Marks in order: dns, connect, tls, ttfb, total → phases dns, tcp, tls, server, transfer. <code>med = {p: round(statistics.median(xs) * 1000) for p, xs in per.items()}</code>; <code>slowest = max(PH, key=lambda p: (med[p], -PH.index(p)))</code>."],
 sol:R`import statistics
 
 PH = ["dns", "tcp", "tls", "server", "transfer"]
@@ -598,45 +592,15 @@ def breakdown(lines):
 why:`In the third test TCP and TLS each take about 200 ms: a long round trip (a faraway server), the case for a CDN or connection reuse. In the second, plain HTTP reports tls=0, and naively computing ttfb − tls would give 400 ms of "server time"; skipping zero marks gives the true 80 ms. The reused connection in LINES shows why: everything before ttfb is 0.`,
 w:["Subtract consecutive fields directly.","Phases from cumulative marks, skipping zeros, then medians per phase.",["parse key=value floats","phase = mark − last non-zero mark","zero mark → zero phase","median × 1000, rounded; slowest with earlier phase winning ties"],"Subtracting a zero TLS mark, which turns the whole connection time into fake server time."]});
 
-// ---------- hints for the older problems (lessons 12-16) ----------
-PX("nw14",{cons:["0 ≤ len(events) ≤ 10⁴"],hz:[
-"A NAT gives each new private (address, port) a public port and remembers the mapping both ways; replies to a public port are translated back, and packets to unmapped ports are dropped.",
-"Keep two dicts: private pair → public port, and public port → private pair, plus the next free port. An outgoing event reuses or creates a mapping; an incoming event looks up the public port.",
-"For \"out\": if the pair is new, map it to <code>nxt</code> in both dicts and increment; append the public port. For \"in\": append <code>in_map.get(port, \"drop\")</code>."]});
-PX("zs20",{cons:["0 ≤ len(rules) ≤ 100","1 ≤ port ≤ 65535"],hz:[
-"Port forwarding is a static NAT rule: traffic arriving on an external port (or range) is sent to a fixed internal machine and port. The first matching rule wins.",
-"For each rule check the protocol (equal, or the rule says both) and that the port is in the external range; the internal port keeps the same offset from the start of the range.",
-"<code>for p, lo, hi, ip, ilo in rules: if p in (proto, \"both\") and lo &lt;= port &lt;= hi: return ip, ilo + (port - lo)</code>; return None."]});
-PX("nw15",{cons:["0 ≤ len(table) ≤ 10⁴"],hz:[
-"Routers pick the most specific route: of all prefixes containing the destination, the longest one wins, with 0.0.0.0/0 as the catch-all default.",
-"Convert addresses to 32-bit ints. For each route build its mask from the prefix length and check whether the destination matches; keep the match with the largest prefix length.",
-"<code>mask = (0xFFFFFFFF &lt;&lt; (32 - n)) &amp; 0xFFFFFFFF</code>; if <code>dst &amp; mask == net &amp; mask and n &gt; best_len</code>, keep this hop. Start with <code>best_len = -1</code> so /0 can match."]});
-PX("nw16",{cons:["0 ≤ len(path) ≤ 64"],hz:[
-"traceroute sends probes with growing TTL; the router where the TTL hits zero reveals itself, except routers configured not to answer, which show as *.",
-"The probe with TTL k is answered by the k-th hop, so the output is the path itself with silent routers replaced.",
-"<code>return [\"*\" if hop in silent else hop for hop in path]</code>."]});
-PX("nw17",{cons:["0 ≤ trusted","xff is a comma-separated list, possibly empty"],hz:[
-"Every proxy appends the address it received the request from, so the rightmost entries were added by your own infrastructure and the leftmost by whoever sent the request (who can forge them).",
-"Build the chain from the X-Forwarded-For entries plus the TCP peer. Skip <code>trusted</code> entries from the right; the next one is the client as far as you can trust. Clamp to the leftmost entry.",
-"<code>chain = [x.strip() for x in xff.split(\",\") if x.strip()] + [peer]</code>; return <code>chain[max(0, len(chain) - 1 - trusted)]</code>."]});
-PX("zs21",{cons:["0 ≤ len(routes) ≤ 1000"],hz:[
-"A reverse proxy routes by host and path. Exact host rules beat the * wildcard, and among those the longest path prefix wins; a prefix only matches at a segment boundary.",
-"Write <code>prefix_ok</code>: \"/\" matches everything; otherwise the path equals the prefix or starts with prefix + \"/\". Score each matching route as <code>(exact_host, len(prefix))</code> and keep the best.",
-"For each <code>h, prefix, backend</code>: if <code>(h == host or h == \"*\") and prefix_ok(prefix, path)</code>, compute <code>key = (h == host, len(prefix))</code> and keep it if larger. Return the best backend or None."]});
-PX("nw18",{cons:["100 ≤ status ≤ 599"],hz:[
-"Only some failures are worth retrying: rate limiting and temporary unavailability or gateway errors. And only requests that are safe to repeat (idempotent methods) should be retried automatically.",
-"Check membership of the status in the retryable set and of the uppercased method in the idempotent set; both must hold.",
-"<code>return status in {429, 502, 503, 504} and method.upper() in {\"GET\", \"HEAD\", \"PUT\", \"DELETE\", \"OPTIONS\"}</code>."]});
-PX("zs22",{cons:["now is a timezone-aware datetime"],hz:[
-"Retry-After is either a number of seconds or an HTTP date. A client should wait that long, never a negative amount, and ignore values it can't parse.",
-"Find the header case-insensitively. If the stripped value is all digits, that's the answer. Otherwise parse it with <code>email.utils.parsedate_to_datetime</code> (catching errors) and subtract <code>now</code>.",
-"<code>v = next((val for k, val in headers.items() if k.lower() == \"retry-after\"), None)</code>; digits → <code>int(v)</code>; else <code>when = parsedate_to_datetime(v)</code> in a try; return <code>max(0, int((when - now).total_seconds()))</code>."]});
-PX("nw19",{cons:["checks has only the six names below as keys"],hz:[
-"Troubleshoot bottom-up: if the link is down, nothing above it can work, so the lowest failing layer is the one to fix first.",
-"Walk the checks in order link, gateway, internet, dns, tcp, http; a missing check counts as passed. Return the first one that failed.",
-"<code>for name in [\"link\", \"gateway\", \"internet\", \"dns\", \"tcp\", \"http\"]: if not checks.get(name, True): return name</code>; return \"ok\"."]});
-PX("zs23",{cons:["output is the text of one Linux ping run"],hz:[
-"ping prints one line per reply with its round-trip time, then a summary with packets transmitted and received. Loss and latency statistics come from those.",
-"Use regular expressions: <code>time=([\\d.]+) ms</code> for every reply and <code>(\\d+) packets transmitted</code> for the count sent. Received is the number of reply times found.",
-"<code>times = [float(t) for t in re.findall(r\"time=([\\d.]+) ms\", output)]</code>; loss = <code>round(100 * (sent - len(times)) / sent, 1)</code>; average and maximum rounded to 2, or None with no replies."]});
+// ---------- constraints for the older problems (lessons 12-16) ----------
+PX("nw14",{cons:["0 ≤ len(events) ≤ 10⁴"]});
+PX("zs20",{cons:["0 ≤ len(rules) ≤ 100","1 ≤ port ≤ 65535"]});
+PX("nw15",{cons:["0 ≤ len(table) ≤ 10⁴"]});
+PX("nw16",{cons:["0 ≤ len(path) ≤ 64"]});
+PX("nw17",{cons:["0 ≤ trusted","xff is a comma-separated list, possibly empty"]});
+PX("zs21",{cons:["0 ≤ len(routes) ≤ 1000"]});
+PX("nw18",{cons:["100 ≤ status ≤ 599"]});
+PX("zs22",{cons:["now is a timezone-aware datetime"]});
+PX("nw19",{cons:["checks has only the six names above as keys"]});
+PX("zs23",{cons:["output is the text of one Linux ping run"]});
 }

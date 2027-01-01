@@ -50,7 +50,7 @@ q:[{q:"Check whether a binary tree is height-balanced in O(n).",a:`<p>Post-order
  f:[["What's the naive approach's cost?","Calling a separate height() at every node is O(n log n) for balanced trees and O(n²) for skewed ones."]]},
  {q:"Serialise and deserialise a binary tree.",a:`<p>Preorder with a marker for empty children ("#") captures the shape uniquely. Deserialise by reading tokens in the same order with a recursive builder. Level-order with markers works too. Both are O(n).</p>`,
  f:[["Why do you need null markers?","Without them, different trees can produce the same preorder sequence; the markers record exactly where subtrees end."]]}],
-fx:{1:[["How do you return levels as separate lists?","Process the queue in batches: record len(q) at the start of each level and pop exactly that many nodes."]]}});
+fx:{1:[["A tree has a million nodes. For which shape does BFS need less memory than DFS?","For a chain: every node has only one child. Then the queue never holds more than one node, while the recursion is a million calls deep, and Python would stop it after about 1,000. In a perfect tree it's the other way round: about 20 calls deep, but half a million nodes in the queue. So take BFS for a deep, narrow tree, and DFS for a wide, shallow one."]]}});
 
 MORE({id:"dsa.bst",
 deep:`<p>In a BST, every value in the left subtree is smaller than the node and every value in the right is larger, so search, insert and delete follow one path: O(h), where h is the height. Balanced trees (AVL, red-black) keep h = O(log n); an unbalanced BST built from sorted input degenerates into a list with h = n.</p>
@@ -82,7 +82,7 @@ print(valid(root), valid(T(5, T(1), T(4, T(3), T(6)))))   # True False
 print(kth_smallest(root, 3), lca(root, 3, 5), lca(root, 2, 8))`,run:true}],
 q:[{q:"Find the in-order successor of a node in a BST.",a:`<p>If the node has a right subtree, the successor is the leftmost node of that subtree. Otherwise, search from the root: whenever you go left, the current node is a candidate successor. O(h).</p>`,
  f:[["What if nodes have parent pointers?","Without a right subtree, walk up until you arrive from a left child; that parent is the successor."]]}],
-fx:{1:[["What property of B-trees helps on disk?","Each node holds hundreds of keys and fills a disk page, so the tree is only 3–4 levels deep for billions of rows: few disk reads per lookup."]]}});
+fx:{1:[["All the data fits into memory. Does a B-tree still make sense there?","Yes, with smaller nodes. Memory is slow too, compared with the cache of the processor: every step to a node somewhere else can cost about 100 nanoseconds. If ten keys lie side by side in one node, they come into the cache nearly together, and the tree has far fewer levels. That's why Rust's <code>BTreeMap</code> is such a tree, although it only lives in memory."]]}});
 
 MORE({id:"dsa.heap",
 deep:`<p>A binary heap is a complete binary tree stored in an array: children of i are at 2i+1 and 2i+2, the parent at (i−1)//2. Push appends and "sifts up"; pop swaps the root with the last element, removes it and "sifts down". Both are O(log n); peeking at the minimum is O(1).</p>
@@ -117,7 +117,7 @@ def least_interval(tasks, n):
 print(least_interval(list("AAABBB"), 2))   # 8: A B idle A B idle A B`,run:true}],
 q:[{q:"Find the k-th smallest element in a sorted matrix (rows and columns sorted).",a:`<p>Push the first element of each row into a min-heap with its position; pop k times, each time pushing the next element in the popped element's row. O(k log n). An alternative is binary search on the value range, counting elements ≤ mid with a staircase walk in O(n) per step.</p>`,
  f:[["Which is better for large k?","Binary search on values: O(n log(max − min)) regardless of k."]]}],
-fx:{2:[["Give the intuition for O(n).","Most nodes are near the bottom and sift down only a short distance: n/4 nodes move at most 1 level, n/8 at most 2, and so on; the sum is bounded by 2n."]]}});
+fx:{2:[["If you push the items one by one, it's O(n log n) in the worst case. Why not O(n) as well?","Because then the items climb up, and most of them have a long way. About half of all nodes lie at the bottom. If each new item is the smallest so far, it goes all the way to the top: with a million items, that's up to 19 levels. With heapify the items sink down. That lower half has nothing below it, so it doesn't move at all."]]}});
 
 CON({id:"dsa.twoheaps",d:"dsa",lv:3,after:"dsa.heap",n:"Two heaps: running medians and balanced halves",
 eli5:`Split a class into a short half and a tall half. If you always know the tallest of the short half and the shortest of the tall half, the middle height is right there between them.`,
@@ -125,8 +125,10 @@ body:`<p>Keep the smaller half of the numbers in a <b>max-heap</b> and the large
 <p><b>Adding a number:</b> push it to the max-heap, move the max-heap's top to the min-heap (so every small ≤ every large), and if the min-heap is now bigger, move its top back. Each insertion is O(log n); reading the median is O(1).</p>
 <p><b>Where it appears:</b> median of a data stream, sliding window median (add "lazy deletion": remember values to delete and discard them when they surface at a top), and scheduling problems like IPO (maximise capital: a min-heap of projects by cost, a max-heap of affordable projects by profit).</p>`,
 keys:["Max-heap for the lower half, min-heap for the upper half.","Keep sizes balanced: lower has the same count or one more.","Median in O(1); insert in O(log n).","Sliding window: lazy deletion with a counter of pending removals."],
-q:[{q:"Find the median of a stream of numbers.",a:`<p>Two heaps as described: a max-heap (store negatives in heapq) for the lower half, a min-heap for the upper half. On each add, push to lower, move lower's max to upper, and rebalance if upper gets bigger. The median is −lower[0] for an odd count or (−lower[0] + upper[0]) / 2 for an even count.</p>`,
- f:[["What if 99% of the numbers are between 0 and 100?","Keep a count array for 0–100 and the two heaps only for outliers; finding the median walks the counts, which is O(100)."],["How do you handle removing a number (sliding window)?","Lazy deletion: record it in a 'to delete' counter, adjust the balance bookkeeping, and pop stale values whenever they reach the top of a heap."]]},
+q:[{q:"Find the median of a stream of numbers.",a:R`<p>I split the numbers into a lower and an upper half and only watch the border. The lower half goes into a <b>max-heap</b>, the upper half into a <b>min-heap</b>. So the two numbers next to the border are the two tops.</p>
+<p>A new number goes into the lower heap first. Then the largest of the lower heap moves to the upper one. If the upper heap now holds more numbers, its smallest moves back. So the sizes differ by at most one. With an odd count, the median is the top of the lower heap, otherwise the average of both tops. After 5, 2 and 8, the lower heap holds 2 and 5, the upper one 8, and the median is 5.</p>
+<p>Adding a number costs O(log n), reading the median O(1). Python's <code>heapq</code> normally keeps the smallest item on top, so I store the lower half with a minus sign. The memory is O(n), because any number may still come to the border later.</p>`,
+ f:[["What if all numbers are whole, and 99% of them lie between 0 and 100?","Then the median lies in that range too. Keep a counter for each value from 0 to 100, plus how many numbers lie below 0; walking the counters finds the median in about 100 steps. The numbers outside don't need to be sorted, only counted."],["Ten servers each know the median of their own numbers. Can you work out the median of all the numbers from that?","No. Say one server has 10, 20 and 30, and another has 30, 100 and 110. The medians, 20 and 100, have an average of 60. But the median of all six is 30. You can add up counts, but not medians. So let each server count how many numbers fall into each range, such as 0 to 9. Add up the counts and find the middle: the error is smaller than one range."]]},
  {q:"IPO: with initial capital w, pick at most k projects (each has a cost and profit) to maximise final capital.",a:`<p>Sort projects by cost (or a min-heap by cost). Repeat k times: move every project with cost ≤ current capital into a max-heap by profit, then take the most profitable one. If the max-heap is empty, stop. O(n log n).</p>`,
  f:[["Why is greedy correct here?","Profits are never negative and capital only grows, so taking the largest affordable profit now never reduces future options."]]},
  {q:"Why not just keep a sorted list and read the middle element?",a:`<p>Reading the middle is O(1), but inserting into a sorted Python list is O(n) because elements shift. Two heaps make each insertion O(log n). A balanced BST or SortedList also gives O(log n) and supports deletions more directly.</p>`,
@@ -199,7 +201,7 @@ def clone(adj, start):           # deep-copy a graph given as adjacency dict
 print(clone({1: [2, 4], 2: [1, 3], 3: [2, 4], 4: [1, 3]}, 1))`,run:true}],
 q:[{q:"Word ladder: the fewest one-letter changes from 'hit' to 'cog' using words from a list.",a:`<p>BFS over words, where neighbours differ by one letter. Generate neighbours efficiently with wildcard patterns: map "h*t", "*it", "hi*" to the words matching them, so each word's neighbours are found in O(L) lookups. The BFS level when 'cog' is reached is the answer. Bidirectional BFS from both ends cuts the explored states dramatically.</p>`,
  f:[["Why is bidirectional BFS faster?","If each level grows by a factor b, one search explores about b^d states; two searches meeting in the middle explore about 2·b^(d/2)."]]}],
-fx:{1:[["Which uses less memory on a wide, shallow graph?","DFS: its memory is the depth of the path, while BFS holds an entire level, which can be huge."]],2:[["How does 0-1 BFS work?","Use a deque: relax a 0-weight edge by pushing to the front and a 1-weight edge by pushing to the back. It's Dijkstra in O(V + E)."]]}});
+fx:{1:[["You need the shortest way, but BFS runs out of memory. What else can you try?","If I know the goal, I search from both ends. Otherwise I use DFS with a limit: first one step deep, then two, then three, until the goal turns up. That's the shortest distance, with only one path in memory. The upper levels are repeated, but most positions lie in the deepest one. It's a bad idea on a grid, where many ways lead to the same cell."]],2:[["And if the weights are 1, 2 or 3?","Cut the long edges into pieces. An edge of weight 3 becomes three edges of weight 1, with two extra nodes in between. Then a plain BFS finds the shortest way. There are at most three times as many edges as before, so it's still O(V + E). With weights of up to a million, the graph would get far too big. Then I'd take Dijkstra's algorithm."]]}});
 
 MORE({id:"dsa.topo",
 deep:`<p><b>Kahn's algorithm (BFS):</b> compute in-degrees; queue all nodes with in-degree 0; repeatedly pop a node, append it to the order, and decrement its neighbours' in-degrees, queueing any that reach 0. If the order has fewer than V nodes, there's a cycle. <b>DFS version:</b> append each node to a list after visiting all its descendants (post-order), then reverse the list; a node seen while still "in progress" means a cycle.</p>
@@ -240,7 +242,7 @@ def alien_order(words):
 print(alien_order(["wrt", "wrf", "er", "ett", "rftt"]))   # wertf`,run:true}],
 q:[{q:"Find the minimum number of semesters to finish all courses if you can take any number of courses per semester.",a:`<p>Kahn's algorithm level by level: each BFS "layer" of in-degree-0 courses is one semester. The answer is the number of layers (the longest path in the DAG), or −1 if a cycle prevents finishing.</p>`,
  f:[["What if you can take at most k courses per semester?","It becomes much harder (NP-hard in general); for small n, use bitmask DP over the set of completed courses."]]}],
-fx:{0:[["Can a graph have more than one valid topological order?","Yes, whenever two nodes have no path between them. To return the lexicographically smallest order, use a min-heap instead of a queue in Kahn's algorithm."]]}});
+fx:{0:[["Later, somebody adds one more prerequisite. Do you have to check the whole graph again?","No, only what comes after the new pair. Say a must now come before b. That closes a circle only if there's already a way from b to a. So I search from b, and if I meet a, I refuse the new rule. In the worst case that's still O(V + E). But usually only a small part of the graph lies behind b."]]}});
 
 MORE({id:"dsa.dijkstra",
 deep:`<p><b>Dijkstra with heapq:</b> push (distance, node); pop the smallest; skip it if it's stale (a shorter distance was already recorded); relax its edges and push improvements. O((V + E) log V). It's correct because, with non-negative weights, the closest unfinished node can't be reached more cheaply through nodes that are farther away.</p>
@@ -283,7 +285,7 @@ def cheapest_with_stops(n, flights, src, dst, k):
 print(cheapest_with_stops(4, [[0,1,100],[1,2,100],[2,0,100],[1,3,600],[2,3,200]], 0, 3, 1))   # 700`,run:true}],
 q:[{q:"Path with minimum effort: in a height grid, minimise the largest height difference along a path.",a:`<p>Dijkstra where a path's cost is the maximum edge (height difference) seen so far instead of the sum: new_cost = max(cost, |h1 − h2|). Pop the smallest cost; the first time the target is popped, that's the answer. Alternatively, binary search on the allowed effort with BFS, or union-find adding edges in increasing order.</p>`,
  f:[["Why does Dijkstra still work with max instead of sum?","The path cost is still monotonic (extending a path never decreases it), which is all the greedy argument needs."]]}],
-fx:{1:[["What's the answer if some node is unreachable?","Return −1: after Dijkstra, if fewer than n nodes have a distance, not all can receive the signal; otherwise the answer is the maximum distance."]]}});
+fx:{1:[["Each node needs some time of its own before it passes the signal on. Does Dijkstra still work?","Yes, if I add the node's time to every edge that leaves it. From a node that needs 3 ms, a connection of 5 ms then counts 8. No time is below zero, so nothing else changes. The last node on a way adds nothing, and that's right: the question is when it gets the signal, not when it passes it on."]]}});
 
 CON({id:"dsa.shortest",d:"dsa",lv:3,after:"dsa.dijkstra",n:"More shortest paths: Bellman–Ford, Floyd–Warshall and DAGs",
 eli5:`Dijkstra is the fast route planner that assumes no road pays you to drive it. When some roads have refunds (negative costs), you need a slower planner that keeps re-checking every road until nothing improves.`,
@@ -295,7 +297,7 @@ body:`<table><tr><th>Algorithm</th><th>Handles</th><th>Time</th><th>Use when</th
 <tr><td>Bellman–Ford</td><td>negative weights</td><td>O(V·E)</td><td>negatives, or "at most k edges"; detects negative cycles</td></tr>
 <tr><td>Floyd–Warshall</td><td>all pairs, negatives</td><td>O(V³)</td><td>small V (≤ ~400), all-pairs distances</td></tr></table>
 <p><b>Bellman–Ford:</b> relax every edge V−1 times; any further improvement means a negative cycle reachable from the source. <b>Floyd–Warshall:</b> for each intermediate node k, for each pair (i, j): dist[i][j] = min(dist[i][j], dist[i][k] + dist[k][j]). The k loop must be outermost.</p>`,
-keys:["Negative edges → Bellman–Ford; negative cycle if the V-th round still improves.","All pairs on a small graph → Floyd–Warshall, k outermost.","DAG → relax in topological order, O(V + E), even with negatives.","'At most k edges' → k+1 rounds of Bellman–Ford with a copy per round."],
+keys:["Negative edges → Bellman–Ford; negative cycle if the V-th round still improves.","All pairs on a small graph → Floyd–Warshall, k outermost.","DAG → relax in topological order, O(V + E), even with negatives.","'At most k edges' → k rounds of Bellman–Ford with a copy per round ('at most k stops' → k + 1 rounds)."],
 q:[{q:"How do you detect a negative cycle, and why does it make shortest paths undefined?",a:`<p>Run Bellman–Ford's V−1 rounds, then one more: if any edge can still be relaxed, a negative cycle is reachable. Going around a negative cycle lowers the cost every time, so there's no minimum: the "shortest" path is −∞.</p>`,
  f:[["Where do negative cycles matter in practice?","Currency arbitrage: with edge weights −log(rate), a negative cycle is a sequence of exchanges that makes money."],["How would you find which nodes are affected?","Any node reachable from a node relaxed in the V-th round has distance −∞; mark them with a BFS/DFS from those nodes."]]},
  {q:"Why must the intermediate node loop be the outer loop in Floyd–Warshall?","a":`<p>The DP invariant is: after processing k, dist[i][j] is the shortest path using only intermediates from {0..k}. Each stage depends on the completed previous stage for all pairs, so k must be outermost; putting it inside gives wrong answers.</p>`,
@@ -363,7 +365,7 @@ def accounts_merge(accounts):
 print(accounts_merge([["John", "a@x", "b@x"], ["John", "c@x"], ["John", "b@x", "d@x"], ["Mary", "m@x"]]))`,run:true}],
 q:[{q:"Number of islands II: land cells are added one at a time; report the island count after each addition.",a:`<p>Start with count 0. When a cell becomes land, count += 1 and make it its own set; for each land neighbour, if union succeeds (different sets), count −= 1. Report count after each addition. O(k·α(n)) for k additions, far better than re-running BFS each time.</p>`,
  f:[["Why can't union-find easily handle removing land?","It only merges sets; splitting is not supported. For deletions, process operations in reverse (deletions become additions) or use other dynamic connectivity structures."]]}],
-fx:{1:[["What's the complexity with neither optimisation?","Trees can become chains, making find O(n) in the worst case."]]}});
+fx:{1:[["You need an undo: take back the last union. Which of the two tricks do you give up?","Path compression. A union by size changes only two entries: the parent of one root, and the size of the other. I put the old values on a stack, and an undo is one step. A <code>find</code> with path compression can change many parents, and I'd have to note them all. Without it, each walk is still short: at most log₂ n steps."]]}});
 
 CON({id:"dsa.mst",d:"dsa",lv:3,after:"dsa.unionfind",n:"Minimum spanning trees: Kruskal and Prim",
 eli5:`You need to connect every village with roads, and each possible road has a building cost. A minimum spanning tree is the cheapest set of roads that still lets anyone travel between any two villages.`,
@@ -374,7 +376,7 @@ body:`<p>A <b>spanning tree</b> connects all V nodes of a connected, undirected,
 <p><b>Applications:</b> network and cable layout, clustering (remove the k−1 heaviest MST edges to get k clusters), approximation for the travelling salesman problem, and interview problems like "min cost to connect all points".</p>`,
 keys:["V−1 edges, no cycles, minimum total weight.","Kruskal = sort edges + union-find.","Prim = grow from a node with a min-heap.","Correct because of the cut property."],
 q:[{q:"Minimum cost to connect all points, where the cost is the Manhattan distance.",a:`<p>It's an MST on a complete graph of n points. Prim's algorithm with an O(n²) array version (no heap, since the graph is dense) is simplest: keep the cheapest known connection cost for each point outside the tree, add the cheapest, then update costs from it. O(n²) time, O(n) space.</p>`,
- f:[["Why not Kruskal here?","There are n² edges to generate and sort: O(n² log n) time and O(n²) memory, worse than array-based Prim."],["How would you add an MST for millions of 2-D points?","Use geometry: only edges of the Delaunay triangulation (or, for Manhattan distance, a few nearest neighbours per octant) can be in the MST, giving O(n log n) candidate edges."]]},
+ f:[["Why not Kruskal here?","There are n² edges to generate and sort: O(n² log n) time and O(n²) memory, worse than array-based Prim."],["How would you add an MST for millions of 2-D points?","Use geometry: only edges of the Delaunay triangulation (or, for Manhattan distance, a few nearest neighbours per octant) can be in the MST. That leaves only O(n) candidate edges, and finding them takes O(n log n) time."]]},
  {q:"Is the MST unique?",a:`<p>If all edge weights are distinct, yes. With equal weights, several MSTs can exist, all with the same total weight.</p>`,
  f:[["How can you tell if an edge is in every MST?","It's critical if removing it increases the MST weight (or disconnects the graph); find critical edges by recomputing the MST without each candidate edge."]]},
  {q:"How does a shortest-path tree differ from a minimum spanning tree?",a:`<p>A shortest-path tree (from Dijkstra) minimises the distance from one source to every node; an MST minimises the total edge weight of the whole tree. They can differ: the MST may route a node through a long chain of cheap edges that's far from the source.</p>`,
@@ -469,11 +471,11 @@ def max_xor(nums):
         best = max(best, cur)
     return best
 print(max_xor([3, 10, 5, 25, 2, 8]))   # 28 = 5 ^ 25`,run:true}],
-q:[{q:"Word Search II: find all dictionary words in a letter grid.",a:`<p>Build a trie of the words, then DFS from every cell, following trie children as you move; when a node marks a word end, record it (and unmark it to avoid duplicates). Prune by removing trie leaves once their words are found. This shares work across words with common prefixes, far faster than searching each word separately.</p>`,
- f:[["What's the main optimisation beyond the trie?","Pruning found words from the trie so later searches stop early, and marking visited cells in place instead of a separate set."]]},
+q:[{q:"Word Search II: find all dictionary words in a letter grid.",a:`<p>Build a trie of the words, then DFS from every cell, following trie children as you move. Mark the cell you stand on (put a # in place of its letter) and put the letter back when you return, so no word uses a cell twice. When a node marks a word end, record it (and unmark it to avoid duplicates). Prune by removing trie leaves once their words are found. This shares work across words with common prefixes, far faster than searching each word separately.</p>`,
+ f:[["The grid has 12 × 12 letters, and the longest word has 10. How many paths of 10 letters can there be at most?","Fewer than 4 million: 144 cells to start from, 4 directions for the first step, and at most 3 for each of the other 8, because you can't go back. That's 144 × 4 × 3<sup>8</sup>. This limit is the same for 10 words and for 10,000, because one search looks for all of them. And most paths end after a few letters, because no word goes on like that."]]},
  {q:"When would you prefer a hash set of words over a trie?","a":`<p>When you only need exact-word lookups: a set is simpler and uses less memory. A trie wins for prefix queries (autocomplete, "does any word start with…"), wildcard search, and walking a grid or stream character by character.</p>`,
  f:[["How much memory does a trie use?","Up to one node per character of all inserted words, minus shared prefixes; each node's dict has overhead, so it can be several times the raw text size in Python."]]}],
-fx:{0:[["How would you keep suggestions ranked by popularity?","Store at each node the top-k words for that prefix (updated on insert), so a query is O(prefix length) plus returning k results."]]}});
+fx:{0:[["A product is deleted. How do you repair the top 3 lists?","I walk its path from the bottom up. If a node had the product in its list, one place is free now. The next best word is in the list of a child, or it ends at this node itself. So I compare only these few words, not everything below the node. That's also why I begin at the bottom: the lists of the children have to be right first."]]}});
 
 CON({id:"dsa.strmatch",d:"dsa",lv:3,after:"dsa.trie",n:"String matching: KMP, Z-function and rolling hashes",
 eli5:`Looking for a word in a book, you wouldn't restart from scratch at the next letter every time a match fails halfway. You'd remember what you've already read and jump ahead. That's what these algorithms do.`,
@@ -487,8 +489,9 @@ q:[{q:"Explain the KMP failure function with the pattern 'ababaca'.",a:`<p>LPS =
  f:[["Why is KMP's search O(n) even with the inner fallback loop?","The match length increases by at most 1 per text character and each fallback decreases it, so total fallbacks are bounded by n."]]},
  {q:"Does a string consist of a repeated substring (like 'abcabc')?",a:`<p>Compute LPS for the whole string; let p = n − lps[n−1] be the smallest period. The string is a repetition if lps[n−1] &gt; 0 and n % p == 0. A neat alternative: s is in (s + s)[1:−1].</p>`,
  f:[["Why does the (s + s)[1:-1] trick work?","If s is periodic, a rotated copy of s appears inside s + s at a position other than 0 or n; removing the first and last characters excludes those two trivial positions."]]},
- {q:"Find the longest substring that appears at least twice.",a:`<p>Binary search on the length L (if a duplicate of length L exists, one of length L−1 does too). For each L, hash every window with a rolling hash and look for a repeated hash (verifying actual equality). O(n log n) on average. Suffix arrays solve it in O(n log n) deterministically.</p>`,
- f:[["How do you reduce hash collisions?","Use a large prime modulus (or two different moduli: double hashing) and a random base, and verify candidates by comparing substrings."]]}],
+ {q:"Find the longest substring that appears at least twice.",a:R`<p>I search for the <b>length</b>. If a piece of length L appears twice, so does one of length L − 1: leave out its last letter. So binary search works: go up when a length succeeds, down when it doesn't. To test a length, slide a window with a rolling hash over the text, and note in a dict where each hash came up. When one comes back, compare the letters at all those places: different pieces can share a hash.</p>
+<p>That's about log n lengths with O(n) work each: O(n log n) on average. In "banana" the answer is "ana". The two copies overlap, so ask if that's allowed.</p>
+<p>Without hashing, sort all suffixes (a suffix array). Pieces that begin alike stand side by side, and the answer is the longest common beginning of two neighbours (the LCP array). A special sorting method makes that O(n log n) too.</p>`,f:[["How do you reduce hash collisions?","Use a large prime modulus (or two different moduli: double hashing) and a random base, and verify candidates by comparing substrings."]]}],
 ex:[{t:"KMP search, Z-function and Rabin–Karp",code:R`def lps_array(p):
     lps, k = [0] * len(p), 0
     for i in range(1, len(p)):
@@ -572,10 +575,10 @@ print(permutations([1, 2, 3]))
 print(combination_sum([2, 3, 6, 7], 7))
 print([n_queens(n) for n in range(1, 9)])   # 1 0 0 2 10 4 40 92`,run:true}],
 q:[{q:"Generate all valid combinations of n pairs of parentheses.",a:`<p>Backtrack building the string: add '(' if fewer than n opens have been used; add ')' if fewer closes than opens. Record when the length is 2n. Every generated string is valid by construction; the count is the n-th Catalan number.</p>`,
- f:[["What's the complexity?","Proportional to the number of results times their length: O(4ⁿ / √n) results, each of length 2n."]]},
+ f:[["What's the complexity?","Proportional to the number of results times their length. There are about 4ⁿ / (n√n) results (the Catalan numbers), each 2n letters long, so O(4ⁿ / √n) in total."]]},
  {q:"Sudoku solver: how would you make backtracking fast?",a:`<p>Keep sets (or bitmasks) of used digits per row, column and box for O(1) validity checks; always fill the empty cell with the fewest candidates next (most constrained first); and propagate forced moves. These turn hopeless searches into fast ones.</p>`,
  f:[["What's the general name for 'most constrained first'?","The minimum remaining values (MRV) heuristic from constraint satisfaction."]]}],
-fx:{1:[["When does a backtracking problem become a DP problem?","When the same sub-state recurs (for example, the remaining sum and index) and you only need a count or an optimum, not the list of solutions; memoise on that state."]]}});
+fx:{1:[["You only want to know in how many ways you can pay 200 cents with eight kinds of coins. What do you change?","I forget the path and carry two numbers: what's left to pay, and which coins I may still use. The same pairs come back again and again, so I store the answer for each. With the euro coins there are at most 8 × 201 = 1,608 pairs, but 73,682 ways to pay. Backtracking walks to each of them. That only makes sense if you want the whole list."]]}});
 
 MORE({id:"dsa.greedy",
 deep:`<p>A greedy algorithm makes the locally best choice at each step and never reconsiders. It works only when the problem has the <b>greedy-choice property</b> (some optimal solution starts with the greedy choice) and <b>optimal substructure</b>. Prove it with an <b>exchange argument</b>: take any optimal solution that differs from the greedy one, swap in the greedy choice, and show it's no worse.</p>
@@ -610,7 +613,7 @@ print(partition_labels("ababcbacadefegdehijhklij"))            # [9, 7, 8]
 print(candy([1, 0, 2]), candy([1, 2, 2]))                      # 5 4`,run:true}],
 q:[{q:"Jump game II: the minimum number of jumps to reach the end.",a:`<p>BFS by levels without a queue: keep the farthest index reachable with the current number of jumps (end of the current level) and the farthest reachable with one more jump. When i reaches the current level's end, increment jumps and extend to the farthest. O(n).</p>`,
  f:[["Why is this greedy correct?","All indices within the current level are reachable with the same number of jumps, and choosing the next level's farthest reach dominates every other choice."]]}],
-fx:{1:[["Which coin systems make greedy optimal?","'Canonical' systems like 1, 5, 10, 25. For arbitrary coins (1, 3, 4 for amount 6: greedy 4+1+1, optimal 3+3), use DP."]]}});
+fx:{1:[["Which coin systems make greedy optimal?","It always works if each coin is a multiple of the next smaller one: 1, 5, 10, 50. But 1, 5, 10, 25 works too, although 25 isn't a multiple of 10. For any other system, compare greedy with DP. If they agree on every amount below the sum of the two biggest coins, they always agree. For 1, 3, 4 that's 1 to 6, and the 6 fails."]]}});
 
 MORE({id:"dsa.intervals",
 deep:`<p><b>Sort first</b>, almost always by start (for merging) or by end (for choosing the most non-overlapping intervals). Two intervals [a, b] and [c, d] overlap if a ≤ d and c ≤ b (decide whether touching endpoints count). <b>Sweep line:</b> turn intervals into +1 at start and −1 at end events, sort the events, and track the running count, which gives the maximum overlap (meeting rooms), and works for "employee free time" and skyline-style problems.</p>`,
@@ -645,8 +648,8 @@ print(insert([[1, 2], [3, 5], [6, 7], [8, 10], [12, 16]], [4, 8]))
 print(erase_overlap([[1, 2], [2, 3], [3, 4], [1, 3]]))
 print(max_rooms([[0, 30], [5, 10], [15, 20]]))`,run:true}],
 q:[{q:"Given two lists of disjoint sorted intervals, return their intersection.",a:`<p>Two pointers. The overlap of A[i] and B[j] is [max(starts), min(ends)] if that's non-empty. Then advance the pointer whose interval ends first, because it can't overlap anything further in the other list. O(m + n).</p>`,
- f:[["How would you find the free time common to all employees?","Merge all busy intervals (sorted by start) and report the gaps between merged intervals; a heap over the employees' lists avoids sorting everything at once."]]}],
-fx:{1:[["What if the intervals arrive as a stream and you need the merged set at any time?","Keep them in a sorted structure keyed by start (SortedList or a balanced BST), merging the new interval with its neighbours on insertion."]]}});
+ f:[["What if there are k lists, not two?","I count: +1 at every start, −1 at every end, in order of time. Where the count is k, all k lists have an interval open, so this stretch belongs to the answer. For n intervals in total that takes O(n log n)."]]}],
+fx:{1:[["A million meetings, all on one day and in full minutes. Can you merge them without sorting?","Yes. A day has only 1,440 minutes, so I keep one counter for each, and one more for midnight: +1 where a meeting starts, −1 where it ends. Then I walk through the day once and add up. Where the sum is above 0, somebody is meeting. That's two steps for each meeting, while sorting takes about 20. With nanoseconds it wouldn't work: there'd be far too many counters."]]}});
 
 MORE({id:"dsa.dp",
 deep:`<p><b>A recipe for any DP problem:</b></p>
@@ -688,7 +691,7 @@ q:[{q:"Word break: can a string be segmented into dictionary words?",a:`<p>dp[i]
  f:[["How do you return all segmentations?","Memoised backtracking from each index returning the list of sentences for the suffix; the output itself can be exponential."]]},
  {q:"Top-down or bottom-up: which should you write in an interview?",a:`<p>Top-down memoisation is often faster to write correctly because it mirrors the recurrence, and only computes reachable states. Bottom-up avoids recursion limits and makes space optimisation easy. A good approach: write the recurrence, code it top-down with @cache, then offer the bottom-up version if asked about space or recursion depth.</p>`,
  f:[["What's the risk of @cache in Python on deep recursion?","RecursionError past about 1,000 frames; raise the limit carefully or go bottom-up."]]}],
-fx:{2:[["Explain the O(n log n) LIS idea.","Keep tails[k] = the smallest tail of any increasing subsequence of length k+1; for each x, bisect_left to find where x replaces a tail (or extends). The length of tails is the LIS length."]]}});
+fx:{2:[["After [3, 4, 1], <code>tails</code> holds [1, 4]. Is that the subsequence you're looking for?","No, the 1 comes after the 4 in the list. Only the length is right: 2. Each entry is the smallest last number for its own length, and two entries can come from different subsequences. The 1 is still worth keeping: if 2 and 3 follow, 1, 2, 3 is the longest. To get the numbers, note for each one which came before it, and walk back from the end."]]}});
 
 MORE({id:"dsa.dp2",
 deep:`<p><b>Two-sequence DP:</b> dp[i][j] describes prefixes s[:i] and t[:j]. LCS: if s[i−1] == t[j−1] then dp[i−1][j−1] + 1, else max(dp[i−1][j], dp[i][j−1]). Edit distance: equal characters cost nothing; otherwise 1 + min(insert, delete, replace). <b>Interval DP:</b> dp[i][j] over a range, computed by increasing length, choosing a split point k (burst balloons, palindrome partitioning, matrix chain multiplication). <b>Grid DP:</b> each cell from its top and left neighbours.</p>`,
@@ -724,8 +727,7 @@ def lps(s):                                    # interval DP by length
 
 print(lcs("abcde", "ace"), edit_distance("horse", "ros"), lps("bbbab"))`,run:true}],
 q:[{q:"Regular expression matching with '.' and '*'.",a:`<p>dp[i][j] = does s[:i] match p[:j]. If p[j−1] is a letter or '.', it must match s[i−1] and dp[i−1][j−1]. If p[j−1] is '*', either use zero copies of the preceding element (dp[i][j−2]) or, if that element matches s[i−1], consume one character (dp[i−1][j]). Base: dp[0][0] = True, and patterns like "a*b*" can match the empty string.</p>`,
- f:[["How does wildcard matching ('?' and '*' that matches any sequence) differ?","'*' stands alone: dp[i][j] = dp[i][j−1] (matches empty) or dp[i−1][j] (matches one more character)."]]}],
-fx:{1:[["How is that a knapsack problem?","Find a subset summing to total/2: a 0-1 knapsack over sums with a boolean (or bitset) DP; the total must be even."]]}});
+ f:[["How does wildcard matching ('?' and '*' that matches any sequence) differ?","'*' stands alone: dp[i][j] = dp[i][j−1] (matches empty) or dp[i−1][j] (matches one more character)."]]}]});
 
 CON({id:"dsa.knapsack",d:"dsa",lv:3,after:"dsa.dp2",n:"Knapsack patterns: 0-1, unbounded and bounded",
 eli5:`You're packing a bag that holds 10 kg for a trip, choosing among items with weights and values. Knapsack DP tries every capacity from small to big, remembering the best value for each, so you never recheck the same combination twice.`,
@@ -806,7 +808,7 @@ q:[{q:"Add two integers without using + or −.",a:`<p>XOR gives the sum without
  f:[["Why is masking needed in Python?","Negative numbers have infinitely many leading 1 bits in Python's model, so the carry loop wouldn't terminate without limiting to a fixed width."]]},
  {q:"Every number appears three times except one. Find it in O(1) space.",a:`<p>Count, for each of the 32 bit positions, how many numbers have that bit set; the count mod 3 is the single number's bit. Combine the bits (handling the sign bit for negatives). A cleverer version keeps two masks, ones and twos, updated with XOR and AND.</p>`,
  f:[["Generalise it.","For 'every number appears k times except one', take each bit count mod k."]]}],
-fx:{0:[["Why does XOR work?","XOR is commutative and associative, x ^ x = 0 and x ^ 0 = x, so all paired numbers cancel and the single one remains."]]}});
+fx:{0:[["Now the list is sorted. Can you find the single number faster than in O(n)?","Yes, with binary search. Before the single number, each pair starts at an even index. After it, each pair starts at an odd one. So I take an even index i in the middle and compare <code>nums[i]</code> with <code>nums[i + 1]</code>. If they're equal, the single number is further right. If not, it's at i or further left. That's O(log n), and still O(1) space."]]}});
 
 MORE({id:"dsa.matrix",
 deep:`<p><b>Grid essentials:</b> a direction list <code>[(0,1),(1,0),(0,−1),(−1,0)]</code>; bounds checks with chained comparisons; marking visited in place (change '1' to '0') or with a set; multi-source BFS (start the queue with every source, as in rotting oranges or walls-and-gates); spiral traversal with four shrinking boundaries; and transpose-then-reverse for rotation. For "search in a sorted matrix", start at the top-right corner and move left or down: O(m + n).</p>`,
@@ -829,7 +831,8 @@ def set_zeroes(m):
     for r in range(1, R):
         for c in range(1, C):
             if m[r][0] == 0 or m[0][c] == 0: m[r][c] = 0
-    if first_row: m[0] = [0] * C
+    if first_row:
+        for c in range(C): m[0][c] = 0
     if first_col:
         for r in range(R): m[r][0] = 0
     return m
@@ -848,7 +851,7 @@ grid = [[1, 4, 7, 11], [2, 5, 8, 12], [3, 6, 9, 16], [10, 13, 14, 17]]
 print(search(grid, 5), search(grid, 20))`,run:true}],
 q:[{q:"Pacific Atlantic water flow: which cells can flow to both oceans?",a:`<p>Reverse the flow: BFS/DFS from all Pacific border cells moving to neighbours with height ≥ current, marking reachable cells; do the same from the Atlantic border. The answer is the intersection. O(m·n), instead of searching from every cell.</p>`,
  f:[["Why reverse the direction?","Searching outward from each cell repeats work; starting from the oceans visits each cell at most once per ocean."]]}],
-fx:{1:[["Why multi-source BFS?","All rotten oranges spread simultaneously; starting the queue with all of them makes BFS levels equal to minutes."]]}});
+fx:{1:[["What changes if an orange only rots when two of its neighbours are rotten?","Each fresh orange gets a counter. When a neighbour rots, I add 1, and at 2 the orange rots and goes into the queue for the next round. One round is still one minute, and each cell still enters the queue at most once, so it's O(R × C) as before. It's the same trick as in topological sorting: something waits until enough has arrived."]]}});
 
 MORE({id:"dsa.math",
 deep:`<p><b>Number theory for interviews:</b> gcd by Euclid (gcd(a, b) = gcd(b, a mod b)), lcm = a·b / gcd; the Sieve of Eratosthenes O(n log log n); fast modular exponentiation (<code>pow(a, b, m)</code>); modular inverse via Fermat for prime m (<code>pow(a, m − 2, m)</code>); combinations with factorial tables mod 10⁹+7. <b>Geometry:</b> cross products for orientation, avoiding floats with integer arithmetic. <b>Probability:</b> reservoir sampling, Fisher–Yates shuffle, and rejection sampling (rand7 from rand5).</p>`,
@@ -936,7 +939,7 @@ q:[{q:"Count the range sums that lie in [lower, upper].",a:`<p>With prefix sums 
  f:[["Why coordinate compression?","Prefix sums can be huge or negative; mapping the distinct values to ranks 0..k−1 lets them index a Fenwick array."]]},
  {q:"What is lazy propagation?","a":`<p>For range updates ("add 5 to every element in [l, r]"), instead of updating every leaf, store a pending update at the highest segment-tree nodes that fully cover the range, and push it down to children only when a later query or update needs them. Range updates and queries both stay O(log n).</p>`,
  f:[["When is a difference array enough instead?","When all updates come before all queries: apply updates in O(1) each, then one prefix-sum pass."]]}],
-fx:{0:[["When is a Fenwick tree preferable?","When you only need prefix sums (or invertible operations) with point updates: it's shorter, uses n+1 memory and has small constants."]]}});
+fx:{0:[["Now values can also be inserted in the middle of the list. What does that do to your tree?","It breaks it: a new value moves all the later ones by one, but the places in the tree are fixed. I'd have to build it again. Blocks of about √n values are easier: each keeps its total, and a new value only moves those in its block. If a block gets too long, I cut it in two. A balanced search tree is faster, but harder to write."]]}});
 
 MORE({id:"dsa.patterns",
 deep:`<p><b>A decision guide from constraints:</b> n ≤ 20 → backtracking or bitmask DP; n ≤ 1,000 → O(n²) DP is fine; n ≤ 10⁵–10⁶ → O(n log n): sort, heap, binary search, or O(n): hash map, two pointers, window, stack; values ≤ 10⁶ → counting arrays; queries on ranges → prefix sums, Fenwick or segment tree; "online" stream → heaps, deques, reservoir sampling.</p>`,
@@ -961,6 +964,5 @@ def window_set(a, k):                          # sliding window set of size k: O
 for f in (brute, last_seen, window_set):
     print(f.__name__, f([1, 2, 3, 1], 3), f([1, 2, 3, 1, 2, 3], 2))`,run:true}],
 q:[{q:"Design a data structure supporting O(1) increment, decrement, getMaxKey and getMinKey (all O(1)).",a:`<p>A doubly linked list of buckets ordered by count, where each bucket holds the set of keys with that count, plus a dict from key to its bucket. Incrementing moves a key to the next bucket (creating it if needed) and deletes empty buckets. The head and tail buckets give min and max keys.</p>`,
- f:[["Why a linked list of buckets rather than a heap?","Counts change by exactly 1, so a key only moves to an adjacent bucket: O(1) with a linked list, versus O(log n) with a heap."]]}],
-fx:{}});
+ f:[["Why a linked list of buckets rather than a heap?","Counts change by exactly 1, so a key only moves to an adjacent bucket: O(1) with a linked list, versus O(log n) with a heap."]]}]});
 }

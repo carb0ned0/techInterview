@@ -28,10 +28,27 @@ sol:R`def pair_fast(nums, target):
         first.setdefault(x, j)
     return None`,
 w:["Part 1's double loop.","Remember where each value was first seen.",["For each j, look up target − x","Return if found","Otherwise record x's first index"],"Recording x before the lookup lets it pair with itself."]},
-{id:"bme-framework-3",d:"M",t:"Check the fast version against the slow one",p:`You have a slow version you trust and a fast one you want to check. Write <code>agree(cases)</code> that takes a list of <code>(nums, target)</code> and returns the list of cases where <code>pair_brute</code> and <code>pair_fast</code> give <b>different sums</b> of their pair's values (or one is None and the other isn't). Both should find a valid pair whenever one exists, so the answer should be <code>[]</code>.`,
+{id:"bme-framework-3",d:"M",t:"Check the fast version against the slow one",p:`You have a slow version you trust and a fast one you want to check. Write <code>agree(cases)</code> that takes a list of <code>(nums, target)</code> and returns the list of cases where <code>pair_brute</code> and <code>pair_fast</code> give <b>different sums</b> of their pair's values (or one is None and the other isn't). Both should find a valid pair whenever one exists, so the answer should be <code>[]</code>. The last test swaps in a <code>pair_fast</code> with a bug: then the cases it gets wrong must be in your list.`,
 sig:"agree(cases)",st:R`def agree(cases):
     pass`,
-T:[["agree([([2, 7, 11, 15], 9), ([3, 3], 6), ([1, 2], 9), ([4, 0, -4], 0)])","[]"],["agree([])","[]"],["agree([([1, 5, 3, 3], 6), ([0, 0, 0], 0)])","[]"]],
+T:[["agree([([2, 7, 11, 15], 9), ([3, 3], 6), ([1, 2], 9), ([4, 0, -4], 0)])","[]"],["agree([])","[]"],["agree([([1, 5, 3, 3], 6), ([0, 0, 0], 0)])","[]"],["with_fast(misses_last, [([2, 7, 11, 15], 9), ([3, 3], 6), ([1, 2], 9), ([1, 2, 5], 7)])","[([3, 3], 6), ([1, 2, 5], 7)]"]],
+setup:R`def misses_last(nums, target):
+    # a fast version with a bug: it never looks at the last number
+    first = {}
+    for j, x in enumerate(nums[:-1]):
+        if target - x in first:
+            return (first[target - x], j)
+        first.setdefault(x, j)
+    return None
+
+def with_fast(other, cases):
+    # agree(cases), with another function in the place of pair_fast
+    global pair_fast
+    real, pair_fast = pair_fast, other
+    try:
+        return agree(cases)
+    finally:
+        pair_fast = real`,
 h:["For each case compute both answers, turn each into a sum (or None) and compare."],
 sol:R`def agree(cases):
     def total(nums, ans):

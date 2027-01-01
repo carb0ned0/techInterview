@@ -114,7 +114,7 @@ sol:R`def make_change(box, amount):
             amount -= n * coin
     return used if amount == 0 else None`,
 w:["Assume the machine has unlimited coins.","Greedy within the coins actually in the box.",["Largest first","Cap by stock","Fail if anything is left"],"Handing out a coin the box doesn't have."]},
-{id:"blld-vending-2",d:"M",t:"One purchase, all or nothing",p:`Write <code>buy(stock, prices, box, item, coins)</code>. The customer inserts <code>coins</code> (a list). If the item is unknown or sold out, or the coins don't cover the price, or change can't be made, return <code>("refund", coins)</code> and change nothing. Otherwise add the inserted coins to the box first (they can be used for change), take the change out, take one item out of stock, and return <code>("ok", sorted change coins, largest first)</code>.`,
+{id:"blld-vending-2",d:"M",t:"One purchase, all or nothing",p:`Write <code>buy(stock, prices, box, item, coins)</code>. The customer inserts <code>coins</code> (a list; a coin can have a value that the box doesn't list yet). If the item is unknown or sold out, or the coins don't cover the price, or change can't be made, return <code>("refund", coins)</code> and change nothing. Otherwise add the inserted coins to the box first (they can be used for change), take the change out, take one item out of stock, and return <code>("ok", sorted change coins, largest first)</code>.`,
 sig:"buy(stock, prices, box, item, coins)",st:R`def buy(stock, prices, box, item, coins):
     pass`,
 setup:R`def machine():
@@ -182,7 +182,7 @@ sol:R`def smallest_box(parcel, boxes):
         return None
     return min(ok, key=lambda n: (boxes[n][0] * boxes[n][1] * boxes[n][2], n))`,
 w:["Always the biggest box.","Smallest volume among the boxes that fit.",["Filter by fits","Min by volume, then name"],"Giving a short wide parcel the long thin tube."]},
-{id:"blld-locker-3",d:"M",t:"Fill a locker station",p:`A station has a limited number of each box: <code>counts</code> maps box name → how many. Write <code>pack(parcels, boxes, counts)</code>: in order, give each parcel the smallest box type that fits and still has a free box. Return <code>(assignments, left)</code>: assignments is a list of box names (None for a parcel that couldn't be placed) and left maps box name → boxes still free.`,
+{id:"blld-locker-3",d:"M",t:"Fill a locker station",p:`A station has a limited number of each box: <code>counts</code> maps box name → how many. Write <code>pack(parcels, boxes, counts)</code>: in order, give each parcel the smallest box type that fits and still has a free box. Return <code>(assignments, left)</code>: assignments is a list of box names (None for a parcel that couldn't be placed) and left maps each box name in <code>counts</code> (no others) → boxes still free.`,
 sig:"pack(parcels, boxes, counts)",st:R`def pack(parcels, boxes, counts):
     pass`,
 T:[["pack([(5, 5, 5), (6, 6, 6), (15, 25, 35)], BOXES, {'S': 1, 'M': 1, 'L': 1, 'TUBE': 0})","(['S', 'M', 'L'], {'S': 0, 'M': 0, 'L': 0, 'TUBE': 0})"],["pack([(50, 50, 50), (8, 8, 80)], BOXES, {'S': 3, 'M': 0, 'L': 1, 'TUBE': 1})","([None, 'TUBE'], {'S': 3, 'M': 0, 'L': 1, 'TUBE': 0})"],["pack([], BOXES, {'S': 2})","([], {'S': 2})"]],
@@ -224,7 +224,7 @@ sol:R`def board(load, capacity, queue):
         i += 1
     return load, queue[:i], queue[i:]`,
 w:["Let lighter people behind jump the queue.","Strict FIFO until someone doesn't fit.",["Walk in order","Stop at the first that doesn't fit"],"Skipping over the heavy person (unfair, and not what people expect)."]},
-{id:"blld-elevator-3",d:"M",t:"Which stop order saves energy?",p:`Going up costs 3 per floor, going down 1 per floor, and each stop costs 2. Write <code>energy(start, stops)</code> for visiting stops in order, and <code>compare(start, requests)</code> returning <code>(best, fcfs_cost, look_cost)</code>, where FCFS visits requests in the given order and LOOK goes up first through the requests above start (ascending), then down through the rest (descending). best is "look" or "fcfs" (ties: "look").`,
+{id:"blld-elevator-3",d:"M",t:"Which stop order saves energy?",p:`Going up costs 3 per floor, going down 1 per floor, and each stop costs 2. Write <code>energy(start, stops)</code> for visiting stops in order, and <code>compare(start, requests)</code> returning <code>(best, fcfs_cost, look_cost)</code>, where FCFS visits requests in the given order and LOOK goes up first through the requests at or above start (ascending), then down through the rest (descending). best is "look" or "fcfs" (ties: "look").`,
 sig:"energy(start, stops) / compare(start, requests)",st:R`def energy(start, stops):
     pass
 
@@ -452,7 +452,7 @@ sol:R`def cart_total(tickets, promo=None):
         total -= sum(prices[3::4])
     return total`,
 w:["Give the most expensive ticket free.","Sort high to low; every 4th is the cheapest of its group.",["Price each ticket","Sort descending","Discount every 4th"],"Making the first ticket free instead of the cheapest in each group."]},
-{id:"blld-movie-3",d:"M",t:"Schedule a cinema screen",p:`Write <code>schedule(open_, close, films, cleanup=15)</code>: one screen, times as "HH:MM", films a list of <code>(title, minutes)</code> shown in rotation. The first show starts at open_; each next show starts at the first quarter hour (:00, :15, :30, :45) at or after the previous end + cleanup. A show is only scheduled if it ends by close. Return a list of "HH:MM title" strings.`,
+{id:"blld-movie-3",d:"M",t:"Schedule a cinema screen",p:`Write <code>schedule(open_, close, films, cleanup=15)</code>: one screen, times as "HH:MM", films a list of <code>(title, minutes)</code> shown in rotation. The first show starts at open_; each next show starts at the first quarter hour (:00, :15, :30, :45) at or after the previous end + cleanup. A show is only scheduled if it ends by close, and the day is over at the first film that doesn't fit, even if a shorter one comes next. Return a list of "HH:MM title" strings.`,
 sig:"schedule(open_, close, films, cleanup=15)",st:R`def schedule(open_, close, films, cleanup=15):
     pass`,
 T:[["schedule('10:00', '18:00', [('Dune', 155), ('Up', 96)])","['10:00 Dune', '13:00 Up', '15:00 Dune']"],["schedule('20:00', '23:00', [('Long', 200)])","[]"],["schedule('09:10', '12:00', [('Short', 40)])","['09:10 Short', '10:15 Short', '11:15 Short']"]],
@@ -645,7 +645,7 @@ sol:R`def deliver(channels, outcomes, tries=2):
                 return (ch, attempts)
     return (None, attempts)`,
 w:["Send on every channel at once (users get three copies).","Retry each channel, then move to the next.",["Loop channels","Retry each","Count attempts"],"Never falling back when push is down."]},
-{id:"blld-notify-2",d:"M",t:"Batch messages into digests",p:`Write <code>digest(events, window)</code>: events are <code>(minute, user, priority, text)</code> in time order. "high" events go out immediately as <code>(minute, user, [text])</code>. "low" events are batched per user: the first low event opens a window, and everything low for that user within <code>window</code> minutes of it (minute &lt; start + window) goes out together at start + window. Return all deliveries sorted by (minute, user).`,
+{id:"blld-notify-2",d:"M",t:"Batch messages into digests",p:`Write <code>digest(events, window)</code>: events are <code>(minute, user, priority, text)</code> in time order. "high" events go out immediately as <code>(minute, user, [text])</code>. "low" events are batched per user: the first low event opens a window, and everything low for that user within <code>window</code> minutes of it (minute &lt; start + window) goes out together at start + window. Return all deliveries sorted by (minute, user). Two deliveries to one user in the same minute can be in either order.`,
 sig:"digest(events, window)",st:R`def digest(events, window):
     pass`,
 T:[["digest([(0, 'ann', 'low', 'like'), (5, 'ann', 'low', 'like2'), (7, 'ann', 'high', 'login'), (30, 'ann', 'low', 'like3')], 10)","[(7, 'ann', ['login']), (10, 'ann', ['like', 'like2']), (40, 'ann', ['like3'])]"],["digest([(0, 'ann', 'low', 'a'), (1, 'bo', 'low', 'b'), (2, 'ann', 'low', 'c')], 60)","[(60, 'ann', ['a', 'c']), (61, 'bo', ['b'])]"],["digest([], 5)","[]"]],
@@ -1055,7 +1055,7 @@ sol:R`def board(fen):
                 out["abcdefgh"[f] + str(rank)] = piece
     return out`,
 w:["A hand-built 8×8 list for every test position.","Parse the standard notation.",["First FEN field","Row i is rank 8 − i","Name each square"],"Starting from rank 1 at the top (the board comes out upside down)."]},
-{id:"blld-chess-3",d:"M",t:"Material and pawn attacks",p:`Write <code>material(b)</code>: white's material minus black's, with P=1, N=3, B=3, R=5, Q=9 (kings count 0), and <code>pawn_attacks(b, color)</code>: the sorted list of squares attacked by that colour's pawns ("w" pawns attack diagonally up, towards rank 8; "b" pawns diagonally down).`,
+{id:"blld-chess-3",d:"M",t:"Material and pawn attacks",p:`Write <code>material(b)</code>: white's material minus black's, with P=1, N=3, B=3, R=5, Q=9 (kings count 0), and <code>pawn_attacks(b, color)</code>: the sorted list of squares attacked by that colour's pawns, each square once ("w" pawns attack diagonally up, towards rank 8; "b" pawns diagonally down).`,
 sig:"material(b) / pawn_attacks(b, color)",st:R`def material(b):
     pass
 
@@ -1110,7 +1110,7 @@ sol:R`def assign(guests, rooms):
             free.remove(pick)
     return out`,
 w:["First come, first served: accessible rooms go to whoever arrives first.","Serve hard constraints first, then preferences.",["Accessible guests first","Filter by need","Prefer the wanted floor"],"Giving the accessible rooms away before the guests who need them are served."]},
-{id:"blld-hotel-3",d:"M",t:"Who gets walked when overbooked?",p:`Hotels overbook expecting no-shows. When more guests arrive than rooms, some are "walked" to a partner hotel. Write <code>walk(arrivals, capacity)</code>: arrivals are <code>(name, tier, booked_day)</code>, tier 0 (no status) to 3 (top loyalty). Keep the highest tiers; among equal tiers, the earliest bookings stay. Return the sorted list of names who are walked.`,
+{id:"blld-hotel-3",d:"M",t:"Who gets walked when overbooked?",p:`Hotels overbook expecting no-shows. When more guests arrive than rooms, some are "walked" to a partner hotel. Write <code>walk(arrivals, capacity)</code>: arrivals are <code>(name, tier, booked_day)</code>, tier 0 (no status) to 3 (top loyalty). Keep the highest tiers; among equal tiers, the earliest bookings stay; if those are equal too, whoever arrived first stays. Return the sorted list of names who are walked.`,
 sig:"walk(arrivals, capacity)",st:R`def walk(arrivals, capacity):
     pass`,
 T:[["walk([('ann', 3, 5), ('bo', 0, 1), ('cy', 1, 9), ('di', 0, 3)], 2)","['bo', 'di']"],["walk([('a', 2, 9), ('b', 2, 1), ('c', 2, 5)], 1)","['a', 'c']"],["walk([('a', 0, 1)], 5)","[]"]],

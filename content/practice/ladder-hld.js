@@ -2,7 +2,7 @@
 // Warm-up (Easy), a Core (Medium) and a Challenge (Hard); these fill the missing steps.
 
 // ---------- Warm-ups (Easy) ----------
-P({id:"lh1",tp:"sysd",c:"hld.lb",t:"Which servers are healthy?",d:"E",pr:1,p:`A load balancer health-checks each server every few seconds. <code>checks</code> maps server → list of results (True = passed), oldest first. A server is out of rotation if its last <code>fails</code> checks all failed; otherwise it's in. Servers with fewer than <code>fails</code> checks are in unless every check so far failed. Write <code>healthy(checks, fails=3)</code> returning the sorted healthy servers.`,
+P({id:"lh1",tp:"sysd",c:"hld.lb",t:"Which servers are healthy?",d:"E",pr:1,p:`A load balancer health-checks each server every few seconds. <code>checks</code> maps server → list of results (True = passed), oldest first. A server is out of rotation if its last <code>fails</code> checks all failed; otherwise it's in. Servers with fewer than <code>fails</code> checks are in unless every check so far failed; a server with no checks yet is in. Write <code>healthy(checks, fails=3)</code> returning the sorted healthy servers.`,
 sig:"healthy(checks, fails=3)",st:R`def healthy(checks, fails=3):
     pass`,
 T:[["healthy({'a': [True, True, True], 'b': [True, False, False, False], 'c': [False, False, True]})","['a', 'c']"],["healthy({'a': [False], 'b': [True, False]}, fails=2)","['b']"],["healthy({})","[]"]],
@@ -184,7 +184,7 @@ sol:R`def run_chain(calls, budget):
 why:`Passing the remaining budget down stops services from starting work whose answer nobody will wait for.`,
 w:["Each service uses its own fixed timeout, ignoring how much time is left.","Propagate the remaining deadline.",["Track time used","Skip when the budget can't cover the call"],"Starting work that can't finish before the caller gives up."]});
 
-P({id:"lh12",tp:"sysd",c:"hld.ratelimit",t:"When can I retry?",d:"E",pr:1,p:`A sliding-window-log limiter allows at most <code>limit</code> requests in any <code>window</code> seconds. Given the sorted times of a client's accepted requests and the current time, write <code>retry_after(times, limit, window, now)</code>: 0 if a request now would be allowed, otherwise the seconds until it would be.`,
+P({id:"lh12",tp:"sysd",c:"hld.ratelimit",t:"When can I retry?",d:"E",pr:1,p:`A sliding-window-log limiter allows at most <code>limit</code> requests in any <code>window</code> seconds. Given the sorted times of a client's accepted requests and the current time, write <code>retry_after(times, limit, window, now)</code>: 0 if a request now would be allowed, otherwise the seconds until it would be. There can be more than <code>limit</code> accepted requests in the window, for example just after the limit was lowered.`,
 sig:"retry_after(times, limit, window, now)",st:R`def retry_after(times, limit, window, now):
     pass`,
 T:[["retry_after([1, 2, 3], 3, 10, 5)","6"],["retry_after([1, 2, 3], 3, 10, 11)","0"],["retry_after([1, 2], 3, 10, 5)","0"],["retry_after([0, 4, 8], 2, 10, 9)","5"]],
@@ -220,7 +220,7 @@ def preference_list(ring, h, n):
 why:`Skipping repeated nodes puts every replica on a different machine, even with virtual nodes on the ring.`,
 w:["Take the next n ring positions, even if two belong to the same node.","Skip repeats so replicas sit on distinct nodes.",["Find the start","Walk clockwise","Skip duplicates"],"Two 'replicas' on the same machine."]});
 
-P({id:"lh14",tp:"sysd",c:"hld.url",t:"Check a custom alias",d:"E",pr:1,p:`Write <code>check_alias(alias, taken, reserved=("api", "admin", "login"))</code> returning "ok" or the first problem: "length" (must be 4–16 characters), "characters" (only letters, digits, - and _), "reserved" (case-insensitive) or "taken" (case-insensitive).`,
+P({id:"lh14",tp:"sysd",c:"hld.url",t:"Check a custom alias",d:"E",pr:1,p:`Write <code>check_alias(alias, taken, reserved=("api", "admin", "login"))</code> returning "ok" or the first problem: "length" (must be 4–16 characters), "characters" (only a–z, A–Z, 0–9, - and _), "reserved" (case-insensitive) or "taken" (case-insensitive).`,
 sig:"check_alias(alias, taken, reserved=...)",st:R`import re
 
 def check_alias(alias, taken, reserved=("api", "admin", "login")):
@@ -235,7 +235,7 @@ def check_alias(alias, taken, reserved=("api", "admin", "login")):
     if not re.fullmatch(r"[A-Za-z0-9_-]+", alias):
         return "characters"
     low = alias.lower()
-    if low in reserved:
+    if low in {r.lower() for r in reserved}:
         return "reserved"
     if low in {t.lower() for t in taken}:
         return "taken"
@@ -297,7 +297,7 @@ sol:R`def allowed(path, rules):
 why:`Longest match is how robots.txt resolves overlaps: the most specific rule is the one the site owner meant.`,
 w:["Apply the first rule that matches.","The most specific (longest) rule wins.",["Matching rules","Longest prefix","Allow breaks ties"],"Treating an empty Disallow as 'block everything'."]});
 
-P({id:"lh19",tp:"sysd",c:"hld.typeahead",t:"Debounce keystrokes",d:"E",pr:1,p:`To avoid a request per keystroke, the client waits until the user pauses. Given sorted keystroke times (ms), write <code>sends(times, wait)</code> returning the times at which a request is sent: <code>wait</code> ms after a keystroke that isn't followed by another within wait ms.`,
+P({id:"lh19",tp:"sysd",c:"hld.typeahead",t:"Debounce keystrokes",d:"E",pr:1,p:`To avoid a request per keystroke, the client waits until the user pauses. Given sorted keystroke times (ms), write <code>sends(times, wait)</code> returning the times at which a request is sent: <code>wait</code> ms after a keystroke, if the next keystroke comes <code>wait</code> ms later or more, or never comes.`,
 sig:"sends(times, wait)",st:R`def sends(times, wait):
     pass`,
 T:[["sends([0, 100, 200, 900, 1000], 300)","[500, 1300]"],["sends([0, 500, 1000], 300)","[300, 800, 1300]"],["sends([], 300)","[]"]],
@@ -308,10 +308,10 @@ sol:R`def sends(times, wait):
         if i == len(times) - 1 or times[i + 1] - t >= wait:
             out.append(t + wait)
     return out`,
-why:`Sending only after a pause cuts typeahead traffic by an order of magnitude with no visible delay.`,
+why:`Letters typed in one go cause a single request. How much that saves depends on the wait: 100 ms does little for somebody who needs 300 ms per key, and a much longer wait is a delay people can see.`,
 w:["A request on every keystroke.","Send only after a pause.",["Look at the gap to the next keystroke","Send at t + wait"],"Sending immediately on the first keystroke and never again."]});
 
-P({id:"lh20",tp:"sysd",c:"hld.dropbox",t:"Hash a file's chunks",d:"E",pr:1,p:`Write <code>chunk_hashes(data, size)</code>: split the string into chunks of <code>size</code> characters (last may be shorter) and return the first 8 hex characters of each chunk's SHA-256. Then <code>changed(old, new)</code> returns the indexes where two hash lists differ (including extra chunks in new).`,
+P({id:"lh20",tp:"sysd",c:"hld.dropbox",t:"Hash a file's chunks",d:"E",pr:1,p:`Write <code>chunk_hashes(data, size)</code>: split the string into chunks of <code>size</code> characters (last may be shorter) and return the first 8 hex characters of each chunk's SHA-256. Then <code>changed(old, new)</code> returns the indexes in new whose chunk must be sent: the hash differs from the one in old, or old has no chunk there. Extra chunks at the end of old are ignored.`,
 sig:"chunk_hashes(data, size) / changed(old, new)",st:R`import hashlib
 
 def chunk_hashes(data, size):
@@ -383,7 +383,7 @@ sol:R`def upcast(event):
 why:`Upcasting on read lets old and new events coexist without rewriting the immutable log.`,
 w:["Rewrite every stored event in the log (risky, loses history).","Convert old events as you read them.",["Detect v1","Add defaults","Leave the rest"],"Changing the meaning of stored events in place."]});
 
-P({id:"lh25",tp:"sysd",c:"hld.bloom",t:"Bloom filter false-positive rate",d:"E",pr:1,p:`A Bloom filter with m bits, k hash functions and n items has a false-positive rate of about <code>(1 − e<sup>−kn/m</sup>)<sup>k</sup></code>. Write <code>fp_rate(m, n, k)</code> rounded to 4 decimals, and <code>best_k(m, n)</code> = the integer k that minimises it, which is round(m / n × ln 2) (at least 1).`,
+P({id:"lh25",tp:"sysd",c:"hld.bloom",t:"Bloom filter false-positive rate",d:"E",pr:1,p:`A Bloom filter with m bits, k hash functions and n items has a false-positive rate of about <code>(1 − e<sup>−kn/m</sup>)<sup>k</sup></code>. Write <code>fp_rate(m, n, k)</code> rounded to 4 decimals, and <code>best_k(m, n)</code>. The rate is lowest at k = m / n × ln 2: return this number rounded to a whole one, at least 1.`,
 sig:"fp_rate(m, n, k) / best_k(m, n)",st:R`import math
 
 def fp_rate(m, n, k):

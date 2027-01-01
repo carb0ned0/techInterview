@@ -31,6 +31,11 @@
     story: { e: "Tonight every guest brings a dish. Each small thing you do counts as one step: one look, one chair, one bite.", c: "Each part of <code>dinner</code> is a common kind of loop. <code>steps</code> counts the work, <code>n</code> is the number of guests." },
     task: { e: "Guess which job takes the most time. Then switch jobs on or off and guess again.", c: "Guess how often each part runs. Then add or remove parts and see how the Big-O changes." },
     press: { e: "Press a job to do it or to leave it out.", c: "Press a part to put it into the program or take it out." },
+    watch: { e: "The number of steps next to each job. What happens to it when twice as many guests come?", c: "The number of steps next to each part. What happens to it when <code>n</code> gets twice as big?" },
+    got: { e: "Ask how a job grows, not how long it takes today. Twice the guests can mean the same work, one look more, twice or four times the work. At a big party, only the fastest-growing kind of job counts.", c: "Big-O says how <code>steps</code> grows with <code>n</code>, not how many seconds it takes. Parts one after the other add, nested loops multiply. For a big <code>n</code>, only the fastest-growing part counts: drop the rest." },
+    quiz: { q: { e: "Job A takes 10 minutes, however many guests come. Job B takes one second for each guest. Which one is done first when 5,000 guests come?", c: "Part A always takes 1,000 steps. Part B takes one step for each item in the list. Which one is faster for a million items?" },
+      opts: [{ e: "Job A", c: "Part A" }, { e: "Job B", c: "Part B" }, "Both take the same time"], a: 0,
+      why: { e: "5,000 seconds are more than 80 minutes. At a small party job B is quicker, but it grows with every guest. Job A doesn't grow at all.", c: "It's 1,000 steps against a million. For a short list B is faster, but B grows with n and A doesn't. O(1) beats O(n) as soon as n is big enough." } },
     start: { parts: ["half", "row", "row2"], k: 14, fast: 1 },
     inputs: [
       { k: "k", n: { e: "Later, this many", c: "Later, n is" }, t: "range", min: 0, max: SIZES.length - 1, fmt: v => com(SIZES[v]) },
@@ -208,7 +213,7 @@
       if (!s.ex && hole && !s.probe && !s.asked) {
         s.probe = s.caught = true; talk({ e: "Er… I didn't think of that.", c: "Er… it returns nothing. I didn't think of that." }, { e: "And what do we do if it rains?", c: "What does it do with \"aabb\"?" });
         go("Grandpa finds the hole at once, with one simple question. It was there all the time, and your check couldn't show it.", "The interviewer finds the hole with one small input. It was there all the time, and your test couldn't show it.",
-          quiz(s, "probe", { q: { e: "Grandpa asks: \"And if it rains?\" You never asked that yourself. What does your plan say?", c: "The interviewer tries \"aabb\", where every character repeats. What does your code return?" }, opts: [{ e: "Go to the museum", c: "-1" }, { e: "Nothing at all", c: "None: nothing at all" }, { e: "Go to the lake anyway", c: "0" }], a: 1, why: { e: "A plan only holds what somebody thought of. The missing part isn't a mistake in booking: it's a question that was never asked.", c: "The loop finds no character and simply ends, and Python then returns None. The missing line is a question that was never asked." } }));
+          quiz(s, "probe", { q: { e: "Grandpa asks: \"And if it rains?\" You never asked that yourself. What does your plan say?", c: "The interviewer tries \"aabb\", where every character repeats. What does your code return?" }, opts: [{ e: "Go to the museum", c: "-1" }, { e: "Nothing at all", c: "None: nothing at all" }, { e: "Go to the lake anyway", c: "0" }], a: 1, why: { e: "A plan only holds what somebody thought of. The missing part isn't a mistake in booking: it's a question that was never asked.", c: "The loop finds no character and ends, and Python then returns None. The missing line is a question that was never asked." } }));
         go(`${s.t} minutes are gone, and you have a plan you can't trust. ${s.mine ? "Which step helps most now?" : "<b>Now it's your turn:</b> which step would help most?"}`, `${s.t} minutes are gone, and you have code you can't trust. ${s.mine ? "Which step helps most now?" : "<b>Now it's your turn:</b> which step would help most?"}`);
       }
     }
@@ -219,8 +224,13 @@
     id: "method.framework",
     name: { e: "Six steps, but in which order?", c: "The six steps of a 45-minute round" },
     story: { e: "You plan a trip to the lake with your grandparents. The ticket office closes in 45 minutes.", c: "You have 45 minutes: \"Return the index of the first character in a string that doesn't repeat.\"" },
-    task: { e: "Watch a hasty start. Then press the steps yourself, in the order you think is best.", c: "Watch a hasty start. Then press the steps yourself, in the order you think is best." },
+    task: ({ first }) => { const t = first.length ? "Watch a hasty start. Then press the steps yourself, in the order you think is best." : "Press the steps in the order you think is best."; return { e: t, c: t }; },
     press: { e: "Press a step to do it next. A pale one has nothing new to give right now.", c: "Press a step to do it next. A pale one has nothing new to give right now." },
+    watch: { e: "What your grandparents ask you. Each of their questions shows a step that you skipped.", c: "What the interviewer asks you. Each of those questions shows a step that you skipped." },
+    got: { e: "The six steps have an order for a reason: each one uses what came before it. If you never ask about rain, you have no rainy day to check. And once the trip is booked, every change costs extra time.", c: "The six steps have an order for a reason: each one uses what came before it. If you never ask about a special case, you have no example to test it. And once there is code, every change costs extra time." },
+    quiz: { q: "One step goes wrong, and all the others are done well. Which one harms the most steps after it?",
+      opts: [{ e: "Booking", c: "Code" }, { e: "Asking", c: "Understand" }, { e: "Finding a simple way", c: "Brute force" }], a: 1,
+      why: { e: "Every later step uses its answers. What you never asked is missing in the days you picture, in the plan and in the check. A mistake in the simple way or in the booking still shows up in the check.", c: "Every later step uses its answers. A case you never asked about is missing in the examples, in the code and in the tests. A mistake in the brute force or in the code still shows up in the test." } },
     second: ["Interview", "speak"],
     start: { first: ["code", "test"] },
     tries: [
@@ -260,7 +270,7 @@
       return [
         { t: "cells", k: "steps", can: "Press a step to do it next", cap: `The six steps: ${s.t} of ${TOTAL} minutes used`, items: Object.keys(NAMES).map(k => { const L = steps(k), no = s.over || off[k](s); return { k, pic: code ? undefined : NAMES[k].pic, v: v(NAMES[k]), sub: L.length ? "step " + L.join(", ") : "\u00a0", tap: no ? undefined : k, lbl: `Do this next: ${v(NAMES[k])}`, cls: k === last ? "on" : L.length ? "seen" : no ? "dim" : "" }; }) },
         { t: "time", more: true, left: 4, max: TOTAL, tick: 5, cap: `Minutes used: ${s.t} of ${TOTAL}`, alt: "The steps so far, along the 45 minutes: " + (s.log.map(x => v(NAMES[x.k])).join(", ") || "none"), lanes: [{ n: "", bars: s.log.map((x, i) => ({ k: i, a: x.a, b: x.b, v: x.b - x.a > 9 ? v(NAMES[x.k]).split(" ")[0] : v(NAMES[x.k])[0], cls: i === s.log.length - 1 ? "on" : "seen" })) }], now: s.t },
-        { t: "chat", items: [...(s.log.length ? [] : [{ k: "q", pic: code ? "boss" : "oldwoman", who: code ? "Interviewer" : "Grandma", v: v(s.them) }]), ...(s.me ? (s.caught ? [["them", s.them], ["me", s.me]] : [["me", s.me], ["them", s.them]]).map(([k, x]) => k === "me" ? { k: "m" + s.log.length, pic: "person", me: true, who: "You", v: v(x) } : { k: "t" + s.log.length, pic: code ? "boss" : s.caught ? "oldman" : "woman", who: code ? "Interviewer" : s.caught ? "Grandpa" : "Grandma", v: v(x) }) : [])] },
+        { t: "chat", items: [...(s.log.length ? [] : [{ k: "q", pic: code ? "boss" : "oldwoman", who: code ? "Interviewer" : "Grandma", v: v(s.them) }]), ...(s.me ? (s.caught ? [["them", s.them], ["me", s.me]] : [["me", s.me], ["them", s.them]]).map(([k, x]) => k === "me" ? { k: "m" + s.log.length, pic: "person", me: true, who: "You", v: v(x) } : { k: "t" + s.log.length, pic: code ? "boss" : s.caught ? "oldman" : "oldwoman", who: code ? "Interviewer" : s.caught ? "Grandpa" : "Grandma", v: v(x) }) : [])] },
         { t: "table", more: true, half: true, cols: code ? ["Example", "Should be", "Code gives"] : ["Example day", "They want", "Plan gives"], rows, empty: code ? "no examples yet" : "no days yet" },
         { t: "lines", k: "have", more: true, half: true, prose: !code, cap: code ? "On your screen" : "On your paper", items: L, empty: code ? "no notes, no code" : "nothing yet" },
       ];
@@ -328,6 +338,11 @@ def play(todo):
     story: { e: "You learn ten Spanish words today. Your trip starts on day 30. On day 60 a friend from there visits you.", c: "You solved ten problems today. Your first interview is on day 30, the next one on day 60." },
     task: { e: "Choose up to five days to go over the words. Try to still know most of them on day 60.", c: "Choose up to five days to review the problems. Try to still solve most of them on day 60." },
     press: { e: "Press a day to go over the words on it. Press it again to take it away.", c: "Press a day to plan a review. Press it again to remove it." },
+    watch: { e: "How fast the line falls after each time you go over the words.", c: "How fast the line falls after each review." },
+    got: { e: "What you learn once fades fast. Pull it back from memory just before it's gone, and it lasts longer each time. So if it has to last, a few reviews with growing gaps beat many in a row, and beat just reading it again.", c: "A problem solved once fades fast. Solve it again from a blank page just before you'd forget it, and it lasts longer each time. So to make it last, a few reviews with growing gaps beat many in a row, and beat rereading." },
+    quiz: { q: { e: "You go over your words, and every one comes back without effort. When do you go over them again?", c: "You solve an old problem again, and this time it's easy. When do you solve it again?" },
+      opts: ["Tomorrow again, to be on the safe side", { e: "Never again, because you know them now", c: "Never again, because you know it now" }, "After a longer gap than last time"], a: 2,
+      why: { e: "Easy means that your memory had little to do, so tomorrow would add even less. But without any review, words fade too. Each time it goes well, wait a bit longer.", c: "Easy means that your memory had little to do, so tomorrow would add even less. But without any review, it fades too. Each time it goes well, let the next gap be longer." } },
     second: ["Practice", "practice"],
     start: { days: [1, 2, 3, 4], kind: "recall" },
     inputs: [{ k: "kind", n: { e: "How you go over them", c: "How you review" }, t: "pick", opts: [["recall", { e: "Cover them and remember", c: "Solve again from a blank page" }], ["read", { e: "Just read them again", c: "Reread your old solution" }]] }],
@@ -407,7 +422,7 @@ def play(todo):
       { n: { e: "Only two reviews, none after day 16, and still know 4 or more on day 30", c: "Only two reviews, none after day 16, and still solve 4 or more on day 30" }, ok: x => x.end && x.inp.days.length === 2 && x.inp.days[1] <= 16 && x.result.day30 >= .35, by: { inp: { days: [2, 9], kind: "recall" } } },
     ],
     think: ["Close the book first. If you can't produce the answer yourself, you <b>recognise</b> it, but you don't know it yet.", "A review should feel a little hard. Too easy: wait longer next time. Nothing left: come back sooner.", "Let the gaps grow: two days, a week, a few weeks.", "Fewer things, met several times, beat many things met once."],
-    life: ["Flashcard apps bring a card back just before you'd forget it, and wait longer each time you know it.", "Actors learn their lines by covering the page and speaking, not by reading the play again and again.", "In this course, problems you solved come back in Today's plan as \"Re-solve\"."],
+    life: ["Flashcard apps bring a card back just before you'd forget it, and wait longer each time you know it.", "Many actors learn their lines by covering the page and speaking, not by reading the play again and again.", "In this course, problems you solved come back in Today's plan as \"Re-solve\"."],
     map: [["A word you learned", "A problem you solved"], ["Covering the word and remembering it", "Solving it again from a blank page (active recall)"], ["Reading the list again", "Rereading your old solution"], ["Longer and longer breaks", "Spaced repetition"], ["All of it in the last days", "Cramming"]],
     limit: "This is a small model with invented numbers: at the start half is gone after 2 days, and a review helps most when about half is left. Real memory differs from person to person and from topic to topic. That spacing and recalling beat cramming and rereading is well tested. The exact days are not.",
     pre: `def learn(days, kind):
@@ -440,6 +455,11 @@ def play(todo):
     story: { e: "You act in the school play. You have five weak spots, but you don't know about them yet.", c: "You have five weak spots in interviews, but you haven't noticed them yet." },
     task: { e: "Guess which weak spots these rehearsals show. Then switch things on or off and try again.", c: "Guess which weak spots these mocks show. Then switch conditions on or off and try again." },
     press: { e: "Press a thing in the list to switch it on or off for every rehearsal.", c: "Press a condition to switch it on or off for every mock." },
+    watch: { e: "The word next to each weak spot: hidden, noticed or fixed. Which ones stay hidden, and why?", c: "The word next to each weak spot: hidden, noticed or fixed. Which ones stay hidden, and why?" },
+    got: { e: "A rehearsal can only show you what it tests. Without people in the seats, a quiet voice stays hidden until opening night. And finding a weak spot is only half the work: the other half is practising until it's gone.", c: "A mock can only show you what it tests. Without a clock, being too slow stays hidden until the real day. And finding a weak spot is only half the work: the other half is practising until it's gone." },
+    quiz: { q: { e: "Next week you have a speaking test in a new language. At home you write very good answers. What does that tell you about your speaking?", c: "You have read twenty good system designs and understood every one. What does that tell you about your own design round?" },
+      opts: [{ e: "That it's good: your answers are good", c: "That you're ready: you know the answers" }, { e: "Very little: you haven't spoken yet", c: "Very little: you never explained one" }, { e: "That you should write more answers", c: "That you need to read harder ones" }], a: 1,
+      why: { e: "Writing can't show if you get stuck, speak too quietly or run out of time. Say the answers to somebody, with a clock. Then you find out at home, and can still work on it.", c: "Reading can't show if you get stuck, forget a part or run out of time. Explain a design to somebody, with a clock. Then you find out now, and can still work on it." } },
     second: ["Interview", "speak"],
     start: { on: ["nolook", "note"], n: 3 },
     inputs: [{ k: "n", n: { e: "Rehearsals", c: "Mocks before the day" }, t: "range", min: 1, max: 6, step: 1 }],
@@ -525,7 +545,7 @@ def season(on, n):
   const TEST = {
     swim: { s: "code", n: { e: "Timed swim", c: "Online test" }, w: { e: "One hundred metres against the clock.", c: "Two to four coding problems against the clock, marked by a program." } },
     screen: { s: "code", n: { e: "Timed swim", c: "Coding call" }, w: { e: "One hundred metres against the clock.", c: "A video call with one coding problem in a shared editor." } },
-    quiz: { s: "basics", n: { e: "Timed quiz", c: "Online test" }, w: { e: "Thirty quick questions against the clock.", c: "Aptitude and multiple-choice questions against the clock." } },
+    quiz: { s: "basics", n: { e: "Timed quiz", c: "Online test" }, w: { e: "Thirty quick questions against the clock.", c: "Logic puzzles and multiple-choice questions against the clock." } },
     save: { s: "code", n: { e: "Rescue", c: "Coding round" }, w: { e: "You bring a dummy back to the beach and say out loud what you are doing.", c: "One or two problems in 45 to 60 minutes. They want to hear you think." } },
     waves: { s: "code", n: { e: "Rescue in waves", c: "Coding round 2" }, w: { e: "The same again, now with high waves.", c: "Coding again, with another person and a harder problem." } },
     beach: { s: "design", n: { e: "Plan a beach", c: "System design" }, w: { e: "Here is a map. Where do the towers, the flags and the boats go?", c: "A wide open task, such as \"design a photo app\". They watch how you build something big." } },
@@ -534,12 +554,12 @@ def season(on, n):
     steer: { s: "field", n: { e: "Steer the boat", c: "Frontend task" }, w: { e: "Out to the buoy and back, without making waves for the swimmers.", c: "Build a small part of a page, such as a search box that suggests words." } },
     motor: { s: "field", n: { e: "Dead motor", c: "Browser talk" }, w: { e: "The motor stops far out. What do you check first?", c: "How does a browser draw a page, and what makes one slow?" } },
     team: { s: "talk", n: { e: "Team talk", c: "Behavioural" }, w: { e: "\"Tell us about a day when you and a colleague disagreed.\"", c: "\"Tell me about a time you disagreed with a colleague.\" They want a true story, with what you did." } },
-    boss: { s: "talk", n: { e: "Meet the boss", c: "HR round" }, w: { e: "Why here? What do you want to learn?", c: "Why this company? What are your plans?" } },
+    boss: { s: "talk", n: { e: "Meet the boss", c: "Final chat" }, w: { e: "Why here? What do you want to learn?", c: "Why this company? What are your plans?" } },
   };
   const JOB = {
     grad: { n: { e: "Beginner", c: "New graduate" }, t: ["swim", "save", "waves", "rules", "team"] },
     mid: { n: { e: "Team leader", c: "A few years of experience" }, t: ["screen", "save", "beach", "tower", "team"] },
-    serv: { n: { e: "Pool attendant", c: "Service company" }, t: ["quiz", "rules", "save", "team", "boss"] },
+    serv: { n: { e: "Pool attendant", c: "Consulting firm" }, t: ["quiz", "rules", "save", "team", "boss"] },
     spec: { n: { e: "Boat crew", c: "Frontend specialist" }, t: ["screen", "save", "steer", "motor", "team"] },
   };
   // the rule of this game: the first test of a skill needs 2 days of practice, each further one 2 more
@@ -549,13 +569,18 @@ def season(on, n):
   const D = (code, design, basics, field, talk) => ({ code, design, basics, field, talk });
   const POS = [[92, 24], [268, 24], [268, 78], [92, 78], [92, 132], [268, 132], [180, 186]];
   // the scene for each job: what the tests are called, and the first words of the story
-  const ROLE = { grad: { t: "lifeguard", e: "be a lifeguard", c: "as a new graduate" }, mid: { t: "team leader", e: "lead a team of lifeguards", c: "with a few years of experience" }, serv: { t: "swimming pool", e: "look after a swimming pool", c: "to a service company" }, spec: { t: "boat crew", e: "work on a rescue boat", c: "as a frontend specialist" } };
+  const ROLE = { grad: { t: "lifeguard", e: "be a lifeguard", c: "as a new graduate" }, mid: { t: "team leader", e: "lead a team of lifeguards", c: "with a few years of experience" }, serv: { t: "swimming pool", e: "look after a swimming pool", c: "to a consulting firm" }, spec: { t: "boat crew", e: "work on a rescue boat", c: "as a frontend specialist" } };
   PLAY({
     id: "method.process",
     name: ({ job }) => ({ e: `Ten days until the ${ROLE[job].t} tests`, c: "What each interview round checks" }),
     story: ({ job }) => ({ e: `You want to ${ROLE[job].e}. First comes a phone call, then one test, then a long day with four more.`, c: `You apply ${ROLE[job].c}. First comes a recruiter call, then one technical round, then a day with four interviews.` }),
     task: { e: "Press a skill to give it one more day of practice. Find a plan that passes every test.", c: "Press a skill to give it one more day of preparation. Find a plan that gets the offer." },
     press: { e: "Press a skill for one more day. The day is taken from the skill that has the most.", c: "Press a skill for one more day. The day is taken from the skill that has the most." },
+    watch: { e: "At every test, one skill below is marked. How many days did you give to it?", c: "In every round, one skill below is marked. How many days did you give to it?" },
+    got: { e: "Each test looks at one skill, and being great at another doesn't help you there. So ask early which tests are coming. Then split your days to fit the tests, not to fit what you like doing.", c: "Each round has its own focus, and one brilliant round rarely makes up for a gap in another. So ask the recruiter early which rounds are coming. Then split your days to fit them, not to fit what you like doing." },
+    quiz: { q: { e: "Your plan got you one job. Later you want a different one. What do you do with the plan?", c: "Your plan got you an offer. A year later you apply for a different role. What do you do with the plan?" },
+      opts: ["Keep it, because it worked", { e: "Ask about the tests, then plan again", c: "Ask about the rounds, then plan again" }, { e: "Keep it, but practise for twice as long", c: "Keep it, but prepare for twice as long" }], a: 1,
+      why: { e: "The plan was good because it fitted those tests. Another job can look at other things. And twice as much practice in the wrong skill still doesn't help you.", c: "The plan was good because it fitted those rounds. Another role or company can bring other rounds. And twice the time spent on the wrong skill still doesn't help you." } },
     second: ["Interview", "speak"],
     start: { job: "mid", ask: "no", days: D(9, 0, 0, 0, 1) },
     inputs: [
@@ -574,7 +599,7 @@ def season(on, n):
       const T = JOB[job].t, N = needs(job), W = want(job), known = ask === "yes", s = { at: -1, known: false, marks: [], skill: null, end: "" }, top = KEYS.reduce((a, k) => d[k] > d[a] ? k : a);
       add(null, s, "You have applied. All you know is that there will be a phone call, some tests, and then an answer.", "You have applied. The shape is almost always the same: a call, a first technical round, a day of interviews, a decision.");
       s.at = 0; s.known = known; s.marks.push(true);
-      add(null, s, known ? "You ask which tests there will be, and they simply tell you. Now you see what each one needs." : "It's a friendly chat about you and when you could start. Nobody mentions the tests, and you don't ask.", known ? "You ask which rounds there are and what each one is about. Recruiters usually tell you: they want you to do well." : "The recruiter asks about your background and your plans. You answer well, but you don't ask what comes next.",
+      add(null, s, known ? "You ask which tests there will be, and they tell you. Now you see what each one needs." : "It's a friendly chat about you and when you could start. Nobody mentions the tests, and you don't ask.", known ? "You ask which rounds there are and what each one is about. Recruiters usually tell you: they want you to do well." : "The recruiter asks about your background and your plans. You answer well, but you don't ask what comes next.",
         { q: { e: "The phone rings. What is the most useful thing to ask in this call?", c: "The recruiter calls. What is the most useful question for your preparation?" }, opts: [{ e: "How many others have applied?", c: "How many people have applied?" }, { e: "Which tests are there, and what do they look at?", c: "Which rounds will I have, and what does each focus on?" }, { e: "Can I skip the first test?", c: "Can I skip the first round?" }], a: 1, why: { e: "It's the only answer that changes what you practise. Asking is normal, not cheating.", c: "It's the only answer that changes what you study. It's a normal question, and it shows that you plan." } });
       const miss = KEYS.filter(k => (W[k] || 0) > d[k]), waste = KEYS.filter(k => d[k] && !W[k]);
       s.at = .5;
@@ -725,6 +750,11 @@ def hire(job, days):
     story: ({ p }) => ({ e: SCENE[p], c: "The first two minutes of a coding interview: read the problem, shortlist techniques, then rule out the wrong ones." }),
     task: { e: "Guess which trick fits the puzzle. Then change a sentence and see if the trick still works.", c: "Guess which technique fits the problem. Then change one line and see if it still works." },
     press: { e: "Press a sentence marked \"change\" to change its words.", c: "Press a line marked \"change\" to change its words." },
+    watch: { e: "The list of tricks. Which sentence puts a trick on it, and which one crosses a trick out again?", c: "Your shortlist. Which line puts a technique on it, and which one rules a technique out again?" },
+    got: { e: "Some words of a puzzle bring a trick to mind, others rule one out again, and so does the size. Change one word, and another trick can be the right one. So test a trick before you trust it.", c: "Some words of a problem put a technique on your shortlist, others rule one out, and so do the limits. Change one word, and another technique can win. So test a technique before you code it." },
+    quiz: { q: { e: "To find a word in a paper dictionary, you open it in the middle and keep only one half, again and again. Which change breaks this trick?", c: "Binary search looks at the middle of a list and drops one half, again and again. Which change in the problem breaks it?" },
+      opts: [{ e: "The dictionary is twice as thick", c: "The list is twice as long" }, { e: "Your word is one of the last ones", c: "The value may be missing" }, { e: "The words are in no order", c: "The list isn't sorted" }], a: 2,
+      why: { e: "In a book without order, the middle can't tell you which half to keep. A book twice as thick costs only one more look, and the last words are found the same way.", c: "In a list without order, the middle value can't tell you which half to drop. Twice as long costs only one more step, and a missing value just ends the search." } },
     second: ["Interview", "speak"],
     start: { p: "run", a: 1, b: 1, big: 1 },
     inputs: [{ k: "p", n: { e: "Puzzle", c: "Problem" }, t: "pick", opts: Object.keys(P).map(k => [k, P[k].list]) }],
@@ -764,7 +794,7 @@ def hire(job, days):
     },
     draw(s, { inp, code }) {
       const Q = P[inp.p], v = x => code ? x.c : x.e, f = s.found, hit = f ? (f.ok ? "ok" : "bad") : "", tr = value(inp, DO.slow(inp));
-      const cap = f ? (f.m === "slow" ? v({ e: "The right answer, by trying everything", c: "The right answer, from brute force" }) : `${v(M[f.m].n)}: ${show(inp, value(inp, f.r), code)}${inp.p === "speed" ? `, ${days(f.r, inp.a)} ${code ? "hours" : "days"}` : ""}, ${f.ok ? "right" : typeof tr === "number" ? "not " + tr : "wrong"}`) : v(Q.ex);
+      const cap = f ? (f.m === "slow" ? v({ e: "The right answer, by trying everything", c: "The right answer, from brute force" }) : `${v(M[f.m].n)}: ${show(inp, value(inp, f.r), code)}${inp.p === "speed" ? `, ${days(f.r, inp.a)} ${code ? "hours" : "days"}` : ""}, ${f.ok ? "right" : typeof tr === "number" ? "not " + tr : "wrong"}`) : v(inp.p === "path" && inp.a ? { e: "Small example: a town", c: Q.ex.c } : Q.ex);
       let pic;
       if (inp.p === "path") {
         const on = new Set(), nodes = f ? f.r : []; nodes.slice(1).forEach((m, i) => { on.add(nodes[i] + m); on.add(m + nodes[i]); });
@@ -869,7 +899,7 @@ def solve(p, a, b, big):
 // ==== method.rubric ====
 // The rubric: five boxes scored apart. Choose what the candidate does, and see what the interviewer can write down.
 (() => {
-  const BOX = { ps: { e: "Route", c: "Problem solving" }, cod: { e: "Car control", c: "Coding" }, ver: { e: "Checking", c: "Verification" }, com: { e: "Being clear", c: "Communi\u00ADcation" }, big: { e: "Road sense", c: "Complexity" } };
+  const BOX = { ps: { e: "Route", c: "Problem solving" }, cod: { e: "Car control", c: "Coding" }, ver: { e: "Checking", c: "Verifi\u00ADcation" }, com: { e: "Being clear", c: "Communi\u00ADcation" }, big: { e: "Road sense", c: "Complexity" } };
   const LEVEL = { 1: { e: "weak", c: "Strong no" }, 2: { e: "unclear", c: "No" }, 3: { e: "good", c: "Yes" }, 4: { e: "great", c: "Strong yes" } };
   // each moment: what you can do there. notes: [box, points, everyday note, interview note]; y: why it is written down
   const DAY = [
@@ -911,6 +941,11 @@ def solve(p, a, b, big):
     story: { e: "Every learner here gets to the station. But the examiner has a sheet with five boxes, and \"arrived\" isn't one of them.", c: "The interviewer's form has five boxes, filled only with what they see and hear. You start with the best solution, without a word." },
     task: { e: "Press a moment to drive it another way, until you pass. Which change helps the most?", c: "Press a moment to do it another way, until the result is Yes. Which change helps the most?" },
     press: { e: "Press a moment to drive it another way. Press again to see all the ways.", c: "Press a moment to do it another way. Press again to see all the ways." },
+    watch: { e: "The five boxes on the examiner's sheet. Does every moment of the drive change a box?", c: "The five boxes on the interviewer's form. Does everything you do change a box?" },
+    got: { e: "Each box is marked on its own, and only from what the examiner sees and hears. A good road fills one box, not five. Most of the others need you to show what you do: ask, signal, turn your head.", c: "Each box is marked on its own, and only from what the interviewer sees and hears. A good approach fills one box, not five. Most of the others need you to show your work: ask, explain, test aloud, name the cost." },
+    quiz: { q: { e: "In a music exam you play an easy song well. You also know a very hard one, but you don't play it. What can the examiner write about the hard one?", c: "The interviewer's notes go to people who never met you. You thought of a second, faster way, but never said it. What do they learn about it?" },
+      opts: [{ e: "Nothing: they never heard it", c: "Nothing: it isn't in the notes" }, { e: "That you know it: a good examiner can tell", c: "That you knew more than you said" }, { e: "A low mark, because you didn't play it", c: "That you weren't sure about it" }], a: 0,
+      why: { e: "An examiner can only mark what happens in the room. If the hard song should count, they have to hear it.", c: "Notes hold only what you said or showed. One sentence puts the idea there: \"A dict would be faster, but it takes more memory.\"" } },
     second: ["Interview", "speak"],
     start: { m: [0, 0, 1, 0, 0] },
     tries: [
@@ -1080,6 +1115,11 @@ def judge(m):
     story: { e: "A friend asks: \"How many different walks lead from my home to the lake, if you only go right or down?\" You have no idea.", c: "Count the paths from the top-left to the bottom-right of a grid, moving only right or down. No formula comes to mind." },
     task: { e: "Find the number of walks to the lake in 20 minutes. Press a square or a button to make a move.", c: "Find the number of paths in 20 minutes. Press a cell or a button to make a move." },
     press: { e: "Press a square to count only the walks that end there. The buttons are other moves you can make.", c: "Press a cell to solve the smaller grid that ends there. The buttons are other moves you can make." },
+    watch: { e: "Which moves put a new number on the map, and which ones only use up minutes.", c: "Which moves put a new number into the grid, and which ones only use up minutes." },
+    got: { e: "Staring at the whole map brings nothing new. A corner close to home gives a number you're sure of, and with a few of those you can test a guess. So when you're stuck, make the question smaller, then let it grow.", c: "Waiting for an idea brings nothing new. A smaller grid gives an answer you're sure of, and with a few of those you can test a rule. So when you're stuck, shrink the problem, then let it grow." },
+    quiz: { q: { e: "You cut a pizza and never move the pieces. One straight cut gives 2, two give 4 at most. Your guess: each new cut doubles the pieces. What do you do next?", c: "Your small cases give 1, 2, 4. Your rule says that it doubles each time. What do you do before you build on it?" },
+      opts: [{ e: "Draw three cuts and count the pieces", c: "Work out the next case by hand" }, { e: "Say 8 for three cuts, because it fits so far", c: "Nothing: it fits all the cases so far" }, { e: "Try it with 100 cuts, to be really sure", c: "Try it with a very large number" }], a: 0,
+      why: { e: "Three cuts give 7 pieces at most, not 8. A few small numbers fit many guesses, so look for a case that could prove yours wrong. But keep it small: nobody can count the pieces of 100 cuts.", c: "Many rules begin with 1, 2, 4. The next number is 8 if it doubles, but 7 if you add 1, then 2, then 3. One more case tells them apart. For a very large number, you don't know the right answer." } },
     second: ["Interview", "speak"],
     start: { m: 3, n: 6, first: ["wait", "all", "c0,3", "c1,1"] },
     inputs: [{ k: "m", n: { e: "Streets from top to bottom", c: "m (rows)" }, t: "num", min: 3, max: 4 }, { k: "n", n: { e: "Streets from left to right", c: "n (columns)" }, t: "num", min: 4, max: 6 }],
@@ -1212,6 +1252,12 @@ def play(m, n, moves):
       : ver === "ok" ? { e: "Be Kim: do what the note says. Then press days and see if the answer stays right.", c: "Be the computer: run the code by hand. Then press numbers and see if the result stays right." }
       : { e: "Be Kim: say what's on the paper after each day. Then press days until the answer is wrong.", c: "Be the computer: say what best is after each round. Then press numbers until the result is wrong." },
     press: { e: "Press a temperature to turn it into frost, and again to turn it back.", c: "Press a number to change its sign." },
+    watch: ({ nums }) => !nums.length ? { e: "Which lines of the note Kim can still follow when there are no days at all.", c: "Which lines can still run when the list is empty." }
+      : { e: "What's on the paper after each day, and which line of the note put it there.", c: "What <code>best</code> holds after each round, and which line put it there." },
+    got: { e: "Do what the note says, word for word, and write down each change. Then you see what it really does, not what you meant. One right answer isn't enough: a mistake may only show on other kinds of days.", c: "A dry run does what the code says, line by line, and writes down every value. So you see what it really does, not what you meant. One right result isn't enough: a bug may only show with another kind of list." },
+    quiz: { q: { e: "A note for the coldest day says: write 0 on the paper, and change it only for a colder day. Which days show that it's wrong?", c: "<code>smallest(nums)</code> starts with <code>best = 0</code> and changes it when <code>x &lt; best</code>. Which list shows the bug?" },
+      opts: [{ e: "Days that are all below zero", c: "[-5, -2, -9]" }, { e: "Days that are all above zero", c: "[8, 3, 5]" }, { e: "Some above and some below zero", c: "[-1, 4, 7]" }], a: 1,
+      why: { e: "With 8, 3 and 5 degrees, no day is colder than the 0, so the answer is 0 instead of 3. As soon as one day has frost, the answer is right and the mistake stays hidden.", c: "No number in [8, 3, 5] is less than 0, so <code>best</code> stays 0, which isn't even in the list. One negative number is enough to make the result right and hide the bug." } },
     start: { ver: "v1", nums: [3, 9, 2] },
     inputs: [
       { k: "ver", n: { e: "Which note", c: "Version" }, t: "pick", opts: [["v1", { e: "Note 1", c: "Bug 1" }], ["v2", { e: "Note 2", c: "Bug 2" }], ["v3", { e: "Note 3", c: "Bug 3" }], ["ok", { e: "Repaired", c: "Fixed" }]] },
@@ -1327,7 +1373,7 @@ def play(m, n, moves):
       : { q: T("Your head is full of good thoughts and you say nothing. What does your aunt think?", "Your thoughts are good, but you say nothing. What does the interviewer think?"), opts: [T("That you're busy and doing well", "That you're working on a good idea"), T("That you don't need her", "That you don't need any help"), T("She can't tell if it's going well or badly", "They can't tell if it's going well or badly")], a: 2, why: T("Silence sounds the same when all goes well and when nothing works. So she can't help, and can't trust it either.", "Silence sounds the same for a brilliant idea and for no idea. There's nothing to write down and nothing to help with.") }
     : k === "empty" ? i === 2 ? { q: T("You talked the whole time. What does your aunt know now?", "You spoke while you typed. What can the interviewer write down?"), opts: [T("Why you're doing it this way", "Why you chose a set"), T("Nothing that helps her", "Nothing they couldn't see already"), T("That you'll finish soon", "That you know how to explain things")], a: 1, why: T("Your hands aren't your thoughts. What she needs is what you're trying to do, and why.", "Reading the code aloud adds no information. Reasons do: they aren't on the screen.") }
       : { q: T("You did say something. Does your aunt know more than before?", "You did say something. Can the interviewer write anything down?"), opts: [T("Yes, talking always helps", "Yes, any talking counts"), T("No, nothing she can use", "No, nothing they can use"), T("Yes, she knows what you'll do next", "Yes, they know your next step")], a: 1, why: T("Thinking out loud isn't the same as talking a lot. She needs what you see, what you'll do and why.", "Thinking out loud isn't talking a lot. It's sharing what you decide, and the reason for it.") }
-    : k === "quiet" ? { q: T("You ask for half a minute of silence. What does your aunt think of that?", "You ask for 30 seconds of silence. How does that look?"), opts: [T("That you've given up", "Weak, so it's better to avoid it"), T("Nothing bad: she knows what the silence is for", "Fine: they know what the silence is for"), T("That she did something wrong", "Bad, but less bad than being wrong")], a: 1, why: T("What worries people is silence they can't explain. This one has a reason and an end.", "Unexplained silence makes people nervous. An announced one is simply time to think, if you then say what you found.") } : null;
+    : k === "quiet" ? { q: T("You ask for half a minute of silence. What does your aunt think of that?", "You ask for 30 seconds of silence. How does that look?"), opts: [T("That you've given up", "Weak, so it's better to avoid it"), T("Nothing bad: she knows what the silence is for", "Fine: they know what the silence is for"), T("That she did something wrong", "Bad, but less bad than being wrong")], a: 1, why: T("What worries people is silence they can't explain. This one has a reason and an end.", "Unexplained silence makes people nervous. An announced one is time to think, if you then say what you found.") } : null;
   const now = (s, add, turn) => { const n = M[s.at = s.say.length].now, t = turn ? " <b>Your turn: what do you say?</b>" : ""; s.heard = false; add(null, s, n.e + t, n.c + t); };
   // you say k at moment i, and the listener reacts; again: said differently after going back, so the reaction comes at once, without a question
   function speak(s, i, k, add, turn, again) {
@@ -1348,6 +1394,11 @@ def play(m, n, moves):
     story: { e: "Your bike chain comes off, far from home. Your aunt knows bikes, but she's on the phone: all she gets is what you say.", c: "Does a list hold two different items that add up to a target? The code is the same in every run. Only your words change." },
     task: { e: "Choose what you say at each moment. Try to get all five things from your head to your aunt.", c: "Choose what you say at each moment. Try to get all five things across to the interviewer." },
     press: { e: "Press the sentence you want to say. At the end, press a card to say that part differently.", c: "Press the sentence you want to say. At the end, press a card to say that part differently." },
+    watch: { e: "The columns \"In your head\" and \"She knows\": in which of them does each thought end up?", c: "The columns \"In your head\" and \"They heard\": in which of them does each thought end up?" },
+    got: { e: "Your aunt only knows what she hears. Silence and empty words, like \"oh no\", don't tell her what you think. Say what you see, what you'll do and why: then she can follow you, and warn you in time.", c: "A good thought only counts once the interviewer hears it. Silence, \"hmm\" and reading your code aloud give them nothing to write down. Say what you decide, and why." },
+    quiz: { q: { e: "Halfway through, you see that your plan can't work. What do you say so that your aunt can still follow you?", c: "Halfway through, you see that your plan can't work. What do you say so that the interviewer can still follow you?" },
+      opts: [{ e: "Nothing yet: tell her once the new plan works", c: "Nothing yet: tell them once the new plan works" }, "\"Sorry, that was a silly plan. Let me start again\"", { e: "\"My fingers don't fit, so I'll take a stick\"", c: "\"Sorting loses the positions, so I'll use a dict\"" }], a: 2,
+      why: { e: "She hears what changes and why, so she can still follow you. An apology only tells her how you feel. And if you say nothing, she goes on thinking about the old plan.", c: "They hear which idea you drop and why, and that's a decision they can write down. An apology says nothing about the problem. And if you say nothing, they go on following the old plan." } },
     second: ["Interview", "speak"],
     start: { say: ["good", "none"] },
     tries: [
@@ -1391,7 +1442,7 @@ def play(m, n, moves):
       { n: { e: "Be quiet for half a minute, and still share all five", c: "Stop talking for 30 seconds, and still get all five across" }, ok: x => x.end && x.s.end && judge(x.s.say).n === 5 && x.s.say[3] === "quiet", by: { inp: { say: [] }, acts: all("good", "good", "good", "quiet", "good") } },
     ],
     think: ["Before you speak, ask: <b>could they see this without me?</b> If yes, skip it. Say what's only in your head: what you want, and why.", "Use one pattern for everything: \"I'll do X, because Y.\" One sentence, then work.", "When you're stuck, give three things: what you expected, what you got, what you suspect. That often shows you the answer before anyone replies.", "Need silence? Announce it, and come back with what you found."],
-    life: ["At the doctor's, \"it hurts here when I climb stairs\" gets you help. \"I feel awful\" doesn't, and neither does silence.", "Pilots tell each other what they are about to do, so that the other one can stop a mistake in time.", "Climbers call down what they're about to do, because the person holding the rope often can't see it."],
+    life: ["At the doctor's, \"it hurts here when I climb stairs\" helps much more than \"I feel awful\". And silence doesn't help at all.", "Pilots tell each other what they are about to do, so that the other one can stop a mistake in time.", "Climbers call down what they're about to do, because the person holding the rope often can't see it."],
     map: [["Your aunt on the phone: she only knows what you say", "The interviewer: they only score what they hear"], ["\"Now my left hand…\"", "Reading your code aloud"], ["\"By hand, because I have no tools\"", "\"X, because Y\""], ["\"Does that sound right?\"", "The check-in before you code"], ["\"It's jammed here, pulling makes it tighter\"", "Expected, got, suspect"], ["Coming on the long tour", "The decision after the round"]],
     limit: "This is a model with five moments and simple rules. The minutes are invented. A real interviewer sees your screen too, listens to more than five sentences, and gives some points for the code itself.",
     pre: `STUCK = {"none": 5, "empty": 5, "good": 1, "quiet": 2}

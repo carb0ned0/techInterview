@@ -486,14 +486,16 @@ P({id:"lp24",tp:"pyl",c:"py.venv",t:"Does a version satisfy the requirement?",d:
 sig:"satisfies(version, spec)",st:R`def satisfies(version, spec):
     pass`,
 T:[["satisfies('2.31.0', '>=2.30,<3')","True"],["satisfies('3.0', '>=2.30,<3')","False"],["satisfies('10.0', '>9.9')","True"],["satisfies('3', '==3.0.0')","True"],["satisfies('4.2.7', '~=4.2')","True"],["satisfies('5.0', '~=4.2')","False"],["satisfies('1.0', '!=1.0.0')","False"]],
-h:["Turn versions into tuples of ints, padded to the same length, then compare with the operator. Split ~= into two clauses."],
+h:["Turn versions into tuples of ints without the zeros at the end, then compare with the operator. Split ~= into two clauses."],
 sol:R`import operator
 
 OPS = {"==": operator.eq, "!=": operator.ne, ">=": operator.ge, "<=": operator.le, ">": operator.gt, "<": operator.lt}
 
-def vt(v, n=4):
+def vt(v):
     t = [int(x) for x in v.split(".")]
-    return tuple(t + [0] * (n - len(t)))
+    while t and t[-1] == 0:      # "3.0.0" and "3" become the same tuple
+        t.pop()
+    return tuple(t)
 
 def satisfies(version, spec):
     v = vt(version)

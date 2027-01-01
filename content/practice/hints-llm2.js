@@ -1,5 +1,6 @@
-// Large language models, part 2: exercises, new ladder problems and 3-level hints (fine-tuning, serving,
-// agents, MCP, evals, hallucination, safety, reasoning, multimodal, diffusion, AI coding, structured output).
+// Large language models, part 2: exercises, new ladder problems and constraints (fine-tuning, serving, agents, MCP,
+// evals, hallucination, safety, reasoning, multimodal, diffusion, AI coding, structured output). The hints are in
+// content/hints/.
 {
 // ---------- llm.finetune ----------
 P({id:"xg32",tp:"ml",c:"llm.finetune",t:"A LoRA layer (fill the blanks)",d:"E",pr:1,kind:"fill",
@@ -25,7 +26,6 @@ A = [[1, 2]]
 B = [[0.5], [0]]`,
 T:[["lora_forward(W, A, B, [1, 1], 2, 1)","[4.0, 1.0]"],["lora_forward(W, A, [[0], [0]], [3, 4], 8, 1)","[3.0, 4.0]"],["lora_param_count(4096, 4096, 8)","65536"],["merge(W, A, B, 2, 1)","[[2.0, 2.0], [0, 1]]"],["lora_forward(merge(W, A, B, 2, 1), [[0, 0]], [[0], [0]], [1, 1], 2, 1) == lora_forward(W, A, B, [1, 1], 2, 1)","True"]],
 h:["The low-rank path is B times (A times x).","Scale by alpha over the rank.","A and B together hold r·(d + k) numbers; merging multiplies B[i][t] by A[t][j]."],
-hz:["LoRA fine-tunes by learning a small update ΔW = B·A of rank r instead of changing the full matrix. Only A and B train, so the trainable parameters drop from d·k to r·(d + k), often under 1%. After training the update can be merged into W, so inference costs nothing extra.","The adapter path first projects x down to r numbers with A, then back up to d numbers with B, scaled by alpha / r. B has d × r entries and A has r × k. When merging, entry (i, j) of B·A sums B[i][t]·A[t][j] over t.","Blanks, in order: <code>B</code>, <code>r</code>, <code>k</code>, <code>j</code>."],
 sol:R`def matvec(M, x):
     return [sum(m * v for m, v in zip(row, x)) for row in M]
 
@@ -45,7 +45,7 @@ why:`For a 4096 × 4096 matrix, rank 8 trains 65,536 numbers instead of 16.8 mil
 w:["Fine-tune every weight of the model.","Freeze W; output W·x + (alpha/r)·B·(A·x); merge B·A into W afterwards.",["low = B·(A·x)","scale alpha / r","params r·(d + k)","merge with B[i][t]·A[t][j]"],"Multiplying A and B in the wrong order, which gives the wrong shapes."]});
 
 P({id:"ng47",tp:"ml",c:"llm.finetune",t:"Prepare chat fine-tuning data as JSONL",d:"E",pr:1,
-p:`Fine-tuning APIs take one JSON object per line, each with a list of messages. Write <code>to_jsonl(pairs, system=None)</code>: for each <code>(user, assistant)</code> pair produce the line <code>json.dumps({"messages": [...]})</code>, with a system message first if <code>system</code> is given, then the user and the assistant messages (each a dict with "role" then "content"). Strip whitespace from contents and skip pairs where either side is empty after stripping. Write <code>dedupe(lines)</code> removing exact duplicate lines while keeping the first occurrence and the original order.`,
+p:`Fine-tuning APIs take one JSON object per line, each with a list of messages. Write <code>to_jsonl(pairs, system=None)</code>: for each <code>(user, assistant)</code> pair produce the line <code>json.dumps({"messages": [...]})</code>, with a system message first if <code>system</code> is given, then the user and the assistant messages (each a dict with "role" then "content"). Strip whitespace from the user and assistant texts (the system text stays as it is) and skip pairs where either side is empty after stripping. Write <code>dedupe(lines)</code> removing exact duplicate lines while keeping the first occurrence and the original order.`,
 sig:"to_jsonl(pairs, system=None) / dedupe(lines)",st:R`def to_jsonl(pairs, system=None):
     pass
 
@@ -54,7 +54,6 @@ def dedupe(lines):
 cons:["Up to 10⁶ pairs"],
 T:[["to_jsonl([('Hi', 'Hello!')])","['{\"messages\": [{\"role\": \"user\", \"content\": \"Hi\"}, {\"role\": \"assistant\", \"content\": \"Hello!\"}]}']"],["to_jsonl([(' Hi ', 'Hello')], system='Be brief.')[0].count('role')","3"],["len(to_jsonl([('a', ''), ('', 'b'), ('c', 'd')]))","1"],["dedupe(['x', 'y', 'x', 'z', 'y'])","['x', 'y', 'z']"],["dedupe(to_jsonl([('a', 'b'), ('a', 'b'), ('a', 'c')]))","['{\"messages\": [{\"role\": \"user\", \"content\": \"a\"}, {\"role\": \"assistant\", \"content\": \"b\"}]}', '{\"messages\": [{\"role\": \"user\", \"content\": \"a\"}, {\"role\": \"assistant\", \"content\": \"c\"}]}']"]],
 h:["Build the message list, then json.dumps; a set of seen lines removes duplicates."],
-hz:["Fine-tuning quality depends on clean, consistent data far more than on volume. The usual format is JSON Lines: one conversation per line, as a list of role/content messages in the same shape the model will see at inference time. Duplicates waste training and over-weight some examples.","For each pair, strip both sides and skip it if either is empty. Start the message list with the system message when there is one, append user and assistant messages, and serialise the whole object. For dedupe, walk through the lines keeping a set of the ones already seen.","<code>msgs = [{'role': 'system', 'content': system}] if system else []</code>; append the two dicts; <code>out.append(json.dumps({'messages': msgs}))</code>. Dedupe: <code>if line not in seen: seen.add(line); out.append(line)</code>."],
 sol:R`import json
 
 def to_jsonl(pairs, system=None):
@@ -94,7 +93,6 @@ XS = [[1, 0], [0, 1], [1, 1], [2, -1]]
 DATA = [(x, [sum(t * v for t, v in zip(row, x)) for row in TARGET]) for x in XS]`,
 T:[["train_lora(W, A0, DATA, 1.0, 0.1, 0)","([[0.0], [0.0]], [[0.5, 0.5]], 0.1875)"],["train_lora(W, A0, DATA, 1.0, 0.1, 1)[0]","[[0.025], [0.0]]"],["train_lora(W, A0, DATA, 1.0, 0.1, 1)[1] == A0","True"],["train_lora(W, A0, DATA, 1.0, 0.1, 300)[2] < 0.001","True"],["train_lora(W, A0, DATA, 1.0, 0.1, 300)[2] < train_lora(W, A0, DATA, 1.0, 0.1, 20)[2]","True"]],
 h:["Compute e = y − t and z = A·x per sample; B's gradient uses e and z, A's uses Bᵀ·e and x."],
-hz:["LoRA training is ordinary gradient descent, but only on the small matrices A and B; W never changes. Because B starts at zero, ΔW = B·A is zero at the start, and in the first step only B receives a gradient (A's gradient goes through B). The adapter learns the low-rank correction the task needs; here the target differs from W by a rank-1 matrix.","For each sample compute z = A·x (r numbers), the output y = W·x + s·B·z, and the error e = y − t. Accumulate B's gradient from s·e_i·z_j and A's from s·(Bᵀe)_j·x_l, both times 2/n. Compute both gradients with the current values before updating either. The loss is the mean squared error summed over outputs.","Helpers <code>matvec</code>. In each epoch: <code>gB</code> (d × r) and <code>gA</code> (r × k) zeros; for each <code>(x, t)</code>: <code>z = matvec(A, x)</code>, <code>y = [wx + s*bz]</code>, <code>e</code>, <code>bte = [sum(B[i][j]*e[i]) for j]</code>; add to gradients; then <code>B -= lr*gB</code>, <code>A -= lr*gA</code>. Return rounded copies and <code>lora_loss</code>."],
 sol:R`def _mv(M, x):
     return [sum(m * v for m, v in zip(row, x)) for row in M]
 
@@ -134,14 +132,8 @@ def train_lora(W, A0, data, s, lr, epochs):
 why:`The first step changes only B, exactly as in real LoRA where A is random and B is zero. A rank-1 adapter can learn this task perfectly because the needed change to W is rank 1; real fine-tuning updates are similarly close to low rank, which is why LoRA works with ranks of 8–64.`,
 w:["Update W directly.","Freeze W; compute errors through W + s·B·A and update only B and A with full-batch gradients.",["B starts at zeros, A at A0","z = A·x, y = W·x + s·B·z, e = y − t","gB from e·z, gA from (Bᵀe)·x, both × 2s/n","update both after computing both gradients"],"Updating B before computing A's gradient, so A's gradient uses the new B."]});
 
-PX("ml42",{cons:["d, k ≤ 10⁵","1 ≤ r ≤ min(d, k)"],hz:[
-"LoRA replaces training a full d × k matrix with training B (d × r) and A (r × k); the update B·A is scaled by alpha / r. For typical ranks this is well under 1% of the parameters, and after training the update can be merged into W.",
-"The full matrix has d·k entries and the adapter r·d + r·k. The percentage divides the two. Merging adds the scaled product B·A to W entry by entry; entry (i, j) of the product sums B[i][t]·A[t][j] over t.",
-"<code>full, lora = d * k, r * (d + k)</code>; <code>round(100 * lora / full, 2)</code>. <code>merged</code>: <code>s = alpha / r</code>; nested comprehension over i and j of <code>round(W[i][j] + s * sum(B[i][t] * A[t][j] for t in range(len(A))), 3) + 0.0</code>."]});
-PX("zg9",{cons:["Up to 10⁵ examples","messages up to 100 per example"],hz:[
-"Fine-tuning data must look exactly like the conversations the model will see: valid roles, a system message only at the start, user and assistant turns alternating, and an assistant turn at the end (the part the model learns to produce). Validating before uploading avoids failed jobs and silent quality problems.",
-"For each example return the first problem found, checking in the order given: empty list, then per message the role, system position and empty content, then alternation of the remaining turns (after an optional system message) starting with user, then the final role. Collect valid indexes and a dict of errors.",
-"Helper <code>problem(msgs)</code> returning a string or None: per-message loop, then <code>turns = msgs[1:] if msgs[0]['role'] == 'system' else msgs</code>, check <code>turns[i]['role'] == ('user' if i % 2 == 0 else 'assistant')</code>, then the last turn. <code>validate</code> loops and splits into the two outputs."]});
+PX("ml42",{cons:["d, k ≤ 10⁵","1 ≤ r ≤ min(d, k)"]});
+PX("zg9",{cons:["Up to 10⁵ examples","messages up to 100 per example"]});
 
 // ---------- llm.inference ----------
 P({id:"xg33",tp:"ml",c:"llm.inference",t:"Why the KV cache matters (fix the bugs)",d:"E",pr:1,kind:"bug",
@@ -156,7 +148,6 @@ def latency(ttft, new_tokens, tokens_per_sec):
     return round(ttft + new_tokens / tokens_per_sec, 3)`,
 T:[["tokens_processed(100, 3, False)","303"],["tokens_processed(100, 3, True)","102"],["tokens_processed(1000, 500, False) // tokens_processed(1000, 500, True)","416"],["latency(0.5, 101, 50)","2.5"],["latency(0.2, 1, 40)","0.2"]],
 h:["The first uncached pass processes exactly the prompt.","The first token is already counted in the time to first token."],
-hz:["Generation has two phases: prefill processes the whole prompt in parallel and produces the first token (this sets the time to first token), and decode produces one token per step. The KV cache stores each layer's keys and values so decode steps only process the newest token instead of the whole sequence again.","Without the cache the passes cover prompt_len + 0, + 1, …, + (new_tokens − 1) positions, so the range must start at 0. For latency, only the tokens after the first one add decode time.","Change <code>range(1, new_tokens)</code> to <code>range(new_tokens)</code>, and <code>new_tokens / tokens_per_sec</code> to <code>(new_tokens - 1) / tokens_per_sec</code>."],
 sol:R`def tokens_processed(prompt_len, new_tokens, use_cache):
     if use_cache:
         return prompt_len + (new_tokens - 1)
@@ -174,7 +165,6 @@ sig:"serving_stats(requests)",st:R`def serving_stats(requests):
 cons:["1 ≤ len(requests) ≤ 10⁶","total_seconds > ttft when output_tokens > 1"],
 T:[["serving_stats([(0.2, 2.2, 101), (0.4, 1.4, 51), (0.3, 0.3, 1)])","{'p50_ttft': 0.3, 'tok_per_s': 50.0}"],["serving_stats([(0.1, 1.1, 21), (0.5, 2.5, 41)])","{'p50_ttft': 0.3, 'tok_per_s': 20.0}"],["serving_stats([(1.0, 1.0, 1)])","{'p50_ttft': 1.0, 'tok_per_s': None}"]],
 h:["Sort the TTFTs for the median."],
-hz:["Users feel two latencies: time to first token (TTFT, dominated by queueing and prompt prefill) and decode speed (tokens per second while streaming, limited by memory bandwidth). Medians and percentiles describe latency better than means because a few slow requests skew the mean.","Sort the TTFT values and take the middle one, or the mean of the two middle ones. For decode speed, exclude one-token responses, compute each remaining request's tokens after the first divided by the time after the first token, and average.","<code>t = sorted(r[0] for r in requests)</code>; <code>mid = len(t) // 2</code>; median = <code>t[mid]</code> or <code>(t[mid - 1] + t[mid]) / 2</code>. <code>speeds = [(n - 1) / (tot - f) for f, tot, n in requests if n &gt; 1]</code>."],
 sol:R`def serving_stats(requests):
     t = sorted(r[0] for r in requests)
     mid = len(t) // 2
@@ -196,7 +186,6 @@ cons:["Up to 10⁴ requests","1 ≤ n_tokens ≤ 10⁴","1 ≤ capacity ≤ 512"
 setup:R`REQS = [(0, 10), (0, 2), (0, 2), (1, 3), (5, 1)]`,
 T:[["simulate(REQS, 2, 'continuous')","[10, 2, 4, 7, 8]"],["simulate(REQS, 2, 'static')","[10, 2, 12, 13, 14]"],["avg_latency(REQS, simulate(REQS, 2, 'continuous')) < avg_latency(REQS, simulate(REQS, 2, 'static'))","True"],["simulate([(3, 2)], 4, 'continuous')","[5]"],["simulate([(0, 1), (0, 1), (0, 1)], 1, 'static')","[1, 2, 3]"]],
 h:["Loop over steps; track for each running request its finish step; static waits until the batch's last finish."],
-hz:["LLM requests have very different output lengths. With static batching, a batch holds its slots until its longest request finishes, so short requests that arrive later wait behind it. Continuous (in-flight) batching, as in vLLM, refills a slot at every step as soon as a sequence finishes, which raises GPU utilisation and cuts queueing delay.","Keep a queue of request indexes sorted by (arrival, index), a list of running requests with their finish steps, and the current step t. Continuous: at each step remove finished requests (finish ≤ t), admit arrived requests while there are free slots (each gets finish t + n), then advance t. Static: when the running batch is empty or all finished, admit up to capacity arrived requests together; the batch ends at the largest finish; otherwise jump t to the batch end. Stop when every request has a finish step.","<code>order = sorted(range(n), key=lambda i: (reqs[i][0], i))</code>; <code>finish = [None] * n</code>; <code>t = 0</code>. Continuous loop: <code>running = [i for i in running if finish[i] &gt; t]</code>; while slots free and the next queued request has arrived: pop it, <code>finish[i] = t + reqs[i][1]</code>; <code>t += 1</code>. Static loop: admit a batch at t if any have arrived and set <code>t = max(finish of batch)</code>, else <code>t += 1</code>."],
 sol:R`def simulate(reqs, capacity, mode):
     n = len(reqs)
     queue = sorted(range(n), key=lambda i: (reqs[i][0], i))
@@ -232,14 +221,8 @@ def avg_latency(reqs, finish):
 why:`With static batching the two short requests in the first batch finish quickly but their slots sit idle until the 10-token request ends, so later requests wait. Continuous batching is one of the main reasons modern serving engines get several times the throughput of naive batching.`,
 w:["Process requests one at a time.","Simulate steps: continuous refills free slots every step; static admits a new batch only when the whole previous batch is done.",["queue sorted by (arrival, index)","finish = start + n_tokens","continuous: drop finished, fill free slots, t += 1","static: batch ends at its max finish"],"Letting static batches admit newcomers into finished slots, which makes it continuous batching."]});
 
-PX("ml43",{cons:["layers ≤ 200","seq_len ≤ 10⁶","batch ≤ 10⁴"],hz:[
-"During generation every layer stores a key and a value vector per KV head for every token, for every sequence in the batch. This KV cache, not the weights, often limits how many requests fit on a GPU. Grouped-query attention reduces it by using fewer KV heads.",
-"Multiply the factor 2 (keys and values) by layers, KV heads, head dimension, sequence length, batch size and bytes per value, and convert to GB. The number of sequences that fit is the free memory after the weights divided by the cache per sequence, rounded down.",
-"<code>round(2 * layers * kv_heads * head_dim * seq_len * batch * bytes_per_value / 1e9, 2)</code>; <code>math.floor((gpu_gb - weights_gb) / per_seq_gb)</code>."]});
-PX("ml44",{cons:["len(target) == len(draft) + 1","draft up to 64 tokens"],hz:[
-"Speculative decoding uses a small, fast model to guess several tokens, then the big model checks all of them in one forward pass. Matching tokens are accepted for free; at the first mismatch the big model's own token is used. Output is identical to running the big model alone, just faster.",
-"Walk along the draft while each token equals the big model's prediction at that position. Accept that prefix, then append the big model's token at the stopping position: either its correction at the mismatch or, if everything matched, its next token.",
-"<code>i = 0</code>; <code>while i &lt; len(draft) and draft[i] == target[i]: i += 1</code>; <code>return draft[:i] + [target[i]]</code>."]});
+PX("ml43",{cons:["layers ≤ 200","seq_len ≤ 10⁶","batch ≤ 10⁴"]});
+PX("ml44",{cons:["len(target) == len(draft) + 1","draft up to 64 tokens"]});
 
 // ---------- llm.agents ----------
 P({id:"xg34",tp:"ml",c:"llm.agents",t:"Run tool calls in an agent loop (fill the blanks)",d:"E",pr:1,kind:"fill",
@@ -267,7 +250,6 @@ def call(name, **kw):
 FIN = {"type": "final", "text": "done"}`,
 T:[["execute(call('add', a=2, b=3), TOOLS)","{'result': 5}"],["execute(call('div', a=1, b=0), TOOLS)","{'error': 'division by zero'}"],["execute(call('fly'), TOOLS)","{'error': 'unknown tool: fly'}"],["run([call('add', a=1, b=1), FIN], TOOLS, 5)","('done', [('add', {'result': 2})])"],["run([call('add', a=1, b=1)] * 4, TOOLS, 2)","('stopped', [('add', {'result': 2}), ('add', {'result': 2})])"]],
 h:["dict.get returns None for a missing key.","Unpack the input dict as keyword arguments.","Compare with 'final'; the fallback answer is 'stopped'."],
-hz:["Tool use works by the model emitting a structured request (tool name plus JSON arguments); the application runs the tool and feeds the result back. The application, not the model, is responsible for unknown tools, errors and a step budget, so a confused model can't loop forever or crash the app.","A missing tool comes back from get as None. The tool's arguments are a dict, so call it with double-star unpacking. The loop returns as soon as it sees a final step; if the budget runs out first, it returns the 'stopped' marker with the log.","Blanks, in order: <code>None</code>, <code>**</code>, <code>\"final\"</code>, <code>\"stopped\"</code>."],
 sol:R`def execute(call, tools):
     fn = tools.get(call["name"])
     if fn is None:
@@ -300,7 +282,6 @@ setup:R`def bad(name, typ):
         return "ValueError"`,
 T:[["tool_spec('get_weather', 'Current weather for a city.', [('city', 'string', 'City name', True), ('unit', 'string', 'C or F', False)])['input_schema']['required']","['city']"],["tool_spec('get_weather', 'w', [('city', 'string', 'City name', True)])['input_schema']['properties']","{'city': {'type': 'string', 'description': 'City name'}}"],["tool_spec('ping', 'Check the server.', [])","{'name': 'ping', 'description': 'Check the server.', 'input_schema': {'type': 'object', 'properties': {}, 'required': []}}"],["bad('Get Weather', 'string')","'ValueError'"],["bad('ok_name', 'text')","'ValueError'"],["bad('ok_name2', 'integer')","'ok'"]],
 h:["Check the name with a regular expression, then build the nested dicts."],
-hz:["A tool definition is what the model reads to decide when and how to call a tool, so the description is effectively a prompt. The input schema lets the API validate arguments. Clear names, descriptions that say when to use the tool, and precise types reduce wrong calls.","Validate the name against the allowed pattern and every type against the allowed set. Build the properties dict from the parameter tuples, collect required names in order, and nest everything as specified.","<code>if not re.fullmatch(r'[a-z0-9_]+', name): raise ValueError</code>; <code>props = {p: {'type': t, 'description': d} for p, t, d, _ in params}</code>; <code>req = [p for p, _, _, r in params if r]</code>; return the dict."],
 sol:R`import re
 
 TYPES = {"string", "integer", "number", "boolean", "array", "object"}
@@ -336,7 +317,6 @@ def err(tasks):
         return str(e)`,
 T:[["waves(JOB)","[['read_docs', 'search_web'], ['summarise'], ['draft', 'fact_check'], ['final']]"],["makespan(JOB, DUR)","12"],["err({'a': ['b'], 'b': ['a'], 'c': []})","'cycle'"],["err({'a': ['zz', 'yy']})","'unknown dependency: yy'"],["waves({})","[]"],["makespan({'x': []}, {'x': 7})","7"]],
 h:["Repeatedly take every task whose dependencies are all done; finish times follow the waves."],
-hz:["Planning parallel work is a topological sort by layers: each wave contains tasks that only depend on earlier waves. If at some point no remaining task is ready, the dependencies contain a cycle. The fastest possible completion time is the longest (critical) path through the dependency graph.","First check every dependency names a real task. Then keep a set of finished tasks; each round, the ready tasks are the unfinished ones whose dependency set is a subset of the finished set; sort them into a wave; stop with an error if none are ready. For the makespan, process tasks wave by wave: a task's finish time is its duration plus the latest finish among its dependencies.","Unknown: <code>missing = sorted(d for ds in tasks.values() for d in ds if d not in tasks)</code>. Loop: <code>ready = sorted(t for t in tasks if t not in done and set(tasks[t]) &lt;= done)</code>; raise 'cycle' if empty. Makespan: <code>fin[t] = durations[t] + max((fin[d] for d in tasks[t]), default=0)</code> over the waves; return <code>max(fin.values(), default=0)</code>."],
 sol:R`def waves(tasks):
     missing = sorted(d for ds in tasks.values() for d in ds if d not in tasks)
     if missing:
@@ -359,14 +339,8 @@ def makespan(tasks, durations):
 why:`Running search and document reading in parallel saves 3 time units here, and the critical path (read_docs → summarise → draft → final = 12) shows where speeding up actually helps. Agent frameworks that parallelise subtasks use exactly this kind of dependency analysis.`,
 w:["Run every subtask one after another.","Layered topological sort for waves; longest path for the makespan.",["check unknown dependencies first","ready = deps ⊆ done; empty → cycle","sorted waves","finish = duration + max finish of deps"],"Treating 'no ready tasks' as done, which silently drops tasks in a cycle."]});
 
-PX("ml45",{cons:["Up to 100 scripted steps","max_steps ≥ 0"],hz:[
-"An agent loop alternates between the model and tools: the model either answers or requests a tool call, the application executes it and records the result, and the loop repeats. The application enforces the safety rails: unknown tools, exceptions and a cap on the number of tool calls.",
-"Walk through the scripted replies. A final reply returns immediately with the log. Before running a tool call, stop if the budget is used up. Otherwise count the call, log an error for unknown tools, run known tools and log the result, or the exception message as an error. If the replies run out, return the stopped marker.",
-"<code>for step in model_steps</code>: <code>if 'final' in step: return step['final'], log</code>; <code>if calls &gt;= max_steps: break</code>; <code>calls += 1</code>; unknown → <code>log.append((name, 'error: unknown tool'))</code>; else <code>try: log.append((name, tools[name](**step['args'])))</code> / <code>except Exception as e: log.append((name, f'error: {e}'))</code>."]});
-PX("zg10",{cons:["Transcripts up to 10⁴ characters"],hz:[
-"ReAct agents write their reasoning and actions as text: Thought, Action, Action Input, and finally Final Answer. The application must parse this reliably and handle malformed output, since models sometimes forget a field or write invalid JSON. Native tool calling avoids this parsing, but the idea is the same.",
-"Check for a Final Answer line first and return its text (it may continue over several lines). Otherwise find the first Action line; if there is none, report 'no action'. Then parse the Action Input as JSON (an empty dict if missing), reporting 'bad json' if it fails.",
-"<code>re.search(r'^Final Answer:\\s*(.*)$', text, re.M | re.S)</code>; <code>re.search(r'^Action:\\s*(\\S+)\\s*$', text, re.M)</code>; <code>json.loads(inp.group(1))</code> inside try/except <code>json.JSONDecodeError</code>."]});
+PX("ml45",{cons:["Up to 100 scripted steps","max_steps ≥ 0"]});
+PX("zg10",{cons:["Transcripts up to 10⁴ characters","the JSON of an Action Input is on one line"]});
 
 // ---------- llm.mcp ----------
 P({id:"xg35",tp:"ml",c:"llm.mcp",t:"Answer JSON-RPC messages (fill the blanks)",d:"E",pr:1,kind:"fill",
@@ -398,7 +372,6 @@ def handle_line(line, tools):
 setup:R`TOOLS = {"add": lambda a, b: a + b}`,
 T:[["response(1, {'ok': True})","{'jsonrpc': '2.0', 'id': 1, 'result': {'ok': True}}"],["handle_line('{\"jsonrpc\": \"2.0\", \"id\": 7, \"method\": \"tools/call\", \"params\": {\"name\": \"add\", \"arguments\": {\"a\": 2, \"b\": 3}}}', TOOLS)","{'jsonrpc': '2.0', 'id': 7, 'result': {'content': [{'type': 'text', 'text': '5'}]}}"],["handle_line('{\"jsonrpc\": \"2.0\", \"id\": 8, \"method\": \"tools/call\", \"params\": {\"name\": \"nope\"}}', TOOLS)['error']['code']","-32602"],["handle_line('{\"jsonrpc\": \"2.0\", \"id\": 9, \"method\": \"ping\"}', TOOLS)['error']['message']","'Method not found'"],["handle_line('not json', TOOLS)","{'jsonrpc': '2.0', 'id': None, 'error': {'code': -32700, 'message': 'Parse error'}}"]],
 h:["The protocol version is a string.","Parse a JSON string with json.loads.","get returns None for missing tools; unpack arguments as keywords."],
-hz:["MCP is built on JSON-RPC 2.0: every request has an id and a method, every response echoes the id and carries either a result or an error with a standard code. Tool results come back as a list of content blocks, usually text.","The version field is the string \"2.0\". Parsing a line of text uses json.loads. A missing tool is None from dict.get. Arguments arrive as a dict, so they are passed with double-star unpacking.","Blanks, in order: <code>\"2.0\"</code>, <code>loads</code>, <code>None</code>, <code>**</code>."],
 sol:R`import json
 
 def response(rid, result=None, error=None):
@@ -426,7 +399,7 @@ why:`Because the wire format is this simple and standard, one server works with 
 w:["Invent a custom protocol per integration.","Parse each line as JSON-RPC, dispatch tools/call to a registered function, and answer with a result or a standard error.",["'jsonrpc': '2.0'","json.loads with a parse-error fallback","unknown tool → −32602","unknown method → −32601"],"Forgetting to echo the request id, so the client can't match responses to requests."]});
 
 P({id:"ng53",tp:"ml",c:"llm.mcp",t:"Negotiate protocol version and capabilities",d:"E",pr:1,
-p:`When an MCP client connects, both sides agree on a protocol version and on which optional features they share. Versions are date strings like "2025-06-18" (they sort correctly as strings). Write <code>negotiate(client_versions, server_versions)</code> returning the newest version both support, or <code>None</code>. Write <code>shared_capabilities(client_caps, server_caps)</code> returning the sorted list of capability names present in both lists.`,
+p:`When an MCP client connects (up to version 2025-11-25 of the protocol), both sides agree on a protocol version and on which optional features they share. Versions are date strings like "2025-06-18" (they sort correctly as strings). Write <code>negotiate(client_versions, server_versions)</code> returning the newest version both support, or <code>None</code>. Write <code>shared_capabilities(client_caps, server_caps)</code> returning the sorted list of capability names present in both lists.`,
 sig:"negotiate(client_versions, server_versions) / shared_capabilities(client_caps, server_caps)",st:R`def negotiate(client_versions, server_versions):
     pass
 
@@ -435,18 +408,17 @@ def shared_capabilities(client_caps, server_caps):
 cons:["Up to 100 versions and capabilities"],
 T:[["negotiate(['2024-11-05', '2025-03-26', '2025-06-18'], ['2024-11-05', '2025-03-26'])","'2025-03-26'"],["negotiate(['2025-06-18'], ['2024-11-05'])","None"],["negotiate(['2024-11-05'], ['2024-11-05'])","'2024-11-05'"],["shared_capabilities(['sampling', 'roots', 'tools'], ['tools', 'resources', 'prompts', 'roots'])","['roots', 'tools']"],["shared_capabilities([], ['tools'])","[]"]],
 h:["Intersect the sets; max of an empty intersection is None."],
-hz:["Protocols evolve, so a connection starts with a handshake: each side states what it supports and they settle on a common version and feature set. Either side then avoids features the other doesn't have.","Both functions are set intersections. For versions take the largest common one (date strings compare correctly), or None if there's no overlap. For capabilities sort the common names.","<code>common = set(client_versions) &amp; set(server_versions)</code>; <code>return max(common) if common else None</code>. <code>sorted(set(client_caps) &amp; set(server_caps))</code>."],
 sol:R`def negotiate(client_versions, server_versions):
     common = set(client_versions) & set(server_versions)
     return max(common) if common else None
 
 def shared_capabilities(client_caps, server_caps):
     return sorted(set(client_caps) & set(server_caps))`,
-why:`In MCP the client proposes a version in its initialize request and the server answers with one it supports; capabilities such as tools, resources, prompts (server side) and sampling or roots (client side) are declared the same way, so neither side calls a feature the other lacks.`,
+why:`Since version 2026-07-28, MCP has no such handshake: each request carries its version. Up to 2025-11-25, the client proposes a version in its initialize request and the server answers with one it supports; capabilities such as tools, resources, prompts (server side) and sampling or roots (client side) are declared the same way, so neither side calls a feature the other lacks.`,
 w:["Assume both sides run the latest version.","Intersect supported versions and take the newest; intersect capabilities and sort.",["set intersection","max of common versions","None if no overlap","sorted shared capabilities"],"Picking the client's newest version even when the server doesn't support it."]});
 
 P({id:"ng54",tp:"ml",c:"llm.mcp",t:"A small MCP-style server with lifecycle and validation",d:"H",pr:2,
-p:`Write a class <code>Server(tools, resources)</code> with a method <code>handle(msg)</code> that takes a JSON-RPC message (a dict) and returns a response dict, or <code>None</code> for notifications (messages without an "id"). <code>tools</code> maps a name to <code>(description, params, fn)</code> where <code>params</code> maps parameter names to <code>(json_type, required)</code> with types "string", "integer" or "number". <code>resources</code> maps a URI to text. Behaviour: "initialize" returns <code>{"protocolVersion": "2025-06-18", "capabilities": {"resources": {}, "tools": {}}}</code> and marks the server ready. Any other request before that gets error −32600 "Server not initialized". "tools/list" returns <code>{"tools": [{"name", "description"}]}</code> sorted by name. "tools/call" validates arguments (unknown tool → −32602 "Unknown tool: NAME"; missing required → −32602 "Missing argument: P"; wrong type → −32602 "Bad type: P"; booleans are not numbers; check parameters in sorted order), then returns <code>{"content": [{"type": "text", "text": str(value)}], "isError": False}</code>, or, if the tool raises, the same shape with the text "error: MESSAGE" and <code>"isError": True</code>. "resources/read" with <code>{"uri"}</code> returns <code>{"contents": [{"uri": uri, "text": text}]}</code> or −32002 "Resource not found". Other methods: −32601 "Method not found".`,
+p:`This server speaks MCP as it was up to version 2025-11-25, with a handshake at the start. (Since 2026-07-28 there is no <code>initialize</code> any more.) Write a class <code>Server(tools, resources)</code> with a method <code>handle(msg)</code> that takes a JSON-RPC message (a dict) and returns a response dict, or <code>None</code> for notifications (messages without an "id"). <code>tools</code> maps a name to <code>(description, params, fn)</code> where <code>params</code> maps parameter names to <code>(json_type, required)</code> with types "string", "integer" or "number". <code>resources</code> maps a URI to text. Behaviour: "initialize" returns <code>{"protocolVersion": "2025-06-18", "capabilities": {"resources": {}, "tools": {}}}</code> and marks the server ready. Any other request before that gets error −32600 "Server not initialized". "tools/list" returns <code>{"tools": [{"name", "description"}]}</code> sorted by name. "tools/call" gets the params <code>{"name", "arguments"}</code> (without "arguments" there are none) and validates them (unknown tool → −32602 "Unknown tool: NAME"; missing required → −32602 "Missing argument: P"; wrong type → −32602 "Bad type: P"; booleans are not numbers; check parameters in sorted order), then returns <code>{"content": [{"type": "text", "text": str(value)}], "isError": False}</code>, or, if the tool raises, the same shape with the text "error: MESSAGE" and <code>"isError": True</code>. "resources/read" with <code>{"uri"}</code> returns <code>{"contents": [{"uri": uri, "text": text}]}</code> or −32002 "Resource not found". Other methods: −32601 "Method not found".`,
 sig:"Server(tools, resources).handle(msg)",st:R`class Server:
     def __init__(self, tools, resources):
         pass
@@ -469,7 +441,6 @@ def ready():
     return s`,
 T:[["Server(TOOLS, RES).handle(req(1, 'tools/list'))['error']","{'code': -32600, 'message': 'Server not initialized'}"],["Server(TOOLS, RES).handle(req(1, 'initialize', {}))['result']['protocolVersion']","'2025-06-18'"],["[t['name'] for t in ready().handle(req(2, 'tools/list'))['result']['tools']]","['add', 'boom', 'greet']"],["ready().handle(req(3, 'tools/call', {'name': 'add', 'arguments': {'a': 2, 'b': 3.5}}))['result']","{'content': [{'type': 'text', 'text': '5.5'}], 'isError': False}"],["ready().handle(req(4, 'tools/call', {'name': 'add', 'arguments': {'a': 2}}))['error']['message']","'Missing argument: b'"],["ready().handle(req(5, 'tools/call', {'name': 'greet', 'arguments': {'name': 'Bo', 'times': True}}))['error']['message']","'Bad type: times'"],["ready().handle(req(6, 'tools/call', {'name': 'boom', 'arguments': {}}))['result']","{'content': [{'type': 'text', 'text': 'error: division by zero'}], 'isError': True}"],["ready().handle(req(7, 'resources/read', {'uri': 'file:///notes.txt'}))['result']['contents'][0]['text']","'buy milk'"],["ready().handle({'jsonrpc': '2.0', 'method': 'notifications/initialized'})","None"],["ready().handle(req(8, 'resources/read', {'uri': 'file:///nope'}))['error']['code']","-32002"]],
 h:["Handle notifications first, then initialize, then the 'not initialized' guard, then dispatch by method."],
-hz:["An MCP server has a lifecycle (initialize before anything else), standard methods for listing and calling tools and reading resources, and two kinds of failure: protocol errors (bad method, invalid parameters) returned as JSON-RPC errors, and tool execution errors returned as a normal result flagged isError so the model can see what went wrong and try again.","Store the tools, resources and a ready flag. In handle: return None when the message has no id. Answer initialize and set ready. Reject other requests until ready. For tools/call, look the tool up, then check each declared parameter in sorted order: required ones must be present, and present ones must have the declared type (exclude bool from number and integer). Run the tool inside try/except and wrap the outcome in content blocks.","Type check: <code>{'string': str, 'integer': int, 'number': (int, float)}[t]</code> with <code>isinstance</code> and <code>not isinstance(v, bool)</code>. Helpers <code>ok(result)</code> and <code>err(code, message)</code> build responses with the request id. Dispatch with if/elif on the method name."],
 sol:R`class Server:
     TYPES = {"string": str, "integer": int, "number": (int, float)}
 
@@ -519,14 +490,8 @@ sol:R`class Server:
 why:`Returning tool failures as results with isError (instead of protocol errors) is what the MCP specification recommends: the model sees the error message and can fix its call. Validating arguments on the server side matters because models do send wrong types and missing fields.`,
 w:["Trust every request and call tools with whatever arrives.","Lifecycle guard, then dispatch by method; validate tool arguments against declared types; wrap tool errors as isError results.",["no id → notification → None","initialize sets ready; others need it","validate params in sorted order, bool is not a number","tool exceptions → isError result"],"Reporting a tool's own exception as a JSON-RPC error, which hides the message from the model."]});
 
-PX("ml46",{cons:["Up to 1,000 tools"],hz:[
-"MCP servers answer JSON-RPC 2.0 requests: tools/list advertises the available tools and their inputs, tools/call runs one. Responses always carry the request id and either a result or an error with a standard code (−32601 for an unknown method, −32602 for invalid parameters).",
-"Build small helpers for success and error responses that include the id. For tools/list, produce name, description and required parameters for each tool, sorted by name. For tools/call, check that the tool exists and every required argument is present, then call it and wrap the result as a text content block. Anything else is an unknown method.",
-"<code>ok = lambda r: {'jsonrpc': '2.0', 'id': rid, 'result': r}</code>; <code>err = lambda c, m: {..., 'error': {'code': c, 'message': m}}</code>; list: <code>[{'name': n, 'description': d, 'required': req} for n, (d, req, _) in sorted(tools.items())]</code>; call: validate, then <code>{'content': [{'type': 'text', 'text': str(fn(**args))}]}</code>."]});
-PX("zg11",{cons:["Schemas nested up to 10 levels"],hz:[
-"Tools declare their arguments with JSON Schema, and a server should validate what the model sends before acting on it: types, required properties, allowed values, ranges, and no unexpected properties. Error messages with paths tell the model exactly what to fix.",
-"Recurse with a path. Check the type first (booleans are not numbers) and stop on a mismatch. Then check enum, minimum and maximum. For objects, report missing required properties, recurse into known properties, and report extras when additional properties are forbidden. For arrays, recurse into each item with its index in the path. Sort the errors.",
-"<code>TYPES = {'string': str, 'integer': int, 'number': (int, float), ...}</code>; <code>check_args(schema, args, path='')</code>; build sub-paths as <code>f'{path}.{k}' if path else k</code>; collect errors with <code>+=</code> from recursive calls; <code>return sorted(errs)</code>."]});
+PX("ml46",{cons:["Up to 1,000 tools"]});
+PX("zg11",{cons:["Schemas nested up to 10 levels"]});
 
 // ---------- llm.evals ----------
 P({id:"xg36",tp:"ml",c:"llm.evals",t:"Score answers against references (fix the bugs)",d:"E",pr:1,kind:"bug",
@@ -548,7 +513,6 @@ def by_tag(preds, cases):
     return {t: round(sum(v) / len(v), 3) for t, v in groups.items()}`,
 T:[["normalize('  Paris.  ')","'paris'"],["exact('paris', 'Paris!')","True"],["accuracy(['Paris', 'Rome', 'oslo'], ['paris', 'Madrid', 'Oslo.'])","0.667"],["accuracy(['a', 'b', 'c'], ['x', 'y', 'c'])","0.333"],["by_tag(['4', '7', 'Lima'], [('4', 'math'), ('8', 'math'), ('lima', 'geo')])","{'math': 0.5, 'geo': 1.0}"]],
 h:["Both sides need normalising.","round(x) with no digits gives an integer."],
-hz:["Automated evals start with simple, cheap graders: normalise both strings and compare. Accuracy over a set and per-slice breakdowns (by topic, difficulty or customer type) tell you where a prompt or model change helped or hurt.","Only the prediction is normalised in exact, so any reference with capitals or punctuation never matches. In accuracy, round without a digits argument turns 0.667 into 1 and 0.333 into 0.","Change <code>normalize(pred) == gold</code> to <code>normalize(pred) == normalize(gold)</code>, and <code>round(... / len(golds))</code> to <code>round(... / len(golds), 3)</code>."],
 sol:R`def normalize(s):
     return " ".join(s.lower().strip().rstrip(".!?").split())
 
@@ -581,7 +545,6 @@ setup:R`HUMAN = ["pass", "pass", "fail", "pass", "fail", "pass", "fail", "fail",
 JUDGE = ["pass", "pass", "pass", "pass", "fail", "pass", "fail", "pass", "pass", "pass"]`,
 T:[["kappa(HUMAN, JUDGE)","0.545"],["kappa(HUMAN, HUMAN)","1.0"],["kappa(['x', 'x'], ['x', 'x'])","1.0"],["wilson(8, 10)","(0.49, 0.943)"],["wilson(800, 1000)","(0.774, 0.824)"],["two_prop_z(60, 100, 70, 100)","1.48"],["two_prop_z(600, 1000, 700, 1000)","4.69"]],
 h:["Count label shares per rater for p_e; the pooled rate is (k1 + k2)/(n1 + n2)."],
-hz:["LLM-judge results are only trustworthy if the judge agrees with humans beyond chance, which kappa measures (raw agreement can look high just because most answers pass). Pass rates on small eval sets are noisy: a confidence interval shows the uncertainty, and a two-proportion test says whether a difference between prompt versions is larger than noise.","For kappa compute the fraction of positions where the raters agree, then the chance agreement from each label's frequency in each list. For Wilson compute p = k/n and apply the formula. For the z test pool the passes and totals into one rate, compute the standard error √(p(1−p)(1/n1 + 1/n2)) and divide the difference in rates by it.","<code>po = sum(x == y) / n</code>; <code>pe = sum(a.count(l) / n * b.count(l) / n for l in set(a) | set(b))</code>. Wilson with <code>denom = 1 + z*z/n</code>. <code>p = (k1 + k2) / (n1 + n2)</code>; <code>se = sqrt(p * (1 - p) * (1/n1 + 1/n2))</code>; <code>z = (k2/n2 - k1/n1) / se</code>."],
 sol:R`import math
 
 def kappa(a, b):
@@ -606,14 +569,8 @@ def two_prop_z(k1, n1, k2, n2):
 why:`The judge agrees with the human on 8 of 10 cases, but kappa is only 0.55 because the judge passes almost everything. And 8/10 passing could plausibly be anywhere from about 49% to 94%; a 10-point gain on 100 examples isn't significant (|z| < 1.96), while the same gain on 1,000 examples is.`,
 w:["Compare raw pass rates from 20 examples and ship the higher one.","Kappa for judge–human agreement; Wilson intervals for pass rates; a pooled two-proportion z-test for differences.",["p_o and p_e from label shares","Wilson centre and half-width","pooled p and standard error","z = (p2 − p1) / se"],"Reporting raw agreement, which looks high whenever one label dominates."]});
 
-PX("ml47",{cons:["Strings up to 10⁴ characters","1 ≤ number of predictions"],hz:[
-"Question-answering evals often use two scores: exact match after normalisation (strict) and token-level F1 (partial credit for overlapping words). Normalisation removes differences that don't matter: case, punctuation, articles and extra spaces.",
-"Normalise by lowercasing, removing punctuation, replacing the articles a/an/the with spaces, and collapsing whitespace. F1 counts the overlap of the token multisets (Counter intersection), computes precision and recall from it, and returns their harmonic mean (0 if no overlap). The overall score averages both metrics across pairs.",
-"<code>re.sub(r'[^\\w\\s]', '', s.lower())</code>, then <code>re.sub(r'\\b(a|an|the)\\b', ' ', s)</code>, then <code>' '.join(s.split())</code>. <code>same = sum((Counter(p) &amp; Counter(g)).values())</code>; <code>2 * prec * rec / (prec + rec)</code>."]});
-PX("ml48",{cons:["1 ≤ number of verdicts ≤ 10⁶"],hz:[
-"Pairwise evaluation asks a judge which of two outputs is better. The win rate counts wins as 1 and ties as half. Judges have position bias (often preferring whichever answer comes first), so good practice judges each pair twice with the order swapped and checks how often the verdict flips.",
-"Score each verdict (A = 1, tie = 0.5, B = 0), sum and divide by the count. For position bias, compare the verdicts from the two orderings pair by pair and count disagreements.",
-"<code>sum(1 if v == 'A' else 0.5 if v == 'tie' else 0 for v in verdicts) / len(verdicts)</code>; <code>sum(1 for a, b in zip(ab, ba) if a != b) / len(ab)</code>; round both."]});
+PX("ml47",{cons:["Strings up to 10⁴ characters","1 ≤ number of predictions"]});
+PX("ml48",{cons:["1 ≤ number of verdicts ≤ 10⁶"]});
 
 // ---------- llm.hallucination ----------
 P({id:"xg37",tp:"ml",c:"llm.hallucination",t:"Check an answer's citations (fill the blanks)",d:"E",pr:1,kind:"fill",
@@ -639,7 +596,6 @@ def cited_share(answer):
 setup:R`ANS = "The tower opened in 1889 [1]. It is 330 metres tall [2]. It was painted gold [4]. Many people visit it."`,
 T:[["citations(ANS)","[1, 2, 4]"],["invalid(ANS, 2)","[4]"],["invalid('See [1] and [1].', 1)","[]"],["uncited(ANS)","['Many people visit it.']"],["cited_share(ANS)","0.75"],["cited_share('One [1]. Two [2]!')","1.0"]],
 h:["findall returns strings.","Valid numbers run up to the number of sources.","A sentence is cited if it has any citation; divide by the number of sentences."],
-hz:["Requiring citations makes answers checkable, and simple automatic checks catch the most blatant problems: citations to sources that don't exist and claims with no citation at all. They don't prove a cited source supports the claim; that needs a further check.","Regex groups come back as strings, so convert them to integers. A citation is invalid if it falls outside 1 to the number of sources. A sentence is uncited when the citations function finds nothing in it. The share divides cited sentences by all sentences.","Blanks, in order: <code>int</code>, <code>n_sources</code>, <code>citations</code>, <code>len</code>."],
 sol:R`import re
 
 def citations(answer):
@@ -661,7 +617,7 @@ why:`A citation to source [4] when only two sources were provided is a fabricate
 w:["Trust any answer that contains brackets.","Extract citation numbers, flag out-of-range ones, and find sentences with no citation.",["int() on regex groups","valid range 1..n_sources","uncited = no citations in the sentence","cited / total sentences"],"Comparing citation strings with integers, so nothing is ever flagged."]});
 
 P({id:"ng56",tp:"ml",c:"llm.hallucination",t:"Answer or abstain: coverage vs accuracy",d:"E",pr:1,
-p:`One way to reduce wrong answers is to let the system say "I don't know" when its confidence is low. Each prediction is <code>(confidence, correct)</code>. Write <code>selective(preds, threshold)</code> returning <code>(coverage, accuracy)</code>: coverage is the share of predictions answered (confidence ≥ threshold) and accuracy the share of answered predictions that are correct; both rounded to 3, with accuracy <code>None</code> if nothing is answered. Write <code>best_threshold(preds, thresholds, min_accuracy)</code>: the threshold with the highest coverage whose accuracy is at least <code>min_accuracy</code> (ties: the smaller threshold), or <code>None</code>.`,
+p:`One way to reduce wrong answers is to let the system say "I don't know" when its confidence is low. Each prediction is <code>(confidence, correct)</code>. Write <code>selective(preds, threshold)</code> returning <code>(coverage, accuracy)</code>: coverage is the share of predictions answered (confidence ≥ threshold) and accuracy the share of answered predictions that are correct; both rounded to 3, with accuracy <code>None</code> if nothing is answered. Write <code>best_threshold(preds, thresholds, min_accuracy)</code>: the threshold with the highest coverage whose accuracy, as <code>selective</code> returns it, is at least <code>min_accuracy</code> (ties: the smaller threshold), or <code>None</code>.`,
 sig:"selective(preds, threshold) / best_threshold(preds, thresholds, min_accuracy)",st:R`def selective(preds, threshold):
     pass
 
@@ -671,7 +627,6 @@ cons:["1 ≤ len(preds) ≤ 10⁶","0 ≤ confidence ≤ 1"],
 setup:R`PREDS = [(0.95, True), (0.9, True), (0.85, True), (0.7, False), (0.65, True), (0.5, False), (0.4, False), (0.3, True)]`,
 T:[["selective(PREDS, 0.0)","(1.0, 0.625)"],["selective(PREDS, 0.8)","(0.375, 1.0)"],["selective(PREDS, 0.6)","(0.625, 0.8)"],["selective(PREDS, 0.99)","(0.0, None)"],["best_threshold(PREDS, [0.0, 0.6, 0.8], 0.8)","0.6"],["best_threshold(PREDS, [0.0, 0.6], 0.95)","None"]],
 h:["Filter by threshold, then count; check each threshold in turn."],
-hz:["A model that always answers trades accuracy for coverage. Letting it abstain below a confidence threshold raises the accuracy of the answers it does give; the threshold sets the trade-off, chosen from a target accuracy on validation data. This only works if confidence is reasonably calibrated.","Keep predictions with confidence at or above the threshold. Coverage divides their count by the total; accuracy divides the correct ones among them by their count. For the best threshold, evaluate each candidate, keep those meeting the accuracy target, and pick the highest coverage, breaking ties by the smaller threshold.","<code>ans = [c for conf, c in preds if conf &gt;= threshold]</code>; <code>acc = round(sum(ans) / len(ans), 3) if ans else None</code>. Best: <code>ok = [(cov, t) ...] if acc is not None and acc &gt;= min_accuracy</code>; <code>max(ok, key=lambda x: (x[0], -x[1]))[1]</code>."],
 sol:R`def selective(preds, threshold):
     ans = [c for conf, c in preds if conf >= threshold]
     cov = round(len(ans) / len(preds), 3)
@@ -705,7 +660,6 @@ setup:R`CAL = [(0.95, True), (0.95, True), (0.85, True), (0.85, False), (0.55, T
 OVER = [(0.95, True), (0.95, False), (0.95, False), (0.95, False)]`,
 T:[["self_consistency(['Paris', 'paris.', ' Paris', 'Lyon', 'paris'])","('paris', 0.8)"],["self_consistency(['1887', '1889', '1889', '1887'])","('1887', 0.5)"],["ece(CAL)","0.175"],["ece(OVER)","0.7"],["ece([(0.5, True), (0.5, False)], bins=2)","0.0"],["flag(['A', 'B', 'C', 'A'], 0.6)","\"I'm not sure\""],["flag(['Paris', 'paris', 'Paris.'], 0.6)","'paris'"]],
 h:["Counter for the vote; group predictions by bin index for ECE."],
-hz:["Hallucinated details tend to vary between samples, while facts the model really knows come out the same each time; agreement across samples is a cheap, model-agnostic confidence signal. Expected calibration error measures how far stated confidence is from actual accuracy, averaged over confidence bins weighted by how many predictions fall in each.","Normalise the samples, count them, and choose the answer with the highest count (alphabetical on ties); agreement is its count over the number of samples. For ECE, group predictions by bin index, and for each non-empty bin add its weight times the absolute gap between its accuracy and its average confidence. Flag compares the agreement with the threshold.","<code>norm = lambda s: ' '.join(s.strip().lower().rstrip('.').split())</code>; <code>c = Counter(map(norm, samples))</code>; <code>best = min(c, key=lambda a: (-c[a], a))</code>. ECE: <code>b = min(int(conf * bins), bins - 1)</code>; accumulate per bin; <code>sum(len(g) / n * abs(acc - avg_conf))</code>."],
 sol:R`from collections import Counter
 
 def _norm(s):
@@ -735,12 +689,6 @@ def flag(samples, min_agreement):
 why:`The overconfident set says 95% but is right 25% of the time, so its ECE is 0.7. Sampling-based checks like self-consistency need several model calls per question, so they're used where a wrong answer is costly, or offline to find questions the model reliably gets wrong.`,
 w:["Trust a single sample's confident tone.","Majority vote over normalised samples with an agreement score; ECE as the weighted gap between confidence and accuracy per bin.",["normalise, Counter, (−count, answer)","agreement = count / samples","bin = min(⌊conf·bins⌋, bins − 1)","Σ weight × |acc − mean conf|"],"Comparing raw strings, so 'Paris' and 'paris.' count as different answers."]});
 
-PX("ml49",{cons:["Answers up to 10⁴ characters","up to 100 sources"],hz:[
-"Grounded answers should cite real sources and quote them accurately. Three automatic checks catch common problems: citations to sources that don't exist, quotations that don't appear in any source (invented quotes), and sentences with no citation at all.",
-"Extract citation numbers with a regex and keep those outside 1..len(sources), sorted. Extract double-quoted strings and keep those not found verbatim in any source, in order. Split the answer into sentences on '. ' and count the ones with no citation pattern.",
-"<code>cites = {int(n) for n in re.findall(r'\\[(\\d+)\\]', answer)}</code>; <code>quotes = re.findall(r'\"([^\"]+)\"', answer)</code>; <code>[q for q in quotes if not any(q in s for s in sources)]</code>; count sentences where <code>re.search(r'\\[\\d+\\]', s)</code> is None."]});
-PX("zg12",{cons:["Answers up to 100 sentences","up to 100 sources"],hz:[
-"A rough grounding check compares each answer sentence with the sources: if most of its content words appear in one source, it's probably supported; otherwise it may be invented. Real systems use entailment models or LLM judges, but the structure is the same.",
-"Split the answer into sentences. For each, take its set of content words (lowercase, three or more letters, not a stop word). It's supported if, for at least one source, the fraction of its words found in that source's word set reaches the threshold. Sentences with no content words don't count as unsupported. The score is the supported fraction.",
-"<code>content = lambda s: {w for w in re.findall(r'[a-z]{3,}', s.lower()) if w not in STOP}</code>; <code>re.split(r'(?&lt;=[.!?])\\s+', answer.strip())</code>; <code>any(len(words &amp; src) / len(words) &gt;= threshold for src in srcs)</code>; return <code>(round(supported / total, 2), bad)</code> or <code>(1.0, [])</code> for an empty answer."]});
+PX("ml49",{cons:["Answers up to 10⁴ characters","up to 100 sources"]});
+PX("zg12",{cons:["Answers up to 100 sentences","up to 100 sources"]});
 }

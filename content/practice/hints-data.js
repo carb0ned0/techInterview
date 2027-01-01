@@ -1,6 +1,6 @@
-// Data engineering and analytics: exercises, new ladder problems and 3-level hints (data stack, pandas,
-// statistics, A/B testing, pipelines, warehouses, dimensional modelling, Parquet, Spark, streaming,
-// orchestration, metrics and data quality).
+// Data engineering and analytics: exercises, new ladder problems and constraints (data stack, pandas, statistics, A/B
+// testing, pipelines, warehouses, dimensional modelling, Parquet, Spark, streaming, orchestration, metrics and data
+// quality). The hints are in content/hints/.
 {
 // ---------- data.intro ----------
 P({id:"xg44",tp:"ml",c:"data.intro",t:"First look at a new table (fill the blanks)",d:"E",pr:1,kind:"fill",
@@ -32,7 +32,6 @@ def duplicates(rows, key):
 setup:R`ROWS = [{"id": 1, "email": "a@x.io", "country": "FR"}, {"id": 2, "email": "", "country": "FR"}, {"id": 2, "email": "b@x.io"}, {"id": 3, "email": None, "country": "US", "age": 40}]`,
 T:[["columns(ROWS)","['id', 'email', 'country', 'age']"],["null_rate(ROWS, 'email')","0.5"],["null_rate(ROWS, 'age')","0.75"],["distinct(ROWS, 'country')","2"],["duplicates(ROWS, 'id')","[2]"],["duplicates(ROWS[:1], 'id')","[]"]],
 h:["Add a column only if it's new.","A missing key needs a safe lookup.","Duplicates appear more than once."],
-hz:["Data profiling (column list, missing values, distinct counts, duplicate keys) is the first step with any new dataset: it reveals broken joins, bad keys and gaps before they become wrong numbers in a dashboard.","Keep columns in a list, adding a key only when it isn't there yet. Rows can lack a column entirely, so use the dictionary method that returns None for a missing key. A key is duplicated when its count is greater than one.","Blanks, in order: <code>not in</code>, <code>get</code>, <code>&gt;</code>."],
 sol:R`from collections import Counter
 
 def columns(rows):
@@ -76,7 +75,6 @@ setup:R`EV = [{"lsn": 3, "op": "u", "id": 1, "row": {"name": "Ann", "tier": "gol
       {"lsn": 6, "op": "d", "id": 99}]`,
 T:[["replay(EV)","{1: {'name': 'Ann', 'tier': 'gold'}, 3: {'name': 'Cy', 'tier': 'free'}}"],["replay(EV, upto=2)","{1: {'name': 'Ann', 'tier': 'free'}, 2: {'name': 'Bo', 'tier': 'free'}}"],["replay(EV, upto=4)[1]","{'name': 'Ann', 'tier': 'gold'}"],["replay([])","{}"],["lag(EV, 3)","3"],["lag(EV, 10)","0"]],
 h:["Deduplicate by LSN keeping the first, sort, then apply in order."],
-hz:["CDC turns a database's write log into a stream of change events, which is how warehouses stay in sync with production databases without full nightly exports. Consumers must apply events in log order and be safe against duplicates and reordering (at-least-once delivery), which means keying on the log position.","Build a dict from LSN to event, keeping the first event seen for each LSN. Sort the LSNs, skip those above the cut-off, and apply each: create and update set the row for the id, delete removes it if present. Lag counts distinct LSNs beyond what has been applied.","<code>by = {}</code>; <code>for e in events: by.setdefault(e['lsn'], e)</code>; <code>for lsn in sorted(by)</code>: <code>if upto is not None and lsn &gt; upto: break</code>; <code>if op in ('c', 'u'): table[id] = dict(row)</code> else <code>table.pop(id, None)</code>. Lag: <code>len({e['lsn'] for e in events if e['lsn'] &gt; applied_lsn})</code>."],
 sol:R`def replay(events, upto=None):
     by = {}
     for e in events:
@@ -97,14 +95,8 @@ def lag(events, applied_lsn):
 why:`Applying the update (LSN 3) before the insert (LSN 1) in arrival order would leave Ann on the free tier. Ordering by log position and ignoring duplicate positions makes the replay correct and idempotent, which is how CDC tools such as Debezium-based pipelines are consumed.`,
 w:["Apply events in the order they arrive.","Deduplicate by LSN, sort, and apply create/update/delete up to the cut-off.",["first event per LSN wins","sorted LSN order, stop after upto","c/u set the row, d pops safely","lag = distinct LSNs beyond applied"],"Applying events in arrival order, so late-arriving older events overwrite newer data."]});
 
-PX("za14",{cons:["Up to 10⁶ rows","up to 1,000 columns"],hz:[
-"Profiling summarises each column: how many values are missing, how many distinct values there are, and the most common value. It reveals data quality problems (unexpected nulls, typos creating extra categories, a default value dominating) before analysis.",
-"Collect the union of column names in first-seen order. For each column, gather every row's value (missing keys give None), keep the present ones (not None and not empty string), and compute the null count, the distinct count and the most common present value (first seen on ties).",
-"Columns: append unseen keys while scanning rows. <code>vals = [r.get(c) for r in rows]</code>; <code>good = [v for v in vals if v is not None and v != '']</code>; <code>Counter(good).most_common(1)</code> (ties keep first-seen order)."]});
-PX("za15",{cons:["Strings up to 100 characters"],hz:[
-"Real data arrives with currency symbols, thousands separators, percentages, accounting-style negatives in parentheses and several date formats. Cleaning converts them into one canonical type before analysis, returning None for values that can't be parsed rather than guessing.",
-"For numbers: strip spaces, remove commas and currency symbols, drop a trailing percent sign, detect surrounding parentheses as a negative, and try float(); return None on failure. For dates: try each accepted format in turn with strptime and format the first success as ISO.",
-"<code>t = s.strip().replace(',', '')</code>; remove each symbol; <code>t.rstrip('%')</code>; <code>neg = t.startswith('(') and t.endswith(')')</code>; try/except <code>float</code>. Dates: <code>for fmt in ('%Y-%m-%d', '%d/%m/%Y', '%b %d, %Y')</code> with try/except ValueError."]});
+PX("za14",{cons:["Up to 10⁶ rows","up to 1,000 columns"]});
+PX("za15",{cons:["Strings up to 100 characters"]});
 
 // ---------- data.pandas ----------
 P({id:"xg45",tp:"ml",c:"data.pandas",t:"groupby and merge by hand (fill the blanks)",d:"E",pr:1,kind:"fill",
@@ -130,7 +122,6 @@ ORDERS = [{"oid": 1, "cid": "a"}, {"oid": 2, "cid": "b"}, {"oid": 3, "cid": "z"}
 CUST = [{"cid": "a", "name": "Ana"}, {"cid": "b", "name": "Bo"}]`,
 T:[["group_sum(SALES, 'region', 'amount')","{'EU': 17, 'US': 5}"],["list(group_sum(SALES, 'region', 'amount'))","['EU', 'US']"],["group_sum([], 'region', 'amount')","{}"],["inner_join(ORDERS, CUST, 'cid')","[{'oid': 1, 'cid': 'a', 'name': 'Ana'}, {'oid': 2, 'cid': 'b', 'name': 'Bo'}]"],["len(inner_join(ORDERS, CUST + [{'cid': 'a', 'name': 'Ann'}], 'cid'))","3"]],
 h:["A new group starts from zero.","Sort the group keys.","Append to the index list; no match means an empty list."],
-hz:["groupby-aggregate is SQL's GROUP BY: split rows by a key, combine each group. merge is SQL's JOIN: an index on the join key makes it fast (a hash join). Knowing what they do underneath helps you predict row counts, such as joins multiplying rows when keys repeat.","Accumulate each group's total starting from 0 and return groups in sorted order. Build a dict from key to the list of right rows (append each row), then for every left row combine it with each matching right row; a key with no matches yields an empty list, so the row is dropped (inner join).","Blanks, in order: <code>0</code>, <code>sorted</code>, <code>append</code>, <code>[]</code>."],
 sol:R`def group_sum(rows, by, col):
     totals = {}
     for r in rows:
@@ -164,7 +155,6 @@ setup:R`R = [{"cat": "toys", "item": "kite", "rev": 50}, {"cat": "books", "item"
      {"cat": "toys", "item": "ball", "rev": 50}, {"cat": "books", "item": "novel", "rev": 70}, {"cat": "toys", "item": "doll", "rev": 20}]`,
 T:[["{g: [r['item'] for r in v] for g, v in top_n(R, 'cat', 'rev', 2).items()}","{'books': ['novel', 'atlas'], 'toys': ['yoyo', 'kite', 'ball']}"],["{g: [r['item'] for r in v] for g, v in top_n(R, 'cat', 'rev', 1).items()}","{'books': ['novel'], 'toys': ['yoyo']}"],["[r['share'] for r in with_share(R, 'cat', 'rev')]","[0.25, 0.3, 0.4, 0.25, 0.7, 0.1]"],["[r['running'] for r in running_total(R, 'cat', 'rev')]","[50, 30, 130, 180, 100, 200]"],["'share' in R[0]","False"],["with_share([{'g': 1, 'v': 0}], 'g', 'v')[0]['share']","0.0"]],
 h:["Group rows with their original index; dense rank = position among the sorted distinct values."],
-hz:["'Top N per group', 'share of group total' and 'running total within group' are window-function problems: each row's result depends on the other rows in its group. In SQL they are DENSE_RANK() OVER (PARTITION BY …), SUM() OVER (PARTITION BY …) and a cumulative SUM; in pandas, groupby with rank, transform and cumsum.","For top N, group the rows (keeping their order), compute the sorted distinct values descending for each group, and keep rows whose value is among the first n distinct values, ordered by value then original position. For shares, compute group totals first, then a second pass divides. For running totals, keep a per-group accumulator and walk the rows in order. Always build new dicts instead of changing the input.","<code>groups.setdefault(r[by], []).append(r)</code>; <code>keep = sorted({r[col] for r in g}, reverse=True)[:n]</code>; <code>sorted([r for r in g if r[col] in keep], key=lambda r: -r[col])</code> (stable sort keeps original order on ties). Shares: <code>tot</code> dict, then <code>{**r, 'share': round(r[col] / tot[r[by]], 3) if tot[r[by]] else 0.0}</code>. Running: <code>acc[g] = acc.get(g, 0) + r[col]</code>."],
 sol:R`def top_n(rows, by, col, n):
     groups = {}
     for r in rows:
@@ -190,14 +180,8 @@ def running_total(rows, by, col):
 why:`With dense ranking, kite and ball tie for second place in toys and both are kept, which is usually what a "top 2 products" report should show (ROW_NUMBER would drop one arbitrarily). Shares and running totals keep every row, unlike a groupby-aggregate, which is exactly the agg-versus-transform distinction interviewers ask about.`,
 w:["Sort the whole table and take the first n rows.","Window-style calculations per group: dense-ranked top N, share of group total, cumulative sum.",["group rows, keep order","top n distinct values per group","second pass for shares","per-group running accumulator"],"Using row number instead of dense rank, which drops tied rows arbitrarily."]});
 
-PX("ml56",{cons:["Up to 10⁶ rows"],hz:[
-"groupby-aggregate splits rows by a key and reduces each group to one number (sum, mean, count, max), like SQL GROUP BY. A pivot table spreads one key across columns and fills missing combinations with zero.",
-"Collect the values of the column for each group, then apply the chosen aggregation (mean rounded) and return groups in sorted order. For the pivot, find the sorted distinct index and column values, start every cell at 0, and add each row's value to its cell.",
-"<code>groups.setdefault(r[by], []).append(r[col])</code>; map agg names to functions; <code>{g: f(groups[g]) for g in sorted(groups)}</code>. Pivot: <code>out = {i: {c: 0 for c in cols} for i in idx}</code>; <code>out[r[index]][r[columns]] += r[values]</code>."]});
-PX("za16",{cons:["Up to 10⁵ rows on each side"],hz:[
-"A left join keeps every row of the left table: matched rows get the right table's columns, unmatched rows get default values (pandas: merge(how='left') followed by fillna). Repeated keys on the right produce one output row per match.",
-"Index the right rows by key. For each left row, look up its matches. With none, output the defaults combined with the left row (left values win). Otherwise, for each match copy the left row and add right columns that the left doesn't already have.",
-"<code>idx.setdefault(r[on], []).append(r)</code>; no match → <code>{**defaults, **l}</code>; match → <code>row = dict(l)</code> and <code>row.setdefault(k, v)</code> for each right column."]});
+PX("ml56",{cons:["Up to 10⁶ rows"]});
+PX("za16",{cons:["Up to 10⁵ rows on each side"]});
 
 // ---------- data.stats ----------
 P({id:"xg46",tp:"ml",c:"data.stats",t:"Summary statistics (fix the bugs)",d:"E",pr:1,kind:"bug",
@@ -221,7 +205,6 @@ def summary(xs):
     return {"mean": mean(xs), "median": median(xs), "std": sample_std(xs)}`,
 T:[["median([3, 1, 2])","2"],["median([4, 1, 3, 2])","2.5"],["sample_std([2, 4, 4, 4, 5, 5, 7, 9])","2.138"],["summary([1, 2, 3, 100])","{'mean': 26.5, 'median': 2.5, 'std': 49.007}"],["sample_std([5, 7])","1.414"]],
 h:["An even count has two middle values.","Sample standard deviation divides by n − 1."],
-hz:["The mean is pulled by outliers; the median isn't, which is why medians describe skewed data like incomes and latencies. The sample standard deviation divides by n − 1 because deviations from the sample's own mean underestimate the spread of the population.","The median ignores the even case: it should average the two middle sorted values. The standard deviation divides by n, giving the population formula rather than the sample one.","In <code>median</code>, return <code>(s[n // 2 - 1] + s[n // 2]) / 2</code> when n is even; in <code>sample_std</code>, divide by <code>len(xs) - 1</code>."],
 sol:R`import math
 
 def mean(xs):
@@ -255,7 +238,6 @@ setup:R`KIDNEY = [("small", "A", 81, 87), ("small", "B", 234, 270), ("large", "A
 PLAIN = [("x", "A", 10, 100), ("x", "B", 20, 100), ("y", "A", 30, 100), ("y", "B", 40, 100)]`,
 T:[["welch([1, 2, 3, 4, 5], [2, 4, 6, 8, 10])","(1.897, 5.9)"],["welch([10, 12, 11, 13], [10, 12, 11, 13])","(0.0, 6.0)"],["simpson(KIDNEY)","{'overall': 'B', 'segments': {'large': 'A', 'small': 'A'}, 'paradox': True}"],["simpson(PLAIN)","{'overall': 'B', 'segments': {'x': 'B', 'y': 'B'}, 'paradox': False}"],["simpson([('s', 'A', 1, 2), ('s', 'B', 1, 2)])['overall']","'tie'"]],
 h:["Compare rates with cross-multiplication or plain division; pool successes and trials for the overall rate."],
-hz:["Welch's t-test compares two means without assuming equal variances, the safe default for A/B metrics like revenue per user. Simpson's paradox is when a trend that holds in every segment reverses after pooling, because the segments have very different sizes in each group, as in the famous kidney-stone study where treatment A was better for both stone sizes but worse overall.","For Welch, compute each sample's mean and variance (n − 1), the standard error of the difference, t, and the degrees of freedom formula. For Simpson, total the successes and trials per variant to get pooled rates, and compute the winner within each segment. The paradox holds when one variant wins every segment and the other wins overall.","<code>va, vb = var(a)/len(a), var(b)/len(b)</code>; <code>t = (mean(b) - mean(a)) / sqrt(va + vb)</code>; <code>df = (va + vb)**2 / (va**2/(na-1) + vb**2/(nb-1))</code> (if both variances are 0, t is 0.0 and df is na + nb − 2). Winner helper comparing two rates. <code>paradox = len(set(seg_winners)) == 1 and seg winner in ('A', 'B') and overall not in (that, 'tie')</code>."],
 sol:R`import math
 
 def _mv(xs):
@@ -290,14 +272,8 @@ def simpson(rows):
 why:`In the kidney-stone data, A wins for small stones and for large stones, yet B looks better overall, because A was mostly given the harder large-stone cases. Whenever groups differ in their mix of segments, compare within segments (or randomise properly) before concluding.`,
 w:["Compare pooled averages and stop there.","Welch's t and degrees of freedom for unequal variances; compare per-segment winners with the pooled winner to detect Simpson's paradox.",["sample variances (n − 1)","t = diff / √(va + vb)","Welch–Satterthwaite df","paradox: one variant wins all segments, the other overall"],"Using the pooled-variance t-test formula when variances differ."]});
 
-PX("ml57",{cons:["2 ≤ len(xs) ≤ 10⁶"],hz:[
-"A confidence interval for a mean expresses the uncertainty of an estimate from a sample: mean ± z × standard error, where the standard error is the sample standard deviation divided by √n. Wider intervals come from noisier data or smaller samples.",
-"Compute the mean, the sample standard deviation (dividing by n − 1), the half-width z·s/√n, and return the mean with the lower and upper bounds, each rounded.",
-"<code>m = sum(xs) / n</code>; <code>s = math.sqrt(sum((x - m) ** 2 for x in xs) / (n - 1))</code>; <code>half = z * s / math.sqrt(n)</code>; <code>round(m, 2), round(m - half, 2), round(m + half, 2)</code>."]});
-PX("ml58",{cons:["1 ≤ n_a, n_b ≤ 10⁹"],hz:[
-"The two-proportion z-test asks whether two conversion rates differ by more than chance. Under the null hypothesis both groups share one rate, estimated by pooling; the z statistic is the difference in rates divided by its standard error, and the two-sided p-value comes from the normal distribution.",
-"Compute both rates and the pooled rate, the standard error √(p(1−p)(1/n_a + 1/n_b)), z = (rate_b − rate_a) / se, and the p-value with the complementary error function.",
-"<code>p = (conv_a + conv_b) / (n_a + n_b)</code>; <code>se = math.sqrt(p * (1 - p) * (1 / n_a + 1 / n_b))</code>; <code>z = (pb - pa) / se</code>; <code>math.erfc(abs(z) / math.sqrt(2))</code>; add 0.0 to the rounded z."]});
+PX("ml57",{cons:["2 ≤ len(xs) ≤ 10⁶"]});
+PX("ml58",{cons:["1 ≤ n_a, n_b ≤ 10⁹","0 &lt; conv_a + conv_b &lt; n_a + n_b"]});
 
 // ---------- data.abtest ----------
 P({id:"xg47",tp:"ml",c:"data.abtest",t:"Read an A/B test result (fill the blanks)",d:"E",pr:1,kind:"fill",
@@ -321,7 +297,6 @@ def significant(ca, na, cb, nb):
     return ___(z_score(ca, na, cb, nb)) >= 1.96`,
 T:[["lift(100, 1000, 120, 1000)","20.0"],["z_score(100, 1000, 120, 1000)","1.43"],["significant(100, 1000, 120, 1000)","False"],["significant(1000, 10000, 1200, 10000)","True"],["significant(1200, 10000, 1000, 10000)","True"]],
 h:["Relative lift divides by A's rate.","The pooled rate uses both groups' users.","Divide by the standard error; compare the absolute value."],
-hz:["An A/B test result has two parts: the size of the effect (relative lift) and whether it is distinguishable from noise (a test statistic and p-value). The same 20% lift is noise with 1,000 users per group and clearly significant with 10,000.","Relative lift is the difference in rates divided by the control's rate. The pooled rate adds conversions and users from both groups. z is the difference in rates divided by the standard error. A two-sided test looks at the absolute value of z, so large negative effects count too.","Blanks, in order: <code>ra</code>, <code>nb</code>, <code>se</code>, <code>abs</code>."],
 sol:R`import math
 
 def rate(conv, users):
@@ -342,7 +317,7 @@ why:`A 20% lift on 1,000 users per arm sounds exciting but z = 1.43 isn't signif
 w:["Ship whichever variant has the higher rate.","Compute relative lift and a pooled z statistic; significant when |z| ≥ 1.96.",["lift relative to A's rate","pooled p over both groups","z = diff / se","abs(z) for two-sided"],"Using only the positive direction, so significant harm goes unnoticed."]});
 
 P({id:"ng71",tp:"ml",c:"data.abtest",t:"Deterministic assignment by hashing",d:"E",pr:1,
-p:`Users must see the same variant every time, and different experiments must be independent. Write <code>bucket(user_id, experiment, n=100)</code>: the first 8 hex digits of the MD5 hash of <code>experiment + ":" + user_id</code>, read as an integer, modulo n. Write <code>variant(user_id, experiment, split)</code>: <code>split</code> is a list of <code>(name, percent)</code> adding up to 100; return the name whose cumulative range contains the user's bucket (buckets 0..99). Write <code>shares(user_ids, experiment, split)</code>: a dict name → count of users assigned.`,
+p:`Users must see the same variant every time, and different experiments must be independent. Write <code>bucket(user_id, experiment, n=100)</code>: the first 8 hex digits of the MD5 hash of <code>experiment + ":" + user_id</code>, read as an integer, modulo n. Write <code>variant(user_id, experiment, split)</code>: <code>split</code> is a list of <code>(name, percent)</code> adding up to 100; return the name whose cumulative range contains the user's bucket (buckets 0..99). Write <code>shares(user_ids, experiment, split)</code>: a dict name → count of users assigned. Every name of split is a key, also with 0 users.`,
 sig:"bucket(user_id, experiment, n=100) / variant(user_id, experiment, split) / shares(user_ids, experiment, split)",st:R`def bucket(user_id, experiment, n=100):
     pass
 
@@ -356,7 +331,6 @@ setup:R`USERS = ["u" + str(i) for i in range(2000)]
 SPLIT = [("control", 50), ("treatment", 50)]`,
 T:[["bucket('u1', 'checkout')","30"],["bucket('u1', 'checkout') == bucket('u1', 'checkout')","True"],["variant('u1', 'checkout', SPLIT)","'control'"],["variant('u1', 'search', [('a', 100)])","'a'"],["shares(USERS, 'checkout', SPLIT)","{'control': 986, 'treatment': 1014}"],["abs(shares(USERS, 'checkout', SPLIT)['control'] - 1000) < 100","True"]],
 h:["hashlib.md5(text.encode()).hexdigest()[:8], int(..., 16)."],
-hz:["Experiment platforms assign users by hashing their id together with the experiment name: the same user always lands in the same bucket (consistent experience, no stored assignments), different experiments hash differently (independent assignments), and the split is close to the target for large numbers of users. Don't use Python's built-in hash for this, because it is randomised per process for strings.","Hash the salted key with MD5, take the first 8 hex digits as an integer and reduce it modulo n. To pick a variant, walk the split accumulating percentages and return the first variant whose cumulative total exceeds the bucket. Count assignments with a Counter-like dict.","<code>int(hashlib.md5((experiment + ':' + user_id).encode()).hexdigest()[:8], 16) % n</code>; <code>acc = 0; for name, pct in split: acc += pct; if b &lt; acc: return name</code>; <code>out[v] = out.get(v, 0) + 1</code> (start every name at 0)."],
 sol:R`import hashlib
 
 def bucket(user_id, experiment, n=100):
@@ -394,7 +368,6 @@ cons:["At least 2 users per group","var(x) > 0"],
 setup:R`G = {"A": [(10, 12), (20, 21), (30, 33), (40, 41)], "B": [(12, 16), (18, 22), (33, 38), (41, 46)]}`,
 T:[["theta([1, 2, 3], [2, 4, 6])","2.0"],["cuped(G)['A']","{'mean': 26.75, 'adj_mean': 27.261, 'var': 164.25, 'adj_var': 1.068}"],["cuped(G)['B']","{'mean': 30.5, 'adj_mean': 29.989, 'var': 193.0, 'adj_var': 0.099}"],["variance_reduction(G)","98.3"],["cuped(G)['B']['adj_mean'] - cuped(G)['A']['adj_mean'] > 0","True"]],
 h:["Pool all users for θ and mean(x); then adjust each user's y and summarise per group."],
-hz:["Much of the variation in a metric like spend per user comes from who the users are, not from the treatment. CUPED uses each user's pre-experiment value as a control variable: subtracting θ·(x − x̄) leaves the treatment effect unchanged on average (randomisation balances x) but removes predictable variance, so the same test detects smaller effects or finishes sooner.","Compute θ from the sample covariance of x and y divided by the sample variance of x, over all users. Compute the overall mean of x. Adjust every y. For each group, report the means and sample variances of the raw and adjusted values. Variance reduction compares the variance of all adjusted values with that of all raw values.","<code>cov = sum((x - mx) * (y - my)) / (n - 1)</code>; <code>var = sum((x - mx) ** 2) / (n - 1)</code>; <code>adj = [y - th * (x - mx) for x, y in pairs]</code>; helper for mean and sample variance; reduction = <code>100 * (1 - var(all_adj) / var(all_y))</code>."],
 sol:R`def _mean(v):
     return sum(v) / len(v)
 
@@ -432,14 +405,8 @@ def variance_reduction(groups):
 why:`Here the pre-period explains almost all of the variation, so the adjusted variances collapse and B's advantage stands out clearly. Big experimentation platforms use CUPED-style adjustment routinely; real-world reductions of 20–50% are common, equivalent to running the test with far more users.`,
 w:["Run the test longer to fight noise.","Estimate θ from pooled pre/post data, subtract θ·(x − x̄) from each y, and compare adjusted means and variances.",["θ = cov(x, y) / var(x) over all users","overall mean of x","y_adj = y − θ(x − x̄)","compare variances before and after"],"Estimating θ separately per group, which can bias the treatment effect."]});
 
-PX("ml59",{cons:["0 < baseline < 1","0 < mde < 1 − baseline"],hz:[
-"Sample size depends on the baseline rate, the smallest effect worth detecting (MDE), the significance level and the power. Halving the detectable effect needs about four times as many users, which is why tiny improvements need huge tests.",
-"Set p₁ to the baseline and p₂ to baseline + MDE, plug them into the formula with the two z values, and round up. Days needed multiplies the per-variant size by the number of variants, divides by daily traffic and rounds up.",
-"<code>n = (z_alpha + z_beta) ** 2 * (p1 * (1 - p1) + p2 * (1 - p2)) / mde ** 2</code>; <code>math.ceil(n)</code>; <code>math.ceil(n_per_variant * variants / daily_users)</code>."]});
-PX("ml60",{cons:["Up to 10⁹ users per arm"],hz:[
-"Before reading a test's result, check that users were split as intended: a sample ratio mismatch (SRM) means assignment or logging is broken and the result can't be trusted, however significant. Only then look at the lift and its p-value.",
-"Compute expected counts from the intended split and a chi-square statistic with one degree of freedom; convert to a p-value with erfc(√χ²/√2). Then compute both rates, the relative lift, and the pooled two-proportion p-value. Decide: SRM first, then significance with a positive lift.",
-"<code>chi2 = (ua - ea) ** 2 / ea + (ub - eb) ** 2 / eb</code>; <code>srm_p = math.erfc(math.sqrt(chi2) / math.sqrt(2))</code>; pooled <code>se</code> and <code>pv</code>; <code>lift = 100 * (rb - ra) / ra</code>; if/elif/else for the decision."]});
+PX("ml59",{cons:["0 < baseline < 1","0 < mde < 1 − baseline"]});
+PX("ml60",{cons:["Up to 10⁹ users per arm","conv_a ≥ 1","not every user converts"]});
 
 // ---------- data.etl ----------
 P({id:"xg48",tp:"ml",c:"data.etl",t:"An incremental, deduplicating load (fix the bugs)",d:"E",pr:1,kind:"bug",
@@ -465,7 +432,6 @@ def load(target, source, watermark):
 setup:R`SRC = [{"id": 1, "name": "Ann", "updated_at": 5}, {"id": 2, "name": "Bob", "updated_at": 7}, {"id": 2, "name": "Bobby", "updated_at": 9}, {"id": 3, "name": "Cy", "updated_at": 8}]`,
 T:[["[r['id'] for r in new_rows(SRC, 5)]","[2, 2, 3]"],["latest_per_id(SRC)[2]['name']","'Bobby'"],["load({}, SRC, 5)[1]","9"],["sorted(load({1: {'id': 1, 'name': 'Ann'}}, SRC, 5)[0])","[1, 2, 3]"],["load({}, SRC, 9)","({}, 9)"]],
 h:["Rows at exactly the watermark were already loaded.","Keep the newest version."],
-hz:["Incremental loads move only what changed since the last run, tracked by a watermark. They must not reload rows already loaded, must keep only the newest version when a record changed several times, and must be safe to re-run (idempotent upserts).","Using >= re-selects rows stamped exactly at the watermark, which the previous run already loaded. The comparison in latest_per_id keeps the older version instead of the newer one.","Change <code>&gt;= watermark</code> to <code>&gt; watermark</code>, and <code>r[\"updated_at\"] &lt; cur[\"updated_at\"]</code> to <code>&gt;</code>."],
 sol:R`def new_rows(source, watermark):
     return [r for r in source if r["updated_at"] > watermark]
 
@@ -502,7 +468,6 @@ def daily(d):
     return [{"day": d, "v": int(d[-2:])}]`,
 T:[["row_count(write_partition(T0, '2024-05-02', [{'v': 9}]))","2"],["row_count(write_partition(write_partition(T0, '2024-05-03', [{'v': 4}]), '2024-05-03', [{'v': 4}]))","4"],["row_count(T0)","3"],["sorted(backfill(T0, ['2024-05-02', '2024-05-03'], daily))","['2024-05-01', '2024-05-02', '2024-05-03']"],["backfill(T0, ['2024-05-02'], daily)['2024-05-02']","[{'day': '2024-05-02', 'v': 2}]"]],
 h:["Copy the dict, then assign the partition."],
-hz:["A job is idempotent when running it twice gives the same result as running it once. Appending rows on every run duplicates data when a run is retried; overwriting a whole date partition with freshly computed rows makes retries and backfills safe.","Make a shallow copy of the table so the input isn't changed, and set the date's entry to a copy of the new rows. Row count sums partition lengths. Backfill repeatedly applies the partition write with each date's computed rows.","<code>out = dict(table); out[date] = list(rows); return out</code>; <code>sum(len(v) for v in table.values())</code>; loop dates with <code>table = write_partition(table, d, compute(d))</code>."],
 sol:R`def write_partition(table, date, rows):
     out = dict(table)
     out[date] = list(rows)
@@ -527,7 +492,6 @@ setup:R`SCHEMA = {"id": ("int", True), "amount": ("float", True), "note": ("str"
 RECS = [{"id": 1, "amount": 9.5}, {"id": "2", "amount": "3", "note": 7}, {"id": "x", "amount": 1}, {"amount": 2.0, "id": None}, {"id": 5, "amount": "1e2", "coupon": "SAVE"}, {"id": True, "amount": 1}]`,
 T:[["ingest(RECS, SCHEMA)['rows']","[{'amount': 9.5, 'id': 1, 'note': None}, {'amount': 3.0, 'id': 2, 'note': '7'}, {'amount': 100.0, 'id': 5, 'note': None}]"],["ingest(RECS, SCHEMA)['dead']","[(2, 'bad id'), (3, 'missing id'), (5, 'bad id')]"],["ingest(RECS, SCHEMA)['new_columns']","['coupon']"],["ingest([], SCHEMA)","{'rows': [], 'dead': [], 'new_columns': []}"],["ingest([{'id': '-4', 'amount': 0}], SCHEMA)['rows']","[{'amount': 0.0, 'id': -4, 'note': None}]"]],
 h:["Write one converter per type that raises ValueError; build clean rows in sorted column order."],
-hz:["Schema drift (new columns, renamed fields, values of the wrong type) is one of the commonest causes of pipeline failures. Robust ingestion validates and coerces each record against the expected schema, routes bad records to a dead-letter queue with a reason (instead of crashing the whole batch or silently dropping data), and reports new columns so the schema can evolve deliberately.","For each record, walk the schema columns in sorted order: missing or None values fail required columns and become None for optional ones; present values go through the type's converter, and a failure marks the record as bad. Records with any problem go to the dead list with their index and first reason; others become clean dicts. Unknown keys from all records are collected into a set.","Converters: int → reject bool; accept int; accept str matching <code>re.fullmatch(r'-?\\d+', s)</code>; else raise. float → reject bool; accept int/float; for str try <code>float(s)</code>. str → <code>str(v)</code>. Loop with <code>for c in sorted(schema)</code>, <code>try: clean[c] = conv(v) except ValueError: reason = 'bad ' + c</code>."],
 sol:R`import re
 
 def _int(v):
@@ -535,7 +499,7 @@ def _int(v):
         raise ValueError
     if isinstance(v, int):
         return v
-    if isinstance(v, str) and re.fullmatch(r"-?\d+", v.strip()):
+    if isinstance(v, str) and re.fullmatch("-?[0-9]+", v):
         return int(v)
     raise ValueError
 
@@ -577,14 +541,8 @@ def ingest(records, schema):
 why:`One record with id "x" shouldn't stop 10 million good ones, and it shouldn't vanish either: the dead-letter list keeps it with a reason for someone to fix. Reporting the new "coupon" column lets the team decide whether to add it to the schema rather than discovering it months later.`,
 w:["Crash the batch on the first bad record, or silently drop it.","Validate and coerce each record against the schema, send failures to a dead-letter list with a reason, and report unknown columns.",["columns in sorted order","missing required → dead; optional → None","type converters raise on bad values","collect unknown columns across records"],"Accepting True as an integer, because bool is a subclass of int in Python."]});
 
-PX("ml61",{cons:["Up to 10⁶ source rows"],hz:[
-"An incremental load processes only rows changed since the last run (tracked by a watermark), keeps each record's newest version, and upserts into the target. Counting inserts and updates gives a useful health metric.",
-"Filter source rows with updated_at above the watermark; for each id keep the row with the greatest updated_at. Copy the target, then for each kept row count it as an update or insert depending on whether the id exists, and set it. The new watermark is the maximum of the old one and the kept rows' timestamps.",
-"<code>if r['updated_at'] &gt; watermark and (id not in latest or newer)</code>; <code>out = dict(target)</code>; increment counters; <code>max([watermark] + [r['updated_at'] for r in latest.values()])</code>."]});
-PX("za17",{cons:["Up to 10⁶ records"],hz:[
-"An upsert merges a batch into a table by key, keeping the latest version of each record by timestamp; deletes arrive as tombstone records that remove the key if they are the newest version. Ties go to the batch, since it is the newer delivery.",
-"Load the target records into a dict by key. For each batch record, replace the stored one if there is none or the batch timestamp is at least as large. Finally drop records marked deleted and return the rest sorted by key.",
-"<code>latest = {r[key]: r for r in target}</code>; <code>if cur is None or r[ts] &gt;= cur[ts]: latest[r[key]] = r</code>; <code>[r for k, r in sorted(latest.items()) if not r.get('_deleted')]</code>."]});
+PX("ml61",{cons:["Up to 10⁶ source rows"]});
+PX("za17",{cons:["Up to 10⁶ records","each key at most once in target"]});
 
 // ---------- data.warehouse ----------
 P({id:"xg49",tp:"ml",c:"data.warehouse",t:"Rows to columns (fill the blanks)",d:"E",pr:1,kind:"fill",
@@ -608,7 +566,6 @@ def values_read_rows(rows):
 setup:R`ROWS = [{"id": 1, "country": "FR", "amount": 10, "note": "x"}, {"id": 2, "country": "US", "amount": 5, "note": "y"}, {"id": 3, "country": "FR", "amount": 7, "note": "z"}]`,
 T:[["to_columns(ROWS)['country']","['FR', 'US', 'FR']"],["col_sum(to_columns(ROWS), 'amount')","22"],["values_read(to_columns(ROWS), ['amount'])","3"],["values_read_rows(ROWS)","12"],["to_columns([])","{}"]],
 h:["Iterate key–value pairs.","Index the column.","Count only needed columns; a row store reads every field."],
-hz:["Row stores (OLTP databases) keep each row together, ideal for reading or writing one record. Column stores (warehouses, Parquet) keep each column together, so an analytical query that sums one column over millions of rows reads only that column, and similar values compress well.","Transposing walks each row's key–value pairs and appends values to per-column lists. Summing reads one column list. A column store reads the lengths of only the needed columns; a row store reads every field of every row.","Blanks, in order: <code>items</code>, <code>col</code>, <code>needed</code>, <code>len</code>."],
 sol:R`def to_columns(rows):
     cols = {}
     for r in rows:
@@ -645,7 +602,6 @@ setup:R`COUNTRY = ["FR", "FR", "FR", "US", "US", "FR", "DE", "DE"]
 DAYS = [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8]`,
 T:[["dict_encode(COUNTRY)","(['FR', 'US', 'DE'], [0, 0, 0, 1, 1, 0, 2, 2])"],["rle(COUNTRY)","[('FR', 3), ('US', 2), ('FR', 1), ('DE', 2)]"],["rle([])","[]"],["zone_maps(DAYS, 4)","[(1, 2), (3, 4), (5, 6), (7, 8)]"],["scan(DAYS, 4, 4, 5)","(4, 2, 4)"],["scan(DAYS, 4, 9, 20)","(0, 0, 4)"],["scan([5, 1, 9, 2, 8, 3], 2, 2, 3)","(2, 3, 3)"]],
 h:["Blocks are slices values[i:i + block]; a block can be skipped when max < lo or min > hi."],
-hz:["Columnar formats compress each column with encodings suited to its data: dictionary encoding replaces repeated strings with small integer codes, run-length encoding collapses repeats (great for sorted columns), and per-block minimum and maximum statistics (zone maps, Parquet row-group stats) let a query skip blocks that can't contain matching rows. Sorting or clustering data on common filter columns makes skipping far more effective.","For dictionary encoding, assign each new value the next code as you scan. For RLE, extend the last run when the value repeats, otherwise start a new run. Zone maps are min and max of each block slice. Scanning checks each block's range against the query range, counts matches only in blocks that might contain them, and counts the blocks actually read.","<code>idx.setdefault(v, len(idx))</code>; RLE with <code>if out and out[-1][0] == v</code>; <code>[(min(b), max(b)) for b in blocks]</code>; in scan, <code>if mx &lt; lo or mn &gt; hi: continue</code>, else read the block and count <code>lo &lt;= v &lt;= hi</code>."],
 sol:R`def dict_encode(values):
     idx = {}
     codes = [idx.setdefault(v, len(idx)) for v in values]
@@ -679,14 +635,8 @@ def scan(values, block, lo, hi):
 why:`On the sorted day column a query for days 4–5 reads 2 of 4 blocks, and a query for days beyond the data reads none. On the unsorted column every block's range is wide, so nothing can be skipped. That's why tables are partitioned and clustered by the columns queries filter on.`,
 w:["Store and scan raw values for every query.","Dictionary and run-length encode columns; keep per-block min/max and skip blocks that can't match.",["first-seen dictionary codes","extend runs of equal values","min/max per block","skip when max < lo or min > hi"],"Skipping blocks using only the minimum, which misses blocks that overlap the range."]});
 
-PX("ml62",{cons:["Up to 10⁶ dimension rows"],hz:[
-"A type 2 slowly changing dimension keeps history: when an attribute changes, the current row is closed (valid_to set, current flag cleared) and a new current row starts. Facts can then be joined to the version valid at the time they happened.",
-"Copy the rows. For each change, find the customer's current row. If the city is the same, nothing happens. If it differs, close the current row with today's date. If the customer is new or the city changed, add a new current row starting today. Return rows sorted by customer and start date.",
-"<code>cur = next((r for r in rows if r['customer'] == customer and r['current']), None)</code>; <code>cur['valid_to'], cur['current'] = today, False</code>; append the new row; <code>sorted(rows, key=lambda r: (r['customer'], r['valid_from']))</code>."]});
-PX("za18",{cons:["Up to 10⁶ files"],hz:[
-"Partitioning a table by date lets the engine read only the files for the dates a query asks for (partition pruning), which can cut the data scanned by orders of magnitude. Filtering on the partition column is what makes it work.",
-"Extract each file's date from the directory part of its path (after 'dt=') and keep the files whose date falls in the inclusive range; ISO date strings compare correctly as strings. The scanned sizes sum the pruned files and all files.",
-"<code>f.split('/')[0][3:]</code> gives the date; <code>[f for f in files if start &lt;= date &lt;= end]</code>; <code>sum(sizes[f] for f in pruned), sum(sizes[f] for f in files)</code>."]});
+PX("ml62",{cons:["Up to 10⁶ dimension rows"]});
+PX("za18",{cons:["Up to 10⁶ files"]});
 
 // ---------- data.star ----------
 P({id:"xg50",tp:"ml",c:"data.star",t:"Build a fact table with surrogate keys (fix the bugs)",d:"E",pr:1,kind:"bug",
@@ -712,7 +662,6 @@ CK = {"ann": 1, "bob": 2}
 PK = {"tea": 1, "cake": 2}`,
 T:[["surrogate_keys(['ann', 'bob', 'ann', 'cy'])","{'ann': 1, 'bob': 2, 'cy': 3}"],["build_facts(ORDERS, CK, PK)","[(1, 1, 2, 7.0), (2, 2, 1, 4.0), (1, 2, 3, 12.0)]"],["revenue_by(build_facts(ORDERS, CK, PK), 0)","{1: 19.0, 2: 4.0}"],["revenue_by(build_facts(ORDERS, CK, PK), 1)","{1: 7.0, 2: 16.0}"],["surrogate_keys([])","{}"]],
 h:["Keys start at 1.","Revenue is quantity times price."],
-hz:["A star schema keeps measurements in a fact table (one row per event at a declared grain) and descriptive context in dimension tables, joined by compact surrogate keys. Facts should store additive measures like revenue so they can be summed along any dimension.","The first key assigned is len(keys) = 0, so keys start at 0 instead of 1. The fact stores the unit price where the revenue (quantity times price) belongs, so grouped sums add prices instead of revenue.","Change <code>keys[v] = len(keys)</code> to <code>len(keys) + 1</code>, and the last tuple element <code>o[\"price\"]</code> to <code>o[\"qty\"] * o[\"price\"]</code>."],
 sol:R`def surrogate_keys(values):
     keys = {}
     for v in values:
@@ -741,7 +690,6 @@ def by_quarter(dim):
 cons:["0 ≤ days ≤ 100,000"],
 T:[["date_dim('2024-03-29', 2)","[{'key': 20240329, 'date': '2024-03-29', 'weekday': 'Friday', 'month': 3, 'quarter': 1, 'is_weekend': False}, {'key': 20240330, 'date': '2024-03-30', 'weekday': 'Saturday', 'month': 3, 'quarter': 1, 'is_weekend': True}]"],["[d['key'] for d in date_dim('2023-12-31', 2)]","[20231231, 20240101]"],["sum(d['is_weekend'] for d in date_dim('2024-01-01', 14))","4"],["by_quarter(date_dim('2024-01-01', 366))","{1: 91, 2: 91, 3: 92, 4: 92}"],["date_dim('2024-01-01', 0)","[]"]],
 h:["datetime.date.fromisoformat, timedelta(days=i), and a list of weekday names indexed by weekday()."],
-hz:["A date dimension precomputes calendar attributes (weekday, month, quarter, holidays, fiscal periods) for every date, keyed by an integer like 20240315. Facts store the key, and reports join to the dimension instead of repeating date logic in every query.","Parse the start date, then for each offset add that many days. Build the key from year, month and day, find the weekday name from a fixed list (Monday is 0), compute the quarter from the month, and mark Saturdays and Sundays. Counting by quarter is a simple tally.","<code>d = date.fromisoformat(start) + timedelta(days=i)</code>; <code>key = d.year * 10000 + d.month * 100 + d.day</code>; <code>quarter = (d.month - 1) // 3 + 1</code>; <code>is_weekend = d.weekday() &gt;= 5</code>; tally then <code>dict(sorted(...))</code>."],
 sol:R`from datetime import date, timedelta
 
 NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
@@ -781,7 +729,6 @@ setup:R`DIM = [{"sk": 1, "customer": "ann", "city": "Paris", "valid_from": 1, "v
 FACTS = [{"customer": "ann", "day": 3, "amount": 100}, {"customer": "ann", "day": 10, "amount": 40}, {"customer": "bob", "day": 2, "amount": 7}, {"customer": "bob", "day": 6, "amount": 20}]`,
 T:[["version_at(DIM, 'ann', 9)['city']","'Paris'"],["version_at(DIM, 'ann', 10)['city']","'Rome'"],["version_at(DIM, 'bob', 2)","None"],["[(f['sk'], f['city']) for f in attach(FACTS, DIM)]","[(1, 'Paris'), (2, 'Rome'), (None, None), (3, 'Oslo')]"],["revenue_by_city(FACTS, DIM)","{'Oslo': 20, 'Paris': 100, 'Rome': 40, None: 7}"],["revenue_by_city(FACTS, DIM, as_of=20)","{'Oslo': 27, 'Rome': 140}"]],
 h:["valid_to is exclusive; sort keys so None goes last: (city is None, city)."],
-hz:["Type 2 dimensions preserve history so reports can answer 'as it was' questions (revenue by the city the customer lived in at the time) and 'as it is' questions (revenue by each customer's current city). Getting the point-in-time join right, with an exclusive end date so each day matches exactly one version, is the crux.","Find a customer's version by checking each of their rows' validity interval for the day. Attaching copies each fact and adds the matched version's key and city (or None). For revenue, choose the lookup day per fact (its own day, or the as-of day), find the city, and sum amounts per city, ordering real cities alphabetically with None at the end.","<code>next((r for r in dim if r['customer'] == c and r['valid_from'] &lt;= day and (r['valid_to'] is None or day &lt; r['valid_to'])), None)</code>; <code>{**f, 'sk': v['sk'] if v else None, 'city': ...}</code>; <code>dict(sorted(tot.items(), key=lambda kv: (kv[0] is None, kv[0] or '')))</code>."],
 sol:R`def version_at(dim, customer, day):
     return next((r for r in dim if r["customer"] == customer and r["valid_from"] <= day
                  and (r["valid_to"] is None or day < r["valid_to"])), None)
@@ -803,12 +750,6 @@ def revenue_by_city(facts, dim, as_of=None):
 why:`Ann's day-3 purchase counts for Paris historically but for Rome "as of today"; Bob's day-2 purchase predates his first dimension version, a late-arriving dimension problem that real pipelines handle with placeholder "unknown" rows. In practice facts store the surrogate key at load time, which makes the historical join a plain equality join.`,
 w:["Join every fact to the customer's current row.","Find the dimension version whose [valid_from, valid_to) interval contains the fact's day (or the as-of day).",["exclusive valid_to","None when no version matches","as_of overrides each fact's day","None city sorted last"],"Using an inclusive end date, so the change day matches two versions."]});
 
-PX("ml63",{cons:["Up to 10⁶ rows"],hz:[
-"Normalising flat data into a star schema separates descriptive attributes (customers, products) into dimension tables with surrogate keys and keeps the measurements in a fact table that references them. Each dimension row is created once, the first time its natural key appears.",
-"Walk the rows. Give each new customer and product the next surrogate key (starting at 1) and record its attributes. Append a fact tuple with the date, the two keys, the quantity and the revenue (quantity times price).",
-"<code>if r['customer'] not in cust: cust[r['customer']] = {'key': len(cust) + 1, 'country': r['country']}</code>; same for products; <code>facts.append((r['date'], ck, pk, r['qty'], r['qty'] * r['price']))</code>."]});
-PX("za19",{cons:["Up to 10⁶ facts"],hz:[
-"Querying a star schema means joining the fact table to the dimensions you want to group by and aggregating the measures: here, revenue by month (from the date dimension) and category (from the product dimension).",
-"For each fact, look up its month and category through the two dimension dicts, and add quantity times price to that (month, category) total. Return the totals as sorted tuples with revenue rounded.",
-"<code>k = (dim_date[d]['month'], dim_product[p]['category'])</code>; <code>out[k] = out.get(k, 0) + qty * price</code>; <code>sorted((m, c, round(v, 2)) for (m, c), v in out.items())</code>."]});
+PX("ml63",{cons:["Up to 10⁶ rows"]});
+PX("za19",{cons:["Up to 10⁶ facts"]});
 }

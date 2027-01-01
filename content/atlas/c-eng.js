@@ -27,7 +27,7 @@ WEB("css",1,"CSS and layout",
 
 WEB("js",1,"JavaScript essentials",
 `JavaScript is the language that makes web pages do things: react to clicks, fetch new data and update the page without reloading.`,
-`<p>Even as a Python developer, know: <code>let/const</code>, functions and arrow functions, objects and arrays, <b>closures</b>, <code>this</code>, prototypes and classes, the <b>event loop</b> (call stack, task and microtask queues), <b>promises</b> and <code>async/await</code>, <code>fetch</code>, modules, and equality (<code>===</code>). TypeScript adds static types and is standard in industry. Node.js runs JS on servers.</p>`,
+`<p>Know these basics: <code>let/const</code>, functions and arrow functions, objects and arrays, <b>closures</b>, <code>this</code>, prototypes and classes, the <b>event loop</b> (call stack, task and microtask queues), <b>promises</b> and <code>async/await</code>, <code>fetch</code>, modules, and equality (<code>===</code>). TypeScript adds static types and is standard in industry. Node.js runs JS on servers.</p>`,
 ["Single-threaded with an event loop.","Promises/async-await for async work.","Use === and TypeScript.","Closures capture variables."],
 [{q:"Explain the JavaScript event loop.",a:`<p>JS runs on one thread with a call stack. Async operations (timers, network) are handled by the browser or Node, and their callbacks are queued. When the stack is empty, the event loop runs all microtasks (promise callbacks) first, then the next macrotask (timers, I/O), so long synchronous code blocks everything, including rendering.</p>`,f:[["How is this similar to Python's asyncio?","Both are single-threaded event loops scheduling callbacks/coroutines when I/O is ready; async/await syntax works similarly."]]}],
 ["pydeep.async","web.dom"]);
@@ -92,7 +92,9 @@ WEB("websockets",3,"WebSockets",
 `A normal web request is sending a letter and waiting for a reply. A WebSocket is keeping a phone line open so both sides can talk any time.`,
 `<p>A WebSocket starts as an HTTP request with an Upgrade header, then becomes a persistent, full-duplex TCP connection carrying messages both ways. Used for chat, live dashboards, multiplayer games and collaborative editing. Scaling: stateful connections, sticky routing or a connection registry, pub/sub between servers, heartbeats, reconnection with backoff. For server-to-client only, SSE is simpler.</p>`,
 ["Upgrade from HTTP → persistent two-way channel.","Stateful: plan routing and pub/sub.","Heartbeats + reconnect logic."],
-[{q:"When would you choose WebSockets over Server-Sent Events?",a:`<p>When the client also needs to send frequent low-latency messages (chat, games, collaborative editing). For one-way server pushes (notifications, live feeds, LLM token streaming), SSE is simpler, works over plain HTTP and auto-reconnects.</p>`,f:[]}],
+[{q:"When would you choose WebSockets over Server-Sent Events?",a:R`<p>When the browser also has something to say all the time, and it has to arrive fast: in a chat, a game, a text that several people write together, or with a voice assistant that you can interrupt.</p>
+<p>If only the server has news, such as scores, notifications or the words of an AI's answer, I take SSE. It's a normal HTTP response that stays open. So it works with the servers and logins that I already have, and the browser connects again by itself. With a WebSocket, I have to build the reconnecting myself.</p>
+<p>SSE has limits too. It carries only text. And the browser's <code>EventSource</code> can only send a GET, without headers of my own. So many apps that stream an AI's answer send a POST with <code>fetch</code> and read the response bit by bit. Then the reconnecting is my job again.</p>`,f:[]}],
 ["hld.realtime"]);
 
 WEB("perf",3,"Web performance",
@@ -121,7 +123,9 @@ CL("vm",1,"Virtual machines vs containers",
 `A virtual machine is a whole house built inside a building, with its own plumbing. A container is an apartment that shares the building's plumbing: lighter, quicker to set up.`,
 `<p><b>VMs</b> virtualise hardware: each runs a full OS on a hypervisor, with strong isolation, heavier weight and slower boots. <b>Containers</b> virtualise the OS: processes isolated with Linux namespaces and cgroups, sharing the host kernel, so they're lightweight, start in milliseconds and package the app with its dependencies. Containers often run inside VMs in the cloud.</p>`,
 ["VM = own kernel; container = shared kernel.","Containers: fast, light, portable.","Namespaces (isolation) + cgroups (limits)."],
-[{q:"Containers vs virtual machines?",a:`<p>VMs include a full guest OS on virtualised hardware: strong isolation, more overhead. Containers share the host kernel and isolate processes via namespaces and cgroups: lightweight, fast to start, dense packing, with weaker isolation than VMs.</p>`,f:[]}],
+[{q:"Containers vs virtual machines?",a:R`<p>The difference is the kernel. A virtual machine is a whole computer in software: a hypervisor gives it virtual hardware, and it runs its own operating system with its own kernel. A container is an ordinary process on the host. All containers use the host's kernel. Namespaces limit what each one sees, and cgroups limit what it may use.</p>
+<p>The rest follows from that. A VM often takes up gigabytes and needs some seconds, or even minutes, until its system has booted. A container brings only the program and its files, and starts in a fraction of a second. So many more of them fit on one server.</p>
+<p>But the wall is thinner: a hole in the shared kernel can let a program out. So for code from strangers, or for another operating system, I take a VM. In between, there are microVMs such as Firecracker. They have their own kernel, and still start in a fraction of a second.</p>`,f:[]}],
 ["cloud.docker","os.process"]);
 
 CL("docker",1,"Docker",
@@ -141,7 +145,7 @@ CL("k8s",2,"Kubernetes",
 `Kubernetes is an orchestra conductor for containers: you say “I want 5 copies of this running”, and it keeps them running, replaces broken ones and spreads them across machines.`,
 `<p>Declarative container orchestration. Key objects: <b>Pod</b> (one or more containers), <b>Deployment</b> (desired replicas, rolling updates), <b>Service</b> (stable networking and load balancing), <b>Ingress</b> (HTTP routing), <b>ConfigMap/Secret</b>, <b>HorizontalPodAutoscaler</b>, <b>StatefulSet</b> (databases), namespaces. Controllers continuously reconcile actual state to desired state. Managed offerings: EKS, GKE, AKS. Powerful but complex: smaller teams often prefer simpler platforms.</p>`,
 ["Declarative desired state + reconciliation loops.","Deployment → Pods; Service → stable endpoint.","Liveness/readiness probes.","Complexity is a real cost."],
-[{q:"How does Kubernetes do a zero-downtime deployment?",a:`<p>A Deployment's rolling update creates new pods gradually; readiness probes ensure a pod receives traffic only when ready; old pods are terminated gradually (respecting maxUnavailable/maxSurge), with graceful shutdown handling in-flight requests. Failed rollouts can be rolled back.</p>`,f:[["Liveness vs readiness probes?","Readiness decides whether a pod should receive traffic; liveness decides whether it should be restarted."]]}],
+[{q:"How does Kubernetes do a zero-downtime deployment?",a:`<p>A Deployment's rolling update creates new pods gradually; readiness probes ensure a pod receives traffic only when ready; old pods are terminated gradually (respecting maxUnavailable/maxSurge), with graceful shutdown handling in-flight requests. Failed rollouts can be rolled back.</p>`,f:[["The new version starts, but its pods never become ready. What do the users notice?","Hardly anything: Kubernetes takes away more old pods only when new ones are ready, and by default at least three quarters of them keep serving. But the rollout is stuck, and it doesn't go back by itself. By default, Kubernetes reports after ten minutes that nothing is moving, so let your pipeline watch for that and run <code>kubectl rollout undo</code>."]]}],
 ["cloud.docker","cloud.gitops"]);
 
 CL("serverless",2,"Serverless",
@@ -183,7 +187,7 @@ CL("sre",3,"Site reliability engineering",
 `SRE treats keeping a service up as an engineering problem: decide exactly how reliable it needs to be, measure it, and spend the “allowed failures” wisely on shipping faster.`,
 `<p>Key ideas: <b>SLIs</b> (measured indicators like success rate, latency), <b>SLOs</b> (targets like 99.9% over 30 days), <b>error budgets</b> (allowed unreliability; when exhausted, slow releases and fix reliability), reducing <b>toil</b> through automation, on-call practices, <b>incident response</b> (roles, communication, mitigation first), and <b>blameless postmortems</b>. Capacity planning and chaos engineering.</p>`,
 ["SLI → SLO → error budget.","Mitigate first, investigate later.","Blameless postmortems with action items.","Automate toil."],
-[{q:"What is an error budget and how is it used?",a:`<p>If the SLO is 99.9% availability, the error budget is the 0.1% allowed failure (~43 minutes/month). While budget remains, teams ship freely; if it's exhausted, releases slow or freeze and engineering focuses on reliability, balancing velocity and stability with data.</p>`,f:[["What happens in a good incident response?","Declare the incident, assign an incident commander, communicate status, mitigate impact first (roll back, fail over), then find the root cause, followed by a blameless postmortem with tracked follow-ups."]]}],
+[{q:"What is an error budget and how is it used?",a:`<p>If the SLO is 99.9% availability, the error budget is the 0.1% allowed failure (~43 minutes/month). While budget remains, teams ship freely; if it's exhausted, releases slow or freeze and engineering focuses on reliability, balancing velocity and stability with data.</p>`,f:[["For a year, your team has hardly touched its error budget. Is that good news?","Only partly. Perhaps the team is too careful, with one release a month and days of tests before each: then it pays for a safety that nobody has asked for. Or the goal is too low. People have got used to 99.99% by now, and at 99.9% they'd complain, although that's all you have promised. So either release more often, or raise the goal."]]}],
 ["hld.availability","cloud.observability"]);
 
 // ---------- Security ----------
@@ -191,12 +195,15 @@ SEC("intro",1,"Security fundamentals",
 `Security is like protecting a house: strong locks (authentication), rules about who can enter which rooms (authorisation), alarms (monitoring), and no spare keys under the doormat (secrets).`,
 `<p>The <b>CIA triad</b>: confidentiality, integrity, availability. Principles: <b>least privilege</b>, <b>defence in depth</b>, secure defaults, fail safely, minimise attack surface, never trust input, keep secrets out of code, patch dependencies, and log security events. <b>Threat modelling</b> (e.g. STRIDE) asks what can go wrong for each part of a system.</p>`,
 ["Confidentiality, integrity, availability.","Least privilege + defence in depth.","Validate all input; encode all output.","Threat-model designs."],
-[{q:"How would you approach securing a new web application?",a:`<p>Threat-model it; use strong authentication (MFA, hashed passwords) and server-side authorisation checks on every request; validate input and use parameterised queries; encode output against XSS; use TLS everywhere; manage secrets in a vault; apply least privilege to services; keep dependencies patched; add security headers, rate limiting, logging and monitoring; and test (SAST/DAST, pen tests).</p>`,f:[]}],
+[{q:"An alert says that one of your admins has just logged in from another continent. What do you do in the first ten minutes?",a:R`<p>I ring the admin, on a number that I know. An email is no good, because whoever has the account can perhaps read it too. "Are you travelling? Is that you?" If so, I write it down, and we're done.</p>
+<p>If they say no, or nobody picks up, I lock the account and end all its open sessions. A new password alone isn't enough: a thief who is already in often stays in. If I'm wrong, somebody can't work for half an hour. If I wait, it can cost the whole company.</p>
+<p>Then I look at what the account has done since that login. New users, new keys, changed rights: that's how a thief makes sure they can come back. I switch these off too.</p>
+<p>I delete nothing, because we need the traces later. And I tell the person in charge of such cases at once, not when I'm finished.</p>`,f:[["The login had the right password, and the second factor on the phone was right too. How is that possible?","Perhaps the admin typed the password and the code into a fake page, which passed both on to the real one within seconds. Or a request came up on their phone again and again, until they pressed yes. A passkey stops both: it only works on the real website, and there's no code to give away and no request to wave through."],["It's the fifth false alarm this week. What do you do?","I repair the alarm, or soon nobody will look at it any more. Often the reason is a VPN, which makes a login look as if it came from far away. So I add a second sign, for example a new device, or two places that are too far apart for the time in between."]]}],
 ["sec.owasp","sec.authz"]);
 
 SEC("owasp",2,"OWASP Top 10",
 `OWASP's top 10 is the list of the most common ways web apps get broken into, like a burglar's favourite tricks, so you can check your locks against each.`,
-`<p>Recurring categories: <b>broken access control</b> (users accessing others' data: the #1 risk), <b>cryptographic failures</b>, <b>injection</b> (SQL, command, LDAP), insecure design, security misconfiguration, vulnerable and outdated components, identification and authentication failures, software and data integrity failures (supply chain), logging and monitoring failures, and <b>SSRF</b>. There's also an OWASP Top 10 for LLM applications.</p>`,
+`<p>The list of 2025: <b>broken access control</b> (users reach other people's data: the #1 risk, and <b>SSRF</b> is now part of it), security misconfiguration, software supply chain failures (outdated or manipulated packages), <b>cryptographic failures</b>, <b>injection</b> (SQL, commands, LDAP), insecure design, authentication failures, software or data integrity failures, too little logging and alerting, and badly handled errors. There's also an OWASP Top 10 for LLM applications.</p>`,
 ["Broken access control is #1: check authorisation server-side.","Injection: parameterise.","Patch dependencies.","Log and monitor security events."],
 [{q:"What is an IDOR vulnerability and how do you prevent it?",a:`<p>Insecure direct object reference: changing an id in a URL (/orders/124 → /orders/125) exposes another user's data because the server doesn't check ownership. Prevent it by checking on every request that the authenticated user is authorised for that specific object, and using non-guessable ids as defence in depth.</p>`,f:[]}],
 ["sec.sqli","sec.xss","sec.authz"]);
@@ -205,7 +212,15 @@ SEC("sqli",2,"SQL injection",
 `If a form asks for your name and you type a sentence that the database mistakes for a command (“…and delete everything”), the database might obey.`,
 `<p>Injection happens when untrusted input is concatenated into a query, so it's interpreted as code: <code>"SELECT * FROM users WHERE name = '" + name + "'"</code> with <code>' OR '1'='1</code>. Prevent with <b>parameterised queries</b> (placeholders), ORMs used correctly, input validation, and least-privilege database accounts. The same idea applies to OS commands, LDAP and template injection.</p>`,
 ["Never build queries with string concatenation.","Parameterised queries everywhere.","Least-privilege DB users."],
-[{q:"Show how SQL injection works and how to prevent it in Python.",a:`<p>Concatenating input lets <code>' OR '1'='1</code> turn the WHERE clause always-true. Use placeholders: <code>cur.execute("SELECT * FROM users WHERE name = ?", (name,))</code>. The driver sends the data separately from the SQL, so it can never change the query's structure.</p>`,f:[]}],
+[{q:"Show how SQL injection works and how to prevent it in Python.",a:R`<p>It works when a program glues what somebody typed into the SQL text. Then the input can change the command:</p><pre><code>name = "' OR '1'='1"
+
+# unsafe
+cur.execute("SELECT * FROM users"
+  " WHERE name = '" + name + "'")
+
+# safe
+cur.execute("SELECT * FROM users"
+  " WHERE name = ?", (name,))</code></pre><p>In the unsafe version, the database reads <code>WHERE name = '' OR '1'='1'</code>. That's true for every row, so it returns all users.</p><p>The cure is the placeholder, here the <code>?</code>. The value never becomes part of the command: most databases even receive it separately. So the safe version looks for a user with this strange name, and finds nobody.</p><p>Two more layers help, but they don't replace the placeholder. The database user of the program gets only the rights it needs. And I check whether the input makes sense, for example whether a year is a number.</p>`,f:[]}],
 ["sec.owasp","db.sql"],{code:R`import sqlite3
 db = sqlite3.connect(":memory:")
 db.executescript("CREATE TABLE users(name TEXT, secret TEXT); INSERT INTO users VALUES ('ann','a1'),('bob','b2');")
@@ -238,7 +253,7 @@ SEC("passwords",2,"Storing passwords",
 `Never keep the actual passwords. Keep a fingerprint made by a deliberately slow machine, with a pinch of random salt, so even a stolen list is nearly useless.`,
 `<p>Store passwords with a slow, salted <b>password hashing</b> algorithm: <b>Argon2id</b> (preferred), bcrypt or scrypt. Never plain text, never reversible encryption, never fast hashes (MD5, SHA-256) alone. A unique <b>salt</b> per password defeats rainbow tables; work factors slow brute force. Add rate limiting, breach checks, MFA, and consider passkeys.</p>`,
 ["Argon2id / bcrypt with per-user salt.","Fast hashes are for integrity, not passwords.","Rate-limit logins; offer MFA and passkeys."],
-[{q:"Why not just hash passwords with SHA-256?",a:`<p>SHA-256 is designed to be fast: attackers can test billions of guesses per second on GPUs. Password hashes like Argon2 and bcrypt are deliberately slow and memory-hard with per-user salts, making large-scale cracking impractical.</p>`,f:[]}],
+[{q:"Why not just hash passwords with SHA-256?",a:`<p>SHA-256 is designed to be fast: attackers can test billions of guesses per second on GPUs. Password hashes like Argon2 and bcrypt are deliberately slow, and each user gets a salt of their own. Argon2 also needs a lot of memory for every guess. That makes large-scale cracking impractical.</p>`,f:[]}],
 ["sec.hashing","web.auth"]);
 
 SEC("hashing",2,"Hashing, encryption and signatures",
@@ -334,7 +349,7 @@ DATA("star",3,"Dimensional modelling: star schemas",
 `At the centre, a big table of events (sales). Around it, small lookup tables describing who, what, where and when. It looks like a star.`,
 `<p><b>Fact tables</b> hold measurable events at a defined grain (one row per order line) with foreign keys to <b>dimension tables</b> (customer, product, date, store) holding descriptive attributes. Star schemas make analytics queries simple and fast. Slowly changing dimensions (SCD type 2) keep history of attribute changes.</p>`,
 ["Define the grain first.","Facts = numbers; dimensions = context.","SCD type 2 for history."],
-[{q:"Design a star schema for an online store's sales analytics.",a:`<p>fact_order_line(order_id, date_key, customer_key, product_key, quantity, revenue, discount) at order-line grain; dim_date, dim_customer (SCD2 for address/segment), dim_product (category, brand), dim_channel.</p>`,f:[]}],
+[{q:"Design a star schema for an online store's sales analytics.",a:`<p>fact_order_line(order_id, date_key, customer_key, product_key, channel_key, quantity, revenue, discount) at order-line grain; dim_date, dim_customer (SCD2 for address/segment), dim_product (category, brand), dim_channel.</p>`,f:[]}],
 ["data.warehouse","db.normalization"]);
 
 DATA("parquet",3,"Columnar formats: Parquet",
@@ -370,7 +385,9 @@ SWE("cli",0,"The command line",
 `The command line is talking to the computer by typing short instructions instead of clicking: faster, repeatable and scriptable.`,
 `<p>Learn: navigating directories, files, pipes and redirection, environment variables and PATH, running programs and scripts, permissions, process control, SSH, package managers, and a few power tools (grep/ripgrep, find/fd, jq, curl). Python devs: virtual environments (<code>python -m venv</code>, uv), pip, and running modules.</p>`,
 ["Pipes and redirection.","PATH and environment variables.","Virtual environments for Python projects."],
-[{q:"What's a virtual environment and why use one?",a:`<p>An isolated Python environment with its own installed packages, so projects don't conflict over dependency versions and installs are reproducible from a requirements or lock file.</p>`,f:[]}],
+[{q:"You want to sort a file and type <code>sort names.txt &gt; names.txt</code>. What's in the file afterwards?",a:R`<p>Nothing. The file is empty, and the names are gone. The <code>&gt;</code> isn't part of <code>sort</code>: the shell takes care of it, and it opens and empties the output file <b>before</b> it starts the program. So <code>sort</code> reads an empty file, sorts nothing, and reports no error. It's the same with every other program: some complain, but by then the file is already empty.</p>
+<p>The safe way goes through a second file: <code>sort names.txt &gt; sorted.txt &amp;&amp; mv sorted.txt names.txt</code>. The <code>&amp;&amp;</code> matters: the old file is only replaced if <code>sort</code> worked. If the disk is full, I still have my names.</p>
+<p>For exactly this case, <code>sort</code> has an option of its own. <code>sort -o names.txt names.txt</code> reads everything before it opens the file for writing.</p>`,f:[["<code>sort names.txt | tee names.txt</code> worked when you tried it. Is it safe?","No, that was luck. The shell starts both programs at the same time, and <code>tee</code> empties the file as soon as it opens it. If it does that before <code>sort</code> has read the file, the names are gone. In a script that runs every night, that happens sooner or later."],["How can you protect yourself from this?","In bash, after <code>set -o noclobber</code>, <code>&gt;</code> refuses to overwrite a file that already exists. If I really want it, I write <code>&gt;|</code>. And before a command changes a file that matters, I look at its output on the screen first."]]}],
 ["os.linux","swe.git"]);
 
 SWE("git",0,"Git basics",
@@ -395,7 +412,7 @@ SWE("clean",1,"Clean code",
 ["lld.solid","swe.review"]);
 
 SWE("testing",1,"Software testing",
-`Tests are automatic checklists that prove your code still works every time you change it.`,
+`Tests are automatic checklists that check, every time you change your code, whether it still does what it should.`,
 `<p>The test pyramid: many fast <b>unit tests</b>, fewer <b>integration tests</b> (components together, real databases), few <b>end-to-end tests</b> (the whole system through the UI). Good tests are fast, deterministic, independent and check behaviour, not implementation details. Use fakes or mocks at boundaries; test edge cases and failure paths; measure coverage as a guide, not a goal. In Python: pytest, fixtures, parametrisation, hypothesis (property-based).</p>`,
 ["Pyramid: many unit, fewer integration, few E2E.","Deterministic, independent tests.","Test behaviour and edge cases.","Mock only at boundaries."],
 [{q:"How would you test a function that calls an external payment API?",a:`<p>Inject the API client so unit tests can pass a fake returning success, failure and timeout responses; test retries and idempotency logic; write a few integration tests against the provider's sandbox; and contract-test the request format.</p>`,f:[]}],
@@ -457,6 +474,12 @@ SWE("vscode",0,"Your editor and tools",
 `A carpenter keeps their tools sharp. An engineer's editor, shortcuts and debugger are the tools they use every day.`,
 `<p>Learn your editor deeply (VS Code, PyCharm, Vim/Neovim): multi-cursor, go-to-definition, find references, rename symbol, integrated terminal, debugger with breakpoints, formatter and linter on save (ruff, black), type checking (mypy, pyright), Git integration, and AI assistants. Small speed-ups compound over a career.</p>`,
 ["Learn navigation and refactoring shortcuts.","Format and lint on save.","Use the debugger, not just print."],
-[{q:"How do you set up a new Python project for quality?",a:`<p>Create a virtual environment (uv/venv), a pyproject.toml, ruff for linting and formatting, a type checker, pytest with a tests folder, pre-commit hooks, a README, and CI running the same checks.</p>`,f:[]}],
+[{q:"How do you set up a new Python project for quality?",a:R`<p>I put the whole setup into the repository, so that every laptop and CI run the same checks:</p>
+<ul><li>a lock file, from which everybody builds the same virtual environment (with uv, for example)</li>
+<li><code>pyproject.toml</code> with the dependencies and the settings of all tools</li>
+<li>ruff to format and lint, mypy or pyright for the type hints, pytest for the tests</li>
+<li>pre-commit hooks for the quick checks, and a CI workflow that runs all of them on every pull request, because a hook can be skipped</li>
+<li>a README with one command for the setup and one for the tests</li></ul>
+<p>I do this on the first day. In an empty project, a strict rule costs nothing. Later, every new rule comes with a long list of old code to fix.</p>`}],
 ["swe.cli","swe.debug"]);
 }

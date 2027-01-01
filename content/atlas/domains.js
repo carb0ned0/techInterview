@@ -28,19 +28,19 @@ tutors:[["Fireship","Fast, accurate overviews of tools."],["Continuous Delivery 
 
 DOM({id:"dsa",grp:"Coding interviews",n:"Data structures & algorithms",
 blurb:"The patterns behind coding interviews: hashing, two pointers, windows, stacks, trees, graphs, heaps, DP.",
-why:"DSA is still the core of most software interviews, from service companies to big tech, even in the AI era. You don't need 1,000 problems: you need about 20 patterns, each practised until you recognise it in a new problem.",
+why:"DSA is still the core of most software interviews, from small companies to big tech, even in the AI era. You don't need 1,000 problems: you need about 20 patterns, each practised until you recognise it in a new problem.",
 links:[["All coding problems","#arena"],["Pattern notes","#topics"],["DSA roadmap","#roadmap"]],
 tutors:[["NeetCode","The standard: clear Python solutions for the top 150 interview problems."],["Abdul Bari","The best algorithm lectures for real understanding (sorting, DP, graphs)."],["WilliamFiset","Graph theory and data structures, beautifully explained."],["take U forward (Striver)","Complete, pattern-by-pattern DSA series."],["Back To Back SWE","Deep intuition for why algorithms work."],["MIT OpenCourseWare 6.006","The university course, when you want rigour."]]});
 
 DOM({id:"lld",grp:"Design",n:"OOP & low-level design",
-blurb:"Object-oriented design: classes, SOLID, design patterns, and machine-coding problems like parking lot and elevator.",
-why:"Product companies and most SDE-2 loops have an LLD or machine-coding round: design and code a working system in 60–90 minutes. They test clean classes, patterns used for a reason, and extensibility when requirements change.",
+blurb:"Object-oriented design: classes, SOLID, design patterns, and small whole systems such as a parking lot or an elevator.",
+why:"Many interviews from mid-level up have a low-level design round: design and code a working system in 60–90 minutes. They test clean classes, patterns used for a reason, and extensibility when requirements change.",
 links:[["Runnable designs","#designs"],["LLD recipe","#lld"],["Patterns","#patterns"]],
-tutors:[["Christopher Okhravi","The best explanations of design patterns, with the reasoning behind each."],["Geekific","Short, clear pattern and LLD videos."],["ArjanCodes","Design principles and patterns in real Python."],["AlgoMaster (Ashish Pratap Singh)","Interview-focused LLD walkthroughs."],["Udit Agarwal","Machine-coding style LLD solutions."]]});
+tutors:[["Christopher Okhravi","The best explanations of design patterns, with the reasoning behind each."],["Geekific","Short, clear pattern and LLD videos."],["ArjanCodes","Design principles and patterns in real Python."],["AlgoMaster (Ashish Pratap Singh)","Interview-focused LLD walkthroughs."],["Udit Agarwal","Low-level designs with complete code."]]});
 
 DOM({id:"hld",grp:"Design",n:"System design (HLD)",
 blurb:"Designing large systems: scaling, caching, databases, queues, and step-by-step case studies.",
-why:"Asked at SDE-2 and above everywhere, and increasingly as a light round for SDE-1. You're scored on structure (requirements → estimates → API → data → architecture → deep dives) and on explaining trade-offs, not on one right answer.",
+why:"Asked nearly everywhere from mid-level up, and more and more often as a light round for juniors. You're scored on structure (requirements → estimates → API → data → architecture → deep dives) and on explaining trade-offs, not on one right answer.",
 tutors:[["ByteByteGo (Alex Xu)","Short animated explanations of every building block."],["Hello Interview","Ex-FAANG interviewers walking through real interview answers."],["Gaurav Sen","Intuition-first system design."],["Hussein Nasser","Backend and database internals, in depth."],["Jordan has no life","Detailed design deep dives."],["Martin Kleppmann","Author of “Designing Data-Intensive Applications”; distributed systems lectures."]]});
 
 DOM({id:"dist",grp:"Design",n:"Distributed systems",
@@ -50,7 +50,7 @@ tutors:[["Martin Kleppmann","The Cambridge distributed systems course: the best 
 
 DOM({id:"db",grp:"Core computer science",n:"Databases & SQL",
 blurb:"Tables, keys, SQL queries, joins, indexes, transactions, isolation and how databases store data.",
-why:"SQL rounds are common (service companies, data roles, backend), and every design round touches databases: “which database and why?”, “how does an index work?”, “what is ACID?”.",
+why:"SQL rounds are common, above all for backend and data roles, and every design round touches databases: “which database and why?”, “how does an index work?”, “what is ACID?”.",
 tutors:[["CMU Database Group (Andy Pavlo)","The best database internals course in the world, free."],["Hussein Nasser","Database engineering explained by a practitioner."],["techTFQ","SQL query practice and window functions."],["Alex The Analyst","Friendly SQL from zero."],["Decomplexify","Normalisation and keys, crystal clear."]]});
 
 DOM({id:"os",grp:"Core computer science",n:"Operating systems",
@@ -110,7 +110,7 @@ tutors:[["Sebastian Lague","Coding adventures: graphics and simulations explaine
 
 DOM({id:"behav",grp:"People & career",n:"Behavioural & communication",
 blurb:"Telling your story: STAR answers, conflict, failure, leadership, explaining technical ideas simply.",
-why:"Every company has a behavioural round, and at many (Amazon especially) it can sink an otherwise strong loop. It's also where communication, the thing that went wrong today, is tested directly.",
+why:"Every company has a behavioural round, and at many it can sink an otherwise strong loop. It's also where communication is tested directly.",
 links:[["Story templates","#behav"]],
 tutors:[["Exponent","Model behavioural answers and mock interviews."],["Jeff H Sipe","Practical interview coaching for engineers."],["Dan Croitor","Behavioural interviews from a big-tech interviewer."],["A Life Engineered","Career and communication advice from a senior engineer."]]});
 

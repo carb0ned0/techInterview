@@ -63,7 +63,7 @@ q:[{q:"Find customers who bought product A but never product B.",a:`<p>Semi-join
  f:[["Which version scales better?","Both can be efficient with indexes on (customer_id, product); the GROUP BY version scans once, the EXISTS version can stop early per customer."]]},
  {q:"How does a database execute a join internally?",a:`<p>Three main algorithms: nested loop (for each outer row, look up matches, ideally via an index on the inner table; best when the outer side is small), hash join (build a hash table on the smaller input, probe with the larger; good for large unsorted equi-joins), and merge join (both inputs sorted on the key, walk them together). The optimiser picks based on statistics.</p>`,
  f:[["Why does a missing index on a foreign key hurt joins?","The nested loop must scan the inner table for every outer row, turning O(n log m) into O(n·m)."]]}],
-fx:{0:[["Why a LEFT JOIN rather than INNER JOIN here?","An inner join would drop employees whose manager_id is NULL (the CEO)."]]}});
+fx:{0:[["Next to it, you also want to see the manager's manager. What do you add?","One more LEFT JOIN: a third copy of the table, joined to the manager's <code>manager_id</code>. It has to be a LEFT JOIN again. With an INNER JOIN, the CEO and everybody who works directly for the CEO would vanish, because there's nobody two levels above them. Each further level needs another join. If you don't know how many levels there are, take a recursive query."]]}});
 
 MORE({id:"db.groupby",
 deep:`<p>Every column in SELECT must be either in GROUP BY or inside an aggregate. WHERE filters rows before grouping; HAVING filters groups after aggregation. <b>Conditional aggregation</b> (<code>SUM(CASE WHEN … THEN 1 ELSE 0 END)</code>) pivots data into columns in one pass. <code>COUNT(DISTINCT x)</code> counts unique values. Grouping by an expression (date of a timestamp) builds time series.</p>`,
@@ -102,8 +102,8 @@ q("""SELECT name, score, ROW_NUMBER() OVER w AS row_number, RANK() OVER w AS ran
      FROM scores WINDOW w AS (ORDER BY score DESC)""")`,run:true}],
 q:[{q:"Find the second-highest salary in each department.",a:`<p>Use DENSE_RANK() OVER (PARTITION BY dept ORDER BY salary DESC) in a CTE and select rows where the rank = 2. DENSE_RANK handles ties so two people sharing the top salary don't push the "second-highest" value out.</p>`,
  f:[["What if a department has only one distinct salary?","It returns no row for that department; if you need NULL instead, LEFT JOIN the departments to the result."]]},
- {q:"Compute each user's session count, where a new session starts after 30 minutes of inactivity.",a:`<p>Use LAG(ts) OVER (PARTITION BY user ORDER BY ts) to get the previous event time; flag a new session when the gap is &gt; 30 minutes (or previous is NULL); then SUM(flag) OVER (PARTITION BY user ORDER BY ts) assigns session numbers; finally count distinct session numbers per user. This "gaps and islands" pattern recurs often.</p>`,
- f:[["What's the 'gaps and islands' pattern in one sentence?","Mark where a new group starts with a flag from LAG, then a running sum of flags gives each consecutive group an id."]]}]});
+ {q:"Compute each user's session count, where a new session starts after 30 minutes of inactivity.",a:`<p>Use LAG(ts) OVER (PARTITION BY user_id ORDER BY ts) to get the previous event time; flag a new session when the gap is &gt; 30 minutes (or previous is NULL); then SUM(flag) OVER (PARTITION BY user_id ORDER BY ts) assigns session numbers; finally count distinct session numbers per user. This "gaps and islands" pattern recurs often.</p>`,
+ f:[["The question only asks for the number of sessions. Which of these steps can you leave out?","The running sum. Every session begins with exactly one flag, so the number of flags is the number of sessions: group by user and take <code>SUM(flag)</code>. You need the running sum when every event has to know its session, for example to work out how long each one lasted."]]}]});
 
 MORE({id:"db.cte",
 deep:`<p><b>CTEs</b> (<code>WITH name AS (…)</code>) name intermediate results to make queries readable; some databases materialise them, others inline them. <b>Recursive CTEs</b> have an anchor part and a recursive part joined with UNION ALL, perfect for hierarchies (org charts, categories, bill of materials) and graph walks with a depth limit. <b>Correlated subqueries</b> run per outer row (EXISTS, scalar lookups); uncorrelated ones run once.</p>`,
@@ -120,11 +120,25 @@ q("""WITH RECURSIVE tree(id, path, depth) AS (
        UNION ALL
        SELECT c.id, tree.path || ' > ' || c.name, depth + 1 FROM cats c JOIN tree ON c.parent = tree.id)
      SELECT depth, path FROM tree ORDER BY path""")`,run:true}],
-q:[{q:"Fill missing dates with zero in a daily revenue report.",a:`<p>Generate the full date range with a recursive CTE (or generate_series in PostgreSQL), LEFT JOIN the aggregated revenue per day onto it, and use COALESCE(revenue, 0).</p>`,
- f:[["Why does a plain GROUP BY miss those days?","It only produces groups for days that have rows."]]},
+q:[{q:"Fill missing dates with zero in a daily revenue report.",a:R`<p>I make a list of all days and join the revenue to it. So a day without an order still has its row:</p>
+<pre><code>WITH RECURSIVE days(day) AS (
+  SELECT '2026-03-01'
+  UNION ALL
+  SELECT date(day, '+1 day') FROM days
+  WHERE day &lt; '2026-03-31'
+), sums AS (
+  SELECT date(created_at) AS day, SUM(amount) AS revenue
+  FROM orders
+  GROUP BY date(created_at)
+)
+SELECT days.day, COALESCE(sums.revenue, 0) AS revenue
+FROM days LEFT JOIN sums ON sums.day = days.day
+ORDER BY days.day</code></pre>
+<p>That's SQLite. In PostgreSQL, <code>generate_series</code> makes the days without recursion.</p>
+<p>One trap: a condition on the orders, such as "only from France", belongs in <code>sums</code>. If I join the orders directly and write it into a WHERE at the end, the empty days are gone again, because their country is NULL.</p>`,f:[["Why does a plain GROUP BY miss those days?","It only produces groups for days that have rows."]]},
  {q:"When would you use a subquery instead of a join?",a:`<p>EXISTS/NOT EXISTS subqueries express "has / has no match" without duplicating rows; scalar subqueries fetch one value per row (e.g. latest order date); a derived-table subquery pre-aggregates before joining, avoiding row multiplication. Modern optimisers often transform between forms, so choose for clarity.</p>`,
  f:[["What's a correlated subquery's performance risk?","It may run once per outer row; with an index on the correlation column it's usually fine, without one it's O(n·m)."]]}],
-fx:{0:[["How do you guard against cycles in the hierarchy?","Track the path (or a depth limit) and stop recursing when a node already appears in it."]]}});
+fx:{0:[["The list should show only people who still work here (<code>active = 1</code>). Where do you put this condition?","Into the last SELECT, after the search. If you put it into the recursive part, the search stops at everybody who has left. Then the people below them are missing too, although they still work here. So first walk down the whole tree, and then filter. Inside, the condition is right only if you want to cut off the whole branch."]]}});
 
 MORE({id:"db.er",
 deep:`<p><b>From requirements to tables:</b> identify entities (nouns) and their attributes; relationships and cardinalities (one-to-one, one-to-many: foreign key on the "many" side; many-to-many: a junction table with two foreign keys plus attributes of the relationship, like quantity or role); choose primary keys (surrogate IDs usually); add constraints (NOT NULL, UNIQUE, CHECK, FOREIGN KEY); and index foreign keys and frequent filters.</p>`,
@@ -175,7 +189,7 @@ q("""SELECT e.student, c.name AS course, t.email FROM enrolments e
      JOIN courses c ON c.name = e.course JOIN teachers t ON t.name = c.teacher""")`,run:true}],
 q:[{q:"Is storing a JSON column a violation of 1NF?",a:`<p>Strictly, a JSON document isn't atomic. In practice, a JSON column is fine for data you read and write as a whole and don't query or join on heavily (user preferences, flexible attributes). If you filter, aggregate or enforce constraints on inner fields, model them as columns or tables (or use generated columns and indexes on JSON paths).</p>`,
  f:[["How does PostgreSQL help with JSON?","jsonb with GIN indexes supports efficient containment and key queries."]]}],
-fx:{0:[["What's an insert anomaly in your example?","You can't record a new teacher's email until they teach a course with an enrolled student."]]}});
+fx:{0:[["What's an insert anomaly in your example?","You can't store a new product before somebody orders it: its name only stands in order rows, and a row there needs an order_id."]]}});
 
 MORE({id:"db.indexes",
 deep:`<p><b>B-tree index</b>: a balanced tree of sorted keys pointing to rows; supports equality, ranges, sorting and prefix matching. <b>Composite indexes</b> follow the leftmost-prefix rule: (a, b, c) helps filters on a, a+b, a+b+c, and a=? ORDER BY b. Put equality columns first, then the range/sort column. A <b>covering index</b> includes all columns a query needs, avoiding table lookups (index-only scan). Other types: hash, GIN (full text, arrays, JSON), GiST (geo), BRIN (huge naturally ordered tables), partial indexes (<code>WHERE deleted_at IS NULL</code>). <b>Costs:</b> slower writes, more storage, and planner choices.</p>`,
@@ -192,7 +206,7 @@ db.execute("CREATE INDEX idx_user_ts ON events(user_id, ts)")
 q("EXPLAIN QUERY PLAN " + sql); print("with (user_id, ts) index:", timed())`,run:true}],
 q:[{q:"Why might the database ignore your index?",a:`<p>The query isn't selective (it matches a large fraction of rows, so a sequential scan is cheaper), the predicate wraps the column in a function or cast (<code>WHERE lower(email) = …</code> without an expression index), types mismatch, the column order doesn't fit the leftmost-prefix rule, statistics are stale, or a leading wildcard is used (<code>LIKE '%abc'</code>).</p>`,
  f:[["How do you index a case-insensitive email lookup?","An expression index on lower(email), and query with lower(email) = lower(?)."]]}],
-fx:{1:[["Can it help ORDER BY last_name, first_name LIMIT 10?","Yes: the index is already in that order, so the database reads the first 10 entries without sorting."]]}});
+fx:{1:[["Does it also help with ORDER BY last_name DESC, first_name ASC?","Only halfway. The database can read the index backwards, but then both columns run from Z to A. So it still has to sort the first names within each last name, and some databases sort everything again. With DESC for both columns, there's nothing left to sort. If you need the mixed order often, give it an index of its own: (last_name DESC, first_name ASC)."]]}});
 
 MORE({id:"db.explain",
 deep:`<p><b>Reading a plan:</b> look for sequential scans on large tables in selective queries, row estimates far from actual rows (stale statistics → ANALYZE), nested loops over large inputs without an index, sorts spilling to disk, and functions on indexed columns. <b>Common fixes:</b> add or reorder an index, rewrite OR conditions as UNION, avoid SELECT *, paginate with keyset (WHERE id &gt; last) instead of large OFFSETs, batch N+1 queries, and pre-aggregate.</p>`,
@@ -231,7 +245,7 @@ print(transfer("ana", "ben", 30)); q("SELECT * FROM acct")
 print(transfer("ben", "ana", 500)); q("SELECT * FROM acct")      # ana's credit was undone too`,run:true}],
 q:[{q:"What is a savepoint?",a:`<p>A named point inside a transaction you can roll back to without aborting the whole transaction: <code>SAVEPOINT s1; …; ROLLBACK TO s1;</code>. Useful for optional sub-steps or retrying part of a batch.</p>`,
  f:[["How do ORMs use savepoints?","Nested transaction blocks (Django atomic inside atomic) are implemented with savepoints."]]}],
-fx:{0:[["Which ACID property is the application's responsibility as much as the database's?","Consistency: the database enforces declared constraints, but business invariants need correct transaction logic."]]}});
+fx:{0:[["At the same moment, somebody transfers money from B to A. What can go wrong?","The two can block each other. The first has locked A and waits for B, the second has locked B and waits for A. That's a deadlock. Most databases notice it and stop one of the two with an error, so your program has to start that one again. It can't happen if every transfer takes the account with the smaller number first, whatever the direction."]]}});
 
 MORE({id:"db.isolation",
 deep:`<p><b>Anomalies:</b> dirty read (seeing uncommitted data), non-repeatable read (a row changes between two reads), phantom (new rows appear in a repeated range query), lost update (two read-modify-write cycles overwrite each other), write skew (two transactions read overlapping data and write different rows, together violating a rule, e.g. both on-call doctors go off duty). <b>Levels:</b> Read Uncommitted, Read Committed (default in PostgreSQL), Repeatable Read / Snapshot (default in MySQL InnoDB), Serializable. <b>Fixes for lost updates:</b> atomic updates (<code>SET n = n + 1</code>), SELECT … FOR UPDATE, optimistic version checks, or Serializable.</p>`,
@@ -248,12 +262,12 @@ v = db.execute("SELECT version FROM post WHERE id=1").fetchone()[0]
 first = db.execute("UPDATE post SET likes=likes+1, version=version+1 WHERE id=1 AND version=?", (v,)).rowcount
 second = db.execute("UPDATE post SET likes=likes+1, version=version+1 WHERE id=1 AND version=?", (v,)).rowcount
 print("first writer updated", first, "row; second writer updated", second, "-> must re-read and retry")`,run:true}],
-q:[{q:"Explain write skew with the on-call doctors example. Which isolation level prevents it?",a:`<p>Rule: at least one doctor on call. Two doctors each check "are at least 2 on call?" (yes, under snapshot isolation both see 2), then each sets themselves off call, updating different rows. No row conflict is detected, so both commit, leaving zero on call. Serializable isolation (or explicitly locking the rows read with FOR UPDATE, or a constraint) prevents it.</p>`,
- f:[["Why doesn't snapshot isolation catch it?","It only detects conflicting writes to the same rows; here the transactions wrote different rows based on a shared read."]]}],
-fx:{0:[["Which fix is simplest?","An atomic UPDATE ... SET likes = likes + 1, or a counter store like Redis INCR for very hot counters."]]}});
+q:[{q:"Explain write skew with the on-call doctors example. Which isolation level prevents it?",a:R`<p>Write skew means: two transactions read the same data, and each checks a rule. Then each changes a <b>different</b> row, and together they break the rule.</p><p>Here the rule is: at least one doctor is on call. Two are on call, and both want to go home. Under snapshot isolation, each transaction sees the data from its own start, so both count two doctors. Each thinks "one is left", and signs off its own doctor. They've changed different rows, so the database sees no conflict. Both commit, and nobody is on call.</p><p><b>Serializable</b> prevents it. The result must be the same as if one had run after the other, so the database stops one of them, and my program tries again. (Oracle's level with this name isn't strict enough.) At a lower level, I lock the rows that I read, with <code>FOR UPDATE</code>, or turn the rule into a constraint.</p>`,
+ f:[["You mentioned a constraint, but a CHECK sees only one row. How would that work with several doctors?","Give the rule a row of its own: in a table of shifts, a column <code>on_call</code> holds the number of doctors, with <code>CHECK (on_call >= 1)</code>. Whoever goes off duty also subtracts 1 there, in the same transaction. Now both doctors change the same row, so the second one has to wait for the first. Then the number would fall to 0, and the database refuses."]]}],
+fx:{0:[["You take the atomic UPDATE. Now one post gets 5,000 likes a second. What goes wrong?","They all want to change the same row, and each one has to wait until the one before has committed. If a commit takes 1 ms, only 1,000 a second get through, and the queue grows. So collect the likes somewhere else, for example in Redis, and add them to the row once a second. Or spread the counter over 20 rows, and add these up when somebody reads it."]]}});
 
 MORE({id:"db.mvcc",
-deep:`<p>Each write creates a new row version tagged with the creating transaction's ID (and the old version is marked as deleted by it). A transaction reads using a <b>snapshot</b>: it sees only versions committed before it started (or before each statement, under Read Committed). Readers never block writers and vice versa. Costs: old versions accumulate and must be cleaned up (PostgreSQL VACUUM; MySQL purges undo logs); long-running transactions prevent cleanup and cause bloat.</p>`,
+deep:`<p>Each write creates a new row version tagged with the creating transaction's ID (and the old version is marked as deleted by it). A transaction reads using a <b>snapshot</b>: it sees only versions committed before the snapshot was taken. That is at the first statement of the transaction, or at every statement under Read Committed. Readers never block writers and vice versa. Costs: old versions accumulate and must be cleaned up (PostgreSQL VACUUM; MySQL purges undo logs); long-running transactions prevent cleanup and cause bloat.</p>`,
 ex:[{t:"A toy MVCC store: snapshots see a consistent past",code:R`class MVCC:
     def __init__(self): self.versions, self.next_tx, self.committed = {}, 1, set()
     def begin(self):
@@ -277,7 +291,7 @@ print("new transaction sees:", db.read(db.begin(), "x"))        # v2
 print("versions kept for x:", db.versions["x"])`,run:true}],
 q:[{q:"Why can a long-running transaction hurt a PostgreSQL database?",a:`<p>VACUUM can't remove row versions that the old transaction might still need to see, so dead tuples accumulate (table and index bloat), queries slow down, and in extreme cases transaction ID wraparound protection forces aggressive vacuuming. Monitor and time out idle-in-transaction sessions.</p>`,
  f:[["How would you find such a transaction?","Query pg_stat_activity for old xact_start values and 'idle in transaction' state."]]}],
-fx:{0:[["What happens when two transactions update the same row under MVCC?","The second writer waits for the first to commit or abort (row lock); under Repeatable Read/Serializable it may then fail with a serialization error and must retry."]]}});
+fx:{0:[["Two people book the same seat, both with <code>WHERE id = 7 AND buyer IS NULL</code>. The second UPDATE has to wait. What does it do then?",R`At READ COMMITTED, PostgreSQL's default, it looks again. When the first has committed, the second takes the newest version of the row and checks the <code>WHERE</code> once more. The seat has a buyer now, so nothing is changed. There's no error, only the answer "0 rows", and your program has to look at this number. At REPEATABLE READ, PostgreSQL refuses the second UPDATE with an error, and you start again.`]]}});
 
 MORE({id:"db.nosql",
 deep:`<p><b>Modelling rule for NoSQL:</b> design tables around queries, not entities. In Cassandra/DynamoDB, choose a partition key that spreads load and groups the data each query needs, and a sort (clustering) key to order within the partition. Duplicate data into several tables or indexes, one per access pattern. DynamoDB "single-table design" stores several entity types in one table with composite keys (PK = USER#42, SK = ORDER#2026-01-03).</p>`,
@@ -300,7 +314,7 @@ print(query("USER#42"))                     # profile + orders in one request
 print(query("USER#42", "ORDER#2026-02"))    # orders in February`,run:true}],
 q:[{q:"What is a hot partition and how do you avoid it?",a:`<p>When one partition key receives far more traffic than others (a celebrity user, today's date as the key), that partition's node is overloaded while others idle. Avoid by choosing high-cardinality keys, adding a suffix (write sharding: key#0..key#9), and caching hot reads.</p>`,
  f:[["Why is the date a bad partition key for an events table?","All of today's writes hit one partition."]]}],
-fx:{0:[["How would you get the most recent 20 activities?","Partition by user_id with a clustering key of timestamp DESC; read the first 20 rows of the partition. Bucket very active users by month to cap partition size."]]}});
+fx:{0:[["A user was away for a year. How do you find the latest 50 activities without trying every empty month?","Keep a small table with the months in which each user was active, and write to it together with the activity. Read the newest months from there, and then only those partitions. Without this table, you go back month by month and have to stop at some limit, because an empty month doesn't tell you whether there's anything older."]]}});
 
 MORE({id:"db.lsm",
 deep:`<p><b>Comparing engines:</b> B-trees update pages in place (one copy of each key; fast reads; random writes and page splits; write amplification from rewriting whole pages). LSM trees append to a log and memtable, then flush sorted runs and merge them in the background (sequential writes, high write throughput, good compression; reads may check several levels, helped by Bloom filters; compaction costs CPU and I/O). PostgreSQL, MySQL InnoDB: B-trees. RocksDB, Cassandra, ScyllaDB, LevelDB: LSM.</p>`,
@@ -326,9 +340,9 @@ db = LSM()
 for k, v in [("a", 1), ("b", 2), ("c", 3), ("a", 10), ("d", 4), ("b", None)]: db.put(k, v)   # None = tombstone
 print([db.get(k) for k in "abcd"], "runs:", len(db.runs))
 db.compact(); print("after compaction:", db.runs)`,run:true}],
-q:[{q:"What are read, write and space amplification?",a:`<p>Write amplification: bytes written to disk per byte written by the application (compaction rewrites data several times). Read amplification: disk reads per lookup (checking several LSM levels). Space amplification: disk space used relative to live data (old versions awaiting compaction). Compaction strategies (levelled vs tiered) trade these against each other.</p>`,
- f:[["Which compaction strategy favours writes?","Size-tiered (fewer rewrites, more space and read amplification); levelled favours reads and space."]]}],
-fx:{0:[["Why are LSM writes fast?","They're sequential appends to the log and an in-memory insert; sorting and merging happen later in the background."]]}});
+q:[{q:"What are read, write and space amplification?",a:`<p>Write amplification: bytes written to disk per byte written by the application (compaction rewrites data several times). Read amplification: disk reads per lookup (checking several LSM levels). Space amplification: disk space used relative to live data (old versions awaiting compaction). Compaction strategies (leveled or tiered) trade these against each other.</p>`,
+ f:[["Can you have all three low at the same time?","Not in general: if you merge less, there are more files to search and more old values on the disk. But you get close with measurements that never change and are deleted after 30 days. Merge each day's files once, when the day is over. Then each value is written only twice, apart from the log. A question about a past day opens one file, and after 30 days that file goes as a whole."]]}],
+fx:{0:[["The same email must not be stored twice. What does this rule cost in an LSM tree?","Part of the advantage. A plain write only appends, and needn't know what's already there. Now the database has to search before every write, through every file that could hold this email. Bloom filters rule out nearly all of them, but every write is still a read as well. In a B-tree, the check is nearly free: it has to find the right page anyway."]]}});
 
 CON({id:"db.keys",d:"db",lv:1,after:"db.er",n:"Keys and constraints: primary, foreign, unique, check",
 eli5:`Keys are how a database tells things apart and links them: every student gets a unique ID card (primary key), and each library loan writes down the ID of the student who borrowed (foreign key). Constraints are the school rules the database enforces itself.`,
@@ -340,7 +354,7 @@ body:`<ul><li><b>Primary key:</b> uniquely identifies each row; NOT NULL and UNI
 <p>Constraints are the last line of defence: application checks can race (two requests both see "email not taken"), but a unique constraint makes the database reject the second insert. Name constraints so error messages are clear, and index foreign key columns.</p>`,
 keys:["Primary key: unique + not null; surrogate IDs are the default.","Foreign keys guarantee references exist; choose ON DELETE behaviour.","Unique constraints beat check-then-insert races.","Index foreign key columns."],
 q:[{q:"Surrogate key or natural key: which would you choose for a users table?",a:`<p>A surrogate key (an ID). Natural candidates like email change (users update emails), may be reused, and are long to repeat in every foreign key. Keep email as a UNIQUE column for lookups and enforcement.</p>`,
- f:[["When is a natural key reasonable?","For stable, standardised identifiers such as ISO country or currency codes."],["Auto-increment or UUID?","Auto-increment is compact and ordered but reveals counts and needs central generation; UUIDv7 is globally unique and time-ordered, suitable for distributed systems and public IDs."]]},
+ f:[["When is a natural key reasonable?","For stable, standardised identifiers such as ISO country or currency codes."],["Your id is a 32-bit integer. When does that become a problem?","At 2,147,483,647, the highest value of a signed 32-bit number: after that, every insert fails. A table of users rarely gets that far, but a table of events with 100 new rows per second is there in about eight months. Changing the type of such a big table is slow and risky, so take 64 bits from the start."]]},
  {q:"Two users sign up with the same email at the same moment. How do you guarantee only one succeeds?",a:`<p>A UNIQUE constraint (on the normalised email). Both requests may pass the application's "is it taken?" check, but the database rejects the second insert with a constraint violation, which the application turns into a friendly "email already registered" error.</p>`,
  f:[["Why is check-then-insert alone unsafe?","The check and the insert aren't atomic; another transaction can insert between them."]]},
  {q:"Should you use ON DELETE CASCADE?",a:`<p>For true ownership (deleting an order deletes its order lines), yes. Avoid it where deletions should be deliberate or audited (deleting a customer shouldn't silently erase invoices); prefer RESTRICT or soft deletes there. Cascades across many tables can also delete far more than expected.</p>`,
@@ -379,8 +393,8 @@ body:`<p><b>The patterns that cover most SQL rounds:</b></p>
 <li><b>Self-join:</b> employees earning more than their managers; pairs of users.</li></ul>
 <p>Always clarify ties, NULLs, time zones and what to return for empty groups, and state the dialect you're writing.</p>`,
 keys:["Top-N per group → window rank + filter.","Streaks → date minus row number groups consecutive days.","Never did X → anti-join.","Ask about ties, NULLs and empty groups."],
-q:[{q:"Find users who logged in on at least 3 consecutive days.",a:`<p>Deduplicate to one row per user per day. Compute grp = date − ROW_NUMBER() OVER (PARTITION BY user ORDER BY date) days; consecutive days share the same grp. Group by (user, grp) and keep groups with COUNT(*) ≥ 3.</p>`,
- f:[["Why deduplicate first?","Two logins on the same day would get different row numbers and break the arithmetic."],["How would you return each user's longest streak?","Count per (user, grp), then take MAX per user."]]},
+q:[{q:"Find users who logged in on at least 3 consecutive days.",a:`<p>Deduplicate to one row per user per day. Compute grp = date − ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY date) days; consecutive days share the same grp. Group by (user_id, grp) and keep groups with COUNT(*) ≥ 3.</p>`,
+ f:[["Why deduplicate first?","Two logins on the same day would get different row numbers and break the arithmetic."],["How would you return each user's longest streak?","Count per (user_id, grp), then take MAX per user."]]},
  {q:"Compute day-7 retention: of users who signed up each day, what fraction were active exactly 7 days later?",a:`<p>Cohort = signup date per user. LEFT JOIN activity on user and activity_date = signup_date + 7 days. Group by signup date: COUNT(DISTINCT active users) / COUNT(DISTINCT users).</p>`,
  f:[["Why LEFT JOIN?","So users with no day-7 activity still count in the denominator."]]},
  {q:"Find employees who earn more than their managers.",a:`<p>Self-join: <code>SELECT e.name FROM emp e JOIN emp m ON e.manager_id = m.id WHERE e.salary &gt; m.salary</code>.</p>`,
@@ -389,7 +403,7 @@ ex:[{t:"Five classic problems on one dataset",code:SETUP + R`db.executescript(""
 CREATE TABLE emp(id INT, name TEXT, dept TEXT, salary INT, manager_id INT);
 INSERT INTO emp VALUES (1,'Asha','eng',200,NULL),(2,'Ben','eng',150,1),(3,'Cy','eng',210,1),
  (4,'Dee','ops',120,1),(5,'Eli','ops',120,4),(6,'Fay','ops',90,4),(7,'Gus','eng',150,2);
-CREATE TABLE logins(user TEXT, day TEXT);
+CREATE TABLE logins(user_id TEXT, day TEXT);
 INSERT INTO logins VALUES ('ana','2026-01-01'),('ana','2026-01-02'),('ana','2026-01-02'),('ana','2026-01-03'),
  ('ana','2026-01-05'),('ben','2026-01-01'),('ben','2026-01-03'),('ben','2026-01-04');
 """)
@@ -401,9 +415,9 @@ q("SELECT DISTINCT salary FROM emp ORDER BY salary DESC LIMIT 1 OFFSET 1")
 print("3) earns more than their manager")
 q("SELECT e.name, e.salary, m.name AS manager, m.salary AS mgr_salary FROM emp e JOIN emp m ON e.manager_id = m.id WHERE e.salary > m.salary")
 print("4) streaks of 3+ consecutive login days")
-q("""WITH d AS (SELECT DISTINCT user, day FROM logins),
-     g AS (SELECT user, day, julianday(day) - ROW_NUMBER() OVER (PARTITION BY user ORDER BY day) AS grp FROM d)
-     SELECT user, MIN(day) AS start, COUNT(*) AS days FROM g GROUP BY user, grp HAVING COUNT(*) >= 3""")
+q("""WITH d AS (SELECT DISTINCT user_id, day FROM logins),
+     g AS (SELECT user_id, day, julianday(day) - ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY day) AS grp FROM d)
+     SELECT user_id, MIN(day) AS start, COUNT(*) AS days FROM g GROUP BY user_id, grp HAVING COUNT(*) >= 3""")
 print("5) managers with no direct reports in eng")
 q("""SELECT m.name FROM emp m WHERE EXISTS (SELECT 1 FROM emp r WHERE r.manager_id = m.id)
      AND NOT EXISTS (SELECT 1 FROM emp r WHERE r.manager_id = m.id AND r.dept = 'eng')""")`,run:true}],

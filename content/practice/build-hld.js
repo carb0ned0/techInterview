@@ -259,7 +259,7 @@ StatsLRU.get_or_load = get_or_load`,
 w:["Every caller checks the cache and the database by hand.","One cache-aside helper.",["Try the cache","Load on miss","Store if found"],"Caching 'not found' forever, so a row created later never shows up."]}]);
 
 SER("bhld.cdn", {c:"hld.cdn", tp:"sysd", sn:"Read Cache-Control like a CDN"}, [
-{id:"bhld-cdn-1",d:"E",t:"Parse Cache-Control",p:`Write <code>parse_cc(header)</code>: split on commas, trim, lower-case names; <code>name=value</code> directives map to an int value, bare ones to True. An empty header gives {}.`,
+{id:"bhld-cdn-1",d:"E",t:"Parse Cache-Control",p:`Write <code>parse_cc(header)</code>: split on commas, trim, lower-case names; <code>name=value</code> directives map to an int value, bare ones to True. An empty header gives {}. Skip empty parts, as in <code>a, , b,</code>.`,
 sig:"parse_cc(header)",st:R`def parse_cc(header):
     pass`,
 T:[["parse_cc('public, max-age=600, s-maxage=3600')","{'public': True, 'max-age': 600, 's-maxage': 3600}"],["parse_cc('no-store')","{'no-store': True}"],["[parse_cc(''), parse_cc('Private, Max-Age=0')]","[{}, {'private': True, 'max-age': 0}]"]],
@@ -815,7 +815,7 @@ sol:R`def short_poll(events, interval, duration):
     delays = [(-(-t // interval)) * interval - t for t in events]
     return requests, round(sum(delays) / len(delays), 2) if delays else 0.0`,
 w:["Poll every 100 ms (huge load).","See the trade-off between load and delay.",["Count polls","Delay to the next poll"],"Most polls come back empty: wasted requests."]},
-{id:"bhld-realtime-2",d:"M",t:"The cost of long polling",p:`With long polling the client keeps one request open; the server answers as soon as a message arrives (delay 0) or after <code>timeout</code> seconds with nothing, and the client reconnects at once. Messages arriving at the same time are answered together. Write <code>long_poll(events, timeout, duration)</code> → number of requests until duration (count a request if it starts before duration).`,
+{id:"bhld-realtime-2",d:"M",t:"The cost of long polling",p:`With long polling the client keeps one request open; the server answers as soon as a message arrives (delay 0) or after <code>timeout</code> seconds with nothing, and the client reconnects at once. Messages arriving at the same time are answered together; one that arrives just as a request times out is for the next request. Write <code>long_poll(events, timeout, duration)</code> → number of requests until duration (count a request if it starts before duration).`,
 sig:"long_poll(events, timeout, duration)",st:R`def long_poll(events, timeout, duration):
     pass`,
 T:[["long_poll([1, 7, 8], 30, 20)","4"],["long_poll([], 30, 60)","2"],["[long_poll([5, 5, 5], 10, 12), short_poll([5, 5, 5], 1, 12)[0]]","[2, 12]"]],
@@ -928,7 +928,7 @@ sol:R`def search(index, query):
     sets = sorted((set(index.get(w, [])) for w in words), key=len)
     return sorted(set.intersection(*sets))`,
 w:["Search each word separately and eyeball the overlap.","Intersect posting lists, smallest first.",["Tokenise the query","Intersect"],"Starting from the most common word makes intersection slow."]},
-{id:"bhld-search-3",d:"M",t:"Rank results with TF-IDF",p:`Write <code>rank(docs, query)</code>: score each doc as the sum over query words of tf × ln(N / df) (tf = times the word appears in the doc, df = docs containing it, N = number of docs); return ids with score &gt; 0 sorted by score descending, then id.`,
+{id:"bhld-search-3",d:"M",t:"Rank results with TF-IDF",p:`Write <code>rank(docs, query)</code>: score each doc as the sum over the query words (one given twice counts twice) of tf × ln(N / df) (tf = times the word appears in the doc, df = docs containing it, N = number of docs); return ids with score &gt; 0 sorted by score descending, then id.`,
 sig:"rank(docs, query)",st:R`import math
 
 def rank(docs, query):
@@ -1021,7 +1021,7 @@ sol:R`def downtime(avail):
     return {"year": round(down * 365 * 24 * 60, 1), "month": round(down * 30 * 24 * 60, 1),
             "week": round(down * 7 * 24 * 60, 1)}`,
 w:["Promise 'five nines' without doing the maths.","Turn the target into minutes.",["1 − availability","× minutes per period"],"99.99% leaves 4 minutes a month: no time for a human to even log in."]},
-{id:"bhld-availability-2",d:"M",t:"An error budget",p:`Write <code>budget(slo, total, failed)</code> → <code>(allowed_failures, remaining, burned_fraction)</code>: allowed = int(total × (1 − slo)) (rounded down, careful with floats: round first to 6 places), remaining may go negative, burned rounded to 2 (0.0 when allowed is 0 and failed is 0).`,
+{id:"bhld-availability-2",d:"M",t:"An error budget",p:`Write <code>budget(slo, total, failed)</code> → <code>(allowed_failures, remaining, burned_fraction)</code>: allowed = int(total × (1 − slo)) (rounded down, careful with floats: round first to 6 places), remaining may go negative, burned rounded to 2 (0.0 when allowed is 0 and failed is 0). If allowed is 0 and something failed, burned is <code>float("inf")</code>.`,
 sig:"budget(slo, total, failed)",st:R`def budget(slo, total, failed):
     pass`,
 T:[["budget(0.999, 1_000_000, 400)","(1000, 600, 0.4)"],["budget(0.99, 10_000, 150)","(100, -50, 1.5)"],["budget(0.999, 100, 0)","(0, 0, 0.0)"]],
@@ -1031,7 +1031,7 @@ sol:R`def budget(slo, total, failed):
     burned = round(failed / allowed, 2) if allowed else (0.0 if failed == 0 else float("inf"))
     return allowed, allowed - failed, burned`,
 w:["Treat every failure as an emergency.","A budget of failures you may spend.",["Allowed","Remaining","Burned"],"Floating-point: 1_000_000 × 0.001 is 999.9999…, so int() alone gives 999."]},
-{id:"bhld-availability-3",d:"M",t:"Freeze or ship?",p:`Write <code>policy(slo, total, failed, days_left, days_in_window=30)</code>: "freeze" if the budget is used up; "slow down" if the burned fraction is ahead of the elapsed fraction of the window ((days_in_window − days_left) / days_in_window); else "ship".`,
+{id:"bhld-availability-3",d:"M",t:"Freeze or ship?",p:`Write <code>policy(slo, total, failed, days_left, days_in_window=30)</code>: "freeze" if nothing of the budget remains (also when it was 0 from the start); "slow down" if the burned fraction is ahead of the elapsed fraction of the window ((days_in_window − days_left) / days_in_window); else "ship".`,
 sig:"policy(slo, total, failed, days_left, days_in_window=30)",st:R`def policy(slo, total, failed, days_left, days_in_window=30):
     pass`,
 T:[["[policy(0.999, 1_000_000, 1200, 10), policy(0.999, 1_000_000, 800, 15), policy(0.999, 1_000_000, 300, 15)]","['freeze', 'slow down', 'ship']"],["policy(0.99, 1000, 10, 0)","'freeze'"],["policy(0.999, 1_000_000, 0, 30)","'ship'"]],

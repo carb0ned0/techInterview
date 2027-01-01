@@ -140,6 +140,6 @@ const ICONS = {
 };
 const ICFILL = new Set(["pause", "play", "star", "stop"]);
 // Ic("play") → the icon as inline SVG, in the text's colour and size. Decorative: the words beside it carry the meaning.
-const Ic = (k, cls = "") => `<svg class="ic${ICFILL.has(k) ? " icf" : ""}${cls ? " " + cls : ""}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k] || ICONS.dot}</svg>`;
+const Ic = (k, cls = "") => `<svg class="ic${ICFILL.has(k) ? " icf" : ""}${k === "ext" ? " ext" : ""}${cls ? " " + cls : ""}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k] || ICONS.dot}</svg>`;
 // icons in index.html: <i data-ic="menu"></i>
 const fillIcons = (root = document) => root.querySelectorAll("i[data-ic]").forEach(e => { e.outerHTML = Ic(e.dataset.ic); });

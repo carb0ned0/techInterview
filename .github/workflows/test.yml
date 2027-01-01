@@ -20,28 +20,29 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 20
-      - run: npm install
+      - run: npm ci
       - run: npx playwright install --with-deps chromium
       - name: Every solution passes and every starter fails (part ${{ matrix.part }} of 4)
         run: node tests/e2e.js --part=${{ matrix.part }}/4
 
   play:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: 20
-      - run: npm install
+      - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - name: Interactive lessons do what the code next to them does, and fit every screen (part ${{ matrix.part }} of 4)
-        run: node tests/play.js --part=${{ matrix.part }}/4
+      - name: Interactive lessons do what the code next to them does, and fit every screen (part ${{ matrix.part }} of 8)
+        run: node tests/play.js --part=${{ matrix.part }}/8
 
+  # the other checks: four jobs, so that each stays far from its time limit
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -50,7 +51,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 20
-      - run: npm install
+      - run: npm ci
       - run: npx playwright install --with-deps chromium
       - name: Course content is complete and consistent (concepts, questions, videos, links, practice sets)
         run: node tests/content.js
@@ -60,17 +61,63 @@ jobs:
         run: python3 tests/practice.py
       - name: Runner safety, editor, timer, saved progress, lessons, problem pages, phone layout
         run: npm run test:quick
+      - name: Single-file build works too
+        run: |
+          python3 tools/build.py
+          node tests/e2e.js dist/interview-course.html --quick
+
+  lessons:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
       - name: Settings apply and persist; guided lessons render
         run: node tests/settings.js
       - name: The lesson as a walkthrough (forms, next step, recall cards, Today's plan, marks)
         run: node tests/walk.js
       - name: Progress sync (encryption, merging, sync server)
         run: node tests/sync.js
+
+  pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Practice and reference pages, guided lessons, and every page with animations on, gentle and off
+        run: node tests/pages.js
+      - name: The pages that show the way (Today, course, chapters, checkpoints, tech map, tracker)
+        run: node tests/path.js
+
+  motion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
       - name: Smooth swipes, long lists, sync without jumps, random taps
         run: node tests/smooth.js
       - name: Installable app (manifest, service worker, offline Python, updates)
         run: node tests/pwa.js
-      - name: Single-file build works too
-        run: |
-          python3 tools/build.py
-          node tests/e2e.js dist/interview-course.html --quick
+      - name: The version that is live now, to compare with
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.base_ref }}
+          path: .live
+      - name: Progress made with the live version still counts
+        if: github.event_name == 'pull_request'
+        run: node tests/upgrade.js .live

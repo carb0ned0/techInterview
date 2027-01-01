@@ -226,7 +226,7 @@ why:`Range sharding keeps related keys together (good for range scans) but piles
 w:["Sharding by first letter: half your users start with 'a' or 's'.","Measure load per shard; compare the max to the average.",["Count requests per shard","Find the max","skew = max / average"],"Hashing evens out the letters, but alice alone is half the traffic, so skew can't drop below 2."]});
 
 // ---------- hld.replication ----------
-P({id:"sd13",tp:"sysd",c:"hld.replication",t:"Stale reads from a lagging replica",d:"M",pr:1,p:`Writes go to the leader; replicas apply each write <code>lag</code> seconds later. Events are <code>("w", key, value, t)</code> or <code>("r", key, None, t)</code>. Reads go to a replica. Return the list of values the reads see (None if the replica hasn't got any value yet). Then write <code>read_your_writes(events, lag)</code>: same, but each read of a key that <i>this system</i> wrote less than lag seconds ago goes to the leader instead.`,
+P({id:"sd13",tp:"sysd",c:"hld.replication",t:"Stale reads from a lagging replica",d:"M",pr:1,p:`Writes go to the leader; replicas apply each write <code>lag</code> seconds later. Events are <code>("w", key, value, t)</code> or <code>("r", key, None, t)</code>. Reads go to a replica. Return the list of values the reads see (None if the replica hasn't got any value yet). Then write <code>read_your_writes(events, lag)</code>: same, but each read of a key that <i>this system</i> wrote less than lag seconds ago goes to the leader instead. A read exactly <code>lag</code> seconds after a write already sees it.`,
 sig:"replica_reads(events, lag)",st:R`def replica_reads(events, lag):
     pass
 
@@ -437,7 +437,7 @@ why:`GET, PUT and DELETE are idempotent by design; POST isn't. Idempotency keys 
 w:["Retrying a timed-out POST creates a second charge.","The client sends a unique key; the server remembers the result.",["First time: create and store (body, response)","Same key + same body: return the stored response","Same key + different body: reject"],"Rejecting a reused key with a different body catches client bugs."]});
 
 // ---------- hld.realtime ----------
-P({id:"sd21",tp:"sysd",c:"hld.realtime",t:"Polling vs long polling cost",d:"M",pr:2,p:`Messages for one client arrive at the given times (seconds) during a window of <code>duration</code> seconds. Compare <code>(requests, avg_delay)</code> for: <b>"poll"</b>: the client asks every <code>interval</code> seconds (at interval, 2×interval, …, up to duration) and gets everything that arrived since; delay = poll time − arrival. <b>"long"</b>: long polling with a 30 s server timeout: a request stays open until a message arrives (delivered instantly, then the client immediately reconnects) or 30 s pass (then it reconnects). Count the long-poll requests opened before <code>duration</code> (one that would open exactly at <code>duration</code> doesn't count). Round avg_delay to 1 decimal (0 if no messages).`,
+P({id:"sd21",tp:"sysd",c:"hld.realtime",t:"Polling vs long polling cost",d:"M",pr:2,p:`Messages for one client arrive at the given times (seconds) during a window of <code>duration</code> seconds. Compare <code>(requests, avg_delay)</code> for: <b>"poll"</b>: the client asks every <code>interval</code> seconds (at interval, 2×interval, …, up to duration) and gets everything that arrived since; delay = poll time − arrival. A message after the last poll waits for the poll that would come next: its delay counts, that poll doesn't. <b>"long"</b>: long polling with a 30 s server timeout: a request stays open until a message arrives (delivered instantly, then the client immediately reconnects) or 30 s pass (then it reconnects). Count the long-poll requests opened before <code>duration</code> (one that would open exactly at <code>duration</code> doesn't count). Round avg_delay to 1 decimal (0 if no messages). Messages that arrive at the same moment are delivered together by one request. A message that arrives exactly at the timeout is still delivered by that request.`,
 sig:"compare(arrivals, duration, interval)",
 T:[["compare([12, 47, 48], 60, 10)","{'poll': (6, 4.3), 'long': (5, 0.0)}"],["compare([], 60, 5)","{'poll': (12, 0), 'long': (2, 0)}"],["compare([1], 120, 30)","{'poll': (4, 29.0), 'long': (5, 0.0)}"]],
 h:[`Poll: a message arriving at t is delivered at the first poll time ≥ t (a message arriving exactly at a poll is delivered by it).`,`Long polling: simulate t from 0: next arrival a after t; if a − t ≤ 30 the request ends at a, else at t + 30. Count each request opened while t &lt; duration.`],
@@ -477,7 +477,7 @@ why:`Splitting uploads into parts lets you upload in parallel, retry only the fa
 w:["One huge request restarts from zero on any failure.","Split into numbered parts; upload what's missing.",["n = ceil(size / part_size)","Byte range per part","Skip parts already uploaded"],"The last part is usually smaller."]});
 
 // ---------- hld.search ----------
-P({id:"sd23",tp:"sysd",c:"hld.search",t:"An inverted index with ranking",d:"M",pr:1,p:`Write <code>Index</code> with <code>add(doc_id, text)</code> and <code>search(query)</code>. Text is split into lowercase words (letters and digits only). search returns ids of documents containing <b>all</b> query words, ranked by the total number of times the query words appear (descending), then by id ascending.`,
+P({id:"sd23",tp:"sysd",c:"hld.search",t:"An inverted index with ranking",d:"M",pr:1,p:`Write <code>Index</code> with <code>add(doc_id, text)</code> and <code>search(query)</code>. Text is split into lowercase words (letters and digits only). search returns ids of documents containing <b>all</b> query words, ranked by the total number of times the query words appear (descending), then by id ascending. A query without any word finds nothing: return [].`,
 sig:"Index()",st:R`class Index:
     def __init__(self):
         pass`,
@@ -768,7 +768,7 @@ def nearest(drivers, x, y, k, cell):
     dist = lambda d: math.hypot(drivers[d][0] - x, drivers[d][1] - y)
     return sorted(cand, key=lambda d: (dist(d), d))[:k]`,
 why:`Grids, geohashes, quadtrees and Uber's H3 hexagons all answer "what's near me?" by looking at a few cells instead of every object. The 3×3 neighbourhood handles riders near a cell edge.`,
-w:["Scanning millions of drivers per request.","Index drivers by grid cell; search nearby cells only.",["Bucket drivers by cell","Collect the 3×3 block around the rider","Sort candidates by distance, take k"],"If too few candidates are found, widen the search ring."]});
+w:["Scanning millions of drivers per request.","Index drivers by grid cell; search nearby cells only.",["Bucket drivers by cell","Collect the 3×3 block around the rider","Sort candidates by distance, take k"],"If too few candidates are found, or the k-th is farther away than the edge of the block, widen the search ring."]});
 
 // ---------- hld.cqrs ----------
 P({id:"sd33",tp:"sysd",c:"hld.cqrs",t:"Event sourcing: rebuild state",d:"M",pr:1,p:`An account's state is never stored directly, only its events: <code>("opened", amount)</code>, <code>("deposited", amount)</code>, <code>("withdrew", amount)</code>, <code>("closed", None)</code>. Write <code>replay(events, upto=None)</code> returning <code>{"balance": ..., "open": bool, "txns": count of deposits and withdrawals}</code> after the first <code>upto</code> events (all if None). Also write <code>projection(streams)</code>: given account → events, return a read model list of <code>(account, balance)</code> for open accounts, sorted by balance descending.`,
@@ -807,7 +807,7 @@ why:`Events are the source of truth: you get a full audit log, can rebuild state
 w:["Storing only the current balance loses how it got there.","Store the events; derive state by replaying them.",["Fold events into state","Stop after upto events for time travel","Projections are just other folds"],"Long streams get slow to replay, so take periodic snapshots."]});
 
 // ---------- hld.metrics ----------
-P({id:"sd34",tp:"sysd",c:"hld.metrics",t:"Percentiles and error budgets",d:"M",pr:1,p:`Write <code>percentile(values, p)</code> using the nearest-rank method (the value at rank ceil(p/100 × n) in sorted order). Then <code>slo_report(latencies_ms, errors, slo_ms, target)</code>: a request is good if it didn't error and was faster than slo_ms (<code>errors</code> is a parallel list of booleans). Return <code>{"p50", "p99", "good_ratio" (4 decimals), "budget_left" (fraction of the error budget remaining, 2 decimals; negative if blown)}</code>. The budget is 1 − target.`,
+P({id:"sd34",tp:"sysd",c:"hld.metrics",t:"Percentiles and error budgets",d:"M",pr:1,p:`Write <code>percentile(values, p)</code> using the nearest-rank method (the value at rank ceil(p/100 × n) in sorted order; rounding must not push the rank up: in Python <code>7 / 100 * 100</code> is a little more than 7, but the rank is 7). Then <code>slo_report(latencies_ms, errors, slo_ms, target)</code>: a request is good if it didn't error and was faster than slo_ms (<code>errors</code> is a parallel list of booleans). Return <code>{"p50", "p99", "good_ratio" (4 decimals), "budget_left" (fraction of the error budget remaining, 2 decimals; negative if blown)}</code>. The budget is 1 − target.`,
 sig:"percentile(values, p)",st:R`def percentile(values, p):
     pass
 
@@ -820,7 +820,7 @@ h:[`budget_left = 1 − (bad_ratio / (1 − target)).`],
 sol:R`import math
 def percentile(values, p):
     s = sorted(values)
-    return s[max(0, math.ceil(p / 100 * len(s)) - 1)]
+    return s[max(0, math.ceil(p * len(s) / 100) - 1)]   # multiply first: 7 / 100 * 100 is 7.000000000000001
 
 def slo_report(latencies_ms, errors, slo_ms, target):
     good = sum(1 for l, e in zip(latencies_ms, errors) if not e and l < slo_ms)

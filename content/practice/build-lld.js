@@ -63,7 +63,7 @@ sol:R`class Manager(Employee):
 w:["A separate list of who reports to whom, outside the objects.","A manager holds its reports; headcount recurses.",["Manager extends Employee","super().pay plus a bonus","Recursive headcount"],"Forgetting super().__init__, so rate and name are missing."]}]);
 
 SER("blld.solid", {c:"lld.solid", tp:"lld", sn:"A report tool split into responsibilities"}, [
-{id:"blld-solid-1",d:"E",t:"A parser that only parses",p:`Write <code>parse_csv(text)</code>: the first line holds column names, each later line a row. Return a list of dicts. Values made only of digits become ints. Skip blank lines.`,
+{id:"blld-solid-1",d:"E",t:"A parser that only parses",p:`Write <code>parse_csv(text)</code>: the first line holds column names, each later line a row. Return a list of dicts. Values made only of digits become ints. Skip blank lines. A line with only spaces counts as blank.`,
 sig:"parse_csv(text)",st:R`def parse_csv(text):
     pass`,
 T:[["parse_csv('name,qty\\napple,3\\npear,12')","[{'name': 'apple', 'qty': 3}, {'name': 'pear', 'qty': 12}]"],["parse_csv('a,b\\n\\nx,y\\n')","[{'a': 'x', 'b': 'y'}]"],["parse_csv('h')","[]"]],
@@ -233,7 +233,7 @@ def hit(weapon, armor):
     block = armor.block if armor else 0
     return max(0, dmg - block)`,
 w:["Warrior, ArmoredWarrior, ArmoredArcher... a class per combination.","Small part objects combined freely.",["Two part classes","Defaults for missing parts","Clamp at 0"],"Negative damage healing the defender."]},
-{id:"blld-composition-2",d:"M",t:"A character made of parts",p:`Write <code>Character(name, hp, weapon=None, armor=None)</code> with <code>equip(part)</code> (a Weapon goes in the weapon slot, an Armor in the armour slot, replacing what was there), <code>attack(other)</code> (other loses <code>hit(self.weapon, other.armor)</code> hp; returns the damage) and <code>alive()</code>.`,
+{id:"blld-composition-2",d:"M",t:"A character made of parts",p:`Write <code>Character(name, hp, weapon=None, armor=None)</code> with <code>equip(part)</code> (a Weapon goes in the weapon slot, an Armor in the armour slot, replacing what was there), <code>attack(other)</code> (other loses <code>hit(self.weapon, other.armor)</code> hp; returns the damage) and <code>alive()</code> (True while hp is above 0).`,
 sig:"Character(name, hp, weapon=None, armor=None)",st:R`class Character:
     pass`,
 T:[["(lambda a, b: [a.attack(b), b.hp, b.alive()])(Character('ann', 10, Weapon('axe', 7)), Character('orc', 5, armor=Armor('hide', 1)))","[6, -1, False]"],["(lambda a: (a.equip(Weapon('bow', 4)), a.equip(Armor('mail', 2)), a.equip(Weapon('sword', 6)), a.weapon.name, a.armor.name)[3:])(Character('ann', 10))","('sword', 'mail')"],["(lambda a, b: [a.attack(b), a.attack(b), b.hp])(Character('x', 1), Character('y', 3, armor=Armor('a', 0)))","[1, 1, 1]"]],

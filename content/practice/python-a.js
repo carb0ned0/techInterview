@@ -3,7 +3,7 @@
 
 // ---------- py.start ----------
 P({id:"py1",tp:"pyl",c:"py.start",t:"Greeting",d:"E",pr:2,p:`Return the string <code>"Hello, NAME!"</code> for the given name. If the name is empty, use <code>"World"</code>.`,
-sig:"greet(name)",T:[["greet('Asha')","'Hello, Asha!'"],["greet('')","'Hello, World!'"],["greet('Bo')","'Hello, Bo!'"]],
+sig:"greet(name)",T:[["greet('Ana')","'Hello, Ana!'"],["greet('')","'Hello, World!'"],["greet('Bo')","'Hello, Bo!'"]],
 h:[`An f-string builds text: <code>f"Hello, {name}!"</code>.`,`An empty string is "falsy": <code>name or "World"</code>.`],
 sol:R`def greet(name):
     return f"Hello, {name or 'World'}!"`,why:`Return values instead of printing them: tests (and callers) can use a returned value.`,

@@ -1,5 +1,6 @@
-// Networking, part 1 (internet, URLs, OSI, IP, DNS, TCP/UDP, handshake, HTTP, HTTP/2 and 3, TLS, sockets):
-// exercises, new ladder problems and 3-level hints for the older problems. Part 2 is hints-net2.js.
+// Networking, part 1 (internet, URLs, OSI, IP, DNS, TCP/UDP, handshake, HTTP, HTTP/2 and 3, TLS, sockets): exercises,
+// new ladder problems and constraints for some of the older problems. Part 2 is hints-net2.js. The hints are in
+// content/hints/.
 {
 // ---------- net.internet ----------
 P({id:"xf17",tp:"net",c:"net.internet",t:"Packets, reassembly and TTL (fill the blanks)",d:"E",pr:1,kind:"fill",
@@ -26,7 +27,6 @@ def hop(ttl, routers):
     return "delivered"`,
 T:[["packetize('Hello you', 4)","[(0, 3, 'Hell'), (1, 3, 'o yo'), (2, 3, 'u')]"],["packetize('', 3)","[]"],["reassemble([(1, 3, 'o y'), (2, 3, 'ou'), (0, 3, 'Hell')])","'Hello you'"],["reassemble([(0, 2, 'ab'), (0, 2, 'ab')])","None"],["reassemble(packetize('abcdefg', 2)[::-1])","'abcdefg'"],["reassemble([])","None"],["hop(64, ['r1', 'r2', 'r3'])","'delivered'"],["hop(2, ['r1', 'r2', 'r3'])","'dropped at r2'"],["hop(1, ['r1'])","'dropped at r1'"]],
 h:["Each slice is size characters long.","You need the index next to each chunk.","Duplicates collapse in a dict, so count its keys."],
-hz:["A message travels as numbered packets that may arrive shuffled or twice; the receiver files them by sequence number. Every IP packet also carries a TTL that each router lowers by one, so a packet caught in a routing loop dies instead of circling forever.","<code>packetize</code> slices <code>size</code> characters at a time and numbers the chunks with the built-in that pairs an index with each item. <code>reassemble</code> stores chunks in a dict keyed by seq, so a duplicate overwrites itself; the message is complete only when the dict holds exactly <code>total</code> keys. <code>hop</code> drops the packet as soon as the TTL hits zero.","Blanks: <code>size</code>, <code>enumerate</code>, <code>!=</code>, <code>==</code>."],
 sol:R`def packetize(msg, size):
     chunks = [msg[i:i + size] for i in range(0, len(msg), size)]
     return [(seq, len(chunks), c) for seq, c in enumerate(chunks)]
@@ -56,7 +56,6 @@ sig:"transfer_ms(size_bytes, links, packet_bytes)",st:R`def transfer_ms(size_byt
 cons:["1 ≤ size_bytes ≤ 10⁷","1 ≤ len(links) ≤ 20","1 ≤ packet_bytes"],
 T:[["transfer_ms(1500, [(12, 0)], 1500)","1.0"],["transfer_ms(15000, [(12, 0), (12, 0), (12, 0)], 15000)","30.0"],["transfer_ms(15000, [(12, 0), (12, 0), (12, 0)], 1500)","12.0"],["transfer_ms(3000, [(100, 5), (10, 20)], 1500)","27.52"],["transfer_ms(4000, [(8, 1)], 1500)","5.0"]],
 h:["Track when each link becomes free again."],
-hz:["With one big message every router waits for all of it before passing it on, so the transmission time is paid once per link. Small packets <b>pipeline</b>: while router 2 forwards packet 1, router 1 is already receiving packet 2. The slowest link then sets the pace.","Simulate packet by packet. For each packet, walk the links in order, keeping <code>ready</code> = when the packet is fully at the start of this link. It begins when both it is ready and the link is free; the link is busy for the transmission time; it arrives at the next hop after transmission plus propagation.","<code>free = [0.0] * len(links)</code>. For each packet (size <code>packet_bytes</code>, or the remainder for the last): <code>ready = 0.0</code>; per link <code>start = max(ready, free[j])</code>, <code>tx = sz * 8 / (mbps * 1000)</code>, <code>free[j] = start + tx</code>, <code>ready = start + tx + prop</code>. Return <code>round(ready, 3)</code> of the last packet."],
 sol:R`import math
 
 def transfer_ms(size_bytes, links, packet_bytes):
@@ -111,7 +110,6 @@ def join(base, ref):
 setup:R`B = "https://shop.com/docs/guide/intro.html?v=2"`,
 T:[["join(B, 'http://other.org/x')","'http://other.org/x'"],["join(B, '//cdn.shop.com/app.js')","'https://cdn.shop.com/app.js'"],["join(B, '/about')","'https://shop.com/about'"],["join(B, '?v=3')","'https://shop.com/docs/guide/intro.html?v=3'"],["join(B, 'setup.html')","'https://shop.com/docs/guide/setup.html'"],["join(B, '../api/./index.html?x=1')","'https://shop.com/docs/api/index.html?x=1'"],["join(B, '../../../../top')","'https://shop.com/top'"],["normalize('/a/./b/../c')","'/a/c'"]],
 h:["A scheme-relative ref already starts with two slashes.","Which directory holds intro.html?","What does .. do at the root?"],
-hz:["Relative links are resolved against the base URL, the way <code>cd</code> resolves paths against the current directory. <code>..</code> goes up one level but the root is as high as you can go.","Look at the <code>//</code> case: the ref already brings its two slashes, so only a colon belongs between scheme and ref. The relative case must drop the file name from the base path before appending. And <code>normalize</code> crashes on more <code>..</code> than there are segments.","Fix to <code>scheme + \":\" + ref</code>, <code>directory = path[:path.rfind(\"/\") + 1]</code>, and guard the pop with <code>if out:</code>."],
 sol:R`def split(url):
     scheme, rest = url.split("://", 1)
     rest, _, query = rest.partition("?")
@@ -168,7 +166,6 @@ def err(f):
 cons:["0 ≤ max_redirects ≤ 20","every URL has the form scheme://host[:port]/path with scheme http or https"],
 T:[["load('http://shop.com/', DNS, PAGES)","('https://www.shop.com/', 200, 'home', {'requests': 3, 'dns': 2, 'connections': 3})"],["load('http://shop.com/', DNS, PAGES, hsts={'shop.com'})","('https://www.shop.com/', 200, 'home', {'requests': 2, 'dns': 2, 'connections': 2})"],["load('https://www.shop.com/old', DNS, PAGES, max_redirects=1)","('https://www.shop.com/new', 200, 'new page', {'requests': 2, 'dns': 1, 'connections': 1})"],["load('https://www.shop.com/missing', DNS, PAGES)[1:3]","(404, 'not found')"],["err(lambda: load('https://cdn.shop.com/a', DNS, PAGES))","'RuntimeError'"],["err(lambda: load('http://shop.com/', DNS, PAGES, max_redirects=1))","'RuntimeError'"],["err(lambda: load('https://nope.shop.com/', DNS, PAGES))","'LookupError'"]],
 h:["Loop: parse, upgrade, resolve, connect, request, then either return or follow the Location."],
-hz:["Typing a URL starts a chain: HSTS may upgrade http to https without touching the network, DNS turns the host into an IP (cached), the browser opens a TCP (and TLS) connection to IP and port, or reuses one, sends the request, and follows redirects until it gets a real answer. Redirect loops are cut off by a limit.","Keep a DNS cache dict, a set of open <code>(host, port)</code> pairs and a redirect counter outside a <code>while True</code> loop. Each pass handles one request. A relative Location keeps the current scheme and host.","Each pass: split <code>scheme://hostport/path</code>; if http and host in hsts switch to https and drop the port; default the port; resolve once (count it, or raise <code>LookupError</code>); add the connection if new (count it); count the request; look up <code>pages.get(url, (404, \"not found\"))</code>. Not a redirect → return. Else <code>redirects += 1</code>, raise <code>RuntimeError</code> past the limit, and set <code>url</code> from the Location."],
 sol:R`def load(url, dns, pages, hsts=(), max_redirects=5):
     cache, conns = {}, set()
     stats = {"requests": 0, "dns": 0, "connections": 0}
@@ -203,7 +200,7 @@ w:["Do one request and return whatever comes back.","A loop that does one reques
 
 // ---------- net.osi ----------
 P({id:"xf19",tp:"net",c:"net.osi",t:"Layers and header overhead (fill the blanks)",d:"E",pr:1,kind:"fill",
-p:`<code>LAYER</code> gives each protocol's OSI layer number and <code>HEADER</code> its header size in bytes (Ethernet's 18 = 14-byte header + 4-byte checksum trailer). A stack is listed top to bottom, e.g. <code>["TCP", "IP", "Ethernet"]</code>. <code>stack_ok(stack)</code>: every protocol sits on a strictly lower layer than the one above it. <code>wire_bytes(payload, stack)</code>: payload plus every header. <code>efficiency(payload, stack)</code>: payload as a percentage of the wire bytes, 1 decimal. <code>max_payload(mtu, stack)</code>: the MTU limits what goes inside the Ethernet frame, so subtract every header except Ethernet's. Fill the blanks.`,
+p:`<code>LAYER</code> gives each protocol's OSI layer number and <code>HEADER</code> its header size in bytes (Ethernet's 18 = 14-byte header + 4-byte checksum trailer). A stack is listed top to bottom, e.g. <code>["TCP", "IP", "Ethernet"]</code>. <code>stack_ok(stack)</code>: every protocol sits on a strictly lower layer than the one above it. <code>wire_bytes(payload, stack)</code>: payload plus every header. <code>efficiency(payload, stack)</code>: payload as a percentage of the wire bytes, 1 decimal. <code>max_payload(mtu, stack)</code>: the MTU limits what goes inside the Ethernet frame, so subtract every header except Ethernet's. Fill the blanks. A protocol without an entry in <code>HEADER</code> adds 0 bytes.`,
 sig:"stack_ok(stack) / wire_bytes(payload, stack) / efficiency(payload, stack) / max_payload(mtu, stack)",
 st:R`LAYER = {"HTTP": 7, "DNS": 7, "TLS": 6, "TCP": 4, "UDP": 4, "IP": 3, "Ethernet": 2}
 HEADER = {"Ethernet": 18, "IP": 20, "TCP": 20, "UDP": 8}
@@ -221,7 +218,6 @@ def max_payload(mtu, stack):
     return mtu - sum(HEADER.get(p, 0) for p in stack if p ___ "Ethernet")`,
 T:[["stack_ok(['HTTP', 'TLS', 'TCP', 'IP', 'Ethernet'])","True"],["stack_ok(['TCP', 'HTTP', 'IP'])","False"],["stack_ok(['TCP', 'UDP', 'IP'])","False"],["wire_bytes(1, ['UDP', 'IP', 'Ethernet'])","47"],["efficiency(1460, ['TCP', 'IP', 'Ethernet'])","96.2"],["efficiency(1, ['UDP', 'IP', 'Ethernet'])","2.1"],["max_payload(1500, ['TCP', 'IP', 'Ethernet'])","1460"],["max_payload(1500, ['UDP', 'IP', 'Ethernet'])","1472"]],
 h:["Pair each protocol with the one just below it.","Strictly lower means equal layers fail too.","Reuse the function above."],
-hz:["Encapsulation: each layer wraps the one above in its own header. Those headers are pure overhead, which is why tiny packets are inefficient and why the Maximum Transmission Unit (1500 bytes on Ethernet) leaves 1460 bytes for TCP data.","Pair neighbours by zipping the list with itself shifted by one. Efficiency divides by the wire size you already compute. The MTU counts the IP packet, so only the Ethernet header is left out of the subtraction.","Blanks: <code>&gt;</code>, <code>1</code>, <code>wire_bytes</code>, <code>!=</code>."],
 sol:R`LAYER = {"HTTP": 7, "DNS": 7, "TLS": 6, "TCP": 4, "UDP": 4, "IP": 3, "Ethernet": 2}
 HEADER = {"Ethernet": 18, "IP": 20, "TCP": 20, "UDP": 8}
 
@@ -251,7 +247,6 @@ F5 = bytes.fromhex("02000000000202000000000108004500001812344000400100000a000002
 cons:["14 ≤ len(frame) ≤ 1518","IPv4 and TCP/UDP headers are complete when present"],
 T:[["dissect(F1)","['Ethernet 02:00:00:00:00:01 -> 02:00:00:00:00:02', 'IPv4 10.0.0.2 -> 93.184.216.34 ttl=64', 'TCP 51000 -> 80 [SYN] seq=1000']"],["dissect(F2)","['Ethernet 02:00:00:00:00:02 -> 02:00:00:00:00:01', 'IPv4 93.184.216.34 -> 10.0.0.2 ttl=64', 'TCP 80 -> 51000 [PSH, ACK] seq=7000', 'Payload 15 bytes']"],["dissect(F3)","['Ethernet 02:00:00:00:00:01 -> 02:00:00:00:00:02', 'IPv4 10.0.0.2 -> 8.8.8.8 ttl=1', 'UDP 53000 -> 53 len=10', 'Payload 2 bytes']"],["dissect(F4)","['Ethernet 02:00:00:00:00:01 -> 02:00:00:00:00:02', 'IPv6 (not parsed)']"],["dissect(F5)","['Ethernet 02:00:00:00:00:01 -> 02:00:00:00:00:02', 'IPv4 10.0.0.2 -> 10.0.0.1 ttl=64', 'IP proto 1']"],["dissect(F1[:12] + b'\\x08\\x06' + F1[14:])","['Ethernet 02:00:00:00:00:01 -> 02:00:00:00:00:02', 'EtherType 0x0806']"]],
 h:["Cut the IP packet at its total length before looking inside."],
-hz:["Each layer's header says how to find the next one: EtherType names the network protocol, the IP protocol field names the transport, and length fields say where each header ends. A dissector peels them off in order, which is decapsulation done on real bytes.","Work on slices: <code>ip = frame[14:]</code>, then <code>seg = ip[ihl:total]</code>. Cutting at the IP total length throws away the Ethernet padding; using the header-length fields (not a fixed 20) skips options. <code>struct.unpack(\"!H\", …)</code> reads big-endian 16-bit numbers.","Ethernet line; branch on EtherType. IPv4: <code>ihl = (ip[0] &amp; 15) * 4</code>, <code>total = struct.unpack(\"!H\", ip[2:4])[0]</code>, line with <code>ip[8]</code>. TCP: <code>sport, dport, seq = struct.unpack(\"!HHI\", seg[:8])</code>, <code>off = (seg[12] &gt;&gt; 4) * 4</code>, flags from <code>seg[13]</code>, <code>data = seg[off:]</code>. UDP: <code>data = seg[8:length]</code>. Add the payload line if <code>data</code>."],
 sol:R`import struct
 
 FLAGS = [(0x01, "FIN"), (0x02, "SYN"), (0x04, "RST"), (0x08, "PSH"), (0x10, "ACK"), (0x20, "URG")]
@@ -318,7 +313,6 @@ def same_subnet(a, b, prefix):
     return ip_to_int(a) & mask(prefix) == ip_to_int(b) & mask(prefix)`,
 T:[["ip_to_int('192.168.1.10')","3232235786"],["int_to_ip(3232235786)","'192.168.1.10'"],["int_to_ip(mask(24))","'255.255.255.0'"],["int_to_ip(mask(20))","'255.255.240.0'"],["mask(0)","0"],["usable_range('192.168.1.77/24')","('192.168.1.1', '192.168.1.254')"],["usable_range('10.1.2.3/30')","('10.1.2.1', '10.1.2.2')"],["usable_range('172.16.5.4/22')","('172.16.4.1', '172.16.7.254')"],["[same_subnet('10.0.1.5', '10.0.2.9', 16), same_subnet('10.0.1.5', '10.0.2.9', 24)]","[True, False]"]],
 h:["Which octet comes out first in the dotted string?","How many zero bits does a /24 mask end with?","Can a host use the broadcast address?"],
-hz:["An IPv4 address is 32 bits written as four bytes, most significant first. A /n prefix means the top n bits are the network part; the mask has those bits set. The all-zeros host (network address) and all-ones host (broadcast) aren't assignable.","<code>int_to_ip</code> must emit the highest byte first, so the shift amounts must go from big to small. The mask needs <code>32 - prefix</code> zero bits at the bottom, not <code>prefix</code>. The last usable host is one below the broadcast address.","Fix to <code>(24, 16, 8, 0)</code>, <code>0xFFFFFFFF &lt;&lt; (32 - prefix)</code>, and <code>int_to_ip(bcast - 1)</code>."],
 sol:R`def ip_to_int(ip):
     a, b, c, d = map(int, ip.split("."))
     return (a << 24) | (b << 16) | (c << 8) | d
@@ -348,7 +342,6 @@ sig:"classify(ip)",st:R`def classify(ip):
 cons:["ip is a valid dotted IPv4 address"],
 T:[["[classify(x) for x in ['10.1.2.3', '192.168.0.5', '127.0.0.1', '8.8.8.8']]","['private', 'private', 'loopback', 'public']"],["[classify(x) for x in ['172.16.0.1', '172.31.255.255', '172.32.0.1', '172.15.0.1']]","['private', 'private', 'public', 'public']"],["[classify(x) for x in ['192.169.0.5', '169.254.10.20', '224.0.0.251', '239.1.1.1']]","['public', 'link-local', 'multicast', 'multicast']"],["[classify(x) for x in ['100.64.0.1', '100.127.255.1', '100.128.0.1']]","['shared', 'shared', 'public']"]],
 h:["A /12 or /10 doesn't end on an octet boundary: work out the range of the second octet."],
-hz:["Some address blocks are reserved: private ranges (RFC 1918) are reused inside every home and office behind NAT, loopback never leaves the machine, link-local is what a host gives itself when DHCP fails, and multicast addresses a group.","Split into four ints and test the first one or two octets. For prefixes that aren't multiples of 8, convert to a range: /12 on 172.16 covers second octets 16–31; /10 on 100.64 covers 64–127; /4 on 224 covers first octets 224–239.","<code>a, b, c, d = map(int, ip.split(\".\"))</code>; test loopback (<code>a == 127</code>), private (<code>a == 10</code>, <code>a == 172 and 16 &lt;= b &lt;= 31</code>, <code>a == 192 and b == 168</code>), link-local, shared (<code>a == 100 and 64 &lt;= b &lt;= 127</code>), multicast (<code>224 &lt;= a &lt;= 239</code>), else public."],
 sol:R`def classify(ip):
     a, b, c, d = map(int, ip.split("."))
     if a == 127:
@@ -378,7 +371,6 @@ setup:R`def err(f):
 cons:["base is a valid CIDR from /8 to /30","1 ≤ hosts ≤ 2²⁴"],
 T:[["allocate('192.168.10.0/24', {'sales': 50, 'eng': 100, 'ops': 20, 'link': 2})","[('eng', '192.168.10.0/25'), ('sales', '192.168.10.128/26'), ('ops', '192.168.10.192/27'), ('link', '192.168.10.224/30')]"],["allocate('10.0.0.0/24', {'d': 62, 'b': 62, 'c': 62, 'a': 62})","[('a', '10.0.0.0/26'), ('b', '10.0.0.64/26'), ('c', '10.0.0.128/26'), ('d', '10.0.0.192/26')]"],["allocate('10.0.0.0/24', {'x': 126, 'y': 1})","[('x', '10.0.0.0/25'), ('y', '10.0.0.128/30')]"],["allocate('10.0.0.0/30', {'p2p': 2})","[('p2p', '10.0.0.0/30')]"],["err(lambda: allocate('10.0.0.0/24', {'a': 200, 'b': 60}))","'ValueError'"],["allocate('10.0.0.0/24', {'a': 63})","[('a', '10.0.0.0/25')]"]],
 h:["Find the smallest power of two that is at least hosts + 2."],
-hz:["Variable-length subnet masking gives each subnet only the space it needs. A subnet must start at a multiple of its own size; handing out the biggest blocks first, back to back, keeps every block aligned automatically.","Convert the base to an integer start and end. Sort by (−hosts, name). For each, grow host bits from 2 until 2^bits − 2 ≥ hosts; the prefix is 32 − bits. If <code>cur + size</code> passes the end, raise; else record and move <code>cur</code> on.","<code>start = ip_to_int(ip) &amp; mask(p)</code>, <code>end = start + 2 ** (32 - p)</code>. For each sorted need: <code>bits = 2</code>; <code>while 2 ** bits - 2 &lt; hosts: bits += 1</code>; <code>size = 2 ** bits</code>; check <code>cur + size &gt; end</code>; append <code>(name, int_to_ip(cur) + \"/\" + str(32 - bits))</code>; <code>cur += size</code>."],
 sol:R`def ip_to_int(ip):
     a, b, c, d = map(int, ip.split("."))
     return (a << 24) | (b << 16) | (c << 8) | d
@@ -441,7 +433,6 @@ setup:R`ZONE = {
 }`,
 T:[["(lambda r: (r.resolve('api.shop.com', 0), r.upstream))(Resolver(ZONE))","('203.0.113.9', 1)"],["(lambda r: (r.resolve('www.shop.com', 0), r.upstream))(Resolver(ZONE))","('198.51.100.7', 2)"],["(lambda r: (r.resolve('www.shop.com', 0), r.resolve('www.shop.com', 30), r.upstream))(Resolver(ZONE))","('198.51.100.7', '198.51.100.7', 2)"],["(lambda r: (r.resolve('www.shop.com', 0), r.resolve('www.shop.com', 60), r.upstream))(Resolver(ZONE))","('198.51.100.7', '198.51.100.7', 3)"],["(lambda r: (r.resolve('www.shop.com', 0), r.resolve('www.shop.com', 3600), r.upstream))(Resolver(ZONE))","('198.51.100.7', '198.51.100.7', 4)"],["(lambda r: (r.resolve('a.loop', 0), r.upstream))(Resolver(ZONE))","(None, 2)"]],
 h:["At exactly the expiry time the entry is stale.","The expiry is an absolute time.","A CNAME's value is the next name to look up."],
-hz:["Every DNS answer carries a TTL: how many seconds a resolver may reuse it. A CNAME says \"this name is an alias, go and look up that one\", and each link of the chain is cached on its own TTL.","Freshness compares <code>now</code> with the stored expiry and must fail at the expiry moment itself. The stored expiry is the current time plus the TTL. The loop stops at an A record and otherwise moves on to the alias target.","Blanks: <code>&lt;</code>, <code>+</code>, <code>\"A\"</code>, <code>value</code>."],
 sol:R`class Resolver:
     def __init__(self, zone):
         self.zone = zone
@@ -482,7 +473,6 @@ setup:R`Z = ["; zone for shop.com",
 cons:["0 ≤ len(zone) ≤ 10⁵","values contain no ;"],
 T:[["lookup(Z, 'shop.com', 'A')","['203.0.113.5', '203.0.113.6']"],["lookup(Z, 'www.shop.com.', 'cname')","['shop.com.']"],["lookup(Z, 'shop.com', 'MX')","['10 mail.shop.com.']"],["lookup(Z, 'shop.com', 'TXT')","['\"v=spf1 -all\"']"],["lookup(Z, 'mail.shop.com', 'AAAA')","[]"]],
 h:["Split each line into at most five parts."],
-hz:["A zone file is the source of truth an authoritative DNS server loads. A name can have several records of one type (two A records spread load), and each type means something different: A is IPv4, AAAA IPv6, CNAME an alias, MX a mail server, TXT free text such as SPF rules.","Strip the comment first, skip empty lines, then split into name, TTL, class, type and the rest. Compare names after lower-casing and removing a trailing dot, and types after upper-casing.","For each line: <code>line = line.split(\";\", 1)[0].strip()</code>; skip if empty; <code>n, ttl, cls, t, value = line.split(None, 4)</code>; if <code>n.lower().rstrip(\".\") == name.lower().rstrip(\".\")</code> and <code>t.upper() == rtype.upper()</code>, append <code>value</code>."],
 sol:R`def lookup(zone, name, rtype):
     name = name.lower().rstrip(".")
     out = []
@@ -526,7 +516,6 @@ def err(f):
 cons:["names are lowercase without a trailing dot","the referral chain from root has at most 10 steps"],
 T:[["(lambda r: (r.resolve('shop.com'), r.queries))(Resolver(SERVERS))","('203.0.113.5', 3)"],["(lambda r: (r.resolve('www.shop.com'), r.queries))(Resolver(SERVERS))","('198.51.100.7', 5)"],["(lambda r: [r.resolve('www.shop.com'), r.resolve('shop.com'), r.resolve('www.shop.com'), r.queries])(Resolver(SERVERS))","['198.51.100.7', '203.0.113.5', '198.51.100.7', 6]"],["(lambda r: (r.resolve('nope.org'), r.queries))(Resolver(SERVERS))","(None, 2)"],["(lambda r: (r.resolve('nope.shop.com'), r.resolve('shop.com'), r.queries))(Resolver(SERVERS))","(None, '203.0.113.5', 4)"],["err(lambda: Resolver(SERVERS).resolve('x.shop.com'))","'RuntimeError'"]],
 h:["Keep a dict zone → server, seeded with {\"\": \"root\"}, and pick the longest matching zone."],
-hz:["Your laptop asks a recursive resolver, and that resolver does the real work iteratively: root says \"ask the .com servers\", .com says \"ask shop.com's name servers\", and they give the answer. Caching the referrals means the next .com name skips the root entirely, which is why the root servers see so little traffic.","Keep two caches: answers by name and known zones (seeded with the empty zone → root). To resolve, pick the server of the longest known zone containing the name and loop: count a query; if the server has the record, cache and stop; else find its longest matching delegation, cache it and move there, or return None. Then an A record is the answer and a CNAME recurses with depth + 1.","<code>_closest(name)</code>: longest <code>z</code> in <code>self.zones</code> with <code>z == \"\"</code>, <code>name == z</code> or <code>name.endswith(\".\" + z)</code>. In <code>resolve(name, depth=0)</code>: raise if <code>depth &gt; 8</code>; use the cached answer or run the referral loop; then <code>return value</code> for A, else <code>return self.resolve(value, depth + 1)</code>."],
 sol:R`class Resolver:
     def __init__(self, servers):
         self.servers = servers
@@ -591,7 +580,6 @@ def udp_send(n, lost):
     return [s for s in range(n) if s not in set(lost)]`,
 T:[["go_back_n(10, 4, [])","(3, 10)"],["go_back_n(10, 4, [2])","(3, 12)"],["go_back_n(10, 4, [1, 3])","(4, 13)"],["go_back_n(5, 8, [4])","(2, 6)"],["go_back_n(0, 4, [])","(0, 0)"],["go_back_n(6, 1, [0, 5])","(8, 8)"],["udp_send(6, [2, 4])","[0, 1, 3, 5]"]],
 h:["How many segments are left to send near the end?","Every segment sent this round has had its one chance to be lost.","Where does the receiver's in-order stream stop?"],
-hz:["Go-Back-N keeps a window of unacknowledged segments in flight. The receiver ACKs cumulatively, so one loss forces the sender to resend that segment and everything after it. UDP has no such machinery: lost is lost.","The window must be clipped at n. All segments transmitted this round have used up their single loss, not only the first. The next round restarts at the earliest loss, because nothing after it was accepted.","Fix to <code>end = min(base + window, n)</code>, <code>lost -= set(hit)</code>, <code>base = hit[0] if hit else end</code>."],
 sol:R`def go_back_n(n, window, lost):
     lost = set(lost)
     base = rounds = sent = 0
@@ -619,7 +607,6 @@ def rounds_to_send(total, ssthresh):
 cons:["0 ≤ len(events) ≤ 10⁵","2 ≤ ssthresh","0 ≤ total ≤ 10⁹"],
 T:[["cwnd_trace(['ack'] * 5, 8)","[2, 4, 8, 9, 10]"],["cwnd_trace(['ack'] * 5 + ['dup3', 'ack', 'timeout', 'ack', 'ack', 'ack'], 8)","[2, 4, 8, 9, 10, 5, 6, 1, 2, 3, 4]"],["cwnd_trace(['timeout', 'ack', 'ack'], 64, cwnd=3)","[1, 2, 3]"],["cwnd_trace(['ack', 'ack', 'ack'], 6)","[2, 4, 6]"],["cwnd_trace([], 8)","[]"],["[rounds_to_send(100, 64), rounds_to_send(100, 8), rounds_to_send(1, 8), rounds_to_send(0, 8)]","[7, 12, 1, 0]"]],
 h:["Put the growth rule in one helper and use it in both functions."],
-hz:["TCP probes for bandwidth: exponential growth until the slow-start threshold, then additive increase, and multiplicative decrease when loss signals congestion. Duplicate ACKs mean data is still flowing, so Reno halves; a timeout means the pipe may be empty, so it restarts from 1. The sawtooth that results is TCP's famous shape.","Write <code>grow(cwnd, ssthresh)</code>: <code>min(cwnd * 2, ssthresh)</code> below the threshold, else <code>cwnd + 1</code>. The trace applies one rule per event and records cwnd. For the round count, loop: send cwnd segments, count a round, grow, until the sent total reaches the target.","<code>cwnd_trace</code>: for each event, ack → grow; dup3 → <code>ssthresh = max(cwnd // 2, 2); cwnd = ssthresh</code>; timeout → same ssthresh, <code>cwnd = 1</code>; append. <code>rounds_to_send</code>: <code>sent = rounds = 0; cwnd = 1</code>; <code>while sent &lt; total: sent += cwnd; rounds += 1; cwnd = grow(cwnd, ssthresh)</code>."],
 sol:R`def grow(cwnd, ssthresh):
     return min(cwnd * 2, ssthresh) if cwnd < ssthresh else cwnd + 1
 
@@ -648,55 +635,19 @@ def rounds_to_send(total, ssthresh):
 why:`<code>rounds_to_send</code> shows why a low threshold hurts short transfers: 100 segments take 7 round trips with ssthresh 64 but 12 with ssthresh 8, because linear growth is slow. That is why a fresh connection's first round trips dominate the load time of small web pages, and why reusing warm connections helps.`,
 w:["Double the window forever, or reset to 1 on every loss.","Exponential below ssthresh, +1 above; halve on dup ACKs, restart from 1 on timeout.",["grow: min(2·cwnd, ssthresh) or cwnd + 1","dup3: ssthresh = cwnd // 2 (≥ 2), cwnd = ssthresh","timeout: same ssthresh, cwnd = 1","count rounds until sent ≥ total"],"Letting slow start overshoot ssthresh (8 → 16) instead of capping the doubling at it."]});
 
-// ---------- hints for the older problems ----------
-PX("nw1",{cons:["0 ≤ len(packets) ≤ 10⁴","all packets of one message share the same total"],hz:[
-"Packets can arrive in any order or twice; the sequence number says where each chunk belongs and the total says how many there should be.",
-"Put the chunks in a dict keyed by seq so duplicates collapse. The message is complete only if every seq from 0 to total − 1 is present.",
-"Return None for an empty list. <code>total = packets[0][1]</code>; <code>got = {seq: chunk for seq, _, chunk in packets}</code>; if any <code>i</code> in <code>range(total)</code> is missing return None; else join <code>got[i]</code> in order."]});
-PX("zs11",{cons:["0 ≤ len(data) ≤ 65535"],hz:[
-"Ones' complement addition adds 16-bit words and wraps any carry out of bit 15 back into bit 0. The checksum is the complement of that sum, so a packet that includes its own correct checksum sums to all ones.",
-"Pad odd-length data with a zero byte. Combine each pair of bytes into a big-endian word, add it, and fold: <code>s = (s &amp; 0xFFFF) + (s &gt;&gt; 16)</code>. Flip the bits and keep 16 of them.",
-"<code>_sum</code>: loop <code>i</code> in steps of 2, <code>s += (data[i] &lt;&lt; 8) | data[i + 1]</code>, then fold. <code>checksum = ~_sum(data) &amp; 0xFFFF</code>. <code>valid(data)</code> is <code>checksum(data) == 0</code>."]});
-PX("nw2",{cons:["url has the form scheme://host[:port][/path][?query]","scheme is http or https"],hz:[
-"A URL is scheme, host, optional port, path and query, separated by <code>://</code>, <code>:</code>, <code>/</code> and <code>?</code>. Missing pieces get defaults: port 80 or 443, path <code>/</code>.",
-"Peel it from the outside: split off the scheme at <code>://</code>, the query at <code>?</code>, the path at the first <code>/</code>, then the port at <code>:</code>. <code>str.partition</code> is ideal because it always returns three parts.",
-"<code>scheme, rest = url.split(\"://\", 1)</code>; <code>rest, _, qs = rest.partition(\"?\")</code>; <code>hostport, slash, path = rest.partition(\"/\")</code>; <code>host, _, port = hostport.partition(\":\")</code>. Build the query dict with <code>pair.partition(\"=\")</code> for each <code>&amp;</code>-separated pair, and fill in the defaults."]});
-PX("zs12",{cons:["0 ≤ len(s) ≤ 10⁵","decode input is well-formed"],hz:[
-"URLs may only contain a small set of characters. Everything else is encoded as UTF-8 bytes, each written <code>%XX</code>. A non-ASCII letter like é becomes two escapes.",
-"Encode: turn the text into bytes and map each byte to itself if it is unreserved, else to <code>%</code> plus two uppercase hex digits. Decode: walk the string, turning <code>%XX</code> into one byte and <code>+</code> into a space, collect bytes, and decode UTF-8 at the end.",
-"<code>\"\".join(chr(b) if b in SAFE else f\"%{b:02X}\" for b in s.encode())</code>. For decode, use a <code>bytearray</code> and an index <code>i</code>: on <code>%</code> append <code>int(s[i + 1:i + 3], 16)</code> and skip 3, else append the character's bytes and skip 1; return <code>out.decode()</code>."]});
-PX("nw3",{cons:["layer names contain no [ or ]","0 ≤ len(layers) ≤ 10"],hz:[
-"Encapsulation: going down the stack, each layer wraps what it received in its own header; going up, each layer strips its own wrapper.",
-"Encapsulating is a loop that wraps the current string in <code>name[…]</code>, top layer first so the bottom layer ends up outermost. Decapsulating peels the outermost name off until no wrapper is left, then reverses the list to get top-to-bottom order.",
-"<code>for layer in layers: data = layer + \"[\" + data + \"]\"</code>. For decapsulate: while the frame ends with <code>]</code> and contains <code>[</code>, <code>name, frame = frame.split(\"[\", 1)</code>, drop the last character, record the name. Return <code>(names[::-1], frame)</code>."]});
-PX("zs13",{cons:["len(b) ≥ 20"],hz:[
-"The IPv4 header is a fixed 20-byte layout: version and header length share the first byte, then total length, flags, TTL, protocol, checksum and two 4-byte addresses. Header length is counted in 4-byte words.",
-"<code>struct.unpack(\"!BBHHHBBH4s4s\", b[:20])</code> reads all fields big-endian in one go. Split the first byte with <code>&gt;&gt; 4</code> and <code>&amp; 0x0F</code>, multiply the length by 4, and test the DF bit with <code>&amp; 0x4000</code>.",
-"Unpack, then build the dict: version <code>vihl &gt;&gt; 4</code>, ihl <code>(vihl &amp; 15) * 4</code>, protocol via <code>{1: \"ICMP\", 6: \"TCP\", 17: \"UDP\"}.get(p, p)</code>, addresses with <code>\".\".join(str(x) for x in src)</code>, and <code>bool(flags &amp; 0x4000)</code>."]});
-PX("nw4",{cons:["ip and the network are valid dotted IPv4 addresses","0 ≤ prefix ≤ 32"],hz:[
-"An address is in a subnet when its first <code>prefix</code> bits equal the network's. A mask with those bits set, ANDed with each address, keeps exactly the network part.",
-"Turn each dotted address into a 32-bit int (multiply by 256 and add each octet). Build the mask by shifting all-ones left by <code>32 - prefix</code> and keeping 32 bits. Compare the two ANDed values.",
-"<code>mask = (0xFFFFFFFF &lt;&lt; (32 - bits)) &amp; 0xFFFFFFFF</code>; return <code>to_int(ip) &amp; mask == to_int(net) &amp; mask</code>. /0 gives mask 0, so everything matches."]});
-PX("nw5",{cons:["cidr is a valid IPv4 address with a prefix from /0 to /32"],hz:[
-"The network address has all host bits 0, the broadcast address all host bits 1, and the hosts are everything in between. /31 links and /32 single hosts are special-cased.",
-"Convert to an int, AND with the mask for the network, OR with the inverted mask for the broadcast, and convert both back. The block has 2^(32 − prefix) addresses.",
-"<code>net = v &amp; mask</code>; <code>bcast = net | (~mask &amp; 0xFFFFFFFF)</code>; <code>size = 2 ** (32 - n)</code>; hosts = <code>size - 2</code> if <code>n &lt; 31</code> else <code>size</code>. Format with shifts 24, 16, 8, 0."]});
-PX("nw6",{cons:["0 ≤ len(records) ≤ 10⁴"],hz:[
-"A CNAME says a name is an alias for another name; resolving means following aliases until an A record gives an IP. A broken chain or a cycle has no answer.",
-"Loop while the name is in the records, remembering the names you have visited. An A record returns its IP; a CNAME moves to its target; revisiting a name means a loop.",
-"<code>seen = set()</code>; <code>while name in records and name not in seen:</code> add it, unpack <code>kind, value</code>, return value for A, else <code>name = value</code>. After the loop return None."]});
-PX("nw7",{cons:["0 ≤ ttl","now never decreases between calls"],hz:[
-"A DNS cache keeps each answer only for its TTL. Storing the absolute expiry time (now + ttl) makes the freshness check a single comparison.",
-"<code>put</code> stores <code>(ip, now + ttl)</code> under the name. <code>get</code> returns the IP only if the entry exists and <code>now</code> is strictly before its expiry.",
-"<code>self.d[name] = (ip, now + ttl)</code>; in get, <code>ip, exp = self.d.get(name, (None, 0))</code> and return <code>ip if now &lt; exp else None</code>. TTL 0 is expired at once."]});
-PX("nw8",{cons:["0 ≤ len(segments) ≤ 10⁴","overlapping segments carry the same data"],hz:[
-"A TCP receiver hands bytes to the application strictly in order. Segments ahead of a gap wait in a buffer; the ACK number is the next byte it still needs.",
-"Keep <code>nxt</code> (the next expected offset) and a dict of buffered segments by seq. After storing each new segment, drain the buffer while it holds a segment starting at <code>nxt</code>.",
-"For each <code>seq, data</code>: if <code>seq &gt;= nxt</code> store <code>buf[seq] = data</code>; then <code>while nxt in buf: chunk = buf.pop(nxt); out += chunk; nxt += len(chunk)</code>. Return <code>(out, nxt)</code>."]});
-PX("zs14",{cons:["0 < rtt_ms","0 < window_bytes, mbps"],hz:[
-"TCP can have only one window of unacknowledged data in flight per round trip, so throughput ≤ window / RTT. The bandwidth-delay product is how much data must be in flight to keep a link busy.",
-"Convert units carefully: bytes to bits (× 8), milliseconds to seconds (÷ 1000), bits per second to megabits (÷ 10⁶). For the window, go the other way and round up.",
-"<code>round(window_bytes * 8 / (rtt_ms / 1000) / 1e6, 1)</code>; <code>math.ceil(mbps * 1e6 / 8 * rtt_ms / 1000)</code>."]});
+// ---------- constraints for the older problems ----------
+PX("nw1",{cons:["0 ≤ len(packets) ≤ 10⁴","all packets of one message share the same total"]});
+PX("zs11",{cons:["0 ≤ len(data) ≤ 65535"]});
+PX("nw2",{cons:["url has the form scheme://host[:port][/path][?query]","scheme is http or https"]});
+PX("zs12",{cons:["0 ≤ len(s) ≤ 10⁵","decode input is well-formed"]});
+PX("nw3",{cons:["layer names contain no [ or ]","0 ≤ len(layers) ≤ 10"]});
+PX("zs13",{cons:["len(b) ≥ 20"]});
+PX("nw4",{cons:["ip and the network are valid dotted IPv4 addresses","0 ≤ prefix ≤ 32"]});
+PX("nw5",{cons:["cidr is a valid IPv4 address with a prefix from /0 to /32"]});
+PX("nw6",{cons:["0 ≤ len(records) ≤ 10⁴"]});
+PX("nw7",{cons:["0 ≤ ttl","now never decreases between calls"]});
+PX("nw8",{cons:["0 ≤ len(segments) ≤ 10⁴","overlapping segments carry the same data"]});
+PX("zs14",{cons:["0 < rtt_ms","0 < window_bytes, mbps"]});
 }
 {
 // ---------- net.handshake ----------
@@ -733,7 +684,6 @@ setup:R`def run(timeout, ops):
     return out, p.handshakes`,
 T:[["run(30, [('get', 'x', 0), ('rel', 'x', 1, 1), ('get', 'x', 10)])","([1, 1], 1)"],["run(30, [('get', 'x', 0), ('rel', 'x', 1, 1), ('get', 'x', 40)])","([1, 2], 2)"],["run(30, [('get', 'x', 0), ('rel', 'x', 1, 0), ('get', 'x', 30)])","([1, 2], 2)"],["run(30, [('get', 'x', 0), ('get', 'x', 0), ('rel', 'x', 1, 1), ('rel', 'x', 2, 1), ('get', 'x', 5), ('get', 'x', 5)])","([1, 2, 2, 1], 2)"],["run(30, [('get', 'x', 0), ('rel', 'x', 1, 1), ('get', 'y', 2)])","([1, 2], 2)"]],
 h:["Which connections are safe to reuse: recently used or long idle?","Do new connections really get new ids?","What happens to the other idle connections on release?"],
-hz:["A pool saves a TCP and TLS handshake every time it hands out an existing connection. Idle connections go stale (servers and NATs close them), so the pool only reuses ones idle for less than a timeout.","Check the freshness test's direction, whether the id counter moves on after a handshake, and whether <code>release</code> adds to the host's idle list or replaces it.","Fix to <code>now - last &lt; self.idle_timeout</code>, add <code>self.next_id += 1</code>, and use <code>self.idle.setdefault(host, []).append((cid, now))</code>."],
 sol:R`class Pool:
     def __init__(self, idle_timeout):
         self.idle = {}
@@ -764,7 +714,6 @@ sig:"first_byte_ms(rtt, tls=None, reused=False)",st:R`def first_byte_ms(rtt, tls
 cons:["0 ≤ rtt ≤ 10⁴","tls is None, \"1.2\", \"1.3\" or \"1.3-resumed\""],
 T:[["first_byte_ms(50)","100"],["first_byte_ms(50, '1.2')","200"],["first_byte_ms(50, '1.3')","150"],["first_byte_ms(50, '1.3-resumed')","100"],["first_byte_ms(50, '1.2', reused=True)","50"],["[first_byte_ms(100, t) for t in (None, '1.3', '1.2')]","[200, 300, 400]"]],
 h:["Count round trips, then multiply by rtt."],
-hz:["Every handshake is a round trip spent before any useful data. TCP needs one; TLS 1.2 needs two more, TLS 1.3 one, and a resumed TLS 1.3 session can send data right away. A kept-alive connection pays none of it.","Add up the handshake round trips (zero if reused), add one for the request itself, multiply by the RTT. A small dict maps the TLS version to its extra round trips.","<code>hs = 0 if reused else 1 + {None: 0, \"1.2\": 2, \"1.3\": 1, \"1.3-resumed\": 0}[tls]</code>; return <code>(hs + 1) * rtt</code>."],
 sol:R`def first_byte_ms(rtt, tls=None, reused=False):
     hs = 0
     if not reused:
@@ -782,7 +731,6 @@ setup:R`EV = [(0, "syn", "a"), (0, "syn", "b"), (1, "syn", "x1"), (1, "syn", "x2
 cons:["0 ≤ len(events) ≤ 10⁵","1 ≤ backlog","1 ≤ timeout"],
 T:[["syn_server(EV, 3, 10)","(3, 2)"],["syn_server(EV, 3, 4)","(2, 2)"],["syn_server(EV, 3, 10, cookies=True)","(4, 0)"],["syn_server(EV, 10, 10)","(4, 0)"],["syn_server([], 1, 1)","(0, 0)"],["syn_server([(0, 'syn', 'a'), (0, 'syn', 'a'), (1, 'ack', 'a'), (2, 'ack', 'a')], 1, 5)","(1, 0)"],["syn_server([(0, 'ack', 'z')], 1, 5, cookies=True)","(0, 0)"]],
 h:["Expire old entries before handling each event."],
-hz:["A SYN flood sends SYNs (x1, x2 here) and never ACKs, filling the half-open backlog so real clients are dropped. A short timeout frees slots sooner but cuts off slow clients. SYN cookies remove the state altogether: the server's initial sequence number encodes what it needs, so the backlog can't fill.","Keep a dict client → SYN time for the half-open backlog. At each event first delete entries with <code>t0 + timeout &lt;= t</code>. Then handle syn (ignore repeats, store if room, else drop) or ack (establish if present). In cookie mode use a set of clients that have sent a SYN instead, with no limit.","<code>for c in [c for c, t0 in half.items() if t0 + timeout &lt;= t]: del half[c]</code>. syn: cookies → <code>issued.add(client)</code>; elif already in half → skip; elif <code>len(half) &lt; backlog</code> → store; else <code>dropped += 1</code>. ack: cookie mode and in issued → discard and count; normal mode and in half → delete and count."],
 sol:R`def syn_server(events, backlog, timeout, cookies=False):
     half, issued = {}, set()
     established = dropped = 0
@@ -832,7 +780,6 @@ def parse_response(raw):
     return int(code), reason, headers, body`,
 T:[["build_request('GET', '/', {'Host': 'a.com'})","'GET / HTTP/1.1\\r\\nHost: a.com\\r\\n\\r\\n'"],["build_request('POST', '/api', {'Host': 'a.com'}, 'héllo')","'POST /api HTTP/1.1\\r\\nHost: a.com\\r\\nContent-Length: 6\\r\\n\\r\\nhéllo'"],["parse_response('HTTP/1.1 404 Not Found\\r\\nContent-Type: text/plain\\r\\n\\r\\nnope')","(404, 'Not Found', {'content-type': 'text/plain'}, 'nope')"],["parse_response('HTTP/1.1 204 No Content\\r\\nX-Id:  7 \\r\\n\\r\\n')","(204, 'No Content', {'x-id': '7'}, '')"]],
 h:["Content-Length counts bytes, not characters.","The last header line needs its CRLF, then an empty line.","Split the status line at most twice."],
-hz:["HTTP/1.1 framing is the CRLF line ending and the empty line that ends the headers; Content-Length then says how many body bytes follow. Header names are case-insensitive.","For the length, turn the body into bytes first. After joining the lines you still need the final line's CRLF plus the empty line. Splitting the status line on at most two spaces keeps \"Not Found\" together. Lowercase header names so lookups don't depend on how the server capitalised them.","Blanks: <code>encode</code>, <code>\"\\r\\n\\r\\n\"</code>, <code>2</code>, <code>lower</code>."],
 sol:R`def build_request(method, path, headers, body=""):
     lines = [method + " " + path + " HTTP/1.1"]
     if body:
@@ -854,7 +801,7 @@ why:`"héllo" is 5 characters but 6 bytes in UTF-8; a Content-Length of 5 would 
 w:["Use len(body) and join lines with a plain \\n.","CRLF line endings, an empty line after the headers, and a byte count for the body.",["Content-Length = len(body.encode())","end headers with \\r\\n\\r\\n","split(\" \", 2) for the status line","lowercase header names"],"Counting characters instead of bytes for Content-Length."]});
 
 P({id:"nf36",tp:"net",c:"net.http",t:"Status families and safe retries",d:"E",pr:1,
-p:`Write <code>family(status)</code> returning <code>"informational"</code> (1xx), <code>"success"</code> (2xx), <code>"redirect"</code> (3xx), <code>"client error"</code> (4xx), <code>"server error"</code> (5xx) or <code>"invalid"</code>. Write <code>should_retry(method, status)</code>: 429 (rate limited) and 503 (unavailable) mean the request wasn't processed, so any method may retry; 408, 500, 502 and 504 may or may not have been processed, so only idempotent methods (GET, HEAD, OPTIONS, PUT, DELETE, any letter case) retry; nothing else retries.`,
+p:`Write <code>family(status)</code> returning <code>"informational"</code> (1xx), <code>"success"</code> (2xx), <code>"redirect"</code> (3xx), <code>"client error"</code> (4xx), <code>"server error"</code> (5xx) or <code>"invalid"</code>. Write <code>should_retry(method, status)</code>: this client takes 429 (rate limited) and 503 (unavailable) to mean that the server turned the request away before doing any work, so any method may retry (servers usually mean that, but HTTP doesn't promise it); 408, 500, 502 and 504 may or may not have been processed, so only idempotent methods (GET, HEAD, OPTIONS, PUT, DELETE, any letter case) retry; nothing else retries.`,
 sig:"family(status) / should_retry(method, status)",st:R`def family(status):
     pass
 
@@ -863,7 +810,6 @@ def should_retry(method, status):
 cons:["0 ≤ status ≤ 999"],
 T:[["[family(s) for s in (200, 301, 404, 503, 101, 99, 600)]","['success', 'redirect', 'client error', 'server error', 'informational', 'invalid', 'invalid']"],["[should_retry('POST', s) for s in (429, 503, 502, 500, 400)]","[True, True, False, False, False]"],["[should_retry('get', s) for s in (502, 504, 408, 404, 201)]","[True, True, True, False, False]"],["should_retry('PUT', 500)","True"]],
 h:["status // 100 gives the family."],
-hz:["The first digit of a status code says who is responsible: 4xx means fix the request, 5xx means the server or something behind it failed. Whether a retry is safe depends on whether the first attempt may already have taken effect and on whether repeating the method is harmless.","<code>family</code> is a lookup on <code>status // 100</code>. <code>should_retry</code> checks the always-safe codes first, then the maybe-processed codes combined with an idempotent method.","<code>{1: \"informational\", ...}.get(status // 100, \"invalid\")</code>. Retry: <code>status in (429, 503)</code> or (<code>status in (408, 500, 502, 504)</code> and <code>method.upper() in IDEMPOTENT</code>)."],
 sol:R`IDEMPOTENT = {"GET", "HEAD", "OPTIONS", "PUT", "DELETE"}
 
 def family(status):
@@ -904,7 +850,6 @@ def bump(o):
 cons:["now never decreases between calls","Cache-Control is one of the three forms above"],
 T:[["(lambda o: (lambda c: [c.get('/logo', 0), c.get('/logo', 30), c.get('/logo', 60), o.calls])(Cache(o)))(Origin())","[('/logo v1', 'MISS'), ('/logo v1', 'HIT'), ('/logo v1', 'REVALIDATED'), 2]"],["(lambda o: (lambda c: [c.get('/logo', 0), c.get('/logo', 60), bump(o), c.get('/logo', 100), c.get('/logo', 130)])(Cache(o)))(Origin())","[('/logo v1', 'MISS'), ('/logo v1', 'REVALIDATED'), None, ('/logo v1', 'HIT'), ('/logo v2', 'MISS')]"],["(lambda o: (lambda c: [c.get('/feed', 0), c.get('/feed', 0), bump(o), c.get('/feed', 1), o.calls])(Cache(o)))(Origin())","[('/feed v1', 'MISS'), ('/feed v1', 'REVALIDATED'), None, ('/feed v2', 'MISS'), 3]"],["(lambda o: (lambda c: [c.get('/me', 0), c.get('/me', 1), o.calls])(Cache(o)))(Origin())","[('/me v1', 'MISS'), ('/me v1', 'MISS'), 2]"]],
 h:["Store body, etag and an absolute expiry time per URL."],
-hz:["HTTP caching has two parts. <b>Freshness</b>: within max-age a cache answers without asking anyone. <b>Validation</b>: after that it asks \"has it changed since version X?\" with If-None-Match, and a 304 costs a round trip but no body. no-cache means always validate; no-store means don't keep it at all.","Keep a dict url → {body, etag, expires}. In <code>get</code>: fresh entry → HIT. Else fetch with the entry's etag (or None). Parse Cache-Control into a TTL (None for no-store). 304 → update <code>expires</code>, REVALIDATED. 200 → store (or drop if no-store), MISS.","Policy: <code>None</code> for <code>\"no-store\"</code>, <code>int(cc[8:])</code> for <code>max-age=</code>, else 0. On 304: <code>entry[\"expires\"] = now + ttl</code>. On 200: <code>self.store[url] = {\"body\": body, \"etag\": headers[\"ETag\"], \"expires\": now + ttl}</code> unless ttl is None, in which case <code>self.store.pop(url, None)</code>."],
 sol:R`class Cache:
     def __init__(self, origin):
         self.origin = origin
@@ -970,7 +915,6 @@ setup:R`H1 = [(":method", "GET"), (":path", "/"), ("user-agent", "demo/1.0"), ("
 H2 = [(":method", "GET"), (":path", "/app.js"), ("user-agent", "demo/1.0"), ("cookie", "id=42")]`,
 T:[["encode(H1, [])","[(':method', 'GET'), (':path', '/'), ('user-agent', 'demo/1.0'), ('cookie', 'id=42')]"],["(lambda t: (encode(H1, t), encode(H2, t))[1])([])","[0, (':path', '/app.js'), 2, 3]"],["(lambda t1, t2: decode(encode(H1, t1), t2) == H1 and decode(encode(H2, t1), t2) == H2 and t1 == t2)([], [])","True"],["saved_bytes([H1, H2])","36"],["saved_bytes([H1])","0"],["saved_bytes([H1, H1, H1])","82"]],
 h:["Which list method finds a position?","Which list method adds to the end?","What type is an index?"],
-hz:["Requests on one connection repeat most headers (cookies, user agent, accept). HTTP/2 keeps a table of recently sent headers on both sides, so a repeat costs an index instead of the full text. Both sides must update their tables identically, which is why they're tied to one connection.","<code>encode</code> looks up the pair's position or appends it. <code>decode</code> tells indexes from literal pairs by type. A saved pair saves its full length minus the one byte the index costs.","Blanks: <code>index</code>, <code>append</code>, <code>int</code>, <code>1</code>."],
 sol:R`def encode(headers, table):
     out = []
     for pair in headers:
@@ -1008,7 +952,6 @@ sig:"hol(packets, lost, rto)",st:R`def hol(packets, lost, rto):
 cons:["0 ≤ len(packets) ≤ 10⁵","rto ≥ 1"],
 T:[["hol([1, 3, 5, 1, 3, 5], set(), 10)","({1: 4, 3: 5, 5: 6}, {1: 4, 3: 5, 5: 6})"],["hol([1, 3, 5, 1, 3, 5], {1}, 10)","({1: 11, 3: 11, 5: 11}, {1: 4, 3: 11, 5: 6})"],["hol([1, 1, 1, 3, 3, 3], {0}, 20)","({1: 20, 3: 20}, {1: 20, 3: 6})"],["hol([], set(), 5)","({}, {})"],["hol([7, 9], {1}, 4)","({7: 1, 9: 5}, {7: 1, 9: 5})"]],
 h:["Delivery time = the latest arrival among the frames it has to wait for."],
-hz:["HTTP/2 multiplexes streams, but over TCP they share one ordered byte stream, so a lost packet holds back every stream behind it. QUIC orders each stream separately, so the loss only delays the stream it belonged to.","First compute each frame's arrival time. Walk the frames in order keeping two running maxima: the latest arrival of all frames so far (TCP) and the latest arrival per stream (QUIC). A frame is delivered at the running maximum that applies to it; the stream's last frame sets the stream's time.","<code>arrive = [i + (rto if i in lost else 1) for i in range(len(packets))]</code>. Then for each <code>i, s</code>: <code>latest = max(latest, arrive[i])</code>; <code>tcp[s] = latest</code>; <code>per[s] = max(per.get(s, 0), arrive[i])</code>; <code>quic[s] = per[s]</code>."],
 sol:R`def hol(packets, lost, rto):
     arrive = [i + (rto if i in lost else 1) for i in range(len(packets))]
     tcp, quic, per = {}, {}, {}
@@ -1064,7 +1007,6 @@ setup:R`def err(f):
     return "no error"`,
 T:[["[public(23, 5, 6), public(23, 5, 15)]","[8, 19]"],["[shared(23, 19, 6), shared(23, 8, 15)]","[2, 2]"],["(lambda a, b: [b.open(a.seal(b'hi')), b.open(a.seal(b'there'))])(Channel(key_from(2)), Channel(key_from(2)))","[b'hi', b'there']"],["(lambda a, b: (lambda r: err(lambda: b.open((b'pay 99', r[1]))))(a.seal(b'pay 10')))(Channel(key_from(2)), Channel(key_from(2)))","'ValueError'"],["(lambda a, b: (lambda r: (b.open(r), err(lambda: b.open(r))))(a.seal(b'x')))(Channel(key_from(2)), Channel(key_from(2)))","(b'x', 'ValueError')"],["(lambda a, b: (a.seal(b'one'), err(lambda: b.open(a.seal(b'two')))))(Channel(key_from(2)), Channel(key_from(2)))[1]","'ValueError'"],["err(lambda: Channel(key_from(3)).open(Channel(key_from(2)).seal(b'x')))","'ValueError'"]],
 h:["Which number is the base and which the exponent?","Does the sender's sequence number ever change?","Which sequence number should the first record be checked against?"],
-hz:["In Diffie-Hellman each side raises the other's public value to its own secret, mod p. TLS records carry an implicit sequence number inside the MAC, so a replayed, dropped or reordered record fails verification; both sides count records in step.","<code>shared</code> has base and exponent swapped. <code>seal</code> must advance <code>send_seq</code> after tagging. <code>open</code> must check against the current <code>recv_seq</code> and advance it only after the tag verifies.","Fix to <code>pow(other_public, secret, p)</code>, add <code>self.send_seq += 1</code> in <code>seal</code>, and move <code>self.recv_seq += 1</code> after the check in <code>open</code>."],
 sol:R`import hmac, hashlib
 
 def public(p, g, secret):
@@ -1106,7 +1048,6 @@ sig:"negotiate(client_versions, server_versions, client_ciphers, server_ciphers)
 cons:["each list has at most 20 entries"],
 T:[["negotiate(['1.3', '1.2'], ['1.2', '1.3'], ['AES_128_GCM', 'CHACHA20'], ['CHACHA20', 'AES_128_GCM'])","('1.3', 'AES_128_GCM')"],["negotiate(['1.2'], ['1.2', '1.3'], ['CHACHA20'], ['AES_256_GCM', 'CHACHA20'])","('1.2', 'CHACHA20')"],["negotiate(['1.0', '1.1'], ['1.2', '1.3'], ['AES_128_GCM'], ['AES_128_GCM'])","'protocol_version'"],["negotiate(['1.3'], ['1.3'], ['AES_128_GCM'], ['CHACHA20'])","'handshake_failure'"]],
 h:["Intersect, then take the maximum."],
-hz:["Negotiation picks the best option both sides support. Servers drop old versions (TLS 1.0 and 1.1 are deprecated) and weak ciphers, so an old client fails the handshake with an alert instead of connecting insecurely.","Intersect the version lists and take the highest, comparing version numbers as tuples of ints. Then walk the client's ciphers in order and return the first one the server has.","<code>common = set(client_versions) &amp; set(server_versions)</code>; if empty return the alert; <code>max(common, key=lambda v: tuple(int(x) for x in v.split(\".\")))</code>; loop over <code>client_ciphers</code>; fall through to <code>\"handshake_failure\"</code>."],
 sol:R`def negotiate(client_versions, server_versions, client_ciphers, server_ciphers):
     common = set(client_versions) & set(server_versions)
     if not common:
@@ -1172,7 +1113,6 @@ def err(f):
     return "no error"`,
 T:[["(lambda r: [r.feed(b'BUY 10\\nSEL'), r.feed(b'L 5\\nBUY 2\\n'), r.buf])(LineReader())","[[b'BUY 10'], [b'SELL 5', b'BUY 2'], b'']"],["(lambda r: [r.feed(b'a'), r.feed(b'b'), r.feed(b'\\n\\n')])(LineReader())","[[], [], [b'ab', b'']]"],["(lambda w: (sendall(make_send(3, w), b'hello world'), w))([])","(11, [b'hel', b'lo ', b'wor', b'ld'])"],["err(lambda: sendall(make_send(0, []), b'x'))","'ConnectionError'"],["sendall(make_send(3, []), b'')","0"],["recv_exact(make_recv(b'abcdefgh', 3), 7)","b'abcdefg'"],["err(lambda: recv_exact(make_recv(b'abc', 2), 5))","'ConnectionError'"]],
 h:["Add the chunk to the buffer.","Send what hasn't gone yet.","What does recv return when the peer has closed?"],
-hz:["A TCP socket is a byte stream: <code>send</code> may take only part of your data, <code>recv</code> may return any amount up to what you asked, and an empty result means the other side closed. Code that ignores this works on localhost and breaks on real networks.","The reader appends to its buffer, then splits; the last piece is the unfinished tail. <code>sendall</code> slices from the number of bytes already sent and adds what each call took. <code>recv_exact</code> treats an empty bytes object as end of stream.","Blanks: <code>+=</code>, <code>total</code>, <code>+=</code>, <code>b\"\"</code>."],
 sol:R`class LineReader:
     def __init__(self):
         self.buf = b""
@@ -1212,7 +1152,6 @@ setup:R`EV = [(0, "a", "connect", ""), (1, "b", "connect", ""), (2, "a", "data",
 cons:["0 ≤ len(events) ≤ 10⁵","1 ≤ max_clients"],
 T:[["serve(EV, 2)","([(3, 'b', 'HI'), (4, 'c', 'BUSY'), (5, 'a', 'HELLO'), (8, 'c', 'X'), (8, 'c', 'Y')], 2)"],["serve(EV, 3)","([(3, 'b', 'HI'), (5, 'a', 'HELLO'), (8, 'c', 'X'), (8, 'c', 'Y')], 3)"],["serve([], 1)","([], 0)"],["serve([(0, 'a', 'data', 'hi\\n')], 1)","([], 0)"]],
 h:["One dict client → buffer is all the state you need."],
-hz:["An event-loop server never blocks on one client. It keeps per-connection state (here, a buffer of unfinished input) and reacts to whichever socket is ready, so a slow client sending \"hel\" doesn't stop another client's \"hi\" from being answered. A connection limit protects memory and file descriptors.","Keep <code>bufs</code> (client → partial line). connect: refuse with BUSY at the limit, else reset the buffer and update the peak. data: if registered, append, split on newlines, reply to every complete line, keep the tail. close: pop the client.","connect: <code>if len(bufs) &gt;= max_clients</code> → BUSY; else <code>bufs[client] = \"\"</code>, <code>peak = max(peak, len(bufs))</code>. data: <code>bufs[client] += data</code>; <code>*lines, bufs[client] = bufs[client].split(\"\\n\")</code>; append <code>(t, client, line.upper())</code> for each. close: <code>bufs.pop(client, None)</code>."],
 sol:R`def serve(events, max_clients):
     bufs, out, peak = {}, [], 0
     for t, client, kind, data in events:
@@ -1233,45 +1172,15 @@ sol:R`def serve(events, max_clients):
 why:`Client a's "hel" + "lo\\n" is answered once, at t = 5, while b is served at t = 3 in between: per-client buffers are what make one thread fair to everyone. Client c is refused at t = 4 but gets in at t = 7 once b's close frees a slot. asyncio's StreamReader.readline does the same buffering for you.`,
 w:["Answer each data event directly, or use one shared buffer for all clients.","Per-client buffers, a connection limit and a peak counter.",["connect: BUSY at the limit, else reset buffer","data: append, split, reply per complete line","ignore data from unknown clients","close: drop the client and its partial line"],"Counting a refused client in the peak, or keeping the buffer of a closed client so its old partial line leaks into a reconnect."]});
 
-// ---------- hints for the older problems (lessons 7-11) ----------
-PX("nw9",{cons:["0 ≤ len(events) ≤ 10⁴"],hz:[
-"TCP is a state machine: each side moves through states like LISTEN, SYN_SENT, ESTABLISHED and TIME_WAIT as it sends and receives SYN, ACK and FIN. An event that isn't allowed in the current state is a protocol error.",
-"Put the allowed transitions in a dict keyed by <code>(state, event)</code>. Start in CLOSED and look up each event; a missing key means ERROR.",
-"<code>T = {(\"CLOSED\", \"listen\"): \"LISTEN\", ...}</code> with the nine transitions; loop: <code>if (state, e) not in T: return \"ERROR\"</code>; <code>state = T[(state, e)]</code>; return the state."]});
-PX("zs15",{cons:["0 ≤ isn_c, isn_s < 2³²","0 ≤ len(sends) ≤ 10⁴"],hz:[
-"A SYN consumes one sequence number even though it carries no data, so after the handshake each side's next byte is its ISN + 1. Each data segment's seq is that side's next byte, and its ack is the next byte it expects from the other side.",
-"Write the three handshake segments by hand. Then keep a dict of each side's next sequence number; for each send, emit (side, \"DATA\", nxt[side], nxt[other]) and advance nxt[side] by the bytes sent.",
-"<code>out = [(\"c\", \"SYN\", isn_c, 0), (\"s\", \"SYN-ACK\", isn_s, isn_c + 1), (\"c\", \"ACK\", isn_c + 1, isn_s + 1)]</code>; <code>nxt = {\"c\": isn_c + 1, \"s\": isn_s + 1}</code>; for each send append and <code>nxt[side] += n</code>."]});
-PX("nw10",{cons:["raw is a well-formed HTTP/1.1 request"],hz:[
-"An HTTP/1.1 request is the request line, header lines, an empty line, then the body, with CRLF line endings. Header names are case-insensitive.",
-"Split once at the first empty line (<code>\\r\\n\\r\\n</code>) to separate head and body. Split the head into lines: the first gives method, path and version; each other line is a name and value around the first colon.",
-"<code>head, _, body = raw.partition(\"\\r\\n\\r\\n\")</code>; <code>method, path, version = lines[0].split(\" \", 2)</code>; for each header <code>name, _, value = line.partition(\":\")</code> and store <code>name.strip().lower()</code> → <code>value.strip()</code>."]});
-PX("zs16",{cons:["raw is a valid chunked body","1 ≤ size"],hz:[
-"Chunked encoding lets a server stream a body of unknown length: each chunk is its size in hex, CRLF, the bytes, CRLF, and a zero-size chunk ends it. Extensions after a semicolon on the size line are ignored.",
-"Decode with an index: find the CRLF that ends the size line, parse the hex before any <code>;</code>, stop at 0, otherwise take that many bytes and skip them plus their CRLF. Encode by slicing the body and writing each piece's hex size, CRLF, piece, CRLF, then the final <code>0\\r\\n\\r\\n</code>.",
-"<code>j = raw.index(b\"\\r\\n\", i)</code>; <code>n = int(raw[i:j].split(b\";\")[0], 16)</code>; <code>body += raw[j + 2:j + 2 + n]</code>; <code>i = j + 2 + n + 2</code>. For encoding use <code>b\"%x\\r\\n\" % len(part) + part + b\"\\r\\n\"</code>."]});
-PX("nw11",{cons:["0 ≤ n ≤ 10⁶","1 ≤ conns ≤ 100"],hz:[
-"HTTP/1.1 without pipelining fetches one resource per connection per round trip; HTTP/2 sends every request at once over a single connection.",
-"With conns parallel connections, n requests take ceil(n / conns) rounds. HTTP/2 needs one round if there is anything to fetch.",
-"Return <code>((n + conns - 1) // conns, 1 if n else 0)</code>."]});
-PX("zs17",{cons:["0 ≤ body length ≤ 10⁶","1 ≤ max_frame"],hz:[
-"HTTP/2 splits every response into frames tagged with a stream ID and interleaves them, so no single response monopolises the connection. The last frame of a stream carries END_STREAM.",
-"Keep a dict of bytes left per stream. Repeat rounds over the stream ids in ascending order: send min(max_frame, left) bytes, mark the frame as ending if nothing is left, and remove finished streams. A zero-length body still gets one (empty) ending frame.",
-"<code>left = dict(streams)</code>; <code>while left: for sid in sorted(left): n = min(max_frame, left[sid]); left[sid] -= n; done = left[sid] == 0; out.append((sid, n, done)); if done: del left[sid]</code>. Iterating over <code>sorted(left)</code> makes a copy, so deleting inside the loop is safe."]});
-PX("nw12",{cons:["key and msg are strings up to 10⁴ characters"],hz:[
-"An HMAC is a keyed hash: only someone with the key can produce the tag, and any change to the message changes it. Comparing tags must take the same time whether they differ early or late, or an attacker can learn the tag byte by byte.",
-"Encode key and message to bytes, compute HMAC-SHA256 and return the hex digest. Verify by recomputing and comparing with <code>hmac.compare_digest</code>.",
-"<code>hmac.new(key.encode(), msg.encode(), hashlib.sha256).hexdigest()</code>; <code>return hmac.compare_digest(sign(key, msg), tag)</code>."]});
-PX("zs18",{cons:["1 ≤ len(chain) ≤ 10","dates are ISO strings YYYY-MM-DD"],hz:[
-"Validating a certificate chain means checking every certificate's dates, that the leaf names the host, that each certificate was issued by the next one, that every issuer is a CA, and that the chain ends at a root you trust.",
-"ISO dates compare correctly as strings. A wildcard name <code>*.example.com</code> matches exactly one extra label: split the host once at the first dot and compare the rest. Walk adjacent pairs with <code>zip(chain, chain[1:])</code> for the issuer and CA checks, in the order the problem gives.",
-"Check expiry over all certificates; then names on <code>chain[0]</code>; then for each child/parent pair: issuer ≠ parent subject → \"broken chain\", parent not CA → \"not a CA\"; finally <code>chain[-1][\"issuer\"]</code> must be a root subject; else \"ok\"."]});
-PX("nw13",{cons:["0 ≤ len(requests) ≤ 10⁴"],hz:[
-"A port can be bound once per address. Binding to 0.0.0.0 means every interface, so it clashes with any specific address on the same port, and vice versa.",
-"Keep a list of successful binds. For each request, it clashes if some bound entry has the same port and either the same IP or a wildcard on either side. Failed binds aren't recorded.",
-"<code>clash = any(p == port and (i == ip or \"0.0.0.0\" in (i, ip)) for i, p in bound)</code>; append \"EADDRINUSE\" or record the bind and append \"ok\"."]});
-PX("zs19",{cons:["lo ≤ hi","0 < time_wait"],hz:[
-"Every outgoing connection to the same destination needs its own local port, and a closed connection holds its port in TIME_WAIT. So the port range divided by the TIME_WAIT time is the sustainable connection rate.",
-"The range lo..hi inclusive has hi − lo + 1 ports. Rate = ports / time_wait; ports needed = rate × time_wait, rounded up.",
-"<code>round((hi - lo + 1) / time_wait, 1)</code> and <code>math.ceil(rate * time_wait)</code>."]});
+// ---------- constraints for the older problems (lessons 7-11) ----------
+PX("nw9",{cons:["0 ≤ len(events) ≤ 10⁴"]});
+PX("zs15",{cons:["0 ≤ isn_c, isn_s < 2³²","0 ≤ len(sends) ≤ 10⁴"]});
+PX("nw10",{cons:["raw is a well-formed HTTP/1.1 request"]});
+PX("zs16",{cons:["raw is a valid chunked body","1 ≤ size"]});
+PX("nw11",{cons:["0 ≤ n ≤ 10⁶","1 ≤ conns ≤ 100"]});
+PX("zs17",{cons:["0 ≤ body length ≤ 10⁶","1 ≤ max_frame"]});
+PX("nw12",{cons:["key and msg are strings up to 10⁴ characters"]});
+PX("zs18",{cons:["1 ≤ len(chain) ≤ 10","dates are ISO strings YYYY-MM-DD"]});
+PX("nw13",{cons:["0 ≤ len(requests) ≤ 10⁴"]});
+PX("zs19",{cons:["lo ≤ hi","0 < time_wait"]});
 }

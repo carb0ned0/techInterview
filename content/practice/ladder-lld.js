@@ -146,7 +146,7 @@ sol:R`def fine(borrow_day, return_day, loan_days=14, per_day=1, cap=20):
 why:`Keeping the rule's numbers as parameters makes the policy easy to change and test.`,
 w:["Hard-code 14 and 1 inside the function.","Parameters with defaults.",["Due day","Days late","Cap it"],"A negative fine for early returns."]});
 
-P({id:"lo7",tp:"lld",c:"lld.vending",t:"Select a product",d:"E",pr:1,p:`Write <code>select(stock, prices, item, paid)</code> returning <code>(status, money_back)</code>: "unknown" if the item isn't sold, "sold out" if stock is 0, "not enough" if paid &lt; price (all of those return the money paid), otherwise "ok" with the change, and decrease the item's stock by 1 (modify stock in place).`,
+P({id:"lo7",tp:"lld",c:"lld.vending",t:"Select a product",d:"E",pr:1,p:`Write <code>select(stock, prices, item, paid)</code> returning <code>(status, money_back)</code>: "unknown" if the item isn't sold, "sold out" if stock is 0, "not enough" if paid &lt; price (all of those return the money paid), otherwise "ok" with the change, and decrease the item's stock by 1 (modify stock in place). An item with a price but no entry in stock is sold out.`,
 sig:"select(stock, prices, item, paid)",st:R`def select(stock, prices, item, paid):
     pass`,
 setup:R`def demo(stock, item, paid):
@@ -479,5 +479,11 @@ def normalize(provider, response):
     if provider not in ADAPTERS:
         raise ValueError("unknown provider: " + provider)
     return ADAPTERS[provider](response)`,
+setup:R`def err(f):
+    try:
+        f()
+    except Exception as e:
+        return type(e).__name__
+    return "no error"`,
 why:`The rest of the app sees one shape; a fourth provider is one more adapter.`,
 w:["if provider == ... branches scattered through checkout code.","One adapter per provider, all returning the same shape.",["One adapter each","Convert to cents","Same tuple out"],"int(19.99 * 100) gives 1998."]});

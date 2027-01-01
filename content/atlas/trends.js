@@ -6,8 +6,8 @@ const TREND_ROUTINE = [
   "<b>Monday, 15 min:</b> skim two sources from the list below. Write down only what you'd actually try.",
   "<b>Midweek, 45–60 min:</b> try one tool or idea hands-on: a tiny script, a prompt, a demo. Reading about tools doesn't stick; using them does.",
   "<b>Friday, 10 min:</b> write one line in your notes: what it is, which fundamental it builds on (queue? cache? search? state machine?), and whether it's hype or useful.",
-  "<b>Monthly:</b> press “Live briefing” on this page and ask the AI what changed this month in your target areas.",
-  "<b>Rule:</b> fundamentals first. Every “new” thing is built from concepts in the Atlas. Map it to them and you'll learn it in hours, not weeks."];
+  "<b>Monthly:</b> use the “Live briefing” on this page to ask an AI what changed this month in your target areas.",
+  "<b>Rule:</b> fundamentals first. Every “new” thing is built from ideas that are in this course. Map it to them and you'll learn it in hours, not weeks."];
 
 TRENDS.push(
  {cat:"AI for building software", hot:true, n:"Agentic coding tools",

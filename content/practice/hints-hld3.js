@@ -1,5 +1,5 @@
-// High-level system design, part 3: exercises xd31 onwards (fill the blanks / fix the bugs) and 3-level hints
-// (what to know → how it connects → the plan) for the older problems of the remaining hld lessons.
+// High-level system design, part 3: exercises xd31 onwards (fill the blanks / fix the bugs) and constraints for some
+// of the older problems of the remaining hld lessons. The hints are in content/hints/.
 {
 // ---------- exercises (one per lesson, shown inline in Learn) ----------
 P({id:"xd31",tp:"sysd",c:"hld.typeahead",t:"Suggestions from query logs with time decay (fill the blanks)",d:"E",pr:1,kind:"fill",
@@ -25,7 +25,6 @@ setup:R`LOG = [("python list", 10), ("python list", 12), ("Python tutorial", 13)
        ("pyramid", 0), ("pyramid", 0), ("java", 14)]`,
 T:[["suggest(build(LOG, 14), 'py')","['python tutorial', 'python list', 'pyramid']"],["suggest(build(LOG, 14), 'PYT')","['python tutorial', 'python list', 'pytorch']"],["suggest(build(LOG, 14, k=1), 'pyr')","['pyramid']"],["suggest(build(LOG, 14, k=2, half_life=1000), 'py')","['pyramid', 'python tutorial']"],["suggest(build(LOG, 14), 'rust')","[]"],["build(LOG, 14)['python ']","['python tutorial', 'python list']"]],
 h:["How fast does a search lose its weight?","Which slice of the query is the prefix?","What breaks ties between equal scores?"],
-hz:["Autocomplete is precomputed: an offline job scores queries from the logs (with time decay so recent searches count more) and stores, for every prefix, the best k queries. Serving is then one dictionary lookup.","The weight halves every <code>half_life</code> days. For a query of length n the prefixes are <code>q[:1]</code> … <code>q[:n]</code>. Sorting by <code>(-score, query)</code> ranks by score with alphabetical ties. A missing prefix returns an empty list.","Fill <code>half_life</code>, <code>i</code>, <code>q</code> and <code>[]</code>."],
 sol:R`def build(log, now, k=3, half_life=7):
     score = {}
     for q, day in log:
@@ -84,7 +83,6 @@ def two_files():
     return s.upload("b", 0, b"same data!!"), s.download("b")`,
 T:[["demo()[:2]","(('ok', 1, 3), ('ok', 2, 2))"],["demo()[2]","('conflict', 2, 0)"],["demo()[3]","b'hello WORLD!'"],["two_files()","(('ok', 1, 1), b'same data!!')"],["Server(4).upload('x', 0, b'abcdabcd')","('ok', 1, 1)"],["Server(4).upload('x', 1, b'abc')","('conflict', 0, 0)"]],
 h:["Which base versions should be accepted?","Where does chunk number i start in the data?","In what order must chunks be joined?"],
-hz:["Sync servers name chunks by content hash (so identical chunks are stored and sent once) and keep each file version as an ordered list of hashes. An upload must say which version it was based on; if the file has moved on since, it's a conflict, never a silent overwrite.","Only <code>base == version</code> is safe: an older base means someone else's edit would be lost. Chunk i covers bytes <code>i * size</code> to <code>(i + 1) * size</code>, not <code>i</code> to <code>i + size</code>. The chunk list is in file order, so join it as stored.","Use <code>if base != version</code>; store <code>data[i * self.size:(i + 1) * self.size]</code>; join <code>self.blobs[h] for h in hashes</code> without sorting."],
 sol:R`import hashlib
 
 def chunk_hashes(data, size):
@@ -151,7 +149,6 @@ setup:R`def run(steps, seats=("A1", "A2", "A3"), ttl=600):
     return [getattr(v, name)(*args) for name, args in steps]`,
 T:[["run([('hold', (['A1', 'A2'], 0)), ('hold', (['A2', 'A3'], 10)), ('hold', (['A3'], 20)), ('available', (30,))])","[1, None, 2, []]"],["run([('hold', (['A1'], 0)), ('available', (599,)), ('available', (600,)), ('hold', (['A1'], 600))])","[1, ['A2', 'A3'], ['A1', 'A2', 'A3'], 2]"],["run([('hold', (['A1'], 0)), ('confirm', (1, 599)), ('hold', (['A2'], 100)), ('confirm', (2, 700)), ('confirm', (1, 700)), ('available', (700,))])","[1, True, 2, False, False, ['A2', 'A3']]"],["run([('hold', (['A1', 'A2'], 0)), ('confirm', (1, 10)), ('available', (5000,)), ('hold', (['A1'], 5000))])","[1, True, ['A3'], None]"],["run([('hold', (['Z9'], 0)), ('hold', (['A1', 'Z9'], 0)), ('available', (1,))])","[None, None, ['A1', 'A2', 'A3']]"]],
 h:["Which seats can be held?","When does the hold expire?","Which seats become sold?"],
-hz:["A booking system never sells a seat twice by moving it through free → held → sold, with every step checked against the current state. Holds carry an expiry time so abandoned checkouts give their seats back without anyone cleaning up.","A hold is possible only if the requested seats are a subset of the free set (all-or-nothing). It expires at now + ttl. Confirming needs a live hold (release has already removed expired ones), and its seats join the sold set, never the free set again.","Fill <code>free</code>, <code>self.ttl</code>, <code>holds</code> and <code>seats</code>."],
 sol:R`class Venue:
     def __init__(self, seats, ttl):
         self.free, self.ttl = set(seats), ttl
@@ -229,7 +226,6 @@ def bad(cents):
         return "rejected"`,
 T:[["run()[:3]","('pay_k1', 'pay_k1', 'pay_k2')"],["run()[3:6]","(-2999, 2910, 89)"],["run()[6]","True"],["retries()","(3, -100)"],["[bad(0), bad(1.5), bad(-5), bad(1)]","['rejected', 'rejected', 'rejected', 'accepted']"],["(lambda p: (p.pay('x', 'a', 'm', 55), p.balance('m'), p.balance('fees')))(Payments(fee_pct=10))","('pay_x', 50, 5)"]],
 h:["What type does the fee have?","Do the three entries sum to zero?","Under which key is the result remembered?"],
-hz:["A payment service must be safe to retry (an idempotency key returns the first result instead of charging again) and must keep money exact (integer cents, double entry: every payment's entries sum to zero).","<code>/</code> produces a float fee such as 29.97; use <code>//</code>. The merchant must receive cents − fee, otherwise the entries add up to +fee instead of 0. The result must be stored under the idempotency key, the thing the next request is checked against.","Use <code>cents * self.fee_pct // 100</code>, credit <code>cents - fee</code> to the merchant, and store <code>self.results[key]</code>."],
 sol:R`class Payments:
     def __init__(self, fee_pct=3):
         self.fee_pct, self.results, self.ledger = fee_pct, {}, []
@@ -282,7 +278,6 @@ setup:R`def feed(events, window=3):
 EV = [("a", 0, 5), ("b", 0, 1), ("b", 1, 4), ("c", 2, 3), ("a", 2, 1), ("b", 3, 2), ("c", 3, 4)]`,
 T:[["feed(EV).top(2, 3)","[('c', 7), ('b', 6)]"],["feed(EV).top(3, 2)","[('a', 6), ('b', 5), ('c', 3)]"],["feed(EV, window=10).top(2, 3)","[('b', 7), ('c', 7)]"],["feed(EV).top(5, 100)","[]"],["feed([('x', 5, 1), ('y', 5, 1)], 1).top(5, 5)","[('x', 1), ('y', 1)]"]],
 h:["How many views does add record?","Which buckets have left the window?","How do you add one Counter into another?"],
-hz:["Streaming top-K keeps counts in time buckets: adding a view touches one bucket, old buckets fall out of the window whole, and the answer merges the live buckets and takes the k largest.","<code>add</code> increments by n. A bucket at minute m is outside the window once <code>m &lt;= now - window</code>. <code>Counter.update(other)</code> adds counts. Sorting by <code>(-count, item)</code> gives the order with alphabetical ties.","Fill <code>n</code>, <code>window</code>, <code>update</code> and <code>kv[0]</code>."],
 sol:R`from collections import Counter
 
 class Trending:
@@ -304,144 +299,11 @@ class Trending:
 why:`"Most viewed in the last hour" is computed exactly like this, only partitioned by item across many machines: per-minute buckets make expiry cheap (drop a whole bucket), and the final answer merges live buckets and keeps the top k. In the sample, a's early burst leaves the 3-minute window and c takes the lead.`,
 w:["Keep one total per item forever.","Per-minute buckets, drop expired ones, merge live ones, sort by (-count, item).",["add n to the minute's Counter","delete buckets with m <= now - window","sum the buckets with m <= now","sort by (-count, item) and keep k"],"Forgetting the window: the all-time leader stays on top long after everyone stopped watching it."]});
 
-// ---------- hints for the lessons' older problems, continued ----------
+// ---------- constraints for the lessons' older problems, continued ----------
 // hld.typeahead
-PX("sd46",{hz:[
-"Autocomplete stores queries in a trie and caches the best K completions at every node, so a suggestion is a walk down the prefix with no search of the subtree. Each add must refresh the cache on every node along the query's path.",
-"Keep a dict of total counts. In <code>add</code>, update the count, then walk from the root through each character, and at each node (root included) remove the query's old entry from <code>top</code>, add <code>(-count, query)</code>, sort and keep K. <code>suggest</code> walks the prefix and returns the first k queries of the node's cache.",
-"Node shape <code>{\"kids\": {}, \"top\": []}</code>; entries <code>(-count, query)</code> sort by count descending then alphabetically; return <code>[]</code> when a child is missing."]});
-PX("zh23",{hz:[
-"Time decay makes suggestions follow what people search now: each search's weight halves every half_life days, so a search from today counts 1 and one from a week ago counts 0.5.",
-"Lower-case the prefix once. For each search whose query starts with it (case-insensitively) and whose day is not in the future, add <code>0.5 ** ((now - day) / half_life)</code> to that query's score. Then sort by score descending, ties alphabetical, and keep k.",
-"<code>score[q] = score.get(q, 0) + 0.5 ** ((now - day) / half_life)</code>; <code>sorted(score, key=lambda q: (-score[q], q))[:k]</code>."]});
-PX("lh19",{cons:["0 ≤ len(times) ≤ 10⁵; 1 ≤ wait"],hz:[
-"Debouncing waits for the user to pause: a request is sent wait ms after a keystroke only if no other keystroke follows within wait ms. The last keystroke always triggers one.",
-"Walk the keystrokes with their index. A keystroke sends if it's the last one, or the gap to the next keystroke is at least wait; the send time is t + wait.",
-"<code>if i == len(times) - 1 or times[i + 1] - t &gt;= wait: out.append(t + wait)</code>."]});
-PX("lh59",{hz:[
-"Typo tolerance needs an edit-distance test, but only \"within one edit\", which is a single linear scan: walk both strings, allow one mismatch, and skip a character in the longer string when the lengths differ.",
-"<code>within_one</code>: lengths may differ by at most 1; make a the shorter; on a mismatch count an edit, advance both pointers if the lengths are equal, otherwise only the longer one's; leftover characters count as edits. <code>suggest</code>: exact prefix matches first, then words whose first n−1, n or n+1 characters are within one edit of the prefix, each group sorted by (−count, word).",
-"<code>exact = [w for w in counts if w.startswith(prefix)]</code>; fuzzy excludes exact ones and tests <code>within_one(prefix, w[:m])</code> for m in (n − 1, n, n + 1) with m ≥ 0; return <code>(sorted(exact, key=key) + sorted(fuzzy, key=key))[:k]</code>."]});
-PX("bhld-typeahead-1",{hz:[
-"A trie stores words character by character; a marker key (here <code>\"$\"</code>) at the last node holds the word's count. All words with a prefix live in the subtree under the prefix's node.",
-"<code>add</code> walks or creates nodes for each character and adds to the <code>\"$\"</code> count. <code>words</code> finds the prefix's node (or nothing), then walks its subtree depth-first, collecting <code>(path, count)</code> at every <code>\"$\"</code>.",
-"<code>node = node.setdefault(ch, {})</code>; <code>node[\"$\"] = node.get(\"$\", 0) + count</code>; a recursive <code>walk(node, path)</code>; return <code>sorted(out)</code>."]});
-PX("bhld-typeahead-2",{hz:[
-"Without a cache, top-k under a prefix means collecting every word in the subtree and picking the best: correct, but the cost grows with the subtree.",
-"Reuse <code>trie.words(prefix)</code>, sort by count descending with alphabetical ties, take k and keep only the words.",
-"<code>sorted(trie.words(prefix), key=lambda wc: (-wc[1], wc[0]))[:k]</code>, then <code>[w for w, _ in ...]</code>."]});
-PX("bhld-typeahead-3",{hz:[
-"Caching the top k at each node trades memory and update work for O(prefix length) reads: after every add, only the nodes on the added word's path can change their top k.",
-"Store the cache under a <code>\"#\"</code> key in each node, so the subtree walk must skip it. After <code>super().add</code>, for every prefix of the word (including the empty one) recompute <code>top(self, prefix, k)</code> and store it. <code>fast_top</code> walks the prefix and reads the cache.",
-"Override <code>words</code> to ignore <code>\"#\"</code>; <code>for i in range(len(word) + 1): self._node(word[:i])[\"#\"] = top(self, word[:i], self.k)</code>; <code>node.get(\"#\", [])</code>."]});
-// hld.dropbox
-PX("sd47",{hz:[
-"Sync clients name chunks by content hash and upload only chunks the server doesn't have; the manifest (the ordered hash list) describes the file.",
-"Hash each slice of size bytes with SHA-256. Turn the server's hashes into a set; walk the manifest and record the index of every hash not in the set, adding it so a chunk repeated within the file is uploaded once.",
-"<code>[hashlib.sha256(data[i:i + size]).hexdigest() for i in range(0, len(data), size)]</code>; <code>if h not in have: upload.append(i); have.add(h)</code>."]});
-PX("sd48",{hz:[
-"Optimistic concurrency: each upload says which version it was based on. If the server has moved on, the upload is a conflict and is saved as a conflicted copy, never a silent overwrite.",
-"Start at version 1 with content \"v1\". For each upload, if base equals the current version, bump the version and take the content; otherwise append a conflicted-copy name with the content.",
-"<code>if base == version: version += 1; content = new</code> else <code>copies.append((f\"file ({device}'s conflicted copy)\", new))</code>."]});
-PX("lh20",{hz:[
-"Comparing per-chunk hashes tells a client which parts of a file changed without comparing the bytes themselves.",
-"Hash each size-character slice (encoded to bytes) and keep the first 8 hex characters. A position changed if it's beyond the old list or the hashes differ.",
-"<code>hashlib.sha256(data[i:i + size].encode()).hexdigest()[:8]</code>; <code>[i for i, h in enumerate(new) if i &gt;= len(old) or old[i] != h]</code>."]});
-PX("lh60",{hz:[
-"Content-defined chunking cuts where a hash of the last few characters hits a pattern, so cut points move with the content: an insert near the start changes one chunk instead of shifting all of them.",
-"Track the current chunk's start. At each position compute its size and the window sum of ord() over the last w characters (clipped at 0). Cut when size ≥ lo and (sum % m == 0 or size ≥ hi). Append any leftover at the end. <code>reused</code> counts new chunks present in the old set.",
-"<code>h = sum(map(ord, data[max(0, i - w + 1):i + 1]))</code>; <code>if size &gt;= lo and (h % m == 0 or size &gt;= hi)</code>; <code>return sum(1 for c in new if c in have), len(new)</code>."]});
-PX("bhld-dropbox-1",{hz:[
-"A snapshot maps each path to its content hash; comparing two snapshots tells you what to sync.",
-"Added = paths only in new; removed = only in old; modified = in both with different hashes. Dict key views support set operations.",
-"<code>sorted(new.keys() - old.keys())</code>, <code>sorted(old.keys() - new.keys())</code>, and <code>sorted(p for p in old.keys() &amp; new.keys() if old[p] != new[p])</code>."]});
-PX("bhld-dropbox-2",{hz:[
-"Three-way sync compares local and remote with the last synced base: whoever differs from the base changed it. Both changed, differently, is a conflict.",
-"For every path in the union, get b, l, r (None if missing). Equal l and r: nothing. l unchanged from base: the remote changed it, so download (or delete locally if r is None). r unchanged: upload (or delete remote if l is None). Otherwise conflict.",
-"<code>for p in sorted(base.keys() | local.keys() | remote.keys())</code>; check <code>l == r</code>, then <code>l == b</code>, then <code>r == b</code>."]});
-PX("bhld-dropbox-3",{hz:[
-"Conflicts keep both versions: the losing edit is saved under a name that says whose copy it is, with the tag before the file's extension.",
-"Split off the folder with <code>rpartition(\"/\")</code>, then the extension from the file name only with <code>rpartition(\".\")</code>. If there is a dot and a non-empty stem, insert the tag before the extension; otherwise append it.",
-"<code>tag = \" (\" + device + \"'s conflicted copy \" + date + \")\"</code>; <code>stem + tag + \".\" + ext if dot and stem else name + tag</code>; rejoin with the folder."]});
+PX("lh19",{cons:["0 ≤ len(times) ≤ 10⁵; 1 ≤ wait"]});
 // hld.ticketmaster
-PX("sd49",{cons:["0 ≤ len(arrivals) ≤ 10⁵; 1 ≤ rate"],hz:[
-"A virtual waiting room admits users in arrival order at a fixed rate per minute, so the booking service sees a steady flow instead of the whole crowd at once.",
-"Track the current minute and how many were admitted in it. If a user arrives after the current minute, jump to their arrival minute with a fresh count. If the minute is full, move to the next one. Admit them there.",
-"<code>if arrived &gt; minute: minute, used = arrived, 0</code>; <code>if used == rate: minute, used = minute + 1, 0</code>; <code>out[user] = minute; used += 1</code>."]});
-PX("sd50",{hz:[
-"Read-then-write in two steps oversells: two requests both read \"1 left\" and both sell. An atomic conditional decrement checks the current value at write time.",
-"Remember what each request read. In naive mode a write sets remaining to its stale read − 1 and sells if that read was positive. In atomic mode a write sells only if remaining is positive right now, and decrements it.",
-"<code>seen[req] = remaining</code> on read; naive: <code>if seen[req] &gt; 0: remaining = seen[req] - 1; sold += 1</code>; atomic: <code>if remaining &gt; 0: remaining -= 1; sold += 1</code>."]});
-PX("lh61",{hz:[
-"Seat holds are all-or-nothing reservations with an expiry: a hold succeeds only if every seat is free, and an unconfirmed hold simply stops counting after its TTL.",
-"<code>status</code> returns sold, held (some unexpired hold contains the seat) or free. <code>hold</code> refuses if any seat is unknown or not free, else stores <code>(user, set(seats), now + ttl)</code> under the next id. <code>confirm</code> pops the hold and sells its seats only if now is before its expiry.",
-"<code>any(seat in s and now &lt; exp for _, s, exp in self.holds.values())</code>; <code>self.n += 1</code>; <code>if h is None or now &gt;= h[2]: return False</code>."]});
-PX("bhld-ticketmaster-1",{hz:[
-"A waiting room is a first-come queue: each user gets one place, and joining again keeps the original place.",
-"Append the user only if they aren't already queued; the position is the 1-based index.",
-"<code>if user not in self.queue: self.queue.append(user)</code>; <code>return self.queue.index(user) + 1</code>; position returns None for unknown users."]});
-PX("bhld-ticketmaster-2",{hz:[
-"Admission happens in batches: every tick the gate lets the first n waiting users in and remembers when each was admitted.",
-"Split the queue into the first n (the batch) and the rest, record each batch user's admission time, and return the batch. Positions of those still waiting shift down automatically.",
-"<code>batch, self.queue = self.queue[:n], self.queue[n:]</code>; <code>self.admitted[u] = now</code>."]});
-PX("bhld-ticketmaster-3",{hz:[
-"Admitted users get a limited purchase window, so a slow or absent user can't keep their turn (and their seats) forever.",
-"<code>can_buy</code> is true only for admitted users whose window hasn't passed. <code>expired</code> lists admitted users whose window has passed, sorted, so their seats can go back on sale.",
-"<code>t = self.admitted.get(user)</code>; <code>t is not None and now - t &lt; window</code>; <code>sorted(u for u, t in self.admitted.items() if now - t &gt;= window)</code>."]});
-// hld.payment
-PX("sd51",{hz:[
-"A double-entry ledger records every transfer as a debit and a matching credit, in integer cents, so all entries sum to zero. Repeating a transaction id must not move money again.",
-"Check, in order: a seen txn_id returns \"duplicate\"; a non-integer or non-positive amount returns \"invalid\"; a non-external source without enough balance returns \"insufficient\". Otherwise append both entries and remember the id.",
-"<code>self.entries += [(txn_id, src, -amount), (txn_id, dst, amount)]</code>; balance sums an account's entries; check sums all of them and compares with 0."]});
-PX("sd52",{hz:[
-"Reconciliation compares your records with the provider's settlement report to find payments only one side knows about and amounts that disagree.",
-"Turn both dicts' keys into sets. Missing at the provider = ours − theirs; missing in ours = theirs − ours; mismatches = ids in both with different amounts. Sort every list.",
-"<code>sorted(a - b)</code>, <code>sorted(b - a)</code>, <code>sorted(k for k in a &amp; b if ours[k] != theirs[k])</code>."]});
-PX("lh62",{hz:[
-"Webhooks arrive late, out of order and more than once. Deduplicate by event id, let a payment's status only move forward, and post each money movement exactly once.",
-"Skip seen event ids. Update the status only if the new type ranks higher than the current one. For captured and refunded, post +amount or −amount once per (payment, type), tracked in a set, whatever order the events arrive in.",
-"<code>RANK = {\"created\": 0, \"authorized\": 1, \"captured\": 2, \"refunded\": 3}</code>; <code>if pid not in status or RANK[typ] &gt; RANK[status[pid]]</code>; <code>posted.add((pid, typ))</code>."]});
-PX("bhld-payment-1",{hz:[
-"An idempotency key makes a retry safe: the first request with a key does the work and stores the result; later ones return the stored result.",
-"Store results in a dict by key. On a new key, create the next charge id from the number of stored results and save <code>(charge_id, amount)</code>. Always return the stored entry.",
-"<code>if key not in self.results: self.results[key] = (\"ch\" + str(len(self.results) + 1), amount)</code>; <code>count</code> is <code>len(self.results)</code>."]});
-PX("bhld-payment-2",{hz:[
-"Reusing an idempotency key for a different request is a client bug; silently returning the old result would hide it, so reject it.",
-"Look up the stored result for the key. If it exists and its amount differs, raise ValueError; otherwise defer to the parent's charge.",
-"<code>prev = self.results.get(key)</code>; <code>if prev is not None and prev[1] != amount: raise ValueError(...)</code>; <code>return super().charge(key, amount)</code>."]});
-PX("bhld-payment-3",{hz:[
-"Double entry: every transfer is two entries, −amount for the source and +amount for the destination, so the ledger always sums to zero.",
-"Reject non-positive amounts with ValueError; append both entries; a balance sums one account's entries; check sums all entries.",
-"<code>self.entries += [(src, -amount), (dst, amount)]</code>; <code>sum(d for a, d in self.entries if a == account)</code>; <code>sum(d for _, d in self.entries) == 0</code>."]});
-// hld.leaderboard
-PX("sd53",{hz:[
-"A leaderboard needs fast updates, top-k and rank. Keeping a sorted list of <code>(-score, player)</code> means top-k is a slice and rank is a binary search; an update removes the old entry and inserts the new one.",
-"In <code>add</code>, if the player exists, find their old tuple with <code>bisect_left</code> and delete it; update the score; <code>insort</code> the new tuple. <code>top</code> slices and negates. <code>rank</code> is the bisect position + 1, or None.",
-"<code>del self.order[bisect.bisect_left(self.order, old)]</code>; <code>bisect.insort(self.order, (-self.scores[player], player))</code>; <code>bisect.bisect_left(self.order, key) + 1</code>."]});
-PX("zh24",{hz:[
-"Competition ranking (\"1224\"): a player's rank is 1 + the number of strictly higher scores, so tied players share a rank and the next rank skips.",
-"Sort players by (−points, name). Compute each player's rank by counting higher scores. Find the player's index and return the slice from k above to k below, as (rank, player, points).",
-"<code>order = sorted(scores, key=lambda p: (-scores[p], p))</code>; <code>rank[p] = 1 + sum(1 for v in pts if v &gt; scores[p])</code>; <code>order[max(0, i - k):i + k + 1]</code>."]});
-PX("lh21",{hz:[
-"With competition ranking, ties share a rank: your rank is 1 plus the number of players with a strictly higher score.",
-"Read the player's score and count the scores greater than it.",
-"<code>1 + sum(1 for s in scores.values() if s &gt; me)</code>."]});
-PX("lh63",{hz:[
-"A huge leaderboard can be split by score range: a player's rank is the number of players in all higher shards plus those above them in their own shard.",
-"Find a score's shard with <code>bisect_right(bounds, s) - 1</code>. <code>add</code> removes an existing score from its old shard (bisect_left + pop) and insorts the new one. <code>rank</code> adds the sizes of higher shards to the count of larger scores in its own shard.",
-"<code>higher = sum(len(x) for x in self.shards[i + 1:]) + len(sh) - bisect.bisect_right(sh, s)</code>; return <code>higher + 1</code>."]});
-PX("bhld-leaderboard-1",{hz:[
-"Top-k doesn't need a full sort: a heap selects the k best in O(n log k).",
-"Order by score descending, ties by name: use <code>heapq.nsmallest</code> with the key (−score, name).",
-"<code>heapq.nsmallest(k, scores.items(), key=lambda kv: (-kv[1], kv[0]))</code>."]});
-PX("bhld-leaderboard-2",{hz:[
-"A live board accumulates points per player and answers top-k queries from the current totals.",
-"Keep a dict of scores; <code>add</code> adds to the player's total, <code>score</code> returns it (0 if unknown), <code>top</code> reuses <code>top_k</code>.",
-"<code>self.scores[player] = self.scores.get(player, 0) + points</code>; <code>return top_k(self.scores, k)</code>."]});
-PX("bhld-leaderboard-3",{hz:[
-"\"Players around me\" is a window of the ranked list centred on the player, which is how games show a rank among millions without listing them all.",
-"Rank everyone by (−score, name), find the player's index, and slice from n above to n below, numbering positions from 1 with <code>enumerate(..., lo)</code>.",
-"<code>lo = max(0, i - n)</code>; <code>[(j + 1, p, s) for j, (p, s) in enumerate(ranked[lo:i + n + 1], lo)]</code>; attach with <code>Board.around = around</code>."]});
+PX("sd49",{cons:["0 ≤ len(arrivals) ≤ 10⁵; 1 ≤ rate"]});
 
 // ---------- exercises, continued ----------
 P({id:"xd36",tp:"sysd",c:"hld.ratelimiter",t:"A sliding-window limiter on a shared Redis (fix the bugs)",d:"E",pr:1,kind:"bug",
@@ -489,7 +351,6 @@ def expiry():
     return r.get("k", 4), r.get("k", 5)`,
 T:[["run([0, 1, 2, 3, 4, 5])","[True, True, True, True, False, False]"],["run([0, 1, 2, 3, 10, 11, 12, 15, 19])","[True, True, True, True, False, True, False, True, True]"],["run([0, 1, 2, 3, 25, 26, 27, 28, 29])","[True, True, True, True, True, True, True, True, False]"],["expiry()","(1, 0)"],["run([0, 0, 0, 0, 0, 0], limit=2, users=['a', 'b', 'a', 'b', 'a', 'b'])","[True, True, True, True, False, False]"]],
 h:["When exactly does a key expire?","How much of the previous window still counts at the start of a new one?","How long must a window's counter live?"],
-hz:["A sliding-window counter keeps one counter per fixed window in Redis and blends the previous window into the estimate, weighted by how much of it still overlaps the last <code>window</code> seconds. Expiry keeps old keys from piling up.","Expiry is at <code>now &gt;= expires_at</code>, so the comparison must be <code>&gt;=</code>. At the start of a window the whole previous window overlaps, so its weight is 1 − elapsed fraction, not the fraction itself. The current key becomes the next window's previous one, so it must outlive its own window: 2 × window.","Use <code>now &gt;= e[1]</code>, <code>weight = 1 - (now % window) / window</code>, and <code>r.incr(..., now, 2 * window)</code>."],
 sol:R`class Redis:
     def __init__(self):
         self.data = {}                      # key -> [value, expires_at]
@@ -553,7 +414,6 @@ DOCS = ["shipping takes five to seven days", "refunds are possible within thirty
 Q = "can I get a refund"`,
 T:[["build(SYS, HIST, DOCS, Q, 60, 10)","(['You are a helpful support assistant', 'which order number', 'it is order 1234', 'let me check that', 'any news yet', 'can I get a refund'], 49)"],["build(SYS, HIST, DOCS, Q, 100, 10)[0][:3]","['You are a helpful support assistant', 'shipping takes five to seven days', 'refunds are possible within thirty days of delivery for unused items']"],["build(SYS, HIST, [], Q, 40, 10)","(['You are a helpful support assistant', 'any news yet', 'can I get a refund'], 26)"],["build(SYS, [], DOCS, Q, 20, 5)","None"],["len(build(SYS, HIST, DOCS, Q, 1000, 100)[0])","10"]],
 h:["What share of the limit may documents use?","Which end of the history is most important?","What happens when the next turn doesn't fit?"],
-hz:["An LLM call has a fixed context window. A context builder spends it deliberately: the system prompt and the question always go in, retrieved documents get a capped share, and the remaining room holds as many of the newest turns as fit, with the reply's room reserved.","Documents may fill the running total up to <code>limit // 2</code>; one that doesn't fit is skipped, but later smaller ones may still fit. History is walked newest first with <code>reversed</code> and inserted at the front to keep the original order; the first turn that doesn't fit ends the loop, because older turns would leave a gap in the conversation. Return the total used.","Fill <code>2</code>, <code>reversed</code>, <code>break</code> and <code>used</code>."],
 sol:R`def tokens(text):
     return len(text.split()) + 4          # words plus per-message overhead
 
@@ -613,7 +473,6 @@ setup:R`def city(moves=()):
     return g`,
 T:[["city().nearby(8, 8, 10, 5)","['d2', 'd3', 'd1']"],["city().nearby(8, 8, 10, 1)","['d2']"],["city([('d2', 50, 50)]).nearby(8, 8, 10, 5)","['d3', 'd1']"],["city().nearby(0, 0, 5, 5)","['d1', 'd5']"],["city().nearby(30, 25, 5, 5)","['d4']"],["city([('d4', 1, 2)]).nearby(15, 15, 25, 9)","['d2', 'd3', 'd4', 'd1', 'd5']"]],
 h:["Which rounding puts -3 in cell -1?","How do you remove an item from a set without an error?","Is the last cell of the range included, and is a point exactly at the radius?"],
-hz:["Location services bucket objects into grid cells so a proximity query reads only a few cells: the query's cell and its neighbours out to the radius. Moving objects must leave their old cell on every update, or stale copies show up in searches.","<code>math.floor</code> rounds toward minus infinity, so -0.3 becomes -1 (int would give 0). A set's <code>discard</code> removes an element. <code>range</code> excludes its end, so the upper bound needs <code>+ 1</code> to include the last cell. Distances at most the radius count, so the test is <code>&lt;=</code>.","Fill <code>floor</code> (twice), <code>discard</code>, <code>+ 1</code> (twice) and <code>&lt;=</code>."],
 sol:R`import math
 
 class Grid:
@@ -678,7 +537,6 @@ setup:R`def story():
     return a, ok`,
 T:[["story()[1]","[True, True, True, True, False, True, True]"],["story()[0].balance()","42"],["[story()[0].balance(n) for n in range(7)]","[0, 100, 70, 75, 0, 40, 42]"],["story()[0].snaps","{0: 0, 3: 75, 6: 42}"],["(lambda a: (a.deposit(10), a.withdraw(10), a.balance()))(Account(2))","(True, True, 0)"]],
 h:["Which events still need replaying after the snapshot?","May a customer withdraw exactly their balance?","Under which event count should the snapshot be stored?"],
-hz:["In event sourcing the log is the truth and state is a replay of it. Snapshots are shortcuts: the balance after n events, so replay can start at n. Business rules run in the command, before an event is recorded.","After starting from the snapshot at <code>base</code>, replay only <code>events[base:n]</code>; replaying from the beginning counts the snapshot's events twice. \"Exceeds the balance\" means <code>amount &gt; balance</code>. The balance after n events belongs under key n, the length after the append.","Use <code>self.events[base:n]</code>, <code>if amount &gt; self.balance()</code>, and <code>self.snaps[len(self.events)] = ...</code>."],
 sol:R`class Account:
     def __init__(self, snapshot_every=3):
         self.events, self.snaps, self.every = [], {0: 0}, snapshot_every
@@ -707,116 +565,6 @@ sol:R`class Account:
             self.snaps[len(self.events)] = self.balance()`,
 why:`Snapshots are pure optimisation, so the defining test is that balance(n) is identical with and without them, for every n. Two of the bugs break exactly that (double replay, a snapshot filed one event early); the third is a rule bug in the command. Because the log is the truth, fixing the code fixes every past balance too.`,
 w:["Keep a balance column and overwrite it.","Append events; balance = latest snapshot at or before n plus the events after it.",["base = max snapshot index ≤ n; replay events[base:n]","withdraw refuses only amount > balance","append the event; every k-th event, snapshot under the new length","time travel: balance(n) for any n"],"Replaying the whole log on top of a snapshot: balances double after the first snapshot, but only once the log is long enough to have one."]});
-
-// ---------- hints for the lessons' older problems, continued ----------
-// hld.ratelimiter
-PX("sd54",{hz:[
-"A shared store makes every gateway count against the same number. A fixed-window limiter is INCR on a key that names the user and the window, with an expiry set when the key is created so old windows clean themselves up.",
-"The store keeps <code>[value, expires_at]</code>; a helper deletes an entry once now ≥ its expiry. <code>incr</code> starts a missing or expired key at 0 and adds 1. <code>expire</code> sets now + seconds on a live key. <code>allow</code> builds the key, increments it, sets the expiry when the count is 1, and allows if count ≤ limit.",
-"<code>key = f\"rl:{user}:{now // window}\"</code>; <code>count = store.incr(key, now)</code>; <code>if count == 1: store.expire(key, window, now)</code>; <code>return count &lt;= limit</code>."]});
-PX("zh25",{hz:[
-"GCRA stores one timestamp per key, the theoretical arrival time (TAT): when the next request would be due if traffic were perfectly smooth. A request may arrive early by up to burst intervals.",
-"The emission interval is 1 / rate. For a request at t, take <code>tat = max(stored TAT or t, t)</code>. If <code>tat - t</code> exceeds burst × interval (with a tiny epsilon for float error), reject without changing anything; otherwise allow and store tat + interval.",
-"<code>self.T = 1 / rate</code>; <code>if tat - t &gt; self.burst * self.T + 1e-9: return False</code>; <code>self.tat[key] = tat + self.T</code>."]});
-PX("lh22",{hz:[
-"A fixed-window limiter names its counter after the window number, now // window, so a new window automatically gets a new key.",
-"Compute the window number n; the key is the user plus \":\" plus n; the window ends at (n + 1) × window, so the seconds until reset are that minus now.",
-"<code>n = now // window</code>; <code>return user + \":\" + str(n), (n + 1) * window - now</code>."]});
-PX("bhld-ratelimiter-1",{hz:[
-"Redis-style counters live in a dict of <code>[value, expires_at]</code>; a key is treated as missing once now ≥ its expiry, which is how windowed counters clean up.",
-"Write a <code>_live(key, now)</code> helper that deletes and returns None for expired keys. <code>incr</code> creates <code>[0, None]</code> when missing and adds 1; <code>expire</code> sets now + seconds on a live key; <code>get</code> returns the value or None.",
-"<code>if e and e[1] is not None and now &gt;= e[1]: del self.data[key]</code>; <code>e = self.data[key] = [0, None]</code>; <code>e[1] = now + seconds</code>."]});
-PX("bhld-ratelimiter-2",{hz:[
-"The classic Redis fixed-window limiter is two commands: INCR the window's key, and EXPIRE it on the first increment.",
-"Build the key from the user and now // window, increment it, set the expiry to window seconds when the result is 1, and allow if the count is within the limit.",
-"<code>n = r.incr(key, now)</code>; <code>if n == 1: r.expire(key, window, now)</code>; <code>return n &lt;= limit</code>."]});
-PX("bhld-ratelimiter-3",{hz:[
-"The sliding-window counter blends the previous fixed window into the current one, weighted by how much of it still overlaps the last window seconds. It fixes the double burst at window boundaries with just two counters.",
-"Read the previous and current counts (0 if missing). Estimate prev × (1 − (now % window) / window) + count. If estimate + 1 exceeds the limit, reject without counting. Otherwise increment the current key, give it an expiry of 2 × window on creation, and allow.",
-"<code>estimate = prev * (1 - (now % window) / window) + count</code>; <code>if estimate + 1 &gt; limit: return False</code>; <code>if r.incr(key, now) == 1: r.expire(key, 2 * window, now)</code>."]});
-// hld.llmapp
-PX("sd55",{hz:[
-"A model call must fit its token budget minus room for the reply. Some messages are mandatory (the system prompt and the latest message); the rest are filled newest first, because recent turns matter most.",
-"Cost = word count + 4. Keep the first message if it's a system message (and not also the last). If the required messages exceed the limit, return None. Walk the middle messages from newest to oldest, stopping at the first that doesn't fit, then return them in original order.",
-"<code>limit = budget - reserve</code>; <code>for m in reversed(middle): if used + cost(m) &gt; limit: break</code>; <code>return head + kept[::-1] + [last]</code>."]});
-PX("sd56",{hz:[
-"Server-sent events are text lines; the network can split a line anywhere, so keep a buffer and only process complete lines (ending in a newline). Only <code>data:</code> lines matter, and <code>[DONE]</code> ends the stream.",
-"Append each chunk to the buffer; while it contains a newline, split off one line. Skip lines that don't start with \"data: \". If the payload is [DONE], return what you have; otherwise parse the JSON and collect its delta.",
-"<code>line, buf = buf.split(\"\\n\", 1)</code>; <code>payload = line[len(\"data: \"):]</code>; <code>out.append(json.loads(payload)[\"delta\"])</code>; return <code>\"\".join(out)</code>."]});
-PX("lh64",{hz:[
-"A model gateway routes each request to the preferred model that can take it: the request must fit the model's maximum size and its tokens-per-minute budget for that minute.",
-"Track usage per (model, minute). For each request try the models in order: skip if the request exceeds max_tokens or would push that minute's usage over the limit; otherwise record usage, the model and the cost, and stop. If none fits, record None.",
-"<code>u = used.get((name, minute), 0)</code>; <code>if u + tokens &lt;= tpm</code>; <code>cost += tokens / 1000 * price</code>; use <code>for ... else: out.append(None)</code>; round the cost to 4."]});
-PX("bhld-llmapp-1",{hz:[
-"RAG splits documents into overlapping chunks so a passage cut at a boundary still appears whole in some chunk.",
-"Split into words. Start chunks every size − overlap words; each chunk takes size words. Stop after the chunk that reaches the end of the text.",
-"<code>for start in range(0, len(words), size - overlap)</code>; append <code>\" \".join(words[start:start + size])</code>; <code>if start + size &gt;= len(words): break</code>."]});
-PX("bhld-llmapp-2",{hz:[
-"The simplest retriever scores chunks by keyword overlap with the query; production systems use vector search, but the top-k selection is the same.",
-"Tokenise into lower-case letter and digit runs as a set. Score each chunk by the size of its intersection with the query's words, keep scores above 0, and sort by score descending then index.",
-"<code>set(re.findall(r\"[a-z0-9]+\", s.lower()))</code>; <code>scored = [(len(q &amp; _words(c)), i) ...]</code>; sort with key <code>(-score, index)</code>; return the first k indexes."]});
-PX("bhld-llmapp-3",{hz:[
-"The prompt combines retrieved context and the question, within a budget: add chunks in relevance order, skipping any that don't fit, so smaller later chunks can still be used.",
-"Retrieve the top query_k indexes. For each, count its words; if it fits in the remaining budget, add a \"- chunk\" line and update the total. End with the question line.",
-"<code>lines, used = [\"Context:\"], 0</code>; <code>if used + n &lt;= budget: lines.append(\"- \" + chunks[i])</code>; <code>lines.append(\"Question: \" + question)</code>."]});
-// hld.geo
-PX("sd31",{hz:[
-"A geohash interleaves bits from longitude and latitude, starting with longitude: each bit says whether the value is in the upper or lower half of its current range. Every 5 bits become one base-32 character.",
-"Keep ranges [−90, 90] and [−180, 180] and alternate between them. For each bit compare the value with the range's midpoint: at or above means bit 1 and the lower bound moves up; otherwise bit 0 and the upper bound moves down. After 5 bits, append a character and reset.",
-"<code>rng, val = (lon_r, lon) if even else (lat_r, lat)</code>; <code>ch = ch * 2 + 1</code> or <code>ch * 2</code>; <code>out.append(BASE32[ch])</code> when bits reaches 5."]});
-PX("sd32",{hz:[
-"A grid index buckets drivers by cell, so a query reads only the rider's cell and its 8 neighbours instead of every driver.",
-"Build a dict from cell (floor(x / cell), floor(y / cell)) to driver ids. Collect candidates from the 3 × 3 block around the rider's cell, sort by distance then id, and take k.",
-"<code>grid.setdefault((math.floor(dx / cell), math.floor(dy / cell)), []).append(d)</code>; loop <code>i, j in (-1, 0, 1)</code>; <code>sorted(cand, key=lambda d: (dist(d), d))[:k]</code>."]});
-PX("lh23",{hz:[
-"The haversine formula gives the great-circle distance between two points on a sphere from their latitudes and longitudes.",
-"Convert to radians. a = sin²(Δlat / 2) + cos(lat1) cos(lat2) sin²(Δlon / 2); the distance is 2R asin(√a) with R = 6371 km.",
-"<code>a = math.sin(dlat / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dlon / 2) ** 2</code>; <code>round(2 * 6371 * math.asin(math.sqrt(a)), 1)</code>."]});
-PX("lh65",{hz:[
-"A quadtree is a leaf until it holds more than cap points; then it splits into four quadrants and pushes its points down. Queries skip any quadrant whose box doesn't overlap the search rectangle.",
-"Insert: if there are children, recurse into the right one; otherwise append, and if over capacity (and depth &lt; 8) create four children and reinsert the points. The child index is 1 for east plus 2 for north. Query: return if the boxes don't overlap, collect matching points, recurse into children. Height is the deepest leaf's depth.",
-"<code>self.kids[(1 if x &gt;= mx else 0) + (2 if y &gt;= my else 0)]</code>; overlap test <code>rx1 &lt; x0 or rx0 &gt; x1 or ry1 &lt; y0 or ry0 &gt; y1</code>; <code>max(k.height() for k in self.kids)</code>."]});
-PX("bhld-geo-1",{hz:[
-"Geohash encoding halves the longitude and latitude ranges alternately, longitude first; each step contributes one bit, and 5 bits make a base-32 character.",
-"Alternate between the ranges. A value at or above the midpoint gives bit 1 (raise the lower bound), otherwise bit 0 (lower the upper bound). Every 5 bits, append <code>BASE32[bits]</code> and reset.",
-"<code>mid = (rng[0] + rng[1]) / 2</code>; <code>bits = bits * 2 + 1</code> and <code>rng[0] = mid</code> when <code>val &gt;= mid</code>; <code>out += BASE32[bits]</code> after 5 bits."]});
-PX("bhld-geo-2",{hz:[
-"Decoding replays the encoding: each character gives 5 bits that halve the longitude and latitude ranges alternately. The cell's centre is the middle of the final ranges, and the error is half their size.",
-"For each character take its index in BASE32 and read its bits from the highest (shift 4 down to 0). Bit 1 raises the lower bound to the midpoint, bit 0 lowers the upper bound. Alternate ranges, starting with longitude.",
-"<code>for shift in range(4, -1, -1)</code>; <code>if (v &gt;&gt; shift) &amp; 1: rng[0] = mid else: rng[1] = mid</code>; round the centre and half-widths to 6 decimals."]});
-PX("bhld-geo-3",{hz:[
-"Points in the same geohash cell share the whole hash at that precision; a longer common prefix means a smaller shared cell.",
-"<code>nearby</code> encodes the query and returns the sorted names whose hash at the same precision matches. <code>shared</code> counts matching leading characters until the first difference.",
-"<code>target = geohash(lat, lon, precision)</code>; <code>sorted(n for n, (a, b) in points.items() if geohash(a, b, precision) == target)</code>; loop over <code>zip(a, b)</code> and break on the first mismatch."]});
-// hld.cqrs
-PX("sd33",{hz:[
-"Event sourcing stores only events; state is a fold over them. Replaying a prefix of the log gives the state at that point in time. A projection is a read model computed from many streams.",
-"Start from balance 0, closed, 0 transactions. For each of the first upto events, update by kind: opened sets the balance and open, deposits and withdrawals change the balance and count, closed sets open to False. The projection replays each account and keeps open ones sorted by balance descending.",
-"<code>for kind, amount in events[:upto]</code> (a None slice end means all); <code>rows.append((acct, s[\"balance\"]))</code> when open; <code>sorted(rows, key=lambda r: -r[1])</code>."]});
-PX("zh26",{hz:[
-"Projections receive events late, duplicated and out of order. Version numbers make them safe: apply an event only when it is exactly the next version, buffer events from the future, and drop ones you have already seen.",
-"For each event, skip it if its version ≤ the stored version. Otherwise put it in that account's pending buffer, then apply pending events while the next version (stored + 1) is there, updating balance and version each time.",
-"<code>pending.setdefault(acc, {})[ver] = (kind, amount)</code>; <code>while have + 1 in pending[acc]: ... pop(have + 1) ...; have += 1</code>."]});
-PX("lh24",{hz:[
-"Old events are never rewritten; an upcaster converts an old event version into the current shape when it is read.",
-"If the event is an ItemAdded without a \"v\" key, return a new dict with v = 2 and qty = 1 added; otherwise return it unchanged. Don't mutate the input.",
-"<code>return {**event, \"v\": 2, \"qty\": 1}</code> when <code>event.get(\"type\") == \"ItemAdded\" and \"v\" not in event</code>."]});
-PX("lh66",{hz:[
-"Snapshots store the balance after every k events, so computing the balance at n replays only the events after the latest snapshot at or before n.",
-"<code>snapshots</code> folds the events, saving the balance whenever the count is a multiple of every (plus 0 → 0). <code>balance_at</code> finds the largest snapshot index ≤ n, starts from its balance and applies <code>events[base:n]</code>, returning the balance and n − base.",
-"<code>for i, e in enumerate(events, 1)</code>; <code>if i % every == 0: snaps[i] = b</code>; <code>base = max(i for i in snaps if i &lt;= n)</code>."]});
-PX("bhld-cqrs-1",{hz:[
-"A cart's state is a fold of its events. Applying an event returns a new dict, so old states stay valid (handy for replay and testing).",
-"\"clear\" returns an empty dict. Otherwise copy the cart; \"add\" increases the quantity; \"remove\" decreases it and drops the sku when it reaches 0 or less. <code>replay</code> folds from an empty cart.",
-"<code>new = dict(cart)</code>; <code>left = new.get(sku, 0) - qty</code>; <code>new[sku] = left if left &gt; 0</code> else <code>new.pop(sku, None)</code>."]});
-PX("bhld-cqrs-2",{hz:[
-"A read model answers one query cheaply. Here it's total items per user, built by replaying each user's events with the same apply function the write side uses.",
-"Keep a cart per user; for each (user, event), apply it to that user's cart. Finally sum each cart's quantities.",
-"<code>carts[user] = apply(carts.get(user, {}), e)</code>; <code>{u: sum(c.values()) for u, c in carts.items()}</code>."]});
-PX("bhld-cqrs-3",{hz:[
-"Event delivery is at-least-once, so projectors must be idempotent: remember the position (last sequence number applied) and ignore anything at or before it.",
-"<code>handle</code> returns early when seq ≤ position; otherwise it applies the event to that user's cart and moves the position to seq. <code>totals</code> sums each cart.",
-"<code>if seq &lt;= self.position: return</code>; <code>self.carts[user] = apply(self.carts.get(user, {}), event)</code>; <code>self.position = seq</code>."]});
 
 // ---------- exercises, continued ----------
 P({id:"xd40",tp:"sysd",c:"hld.metrics",t:"Latency histograms merged across servers (fill the blanks)",d:"E",pr:1,kind:"fill",
@@ -866,7 +614,6 @@ A = server([20, 40, 60, 80, 90, 120, 300, 40, 45, 30])
 B = server([700, 900, 2000, 1500, 80, 95, 450, 600, 990, 1200])`,
 T:[["(A.counts, A.total)","([5, 3, 1, 1, 0], 10)"],["(merge([A, B]).counts, merge([A, B]).total)","([5, 5, 1, 2, 4], 20)"],["[quantile(A, 0.5), quantile(B, 0.5), quantile(merge([A, B]), 0.5)]","[50, 1000, 100]"],["[quantile(A, 0.99), quantile(B, 0.95)]","[500, None]"],["[good_ratio(A, 250), good_ratio(merge([A, B]), 250)]","[0.9, 0.55]"],["server([50, 100, 101]).counts","[1, 1, 1, 0, 0]"]],
 h:["Does a request of exactly 100 ms belong in the 100 ms bucket?","What is added into each merged bucket?","What is the running count compared against?"],
-hz:["Monitoring systems store latency as histograms because bucket counts from many servers can simply be added, and percentiles are then read from the merged counts. Percentiles from separate servers can't be combined.","A bucket holds values up to and including its bound, so the test is <code>ms &lt;= b</code>. Merging adds each server's count <code>c</code> into the same bucket. A quantile is reached when the running count is at least q × total. Good requests are the buckets whose bound is within the SLO.","Fill <code>&lt;=</code>, <code>c</code>, <code>total</code> and <code>slo_ms</code>."],
 sol:R`class Histogram:
     def __init__(self, bounds):
         self.bounds = list(bounds)              # bucket upper bounds in ms, ascending
@@ -937,7 +684,6 @@ setup:R`def trial(n=1000, fp=0.01):
     return missed, false_pos`,
 T:[["size_for(1000, 0.01)","(9586, 7)"],["size_for(1_000_000, 0.001)","(14377588, 10)"],["trial()","(0, 15)"],["trial(500, 0.1)","(0, 51)"],["(lambda b: (b.might_contain('x'), b.add('x'), b.might_contain('x')))(Bloom(10, 0.01))","(False, None, True)"]],
 h:["Is the logarithm of 2 squared in the bit count?","Which way round is the bits-per-item ratio in k?","Must one set bit be enough, or all of them?"],
-hz:["A Bloom filter's size follows from the item count and the target error: about 9.6 bits per item and 7 hashes for 1%. A query says \"maybe present\" only if every one of the item's bits is set; one clear bit proves absence.","The formula divides by (ln 2)², not ln 2, so the filter needs more bits than the buggy version gives. The best number of hashes is (m / n) · ln 2, bits per item times ln 2, not the inverse. <code>any</code> answers \"maybe\" as soon as one bit is set, which makes almost every unseen item a false positive.","Use <code>/ (math.log(2) ** 2)</code>, <code>round(m / n * math.log(2))</code> and <code>all(...)</code>."],
 sol:R`import hashlib, math
 
 def size_for(n, fp):
@@ -1020,7 +766,6 @@ def retry_story():
     return r1, t1, s.jobs["report"]["run_at"], s.jobs["report"]["attempts"]`,
 T:[["store().claim('w1', 5)","['report', 'backup']"],["store().claim('w1', 5, limit=5)","['report', 'backup', 'email']"],["crash_story()","(['report', 'backup'], ['email'], ['report', 'backup'], False)"],["retry_story()","(True, 11, 32, 2)"],["(lambda s: (s.claim('w1', 0), s.finish('report', 'w1', 5), s.claim('w2', 200, limit=9)))(store())","(['report'], True, ['backup', 'email', 'later'])"]],
 h:["When has a lease expired?","How many due jobs may one claim take?","Which attempt waits exactly base seconds?"],
-hz:["Schedulers hand out due jobs with leases: a claim is valid until now + lease, and once it lapses another worker may take the job. A worker that lost its lease must not report completion, and failed jobs come back later with exponential backoff.","A lease is expired when <code>until &lt;= now</code>. Take at most <code>limit</code> jobs from the sorted due list. The new lease ends at <code>now + self.lease</code>. After the first attempt the wait should be base × 2⁰, so the exponent is attempts − 1.","Fill <code>&lt;=</code>, <code>limit</code>, <code>lease</code> and <code>1</code>."],
 sol:R`class JobStore:
     def __init__(self, lease=30):
         self.jobs, self.lease = {}, lease
@@ -1091,7 +836,6 @@ setup:R`def session(ops, text="abcdef"):
     return s.text, versions`,
 T:[["session([(('ins', 4, 'X'), 0), (('del', 1, ''), 0)])","('acdXef', [1, 2])"],["session([(('del', 1, ''), 0), (('ins', 4, 'X'), 0)])","('acdXef', [1, 2])"],["session([(('ins', 2, 'AB'), 0), (('ins', 2, 'Z'), 0)])","('abABZcdef', [1, 2])"],["session([(('del', 3, ''), 0), (('del', 3, ''), 0)])","('abcef', [1, 1])"],["session([(('ins', 0, '>'), 0), (('del', 5, ''), 0), (('ins', 6, '!'), 1)])","('>abcde!', [1, 2, 3])"],["transform(('ins', 1, 'q'), ('ins', 4, 'xyz'))","('ins', 1, 'q')"]],
 h:["Does an earlier insert exactly at our position push us right?","By how much does an insert shift later positions?","Which log entries has the client not seen yet?"],
-hz:["Operational transformation lets everyone edit at once: the server puts operations in one order and rewrites each incoming operation against the operations its author hadn't seen, so applying it to the current text has the effect the author intended.","An insert sequenced earlier at a position at or before ours moves our position right by the length of its text (<code>&lt;=</code> gives the earlier operation the tie). Two deletes of the same character must not delete twice, so the second becomes <code>None</code>. The client had seen the first <code>version</code> operations, so transform against <code>self.log[version:]</code>.","Fill <code>&lt;=</code>, <code>parg</code>, <code>None</code> and <code>version</code>."],
 sol:R`def apply(text, op):
     kind, pos, arg = op
     return text[:pos] + arg + text[pos:] if kind == "ins" else text[:pos] + text[pos + 1:]
@@ -1124,113 +868,7 @@ class Server:
 why:`Whichever of Ana's insert and Ben's delete reaches the server first, the document ends up the same ("acdXef"), because the later one is transformed against the earlier. This is the server half of Google Docs-style OT; clients run the mirror image, transforming the operations they receive against their own unacknowledged edits.`,
 w:["Apply every operation at the position its author saw.","Transform each incoming operation against the log entries after its base version, then apply and append.",["earlier insert at or before pos: pos += len(text)","earlier delete before pos: pos −= 1","same character deleted twice: drop the second","receive transforms against log[version:], appends and applies"],"Transforming against the operations the client had already seen (log[:version]): positions shift twice or not at all, and copies diverge."]});
 
-// ---------- hints for the lessons' older problems, continued ----------
+// ---------- constraints for the lessons' older problems, continued ----------
 // hld.metrics
-PX("sd34",{hz:[
-"The nearest-rank percentile is the value at rank ceil(p/100 × n) in sorted order. An SLO report counts good requests (no error and under the latency target) and compares the bad fraction with the error budget, 1 − target.",
-"<code>percentile</code> sorts and indexes rank − 1 (at least 0). <code>slo_report</code> counts good requests with zip over latencies and errors, computes the ratio, and budget_left = 1 − (1 − ratio) / (1 − target).",
-"<code>s[max(0, math.ceil(p / 100 * len(s)) - 1)]</code>; <code>sum(1 for l, e in zip(latencies_ms, errors) if not e and l &lt; slo_ms)</code>; round good_ratio to 4 and budget_left to 2."]});
-PX("zh27",{cons:["0 ≤ len(points) ≤ 10⁵; 1 ≤ step"],hz:[
-"Downsampling keeps long histories affordable: group raw points into fixed time buckets and keep a few summary numbers per bucket.",
-"The bucket start is <code>t // step * step</code>. Group values by bucket, then for each bucket in order produce (start, min, max, average rounded to 2, count).",
-"<code>groups.setdefault(t // step * step, []).append(v)</code>; <code>[(b, min(vs), max(vs), round(sum(vs) / len(vs), 2), len(vs)) for b, vs in sorted(groups.items())]</code>."]});
-PX("lh67",{hz:[
-"Percentiles can't be averaged across servers, but cumulative histogram buckets can be summed. Read the quantile from the summed buckets, interpolating linearly within the bucket where the rank falls.",
-"Sum the buckets per bound, sort bounds with \"inf\" last, and compute rank = q × total. Walk the bounds: in the first bucket whose count ≥ rank, return the highest finite bound if it's \"inf\", otherwise interpolate between the previous bound and count and this one. The wrong way averages each server's own quantile.",
-"<code>prev_b + (le - prev_b) * (rank - prev_c) / (c - prev_c)</code> rounded to 3 (return le if c == prev_c); <code>sum(quantile(q, [s]) for s in servers) / len(servers)</code>."]});
-PX("bhld-metrics-1",{hz:[
-"A counter only increases, except when its process restarts and it resets to 0. A rate is the total increase divided by the elapsed time, treating any drop as a reset.",
-"With fewer than 2 samples return 0.0. For each consecutive pair add v1 − v0, or v1 itself if the value dropped. Divide by last time − first time.",
-"<code>inc += v1 - v0 if v1 &gt;= v0 else v1</code> over <code>zip(samples, samples[1:])</code>; <code>round(inc / (samples[-1][0] - samples[0][0]), 2)</code>."]});
-PX("bhld-metrics-2",{hz:[
-"A histogram counts observations per bucket; exported buckets are cumulative (count of observations ≤ bound) plus the total, with a running sum and count.",
-"Keep per-bucket counts. <code>observe</code> adds to sum and count and increments the first bucket whose bound is ≥ the value. <code>buckets</code> accumulates the counts into a dict by bound and adds \"inf\" → count.",
-"<code>for i, b in enumerate(self.bounds): if v &lt;= b: self.counts[i] += 1; break</code>; <code>running += c; out[b] = running</code>; <code>out[\"inf\"] = self.count</code>."]});
-PX("bhld-metrics-3",{hz:[
-"Prometheus scrapes a text format: one line per cumulative bucket with an <code>le</code> label (\"+Inf\" for the total), then the sum and count lines.",
-"Loop over the buckets dict; the label is \"+Inf\" for \"inf\", otherwise str(bound). Build <code>name_bucket{le=\"B\"} N</code>, then append <code>name_sum S</code> and <code>name_count C</code>.",
-"<code>lines.append(name + '_bucket{le=\"' + label + '\"} ' + str(n))</code>; <code>name + \"_sum \" + str(hist.sum)</code>; <code>name + \"_count \" + str(hist.count)</code>."]});
-// hld.bloom
-PX("sd35",{hz:[
-"A Bloom filter sets k bits per item; a query that finds any of them clear proves the item was never added, while all set means \"maybe\".",
-"Positions are <code>h(f\"{i}:{item}\") % m</code> for i in range(k), using the provided hash helper. <code>add</code> sets each position; <code>might_contain</code> checks that all are set.",
-"<code>[h(f\"{i}:{item}\") % self.m for i in range(self.k)]</code>; <code>self.bits[p] = True</code>; <code>all(self.bits[p] for p in self._pos(item))</code>."]});
-PX("sd36",{hz:[
-"A Count-Min sketch has depth rows of width counters; each item increments one counter per row, and its estimate is the minimum across rows, so collisions can only inflate it.",
-"Row i's column for an item is <code>h(f\"{i}:{item}\") % width</code>. <code>add</code> adds n there in every row; <code>estimate</code> takes the minimum of those counters.",
-"<code>self.rows = [[0] * width for _ in range(depth)]</code>; <code>self.rows[i][col] += n</code>; <code>min(self.rows[i][col(i)] for i in range(self.d))</code>."]});
-PX("lh25",{hz:[
-"A Bloom filter's false-positive rate is about (1 − e^(−kn/m))^k: the chance that k probes all hit bits set by n items. The best k is (m / n) ln 2.",
-"Evaluate the formula with math.exp and round to 4. For best_k, compute m / n × ln 2, round to an integer and keep at least 1.",
-"<code>round((1 - math.exp(-k * n / m)) ** k, 4)</code>; <code>max(1, round(m / n * math.log(2)))</code>."]});
-PX("lh68",{hz:[
-"HyperLogLog splits hashed values into 2^b registers by their top bits and records, per register, the longest run of leading zeros (+1) in the rest. Rare long runs signal many distinct items; a harmonic mean across registers turns that into an estimate.",
-"Hash with SHA-1 (first 16 hex digits as a 64-bit int). The index is the top b bits; shift the rest to the top and count leading zeros (capped at 64 − b), plus 1; keep the max per register. Estimate α·m²/Σ2^(−M), and switch to linear counting m·ln(m / zeros) when the estimate is small and some registers are empty.",
-"<code>idx = h &gt;&gt; (64 - b)</code>; <code>w = (h &lt;&lt; b) &amp; ((1 &lt;&lt; 64) - 1)</code>; <code>zeros = min(64 - w.bit_length(), 64 - b)</code>; <code>alpha = 0.7213 / (1 + 1.079 / m)</code>."]});
-PX("bhld-bloom-1",{hz:[
-"Double hashing derives k positions from one hash: position i = (h1 + i·h2) mod m, where h1 and h2 come from different parts of the digest.",
-"Take the SHA-256 hex digest; h1 = int of the first 8 hex digits, h2 = int of the next 8. <code>add</code> sets every position to 1; <code>might_contain</code> requires all of them.",
-"<code>h1, h2 = int(d[:8], 16), int(d[8:16], 16)</code>; <code>[(h1 + i * h2) % self.m for i in range(self.k)]</code>; <code>all(self.bits[p] for p in self.positions(item))</code>."]});
-PX("bhld-bloom-2",{hz:[
-"As a Bloom filter fills, false positives rise: an unseen item is a false positive if all k of its bits happen to be set, so the rate is about fill^k.",
-"fill is the number of set bits over m, rounded to 3. The estimated false-positive rate is (set bits / m) to the power k, rounded to 4. Attach both as methods.",
-"<code>round(sum(self.bits) / self.m, 3)</code>; <code>round((sum(self.bits) / self.m) ** self.k, 4)</code>; <code>Bloom.fill, Bloom.estimated_fp = fill, estimated_fp</code>."]});
-PX("bhld-bloom-3",{hz:[
-"A counting Bloom filter replaces bits with counters so items can be removed: add increments, remove decrements, and present means every counter is above 0.",
-"Override <code>add</code> to increment, <code>might_contain</code> to require counters &gt; 0, and <code>remove</code> to return False without changes unless the item might be present, otherwise decrement and return True.",
-"<code>self.bits[p] += 1</code>; <code>if not self.might_contain(item): return False</code>; <code>self.bits[p] -= 1</code>; <code>all(self.bits[p] &gt; 0 for p in self.positions(item))</code>."]});
-// hld.scheduler
-PX("sd57",{hz:[
-"A scheduler keeps jobs in a heap ordered by next run time; it repeatedly pops the earliest, records it, and pushes it back at its next time.",
-"Build a heap of (first_run, name, interval) and heapify. While the earliest time is ≤ until, pop it, record (time, name) and push (time + interval, name, interval). Ties are broken by name because tuples compare element by element.",
-"<code>heapq.heapify(heap)</code>; <code>while heap and heap[0][0] &lt;= until</code>; <code>heapq.heappush(heap, (t + interval, name, interval))</code>."]});
-PX("sd58",{hz:[
-"A lease (like an SQS visibility timeout) lets a crashed worker's job be claimed again once the lease runs out; a completion after the lease expired must be rejected.",
-"Track per job: done, holder and claim time. A claim takes the lowest-numbered job that's not done and either unheld or expired (at + lease ≤ t) and logs (worker, job or None). A done event completes the job the worker holds only if its lease is still live (at + lease &gt; t).",
-"<code>if not s[\"done\"] and (s[\"holder\"] is None or s[\"at\"] + lease &lt;= t)</code>; <code>if s[\"holder\"] == w and not s[\"done\"] and s[\"at\"] + lease &gt; t</code>; return the log and sorted done jobs."]});
-PX("lh26",{hz:[
-"A job that starts at start and repeats every few seconds runs at start + k·every; the next run is the smallest such time at or after now.",
-"If now ≤ start, return start. Otherwise k is the ceiling of (now − start) / every, computed with integer arithmetic.",
-"<code>k = -(-(now - start) // every)</code>; <code>return start + k * every</code>."]});
-PX("lh69",{hz:[
-"Cron fields expand to sets of allowed values. The next run is the first minute after the given time that matches every field; when both day fields are restricted, either one matching is enough.",
-"Parse each field into a set (*, lists, ranges, steps). Start at the next whole minute and loop: if the month or day doesn't match, jump to the next midnight; if the hour doesn't, jump to the next hour; if the minute doesn't, add a minute; otherwise return.",
-"<code>wd = (t.weekday() + 1) % 7</code> for Sunday = 0; <code>t = (t + timedelta(days=1)).replace(hour=0, minute=0)</code>; <code>b = hi if step &gt; 1 else a</code> for \"5/10\"."]});
-PX("bhld-scheduler-1",{hz:[
-"Due jobs come out of a min-heap by run time; a counter as the second tuple element keeps jobs with equal times in the order they were added.",
-"<code>add</code> pushes (run_at, counter, job). <code>due</code> pops while the earliest run_at is ≤ now and returns the jobs in order.",
-"<code>heapq.heappush(self.heap, (run_at, self.n, job))</code>; <code>while self.heap and self.heap[0][0] &lt;= now: out.append(heapq.heappop(self.heap)[2])</code>."]});
-PX("bhld-scheduler-2",{hz:[
-"A recurring job is re-added after each run at its scheduled time plus the interval, so lateness doesn't accumulate; runs already in the past are skipped so it fires once per due() call.",
-"Remember each recurring job's interval. In <code>due</code>, after popping a job, compute next = run_at + every and keep adding every while next ≤ now, then re-add it.",
-"<code>nxt = run_at + self.every[job]</code>; <code>while nxt &lt;= now: nxt += self.every[job]</code>; <code>super().add(job, nxt)</code>."]});
-PX("bhld-scheduler-3",{hz:[
-"Leases ensure one worker runs a job at a time: a claim succeeds if the job isn't done and has no live lease; only the current holder may finish it.",
-"Store holder = (worker, claimed_at). <code>claim</code> fails for done jobs or while now &lt; claimed_at + lease, otherwise records the new holder. <code>finish</code> succeeds only for the holding worker of an unfinished job.",
-"<code>if h is not None and now &lt; h[1] + self.lease: return False</code>; <code>if job in self.done or h is None or h[0] != worker: return False</code>."]});
-// hld.docs
-PX("sd59",{hz:[
-"Operational transformation adjusts an operation for one applied before it. For two concurrent inserts, the one that lands earlier in the text (or wins the tie by site id) pushes the other right by its length.",
-"<code>apply</code> slices the text in at pos. <code>transform(a, b)</code> shifts a right by len(b's text) if b's position is before a's, or equal with a smaller site id; otherwise a is unchanged.",
-"<code>doc[:pos] + text + doc[pos:]</code>; <code>if pb &lt; pa or (pb == pa and sb &lt; sa): return (\"ins\", pa + len(tb), ta, sa)</code>."]});
-PX("zh28",{hz:[
-"A last-writer-wins map is a CRDT: for each key the entry with the larger (timestamp, replica id) wins, so merging is commutative, associative and idempotent. Deletions are tombstones (value None) that take part in merging.",
-"Copy a; for each key in b, take b's entry if the key is new or its (timestamp, replica) pair is larger. <code>visible</code> drops tombstones.",
-"<code>if k not in out or (e[1], e[2]) &gt; (out[k][1], out[k][2]): out[k] = e</code>; <code>{k: e[0] for k, e in m.items() if e[0] is not None}</code>."]});
-PX("lh27",{hz:[
-"Edits are positional operations applied in order: an insert splices text in before a position, a delete removes a run of characters.",
-"For each operation slice the text: insert is <code>text[:pos] + s + text[pos:]</code>; delete is <code>text[:pos] + text[pos + n:]</code>.",
-"Loop <code>for kind, pos, arg in ops</code> and branch on kind."]});
-PX("bhld-docs-1",{hz:[
-"An operation is an insert of text at a position or a deletion of a length starting at a position; applying it is string slicing.",
-"Unpack (kind, pos, arg). Insert: <code>doc[:pos] + arg + doc[pos:]</code>. Delete: <code>doc[:pos] + doc[pos + arg:]</code>.",
-"Return the new string; strings are immutable, so nothing is modified in place."]});
-PX("bhld-docs-2",{hz:[
-"Two concurrent inserts conflict only through positions: the one applied first shifts the other right if it's earlier in the text, and a fixed rule (a_wins) breaks ties at the same position.",
-"If both are inserts and b's position is before a's, or equal and a doesn't win the tie, return a with its position increased by len(b's text). Otherwise, and for deletes, return a unchanged.",
-"<code>if b[1] &lt; a[1] or (b[1] == a[1] and not a_wins): return (\"ins\", a[1] + len(b[2]), a[2])</code>."]});
-PX("bhld-docs-3",{hz:[
-"With deletes, transformation has four cases (ins/ins, ins/del, del/ins, del/del). Convergence means both sites end with the same text after applying their own operation and then the other's transformed one.",
-"Insert vs delete: at or after the range end shift left by its length; strictly inside, move to its start. Delete vs insert: if the insert is at or before the delete's start, shift right. Delete vs delete: subtract the overlap from a's length and shift a left by the part of b before a's start. <code>converge</code> compares the two orders.",
-"<code>overlap = max(0, min(a_end, b_end) - max(a1, b1))</code>; <code>before = max(0, min(a1, b_end) - b1)</code>; <code>(\"del\", a1 - before, a[2] - overlap)</code>; compare <code>apply(apply(doc, a), transform(b, a, False))</code> with the other order."]});
+PX("zh27",{cons:["0 ≤ len(points) ≤ 10⁵; 1 ≤ step"]});
 }

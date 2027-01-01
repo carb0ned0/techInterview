@@ -1,4 +1,5 @@
-// Graphics practice, part 2: curves, GPU programming and XR (exercises, new ladder problems and hints).
+// Graphics practice, part 2: curves, GPU programming and XR (exercises, new ladder problems and constraints). The
+// hints are in content/hints/.
 {
 // ---------- gfx.bezier ----------
 P({id:"xi24",tp:"eng",c:"gfx.bezier",t:"CSS easing curves (fix the bugs)",d:"E",pr:1,kind:"bug",
@@ -23,7 +24,6 @@ def ease(x1, y1, x2, y2, x):
     return round(bez(0, y1, y2, 1, (lo + hi) / 2), 3)`,
 T:[["[round(bez(0, 0.25, 0.75, 1, t), 3) for t in (0, 0.25, 0.5, 1)]","[0.0, 0.227, 0.5, 1.0]"],["round(bez(0, 1, 1, 0, 0.5), 3)","0.75"],["[round(slope(0, 0, 1, 1, t), 3) for t in (0, 0.5, 1)]","[0, 1.5, 0]"],["ease(0, 0, 1, 1, 0.3)","0.3"],["[ease(0.42, 0, 1, 1, x) for x in (0.25, 0.5, 0.75)]","[0.093, 0.315, 0.622]"],["[ease(0.25, 0.1, 0.25, 1, x) for x in (0, 0.5, 1)]","[0.0, 0.802, 1.0]"]],
 h:["Bernstein weights for a cubic are 1, 3, 3, 1.","The derivative's middle term has a factor of 2.","If x(mid) is too small, the answer is to the right: move lo up."],
-hz:["Each coordinate of a cubic Bézier is a weighted sum of four control values, with weights (1−t)³, 3(1−t)²t, 3(1−t)t², t³ that always add to 1. CSS easing curves are parametric, so to get y for a given time x you must first solve x(t) = x for t, which bisection does reliably because x(t) is monotonic.","Check the weights against the formula: every cubic weight should be part of (u + t)³ expanded. Differentiate term by term to check slope. In bisection, think about which half contains the answer when the midpoint's x is below the target.","Change the <code>2 * u * t * t * c</code> term to <code>3 * u * t * t * c</code>; add the factor <code>2 *</code> to the middle term of slope; and swap the branches: if bez(…, mid) &lt; x then <code>lo = mid</code>, else <code>hi = mid</code>."],
 sol:R`def bez(a, b, c, d, t):
     u = 1 - t
     return u ** 3 * a + 3 * u * u * t * b + 3 * u * t * t * c + t ** 3 * d
@@ -55,7 +55,6 @@ def perimeter(d):
 cons:["Only M, L, H, V, Z (uppercase) appear","Numbers may be negative or have decimals","len(d) ≤ 10⁵"],
 T:[["parse_path('M 0 0 L 10 0 L 10 5 Z')","[[(0.0, 0.0), (10.0, 0.0), (10.0, 5.0), (0.0, 0.0)]]"],["parse_path('M0,0H4V3Z')","[[(0.0, 0.0), (4.0, 0.0), (4.0, 3.0), (0.0, 0.0)]]"],["perimeter('M0,0H4V3Z')","12.0"],["parse_path('M 0 0 10 0 10 10')","[[(0.0, 0.0), (10.0, 0.0), (10.0, 10.0)]]"],["parse_path('M 0 0 L 1 1 M 5 5 L 6 5 Z')","[[(0.0, 0.0), (1.0, 1.0)], [(5.0, 5.0), (6.0, 5.0), (5.0, 5.0)]]"],["perimeter('M -1.5 0 L 1.5 0 M 0 0 V -2')","5.0"]],
 h:["re.findall(r'[MLHVZ]|-?[0-9.]+', d) gives tokens.","Keep the current command and reuse it when numbers follow.","Start a new subpath at each M."],
-hz:["SVG paths are a tiny language: a command letter, then numbers. Tokenising (splitting into letters and numbers) is the hard part; after that it's a loop with a 'current point', a 'current command' and the start of the current subpath for Z.","Tokenise with a regular expression. Walk tokens with an index: a letter sets the current command (Z acts at once); otherwise read as many numbers as the command needs (M and L take 2, H and V take 1) and update the point. After an M's first pair, the command becomes L. Track subpaths as lists.","tokens = re.findall(r'[MLHVZ]|-?\\d*\\.?\\d+', d). Loop: if token is 'Z': append subpath[0]; elif a letter: cmd = token; else: M → start a new subpath with (x, y), cmd = 'L'; L → append (x, y); H → append (x, current y); V → append (current x, y). perimeter: sum of math.dist over consecutive points in each subpath."],
 sol:R`import math
 import re
 
@@ -104,7 +103,6 @@ def flatten(p0, p1, p2, p3, tol):
 cons:["Points are 2-tuples of numbers","tol > 0"],
 T:[["flatness((0, 0), (1, 0), (2, 0), (3, 0))","0.0"],["round(flatness((0, 0), (0, 2), (4, 2), (4, 0)), 3)","2.0"],["split((0, 0), (0, 2), (4, 2), (4, 0))","(((0, 0), (0.0, 1.0), (1.0, 1.5), (2.0, 1.5)), ((2.0, 1.5), (3.0, 1.5), (4.0, 1.0), (4, 0)))"],["flatten((0, 0), (1, 0), (2, 0), (3, 0), 0.1)","[(0.0, 0.0), (3.0, 0.0)]"],["flatten((0, 0), (0, 2), (4, 2), (4, 0), 1.0)","[(0.0, 0.0), (2.0, 1.5), (4.0, 0.0)]"],["len(flatten((0, 0), (0, 2), (4, 2), (4, 0), 0.01))","27"],["len(flatten((0, 0), (0, 2), (4, 2), (4, 0), 0.01)) > len(flatten((0, 0), (0, 2), (4, 2), (4, 0), 0.1))","True"]],
 h:["Distance from p to line ab = |cross(b − a, p − a)| / |b − a|.","split: midpoints of the control polygon, then of those, then of those.","Recurse with a depth counter; emit only the end point of each flat piece, starting the list with p0."],
-hz:["A cubic Bézier always lies inside the convex hull of its control points, so if the two inner control points are close to the chord, the whole curve is close to a straight line. Splitting a Bézier at t = 0.5 with de Casteljau gives two smaller Béziers that are flatter, so recursion converges where the curve bends most.","flatness uses the point-to-line distance (a 2-D cross product over the chord length). split computes three levels of midpoints: the left half is (p0, m01, m012, m0123) and the right half is (m0123, m123, m23, p3). flatten is a recursive helper that appends end points to a shared list.","mid(a, b) = ((a.x + b.x)/2, (a.y + b.y)/2). split: a = mid(p0, p1), b = mid(p1, p2), c = mid(p2, p3), ab = mid(a, b), bc = mid(b, c), m = mid(ab, bc); return (p0, a, ab, m), (m, bc, c, p3). go(q, depth): if flatness(*q) ≤ tol or depth == 16: out.append(q[3]) else: l, r = split(*q); go(l, depth + 1); go(r, depth + 1). out starts as [p0]; round at the end."],
 sol:R`import math
 
 def _dist_to_line(p, a, b):
@@ -140,14 +138,8 @@ def flatten(p0, p1, p2, p3, tol):
 why:`A straight 'curve' needs a single segment however small the tolerance, while the arch gets more segments as the tolerance shrinks, placed where it bends. Font rasterisers, SVG renderers and vector-graphics GPUs all flatten this way (or with closed-form estimates of how many segments are needed).`,
 w:["Sample a fixed number of points per curve.","Split recursively until each piece's control points lie within the tolerance of its chord.",["flatness = max distance of p1, p2 from the chord","split at t = 0.5 with three levels of midpoints","recurse with a depth limit","collect end points in order, starting with p0"],"Measuring distance to the segment's midpoint or using the endpoints only: a curve whose control points are far off can still have close endpoints."]});
 
-PX("en36",{cons:["1 ≤ len(points) ≤ 20","0 ≤ t ≤ 1","1 ≤ n ≤ 10⁴"],hz:[
-"A Bézier curve of any degree can be evaluated by repeated linear interpolation (de Casteljau): interpolate between each pair of neighbouring control points at t, then between those results, until one point is left. Flattening samples the curve; its length is approximated by the polyline through the samples.",
-"bezier loops while more than one point remains, replacing the list with the interpolations of consecutive pairs. flatten calls bezier at t = i/n for i = 0…n. length sums distances between consecutive samples.",
-"bezier: pts = floats; while len(pts) &gt; 1: pts = [lerp(p, q, t) for p, q in zip(pts, pts[1:])]; return rounded pts[0] (+ 0.0). flatten: [bezier(points, i/n) for i in range(n + 1)]. length: round(sum(math.dist(a, b) for consecutive samples), 3)."]});
-PX("zf27",{cons:["Points are 2-tuples","samples ≥ 1","len(points) ≥ 2"],hz:[
-"Unlike Bézier curves, a Catmull–Rom spline passes through its control points: each segment between P1 and P2 uses the neighbours P0 and P3 to set the tangents. Duplicating the end points gives the first and last segments a neighbour to use.",
-"catmull evaluates the cubic formula once per coordinate. spline pads the list with copies of the first and last points, then for each consecutive window of four points samples t = 0, 1/samples, … (excluding 1, which is the next segment's start), and finally appends the last point.",
-"catmull: per coordinate f(a, b, c, d) = 0.5·(2b + (−a + c)t + (2a − 5b + 4c − d)t² + (−a + 3b − 3c + d)t³), rounded (+ 0.0). spline: pts = [first] + points + [last]; for i in 1 … len(pts) − 3: for s in range(samples): append catmull(pts[i−1], pts[i], pts[i+1], pts[i+2], s/samples); append the last point as floats."]});
+PX("en36",{cons:["1 ≤ len(points) ≤ 20","0 ≤ t ≤ 1","1 ≤ n ≤ 10⁴"]});
+PX("zf27",{cons:["Points are 2-tuples","samples ≥ 1","len(points) ≥ 2"]});
 
 // ---------- gfx.cuda ----------
 P({id:"xi25",tp:"eng",c:"gfx.cuda",t:"2-D indexing and grid-stride loops (fill the blanks)",d:"E",pr:1,kind:"fill",
@@ -172,7 +164,6 @@ def saxpy(a, x, y, blocks, threads):
     return out`,
 T:[["pixel_of(0, 0, 3, 2, 16, 16, 100)","(2, 3, 203)"],["pixel_of(2, 1, 5, 7, 16, 8, 100)","(15, 37, 1537)"],["grid_stride(3, 8, 30)","[3, 11, 19, 27]"],["grid_stride(9, 8, 30)","[9, 17, 25]"],["saxpy(2, [1, 2, 3, 4, 5], [10, 10, 10, 10, 10], 1, 2)","[12, 14, 16, 18, 20]"],["saxpy(1, list(range(1000)), [0] * 1000, 2, 32) == list(range(1000))","True"]],
 h:["The row uses the block's y index and the block height.","The linear index is row × width + col.","The stride is the total number of threads; tid = b · threads + t."],
-hz:["Each CUDA thread works out which element it owns from its block and thread indexes. For images it's natural to use 2-D blocks. A grid-stride loop lets a fixed-size grid process an array of any size: each thread jumps ahead by the total number of threads, which also keeps neighbouring threads on neighbouring elements (coalesced).","pixel_of mirrors the 1-D formula in each dimension, then flattens row-major. grid_stride is a range with step = total. saxpy runs every (block, thread) pair, computes its global id and lets it handle its elements.","Blanks, in order: <code>bdy</code>, <code>width</code>, <code>total</code>, <code>b * threads + t</code>."],
 sol:R`def pixel_of(bx, by, tx, ty, bdx, bdy, width):
     col = bx * bdx + tx
     row = by * bdy + ty
@@ -207,7 +198,6 @@ def max_speedup(p):
 cons:["1 ≤ w, h ≤ 10⁵, 1 ≤ bx, by ≤ 1024","0 ≤ p ≤ 1, n ≥ 1"],
 T:[["launch_2d(1920, 1080, 16, 16)","(120, 68, 2088960, 15360)"],["launch_2d(100, 100, 32, 8)","(4, 13, 13312, 3312)"],["[amdahl(0.95, 1), amdahl(0.95, 8), amdahl(0.95, 10000)]","[1.0, 5.93, 19.96]"],["[max_speedup(0.5), max_speedup(0.95), max_speedup(1) == float('inf')]","[2.0, 20.0, True]"]],
 h:["Ceiling division: -(-w // bx).","threads = grid_x · grid_y · bx · by.","The serial part (1 − p) never gets faster."],
-hz:["GPU launches are rounded up to whole blocks, so some threads at the edges do nothing (that's what the bounds check is for). Amdahl's law says the part of a program that stays serial caps the total speed-up, however many cores you add.","launch_2d uses ceiling division in each dimension and multiplies to get the total; idle is the total minus w·h. amdahl is one formula; max_speedup is the same with p/n → 0.","launch_2d: gx = −(−w // bx), gy = −(−h // by); threads = gx·gy·bx·by; idle = threads − w·h. amdahl: round(1 / ((1 − p) + p / n), 2). max_speedup: inf if p == 1 else round(1 / (1 − p), 2)."],
 sol:R`def launch_2d(w, h, bx, by):
     gx, gy = -(-w // bx), -(-h // by)
     threads = gx * gy * bx * by
@@ -235,7 +225,6 @@ def reduction_factor(n, T):
 cons:["1 ≤ n ≤ 64, A and B are n×n lists of numbers","1 ≤ T ≤ n"],
 T:[["naive_loads(4)","128"],["tiled_matmul([[1, 2], [3, 4]], [[5, 6], [7, 8]], 1)","([[19, 22], [43, 50]], 16)"],["tiled_matmul([[1, 2], [3, 4]], [[5, 6], [7, 8]], 2)","([[19, 22], [43, 50]], 8)"],["tiled_matmul(I3, M3, 2)","([[1, 2, 3], [4, 5, 6], [7, 8, 9]], 36)"],["[reduction_factor(16, 1), reduction_factor(16, 4), reduction_factor(16, 16)]","[1.0, 4.0, 16.0]"],["reduction_factor(10, 4)","3.33"],["tiled_matmul(M3, M3, 2)[0] == tiled_matmul(M3, M3, 3)[0]","True"]],
 h:["Tile indexes go from 0 to ceil(n / T) − 1.","A tile covers rows ti·T … min(n, (ti + 1)·T) − 1.","Count loads when copying A and B elements into the tile buffers."],
-hz:["In the naive kernel every thread reads its own row and column, so each element of A and B is fetched from slow global memory n times. Tiling has a block load a tile of A and a tile of B once into fast shared memory, and every thread in the block reuses them T times, cutting global loads by a factor of about T.","Loop over output tiles (ti, tj) and, inside, over k-tiles tk. Copy the relevant A and B elements into small tile buffers (counting loads, padding missing ones with 0), then for each (i, j) in the output tile add Σ_k a_tile[i][k]·b_tile[k][j]. Use ceiling division for the number of tiles.","nt = ceil(n / T). For ti, tj, tk in range(nt): build a_t[i][k] = A[ti·T + i][tk·T + k] if both indexes &lt; n (loads += 1) else 0, and b_t similarly with B[tk·T + k][tj·T + j]. Then for each i, j with r = ti·T + i &lt; n and c = tj·T + j &lt; n: C[r][c] += Σ a_t[i][k]·b_t[k][j]. reduction_factor: build zero matrices of size n, run tiled_matmul, divide 2n³ by its loads."],
 setup:R`I3 = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
 M3 = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]`,
 sol:R`import math
@@ -276,14 +265,8 @@ def reduction_factor(n, T):
 why:`For 16×16 matrices, tiles of 4 cut global loads 4× and a single 16×16 tile cuts them 16×. Real kernels are limited by shared-memory size (typically 32×32 tiles of floats) and add register tiling, double buffering and tensor cores on top: that's the gap between a textbook kernel and cuBLAS.`,
 w:["Compute each output element independently with its own row and column reads.","Load tiles of A and B once per block and reuse them for a whole tile of outputs.",["number of tiles = ceil(n/T)","for each output tile and k-tile, copy A and B tiles, counting real loads","pad missing edge elements with 0","accumulate partial products into C"],"Counting padded zeros as loads: partial edge tiles don't read memory outside the matrix."]});
 
-PX("en37",{cons:["1 ≤ n ≤ 10⁹, 1 ≤ block ≤ 1024","0 ≤ block_idx, block_dim ≤ 1024","1 ≤ len(values) ≤ 10⁵"],hz:[
-"A CUDA launch has a grid of blocks, each with blockDim threads; a thread's global id is blockIdx × blockDim + threadIdx. Launches round up to whole blocks, leaving some idle threads. A parallel reduction adds pairs in rounds, halving the number of active elements each round, so n values need about log₂ n rounds.",
-"launch_config is a ceiling division plus a subtraction. global_ids is a list comprehension. For tree_sum, pad the array with zeros to the next power of two, then repeatedly halve the size, adding the upper half onto the lower half, counting rounds.",
-"launch_config: blocks = ceil(n / block); return blocks, blocks·block − n. global_ids: [block_idx·block_dim + t for t in range(block_dim)]. tree_sum: size = next power of two ≥ len; a = values + zeros; steps = 0; while size &gt; 1: size //= 2; a[i] += a[i + size] for i &lt; size; steps += 1. Return (a[0], steps)."]});
-PX("zf28",{cons:["stride ≥ 0, offset ≥ 0"],hz:[
-"A warp's 32 loads are served in aligned 128-byte segments. If neighbouring threads read neighbouring 4-byte floats, the whole warp needs one segment (coalesced). Strides and misalignment spread the addresses over more segments, wasting bandwidth.",
-"Compute each thread's byte address, 4·(offset + i·stride), map it to its segment by integer division by 128, and count distinct segments. Efficiency compares the 128 useful bytes with the bytes actually fetched (segments × 128).",
-"transactions: len({(4·(offset + i·stride)) // 128 for i in range(32)}). efficiency: round(32·4 / (transactions(stride, offset)·128), 3)."]});
+PX("en37",{cons:["1 ≤ n ≤ 10⁹, 1 ≤ block ≤ 1024","0 ≤ block_idx, block_dim ≤ 1024","1 ≤ len(values) ≤ 10⁵"]});
+PX("zf28",{cons:["stride ≥ 0, offset ≥ 0"]});
 
 // ---------- gfx.ar ----------
 P({id:"xi26",tp:"eng",c:"gfx.ar",t:"Smoothly blending head rotations with slerp (fill the blanks)",d:"E",pr:1,kind:"fill",
@@ -318,7 +301,6 @@ def angle_between(q0, q1):
     return round(math.degrees(2 * math.acos(min(1.0, ___))), 1)`,
 T:[["slerp((1, 0, 0, 0), axis_angle((0, 0, 1), 90), 0.5)","(0.924, 0.0, 0.0, 0.383)"],["slerp((1, 0, 0, 0), axis_angle((0, 0, 1), 90), 0) == (1.0, 0.0, 0.0, 0.0)","True"],["angle_between((1, 0, 0, 0), slerp((1, 0, 0, 0), axis_angle((0, 1, 0), 120), 0.25))","30.0"],["slerp((1, 0, 0, 0), (-1, 0, 0, 0), 0.5)","(1.0, 0.0, 0.0, 0.0)"],["angle_between(axis_angle((0, 0, 1), 10), axis_angle((0, 0, 1), 350))","20.0"],["slerp(axis_angle((0, 0, 1), 10), axis_angle((0, 0, 1), 350), 0.5)","(1.0, 0.0, 0.0, 0.0)"]],
 h:["Negating q1 also negates the dot product.","The second weight uses t.","Divide by sin θ."],
-hz:["Interpolating Euler angles gives wobbly, uneven motion and can hit gimbal lock. Quaternions represent rotations as points on a 4-D sphere; slerp moves along the sphere at constant speed. Because q and −q are the same rotation, checking the dot product's sign picks the shorter of the two arcs.","Normalise, fix the sign, then either do a cheap normalised lerp (when the angle is tiny and sin θ ≈ 0 would be unstable) or apply the slerp weights. The angle between two orientations is twice the angle between their quaternions.","Blanks, in order: <code>-d</code>, <code>t</code>, <code>th</code>, <code>d</code>."],
 sol:R`import math
 
 def _norm(q):
@@ -363,7 +345,6 @@ def ppd(pixels, fov_deg):
 cons:["ipd > 0 (metres)","stage times ≥ 0","pixels ≥ 1, 0 < fov_deg ≤ 360"],
 T:[["eyes((0, 1.6, 0), 0, 0.064)","((-0.032, 1.6, 0.0), (0.032, 1.6, 0.0))"],["eyes((0, 1.6, 0), 90, 0.064)","((0.0, 1.6, 0.032), (0.0, 1.6, -0.032))"],["eyes((1, 1.7, 2), 180, 0.06)","((1.03, 1.7, 2.0), (0.97, 1.7, 2.0))"],["[latency_ok([2, 4, 11.1, 3]), latency_ok([1, 2, 8.3, 2])]","[(20.1, False), (13.3, True)]"],["[ppd(1832, 100), ppd(3840, 110)]","[18.3, 34.9]"]],
 h:["right = (cos θ, 0, −sin θ) with θ in radians.","left = head − right·ipd/2.","pixels / fov_deg."],
-hz:["Stereo rendering places two virtual cameras one interpupillary distance (IPD) apart, along the head's right vector, which turns with the head. Comfort depends on the total motion-to-photon latency staying under about 20 ms, and sharpness on pixels per degree.","Compute the right vector from the yaw, scale it by half the IPD, subtract it for the left eye and add it for the right. latency_ok sums the stages. ppd divides pixels by degrees.","eyes: r = (cos θ, 0, −sin θ); h = ipd/2; left = head − r·h, right = head + r·h, rounded to 4 (+ 0.0). latency_ok: total = sum; (round(total, 2), total ≤ limit). ppd: round(pixels / fov_deg, 1)."],
 sol:R`import math
 
 def eyes(head, yaw_deg, ipd):
@@ -383,12 +364,6 @@ def ppd(pixels, fov_deg):
 why:`Turned 90° to the left (looking down −x), the eyes line up along z instead of x. Headsets around 18–25 pixels per degree look slightly soft next to the eye's ~60, which is why text in VR must be bigger, and why foveated rendering, which spends pixels only where you look, matters so much.`,
 w:["Offset the eyes along the world x axis regardless of head rotation.","Offset along the head's rotated right vector; budget latency; compare pixel density with the eye.",["right = (cos yaw, 0, −sin yaw)","eyes at head ∓ right·ipd/2","sum latency stages and compare with the limit","pixels per degree = pixels / fov"],"Using the world x axis: when the user turns, the eyes end up one behind the other and stereo depth breaks."]});
 
-PX("en38",{cons:["axis is non-zero","Angles in degrees","hz > 0, stage times ≥ 0"],hz:[
-"A unit quaternion (w, x, y, z) = (cos(θ/2), sin(θ/2)·axis) represents a rotation by θ. Rotating a vector is q · (0, v) · q*, where q* negates the vector part, and multiplying quaternions composes rotations. Frame budgets are 1000/hz milliseconds.",
-"quat normalises the axis and builds the half-angle form. qmul is the Hamilton product (four formulas). rotate wraps v as a pure quaternion, multiplies on both sides and returns the vector part. fits compares the sum of stage times with the budget.",
-"quat: (cos h,) + sin h·axis/|axis| with h = radians(deg)/2. qmul: w = w1w2 − x1x2 − y1y2 − z1z2, x = w1x2 + x1w2 + y1z2 − z1y2, y = w1y2 − x1z2 + y1w2 + z1x2, z = w1z2 + x1y2 − y1x2 + z1w2. rotate: qmul(qmul(q, (0,) + v), conj)[1:], rounded. frame_budget_ms: round(1000/hz, 2). fits: sum(stage_ms) ≤ 1000/hz."]});
-PX("zf29",{cons:["fx, fy > 0","depth > 0 for unproject"],hz:[
-"A pinhole camera maps a 3-D point to pixels by dividing by depth (Z) and scaling by the focal lengths, then shifting by the principal point. AR uses these intrinsics to draw virtual objects over the camera image; unprojecting a pixel with a known depth recovers the 3-D point.",
-"project applies the two formulas after rejecting points with Z ≤ 0. unproject inverts them: subtract the principal point, divide by the focal length and multiply by the depth.",
-"project: if Z ≤ 0: None; return (round(fx·X/Z + cx, 1), round(fy·Y/Z + cy, 1)). unproject: (round((u − cx)·depth/fx, 3), round((v − cy)·depth/fy, 3), depth)."]});
+PX("en38",{cons:["axis is non-zero","Angles in degrees","hz > 0, stage times ≥ 0"]});
+PX("zf29",{cons:["fx, fy > 0","depth > 0 for unproject"]});
 }

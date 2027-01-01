@@ -173,31 +173,31 @@ bdsa-monostack-1: 0 ≤ len(a) ≤ 10⁵ | a can have duplicates
 bdsa-monostack-2: 1 ≤ len(t) ≤ 10⁵ | "warmer" means strictly higher
 bdsa-monostack-3: 0 ≤ len(h) ≤ 10⁵ | 0 ≤ h[i] ≤ 10⁴
 xb19: 0 ≤ len(t), len(h) ≤ 10⁵ | heights are ≥ 0
-tr1: 0 to 10⁴ nodes
+tr1: 0 to 10⁴ nodes, at most 500 levels deep
 tr2: 0 to 100 nodes
 tr3: 0 to 100 nodes in each tree
 tr4: 1 to 1000 nodes
 tr5: 0 to 2000 nodes
 tr6: 0 to 100 nodes
-tr7: 0 to 5000 nodes | values and target can be negative | the path must end at a leaf
-tr8: 1 to 10⁴ nodes | the path doesn't have to go through the root
+tr7: 0 to 5000 nodes, at most 500 levels deep | values and target can be negative | the path must end at a leaf
+tr8: 1 to 10⁴ nodes, at most 500 levels deep | the path doesn't have to go through the root
 tr12: 0 to 100 nodes
-tr13: 0 to 5000 nodes
-lx27: 0 to 1000 nodes (an empty tree needs 0 cameras)
-bdsa-tree-1: 0 to 10⁴ nodes
+tr13: 0 to 5000 nodes, at most 500 levels deep
+lx27: 0 to 1000 nodes, at most 500 levels deep | an empty tree needs 0 cameras
+bdsa-tree-1: 0 to 10⁴ nodes, at most 500 levels deep
 bdsa-tree-2: 0 to 10⁴ nodes | values can be negative
-bdsa-tree-3: 0 to 10⁴ nodes | the path doesn't have to go through the root
-xb25: 0 to 10⁴ nodes
-tr9: 1 to 10⁴ nodes | equal values make the tree invalid
+bdsa-tree-3: 0 to 10⁴ nodes, at most 500 levels deep | the path doesn't have to go through the root
+xb25: 0 to 10⁴ nodes, at most 500 levels deep
+tr9: 1 to 10⁴ nodes, at most 500 levels deep | equal values make the tree invalid
 tr10: 2 to 10⁵ nodes, all with different values | p and q are different and both are in the tree
 tr11: 1 ≤ k ≤ number of nodes ≤ 10⁴
 tr14: 0 to 5000 nodes, all with different values
-tr15: 0 to 10⁴ nodes, all with different values | val isn't in the tree yet
-lx28: 2 to 1000 nodes | exactly two values were swapped
-bdsa-bst-1: 0 to 10⁴ nodes | v can already be in the tree
-bdsa-bst-2: 0 ≤ len(vals) ≤ 1000
+tr15: 0 to 10⁴ nodes, all with different values | at most 500 levels deep | val isn't in the tree yet
+lx28: 2 to 1000 nodes, at most 500 levels deep | exactly two values were swapped
+bdsa-bst-1: 0 to 10⁴ nodes, at most 500 levels deep | v can already be in the tree
+bdsa-bst-2: 0 ≤ len(vals) ≤ 500
 bdsa-bst-3: 1 ≤ k ≤ number of nodes ≤ 10⁴
-xb26: 0 to 10⁴ nodes | v can already be in the tree
+xb26: 0 to 10⁴ nodes, at most 500 levels deep | v can already be in the tree
 hp1: 1 ≤ k ≤ len(nums) ≤ 10⁵ | nums can have duplicates: they count separately
 hp2: 1 ≤ k ≤ len(points) ≤ 10⁴ | −10⁴ ≤ x, y ≤ 10⁴ | any order is fine; the answer is unique
 hp3: 1 ≤ len(stones) ≤ 1000 | 1 ≤ stones[i] ≤ 1000

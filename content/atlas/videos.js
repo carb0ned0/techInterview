@@ -211,6 +211,7 @@ Object.assign(VID, {
 "lld.decorator":{"y": "v6tpISNjHf8", "t": "The Decorator Pattern Explained and Implemented in Java | Structural Design Patterns | Geekific", "c": "Geekific", "m": "6:42"},
 "lld.elevator":{"y": "fODT0ldeBiU", "t": "Low-Level Design Interview: Design an Elevator w/ a Ex-Meta Staff Engineer", "c": "Hello Interview", "m": "1:01:27"},
 "lld.hotel":{"y": "pYYmvaKy-yQ", "t": "Database Design for a Hotel Management System", "c": "Database Star", "m": "12:14"},
+"lld.library":{"y": "yldrIdoXiYk", "t": "Database Design for a Library Management System", "c": "Database Star", "m": "11:06"},
 "lld.locker":{"y": "s6nGkoGJhXk", "t": "Low-Level Design Interview: Design Amazon Locker w/ a Ex-Meta Staff Engineer", "c": "Hello Interview", "m": "50:56"},
 "lld.logger":{"y": "FafNcoBvVQo", "t": "The Chain of Responsibility Pattern Explained & Implemented", "c": "Geekific", "m": "7:36"},
 "lld.lru":{"y": "7ABFKPK2hD4", "t": "LRU Cache - Twitch Interview Question - Leetcode 146", "c": "NeetCode", "m": "17:49"},

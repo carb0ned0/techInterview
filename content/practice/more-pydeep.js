@@ -165,14 +165,14 @@ def override(obj, name, value):
 why:`try/finally inside a context manager is how files get closed, locks get released and test patches get undone, whatever goes wrong in the block.`,
 w:["Setting and resetting by hand around the code.","Save the old state, yield, and restore in finally.",["Record the old value or a sentinel","Set the new value","yield inside try","Restore or delete in finally"],"Checking hasattr would see class attributes and leave an instance copy behind."]});
 
-P({id:"zp5",tp:"pyl",c:"pydeep.gil",t:"Amdahl's law: how much can more cores help?",d:"E",pr:2,p:`If a fraction <code>p</code> of a program can run in parallel, the speedup on <code>n</code> workers is <code>1 / ((1 - p) + p / n)</code>. Write <code>speedup(p, n)</code> rounded to 2 decimals, and <code>workers_for(p, target)</code>: the smallest n that reaches the target speedup, or <code>None</code> if it can never be reached (the limit is <code>1 / (1 - p)</code>). With the GIL, CPU-bound Python threads have p ≈ 0, which is why they don't speed up.`,
+P({id:"zp5",tp:"pyl",c:"pydeep.gil",t:"Amdahl's law: how much can more cores help?",d:"E",pr:2,p:`If a fraction <code>p</code> of a program can run in parallel, the speedup on <code>n</code> workers is <code>1 / ((1 - p) + p / n)</code>. Write <code>speedup(p, n)</code> rounded to 2 decimals, and <code>workers_for(p, target)</code>: the smallest n that reaches the target speedup, or <code>None</code> if it can never be reached (with p &gt; 0 the speedup comes closer and closer to <code>1 / (1 - p)</code>, but never gets there; in Python <code>1 / (1 - 0.9)</code> comes out a little above 10, and a target of 10 still gives <code>None</code>). A target of 1 is reached by one worker, whatever p is. With the GIL, CPU-bound Python threads have p ≈ 0, which is why they don't speed up.`,
 sig:"speedup(p, n)",st:R`def speedup(p, n):
     pass
 
 def workers_for(p, target):
     pass`,
 T:[["[speedup(0.9, n) for n in (1, 2, 4, 8, 1000)]","[1.0, 1.82, 3.08, 4.71, 9.91]"],["speedup(0.0, 16)","1.0"],["workers_for(0.9, 5)","9"],["workers_for(0.5, 2)","None"],["workers_for(0.95, 12)","29"]],
-h:["If target ≥ 1/(1-p) it is unreachable; otherwise count n up until the speedup reaches the target."],
+h:["One worker gives a speedup of 1. If target ≥ 1/(1-p) it is unreachable; otherwise count n up until the speedup reaches the target."],
 sol:R`def _s(p, n):
     return 1 / ((1 - p) + p / n)
 
@@ -180,7 +180,9 @@ def speedup(p, n):
     return round(_s(p, n), 2)
 
 def workers_for(p, target):
-    if p < 1 and target >= 1 / (1 - p):
+    if target <= 1:
+        return 1
+    if target * (1 - p) >= 1 - 1e-12:      # at or past the limit; the tiny margin is for rounding
         return None
     n = 1
     while _s(p, n) < target:
@@ -265,11 +267,11 @@ setup:R`def div(a, b):
     return a // b
 CASES = [("simple", (7, 2), 3), ("neg", (-7, 2), -3), ("zero", (1, 0), ZeroDivisionError), ("wrong", (9, 3), 4), ("noraise", (4, 2), ValueError)]`,
 T:[["run_cases(div, CASES)","['neg', 'wrong', 'noraise']"],["run_cases(len, [('a', ('abc',), 3), ('b', ([],), 0)])","[]"],["run_cases(int, [('bad', ('x',), ValueError), ('t', ('5',), 5)])","[]"]],
-h:["isinstance(expected, type) and issubclass(expected, BaseException) tells you it's an exception case."],
+h:["isinstance(expected, type) and issubclass(expected, Exception) tells you it's an exception case."],
 sol:R`def run_cases(fn, cases):
     failed = []
     for cid, args, expected in cases:
-        is_exc = isinstance(expected, type) and issubclass(expected, BaseException)
+        is_exc = isinstance(expected, type) and issubclass(expected, Exception)
         try:
             got = fn(*args)
         except Exception as e:
@@ -282,7 +284,7 @@ sol:R`def run_cases(fn, cases):
 why:`Table-driven tests (pytest.mark.parametrize) make it cheap to add edge cases. Note -7 // 2 is -4 in Python: the test table catches that floor division rounds down.`,
 w:["One test function per case.","Loop over (id, args, expected) and treat exception classes specially.",["Detect exception cases","Call inside try","Compare value or exception type","Collect failing ids"],"A call that returns normally when an exception was expected is a failure."]});
 
-P({id:"zp10",tp:"pyl",c:"pydeep.memory",t:"Which objects need the cycle collector?",d:"M",pr:2,p:`CPython frees most objects as soon as their reference count drops to 0, but objects in a reference cycle never reach 0 and need the cycle collector. Given <code>refs</code> (object → list of objects it references), write <code>in_cycles(refs)</code> returning the sorted list of objects that are part of at least one cycle (including self-references).`,
+P({id:"zp10",tp:"pyl",c:"pydeep.memory",t:"Which objects need the cycle collector?",d:"M",pr:2,p:`CPython frees most objects as soon as their reference count drops to 0, but objects in a reference cycle never reach 0 and need the cycle collector. Given <code>refs</code> (object → list of objects it references), write <code>in_cycles(refs)</code> returning the sorted list of objects that are part of at least one cycle (including self-references). An object that isn't a key of <code>refs</code> references nothing.`,
 sig:"in_cycles(refs)",
 T:[["in_cycles({'a': ['b'], 'b': ['a'], 'c': ['a'], 'd': []})","['a', 'b']"],["in_cycles({'x': ['x'], 'y': ['x']})","['x']"],["in_cycles({'p': ['q'], 'q': ['r'], 'r': ['p', 's'], 's': ['t'], 't': []})","['p', 'q', 'r']"],["in_cycles({})","[]"]],
 h:["An object is in a cycle if it can reach itself: run a DFS from each object's children."],
@@ -321,7 +323,13 @@ why:`Linters, formatters, test coverage and type checkers all work on the AST. K
 w:["Regex for 'name('.","Parse into a tree and visit Call nodes.",["ast.parse","ast.walk","Inspect node.func","Collect and sort"],"A regex would also match 'def f(' and strings containing parentheses."]});
 
 // ---------- lang ----------
-P({id:"zp12",tp:"pyl",c:"lang.interpreter",t:"A tiny interpreter: let and print",d:"M",pr:2,p:`Write <code>run(program)</code> for a language with one statement per line: <code>let NAME = EXPR</code> and <code>print EXPR</code>. An EXPR is integers and names separated by <code>+</code>, <code>-</code> or <code>*</code>, evaluated left to right (no precedence), tokens separated by spaces. Return the list of printed values. Raise <code>NameError</code> for an unknown name.`,
+P({id:"zp12",tp:"pyl",c:"lang.interpreter",t:"A tiny interpreter: let and print",d:"M",pr:2,p:`Write <code>run(program)</code> for a language with one statement per line: <code>let NAME = EXPR</code> and <code>print EXPR</code>. An EXPR is integers (also negative ones such as <code>-2</code>) and names, separated by <code>+</code>, <code>-</code> or <code>*</code>, evaluated left to right (no precedence), tokens separated by spaces. Return the list of printed values. Raise <code>NameError</code> for an unknown name. Blank lines are ignored.`,
+setup:R`def error(f, *a):
+    try:
+        f(*a)
+    except Exception as e:
+        return type(e).__name__
+    return "no error"`,
 sig:"run(program)",
 T:[["run('let x = 2\\nlet y = x * 5\\nprint y - 1\\nprint x + y + 3')","[9, 15]"],["run('print 2 + 3 * 4')","[20]"],["run('')","[]"],["run('let a = 1\\nlet a = a + a\\nlet a = a + a\\nprint a')","[4]"]],
 h:["Evaluate tokens pairwise: value = apply(op, value, next operand)."],
@@ -425,7 +433,7 @@ sol:R`class Arena:
 why:`Stack and arena allocation are just "move a pointer"; general heap allocation needs free lists and can fragment. Alignment exists because CPUs read aligned data faster (or only aligned data).`,
 w:["A free list for every allocation.","Keep one top pointer and round it up to the alignment.",["Round up the start","Check it fits","Advance top","reset sets top to 0"],"Forgetting the alignment padding when checking whether it fits."]});
 
-P({id:"zp16",tp:"pyl",c:"lang.gc",t:"Reference counting: what gets freed, and what leaks?",d:"M",pr:2,p:`Simulate reference counting. <code>refs</code> maps each object to the objects it points to; <code>roots</code> is the set of objects held by variables. Write <code>refcount_free(refs, roots, drop)</code>: the variables holding the objects in <code>drop</code> go away. Free objects whose count reaches 0, then decrement what they pointed to, and so on. Return <code>(freed, leaked)</code> as sorted lists, where leaked are objects no longer reachable from any root but not freed (because of cycles).`,
+P({id:"zp16",tp:"pyl",c:"lang.gc",t:"Reference counting: what gets freed, and what leaks?",d:"M",pr:2,p:`Simulate reference counting. <code>refs</code> maps each object to the objects it points to; <code>roots</code> is the set of objects held by variables. Write <code>refcount_free(refs, roots, drop)</code>: the variables holding the objects in <code>drop</code> go away. Free objects whose count reaches 0, then decrement what they pointed to, and so on. Return <code>(freed, leaked)</code> as sorted lists, where leaked are objects no longer reachable from any root but not freed (because of cycles). An object that nothing points to from the start is freed, too.`,
 sig:"refcount_free(refs, roots, drop)",
 T:[["refcount_free({'a': ['b'], 'b': ['c'], 'c': []}, {'a'}, {'a'})","(['a', 'b', 'c'], [])"],["refcount_free({'a': ['b'], 'b': ['a'], 'r': ['x'], 'x': []}, {'a', 'r'}, {'a'})","([], ['a', 'b'])"],["refcount_free({'p': ['q'], 'q': ['p', 'z'], 'z': [], 'k': ['z']}, {'p', 'k'}, {'p'})","([], ['p', 'q'])"]],
 h:["Initial count = number of roots holding it + number of references to it. Use a worklist of objects at 0."],

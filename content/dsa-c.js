@@ -77,7 +77,7 @@ sol:R`def letter_combinations(digits):
         for ch in keys[digits[i]]:
             backtrack(i + 1, path + ch)
     backtrack(0, "")
-    return out`,why:`Amazon favourite. Up to 4^n results.`});
+    return out`,why:`Up to 4^n results.`});
 P({id:"bt6",tp:"back",t:"Generate parentheses",d:"M",pr:2,lc:"generate-parentheses",p:`All valid strings with n pairs of brackets.`,
 sig:"generate_parenthesis(n)",T:[["generate_parenthesis(3)","['((()))','(()())','(())()','()(())','()()()']"],["generate_parenthesis(1)","['()']"]],norm:"lambda r: sorted(r)",
 h:[`Add "(" if open &lt; n. Add ")" if close &lt; open.`],
@@ -93,7 +93,7 @@ sol:R`def generate_parenthesis(n):
             backtrack(path + ")", open_, close + 1)
     backtrack("", 0, 0)
     return out`,why:`Rules prune invalid branches early.`});
-P({id:"bt7",tp:"back",t:"Word search",d:"M",pr:3,lc:"word-search",p:`Can the word be traced through adjacent cells (no reuse)?`,
+P({id:"bt7",tp:"back",t:"Word search",d:"M",pr:3,lc:"word-search",p:`Can the word be traced from cell to cell? Each step goes to a cell that shares a side (not diagonally), and no cell is used twice.`,
 sig:"exist(board, word)",T:[["exist([['A','B','C','E'],['S','F','C','S'],['A','D','E','E']], 'ABCCED')","True"],["exist([['A','B','C','E'],['S','F','C','S'],['A','D','E','E']], 'SEE')","True"],["exist([['A','B','C','E'],['S','F','C','S'],['A','D','E','E']], 'ABCB')","False"]],
 h:[`DFS from every cell. Temporarily mark a cell (e.g. "#") while it's on the path; restore afterwards.`],
 sol:R`def exist(board, word):
@@ -176,7 +176,7 @@ sol:R`def length_of_lis(nums):
             if nums[j] < nums[i]:
                 dp[i] = max(dp[i], dp[j] + 1)
     return max(dp, default=0)`,why:`O(n²). An O(n log n) version uses binary search (bisect) — name it.`});
-P({id:"dp7",tp:"dp",t:"Word break",d:"M",pr:1,lc:"word-break",p:`Can s be split into dictionary words? Amazon favourite.`,
+P({id:"dp7",tp:"dp",t:"Word break",d:"M",pr:1,lc:"word-break",p:`Can s be split into dictionary words?`,
 sig:"word_break(s, word_dict)",T:[["word_break('leetcode', ['leet', 'code'])","True"],["word_break('applepenapple', ['apple', 'pen'])","True"],["word_break('catsandog', ['cats','dog','sand','and','cat'])","False"]],
 h:[`dp[i] = can the first i characters be split? dp[0] = True.`,`dp[i] is True if some j &lt; i has dp[j] True and s[j:i] is a word.`],
 sol:R`def word_break(s, word_dict):
@@ -296,7 +296,7 @@ sol:R`def find_content_children(greed, sizes):
         if child < len(greed) and s >= greed[child]:
             child += 1
     return child`,why:`Sort + two pointers + greedy.`});
-P({id:"gr4",tp:"greedy",t:"Gas station",d:"M",pr:3,lc:"gas-station",p:`Circular route. Return the start station that lets you complete the loop, or −1.`,
+P({id:"gr4",tp:"greedy",t:"Gas station",d:"M",pr:3,lc:"gas-station",p:`The stations lie on a circular route. Station i gives you <code>gas[i]</code>, and the way to the next one takes <code>cost[i]</code>. Return the number of the station (counting from 0) where you can start with an empty tank and get all the way round, or −1.`,
 sig:"can_complete_circuit(gas, cost)",T:[["can_complete_circuit([1, 2, 3, 4, 5], [3, 4, 5, 1, 2])","3"],["can_complete_circuit([2, 3, 4], [3, 4, 3])","-1"]],
 h:[`If total gas &lt; total cost → −1.`,`Running tank: if it drops below 0, the start must be after this station.`],
 sol:R`def can_complete_circuit(gas, cost):
@@ -518,7 +518,7 @@ sol:R`class Trie:
 
     def starts_with(self, prefix):
         return self._walk(prefix) is not None`,why:`Tries power autocomplete. O(length) per operation.`});
-P({id:"ad2",tp:"advanced",t:"Search suggestions (autocomplete)",d:"M",pr:2,lc:"search-suggestions-system",p:`After each typed letter, return up to 3 products (alphabetical) starting with the typed prefix. Amazon asks this.`,
+P({id:"ad2",tp:"advanced",t:"Search suggestions (autocomplete)",d:"M",pr:2,lc:"search-suggestions-system",p:`After each typed letter, return up to 3 products (alphabetical) starting with the typed prefix.`,
 sig:"suggested_products(products, search_word)",T:[["suggested_products(['mobile','mouse','moneypot','monitor','mousepad'], 'mouse')","[['mobile','moneypot','monitor'],['mobile','moneypot','monitor'],['mouse','mousepad'],['mouse','mousepad'],['mouse','mousepad']]"],["suggested_products(['havana'], 'tatiana')","[[], [], [], [], [], [], []]"]],
 h:[`Sort products. For each prefix, filter those that start with it and take 3.`,`Faster: binary search (bisect) to the first match.`],
 sol:R`import bisect
@@ -578,7 +578,7 @@ sol:R`def count_status_codes(logs):
     for line in logs:
         status = line.split()[2]
         counts[status] = counts.get(status, 0) + 1
-    return counts`,why:`Parsing + counting: the bread and butter of support tooling.`});
+    return counts`,why:`Parsing + counting: everyday work with logs.`});
 P({id:"pc2",tp:"practical",t:"Top K IP addresses",d:"M",pr:1,p:`Lines look like <code>"1.1.1.1 GET /path"</code>. Return the k most frequent IPs; ties broken by IP ascending.`,
 sig:"top_ips(logs, k)",T:[["top_ips(['1.1.1.1 GET /', '2.2.2.2 GET /', '1.1.1.1 POST /x', '3.3.3.3 GET /', '2.2.2.2 GET /y', '1.1.1.1 GET /z'], 2)","['1.1.1.1', '2.2.2.2']"],["top_ips(['9.9.9.9 GET /', '8.8.8.8 GET /'], 1)","['8.8.8.8']"]],
 h:[`Counter of the first token; sort by (−count, ip).`],
@@ -701,8 +701,8 @@ sol:R`def minutes_between(start, end):
         h, m = map(int, t.split(":"))
         return h * 60 + m
     return (to_min(end) - to_min(start)) % (24 * 60)`,why:`Modulo handles midnight wrap neatly.`});
-P({id:"pc11",tp:"practical",t:"Parse CSV text",d:"E",pr:2,p:`The first line holds the headers. Return a list of dicts, one per row (values as strings).`,
-sig:"parse_csv(text)",T:[["parse_csv('name,age\\nAsha,27\\nRavi,31')","[{'name': 'Asha', 'age': '27'}, {'name': 'Ravi', 'age': '31'}]"],["parse_csv('a\\n')","[]"]],
+P({id:"pc11",tp:"practical",t:"Parse CSV text",d:"E",pr:2,p:`The first line holds the headers. Return a list of dicts, one per row (values as strings). An empty text gives []. An empty line, such as the one after the last line break, is not a row.`,
+sig:"parse_csv(text)",T:[["parse_csv('name,age\\nAna,30\\nTom,31')","[{'name': 'Ana', 'age': '30'}, {'name': 'Tom', 'age': '31'}]"],["parse_csv('a\\n')","[]"]],
 h:[`<code>text.strip().split("\\n")</code>; headers = first line split on ",".`,`<code>dict(zip(headers, values))</code>`],
 sol:R`def parse_csv(text):
     lines = [l for l in text.strip().split("\n") if l]
@@ -723,7 +723,7 @@ sol:R`def deep_get(d, path, default=None):
     return cur`,why:`Defensive coding for messy data.`});
 
 // ---------- CLASS-DESIGN CODING ----------
-P({id:"x2",tp:"oopcode",t:"LRU cache",d:"M",pr:1,lc:"lru-cache",p:`<code>LRUCache(capacity)</code> with get(key) → value or −1, and put(key, value). Evict the least recently used key when full. Very common at Amazon.`,
+P({id:"x2",tp:"oopcode",t:"LRU cache",d:"M",pr:1,lc:"lru-cache",p:`<code>LRUCache(capacity)</code> with get(key) → value or −1, and put(key, value). Evict the least recently used key when full.`,
 st:R`from collections import OrderedDict
 
 class LRUCache:
@@ -766,7 +766,7 @@ class LRUCache:
         self.data[key] = value
         if len(self.data) > self.cap:
             self.data.popitem(last=False)`,why:`O(1) both. "Without OrderedDict": dict + doubly linked list.`});
-P({id:"x1",tp:"oopcode",t:"Tic-tac-toe",d:"M",pr:1,lc:"design-tic-tac-toe",p:`Classes <code>Board(n)</code>, <code>Player(name, mark)</code>, <code>Game(p1, p2, n=3)</code>. <code>game.play(r, c)</code> returns "next", "invalid move", "&lt;name&gt; wins", "draw" or "game over".`,
+P({id:"x1",tp:"oopcode",t:"Tic-tac-toe",d:"M",pr:1,lc:"design-tic-tac-toe",p:`Classes <code>Board(n)</code>, <code>Player(name, mark)</code>, <code>Game(p1, p2, n=3)</code>. <code>game.play(r, c)</code> returns "next", "invalid move", "&lt;name&gt; wins", "draw" or "game over". After an invalid move the same player tries again. A player wins with a full row, column or diagonal, so with <code>n</code> marks.`,
 st:R`class Board:
     def __init__(self, n=3):
         pass
@@ -848,13 +848,13 @@ st:R`class BankAccount:
     def get_balance(self):
         pass`,
 setup:R`def _b1():
-    a = BankAccount("Asha"); a.deposit(100); ok = a.withdraw(30)
+    a = BankAccount("Ana"); a.deposit(100); ok = a.withdraw(30)
     return [ok, a.get_balance()]
 def _b2():
-    a = BankAccount("Ravi"); a.deposit(50)
+    a = BankAccount("Tom"); a.deposit(50)
     return [a.withdraw(80), a.get_balance()]
 def _b3():
-    a = BankAccount("Meena")
+    a = BankAccount("Mia")
     try:
         a.deposit(-5)
         return "no error"
@@ -1014,7 +1014,7 @@ class TimeMap:
         items = self.store.get(key, [])
         i = bisect.bisect_right(items, (timestamp, chr(0x10FFFF)))
         return items[i - 1][1] if i else ""`,why:`Hashmap + binary search. O(log n) get.`});
-P({id:"oc4",tp:"oopcode",t:"Logger rate limiter",d:"E",pr:2,lc:"logger-rate-limiter",p:`<code>Logger.should_print(timestamp, message)</code>: True if this message wasn't printed in the last 10 seconds.`,
+P({id:"oc4",tp:"oopcode",t:"Logger rate limiter",d:"E",pr:2,lc:"logger-rate-limiter",p:`<code>Logger.should_print(timestamp, message)</code>: True if this message wasn't printed in the last 10 seconds. Exactly 10 seconds later it may be printed again.`,
 st:R`class Logger:
     def __init__(self):
         pass

@@ -30,6 +30,11 @@
     story: { e: "For quiz night you built a box. It gets the teams' scores and should show which wins second prize: the next below the best.", c: "<code>second_largest(nums)</code> should return the largest number below the maximum, or <code>None</code> if there isn't one." },
     task: { e: "Find the evenings that go wrong. Press them to try them at home, before the show.", c: "Find the inputs that break the function. Press them to test them yourself, before the hidden tests do." },
     press: { e: "Press an evening to try it at home, or to leave it for the stage.", c: "Press an input to test it yourself, or to leave it to the hidden tests." },
+    watch: { e: "What the box says, and what it should say. Do two evenings go wrong for the same reason?", c: "What is returned, and what is expected. Do two inputs fail for the same reason?" },
+    got: { e: "A box that's right on a normal evening can still fail on an odd one: nobody, one team, a tie, all below zero. So go down the same short list at home, and decide each time what should come out.", c: "Code that is right on a normal example can still break at the edges: empty, one item, equal values, all negative. So run the same checklist every time, and decide first what each input should return." },
+    quiz: { q: { e: "Another box works out the average: it adds up the scores and divides by the number of teams. Which evening breaks it?", c: "<code>average(nums)</code> returns <code>sum(nums) / len(nums)</code>. Which input on the checklist breaks it?" },
+      opts: [{ e: "All teams have the same score", c: "A list of equal numbers" }, { e: "All scores are below zero", c: "A list of negative numbers" }, { e: "Nobody came", c: "An empty list" }], a: 2,
+      why: { e: "With no teams it would have to divide by 0, and that can't be done. Equal scores and scores below zero do no harm here. Each box has its own weak spot, so try the whole list every time.", c: "<code>len([])</code> is 0, so Python stops with a <code>ZeroDivisionError</code>. Equal and negative numbers do no harm here. Each function has its own weak spot, so run the whole checklist every time." } },
     start: { own: [3, 9, 5], tests: ["own"], fix: [] },
     inputs: [
       { k: "own", n: { e: "Scores of your own evening", c: "Your list" }, t: "list", max: 40 },
@@ -101,7 +106,7 @@
     think: ["Go down the same list every time: <b>nothing, one, two, all the same, below zero, very big, already in order</b>.", "For each line, say what <b>should</b> come out before you look at what does. Often that's a decision, so make it out loud.", "Look at your starting values. Every 0 is a guess about the input: is it still true when all numbers are negative?", "Fix the cause, not the one input. One good repair often puts several lines right."],
     life: ["Testers of a web form try an empty name, a very long name and a name with an accent.", "Lifts are tested with more weight than the sign allows, not only with one person.", "Before a school play, someone asks: what do we do if an actor is ill, or if the music doesn't start?"],
     map: [["The box with the scores", "The function <code>second_largest(nums)</code>"], ["A normal evening", "The example from the problem statement"], ["Nobody came, a tie, all below zero", "Edge cases: empty, duplicates, all negative"], ["What you try at home", "Your own tests"], ["What happens on stage", "The hidden tests"], ["\"No second prize\"", "<code>None</code>, the result you decided on"], ["The 0 that was in the box from the start", "The starting value of <code>second</code>"]],
-    limit: "On a real stage, someone would notice a silly number and laugh. A program says nothing: the wrong value simply travels on to the next part. And this checklist is for lists of numbers. Text, trees and graphs have their own.",
+    limit: "On a real stage, someone would notice a silly number and laugh. A program says nothing: the wrong value travels on to the next part. And this checklist is for lists of numbers. Text, trees and graphs have their own.",
     pre: R`def check(nums):
     try: got = second_largest(nums)
     except IndexError: got = "IndexError"

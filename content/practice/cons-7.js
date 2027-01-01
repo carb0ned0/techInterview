@@ -12,10 +12,10 @@ xi28: None stands for nil | an empty string and 0 are real values
 xi29: don't change the old state | items can be empty
 xi30: events are in time order | the app can be killed: then "destroy" is missing
 xi35: a user can have several devices | tokens and users can be unknown
-xi31: n ≥ 1 | row_h > 0 | scroll_y ≥ 0
+xi31: n ≥ 1 | row_h > 0 | scroll_y ≥ 0 | scroll_y < n × row_h
 xi32: minimum ≤ maximum for both width and height
 xi34: every key is unique | a request can time out after the server applied it
-en1: 0 ≤ hours_per_day ≤ 24 | prices are ≥ 0 | server_years ≥ 1
+en1: 0 ≤ hours_per_day ≤ 24 | the price per hour is > 0, the others are ≥ 0 | server_years ≥ 1
 ze8: every region has a latency for every country | allowed has at least one region
 xh18: every availability is from 0 to 1 | any number of parts, also none
 en2: sizes and ages are ≥ 0 | delete_after can be None: then nothing is deleted
@@ -45,7 +45,7 @@ en5: replicas ≥ 0 | pod names are unique | status is "Running", "Pending" or "
 en6: replicas ≥ 1 | max_surge and max_unavailable are ≥ 0 and not both 0
 xh22: replicas ≥ 0 | target > 0 | 1 ≤ lo ≤ hi
 nh35: a quantity always has a valid format | pods can be empty
-en7: times is sorted | duration > 0 | cold ≥ 0 | idle_timeout ≥ 0
+en7: times is sorted | duration > 0 | cold ≥ 0 | idle_timeout ≥ 0 | an instance that finishes at time t is free for a request at t
 ze12: rps > 0 | duration_ms > 0 | limit ≥ 0
 xh23: rps, times and prices are ≥ 0 | event can be any value
 en9: desired and state can be empty | an address looks like "type.name"
@@ -58,7 +58,7 @@ xh27: at least one request | 0 < p ≤ 100 | seconds > 0
 nh44: latencies has at least one value, in any order
 en10: manifests can be nested | an object can be missing on one side
 ze15: tags look like "1.4.2" | env can be unknown | don't change the input state
-xh26: history has at least one commit | git and live can be empty
+xh26: history has at least one commit, two for revert | git and live can be empty
 nh42: tags can have names that aren't versions | there can be no tag that fits
 en12: 0 < slo < 1 | 0 ≤ errors ≤ total | total can be 0
 ze17: incidents can be empty | start ≤ detected ≤ resolved
@@ -67,6 +67,7 @@ en15: size is one of the four in SIZES | 0 ≤ cpu_p95_percent ≤ 100
 ze20: usage has at least one hour | usage and commit are ≥ 0
 xh31: instances can be empty: then the cost is 0 | hourly_usage has at least one item | cpu is in percent
 nh51: items can be empty | team is None for a resource without a tag
+nh52: at least one option fits | hot, warm and retention are whole days, 0 or more
 sc18: a description can fit several properties or none | descriptions can have upper and lower case letters
 ze21: 1 ≤ likelihood, impact ≤ 5 | risks can be empty
 xh32: 1 ≤ likelihood, impact ≤ 5 | a layer's chance is from 0 to 1 | lists can be empty
@@ -75,7 +76,7 @@ sc17: kind is one of the four above | 1 ≤ likelihood, impact ≤ 5 | elements 
 ze31: costs are ≥ 0 | an "or" or "and" node has at least one child
 xh45: costs are ≥ 0 | an "or" or "and" node has at least one child
 nh74: every component has a trust level | flows can be empty
-sc15: url and user_path come from the user, so they can be anything
+sc15: user_path comes from the user, so it can be anything | an http or https url has a host that resolve knows | the url has no backslash (a browser reads one as a slash, Python's urlsplit doesn't)
 ze22: next_url comes from the user, so it can be anything, also empty
 xh33: an order id can be unknown | role can have any value
 nh55: a doc id can be unknown | shared can be empty
@@ -149,7 +150,7 @@ xg46: xs can be in any order | sample_std needs at least 2 values
 xg47: 0 < ca, cb | ca ≤ na | cb ≤ nb
 xg55: the same event can come more than once | days are whole numbers
 xg48: an id can have several rows | source can have no new rows
-xg56: a row can miss a column | 0 and "" are real values
+xg56: a row can miss a column, but not the one given to dup_keys | 0 and "" are real values
 xg49: all rows have the same keys | rows can be empty
 xg50: every customer and product has a key | qty ≥ 1
 xg51: group_size ≥ 1 | lo ≤ hi | all rows have the same columns

@@ -5,19 +5,21 @@ must fail at least one (so a test can't pass by accident). No test input may bre
 problem's own constraints. Problems come from
 content/**/*.js, extracted with node. Usage: python3 tests/practice.py [id ...]
 """
-import ast, builtins, json, math, os, re, subprocess, sys, tempfile, traceback, signal, io, contextlib
+import ast, atexit, builtins, json, math, os, re, shutil, subprocess, sys, tempfile, traceback, signal, io, contextlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 JS = r"""
 const fs=require("fs"),vm=require("vm"),path=require("path");const root=process.argv[1];
 const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
-const files=[...html.matchAll(/<script src="(content\/[^"]+)"><\/script>/g)].map(m=>m[1]);
+const files=[...html.matchAll(/<script src="(content\/[^"]+)"><\/script>/g)].map(m=>m[1]).concat(fs.readdirSync(path.join(root,"content/depth")).filter(f=>f!=="list.js").map(f=>"content/depth/"+f));
 const ctx={};vm.createContext(ctx);
 vm.runInContext(`var R=String.raw,PB=[],P=o=>{if(o.lang!=="js")PB.push(o)},DES=[],D=o=>DES.push(o);var DOMS=[],DOM=o=>DOMS.push(o),CONS=[],CON=o=>CONS.push(o),VID={},NOVID={},WALK={},PRACS={},PRAC=()=>{},LC={},PATH=[],TRENDS=[],MOREQ=[],MORE=o=>MOREQ.push(o);var LESSON=()=>{},LESSONS={};`,ctx);
 for(const f of files){try{vm.runInContext(fs.readFileSync(path.join(root,f),"utf8"),ctx,{filename:f})}catch(e){if(!/is not defined/.test(e.message))console.error(f,e.message)}}
-const mq=[];for(const m of ctx.MOREQ)(m.mcq||[]).forEach((x,i)=>{if(!Array.isArray(x)&&x.code&&(x.k==="out"||x.ev))mq.push(Object.assign({id:m.id+" question "+(i+1)},x))});
 const un=h=>h.replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,"&");
+// a short question can have its code in the text: as a block, or as one line, "What does print(…) print?"
+const inText=q=>{const b=/<pre><code>([\s\S]*?)<\/code><\/pre>/.exec(q),l=/<code>(print\(.*?\))<\/code> print\?/.exec(q);return b?un(b[1]):l?un(l[1]).replace(/^(?=.*\b(bisect|json)\.)/,"import $1\n"):""};
+const mq=[];for(const m of ctx.MOREQ)for(const k of ["mcq","chk"])(m[k]||[]).forEach((x,i)=>{const code=Array.isArray(x)||!(x.k==="out"||x.ev)?"":x.code||inText(x.q||"");if(code)mq.push(Object.assign({id:m.id+(k==="chk"?" check question ":" question ")+(i+1)},x,{code}))});
 const wk=[];for(const m of ctx.MOREQ)if(m.wk)m.wk.steps.forEach(([t,h],i)=>{for(const c of h.matchAll(/<pre><code class="py">([\s\S]*?)<\/code><\/pre>/g))wk.push({id:m.id+" worked example, step "+(i+1),code:un(c[1])})});
 process.stdout.write(JSON.stringify({pb:ctx.PB.map(p=>Object.assign({},p,{w:p.w||ctx.WALK[p.id]})),mq,wk,badCons:ctx.CNS.bad}));
 """
@@ -61,6 +63,8 @@ def check_judge():
     ]:
         got = judge(*args)
         if got != want: bad.append(f"✗ the checker, {name}: {got}, expected {want}")
+    r = json.loads(JUDGE["_run"](json.dumps({"src": "print('start')\nprint(nope)", "tests": []})))
+    if r["out"] != "start\n" or "NameError" not in str(r["err"]): bad.append(f"✗ the checker, what was printed before an error: {r}")
     return bad
 
 def norm_ans(x):
@@ -112,13 +116,17 @@ def only_in_solution(p):
         return sorted(n for n in used & defined(p["sol"]) - defined(p.get("setup") or "") if not re.search(rf"\b{n}\b", told) and not hasattr(builtins, n))
     except SyntaxError: return []
 
+def load():
+    """the course's problems, output questions and worked examples, as the app has them"""
+    return json.loads(subprocess.check_output(["node", "-e", JS, str(ROOT)]))
+
 def main():
-    allj = json.loads(subprocess.check_output(["node", "-e", JS, str(ROOT)]))
+    allj = load()
     data = allj["pb"]
     if sys.argv[1:2] == ["--dump"]:   # the problems as JSON, for tools/draft_constraints.py
         Path(sys.argv[2]).write_text(json.dumps({"pb": data, "pre": {k: pre_helpers(k) for k in ("ll", "tree")}})); return
     only = set(sys.argv[1:])
-    os.chdir(tempfile.mkdtemp(prefix="practice-"))   # problems that write files (x.json ...) must not leave them in the project
+    tmp = tempfile.mkdtemp(prefix="practice-"); atexit.register(shutil.rmtree, tmp, True); os.chdir(tmp)   # problems that write files (x.json ...) must not leave them in the project
     fails = 0
     ids = set()
     for m in check_judge(): print(m); fails += 1
@@ -198,4 +206,4 @@ def main():
     print(f"{len(ids)} practice problems checked, {nq} output questions run, {nw} worked examples run, {fails} problem(s)")
     sys.exit(1 if fails else 0)
 
-main()
+if __name__ == "__main__": main()

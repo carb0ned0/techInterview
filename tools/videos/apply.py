@@ -8,10 +8,11 @@ Usage: python3 tools/videos/apply.py
 """
 import json
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from check_videos import check  # noqa: E402
+from check_videos import LINK_ONLY, check  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent.parent / "content" / "atlas" / "videos.js"
@@ -31,10 +32,12 @@ def main():
         else:
             vids[k] = {"y": v[0], "t": v[1], "c": v[2], "m": v[3]}
     bad = []
-    for k, v in sorted(vids.items()):
-        _, title = check(v["y"])
-        if title is None:
-            bad.append(k)
+    with ThreadPoolExecutor(8) as ex:
+        for k, (_, title) in zip(vids, ex.map(check, [v["y"] for v in vids.values()])):
+            if title is None:
+                bad.append(k)
+            elif title == LINK_ONLY:
+                vids[k]["ne"] = 1
     for k in bad:
         print("REMOVED (not on YouTube):", k, vids[k]["y"])
         vids.pop(k)

@@ -76,7 +76,7 @@ lo4: 0 ≤ len(schedule) ≤ 1000 | schedule has only A and B, each an even numb
 blld-concurrency-1: a thread waits for at most one lock | a lock in waits can be one nobody holds
 blld-concurrency-2: a thread waits for at most one lock | there can be several separate cycles
 blld-concurrency-3: a path takes each lock at most once | up to 100 paths
-xc13: n ≥ 1 | qty ≥ 0 | retries ≥ 0 | another buyer can change the stock at any time
+xc13: n ≥ 1 | qty ≥ 0 | retries ≥ 1 | another buyer can change the stock at any time
 ld18: size is "S", "M" or "L" | now is in hours and never goes back
 zl15: n ≥ 1 | day never goes back | pickup gets a locker that is in use
 lo8: 0 ≤ len(free) ≤ 1000 | size is "S", "M" or "L" | numbers can have several digits
@@ -158,7 +158,7 @@ ld27: 0 ≤ amount ≤ 10⁴ | counts are ≥ 0 | don't change notes
 zl22: amounts are > 0 | a call can come when there's no session
 lo16: 0 ≤ len(entries) ≤ 100 | max_tries ≥ 1
 lo45: 0 ≤ amount ≤ 10⁴ | counts are ≥ 0 | don't change stock
-blld-atm-1: balance ≥ 0 | used_today ≥ 0 | amount can be 0 or not a multiple of 10
+blld-atm-1: balance ≥ 0 | used_today ≥ 0 | amount can be 0, negative or not a multiple of 10
 blld-atm-2: 0 ≤ len(txns) ≤ 1000 | days never go back | deposits are > 0
 blld-atm-3: a note can be in only one of the inputs | counts are ≥ 0
 xc25: amount > 0 | counts of notes are ≥ 0 | withdraw can come when nobody is logged in
@@ -178,7 +178,7 @@ xf37: every address is a whole number | the program can loop forever: then an er
 xf36: area_mm2 > 0 | d0 ≥ 0 | n ≥ 1
 xf38: addr ≥ 0 | line, sets and ways are ≥ 1 | addrs can be empty
 xf39: 0 ≤ bank < banks | every bank starts without an open row
-xf40: rpm, mb_s and iops are > 0 | sizes are ≥ 0 | wa ≥ 1
+xf40: rpm, mb_s and iops are > 0 | sizes are ≥ 0 | wa ≥ 1 | host_gb and host_gb_per_day are > 0
 xf41: n_threads ≥ 0 | a warp is 32 threads; the last one can be smaller
 xf45: 0 ≤ raw < 2^bits | 0 ≤ compare ≤ top + 1 | baud > 0 | bit numbers start at 0
 xf1: pid can be one that doesn't exist | the system call can be one that isn't known

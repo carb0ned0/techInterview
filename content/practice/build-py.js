@@ -18,7 +18,7 @@ h:["f\"{name} x{qty} = {line_total(price, qty)}\" for each item."],
 sol:R`def receipt_lines(items):
     return [f"{name} x{qty} = {line_total(price, qty)}" for name, price, qty in items]`,
 w:["Build strings with +.","An f-string per item, using line_total.",["Loop items","Format each line"],"Recomputing price * qty instead of reusing line_total."]},
-{id:"bpy-start-3",d:"M",t:"Print the whole receipt",p:`Write <code>receipt(items, tax_rate)</code> returning the item lines, then <code>"subtotal = …"</code>, <code>"tax = …"</code> and <code>"total = …"</code>, each rounded to 2 decimals. Tax is <code>subtotal × tax_rate</code>. Show all three as decimals: with no items the subtotal is <code>0.0</code>, not <code>0</code>.`,
+{id:"bpy-start-3",d:"M",t:"Print the whole receipt",p:`Write <code>receipt(items, tax_rate)</code> returning the item lines, then <code>"subtotal = …"</code>, <code>"tax = …"</code> and <code>"total = …"</code>, each rounded to 2 decimals. The subtotal adds up the line totals (already rounded), the tax is <code>subtotal × tax_rate</code>, and the total adds the rounded subtotal and the rounded tax. Show all three as decimals: with no items the subtotal is <code>0.0</code>, not <code>0</code>.`,
 sig:"receipt(items, tax_rate)",st:R`def receipt(items, tax_rate):
     pass`,
 T:[["receipt([('tea', 2.5, 2), ('cake', 3.25, 1)], 0.2)","['tea x2 = 5.0', 'cake x1 = 3.25', 'subtotal = 8.25', 'tax = 1.65', 'total = 9.9']"],["receipt([], 0.1)","['subtotal = 0.0', 'tax = 0.0', 'total = 0.0']"],["receipt([('pen', 2.0, 5)], 0)", "['pen x5 = 10.0', 'subtotal = 10.0', 'tax = 0.0', 'total = 10.0']"]],
@@ -46,7 +46,7 @@ h:["Brackets matter: (f − 32) first."],
 sol:R`def f_to_c(f):
     return round((f - 32) * 5 / 9, 1)`,
 w:["Guess.","Undo the steps of c_to_f in reverse order.",["Subtract 32","Multiply by 5 / 9","Round"],"f − 32 * 5 / 9 without brackets."]},
-{id:"bpy-vars-3",d:"M",t:"Convert any temperature unit",p:`Write <code>convert(value, frm, to)</code> for units <code>"C"</code>, <code>"F"</code> and <code>"K"</code> (Kelvin = Celsius + 273.15). Convert to Celsius first, then to the target. Round to 2 decimals. Return <code>None</code> for an unknown unit.`,
+{id:"bpy-vars-3",d:"M",t:"Convert any temperature unit",p:`Write <code>convert(value, frm, to)</code> for units <code>"C"</code>, <code>"F"</code> and <code>"K"</code> (Kelvin = Celsius + 273.15). Convert to Celsius first, then to the target. Round only the result, to 2 decimals (<code>f_to_c</code> and <code>c_to_f</code> from before round to 1 decimal, too early for this). Return <code>None</code> for an unknown unit.`,
 sig:"convert(value, frm, to)",st:R`def convert(value, frm, to):
     pass`,
 T:[["convert(0, 'C', 'K')","273.15"],["convert(212, 'F', 'K')","373.15"],["convert(300, 'K', 'F')","80.33"],["convert(5, 'C', 'C')","5"],["convert(5, 'C', 'X')","None"]],

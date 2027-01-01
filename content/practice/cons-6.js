@@ -42,7 +42,7 @@ bhld-microservices-2: threshold ≥ 1 | cooldown > 0 | now never goes back
 bhld-microservices-3: cache can be None | now never goes back
 xd19: threshold ≥ 1 | cooldown > 0 | now never goes back
 sd33: amounts are ≥ 0 | upto is None or ≥ 0 | "opened" is an account's first event
-zh26: events can be empty, repeated or out of order | a gap can stay open for good
+zh26: events can be empty, repeated or out of order | a gap can stay open for good | the amount of an opened event is always 0
 lh24: don't change the input dict | an event can have any type
 lh66: every ≥ 1 | 0 ≤ n ≤ len(events) | snaps always has 0
 bhld-cqrs-1: qty ≥ 1 | an sku to remove can be missing from the cart | don't change the input cart
@@ -57,8 +57,8 @@ bhld-availability-1: 0 ≤ avail ≤ 1
 bhld-availability-2: 0 < slo < 1 | 0 ≤ failed ≤ total
 bhld-availability-3: 0 < slo < 1 | 0 ≤ days_left ≤ days_in_window
 xd20: every availability is from 0 to 1 | specs can be nested
-sd34: values has at least one item | 0 < p ≤ 100 | latencies_ms and errors have the same length
-lh67: 0 < q ≤ 1 | at least one server | all servers have the same bounds
+sd34: values has at least one item | 0 < p ≤ 100 | latencies_ms and errors have the same length | 0 < target < 1
+lh67: 0 < q ≤ 1 | at least one server | all servers have the same bounds | every server has at least one request
 bhld-metrics-1: every sample is later than the one before | values are ≥ 0 | there can be fewer than 2 samples
 bhld-metrics-2: bounds is sorted | v can be higher than every bound
 bhld-metrics-3: bounds can be empty | nothing may have been observed yet
@@ -121,7 +121,7 @@ bhld-scheduler-2: every is None or ≥ 1 | now never goes back
 bhld-scheduler-3: lease > 0 | now never goes back | a job can be one nobody claimed
 xd42: lease > 0 | limit ≥ 1 | now never goes back
 sd45: max_pages ≥ 0 | a host can be missing from disallow | pages can link to each other in a circle
-zh22: url is a full http or https address | a parameter can have an empty value
+zh22: url is a full http or https address | a parameter can have an empty value | hosts are plain names: no user name, no IPv6 address
 lh18: path starts with "/" | rules can be empty
 lh58: workers ≥ 1 | delay ≥ 1 | urls can be empty
 bhld-crawler-1: href values are in double quotes | a link can be relative or have another scheme

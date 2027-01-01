@@ -54,7 +54,7 @@ why:`HTTP/1.1 is just text over a TCP (or TLS) connection. Seeing it raw makes h
 w:["Treating HTTP as magic hidden inside libraries.","It's a request line, headers, a blank line and a body.",["Join lines with CRLF","Content-Length counts bytes","Split the response at the blank line"],"Content-Length counts bytes, not characters: use len(body.encode())."]});
 
 // ---------- web.html ----------
-P({id:"wb3",tp:"net",c:"web.html",t:"Check that HTML tags are properly nested",d:"M",pr:1,p:`Write <code>check_html(html)</code> returning "ok" or the first problem: <code>"unexpected &lt;/x&gt;"</code> for a closing tag that doesn't match the open one, or <code>"unclosed &lt;x&gt;"</code> for the innermost tag still open at the end. Void elements (br, img, input, meta, link, hr) never need closing. Tags may have attributes. Use a regular expression to find tags.`,
+P({id:"wb3",tp:"net",c:"web.html",t:"Check that HTML tags are properly nested",d:"M",pr:1,p:`Write <code>check_html(html)</code> returning "ok" or the first problem: <code>"unexpected &lt;/x&gt;"</code> for a closing tag that doesn't match the open one, or <code>"unclosed &lt;x&gt;"</code> for the innermost tag still open at the end. Void elements (br, img, input, meta, link, hr) never need closing; ignore a closing tag for one of them. Tags may have attributes. Use a regular expression to find tags. Tag names are case-insensitive; report them in lowercase.`,
 sig:"check_html(html)",
 T:[["check_html('<div><p>Hi <b>there</b></p><img src=\"a.png\"></div>')","'ok'"],["check_html('<ul><li>One</ul>')","'unexpected </ul>'"],["check_html('<main><section><h1>Title</h1>')","'unclosed <section>'"],["check_html('<p>line<br>break</p>')","'ok'"]],
 h:[`Match tags with re.findall(r"<(/?)([a-zA-Z0-9]+)[^>]*>", html); push opening tags, pop on closing.`],
@@ -74,7 +74,7 @@ def check_html(html):
             return "unexpected </" + name + ">"
     return "unclosed <" + stack[-1] + ">" if stack else "ok"`,
 why:`Browsers silently repair broken HTML, often not the way you meant, which produces odd layout and accessibility bugs. Validators use exactly this stack check. (Regex is fine for this exercise; real HTML parsing should use a proper parser like html.parser.)`,
-w:["Counting opening and closing tags misses wrong order like <b><i></b></i>.","Use a stack: the last opened tag must close first.",["Find tags","Skip void elements","Push on open, pop on matching close"],"Remember void elements like <br> and <img>."]});
+w:["Counting opening and closing tags misses wrong order like <code>&lt;b&gt;&lt;i&gt;&lt;/b&gt;&lt;/i&gt;</code>.","Use a stack: the last opened tag must close first.",["Find tags","Skip void elements","Push on open, pop on matching close"],"Remember void elements like <code>&lt;br&gt;</code> and <code>&lt;img&gt;</code>."]});
 
 P({id:"wb4",tp:"net",c:"web.html",t:"Escape text for HTML",d:"E",pr:1,p:`Write <code>escape_html(s)</code> that replaces <code>&amp; &lt; &gt; " '</code> with <code>&amp;amp; &amp;lt; &amp;gt; &amp;quot; &amp;#x27;</code>, and <code>render_list(items)</code> returning <code>"&lt;ul&gt;" + "&lt;li&gt;…&lt;/li&gt;"… + "&lt;/ul&gt;"</code> with each item escaped.`,
 sig:"escape_html(s)",st:R`def escape_html(s):
@@ -164,7 +164,7 @@ def event_loop(program):
 why:`JavaScript runs on one thread: long synchronous work blocks rendering and input. Promises (microtasks) always run before the next timer or event (macrotask), which explains classic interview puzzles and why an endless chain of microtasks can freeze a page.`,
 w:["Assuming setTimeout(fn, 0) runs immediately.","Synchronous code first, then all microtasks, then one macrotask, repeat.",["Run the script, queuing tasks","Drain microtasks","Run one macrotask, drain again"],"Microtasks queued by microtasks run in the same drain."]});
 
-P({id:"wb8",tp:"net",c:"web.js",t:"Debounce and throttle",d:"M",pr:1,p:`Given the times (ms) a handler is triggered, return the times it actually runs. <code>debounce(times, wait)</code>: run once <code>wait</code> ms after the last trigger in a burst (a trigger within wait of the previous one restarts the timer). <code>throttle(times, wait)</code>: run immediately on a trigger if at least <code>wait</code> ms have passed since the last run, otherwise ignore it (leading edge only).`,
+P({id:"wb8",tp:"net",c:"web.js",t:"Debounce and throttle",d:"M",pr:1,p:`Given the times (ms) a handler is triggered, return the times it actually runs. <code>debounce(times, wait)</code>: run once <code>wait</code> ms after the last trigger in a burst (a trigger within wait of the previous one restarts the timer). <code>throttle(times, wait)</code>: run immediately on a trigger if at least <code>wait</code> ms have passed since the last run, otherwise ignore it (leading edge only). A trigger exactly <code>wait</code> ms after the previous one comes too late for debounce: the handler has already run.`,
 sig:"debounce(times, wait)",st:R`def debounce(times, wait):
     pass
 
@@ -270,7 +270,7 @@ why:`Hooks are stored in a list per component and matched by call order, which i
 w:["Thinking state lives inside the function's local variables.","State lives in slots outside the component, matched by call order.",["Reset the index each render","Allocate a slot on first call","Setter updates the slot and re-renders if changed"],"A conditional hook call would read the wrong slot."]});
 
 // ---------- web.ssr ----------
-P({id:"wb12",tp:"net",c:"web.ssr",t:"Incremental static regeneration",d:"M",pr:1,p:`Simulate ISR / stale-while-revalidate for one page. <code>requests</code> is a list of request times (seconds). The page was built at time 0 with version 1. A request returns the cached version; if the cache is older than <code>revalidate</code> seconds at request time, that request still gets the stale page, but triggers a rebuild that finishes <code>build_time</code> seconds later with the next version (only one rebuild at a time). Write <code>isr(requests, revalidate, build_time)</code> returning the version served for each request.`,
+P({id:"wb12",tp:"net",c:"web.ssr",t:"Incremental static regeneration",d:"M",pr:1,p:`Simulate ISR / stale-while-revalidate for one page. <code>requests</code> is a list of request times (seconds). The page was built at time 0 with version 1. A request returns the cached version; if the cache is older than <code>revalidate</code> seconds at request time, that request still gets the stale page, but triggers a rebuild that finishes <code>build_time</code> seconds later with the next version (only one rebuild at a time). A request at that very second already gets the new version, and the age of that version counts from then. Write <code>isr(requests, revalidate, build_time)</code> returning the version served for each request.`,
 sig:"isr(requests, revalidate, build_time)",
 T:[["isr([5, 30, 61, 62, 70, 200], 60, 5)","[1, 1, 1, 1, 2, 2]"],["isr([10, 20], 60, 5)","[1, 1]"],["isr([100, 101, 105, 300, 310], 60, 3)","[1, 1, 2, 2, 3]"]],
 h:[`Track (version, built_at) and a pending rebuild finishing time. Before serving, apply a finished rebuild.`],
@@ -359,7 +359,7 @@ why:`Status codes are the contract clients and infrastructure rely on: 4xx means
 w:["Returning 200 with {\"error\": ...} for everything.","Use status codes so clients and proxies can react correctly.",["2xx success","4xx client error","5xx server error; retry only the transient ones"],"401 vs 403 is a classic interview question."]});
 
 // ---------- web.fastapi ----------
-P({id:"wb15",tp:"net",c:"web.fastapi",t:"Validate a request body like Pydantic",d:"M",pr:1,p:`A schema maps field → spec dict with <code>type</code> (str, int, float, bool or list), optional <code>required</code> (default True), <code>default</code>, <code>min</code>/<code>max</code> (numbers: value; str/list: length). Write <code>validate(schema, data)</code> returning <code>(clean, errors)</code>: clean holds validated values (defaults filled, ints accepted for float fields and converted), errors is a list of <code>(field, message)</code> in schema order with messages "missing", "expected &lt;type&gt;", "too small" or "too large". Booleans are not ints. Unknown fields are ignored.`,
+P({id:"wb15",tp:"net",c:"web.fastapi",t:"Validate a request body like Pydantic",d:"M",pr:1,p:`A schema maps field → spec dict with <code>type</code> (str, int, float, bool or list), optional <code>required</code> (default True), <code>default</code>, <code>min</code>/<code>max</code> (numbers: value; str/list: length). Write <code>validate(schema, data)</code> returning <code>(clean, errors)</code>: clean holds validated values (defaults filled, ints accepted for float fields and converted), errors is a list of <code>(field, message)</code> in schema order with messages "missing", "expected &lt;type&gt;", "too small" or "too large". Booleans are not ints. Unknown fields are ignored. clean also holds the valid and default values when there are errors. A missing field is "missing" if it's required, even if it has a default; an optional one without a default becomes None.`,
 sig:"validate(schema, data)",
 setup:R`USER = {"name": {"type": str, "min": 1, "max": 20}, "age": {"type": int, "min": 0, "max": 150},
         "score": {"type": float, "required": False, "default": 0.0}, "tags": {"type": list, "required": False, "default": [], "max": 3}}`,
@@ -418,7 +418,7 @@ why:`FastAPI's Depends() builds this graph from function signatures: a handler d
 w:["Handlers creating their own DB connections and parsing tokens by hand.","Declare what you need; let the framework build and cache it per request.",["Recurse into dependencies","Cache each result","Call with resolved arguments"],"db is needed twice but created once."]});
 
 // ---------- web.auth ----------
-P({id:"wb17",tp:"net",c:"web.auth",t:"Sign and verify a JWT (HS256)",d:"H",pr:1,p:`Write <code>make_jwt(payload, secret)</code> and <code>verify_jwt(token, secret, now)</code>. A JWT is base64url(header) + "." + base64url(payload) + "." + base64url(HMAC-SHA256 signature of the first two parts), with no "=" padding; the header is <code>{"alg": "HS256", "typ": "JWT"}</code>; JSON uses <code>separators=(",", ":")</code> and sorted keys. verify_jwt returns <code>("ok", payload)</code>, <code>("bad signature", None)</code>, <code>("bad alg", None)</code> if the header's alg isn't HS256, or <code>("expired", None)</code> if <code>exp</code> ≤ now. Check in this order: alg first, then the signature, then <code>exp</code>. Compare signatures with hmac.compare_digest.`,
+P({id:"wb17",tp:"net",c:"web.auth",t:"Sign and verify a JWT (HS256)",d:"H",pr:1,p:`Write <code>make_jwt(payload, secret)</code> and <code>verify_jwt(token, secret, now)</code>. A JWT is base64url(header) + "." + base64url(payload) + "." + base64url(HMAC-SHA256 signature of the first two parts), with no "=" padding; the header is <code>{"alg": "HS256", "typ": "JWT"}</code>; JSON uses <code>separators=(",", ":")</code> and sorted keys. verify_jwt returns <code>("ok", payload)</code>, <code>("malformed", None)</code> if the token doesn't have three parts or its header can't be decoded, <code>("bad signature", None)</code>, <code>("bad alg", None)</code> if the header's alg isn't HS256, or <code>("expired", None)</code> if <code>exp</code> ≤ now (a payload without <code>exp</code> never expires). Check in this order: the form, alg, the signature, then <code>exp</code>. Compare signatures with hmac.compare_digest.`,
 sig:"make_jwt(payload, secret)",st:R`import base64, hashlib, hmac, json
 
 def make_jwt(payload, secret):
@@ -448,11 +448,15 @@ def make_jwt(payload, secret):
     return signing + "." + _enc(sig)
 
 def verify_jwt(token, secret, now):
-    h, p, s = token.split(".")
-    if json.loads(_dec(h)).get("alg") != "HS256":
+    try:
+        h, p, s = token.split(".")
+        alg = json.loads(_dec(h)).get("alg")
+    except (ValueError, AttributeError):   # not three parts, not base64url, no JSON, or no object
+        return "malformed", None
+    if alg != "HS256":
         return "bad alg", None
     expected = _enc(hmac.new(secret.encode(), (h + "." + p).encode(), hashlib.sha256).digest())
-    if not hmac.compare_digest(expected, s):
+    if not hmac.compare_digest(expected.encode(), s.encode()):   # bytes: a str with an é would raise
         return "bad signature", None
     payload = json.loads(_dec(p))
     if payload.get("exp", float("inf")) <= now:
@@ -507,7 +511,7 @@ why:`The authorization code travels through the browser and can be intercepted. 
 w:["The implicit flow returned tokens directly in the URL, exposed to history and logs.","Exchange a one-time code plus a PKCE verifier for the token, server to server.",["challenge = base64url(sha256(verifier))","Check redirect URI; issue a code","Exchange once if the verifier matches"],"The test vector is from RFC 7636."]});
 
 // ---------- web.cors ----------
-P({id:"wb19",tp:"net",c:"web.cors",t:"Would the browser allow this request?",d:"M",pr:1,p:`Write <code>cors_check(origin, target_origin, method, headers, credentials, policy)</code> returning <code>(preflight_needed, allowed)</code>. Same origin: (False, True). A request is "simple" (no preflight) if the method is GET, HEAD or POST and every header is in {accept, accept-language, content-language, content-type} (case-insensitive; for this exercise ignore content-type values). The server policy has <code>origins</code> (a list, may contain "*"), <code>methods</code>, <code>headers</code> (lowercase) and <code>credentials</code> (bool). Allowed requires: origin allowed ("*" doesn't count when credentials are sent), and for preflighted requests the method and all headers allowed; and if credentials are sent, policy credentials True.`,
+P({id:"wb19",tp:"net",c:"web.cors",t:"Would the browser allow this request?",d:"M",pr:1,p:`Write <code>cors_check(origin, target_origin, method, headers, credentials, policy)</code> returning <code>(preflight_needed, allowed)</code>. Same origin: (False, True). A request is "simple" (no preflight) if the method is GET, HEAD or POST and every header is in {accept, accept-language, content-language, content-type} (case-insensitive; for this exercise ignore content-type values). The server policy has <code>origins</code> (a list, may contain "*"), <code>methods</code>, <code>headers</code> (lowercase) and <code>credentials</code> (bool). Allowed requires: origin allowed ("*" doesn't count when credentials are sent), and for preflighted requests the method and all headers allowed (GET, HEAD, POST and the four simple headers always are); and if credentials are sent, policy credentials True.`,
 sig:"cors_check(origin, target_origin, method, headers, credentials, policy)",
 setup:R`API = {"origins": ["https://app.example"], "methods": ["GET", "POST", "PUT"], "headers": ["content-type", "authorization"], "credentials": True}
 OPEN = {"origins": ["*"], "methods": ["GET"], "headers": [], "credentials": False}`,
@@ -522,7 +526,8 @@ def cors_check(origin, target_origin, method, headers, credentials, policy):
     origin_ok = origin in policy["origins"] or ("*" in policy["origins"] and not credentials)
     ok = origin_ok and (not credentials or policy["credentials"])
     if preflight:
-        ok = ok and method in policy["methods"] and all(h in policy["headers"] for h in hs)
+        ok = (ok and method in ("GET", "HEAD", "POST", *policy["methods"])
+              and all(h in SIMPLE_HEADERS or h in policy["headers"] for h in hs))
     return preflight, ok`,
 why:`CORS is enforced by browsers to protect users: a malicious site can't read responses from your bank's API using your cookies. Servers opt in per origin. It's not server security: curl ignores it, so APIs still need authentication. "*" can't be combined with credentials, a common surprise.`,
 w:["Thinking CORS errors are a server bug fixed by allowing everything.","The browser asks the server (preflight) which origins, methods and headers it accepts.",["Same origin: always fine","Non-simple method or header → preflight","Check origin, credentials, methods, headers"],"A blocked response may still have reached the server; CORS blocks reading it."]});
@@ -571,18 +576,17 @@ why:`After an HTTP Upgrade handshake, WebSockets send small binary frames both w
 w:["Polling an HTTP endpoint every second for updates.","Keep one connection open and exchange small framed messages.",["Byte 0: FIN + opcode","Byte 1: mask bit + length (126 → 16-bit length)","Optional mask key, payload XORed"],"Length counts bytes after UTF-8 encoding, not characters."]});
 
 // ---------- web.perf ----------
-P({id:"wb21",tp:"net",c:"web.perf",t:"Page load waterfall",d:"M",pr:1,p:`Resources have a download time and dependencies (a resource can start only after all its dependencies finish, e.g. a CSS file found by parsing HTML). The browser downloads at most <code>conns</code> resources at once; when a connection frees, the ready resource that became ready earliest starts (ties by name). Write <code>load_time(resources, conns)</code> where resources map name → (duration, [deps]); return <code>(total_time, start_times)</code> with start_times sorted by name.`,
+P({id:"wb21",tp:"net",c:"web.perf",t:"Page load waterfall",d:"M",pr:1,p:`Resources have a download time and dependencies (a resource can start only after all its dependencies finish, e.g. a CSS file found by parsing HTML). The browser downloads at most <code>conns</code> resources at once; when a connection frees, the ready resource that became ready earliest starts (ties by name). Downloads that end at the same moment have all ended before the next one starts. Write <code>load_time(resources, conns)</code> where resources map name → (duration, [deps]); return <code>(total_time, start_times)</code> where start_times is a dict name → start time with the names in alphabetical order.`,
 sig:"load_time(resources, conns)",
 setup:R`PAGE = {"html": (100, []), "css": (50, ["html"]), "js": (80, ["html"]), "font": (40, ["css"]),
         "img1": (60, ["html"]), "img2": (60, ["html"]), "data": (30, ["js"])}`,
 T:[["load_time(PAGE, 6)","(210, {'css': 100, 'data': 180, 'font': 150, 'html': 0, 'img1': 100, 'img2': 100, 'js': 100})"],["load_time(PAGE, 2)[0]","270"],["load_time({'a': (10, [])}, 1)","(10, {'a': 0})"]],
-h:[`Event simulation: a heap of running (finish, name); a list of ready (ready_time, name). At each step, start ready resources while connections are free, else advance to the next finish.`],
+h:[`Event simulation: a heap of running (finish, name); a list of ready (ready_time, name). At each step, start ready resources while connections are free, else advance to the next finish and take everything that ends at that moment.`],
 sol:R`import heapq
 def load_time(resources, conns):
     pending = {n: set(d) for n, (dur, d) in resources.items()}
     ready = [(0, n) for n, d in pending.items() if not d]
     running, start, t = [], {}, 0
-    done = set()
     while ready or running:
         ready.sort()
         while ready and len(running) < conns and ready[0][0] <= t:
@@ -592,18 +596,19 @@ def load_time(resources, conns):
         if not running:
             t = ready[0][0]
             continue
-        t, n = heapq.heappop(running)
-        done.add(n)
-        for m, d in pending.items():
-            if n in d:
-                d.discard(n)
-                if not d and m not in done and m not in start:
-                    ready.append((t, m))
+        t = running[0][0]
+        while running and running[0][0] == t:
+            _, n = heapq.heappop(running)
+            for m, d in pending.items():
+                if n in d:
+                    d.discard(n)
+                    if not d:
+                        ready.append((t, m))
     return t, dict(sorted(start.items()))`,
 why:`Page speed is often limited by the critical path, the longest dependency chain (html → js → data here), not total bytes. That's why preloading key resources, inlining critical CSS, deferring scripts and HTTP/2 multiplexing help: they break chains and parallelise downloads.`,
 w:["Measuring only total page size.","Find the critical dependency chain and parallelise everything else.",["Start resources when dependencies finish","Respect the connection limit","Total time = last finish"],"With HTTP/1.1, browsers allowed ~6 connections per host; HTTP/2 multiplexes on one."]});
 
-P({id:"wb22",tp:"net",c:"web.perf",t:"HTTP caching decisions",d:"M",pr:1,p:`Write <code>cache_action(headers, age, has_etag_match)</code> for a cached response that is <code>age</code> seconds old. Headers is a dict of response cache headers (lowercase). Return: "no-store" if Cache-Control contains no-store (don't cache at all); "revalidate" if it contains no-cache, or if the response is stale (age ≥ max-age, default 0) — but if revalidating and has_etag_match is True return "304" (server says not modified); "stale-ok" if stale but within stale-while-revalidate seconds after max-age (serve stale, refresh in background); otherwise "fresh".`,
+P({id:"wb22",tp:"net",c:"web.perf",t:"HTTP caching decisions",d:"M",pr:1,p:`Write <code>cache_action(headers, age, has_etag_match)</code> for a cached response that is <code>age</code> seconds old. Headers is a dict of response cache headers (lowercase). Return: "no-store" if Cache-Control contains no-store (don't cache at all); "revalidate" if it contains no-cache, or if the response is stale (age ≥ max-age, default 0) — but if revalidating and has_etag_match is True return "304" (server says not modified); "stale-ok" if stale but within stale-while-revalidate seconds after max-age (serve stale, refresh in background; this comes before the ETag, so the answer is "stale-ok" even when has_etag_match is True; at exactly max-age + stale-while-revalidate seconds that time is over); otherwise "fresh".`,
 sig:"cache_action(headers, age, has_etag_match)",
 T:[["cache_action({'cache-control': 'public, max-age=3600'}, 100, False)","'fresh'"],["cache_action({'cache-control': 'max-age=60'}, 120, True)","'304'"],["cache_action({'cache-control': 'max-age=60, stale-while-revalidate=300'}, 120, False)","'stale-ok'"],["cache_action({'cache-control': 'no-store'}, 0, True)","'no-store'"],["cache_action({'cache-control': 'no-cache'}, 0, False)","'revalidate'"],["cache_action({}, 5, False)","'revalidate'"]],
 h:[`Parse directives: split on ",", strip, then split each on "=".`],
@@ -681,7 +686,7 @@ def wcag(fg, bg, large=False):
 why:`Low-contrast grey text is one of the most common accessibility failures, and it hurts everyone in sunlight or on cheap screens, not just people with low vision. #777 on white looks fine to many designers but fails AA for body text; #767676 is the lightest grey that passes.`,
 w:["Judging contrast by eye on a bright monitor.","Compute the WCAG ratio from relative luminance.",["Linearise sRGB channels","Weighted luminance","(lighter + 0.05)/(darker + 0.05) against thresholds"],"Large text is 24px, or 18.66px bold, and above."]});
 
-P({id:"wb25",tp:"net",c:"web.a11y",t:"Find common accessibility errors",d:"M",pr:1,p:`Write <code>audit(html)</code> using <code>html.parser.HTMLParser</code>. Report, in document order, <code>(problem, detail)</code> tuples: <code>("img missing alt", src)</code> for &lt;img&gt; without an alt attribute (alt="" is fine: decorative); <code>("input without label", id or name)</code> for &lt;input&gt; (except type hidden/submit/button) that has no aria-label and whose id isn't referenced by any &lt;label for=…&gt; in the page; <code>("skipped heading", "h1->h3")</code> when a heading level jumps by more than one from the previous heading.`,
+P({id:"wb25",tp:"net",c:"web.a11y",t:"Find common accessibility errors",d:"M",pr:1,p:`Write <code>audit(html)</code> using <code>html.parser.HTMLParser</code>. Report, in document order, <code>(problem, detail)</code> tuples: <code>("img missing alt", src)</code> for &lt;img&gt; without an alt attribute (alt="" is fine: decorative); <code>("input without label", id or name)</code> for &lt;input&gt; (except type hidden/submit/button) that has no aria-label and whose id isn't referenced by any &lt;label for=…&gt; in the page; <code>("skipped heading", "h1->h3")</code> when a heading is more than one level below the previous heading (going back up, such as h4 to h2, is fine).`,
 sig:"audit(html)",
 setup:R`PAGE = ('<h1>Shop</h1><img src="logo.png" alt="Acme"><img src="spacer.gif" alt="">'
         '<h3>Deals</h3><img src="sale.jpg"><label for="q">Search</label><input id="q">'

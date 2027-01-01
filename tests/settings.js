@@ -1,18 +1,19 @@
 // Checks the Settings panel and the guided lessons.
 // Usage: node tests/settings.js [path-to-html]
 // Needs: npm i playwright && npx playwright install chromium.
-const { chromium } = require("playwright");
+const { browser: engine, phone } = require("./browser"), { serve } = require("./serve");
 const path = require("path");
 
-const file = path.resolve(process.argv.find(a => a.endsWith(".html")) || path.join(__dirname, "..", "index.html"));
-const URL = "file://" + file;
+const file = process.argv.find(a => a.endsWith(".html"));
 let failures = 0;
 const check = (ok, msg, extra) => { console.log((ok ? "  ✓ " : "  ✗ ") + msg + (ok || extra === undefined ? "" : "  →  " + JSON.stringify(extra))); if (!ok) failures++; };
 const LESSON_TOPICS = ["warm", "arrays", "strings", "two", "window", "stack"];
 
 (async () => {
-  const browser = await chromium.launch();
-  const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+  // One check reloads the page. Under load Chromium sometimes gives a reloaded file:// page empty storage, so the site gets a real address on this computer.
+  const site = file ? null : await serve(path.join(__dirname, "..")), URL = site ? site.url : "file://" + path.resolve(file);
+  const browser = await engine.launch(), noSW = { serviceWorkers: "block" };   // installing and updating are checked by tests/pwa.js
+  const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 }, ...noSW });
   const pg = await ctx.newPage();
   const errors = [];
   pg.on("pageerror", e => errors.push(e.message));
@@ -24,6 +25,7 @@ const LESSON_TOPICS = ["warm", "arrays", "strings", "two", "window", "stack"];
     if (!(await pg.isVisible("#settings[open]"))) await pg.click("#set-btn");
     await pg.click(`#set-tabs [data-tab="${tab}"]`);
     await pg.click(`#set-body [data-set="${key}"] button[data-v='${JSON.stringify(value)}']`);
+    await pg.waitForFunction(([k, v]) => JSON.stringify(SET[k]) === v, [key, JSON.stringify(value)], { timeout: 3000 });   // a new theme or accent grows over the page, so it is there a moment later
   };
   const html = () => pg.evaluate(() => {
     const r = document.documentElement, cs = getComputedStyle(r);
@@ -36,10 +38,49 @@ const LESSON_TOPICS = ["warm", "arrays", "strings", "two", "window", "stack"];
   await pg.click("#set-btn");
   const tabs = await pg.$$eval("#set-tabs button", b => b.map(x => x.dataset.tab));
   check(JSON.stringify(tabs) === JSON.stringify(["look", "layout", "editor", "practice", "learn", "data"]), "six settings tabs", tabs);
+  const odd = await pg.$$eval("#set-body .srow", R => R.filter(r => { const g = r.querySelector("[aria-labelledby]"), t = g && document.getElementById(g.getAttribute("aria-labelledby")); return !r.querySelector("button,input") || g && !(t && t.textContent.trim()) || /undefined|\[object|(true|false),/.test(r.textContent); }).map(r => r.textContent.trim().slice(0, 60)));
+  check(!odd.length, "every row has a control with a name, and plain words", odd);
   await pg.click('#set-tabs [data-tab="data"]');
   check(await pg.locator("#set-install-row").isVisible(), "the install option lives in Settings › Data & app");
 
+  await pg.keyboard.press("Escape");
+  await pg.click("#set-btn");
+  const at = () => pg.evaluate(() => { const a = document.activeElement, t = document.querySelector("#set-tabs .on"); return { focus: a.id || a.tagName, on: t.dataset.tab, shown: [...document.querySelectorAll("#set-body .stab")].filter(x => x.offsetParent).map(x => x.dataset.tab).join(), stops: document.querySelectorAll('#set-tabs [tabindex="0"]').length, inside: !!a.closest("#set-body") }; });
+  let k = await at(); check(k.on === "data" && k.focus === "stab-data", "opening Settings again starts at the section you left, with the keyboard on it", k);
+  await pg.keyboard.press("Home"); await pg.keyboard.press("ArrowDown"); k = await at();
+  check(k.on === "layout" && k.shown === "layout" && k.focus === "stab-layout" && k.stops === 1, "Home and the arrow keys choose a section, and the list is one stop for the Tab key", k);
+  await pg.keyboard.press("ArrowUp"); await pg.keyboard.press("ArrowUp"); k = await at(); check(k.on === "data", "above the first section comes the last", k);
+  await pg.keyboard.press("Home"); await pg.keyboard.press("Tab"); k = await at(); check(k.inside && k.shown === "look", "the Tab key goes on to the settings of that section", k);
+  await pg.click('#set-tabs [data-tab="editor"]');
+  const sw = pg.getByRole("switch", { name: "Line numbers" }), ln = async () => [await sw.getAttribute("aria-checked"), await pg.evaluate(() => SET.ln)].join();
+  const l0 = await ln(); await pg.click("#st-ln"); const l1 = await ln(); await sw.press("Space"); check(l0 === "true,true" && l1 === "false,false" && await ln() === l0, "a switch has a name, and the words beside it and the Space key work it", [l0, l1]);
+  await setOpt("learn", "form", "quick"); const h1 = await pg.innerText("#sh-form"); await setOpt("learn", "form", "read"); const h2 = await pg.innerText("#sh-form");
+  check(/^Two minutes/.test(h1) && /^The full text/.test(h2), "the line under a title explains the choice that is on", [h1, h2]);
+  const mirror = () => pg.isVisible('#set-body [data-set="vinst"]'), m0 = await mirror(); await setOpt("learn", "vsrc", "inv"); const m1 = await mirror(); await setOpt("learn", "vsrc", "auto");
+  check(!m0 && m1 && !await mirror(), "the mirror servers show only for Mirror", [m0, m1]);
+  await pg.keyboard.press("Escape"); await pg.waitForSelector("#settings", { state: "hidden" }); check(await pg.evaluate(() => document.activeElement.id) === "set-btn", "Escape closes Settings, and the focus goes back to its button");
+  const names = go => pg.evaluate(go => { drawUpd(go ? "ready" : "idle"); return ["#set-btn", '#set-tabs [data-tab="data"]'].map(q => document.querySelector(q).getAttribute("aria-label")).join("|"); }, go), n1 = await names(true), n0 = await names(false);
+  check(n1 === "Settings: a new version is ready|Data & app: a new version is ready" && n0 === "Settings|Data & app", "a new version that waits is said in words where its leaf is", [n1, n0]);
+  // the screen changes while a window is open: the phone is turned, the browser's window made smaller, the page enlarged to 400 %
+  { const c = await browser.newContext({ viewport: { width: 1400, height: 900 }, ...noSW }), p = await c.newPage(), off = [], see = async (W, look) => { for (const [w, h] of W) { await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(200); const r = await p.evaluate(look); if (r) off.push(`${w} x ${h}: ${r}`); } };
+    p.on("pageerror", e => errors.push(e.message)); await p.goto(URL + "#solve-h1"); await p.waitForSelector("#ws-timer"); await p.evaluate(() => { SET.anim = "off"; saveSettings(); OPEN_SETTINGS("data"); });
+    await see([[720, 450], [390, 844], [844, 390], [390, 844], [320, 256]], () => { const at = q => document.querySelector(q).getBoundingClientRect(), t = at("#set-tabs .on"), f = at("#settings .setfoot"); return t.left < 0 || t.right > innerWidth ? "the name of the section is out of sight" : f.top < at("#spane-data .setg:last-child").bottom ? "the last line lies over the settings" : ""; });
+    await p.evaluate(() => { document.querySelector("#settings").close(); document.querySelector("#keys").showModal(); });
+    await see([[844, 390], [568, 320], [320, 256]], () => { const d = document.querySelector("#keys"), r = d.querySelector(".dx").getBoundingClientRect(), g = d.querySelector(".kgrid"); return r.top < 0 || r.bottom > innerHeight ? "the shortcuts can't be closed by a press" : g.clientHeight < 80 || d.scrollHeight > d.clientHeight + 1 ? "the list of shortcuts has no room" : ""; });
+    await p.evaluate(() => { document.querySelector("#keys").close(); document.querySelector("#ws-timer").click(); });
+    const card = () => { const r = document.querySelector("#ws-tpop").getBoundingClientRect(); return !r.width || r.left < 0 || r.right > innerWidth || r.bottom > innerHeight ? "the timer's card is cut off" + (document.dir && " (right to left)") : ""; };
+    await see([[1000, 700], [844, 390], [667, 375], [640, 360], [360, 740]], card); await p.evaluate(() => { document.dir = "rtl"; }); await see([[1000, 700], [640, 360], [360, 740]], card); await p.evaluate(() => document.documentElement.removeAttribute("dir"));
+    check(!off.length, "Settings, the shortcuts and the timer's card stay whole when the screen changes under them", off);
+    // as low as a phone with its keyboard open, but nothing here is a keyboard
+    await p.setViewportSize({ width: 360, height: 197 }); const ways = []; for (const v of ["code", "res", "desc"]) { ways.push(await p.click(`#ws-mob [data-v="${v}"]`, { timeout: 3000 }).then(() => v, () => "no way to " + v)); if (v === "code") ways.push(await p.isVisible("#ws-run")); }
+    check(ways.join() === "code,true,res,desc", "a problem enlarged to 400 % keeps the way to its code, with Run, and to its tests", ways); await c.close(); }
+
   console.log("2. Each setting applies at once");
+  // while a new look grows over the page, the browser gives every press to the page as a whole
+  { const c = await browser.newContext({ viewport: { width: 1400, height: 900 }, ...noSW }), p = await c.newPage(); p.on("pageerror", e => errors.push(e.message)); await p.goto(URL + "#roadmap"); await p.waitForTimeout(400);
+    await p.evaluate(() => { SET.anim = "full"; saveSettings(); OPEN_SETTINGS("look"); }); await p.waitForTimeout(800); const at = v => p.evaluate(v => { const r = document.querySelector(`#set-body [data-set="theme"] [data-v='"${v}"']`).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, v);
+    const nord = await at("nord"); await p.mouse.click(...await at("dark")); await p.waitForFunction(() => document.getAnimations().some(a => /new\(root\)/.test(a.effect.pseudoElement || "")), null, { timeout: 3000, polling: 20 }).catch(() => {}); await p.mouse.click(...nord); await p.waitForTimeout(1200);
+    const now = await p.evaluate(() => [SET.theme, document.documentElement.dataset.skin, document.querySelector('#set-body [data-set="theme"] .on').dataset.v].join()); check(now === 'nord,nord,"nord"', "a second theme pressed while the first still grows is not lost", now); await c.close(); }
   await setOpt("look", "theme", "dark");
   await setOpt("look", "accent", "blue");
   await setOpt("look", "ts", "xl");
@@ -55,6 +96,9 @@ const LESSON_TOPICS = ["warm", "arrays", "strings", "two", "window", "stack"];
     const got = await pg.evaluate(() => { const r = document.documentElement; return [r.dataset.theme, r.dataset.skin, getComputedStyle(r).getPropertyValue("--bg").trim(), document.querySelector('meta[name="theme-color"]').content]; });
     check(got[0] === fam && got[1] === t && got[2] === bg && got[3] === bg, `theme → ${t} (colours and phone bar colour)`, got);
   }
+  // the small picture of a theme shows its real colours, with the accent that is chosen
+  const pics = {}; for (const t of ["light", "dark", "amoled", "nord", "sepia", "forest"]) { await setOpt("look", "theme", t); pics[t] = await pg.evaluate(t => { const p = getComputedStyle(document.querySelector(`#set-body button[data-v='"${t}"'] .tpv`)), r = getComputedStyle(document.documentElement), same = v => p.getPropertyValue(v).trim() === r.getPropertyValue(v).trim(); return ["--bg", "--card", "--ink", "--mute", "--ac"].filter(v => !same(v)).join(); }, t); }
+  check(Object.values(pics).every(x => !x), "each theme's picture has that theme's own colours and the chosen accent", pics);
   check(await pg.getAttribute(`#set-body [data-set="theme"] button[data-v='"forest"']`, "aria-pressed") === "true", "the chosen theme is announced as selected");
   await setOpt("look", "theme", "dark");
   check(h.y === "#74b4fc", "accent → blue", h.y);
@@ -71,8 +115,14 @@ const LESSON_TOPICS = ["warm", "arrays", "strings", "two", "window", "stack"];
   await pg.uncheck('[data-check="hdr_cd"]');
   await pg.uncheck('[data-check="nav_behav"]');
   h = await html();
-  check(["no-prio", "no-diff", "no-hero", "no-hc-cd"].every(c => h.cls.includes(c)), "priority, difficulty, welcome card and countdown hidden", h.cls);
+  check(["no-prio", "no-diff", "no-hero", "no-hc-cd"].every(c => h.cls.includes(c)), "priority, difficulty, the Roadmap's buttons and countdown hidden", h.cls);
+  const days = await pg.evaluate(() => { const was = SET.date, y = new Date().getFullYear(), r = [`${y + 1}-12-31`, "20270-03-01", "2020-01-01"].map(d => { SET.date = d; drawCountdown(); const e = $("#hc-cd"); return e.hidden ? "nothing" : /^Interview in \d+d \d+h$/.test(e.innerText || e.textContent) ? "days" : e.textContent; }); SET.date = was; drawCountdown(); return r.concat($("#set-date").max).join(); });
+  check(days === "days,nothing,nothing,9999-12-31", "an interview date counts down; one that is over, or a year of five digits, shows nothing, and the field takes four", days);
+  const heads = await pg.evaluate(async () => { const was = location.hash, out = []; for (const id of ["roadmap", "home"]) { location.hash = id; await new Promise(r => setTimeout(r, 300)); out.push(!!$("#" + id + " h1").offsetHeight, !!$("#rm-next").offsetHeight); } location.hash = was; return out; });
+  check(heads.join() === "true,false,true,false", "“Next problem on the Roadmap” hides that row and leaves the head of each page alone", heads);
   check(await pg.locator('.side a[href="#behav"]').count() === 0, "an unticked sidebar section disappears");
+  const same = await pg.evaluate(() => [...document.querySelectorAll('[data-check^="nav_"]')].map(i => [i.dataset.check.slice(4), i.parentNode]).filter(([id]) => id !== "behav").filter(([id, l]) => { const a = document.querySelector(`.side a[href="#${id}"]`); return !a || a.textContent.trim() !== l.textContent.trim() || a.querySelector("svg").innerHTML !== l.querySelector("svg").innerHTML; }).map(x => x[0]));
+  check(!same.length, "Settings show each page with the icon and the name it has in the menu", same);
 
   await setOpt("editor", "ln", false);
   await setOpt("editor", "wrap", true);
@@ -85,10 +135,28 @@ const LESSON_TOPICS = ["warm", "arrays", "strings", "two", "window", "stack"];
   check(["ed-light", "xk-off", "no-timer", "ask-open"].every(c => h.cls.includes(c)), "editor colours, key bar, timer and ask mode", h.cls);
   await pg.keyboard.press("Escape");
   await pg.evaluate(() => { location.hash = "solve-h1"; });
-  await pg.waitForFunction(() => typeof WS !== "undefined" && WS && WS.id === "h1");
-  const ed = await pg.evaluate(() => { const e = document.querySelector("#solve .cm-editor"); return { gutters: !!e.querySelector(".cm-gutters"), wrap: !!e.querySelector(".cm-lineWrapping"), hints: [...document.querySelectorAll("#solve details.hint, #solve .hints details")].every(d => d.open) }; });
+  await pg.waitForFunction(() => typeof WS !== "undefined" && WS && WS.id === "h1"); await pg.waitForSelector("#solve .cm-editor");
+  const ed = await pg.evaluate(() => { const e = document.querySelector("#solve .cm-editor"); return { gutters: !!e.querySelector(".cm-gutters"), wrap: !!e.querySelector(".cm-lineWrapping") }; });
   check(!ed.gutters && ed.wrap, "the editor drops line numbers and wraps lines", ed);
-  check(ed.hints, "hints start open", ed);
+  // a light editor on a dark page, a dark one on a light page: the page's accent would hardly be seen in there
+  const ring = () => pg.evaluate(() => {
+    const cv = document.createElement("canvas").getContext("2d", { willReadFrequently: true }), rgb = s => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = s; cv.fillRect(0, 0, 1, 1); return [...cv.getImageData(0, 0, 1, 1).data]; };
+    const lum = c => [.2126, .7152, .0722].reduce((a, k, i) => a + k * (c[i] <= 10 ? c[i] / 3294.6 : ((c[i] / 255 + .055) / 1.055) ** 2.4), 0), e = document.activeElement, s = getComputedStyle(e);
+    let on = null; for (let x = e.parentElement; x && !on; x = x.parentElement) { const c = rgb(getComputedStyle(x).backgroundColor); if (c[3] > 250) on = c; }
+    const k = c => { const a = lum(rgb(c)), b = lum(on); return +((Math.max(a, b) + .05) / (Math.min(a, b) + .05)).toFixed(1); }; return [e.id || e.name, s.outlineStyle, k(s.outlineColor), e.matches("input") ? k(s.borderTopColor) : 9]; });
+  const rings = [], was = await pg.evaluate(() => ({ theme: SET.theme, edTheme: SET.edTheme })), look = o => pg.evaluate(o => { Object.assign(SET, o); applySettings(); }, o);
+  for (const o of [{ theme: "dark", edTheme: "light" }, { theme: "light", edTheme: "dark" }]) {
+    await look(o); await pg.focus("#ws-find"); await pg.keyboard.press("Tab"); rings.push(await ring()); await pg.keyboard.press("Shift+Tab"); await pg.keyboard.press("Enter"); await pg.waitForSelector(".wed .cm-panels");
+    rings.push(await ring()); await pg.keyboard.press("Tab"); rings.push(await ring()); await pg.keyboard.press("Escape"); }
+  await look(was); check(rings.map(r => r[0]).join() === "ws-copy,search,next,ws-copy,search,next" && rings.every(r => r[1] === "solid" && r[2] >= 3 && r[3] >= 3), "the keyboard's ring and the edge of a field are seen in the editor's frame, light or dark", rings);
+  await pg.click('#ws-ltabs [data-t="hints"]'); await pg.waitForSelector("#solve .hintc", { timeout: 5000 }).catch(() => {}); const hints = await pg.evaluate(() => [".hintc", ".hintb"].map(s => document.querySelectorAll("#solve " + s).length));
+  check(hints[0] === 3 && !hints[1], "hints start open", hints);
+  // an editor inside a page looks like the one of a problem: the keys stand on it in its own colours, and a light one has an edge on a light page
+  await setOpt("editor", "xkeys", "always"); await pg.keyboard.press("Escape"); await pg.evaluate(() => { location.hash = "python"; }); await pg.waitForSelector("#python [data-scratch] .cm-editor");
+  const own = await pg.evaluate(() => { const H = document.querySelector("#python .edh"), k = H.firstChild, c = k.nextSibling, cs = getComputedStyle, r = document.createRange();
+    const aside = [...k.children].filter(b => { r.selectNodeContents(b); const t = r.getBoundingClientRect(), o = b.getBoundingClientRect(); return Math.abs(t.left - o.left - o.right + t.right) > 1; }).map(b => b.textContent);
+    return { shown: k.offsetHeight > 0, aside, same: cs(k).backgroundColor === cs(c).backgroundColor, corner: cs(c).borderTopLeftRadius, edge: cs(H).boxShadow !== "none" }; });
+  check(own.shown && !own.aside.length && own.same && own.corner === "0px" && own.edge, "the extra keys belong to the editor under them, and a light editor has an edge", own);
 
   await pg.click("#set-btn"); await pg.click('#set-tabs [data-tab="look"]');
   await pg.click(`#set-body [data-set="haptic"] button[data-v='false']`);
@@ -103,16 +171,21 @@ const LESSON_TOPICS = ["warm", "arrays", "strings", "two", "window", "stack"];
   check(h.theme === "dark" && h.y === "#74b4fc" && h.cls.includes("no-prio") && h.anim === "off", "still applied after reload", h);
   await pg.click("#set-btn");
   await pg.click('#set-tabs [data-tab="data"]');
-  await pg.click("#set-defaults");
+  await pg.click("#set-defaults"); await pg.waitForFunction(() => SET.theme === "light", null, { timeout: 3000 });
   h = await html();
   check(h.theme === "light" && h.y === "#0f4c81" && !h.cls.includes("no-prio") && !h.cls.includes("ed-light") && h.font === "hanken", "back to the defaults", h);
+  const mute = await pg.evaluate(() => [...document.querySelectorAll("#set-body [data-set]")].filter(g => !g.matches(".swi") && !g.querySelector("button.on")).map(g => g.dataset.set)); check(!mute.length, "and every row shows which choice that is", mute);
   check(await pg.locator('.side a[href="#behav"]').count() === 1, "hidden sidebar section is back");
+  const allOf = () => pg.evaluate(() => JSON.stringify(Object.entries(localStorage).sort())), before = await allOf(), told = [], hear = d => told.push(d.message()); pg.on("dialog", hear);
+  for (const [name, text] of [["holiday.json", "\ufffdPNG"], ["half.json", '{"app":"techinterview","data":{"solved":"{\\"h1\\":tr']]) { await pg.setInputFiles("#set-file", { name, mimeType: "application/json", buffer: Buffer.from(text) }); await pg.waitForTimeout(300); }
+  pg.off("dialog", hear); check(told.length === 2 && told.every(t => t === "Import failed: This is not a progress file from this course, or it is damaged.") && before === await allOf(), "a wrong or a damaged file to import changes nothing, and is told in plain words", told);
   await pg.keyboard.press("Escape");
 
   console.log("4. Guided lessons");
   for (const id of LESSON_TOPICS) {
     await pg.evaluate(id => { location.hash = "t-" + id; }, id);
-    await pg.waitForTimeout(250);
+    await pg.waitForSelector(`#t-${id} .lesson`, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(250);   // a guided lesson is fetched when its page opens
+    await pg.waitForSelector(`#t-${id} .lesson`, { timeout: 15000 }).catch(() => {});   // its file is fetched when the page opens
     const r = await pg.evaluate(id => {
       const v = document.querySelector("#t-" + id), L = v && v.querySelector(".lesson");
       if (!L) return null;
@@ -131,7 +204,8 @@ const LESSON_TOPICS = ["warm", "arrays", "strings", "two", "window", "stack"];
 
   // Ask reveal, visualizer stepping and the quick-review mode, on the sliding window lesson.
   await pg.evaluate(() => { location.hash = "t-window"; });
-  await pg.waitForTimeout(250);
+  await pg.waitForSelector("#t-window.on .lesson"); await pg.waitForTimeout(250);
+  await pg.click('#t-window .lrail [data-goto="1"]');   // one level is shown at a time, and the first question to think about is in level 1
   const ask = pg.locator("#t-window .lask").first();
   check(await ask.locator(".askans").isHidden(), "an ask-yourself answer starts hidden");
   await ask.locator("[data-ask]").click();
@@ -149,13 +223,17 @@ const LESSON_TOPICS = ["warm", "arrays", "strings", "two", "window", "stack"];
   await viz.locator('[data-v="play"]').click();
   await pg.waitForTimeout(3500);
   check((await step()) !== s1, `play moves on by itself (${await step()})`);
+  const fr = await viz.evaluate(v => { const w = v.querySelector(".vwin").getBoundingClientRect(), C = [...v.querySelectorAll(".vcell")].map(e => e.getBoundingClientRect()).filter(c => c.right > w.left + 6 && c.left < w.right - 6); return [C.length, C[0].left - w.left, w.right - C.at(-1).right].map(x => Math.round(x * 10) / 10); });
+  check(fr[0] === 3 && fr[1] > 0 && Math.abs(fr[1] - fr[2]) < .6, "the frame of the window stands evenly around its cells", fr);
 
   await pg.click("#set-btn");
   await setOpt("learn", "lesson", "quick");
   await pg.keyboard.press("Escape");
   const quick = await pg.evaluate(() => [...document.querySelectorAll("#t-window .lstep")].filter(s => s.offsetParent).map(s => s.className));
   check(quick.length > 0 && quick.every(c => /lrecap|lpractice|lnext/.test(c)), `quick review shows only the recap and practice (${quick.length} blocks)`, quick);
-  await pg.click("#set-btn");
+  await pg.click("#set-btn"); await pg.click('#set-tabs [data-tab="look"]'); await pg.keyboard.press("Escape");
+  await pg.click("#t-window .lmode [data-open-settings]"); const to = await pg.evaluate(() => [location.hash, document.querySelector(".view.on").id, document.querySelector("#set-tabs .on").dataset.tab]);
+  check(to.join() === "#t-window,t-window,learn", "the link beside it opens the right section of Settings and leaves the page where it is", to);
   await setOpt("learn", "lesson", "full");
   await pg.keyboard.press("Escape");
 
@@ -164,18 +242,65 @@ const LESSON_TOPICS = ["warm", "arrays", "strings", "two", "window", "stack"];
   await pg.waitForTimeout(250);
   check(await pg.evaluate(() => !!document.querySelector("#t-heap") && document.querySelector("#t-heap").innerText.length > 200), "topics without a lesson yet still show their summary page");
 
-  console.log("5. Arena filters by kind and level");
+  console.log("5. The arena: one line of tools, the rest behind Filters");
   await pg.evaluate(() => { location.hash = "arena"; });
   await pg.waitForTimeout(300);
   // the table shows the first rows and adds more on scroll, so the full number comes from the count above it
-  const count = () => pg.evaluate(() => parseInt(document.querySelector("#af-count").textContent));
-  const all = await count();
+  const count = () => pg.evaluate(() => parseInt(document.querySelector("#af-count").textContent.replace(/,/g, "")));
+  const bar = () => pg.evaluate(() => {
+    const q = s => document.querySelector(s), all = s => [...document.querySelectorAll(s)], p = q("#af-panel"), a = document.activeElement;
+    return { open: !p.inert && q("#af-k").getBoundingClientRect().bottom <= p.getBoundingClientRect().bottom + 1, exp: q("#af-more").getAttribute("aria-expanded"), n: q("#af-n").hidden ? 0 : +q("#af-n").textContent,
+      chips: all("#af-chips .fchip").map(b => b.textContent.trim()), clear: !!q('#af-chips [data-off="all"]'), rows: all("#af-table tr.pr").length, none: !q("#af-none").hidden, at: a.id || a.dataset.off || a.tagName,
+      set: ["d", "st", "pr", "lv"].map(k => q(`#af-${k} .on`).dataset.v + (q(`#af-${k} [aria-pressed="true"]`) === q(`#af-${k} .on`) ? "" : "?")).concat(q("#af-q").value, q("#af-k").value, q("#af-tp").value).join() };
+  });
+  const all = await count(), b0 = await bar(), shut = await pg.evaluate(() => { document.querySelector("#af-k").focus(); return document.activeElement.id !== "af-k"; });
+  check(!b0.open && b0.exp === "false" && !b0.n && !b0.clear && shut, "topic, kind, priority and level wait behind Filters, and Tab doesn't stop there", b0);
+  await pg.focus("#af-more"); await pg.keyboard.press("Enter"); let b1; for (let i = 0; i < 20 && !(b1 = await bar()).open; i++) await pg.waitForTimeout(250);
+  check(b1.open && b1.exp === "true" && b1.at === "af-more", "Filters opens them, with the keyboard too", b1);
   await pg.selectOption("#af-k", "fill");
   const fills = await count();
   await pg.selectOption("#af-k", "");
   await pg.click('#af-lv button[data-v="3"]');
   const hard = await count();
   check(all > 0 && fills > 0 && fills < all && hard > 0 && hard < all, `arena: ${all} problems, ${fills} fill-ins, ${hard} challenge level`);
+  await pg.selectOption("#af-k", "fill"); const b2 = await bar();
+  check(b2.n === 2 && b2.chips.join() === "Fill the blanks,Combine it" && b2.clear, "what is set there shows as chips, and as a number on the button", b2);
+  await pg.click('#af-chips [data-off="k"]'); const b3 = await bar();
+  check(await count() === hard && b3.chips.join() === "Combine it" && b3.at === "lv" && b3.set === ",,0,3,,,", "a chip takes its own filter off, and the keyboard goes on to the next chip", b3);
+  await pg.click('#af-d [data-v="M"]'); await pg.fill("#af-q", "two"); await pg.waitForTimeout(500);
+  const some = await count(), b4 = await bar();
+  check(some > 0 && some < 60 && b4.rows === some, "the list has exactly the problems it counts", [some, b4.rows]);
+  await pg.click("#af-table .pt"); await pg.waitForTimeout(500); await pg.goBack(); await pg.waitForTimeout(500);
+  const b5 = await bar(); check(await count() === some && b5.set === "M,,0,3,two,,", "after a problem, Back finds the same filters", b5);
+  await pg.fill("#af-q", "zzzz"); const b6 = await bar();
+  check(await count() === 0 && b6.none && b6.rows === 0 && await pg.isDisabled("#af-rand"), "nothing found: the page says so", b6);
+  await pg.click("#af-none [data-off]"); const b7 = await bar();
+  check(await count() === all && !b7.none && !b7.chips.length && !b7.clear && b7.set === ",,0,0,,,", "and its button takes every filter off", b7);
+  const size = pg.viewportSize(), alone = [];
+  for (const width of [360, 390, 430, 520]) {
+    await pg.setViewportSize({ width, height: 800 }); await pg.waitForTimeout(150);
+    const full = await pg.evaluate(() => { const lines = new Map(), box = document.querySelector(".abar").getBoundingClientRect(); for (const e of document.querySelectorAll(".abar > *")) { const r = e.getBoundingClientRect(), y = Math.round((r.top + r.bottom) / 2), l = lines.get(y) || [r.left, r.right]; lines.set(y, [Math.min(l[0], r.left), Math.max(l[1], r.right)]); } return [...lines.values()].every(l => l[0] - box.left < 2 && box.right - l[1] < 2); });
+    if (!full) alone.push(width);
+  }
+  await pg.setViewportSize(size); check(!alone.length, "on a phone the tools fill their lines: none stands alone at the side", alone);
+  {
+    // nothing left, and nothing solved yet: not a mistake, so it says what it is and leads on
+    const had = await pg.evaluate(() => { const had = solved; solved = {}; afSet({ tp: "heap", st: "s" }); return had; }), says = () => pg.evaluate(() => [document.querySelector("#af-none h2").textContent, document.activeElement.dataset.v]);
+    const s1 = await says(); await pg.click("#af-none .go"); const b8 = await bar(), n8 = await count(), s2 = await says();
+    check(s1[0] === "None of these solved yet" && b8.set === ",u,0,0,,,heap" && b8.rows === n8 && n8 > 5 && s2[1] === "u", "none solved yet: it leads to the ones that are left", [s1, b8, n8, s2]);
+    await pg.evaluate(() => { sortedPB.forEach(p => { if (p.tp === "heap") solved[p.id] = 1; }); afSet({}); }); const s3 = await says(); await pg.click("#af-none .go"); const b9 = await bar(), s4 = await says();
+    check(s3[0] === `All ${n8} solved` && b9.set === ",s,0,0,,,heap" && b9.rows === n8 && s4[1] === "s", "all of them solved: it says so and shows them", [s3, b9, s4]);
+    await pg.evaluate(had => { solved = had; afSet(AF0); }, had);
+    const away = await pg.evaluate(async () => { const was = location.hash; document.querySelector("#af-rand").click(); const roll = !!document.querySelector("#af-rand.roll"); location.hash = "home"; await new Promise(r => setTimeout(r, 900)); const at = location.hash; location.hash = was; return [roll, at]; });
+    check(away[0] && away[1] === "#home", "Random rolls for a moment: another page you choose meanwhile stays", away);
+    await pg.fill("#af-q", "sum two"); const any = await pg.evaluate(() => [parseInt(document.querySelector("#af-count").textContent), PB.filter(p => /two/i.test(p.t) && /sum/i.test(p.t)).length]); await pg.fill("#af-q", "");
+    check(any[0] === any[1] && any[0] > 1, "the words of a search can stand in any order", any);
+  }
+  // on a small screen the filters fill the window: Clear is far below the button that the keyboard goes back to
+  const vp = pg.viewportSize(); await pg.setViewportSize({ width: 390, height: 620 }); await pg.selectOption("#af-k", "fill"); await pg.evaluate(() => { const b = document.querySelector('#af-chips [data-off="all"]'); b.scrollIntoView({ block: "center" }); b.focus({ preventScroll: true }); }); await pg.waitForTimeout(200);
+  const away = await pg.evaluate(() => document.querySelector("#af-more").getBoundingClientRect().bottom); await pg.keyboard.press("Enter"); await pg.waitForTimeout(400);
+  const more = await pg.evaluate(() => { const b = document.querySelector("#af-more"), r = b.getBoundingClientRect(); return [document.activeElement === b, r.top > document.querySelector(".top").getBoundingClientRect().bottom - 1 && r.bottom <= innerHeight]; });
+  check(away < 0 && more.join() === "true,true", "after Clear the keyboard stands on Filters, and the button is in sight", [away, more]); await pg.setViewportSize(vp);
 
   console.log("6. Sync across devices with a sync code (two browsers, a mocked server)");
   {
@@ -195,7 +320,7 @@ const LESSON_TOPICS = ["warm", "arrays", "strings", "two", "window", "stack"];
       return route.fulfill({ status: 405, headers: cors });
     };
     const devicePage = async () => {
-      const c = await browser.newContext({ viewport: { width: 1200, height: 900 } });
+      const c = await browser.newContext({ viewport: { width: 1200, height: 900 }, ...noSW });
       await c.addInitScript(() => { window.TIC_SYNC_URL = "https://sync.test"; });
       await c.route("https://sync.test/**", handle);
       const p = await c.newPage();
@@ -224,6 +349,12 @@ const LESSON_TOPICS = ["warm", "arrays", "strings", "two", "window", "stack"];
     check(server.size === 1 && !server.values().next().value.data.toString("latin1").includes("solve"), "the upload is encrypted");
     await A.p.click("#sync-show");
     check(/••••/.test(await A.p.textContent("#sync-code")), "Hide masks the code");
+    await A.p.focus("#sync-show"); await A.p.keyboard.press("Enter"); check((await A.p.textContent("#sync-code")).trim() === shown && await A.p.evaluate(() => document.activeElement.id) === "sync-show", "Show with the keyboard shows it again, and the keyboard stays on the button");
+    // the search leads to a setting's own row, although the sync box above it has rows of its own by now
+    const seek = async q => { await A.p.click("#find-btn"); await A.p.waitForSelector("#find[open]"); await A.p.fill("#find-q", q); return A.p.evaluate(() => [...document.querySelectorAll('#find [aria-label="Settings"] .fn')].map(e => e.textContent)); };
+    await A.p.keyboard.press("Escape"); const rows = []; for (const q of ["daily reminder", "app version", "mirror server", "backup and move"]) { rows.push(...await seek(q)); await A.p.keyboard.press(q === "backup and move" ? "Enter" : "Escape"); }
+    const led = await A.p.evaluate(() => [document.querySelector("#settings").open, document.activeElement.id]);
+    check(led[0] && led[1] === "set-export" && rows.includes("Backup and move") && !rows.some(t => /Daily|App version|Mirror/.test(t)), "the search leads to a setting's own row, and doesn't offer one that isn't there", [led, rows]);
 
     const B = await devicePage();
     await B.p.evaluate(() => store.set("solved", { b2: 1 }));
@@ -233,6 +364,7 @@ const LESSON_TOPICS = ["warm", "arrays", "strings", "two", "window", "stack"];
     await B.p.click("#sync-join-go");
     await B.p.waitForSelector(".sync-msg");
     check(/No progress/.test(await B.p.textContent(".sync-msg")), "a code with nothing saved is refused", await B.p.textContent(".sync-msg"));
+    check(await B.p.inputValue("#sync-in") === "AAAA-BBBB-CCCC-DDDD-EEEE", "the code that was typed stays, to be corrected");
     await B.p.fill("#sync-in", shown.toLowerCase());
     await B.p.press("#sync-in", "Enter");
     await B.p.waitForSelector("#sync-code", { timeout: 15000 });
@@ -243,7 +375,7 @@ const LESSON_TOPICS = ["warm", "arrays", "strings", "two", "window", "stack"];
     await B.p.evaluate(() => store.set("solved", Object.assign(store.get("solved"), { b3: 1 })));
     await B.p.click("#sync-now");
     await B.p.waitForSelector("#sync-now:not([disabled])");
-    // A comes back to the app: it pulls on becoming visible
+    // A syncs again (coming back to the app does the same: tests/sync.js)
     await A.p.evaluate(() => SYNC.now());
     const aSolved = await A.p.evaluate(() => store.get("solved"));
     check(aSolved.b2 && aSolved.b3 && aSolved.h1, "A pulls B's new work", aSolved);
@@ -251,6 +383,8 @@ const LESSON_TOPICS = ["warm", "arrays", "strings", "two", "window", "stack"];
 
     // Manual mode and the top-bar button
     check(await B.p.getAttribute("#sync-auto", "aria-checked") === "true", "automatic is the default mode");
+    await B.p.focus("#sync-auto"); await B.p.keyboard.press("ArrowRight"); const m1 = await B.p.evaluate(() => [document.activeElement.id, document.activeElement.getAttribute("aria-checked"), document.querySelectorAll('.sync-mode [tabindex="0"]').length].join()); await B.p.keyboard.press("ArrowLeft");
+    check(m1 === "sync-manual,true,1" && await B.p.getAttribute("#sync-auto", "aria-checked") === "true", "the arrow keys choose between the two ways to sync", m1);
     await B.p.click("#sync-manual");
     check(await B.p.getAttribute("#sync-manual", "aria-checked") === "true" && /tap the sync icon/.test(await B.p.innerText("#set-sync")), "Manual can be chosen, with a line on what it means");
     await B.p.keyboard.press("Escape");
@@ -261,14 +395,192 @@ const LESSON_TOPICS = ["warm", "arrays", "strings", "two", "window", "stack"];
     await B.p.click("#sync-btn");
     await B.p.waitForFunction(() => document.querySelector("#sync-btn").dataset.s === "ok");
     check(server.values().next().value.ver === puts0 + 1 && /Synced/.test(await B.p.textContent("#toast-t")), "tapping the button syncs and says so");
+    const ticked = await B.p.evaluate(() => "tick" in document.querySelector("#sync-btn").dataset); await B.p.waitForTimeout(2200);
+    check(ticked && !await B.p.evaluate(() => "tick" in document.querySelector("#sync-btn").dataset), "the button shows a tick once, then it is quiet again", ticked);
     await openSync(B.p);
     await B.p.click("#sync-off");
     await B.p.waitForSelector("#sync-on", { timeout: 10000 }).catch(() => {});
     check(await B.p.locator("#sync-on").isVisible() && server.size === 1, "Turn off on this device keeps the server copy");
+    // pressed fast, and in two tabs
+    const first = [...server.keys()][0], quick = (p, ...ids) => p.evaluate(ids => ids.forEach(i => document.querySelector("#sync-" + i).click()), ids);
+    await B.p.click("#sync-have"); await B.p.fill("#sync-in", shown); await quick(B.p, "join-go", "cancel"); await B.p.waitForTimeout(1500);
+    check(await B.p.evaluate(() => !SYNC.state() && !!document.querySelector("#sync-on") && !document.querySelector(".sync-msg").textContent), "Cancel while it connects: nothing is taken over");
+    // the server takes its time: Cancel when the code has been checked already, and sync turned off in another tab while this one still connects
+    { const C = await devicePage(); let n = 0, from = 9, go, gate; const hold = k => { n = 0; from = k; gate = new Promise(f => { go = () => { from = 99; f(); }; }); }; await C.c.route("https://sync.test/**", async r => { if (++n >= from) await gate; await r.fallback(); }); await openSync(C.p); const C2 = await C.c.newPage(); C2.on("dialog", d => d.accept()); await C2.goto(URL + "#home"); await openSync(C2);
+      const join = async (k = 2) => { hold(k); await C.p.click("#sync-have"); await C.p.fill("#sync-in", shown); await C.p.click("#sync-join-go"); await C.p.waitForFunction(() => SYNC.state(), null, { timeout: 15000 }); }, now = p => p.evaluate(() => [!!SYNC.state(), !!document.querySelector("#sync-on:not([disabled])"), Object.keys(store.get("solved", {})).length].join());
+      await join(); await C.p.click("#sync-cancel"); go(); await C.p.waitForTimeout(900); const c1 = await now(C.p); await join(); await C2.waitForSelector("#sync-off"); await C2.click("#sync-off"); await C2.waitForSelector("#sync-on"); go(); await C.p.waitForTimeout(900); const c2 = [await now(C.p), await now(C2), await C.p.textContent(".sync-msg")];
+      hold(1); await C.p.evaluate(() => document.querySelector("#sync-on").click()); await C2.waitForSelector("#sync-off"); await C2.click("#sync-off"); await C2.waitForSelector("#sync-on"); go(); await C.p.waitForTimeout(900); const c3 = [await now(C.p), await now(C2)];
+      check(c1 === "false,true,0", "Cancel works to the end: the code was right already, and still nothing is taken over", c1); check([...c2.slice(0, 2), ...c3].every(x => x === "false,true,0") && c2[2] === "Sync is off on this device.", "sync turned off in another tab while this one connects: this one says so, and can be used again", [c2, c3]);
+      await C.p.evaluate(() => { solved.h3 = true; store.set("solved", solved); }); await join(3); await C.p.waitForFunction(() => Object.keys(store.get("solved", {})).length > 1, null, { timeout: 15000 }); await C.p.click("#sync-cancel"); go(); await C.p.waitForTimeout(900); const c4 = [await now(C.p), await C.p.textContent(".sync-msg")];
+      check(/^false,true,[2-9]/.test(c4[0]) && /had arrived already, and it stays here/.test(c4[1]), "Cancel during the last step: sync is off, and the page says that the other device's progress is here", c4); await C.c.close(); }
+    await quick(B.p, "on", "have"); await B.p.waitForSelector(".sync-warn", { timeout: 10000 }).catch(() => {});
+    const B2 = await B.c.newPage(); B2.on("pageerror", e => errors.push(e.message)); await B2.goto(URL + "#home"); await openSync(B2); const on2 = await B2.locator("#sync-off").isVisible();
+    await B.p.click("#sync-off"); await B2.waitForSelector("#sync-on", { timeout: 3000 }).catch(() => {});
+    check(await B.p.locator("#sync-on").isVisible() && on2 && await B2.locator("#sync-on").isVisible(), "turned off in one tab, the other one shows it too, and both offer to turn it on again", [on2, await B2.innerText("#set-sync")]); for (const k of server.keys()) if (k !== first) server.delete(k);
+    const late = await A.p.evaluate(async () => { const s = store.local("_sync"); store.local("_sync", null); document.querySelector("#sync-del").click(); const t = document.querySelector("#set-sync").innerText; store.local("_sync", s); await SYNC.now(); return t; });
+    check(/Turn on sync/.test(late) && /Sync is off on this device\./.test(late) && server.has(first), "Delete from server says nothing untrue when sync was turned off elsewhere", late);
     await A.p.click("#sync-del");
     await A.p.waitForSelector("#sync-on", { timeout: 10000 }).catch(() => {});
     check(await A.p.locator("#sync-on").isVisible() && server.size === 0, "Delete from server removes it");
     await A.c.close(); await B.c.close();
+  }
+
+  console.log("7. Short messages at the bottom");
+  {
+    const c = await browser.newContext({ viewport: { width: 390, height: 844 }, ...noSW }), p = await c.newPage();
+    p.on("pageerror", e => errors.push(e.message));
+    await p.clock.install();   // so that a minute of waiting takes no time
+    await p.goto(URL + "#home"); await p.waitForSelector(".view.on");
+    const on = () => p.isVisible("#toast"), say = (...a) => p.evaluate(a => { window.did = 0; toast(a[0], a[1], a[1] && (() => { did++; })); }, a), later = s => p.clock.fastForward(s * 1000);
+    const gone = () => p.waitForSelector("#toast", { state: "hidden", timeout: 1500 }).then(() => true, () => false);
+    await say("Saved to your list.");
+    const kind = () => p.getAttribute("#toast", "data-k");
+    check(await on() && await kind() === "ok" && await p.locator("#toast .tleaf svg").count() === 1, "a message shows, with a tick for something that worked", await kind());
+    const heard = async () => { await later(.2); return p.evaluate(() => { const s = document.querySelector("#said"); return [s.getAttribute("role"), s.textContent, !!s.closest("dialog"), !s.closest("[hidden],[inert]")].join(); }); }, said = [await heard()];
+    await later(10); check(await gone(), "it goes by itself");
+    await say("Couldn't sync: you seem to be offline"); check(await kind() === "warn", "something that failed has a warning sign", await kind());
+    await p.hover("#toast-t"); await later(30); const held = await on();
+    await p.mouse.move(5, 5); await later(4); check(held && await gone(), "it waits while the pointer is on it, then goes", held);
+    const link = p.locator(".view.on a[href]:visible").first(); await link.focus(); await say("Saved to your list."); await p.focus("#toast-x"); await later(30); const kept = await on();
+    await p.keyboard.press("Escape"); check(kept && await gone() && await link.evaluate(l => l === document.activeElement), "it waits while the keyboard is on it, Escape closes it, and the focus goes back", kept);
+    await say("One."); await say("There's something newer.", "Load it"); await p.waitForTimeout(500);
+    check(await p.locator(".toast").count() === 1 && await p.textContent("#toast-t") === "There's something newer.", "a new message takes the place of the old one");
+    await later(90); const waits = await on(); await p.click("#toast-a");
+    check(waits && await gone() && await p.evaluate(() => did) === 1, "one with something to do stays until it is answered", waits);
+    await p.evaluate(() => OPEN_SETTINGS("data")); await say("Reset.", "Undo"); said.push(await heard()); await p.click("#toast-a", { timeout: 3000 }).catch(() => {});
+    const inside = await p.evaluate(() => did);
+    await p.keyboard.press("Escape"); await p.waitForSelector("#settings", { state: "hidden" });
+    check(inside === 1 && await p.evaluate(() => $("#toast").parentNode === document.body), "above an open dialog it can be pressed, afterwards it is back on the page", inside);
+    // a window that belongs to a lesson goes with its page (browser Back): the message in it stays, and so does the next one
+    await p.evaluate(() => { location.hash = "c-dsa.two"; }); await p.waitForFunction(() => curView === "c-dsa.two"); await p.evaluate(() => { location.hash = "c-dsa.window"; }); await p.click('.view.on .pz button:has-text("How to play")', { timeout: 15000 }); await p.waitForSelector(".view.on dialog[open]"); await say("One.");
+    await p.goBack(); await p.waitForFunction(() => curView === "c-dsa.two"); const kept1 = await on(); await say("Two.").catch(() => {});
+    check(kept1 && await on() && await p.textContent("#toast-t") === "Two.", "it outlives the window it stood in, also when that goes with its page", kept1);
+    await say("Saved to your list."); said.push(await heard()); check(said.join("|") === "status,Saved to your list.,false,true|status,Reset. Undo.,true,true|status,Saved to your list.,false,true", "a screen reader hears it from a place that was there before, also in a dialog", said);
+    await p.evaluate(() => { location.hash = "solve-h1"; }); await p.waitForSelector(".wmain>.wact"); await p.waitForTimeout(600); await say("Saved to your list."); await p.waitForTimeout(600);
+    const gap = await p.evaluate(() => $(".wmain>.wact").getBoundingClientRect().top - $("#toast").getBoundingClientRect().bottom);
+    check(gap >= 0, "on a phone it stands above Run and Submit", gap);
+    await c.close();
+  }
+
+  console.log("8. The Android app's own settings");
+  {
+    const c = await browser.newContext({ ...phone(390, 844), ...noSW, userAgent: "Mozilla/5.0 (Linux; Android 15) TICApp/2" }), p = await c.newPage();
+    p.on("pageerror", e => errors.push(e.message));
+    await p.addInitScript(() => { window.sent = []; window.TICApp = { setDaily: (...x) => sent.push(x.join()), version: () => "2.4", checkUpdate: () => sent.push("check") }; });
+    await p.goto(URL + "#home"); await p.waitForSelector(".view.on"); await p.evaluate(() => OPEN_SETTINGS("data"));
+    const at = () => p.evaluate(() => ({ on: $("#ss-daily").getAttribute("aria-checked"), time: !!$("#set-dtime").offsetWidth, msg: $("#set-dmsg").textContent, sent: sent.splice(0).join(" ") }));
+    const off = await at(); await p.click("#ss-daily"); const on = await at(); await p.fill("#set-dtime", "00:30"); const night = await at();
+    check(off.on === "false" && !off.time && on.on === "true" && on.time && on.sent === "true,19,0", "the daily reminder is a switch, and its time shows once it is on", [off, on]);
+    check(night.sent === "true,0,30", "a new time goes to the phone, also one just after midnight", night);
+    await p.evaluate(() => TICDaily(false)); const no = await at(); check(no.on === "false" && !no.time && /blocked/.test(no.msg), "it turns itself off and says why when the phone blocks notifications", no);
+    await p.click("#set-appchk"); const v = await at(); check(v.sent === "check" && /2\.4/.test(await p.textContent("#set-appv")), "the app's version is there, with a button that looks for a newer one", v);
+    // a finger needs 44 px: 21 px above and below the middle of a control, a touch still belongs to it
+    const thin = await p.evaluate(() => { const bad = []; for (const t of $$("#set-tabs button")) { t.click(); for (const e of [t, ...$$("#settings .setx,#set-body button,#set-body .dinp")]) { if (!e.offsetWidth) continue; e.scrollIntoView({ block: "center" }); const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; if (![-21, 21].every(d => e.contains(document.elementFromPoint(x, y + d)))) bad.push(e.id || e.className || e.textContent.trim()); } } return bad; });
+    if (await p.evaluate(() => matchMedia("(pointer:coarse)").matches)) check(!thin.length, "on a touch screen every control is as large as a finger", thin);
+    await c.close();
+  }
+
+  console.log("9. The page that is open follows a setting at once");
+  {
+    const c = await browser.newContext({ viewport: { width: 1400, height: 900 }, ...noSW }), p = await c.newPage();
+    p.on("pageerror", e => errors.push(e.message));
+    await p.addInitScript(() => { if (!localStorage.getItem("tic:solved")) localStorage.setItem("tic:solved", JSON.stringify({ w4: 1, h1: 1 })); });
+    await p.goto(URL + "#home"); await p.waitForSelector(".view.on");
+    const go = async (h, s) => { await p.evaluate(h => { location.hash = h; }, h); await p.waitForSelector(s, { state: "attached" }); await p.waitForTimeout(200); };
+    const set = (tab, k, v) => p.evaluate(([tab, k, v]) => { OPEN_SETTINGS(tab); const g = $(`#set-body [data-set="${k}"]`); $$("button", g).find(b => g.matches(".swi") || b.dataset.v === JSON.stringify(v)).click(); $("#settings").close(); }, [tab, k, v]);
+    const n = s => p.locator(`.view.on ${s}:visible`).count(), rows = async () => [await n("tr.pr"), await n(".smk.ok")];
+    await set("layout", "hero", false); const today = await n("h1"); await go("roadmap", "#rm-next a"); const top = [await n(".lede"), await n("#rm-next"), await n("h1")]; await set("layout", "hero", true);
+    check(today === 1 && top.join() === "1,0,1" && await n("#rm-next") === 1, "the row with the next problem on the Roadmap goes and comes back at once, and no page loses its head", [today, top]);
+    await go("python", "#python tr.pr"); const r1 = await rows(); await go("home", "#home h1"); await p.evaluate(() => { solved.w1 = 1; store.set("solved", solved); }); await go("python", "#python tr.pr"); const r2 = await rows();
+    check(r1[1] === 1 && r2[1] === 2 && r1[0] === r2[0], "a list of problems shows what you solved in the meantime", [r1, r2]);
+    await set("practice", "hideSolved", true); const r3 = await rows(); await go("arena", "#af-table tr.pr"); const a1 = [await n(".smk.ok"), await p.textContent("#af-count")]; await set("practice", "hideSolved", false); const a2 = await p.textContent("#af-count");
+    check(r3[1] === 0 && a1[0] === 0 && !/solved/.test(a1[1]) && / 3 solved/.test(a2), "solved problems leave the open list, and come back", [r3, a1, a2]);
+    await go("solve-h1", "#ws-ltabs"); await p.click('#ws-ltabs [data-t="hints"]'); await p.waitForSelector("#solve .hcards"); const h0 = await n(".hintc"); await set("practice", "hints", "open"); const h1 = await n(".hintc"); await set("practice", "hints", "closed");
+    check(h0 === 0 && h1 === 3, "hints open on the problem you are at", [h0, h1]);
+    await go("t-window", "#t-window .lmode"); await set("learn", "lesson", "quick"); const m1 = await p.innerText("#t-window .lmode"); await set("learn", "lesson", "full"); const m2 = await p.innerText("#t-window .lmode");
+    check(/^\s*Quick review/.test(m1) && /^\s*Full guided/.test(m2), "a guided lesson names the style that is on", [m1, m2]);
+    await go("c-os.deadlock", "#recall1"); const g0 = [await n("#recall1"), await n(".rc-body")]; await set("learn", "recall", false); const g1 = [await n("#recall1"), await n(".rc-body")]; await set("learn", "recall", true);
+    check(g0.join() === "1,0" && g1.join() === "0,1", "without the recall question the summary is open", [g0, g1]);
+    await go("c-dsa.ll", "#concept .cm-content"); const px = S => p.evaluate(S => S.map(s => parseFloat(getComputedStyle($("#concept " + s)).fontSize)), S), TEXT = [".hk-s", ".cbody.basic", ".lsec p:not([class])", ".mopt", ".lsec>.meta"], CODE = [".cpw>pre", ".mcode", ".cm-content"];
+    const t0 = await px(TEXT), c0 = await px(CODE); await set("look", "ts", "xl"); await set("editor", "fs", "xl"); const t1 = await px(TEXT), c1 = await px(CODE);
+    check(t0.every((x, i) => Math.abs(t1[i] - x - 3) < .01), "every text you read on a lesson follows the text size", [t0, t1]);
+    check(c0.every((x, i) => c1[i] > x + 2), "and all code on it the code font size", [c0, c1]);
+    // at the largest size: how many headings stand over text, and those that are smaller than it
+    const under = () => p.evaluate(() => { const size = e => parseFloat(getComputedStyle(e).fontSize), H = $$(".view.on :is(h2,h3,h4)").filter(h => h.checkVisibility() && h.nextElementSibling?.checkVisibility()); return [H.length, ...H.filter(h => size(h) < size(h.nextElementSibling)).map(h => h.textContent.trim().slice(0, 40))]; });
+    const u1 = await under(); await go("behav", "#behav h4"); const u2 = await under(); check(u1.length + u2.length === 2 && u1[0] > 5 && u2[0] > 3, "no heading is smaller than the text under it", [u1, u2]);
+    await c.close();
+  }
+
+  console.log("10. Every theme can be read with every accent, and the keyboard's place can be seen");
+  {
+    const c = await browser.newContext({ viewport: { width: 1400, height: 900 }, ...noSW }), p = await c.newPage();
+    p.on("pageerror", e => errors.push(e.message));
+    await p.addInitScript(() => localStorage.setItem("tic:cst", JSON.stringify({ "dsa.ll": { o: 1, v: 1, r: 1 } })));   // the drill asks about lessons you've started
+    await p.goto(URL + "#home"); await p.waitForSelector(".view.on");
+    // colours as they are painted: a pixel gets every ground from the page up, then the colour itself
+    await p.evaluate(() => {
+      const g = document.createElement("canvas").getContext("2d", { willReadFrequently: true }), probe = document.body.appendChild(document.createElement("i"));
+      const lum = L => { g.clearRect(0, 0, 1, 1); for (const c of L) { g.fillStyle = c; g.fillRect(0, 0, 1, 1); } return [...g.getImageData(0, 0, 1, 1).data].slice(0, 3).reduce((a, v, i) => a + [.2126, .7152, .0722][i] * ((v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4), 0); };
+      window.INK = { on: (c, G, U = G) => { const a = lum([...G, c]), b = lum(U); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); },   // colour c on the grounds G, against U beside it
+        of: n => { probe.style.color = `var(--${n})`; return getComputedStyle(probe).color; }, under: e => { const L = []; for (; e; e = e.parentElement) L.unshift(getComputedStyle(e).backgroundColor); return L; },
+        themes: ["light", "forest", "sepia", "nord", "dark", "amoled"], look: (theme, accent) => { Object.assign(SET, { theme, accent }); applySettings(); } };
+    });
+    const go = async (h, s) => { await p.evaluate(h => { INK.look("light", "deep"); location.hash = h; }, h); await p.waitForSelector(s, { state: "attached" }); await p.waitForTimeout(400); };
+    const weak = await p.evaluate(() => { const out = [], T = "ink:bg card soft side,mute:bg card soft side,link:bg card,actext:bg card acsoft,acink:ac achov,ok:bg card hover,bad:bg card hover,warn:bg card hover,okink:okbg,badink:badbg,warnink:warnbg,sparkink:sparksoft", M = "inbd:bg card soft side,edge:bg card,ac:bg card side";
+      for (const th of INK.themes) for (const ac of ["deep", "blue", "teal", "violet", "pink", "orange"]) { INK.look(th, ac);
+        for (const [L, min] of [[T, 4.5], [M, 3]]) for (const x of L.split(",")) { const [a, B] = x.split(":"); for (const b of B.split(" ")) { const r = INK.on(INK.of(a), [INK.of(b)]); if (r < min - .005) out.push(`${th}/${ac} ${a} on ${b} ${r.toFixed(2)}`); } } }
+      return out; });
+    check(!weak.length, "words stand at least 4.5 to 1 on every ground, edges and marks 3 to 1", weak.slice(0, 8));
+    const fields = []; let seen = 0;
+    for (const [h, s] of [["arena", "#af-q"], ["coach", "#coach textarea"], ["drill", "#fc-in"], ["behav", ".story"], ["c-dsa.ll", "#concept .chki"]]) { await go(h, s);
+      const r = await p.evaluate(() => { const out = [], E = $$(".view.on :is(input,textarea)[placeholder]:not(:disabled)");
+        for (const e of E) for (const th of INK.themes) { INK.look(th, "deep"); const G = INK.under(e), U = INK.under(e.parentElement), w = getComputedStyle(e, "::placeholder"), k = `${th} ${e.id || e.className} `, words = +w.opacity < 1 ? 0 : INK.on(w.color, G), edge = Math.max(INK.on(getComputedStyle(e).borderBottomColor, G, U), INK.on("transparent", G, U));
+          if (words < 4.5) out.push(k + "words " + words.toFixed(2)); if (edge < 3) out.push(k + "edge " + edge.toFixed(2)); }
+        return [E.length, out]; }); seen += r[0]; fields.push(...r[1].map(x => h + ": " + x)); }
+    check(seen > 10 && !fields.length, `every field has an edge, and its hint can be read (${seen} looked at)`, fields.slice(0, 8));
+    // the ring is drawn on the thing itself (offset below 0) or beside it, and a box that hides what sticks out may not cut it
+    const rings = []; let reached = 0;
+    for (const [h, s, act] of [["home", ".sbgo"], ["drill", "#fc-in", "#fc-show"], ["solve-h1", "#solve .cm-content"], ["c-dsa.ll", "#concept .cp"]]) { await go(h, s); if (act) { await p.click(act); await p.waitForTimeout(500); } await p.keyboard.press("Tab");
+      for (const th of ["light", "dark"]) { const r = await p.evaluate(th => { const out = []; let n = 0; INK.look(th, "deep");
+        for (const e of $$('a[href],button,summary,input,select,textarea')) { if (e.disabled || e.tabIndex < 0 || !e.checkVisibility({ visibilityProperty: true }) || e.closest("[inert]") || e.matches(".cp")) continue; e.focus({ preventScroll: true }); const s = getComputedStyle(e); if (document.activeElement !== e || s.outlineStyle === "none") continue; n++;   // some draw it around the whole row; .cp lies on the code beside it
+          const off = parseFloat(s.outlineOffset), r = INK.on(s.outlineColor, INK.under(off < 0 ? e : e.parentElement)), k = `${th} ${e.id || e.className || e.tagName} `; if (r < 3) out.push(k + r.toFixed(2));
+          const b = e.getBoundingClientRect(), w = off + parseFloat(s.outlineWidth) - .6; for (let x = e.parentElement; x && x !== document.body; x = x.parentElement) { const q = getComputedStyle(x); if (/hidden|clip/.test(q.overflowX) && !e.closest("pre")) { const c = x.getBoundingClientRect(); if (b.left - w < c.left || b.right + w > c.right) out.push(k + "cut off"); break; } if (q.position === "fixed") break; } }
+        document.activeElement.blur(); return [n, [...new Set(out)]]; }, th); reached += r[0]; rings.push(...r[1].map(x => h + ": " + x)); } }
+    check(reached > 400 && !rings.length, `the keyboard's ring stands out wherever it goes, and nothing cuts it off (${reached} places)`, rings.slice(0, 8));
+    // paper is white, also when the screen isn't
+    const pale = []; let printed = 0; await go("c-dsa.ll", "#concept .cm-content"); await p.emulateMedia({ media: "print" });
+    for (const th of ["nord", "amoled"]) { const r = await p.evaluate(th => { INK.look(th, "teal"); dispatchEvent(new Event("beforeprint")); const out = [], E = $$(".view.on *").filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) && e.checkVisibility() && !e.closest("svg"));
+      for (const e of E) { const r = INK.on(getComputedStyle(e).color, INK.under(e)); if (r < 4.5) out.push(`${th} ${e.className || e.tagName} ${r.toFixed(2)}`); } const D = document.documentElement.dataset, on = D.theme; dispatchEvent(new Event("afterprint")); return [E.length, on === "light" && D.theme === "dark" && D.skin === th ? out : [on, D.theme, D.skin, ...out]]; }, th); printed += r[0]; pale.push(...r[1]); }
+    check(printed > 400 && !pale.length, `a dark theme prints dark words on white, and is back afterwards (${printed} looked at)`, pale.slice(0, 8));
+    await p.setViewportSize({ width: 718, height: 900 }); await go("solve-ldb3", "#ws-left h1,#ws-left h2"); const end = await p.evaluate(() => [$("#ws-left").clientHeight, $("#ws-left").scrollHeight, document.documentElement.scrollHeight]);
+    check(end[0] === end[1] && end[2] > 1200, "a long problem prints to its end, not only what the window shows", end);
+    // on a slow connection the start screen speaks before css/site.css, and with it the colours of the theme, is there
+    const early = []; for (const th of ["light", "dark"]) { const q = await c.newPage(); await q.addInitScript(th => localStorage.setItem("tic:settings", JSON.stringify({ theme: th })), th); await q.route(/site\.css/, () => {}); q.goto(URL).catch(() => {}); await q.waitForSelector("#boot p", { state: "attached" });
+      early.push(await p.evaluate(([c, g]) => +INK.on(c, [g]).toFixed(2), await q.evaluate(() => { const b = document.querySelector("#boot"); return [getComputedStyle(b.querySelector("p")).color, getComputedStyle(b, "::before").backgroundColor]; }))); await q.close(); }
+    check(early.every(x => x >= 4.5), "what the start screen says can be read from its first moment, light and dark", early);
+    await c.close();
+  }
+
+  console.log("11. In high contrast (forced colours) you still see what is chosen and what is done");
+  {
+    const c = await browser.newContext({ viewport: { width: 1400, height: 900 }, forcedColors: "active", colorScheme: "dark", ...noSW }), p = await c.newPage(), same = [];
+    p.on("pageerror", e => errors.push(e.message));
+    await p.addInitScript(() => localStorage.setItem("tic:cst", JSON.stringify({ "dsa.arrays": { o: 1, v: 1, r: 1 } })));
+    await p.goto(URL + "#home"); await p.waitForSelector(".view.on");
+    if (await p.evaluate(() => matchMedia("(forced-colors: active)").matches)) {
+      check(await p.evaluate(() => SET.theme === "light" && document.documentElement.dataset.theme === "dark"), "shapes that keep their colours take those for a dark ground when the system has one");
+      // the first is chosen, on or begun, the second isn't: a ground of its own has to say so
+      const pair = async (a, b) => { const r = await p.evaluate(S => S.map(s => { const e = $$(s).find(e => e.checkVisibility()), c = e && getComputedStyle(e); return c ? c.backgroundColor + c.backgroundImage : "not there"; }), [a, b]); if (r[0] === r[1] || r.includes("not there")) same.push([a, ...r]); };
+      await pair(".side .si.on", ".side .si:not(.on)");
+      for (const [tab, a, b] of [["look", ".seg .on", ".seg button:not(.on)"], ["look", ".swatches [title=Blue] .tpv", ".swatches [title=Pink] .tpv"], ["practice", ".swi .on", ".swi button:not(.on)"]]) { await p.evaluate(t => OPEN_SETTINGS(t), tab); await pair("#set-body " + a, "#set-body " + b); await pair("#set-tabs .on", "#set-tabs button:not(.on)"); }
+      await p.evaluate(() => { $("#settings").close(); store.local("_sync", { code: "ABCD-EFGH-JKMN-PQRS-TVWX", mode: "manual" }); SYNC.setMode("manual"); OPEN_SETTINGS("data"); }); await p.waitForSelector("#sync-manual"); await pair("#sync-manual", "#sync-auto"); await p.evaluate(() => { $("#settings").close(); store.local("_sync", null); });
+      for (const [h, s, a, b] of [["arena", "#af-table tr.pr", "#af-d .on", "#af-d button:not(.on)"], ["solve-h1", "#solve .cm-content", "#ws-ltabs .on", "#ws-ltabs button:not(.on)"], ["c-dsa.arrays", "#concept .lforms", ".lforms .on", ".lforms button:not(.on)"], ["c-dsa.arrays", "#concept .lforms", ".side .sl .pip.s1", ".side .sl .pip.s0"]]) { await p.evaluate(h => { location.hash = h; }, h); await p.waitForSelector(s, { state: "attached" }); await p.waitForTimeout(200); await pair(a, b); }
+      check(!same.length, "chosen buttons, switches and marks don't look like the others", same);
+      await p.keyboard.press("Control+k"); await p.waitForSelector("dialog.find input"); await p.keyboard.type("linked"); await p.waitForSelector("dialog.find .frow mark");
+      const m = await p.evaluate(() => [getComputedStyle($("dialog.find a.frow:not([aria-selected=true]) mark")).color, getComputedStyle(document.body).backgroundColor]);
+      check(m[0] !== m[1], "the letters you typed can be read in what the search finds", m);
+    } else console.log("  (this browser can't show it)");
+    await c.close();
   }
 
   check(errors.length === 0, "no page errors", errors);

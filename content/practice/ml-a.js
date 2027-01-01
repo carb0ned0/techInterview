@@ -56,7 +56,7 @@ def matvec(A, x):
 why:`A neural network layer is a matrix–vector product plus a bias; a batch is a matrix–matrix product. GPUs exist largely to do these fast. (m × n) @ (n × p) → (m × p): the inner dimensions must match.`,
 w:["Nested index loops with off-by-one errors.","Rows of A dotted with columns of B.",["Transpose with zip(*A)","Check inner dimensions","Each entry is a dot product"],"Matrix multiplication is not commutative: AB ≠ BA in general."]});
 
-P({id:"ml3",tp:"ml",c:"ml.linalg",t:"Norms and cosine similarity",d:"E",pr:1,p:`Write <code>norm(v)</code> (Euclidean length), <code>cosine(a, b)</code> (dot product divided by both norms, rounded to 4 decimals; 0.0 if either vector is all zeros) and <code>most_similar(query, items)</code> returning the key of the item vector (from a dict) with the highest cosine to query.`,
+P({id:"ml3",tp:"ml",c:"ml.linalg",t:"Norms and cosine similarity",d:"E",pr:1,p:`Write <code>norm(v)</code> (Euclidean length), <code>cosine(a, b)</code> (dot product divided by both norms, rounded to 4 decimals; 0.0 if either vector is all zeros) and <code>most_similar(query, items)</code> returning the key of the item vector (from a dict) with the highest cosine to query, compared before rounding.`,
 sig:"cosine(a, b)",st:R`def norm(v):
     pass
 
@@ -72,19 +72,22 @@ sol:R`import math
 def norm(v):
     return math.sqrt(sum(x * x for x in v))
 
-def cosine(a, b):
+def _cos(a, b):
     na, nb = norm(a), norm(b)
     if na == 0 or nb == 0:
         return 0.0
-    return round(sum(x * y for x, y in zip(a, b)) / (na * nb), 4)
+    return sum(x * y for x, y in zip(a, b)) / (na * nb)
+
+def cosine(a, b):
+    return round(_cos(a, b), 4)
 
 def most_similar(query, items):
-    return max(items, key=lambda k: cosine(query, items[k]))`,
+    return max(items, key=lambda k: _cos(query, items[k]))   # not rounded, or close vectors would tie`,
 why:`Cosine similarity compares direction, not length: the core of embedding search, recommendations and RAG retrieval. Normalising vectors once lets you use a plain dot product.`,
 w:["Comparing raw distances favours short vectors.","Compare angles: dot product over the product of lengths.",["norm = √(Σx²)","cos = a·b / (|a||b|)","Pick the highest"],"Guard against zero vectors (division by zero)."]});
 
 // ---------- ml.probability ----------
-P({id:"ml4",tp:"ml",c:"ml.probability",t:"Bayes' rule: the medical test",d:"E",pr:1,p:`A disease affects <code>prevalence</code> of people. A test detects it with probability <code>sensitivity</code> (true positive rate) and wrongly flags healthy people with probability <code>false_positive_rate</code>. Write <code>p_disease_given_positive(prevalence, sensitivity, false_positive_rate)</code>, rounded to 4 decimals.`,
+P({id:"ml4",tp:"ml",c:"ml.probability",t:"Bayes' rule: the medical test",d:"E",pr:1,p:`A disease affects <code>prevalence</code> of people. A test detects it with probability <code>sensitivity</code> (true positive rate) and wrongly flags healthy people with probability <code>false_positive_rate</code>. Write <code>p_disease_given_positive(prevalence, sensitivity, false_positive_rate)</code>, rounded to 4 decimals. If nobody can test positive, return 0.0.`,
 sig:"p_disease_given_positive(prevalence, sensitivity, false_positive_rate)",
 T:[["p_disease_given_positive(0.01, 0.99, 0.05)","0.1667"],["p_disease_given_positive(0.5, 0.9, 0.1)","0.9"],["p_disease_given_positive(0.001, 1.0, 0.01)","0.091"],["p_disease_given_positive(0, 0.9, 0.1)","0.0"]],
 h:[`P(D|+) = P(+|D)·P(D) / P(+), and P(+) = P(+|D)·P(D) + P(+|healthy)·P(healthy).`],
@@ -114,10 +117,10 @@ why:`The second test shows why medians matter: one outlier drags the mean to 22 
 w:["Reporting only the mean hides skew and outliers.","Centre (mean, median), spread (variance, std) and how unusual a value is (z).",["Mean and median","Sample variance with n − 1","z-score of the maximum"],"statistics.stdev uses n − 1; numpy's std defaults to n."]});
 
 // ---------- ml.linreg ----------
-P({id:"ml6",tp:"ml",c:"ml.linreg",t:"Least squares by formula",d:"E",pr:1,p:`Fit y = slope × x + intercept to points with the closed-form least-squares solution: slope = Σ(x − x̄)(y − ȳ) / Σ(x − x̄)². Write <code>fit(xs, ys)</code> returning <code>(slope, intercept, r2)</code> rounded to 3 decimals, where r² = 1 − SS_res / SS_tot.`,
+P({id:"ml6",tp:"ml",c:"ml.linreg",t:"Least squares by formula",d:"E",pr:1,p:`Fit y = slope × x + intercept to points with the closed-form least-squares solution: slope = Σ(x − x̄)(y − ȳ) / Σ(x − x̄)². Write <code>fit(xs, ys)</code> returning <code>(slope, intercept, r2)</code> rounded to 3 decimals, where r² = 1 − SS_res / SS_tot. If all the ys are equal, the line goes through every point: r² is 1.0. (Compare the ys themselves for that, because rounding can leave SS_tot a tiny bit above 0.)`,
 sig:"fit(xs, ys)",
 T:[["fit([1, 2, 3, 4], [3, 5, 7, 9])","(2.0, 1.0, 1.0)"],["fit([1, 2, 3, 4, 5], [2, 4, 5, 4, 5])","(0.6, 2.2, 0.6)"],["fit([0, 1, 2], [1, 1, 1])","(0.0, 1.0, 1.0)"]],
-h:[`If all ys are equal SS_tot is 0: define r² as 1.0 then (the line fits perfectly).`],
+h:[`If all ys are equal SS_tot is 0: define r² as 1.0 then (the line fits perfectly). Check that with max(ys) == min(ys): the mean of three 0.1s isn't exactly 0.1, so the computed SS_tot is tiny but not 0.`],
 sol:R`def fit(xs, ys):
     n = len(xs)
     mx, my = sum(xs) / n, sum(ys) / n
@@ -125,7 +128,7 @@ sol:R`def fit(xs, ys):
     intercept = my - slope * mx
     ss_res = sum((y - (slope * x + intercept)) ** 2 for x, y in zip(xs, ys))
     ss_tot = sum((y - my) ** 2 for y in ys)
-    r2 = 1 - ss_res / ss_tot if ss_tot else 1.0
+    r2 = 1 - ss_res / ss_tot if max(ys) > min(ys) else 1.0
     return round(slope, 3), round(intercept, 3), round(r2, 3)`,
 why:`Linear regression is the baseline for every numeric prediction. r² says what fraction of the variance the line explains; a high r² still doesn't prove causation or that a straight line is the right shape.`,
 w:["Eyeballing a line through the points.","Minimise squared errors; the formula gives the exact answer.",["Means of x and y","Slope from covariance / variance","Intercept from the means; r² from residuals"],"The line always passes through (x̄, ȳ)."]});
@@ -180,10 +183,10 @@ def log_loss(y_true, p_pred):
         p = min(max(p, eps), 1 - eps)
         total += -(y * math.log(p) + (1 - y) * math.log(1 - p))
     return round(total / len(y_true), 4)`,
-why:`Logistic regression squashes a linear score into a probability. Log loss punishes confident wrong answers enormously (the last test), which is why it's the standard classification loss, and why models learn calibrated probabilities.`,
+why:`Logistic regression squashes a linear score into a probability. Log loss punishes confident wrong answers enormously (the last test), which is why it's the standard classification loss, and why models learn calibrated probabilities. For z below about −700, e^−z is too big for a float; libraries then use e^z / (1 + e^z), which is the same value.`,
 w:["Using squared error for classification gives weak gradients.","Probabilities via sigmoid; penalise with log loss.",["sigmoid(z) = 1 / (1 + e^−z)","Score = w·x + b","Mean negative log-likelihood"],"Predicting exactly 0 for a positive example costs about 34.5 after clipping."]});
 
-P({id:"ml9",tp:"ml",c:"ml.logreg",t:"Train logistic regression",d:"M",pr:1,p:`Train a one-feature logistic regression with gradient descent: start w = b = 0; each epoch p = sigmoid(w·x + b) for every example, dw = mean((p − y)·x), db = mean(p − y), then update with lr. Write <code>train(xs, ys, lr, epochs)</code> returning <code>(w, b)</code> rounded to 3 decimals, and <code>accuracy(xs, ys, w, b)</code> using threshold 0.5.`,
+P({id:"ml9",tp:"ml",c:"ml.logreg",t:"Train logistic regression",d:"M",pr:1,p:`Train a one-feature logistic regression with gradient descent: start w = b = 0; each epoch p = sigmoid(w·x + b) for every example, dw = mean((p − y)·x), db = mean(p − y), then update with lr. Write <code>train(xs, ys, lr, epochs)</code> returning <code>(w, b)</code> rounded to 3 decimals, and <code>accuracy(xs, ys, w, b)</code> using threshold 0.5. Predict 1 if p ≥ 0.5, and round the accuracy to 2 decimals.`,
 sig:"train(xs, ys, lr, epochs)",st:R`import math
 
 def train(xs, ys, lr, epochs):
@@ -285,7 +288,7 @@ why:`High training error means underfitting (bias); a big gap between training a
 w:["Throwing more data at every problem.","Compare training error with the target, and validation with training.",["Train error far above target → bias","Validation far above train → variance","Otherwise good"],"The thresholds here are illustrative; in practice compare against human-level or business targets."]});
 
 // ---------- ml.trees ----------
-P({id:"ml14",tp:"ml",c:"ml.trees",t:"Find the best split with Gini impurity",d:"M",pr:1,p:`Write <code>gini(labels)</code> (1 − Σ p²) and <code>best_split(xs, ys)</code> for one numeric feature: try thresholds halfway between consecutive distinct sorted x values; a split sends x ≤ t left. Return <code>(threshold, weighted_gini)</code> of the split with the lowest weighted impurity (earliest threshold on ties), both rounded to 3 decimals, or None if no split is possible.`,
+P({id:"ml14",tp:"ml",c:"ml.trees",t:"Find the best split with Gini impurity",d:"M",pr:1,p:`Write <code>gini(labels)</code> (1 − Σ p², not rounded) and <code>best_split(xs, ys)</code> for one numeric feature: try thresholds halfway between consecutive distinct sorted x values; a split sends x ≤ t left. Return <code>(threshold, weighted_gini)</code> of the split with the lowest weighted impurity (earliest threshold on ties; two impurities less than 1e-9 apart are a tie), both rounded to 3 decimals, or None if no split is possible.`,
 sig:"best_split(xs, ys)",st:R`def gini(labels):
     pass
 
@@ -296,7 +299,7 @@ h:[`weighted = (len(left) × gini(left) + len(right) × gini(right)) / n.`],
 sol:R`from collections import Counter
 def gini(labels):
     n = len(labels)
-    return round(1 - sum((c / n) ** 2 for c in Counter(labels).values()), 3) if n else 0.0
+    return 1 - sum((c / n) ** 2 for c in Counter(labels).values()) if n else 0.0
 
 def best_split(xs, ys):
     vals = sorted(set(xs))
@@ -418,7 +421,7 @@ def pca2(points):
     var = v[0] * (cxx * v[0] + cxy * v[1]) + v[1] * (cxy * v[0] + cyy * v[1])
     return (round(v[0], 3) + 0.0, round(v[1], 3) + 0.0), round(var / (cxx + cyy), 3)`,
 why:`PCA finds the directions of greatest variance (eigenvectors of the covariance matrix). Projecting onto the top few compresses data, removes correlated features and helps visualisation; the explained variance ratio tells you how much information you keep.`,
-w:["Dropping features at random loses information unevenly.","Rotate to the directions of maximum variance and keep the top ones.",["Centre the data","Covariance matrix","Power iteration for the top eigenvector; variance ratio"],"Standardise features first when their units differ."]});
+w:["Dropping features at random loses information unevenly.","Rotate to the directions of maximum variance and keep the top ones.",["Centre the data","Covariance matrix","Power iteration for the top eigenvector; variance ratio"],"Standardise features first when their units differ. Real code starts with a random vector: a start at right angles to the component never finds it."]});
 
 // ---------- ml.nn ----------
 P({id:"ml19",tp:"ml",c:"ml.nn",t:"Forward pass of a neural network",d:"M",pr:1,p:`A network is a list of layers <code>(W, b, activation)</code>, where W is a list of rows (one per output neuron), b a list, and activation "relu", "sigmoid" or "linear". Write <code>forward(layers, x)</code> returning the output vector rounded to 4 decimals. Then the tests check a hand-built network that computes XOR.`,
@@ -514,7 +517,7 @@ why:`This is how PyTorch's autograd works at heart: every operation remembers it
 w:["Deriving gradients by hand for every model.","Record the computation graph; apply the chain rule in reverse.",["Each op stores children and a local-gradient closure","Topologically sort the graph","Run the closures in reverse with output grad 1"],"Using = instead of += breaks values used more than once (the reuse test)."]});
 
 // ---------- ml.cnn ----------
-P({id:"ml21",tp:"ml",c:"ml.cnn",t:"Convolution and max pooling",d:"M",pr:1,p:`Write <code>conv2d(image, kernel, stride=1, padding=0)</code> (cross-correlation as deep learning libraries do it: slide the kernel without flipping, multiply and sum; zero-pad the border by <code>padding</code>), <code>maxpool(image, size)</code> (non-overlapping windows) and <code>out_size(n, k, stride, padding)</code> = (n + 2p − k) // s + 1.`,
+P({id:"ml21",tp:"ml",c:"ml.cnn",t:"Convolution and max pooling",d:"M",pr:1,p:`Write <code>conv2d(image, kernel, stride=1, padding=0)</code> (cross-correlation as deep learning libraries do it: slide the kernel without flipping, multiply and sum; zero-pad the border by <code>padding</code>), <code>maxpool(image, size)</code> (non-overlapping windows; incomplete ones at the right and bottom edge are dropped) and <code>out_size(n, k, stride, padding)</code> = (n + 2p − k) // s + 1.`,
 sig:"conv2d(image, kernel, stride=1, padding=0)",st:R`def conv2d(image, kernel, stride=1, padding=0):
     pass
 
@@ -550,7 +553,7 @@ why:`A convolution applies the same small filter everywhere, so it detects a pat
 w:["A fully connected layer on a 224×224 image needs millions of weights per neuron row.","Slide one small shared filter across the image.",["Zero-pad, compute the output size","Each output = sum of kernel × patch","Max-pool in non-overlapping windows"],"Output size = (n + 2p − k) / s + 1: 'same' padding for k=3 is p=1."]});
 
 // ---------- ml.recsys ----------
-P({id:"ml22",tp:"ml",c:"ml.recsys",t:"User-based collaborative filtering",d:"M",pr:1,p:`Ratings are a dict user → {item: rating}. Write <code>recommend(ratings, user, k=2, n=2)</code>: find the k users most similar to <code>user</code> by cosine similarity over all items (missing = 0; ties by name), score every item the user hasn't rated as the similarity-weighted average of those neighbours' ratings (only neighbours who rated it), and return the top n items by score (ties by name).`,
+P({id:"ml22",tp:"ml",c:"ml.recsys",t:"User-based collaborative filtering",d:"M",pr:1,p:`Ratings are a dict user → {item: rating}. Write <code>recommend(ratings, user, k=2, n=2)</code>: find the k users most similar to <code>user</code> by cosine similarity over all items (missing = 0; ties by name), score every item the user hasn't rated as the similarity-weighted average of those neighbours' ratings (only neighbours who rated it), and return the top n items by score (ties by name). Leave an item out if all the neighbours who rated it have a similarity of 0.`,
 sig:"recommend(ratings, user, k=2, n=2)",
 setup:R`R = {"ann": {"matrix": 5, "inception": 4, "titanic": 1},
      "bob": {"matrix": 4, "inception": 5, "interstellar": 5, "notebook": 1},
@@ -567,14 +570,14 @@ def recommend(ratings, user, k=2, n=2):
         nb = math.sqrt(sum(v * v for v in b.values()))
         return dot / (na * nb) if na and nb else 0.0
     me = ratings[user]
-    sims = sorted(((cos(me, ratings[u]), u) for u in ratings if u != user), key=lambda t: (-t[0], t[1]))[:k]
+    sims = sorted(((cos(me, ratings[u]), u) for u in ratings if u != user), key=lambda t: (-round(t[0], 9), t[1]))[:k]   # equal scores can differ in the last digit
     scores = {}
     for item in {i for _, u in sims for i in ratings[u]} - set(me):
         rated = [(s, ratings[u][item]) for s, u in sims if item in ratings[u]]
         total = sum(s for s, _ in rated)
         if total:
             scores[item] = sum(s * r for s, r in rated) / total
-    return [i for i, _ in sorted(scores.items(), key=lambda t: (-t[1], t[0]))][:n]`,
+    return [i for i, _ in sorted(scores.items(), key=lambda t: (-round(t[1], 9), t[0]))][:n]`,
 why:`"People like you liked this" needs no knowledge of the items themselves. Its weaknesses are cold start (new users and items have no ratings) and scale; production systems use matrix factorisation or two-tower neural models plus content features.`,
 w:["Recommending globally popular items to everyone.","Find similar users; recommend what they liked.",["Cosine similarity between users","Top-k neighbours","Weighted average of their ratings for unseen items"],"Ann and Dan both love The Matrix, so Dan's picks score highly for Ann."]});
 
@@ -729,7 +732,7 @@ class NaiveBayes:
             for w in doc.lower().split():
                 if w in self.vocab:
                     score += math.log((self.words[c][w] + 1) / (total + len(self.vocab)))
-            if best is None or score > best[0]:
+            if best is None or score > best[0] + 1e-9:   # equal scores can differ in the last digit
                 best = (score, c)
         return best[1]`,
 why:`Naive Bayes assumes words are independent given the class, which is wrong but works surprisingly well for text, trains in one pass and needs little data. Logs avoid multiplying many tiny probabilities into 0; smoothing stops one unseen word zeroing a class. With only unknown words, only the priors count; they tie 3–3 here, so the alphabetically first class (ham) wins.`,
