@@ -12,7 +12,7 @@ const FIND = (() => {
   // what people type → what the titles say
   const SHORT = { dp: "dynamicprogramming", ll: "linkedlist", bst: "binarysearchtree", uf: "unionfind", dsu: "unionfind", pq: "priorityqueue", hld: "systemdesign", lld: "lowleveldesign", k8s: "kubernetes", js: "javascript", ts: "typescript", db: "database", ml: "machinelearning", nn: "neuralnetwork", os: "operatingsystem", cv: "resume", tc: "timecomplexity" };
   const PAGEWORDS = { course: "outline syllabus chapters contents", home: "dashboard start", arena: "all problems exercises list filter", drill: "flashcards cards review repeat", tracker: "progress statistics streak finished", coach: "chat ask help", mock: "simulation rehearse exam timer", atlas: "areas skills", cheat: "big o complexity summary", res: "links books videos channels", trends: "news", behav: "stories star tell me about", designs: "low level design" };
-  const SETWORDS = { theme: "dark mode light night colours", accent: "color", ts: "font letters bigger zoom", edTheme: "dark mode light", anim: "motion", date: "countdown" };
+  const SETWORDS = { theme: "dark mode light night colours", accent: "color", ts: "font letters bigger zoom", edTheme: "dark mode light", anim: "motion", date: "countdown", full: "focus mode zen reading distraction free fullscreen only the text", fshow: "focus mode fullscreen hide bars" };
   // é is e and ² is 2. One letter stays one letter, so a place in the folded text is the same place in the title.
   const fold = s => s.toLowerCase().replace(/[^\x00-\x7f]/g, c => c.normalize("NFKD")[0]), WORD = /[a-z0-9+#]+/g;
   const split = s => fold(s).match(WORD) || [], plain = s => /[<&]/.test(s) ? s.replace(/<[^>]*>/g, "").replace(/&(gt|lt|amp);/g, (m, k) => ({ gt: ">", lt: "<", amp: "&" })[k]).trim() : s;
@@ -192,6 +192,7 @@ const FIND = (() => {
       ["write", "Edit your path", "choose chapters order plan personal customise goal", () => editPath(), 1],
       ["drill", "Start the question drill", "flashcards review cards", () => { location.hash = "drill"; }, 1],
       [dark ? "sun" : "moon", dark ? "Switch to light" : "Switch to dark", "dark light mode night theme colours look", (x, y) => Motion.swap(() => { const t = SET[dark ? "themeL" : "themeD"], sys = matchMedia("(prefers-color-scheme: dark)").matches; SET[dark ? "themeD" : "themeL"] = SET.theme; SET.theme = t && (t !== "system" || sys !== dark) ? t : dark ? "light" : "dark"; saveSettings(); }, x, y), 1],
+      [FOCUS.on ? "shrink" : "expand", FOCUS.on ? "Leave full screen" : "Full screen", "only the page focus mode zen reading distraction free fullscreen hide everything", () => FOCUS.set(!FOCUS.on)],
       ["set", "Open settings", "preferences options", () => OPEN_SETTINGS(), 1],
       ["keys", "Keyboard shortcuts", "keys hotkeys", () => $("#keys").showModal()]);
     if (sync && !sync.hidden) L.push(["sync", "Sync with my other devices", "now save cloud account", () => sync.click()]);

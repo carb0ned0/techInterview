@@ -583,6 +583,37 @@ const LESSON_TOPICS = ["warm", "arrays", "strings", "two", "window", "stack"];
     await c.close();
   }
 
+  console.log("Full screen: only the page");
+  {
+    const KEYS = ["focusBar", "focusSide", "focusToc", "focusProg", "focusNav"];
+    for (const [name, size] of [["computer", { viewport: { width: 1400, height: 900 } }], ["phone", phone(360, 740)]]) {
+      const small = name === "phone", c = await browser.newContext({ ...size, ...noSW }), p = await c.newPage(); p.on("pageerror", e => errors.push(e.message));
+      // on a phone the browser says no to its own full screen, as an iPhone or a frame does
+      await p.addInitScript(no => { if (no) Element.prototype.requestFullscreen = () => Promise.reject(new TypeError("no")); if (!localStorage.getItem("tic:settings")) localStorage.setItem("tic:settings", JSON.stringify({ anim: "off", focusNav: "broken" })); }, small);
+      await p.goto(URL + "#c-dsa.two"); await p.waitForTimeout(700); await p.evaluate(() => window.scrollTo(0, 1500)); await p.waitForTimeout(300);
+      const see = () => p.evaluate(() => { const on = q => { const e = document.querySelector(q); return !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility === "visible"; }, x = document.querySelector("#focus-x").getBoundingClientRect(), y = window.fsAt ? Math.round(fsAt[0].getBoundingClientRect().top - fsAt[1]) : 0;
+        return { shown: [on("#set-btn"), on("#side") || on("#focus-side"), on("#toc") || on("#focus-toc"), on("#c-steps"), on("#concept .cnav")].map(Number).join(""), out: x.width >= 44 && x.left >= 0 && x.right <= innerWidth && x.bottom <= innerHeight, wide: document.documentElement.scrollWidth - document.documentElement.clientWidth, y }; });
+      await p.evaluate(() => { const e = readingSpot(stickyOffset()); window.fsAt = [e, e.getBoundingClientRect().top]; });
+      await p.evaluate(() => OPEN_SETTINGS("layout")); await p.click("[data-full]"); await p.waitForTimeout(400); const s0 = await see(), bad = [];
+      check(s0.shown === "00000" && s0.out && Math.abs(s0.y) <= 2 && s0.wide <= 0, `${name}: nothing but the page, the way out is in sight and the line you read stays`, s0);
+      await p.click("#focus-x"); for (let i = 0; i < 5; i++) { await p.click(`#fl-${KEYS[i]}`); await p.waitForTimeout(150); const s = await see(); await p.click(`#fl-${KEYS[i]}`); await p.waitForTimeout(100); const o = await see(); const want = small && i === 0 ? /^1/ : new RegExp("^" + "0".repeat(i) + "1" + "0".repeat(4 - i) + "$"); if (!want.test(s.shown) || o.shown !== "00000" || !s.out || Math.abs(s.y) > 2 || Math.abs(o.y) > 2 || s.wide > 0) bad.push([KEYS[i], s, o]); }
+      check(!bad.length, `${name}: each switch shows its own thing and takes it away again, and the page stays where it is`, bad);
+      await p.click("#fl-focusProg"); await p.click("#fl-focusSide"); await p.keyboard.press("Escape"); const kept = await p.evaluate(() => [document.querySelector("#focus-menu").hidden, FOCUS.on, document.activeElement.id].join()); check(kept === "true,true,focus-x", `${name}: Escape closes the small menu first`, kept);
+      if (small) { await p.click("#focus-side"); await p.waitForTimeout(300); const d = await p.evaluate(() => DRAWER.which()); await p.evaluate(() => TICBack()); check(d === "side" && await p.evaluate(() => FOCUS.on && !DRAWER.which()), "phone: the menu has its button in the corner, and Back closes the menu and not the full screen", d); }
+      // another page, the coding page and a window keep the mode, and the way out with it
+      await p.evaluate(() => { location.hash = "solve-w1"; }); await p.waitForTimeout(700); const code = await see(), over = await p.evaluate(() => { const r = document.querySelector("#focus-x").getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2), b = [...document.querySelectorAll(".wsbar>*")].filter(x => { const q = x.getBoundingClientRect(); return q.width && q.left < r.right - 1 && q.right > r.left + 1 && q.top < r.bottom && q.bottom > r.top; }); return [!!e.closest("#focus-x"), b.length]; });
+      check(code.out && !code.shown.startsWith("1") && over.join() === "true,0", `${name}: the coding page keeps the mode, and the button covers nothing of its bar`, [code, over]);
+      await p.evaluate(() => { location.hash = "course"; }); await p.waitForTimeout(500); await p.keyboard.press("Control+k"); await p.waitForSelector("dialog.find input"); await p.keyboard.type("full screen"); await p.waitForTimeout(200); const first = await p.$$eval(".frow .fn", L => L.slice(0, 5).map(x => x.textContent).join("|")); await p.keyboard.press("Escape"); await p.waitForTimeout(200);
+      check(/Leave full screen/.test(first) && /Shown in full screen/.test(first) && await p.evaluate(() => FOCUS.on), `${name}: the search finds the way out and the settings; closing it stays in the mode`, first);
+      await p.keyboard.press("Escape"); await p.waitForTimeout(400); const left = await p.evaluate(() => [FOCUS.on, !!document.fullscreenElement, document.documentElement.classList.contains("fmode"), document.querySelector("#focus-x").getClientRects().length].join()); check(left === "false,false,false,0", `${name}: Escape leaves it`, left);
+      if (!small) { await p.keyboard.press("Control+k"); await p.waitForSelector("dialog.find input"); await p.keyboard.type("full screen"); await p.waitForTimeout(200); await p.keyboard.press("Enter"); await p.waitForFunction(() => FOCUS.real, null, { timeout: 5000 }).catch(() => {});
+        const real = await p.evaluate(async () => { const a = [FOCUS.on, document.fullscreenElement === document.documentElement]; await document.exitFullscreen().catch(() => {}); await new Promise(r => setTimeout(r, 400)); return [...a, FOCUS.on].join(); }); check(real === "true,true,false", "the browser's own full screen comes with it, and when the browser ends that, everything is back", real); }
+      await p.reload(); await p.waitForTimeout(700); const again = await p.evaluate(() => { const s = [FOCUS.on, SET.focusProg, SET.focusSide, SET.focusToc, SET.focusNav].join(); FOCUS.set(true); return s + "|" + document.documentElement.className.match(/f-\w+/g).join(); });
+      check(again === "false,true,true,false,false|f-side,f-prog", `${name}: after a reload the page has everything, and the choices are remembered; a damaged one is off`, again);
+      await c.close();
+    }
+  }
+
   check(errors.length === 0, "no page errors", errors);
   await browser.close();
   console.log(failures ? `\n${failures} check(s) failed` : "\nAll checks passed");
