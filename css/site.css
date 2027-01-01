@@ -352,6 +352,7 @@ hr{border:0;border-top:1px solid var(--plane);margin:36px 0}
  @supports selector(::-webkit-scrollbar){
   ::-webkit-scrollbar{width:12px;height:12px;background:none}::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:none}
   ::-webkit-scrollbar-thumb{min-width:44px;min-height:44px;border:3.5px solid transparent;border-radius:9px;background:transparent content-box}
+  :is(dialog,.setbody,.flist,.wpop,.toc)::-webkit-scrollbar-track{margin-block:var(--r3)}   /* its ends stay out of round corners */
   :hover{--hov:1}   /* without a rule for the panel itself Chrome does not look at its bar again when the mouse comes. The page's bar it takes from body */
   :is(html,body,:hover)::-webkit-scrollbar-thumb,::-webkit-scrollbar-thumb:horizontal{background-color:color-mix(in srgb,currentColor var(--sbk),transparent)}
   ::-webkit-scrollbar-thumb:is(:hover,:active){border-width:2px;background-color:color-mix(in srgb,currentColor calc(var(--sbk) + 14%),transparent)!important}
@@ -1531,7 +1532,7 @@ html.f-side:not(.f-bar) body.on-solve #focus-side{display:grid}
 .fxm>b{padding:6px 10px 4px;color:var(--mute);font-size:13px;font-weight:600}
 .fxr{display:flex;align-items:center;gap:20px;min-height:44px;padding:0 10px 0 0;border-radius:var(--r1)}.fxr label{flex:1;padding:11px 0 11px 10px;cursor:pointer}@media(hover:hover){.fxr:hover{background:var(--fill)}}
 .wpop.fxm .swi button{width:44px;min-height:0;padding:0}.wpop.fxm .fxo{position:sticky;bottom:0;justify-content:center;gap:10px;min-height:44px;margin-top:8px;font-size:15px}.fxo .ic{width:17px;height:17px}
-@media(max-height:420px) and (min-width:520px){.fxm{grid-template-columns:1fr 1fr;column-gap:12px;min-width:430px}.fxm>b{grid-column:1/-1}.wpop.fxm .fxo{margin-top:0}}   /* a phone held sideways: all of it in sight */
+@media(max-height:420px) and (min-width:520px){.fxm{grid-template-columns:1fr 1fr;column-gap:12px;min-width:430px}.fxm>b{grid-column:1/-1}.wpop.fxm .fxo{margin-top:0}.wpop.fxm.even .fxo{grid-column:1/-1}}   /* a phone held sideways: all of it in sight */
 html[data-anim=full] .fxm:not([hidden]){animation-name:fxm}@keyframes fxm{from{opacity:0;transform:translate(6px,8px) scale(.96)}}
 html[data-anim=reduced] .fxm:not([hidden]){animation:fadein .15s ease-out}
 @media(min-width:1100px){html.fmode.f-toc .toc{padding-bottom:68px}}   /* the button stands under the contents and not on their tools */
@@ -1544,6 +1545,13 @@ html.fmode .wsbar{padding-right:var(--fxw)}
  html.fmode body.on-solve .focusx{left:max(4px,var(--sl));right:auto;flex-direction:row-reverse;top:calc(var(--hh) + 3px)}body.on-solve .wpop.fxm{left:0;right:auto;transform-origin:top left}
  html.fmode .wsbar{padding-left:var(--fxw);padding-right:calc(var(--bx) - 8px)}
 }
+/* a phone's bar holds the corner's buttons too: what the list of problems has as well gives way, so that nothing lies on something else */
+@media(max-width:600px){html.fmode .wsbar>.wb{flex:none}}
+@media(max-width:480px),(max-width:999px) and (max-height:500px){html.fmode .wct,html.fmode.f-side:not(.f-bar) .wsbar>a.wb span{display:none}}
+@media(max-width:400px){html.fmode.f-side:not(.f-bar) #ws-rand{display:none}}
+@media(max-width:350px){html.fmode #ws-rand,html.fmode.f-side:not(.f-bar) #ws-sidebtn>.ic{display:none}}
+/* where the coding page has no room for the top bar, its menu button is in the corner all the same */
+@media(max-width:600px) and (max-height:500px),(max-width:999px) and (max-height:330px){html.fmode.f-side body.on-solve #focus-side{display:grid}html.fmode.f-side{--fxw:104px}}
 @media print{html.fmode .focusx{display:none}}
 /* motion of its own; the marker, the folds and the ring are moved by js/app.js */
 html:not([data-anim=off]) .tocl{transition:color .2s}

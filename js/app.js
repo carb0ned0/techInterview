@@ -1139,13 +1139,22 @@ const FOCUS={on:false,real:false,G:[],
     if(!$("#focus-menu").hidden)$("#focus-x").click();
     this.on=on;this.turn(s);haptic("press");this.wake();
     if(on){if(keys)$("#focus-x").focus({preventScroll:true});speak("Full screen. Esc leaves it.");this.N=setTimeout(()=>this.note(),900);const r=document.documentElement;
-      try{const p=r.requestFullscreen&&r.requestFullscreen({navigationUI:"hide"});if(p)p.then(()=>{this.real=true;if(!this.on)this.out()},()=>{})}catch(e){}
+      try{const p=r.requestFullscreen&&r.requestFullscreen({navigationUI:"hide"});if(p)p.then(()=>{this.real=true;if(this.on)this.keep();else this.out()},()=>{})}catch(e){}
     }else{this.out();const f=!stay&&[$("#toc .toct[data-do=focus]"),$("#set-btn")].find(shown);if(f)f.focus({preventScroll:true})}
     setupSettings.mark()
   },
-  out(){if(!this.real)return;this.real=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})},
+  // In its own full screen the browser takes Esc for itself and ends everything, whatever is open. Where it lets us (Chrome, Edge), the key comes
+  // to the page, which closes the small menu, a window or the large editor first; held down, it still ends it. Never where that would ask the reader something
+  async keep(){const k=navigator.keyboard;if(!k||!k.lock)return;
+    try{const q=await navigator.permissions.query({name:"keyboard-lock"}).catch(()=>null);if(this.real&&(!q||q.state==="granted")){await k.lock(["Escape"]);if(!this.real)k.unlock()}}catch(e){}},
+  free(){this.real=false;const k=navigator.keyboard;if(k&&k.unlock)k.unlock()},
+  out(){if(!this.real)return;this.free();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})},
   // one thing comes or goes: from the small menu, the settings, or the thing's own button
   show(k,v){SET[k]=v;store.set("settings",SET);if(this.on)this.turn();else this.cls();setupSettings.mark()},
+  // the small menu lists only what this page has, at this size. What is off is laid out for a moment, unseen, to find out; Settings lists all five
+  fit(){const h=document.documentElement.classList,has=(c,q)=>{const on=h.contains(c);h.add(c);const r=$$(".view.on :is("+q+")").some(e=>e.offsetHeight>0);h.toggle(c,on);return r},
+      H={focusBar:()=>$("header.top").offsetHeight>0,focusToc:()=>!$("#toc-btn").hidden,focusProg:()=>has("f-prog",".lbar,.lprog"),focusNav:()=>has("f-nav",".cnav,.lsec>.lnext,[data-done]>.next,.wnav")};
+    const R=$$("#focus-menu .fxr");for(const r of R){const f=H[$("button",r).dataset.k];r.hidden=!!f&&!f()}$("#focus-menu").classList.toggle("even",R.filter(r=>!r.hidden).length%2===0)},
   // the button is quiet while you read, and clear again when you look for it
   wake(){const b=$("#focus-box");clearTimeout(this.T);b.classList.remove("quiet");if(this.on)this.T=setTimeout(()=>b.classList.add("quiet"),2600)},
   // L: where you are, noted whenever the page comes to rest. When the browser ends its full screen, the page has its new size before anybody is told
@@ -1153,10 +1162,10 @@ const FOCUS={on:false,real:false,G:[],
 };
 const shown=e=>!!e&&e.getClientRects().length>0&&getComputedStyle(e).visibility==="visible";
 popMenu($("#focus-x"),$("#focus-menu"));
-$("#focus-x").addEventListener("click",e=>{const m=$("#focus-menu");FOCUS.wake();if(!m.hidden&&!e.detail)$("button",m).focus({preventScroll:true})});   // opened by a key: the keyboard goes in
+$("#focus-x").addEventListener("click",e=>{const m=$("#focus-menu");FOCUS.wake();if(m.hidden)return;FOCUS.fit();if(!e.detail)$$("button",m).find(shown).focus({preventScroll:true})});   // opened by a key: the keyboard goes in
 $("#focus-menu").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.k)FOCUS.show(b.dataset.k,!SET[b.dataset.k]);else FOCUS.set(false)});
 for(const w of["side","toc"])$("#focus-"+w).addEventListener("click",()=>{if(DRAWER.which()===w)return DRAWER.close();if(w==="toc")drawToc();DRAWER.open(w)});
-document.addEventListener("fullscreenchange",()=>{if(document.fullscreenElement||!FOCUS.real)return;FOCUS.real=false;FOCUS.set(false,FOCUS.L||undefined)});
+document.addEventListener("fullscreenchange",()=>{if(document.fullscreenElement||!FOCUS.real)return;FOCUS.free();FOCUS.set(false,FOCUS.L||undefined)});
 addEventListener("resize",()=>{FOCUS.sized=performance.now()});
 addEventListener("scroll",()=>{if(!FOCUS.on)return;const d=scrollY-FOCUS.Y;FOCUS.Y=scrollY;
   if(performance.now()-FOCUS.sized>500){FOCUS.L=null;if(d>4&&$("#focus-menu").hidden)$("#focus-box").classList.add("quiet");else if(d<-4)FOCUS.wake()}   // not when a new size of the window moved the page
