@@ -106,11 +106,11 @@ const visited = c => { const s = cst[c.id] || {}; return !!(s.o || s.s || s.v ||
 // Test yourself: answer every question.  Summary: tick "I've read the summary".
 // Each step is an equal share of the lesson's bar; a step with nothing in it is left out.
 // Unticking a box or resetting answers takes the bar back down.
-// Lessons finished under the old rule (every item done) keep their Learn and Summary ticks until unticked.
+// Lessons opened before this version went live (1 January 2027) and finished under the old rule (every item done) keep their Learn and Summary ticks until unticked.
 const learnKey = c => bestVideo(c)[0] ? "v" : "r";
 const itemDone = (c, x) => x.p ? !!solved[x.p.id] : xrDone(c, x.i);
 function lessonSteps(c) {
-  const g = lessonProg(c), s = cst[c.id] || {}, L = lessonList(c), old = !(s.o > Date.UTC(2027, 0, 15)) && g.total > 0 && g.done === g.total;
+  const g = lessonProg(c), s = cst[c.id] || {}, L = lessonList(c), old = !(s.o > Date.UTC(2027, 0, 1, 6)) && g.total > 0 && g.done === g.total;
   const tick = k => s[k] === undefined ? (old ? 1 : 0) : (s[k] ? 1 : 0);
   const lk = learnKey(c), core = L.filter(x => x.t < 3), hard = L.filter(x => x.t === 3), ex = c.exr && PBI[c.exr];
   const st = [
