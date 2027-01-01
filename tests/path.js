@@ -7,7 +7,10 @@ const { browser: engine, phone } = require("./browser");
 const path = require("path");
 
 const file = path.resolve(process.argv.find(a => a.endsWith(".html")) || path.join(__dirname, "..", "index.html"));
-const URL = "file://" + file;
+// over http, as people use it: when a file:// page loads again, the browser sometimes forgets everything it had stored
+const TYPE = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml" }, root = require("path").dirname(file);
+const server = require("http").createServer((q, a) => { const f = require("path").join(root, decodeURIComponent(q.url.split(/[?#]/)[0])); require("fs").readFile(f, (e, d) => { a.writeHead(e ? 404 : 200, { "content-type": TYPE[require("path").extname(f)] || "application/octet-stream" }); a.end(d); }); });
+let URL;
 let failures = 0;
 const check = (ok, msg, extra) => { console.log((ok ? "  ✓ " : "  ✗ ") + msg + (ok || extra === undefined ? "" : "  →  " + JSON.stringify(extra))); if (!ok) failures++; };
 
@@ -26,8 +29,9 @@ window.moving = sec => [...new Set(document.getAnimations().map(a => a.effect.ta
 
 (async () => {
   const browser = await engine.launch(), errors = [];
+  await new Promise(ok => server.listen(0, "127.0.0.1", ok)); URL = `http://127.0.0.1:${server.address().port}/${require("path").basename(file)}`;
   const open = async (size, hash, settings) => {
-    const ctx = await browser.newContext(size === "phone" ? phone(360, 740) : { viewport: { width: 1440, height: 900 } });
+    const ctx = await browser.newContext(Object.assign({ serviceWorkers: "block" }, size === "phone" ? phone(360, 740) : { viewport: { width: 1440, height: 900 } }));
     await ctx.addInitScript(s => { if (!localStorage.getItem("tic:settings")) localStorage.setItem("tic:settings", JSON.stringify(Object.assign({ anim: "off" }, s))); }, settings || {});
     const pg = await ctx.newPage(); pg.on("pageerror", e => errors.push(hash + ": " + e.message));
     await pg.goto(URL + hash); await pg.waitForTimeout(700); await pg.addScriptTag({ content: SEED });
@@ -232,7 +236,7 @@ window.moving = sec => [...new Set(document.getAnimations().map(a => a.effect.ta
     check(!bad.length, "nothing scrolls sideways at 360 pixels", bad);
     check(!low.length, "everything to press is at least 44 pixels high", low);
     check(!odd.length && met.size === EDGE.length, "titles, sentences, numbers and rows begin on one edge", [odd, EDGE.filter(s => !met.has(s))]);
-    await go("tracker"); const under = await pg.evaluate(() => $$("#tr-path .phase").filter(e => { const [b, bar, em] = ["b", ".pbar", "em"].map(s => $(s, e).getBoundingClientRect()); return em.bottom > bar.top || em.left < b.right || Math.abs(bar.right - em.right) > 1; }).map(e => e.innerText));
+    await go("tracker"); const beg = await (async () => { await go("course"); return pg.evaluate(() => [$("#course .cps").innerText, myPath().own]); })(); check(beg[1] || !/your path/i.test(beg[0]), "without a path of your own the course page doesn't speak of one", beg); await go("tracker"); const under = await pg.evaluate(() => $$("#tr-path .phase").filter(e => { const [b, bar, em] = ["b", ".pbar", "em"].map(s => $(s, e).getBoundingClientRect()); return em.bottom > bar.top || em.left < b.right || Math.abs(bar.right - em.right) > 1; }).map(e => e.innerText));
     check(!under.length, "on the way through the course the count stands beside a part's name, not under its bar", under);
     await go("tracker"); const short = await pg.evaluate(() => { const at = new Map(), end = $("#tr-st").getBoundingClientRect().right; for (const b of $$("#tr-st button")) { const r = b.getBoundingClientRect(); at.set(Math.round(r.top), Math.round(end - r.right)); } return [...at.values()]; });
     check(short.length > 0 && short.every(x => x < 5), "the choice of concepts fills each of its lines", short);
@@ -240,7 +244,7 @@ window.moving = sec => [...new Set(document.getAnimations().map(a => a.effect.ta
     const dots = []; for (const h of ["ch-4", "ch-1", "atlas"]) { await go(h); dots.push(...await pg.evaluate(() => $$("main .view.on .lfacts").filter(seen).flatMap(f => { const l = f.getBoundingClientRect().left, top = e => e.getBoundingClientRect().top, L = [...f.children].filter(seen);
       return L.filter((e, i) => { const first = !i || top(e) > top(L[i - 1]) + 3, out = e.getBoundingClientRect().left - l < 1.5 && getComputedStyle(f).clipPath !== "none"; return first !== out || getComputedStyle(e, "::before").content !== '"·"' || getComputedStyle(e, "::after").content !== "none"; }).map(e => e.innerText); }))); }
     check(!dots.length, "between the facts of a row there are dots, none at the beginning of a line and none after the last one that is shown", dots.slice(0, 5));
-    await go("course"); const lines = await pg.evaluate(() => [$("#course h1"), $("#course .shkey b")].map(e => text(e).lines)); await go("tracker"); lines.push(...await pg.evaluate(() => $$("#tracker .stat > span").map(e => text(e).lines)));
+    await go("course"); const lines = await pg.evaluate(() => [(r => r.height < 60 && r.right < innerWidth ? 1 : 2)($("#course h1").getBoundingClientRect()), text($("#course .shkey b")).lines]); await go("tracker"); lines.push(...await pg.evaluate(() => $$("#tracker .stat > span").map(e => text(e).lines)));
     check(lines[0] === 1 && lines[1] === 1 && lines.length === 5 && lines.slice(2).every(n => n < 3), "the course's title keeps to one line, and what the large numbers mean to two", lines);
     await go("tracker"); const box = await pg.evaluate(() => { const c = $$("#tracker .hw i"), r = c[c.indexOf($("#tracker .td")) - 1].getBoundingClientRect(); scrollBy(0, r.top - 300); const q = c[c.indexOf($("#tracker .td")) - 1].getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; });
     await pg.touchscreen.tap(...box); await pg.waitForTimeout(120); const tapped = await pg.evaluate(() => [!$("#tracker .htip").hidden, $("#tracker .htip").innerText]);
@@ -331,18 +335,24 @@ window.moving = sec => [...new Set(document.getAnimations().map(a => a.effect.ta
 
   console.log("13. The name: TI, and the whole of it when you point at it");
   {
-    const at = pg => pg.evaluate(() => { const r = e => e.getBoundingClientRect(), o = [...document.querySelectorAll(".ti .ti-l")].map(e => +getComputedStyle(e).opacity); return { show: o.filter(x => x > .9).length, hid: o.filter(x => x < .05).length, n: o.length, find: Math.round(r(document.querySelector("#find-btn")).left), right: Math.round(Math.max(...[...document.querySelectorAll(".ti path")].filter(e => !e.matches(".ti-l") || getComputedStyle(e).opacity > .5).map(e => r(e).right))), name: document.querySelector(".brand").innerText.trim(), logo: !!document.querySelector(".brand .logo") }; });
-    for (const w of [1440, 800]) {
+    const at = pg => pg.evaluate(() => { const r = e => e.getBoundingClientRect(), o = [...document.querySelectorAll(".brand .ti-l")].map(e => +getComputedStyle(e).opacity); return { show: o.filter(x => x > .9).length, hid: o.filter(x => x < .05).length, n: o.length, find: Math.round(r(document.querySelector("#find-btn")).left), right: Math.round(Math.max(...[...document.querySelectorAll(".brand .ti path")].filter(e => !e.matches(".ti-l") || getComputedStyle(e).opacity > .5).map(e => r(e).right))), name: document.querySelector(".brand").innerText.trim(), logo: !!document.querySelector(".brand .logo") }; });
+    for (const w of [1440, 1024, 800]) {
       const { ctx, pg } = await open("desk", "#home"); await pg.setViewportSize({ width: w, height: 800 }); await pg.mouse.move(600, 500); await pg.waitForTimeout(500); const a = await at(pg);
-      await pg.hover(".brand"); await pg.waitForTimeout(900); const b = await at(pg); await pg.mouse.move(600, 500); await pg.waitForTimeout(600); const c = await at(pg);
+      await pg.evaluate(() => { document.documentElement.dataset.anim = "full"; }); await pg.hover(".brand .logo"); await pg.waitForTimeout(250); const lg = await pg.evaluate(() => document.querySelector(".brand .logo").getAnimations({ subtree: true }).length); await pg.waitForTimeout(700); const lo = await at(pg);
+      check(lg > 0 && lo.hid === lo.n, w + ": pointing at the logo moves the logo and leaves TI as it is", [lg, lo]);
+      await pg.hover(".brand-t"); await pg.waitForTimeout(250); check(!await pg.evaluate(() => document.querySelector(".brand .logo").getAnimations({ subtree: true }).length), w + ": pointing at TI leaves the logo alone"); await pg.waitForTimeout(650); const b = await at(pg); await pg.mouse.move(600, 500); await pg.waitForTimeout(600); const c = await at(pg);
       check(a.hid === a.n && a.n === 11 && a.logo && a.name === "Tech Interview" && b.show === 11 && c.hid === 11, w + ": TI beside the logo; pointing at it opens the whole name, leaving closes it; a screen reader always hears it", [a, b, c]);
       check(a.find === b.find && b.right > a.right + 80 && b.right < b.find, w + ": nothing in the bar moves, and the open name has its room", [a, b]);
-      await pg.evaluate(() => document.querySelector("#sb-toggle").focus()); await pg.keyboard.press("Tab"); await pg.waitForTimeout(800); check((await at(pg)).show === 11, w + ": the keyboard opens it too"); await ctx.close();
+      await pg.evaluate(() => document.querySelector("#sb-toggle").focus()); await pg.keyboard.press("Tab"); await pg.waitForTimeout(800); check((await at(pg)).show === 11, w + ": the keyboard opens it too");
+      await pg.evaluate(() => { location.hash = "course"; }); await pg.waitForTimeout(700); const big = () => pg.evaluate(() => [document.querySelector("#course h1").innerText.trim(), [...document.querySelectorAll("#course .ti-l")].filter(e => +getComputedStyle(e).opacity > .9).length, document.documentElement.scrollWidth <= innerWidth && Math.max(...[...document.querySelectorAll("#course .ti path")].map(e => e.getBoundingClientRect().right)) < (r => r.top < 260 ? r.left : innerWidth)(document.querySelector("#course .ring").getBoundingClientRect())]); await pg.mouse.move(600, 700); await pg.waitForTimeout(400); const s0 = await big(); await pg.hover("#course .tiw"); await pg.waitForTimeout(900); const s1 = await big();
+      check(s0.join() === "Tech Interview,0,true" && s1.join() === "Tech Interview,11,true", w + ": the front page of the course has the same name, large, and it opens the same way", [s0, s1]); await ctx.close();
     }
-    const { ctx, pg } = await open("phone", "#home"); await pg.waitForTimeout(300); const p = await at(pg); check(p.hid === 11 && p.right < p.find, "a phone shows TI", p); await ctx.close();
+    const { ctx, pg } = await open("phone", "#home"); await pg.waitForTimeout(300); const p = await at(pg); check(p.hid === 11 && p.right < p.find, "a phone shows TI", p);
+    await pg.evaluate(() => { location.hash = "course"; }); await pg.waitForTimeout(700); const f = await pg.evaluate(() => { const e = [...document.querySelectorAll("#course .ti-l")], r = e[e.length - 1].getBoundingClientRect(); return [e.filter(x => +getComputedStyle(x).opacity > .9).length, r.right < innerWidth - 10]; }); check(f.join() === "11,true", "with nothing to point with, the front page writes the name out, and it fits", f); await ctx.close();
   }
 
   check(errors.length === 0, "no page errors", errors.slice(0, 5));
+  server.close();
   await browser.close();
   console.log(failures ? `\n${failures} check(s) failed` : "\nAll fine");
   process.exit(failures ? 1 : 0);

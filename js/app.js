@@ -853,9 +853,9 @@ function pbar(s,n,key){const w=n?s>=n?100:Math.min(99,Math.round(s/n*100)):0;ret
 function drawHeader(){const n=PB.filter(p=>solved[p.id]).length,a=$("#hc-solved");a.innerHTML=`${Ic("done")}<span>${nf(n)}<span class="lg"> / ${nf(PB.length)}</span> solved</span>`;a.title=`${nf(n)} of ${nf(PB.length)} problems solved: to the practice arena`;if(curView)drawNav(curView)}
 // The bar's hairline comes as soon as something has scrolled under it. A point at the very top of the page is watched for that, so scrolling itself costs nothing.
 (()=>{const m=document.createElement("i");m.className="topmark";document.body.prepend(m);if("IntersectionObserver" in window)new IntersectionObserver(l=>$("header.top").classList.toggle("scr",!l[l.length-1].isIntersecting)).observe(m)})();
-// Pointing at the name: the mark climbs one step, once. Two copies move up together, and the second arrives where the first one was, so it ends as it began.
-$(".brand").addEventListener("pointerenter",e=>{
-  const a=$(".brand .logo path");if(e.pointerType==="touch"||!Motion.full()||a.getAnimations().length)return;
+// Pointing at the logo, in the bar or on the course's front page: the mark climbs one step, once. Two copies move up together, and the second arrives where the first one was, so it ends as it began.
+document.addEventListener("pointerover",e=>{
+  const g=e.target.closest&&e.target.closest("svg.logo"),a=g&&!g.contains(e.relatedTarget)&&$("path:last-of-type",g);if(!a||e.pointerType==="touch"||!Motion.full()||a.getAnimations().length)return;
   const b=a.cloneNode(),o={duration:640,easing:Motion.EASE};a.after(b);
   a.animate([{transform:"none",opacity:1},{opacity:1,offset:.5},{transform:"translate(28px,-28px)",opacity:0}],o);
   b.animate([{transform:"translate(-28px,28px)",opacity:0},{opacity:1,offset:.5},{transform:"none",opacity:1}],o).onfinish=()=>b.remove();
