@@ -52,6 +52,11 @@ real names, and highlights the line of Python that runs. Any text can be a plain
 A question is `{ q, opts: [{ e, c } or text, …], a: index of the right one, why }`, asked just before its step is shown.
 `lines` are 1-based line numbers of `code`, in the order they run (`null`: none).
 
+## The card and the window
+
+In the lesson stands only a small card: the picture as it begins (nothing in it can be pressed), the first sentence of `story`, and one button. It opens a window over the whole screen: the words on the left, the picture with Back, Next and Play under it in the middle, and a panel on the right that comes when people press **More**. On a phone the picture is on top, the words below it, and the buttons at the bottom.
+The picture, the sentence and Next are on one screen, also at 360x640. The window measures the largest step before it shows the first one, so nothing moves while people step, and it enlarges the picture where there is room. A picture that is higher than its place scrolls inside it: give the reason in `tall` if yours needs that.
+
 ## The start and the end
 
 People asked "what is this, what do I do, and when am I done?". So a part begins with a **start card** and finishes with an **end card**, and `js/play.js` builds both:
@@ -64,7 +69,7 @@ People asked "what is this, what do I do, and when am I done?". So a part begins
 
 ## Simple first
 
-People meet the **simple view**: title, story, "Your task", the picture, one sentence, Next. Buttons with a plus open the rest:
+People meet the **simple view**: title, story, "Your task", the picture, one sentence, Next. **More** opens the rest, one tab at a time:
 *Details* (boards and actions marked `more: true`, the step slider, speed), *Code* (the second view), *Change it* (inputs, tries, hint),
 *Challenges*, *How to think* (`think`, `life`, `map`). Settings → Interactive parts can start with everything open. So:
 

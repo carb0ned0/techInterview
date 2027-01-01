@@ -783,7 +783,7 @@ function openConcept(id, sub) {
   ${lead ? `<div class="cbody">${lead}</div>` : ""}
   ${c.body ? `<div class="cbody">${c.body}</div>` : ""}
   </div>
-  ${play ? `<p class="lbridge">${Sh("play")}<span><b>Now see it move.</b> The same idea as a picture you step through. It starts by saying what to do and what to look for.</span></p>${PLAYER.slot(c.id)}` : ""}
+  ${play ? `<p class="lbridge">${Sh("play")}<span><b>Now see it move.</b> The same idea as a picture you step through, in a window of its own.</span></p>${PLAYER.slot(c.id)}` : ""}
   <span class="lvid-b"></span>
   <div class="lvid lf lf-w${vid ? " lf-r" : ""}">${vid || `<p class="novid"><b>This lesson has no video.</b> The <button type="button" class="linkb" data-form="quick">short version</button> and the <button type="button" class="linkb" data-form="read">full text</button> teach the same thing${play ? ", and so does the picture below" : ""}.</p>`}</div>
   <div class="lf lf-r">

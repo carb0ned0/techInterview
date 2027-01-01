@@ -1542,7 +1542,7 @@ window.TICBack=()=>{
   if(HIST.i>0){histGo(-1);return true}
   return false;
 };
-addEventListener("keydown",e=>{if(e.altKey&&!e.ctrlKey&&!e.metaKey&&(e.key==="ArrowLeft"||e.key==="ArrowRight")&&!e.target.closest("input,textarea,.cm-editor")){e.preventDefault();const d=e.key==="ArrowLeft"?-1:1;if(window.top===window&&!INAPP)history.go(d);else histGo(d)}});   // a browser knows the way itself, also from before a reload
+addEventListener("keydown",e=>{if(e.altKey&&!e.ctrlKey&&!e.metaKey&&(e.key==="ArrowLeft"||e.key==="ArrowRight")&&!e.target.closest("input,textarea,.cm-editor")){e.preventDefault();const d=e.key==="ArrowLeft"?-1:1;if(window.top===window&&!INAPP)history.go(d);else{const w=document.querySelector("dialog.pz-win[open]");if(w&&d<0)w.close();else histGo(d)}}});   // a browser knows the way itself, also from before a reload
 
 // ============ done boxes ============
 // "I finished this module" at the end of a page. Ticked, the next page is the one filled button
@@ -1844,7 +1844,7 @@ const SETTABS=[
   ["mypath","Your path","Pick the chapters you want, in your order. Today and Continue follow it.","html",`<button type="button" data-path-edit>${Ic("write")} Edit your path</button>`,"","Your path"],
   ["form","Lessons open as","","seg",[["quick",Ic("quick")+" Quick","Two minutes: the idea in plain words, the few things to know, an example and the usual mistake."],["read",Ic("read")+" Read","The full text, with an example and the common mistakes. You can also switch on the lesson itself."],["watch",Ic("film")+" Watch","The video first, the text after it. You can also switch on the lesson itself."]],"","Lessons"],
   ["lesson","Lesson style","","seg",[["full",Ic("course")+" Full guided","From “like you're 5” to expert, with practice at each step."],["quick",Ic("quick")+" Quick review","Only the summary card."]]],
-  ["play","Interactive parts","","seg",[["simple",Ic("eye")+" Simple","Your task, the picture and Next. Plus buttons open the code, the numbers and the challenges."],["all",Ic("layout")+" Everything","Starts with all of it open: the code, the numbers and the challenges."]]],
+  ["play","Interactive parts","","seg",[["simple",Ic("eye")+" Simple","Your task, the picture and Next. More opens the code, the numbers and the challenges."],["all",Ic("layout")+" Everything","Starts with all of it open: the code, the numbers and the challenges."]]],
   ["ask","“Ask yourself” pauses","Lessons stop and ask you a question before showing the answer.","seg",[["tap","Tap to reveal"],["open","Always open"]]],
   ["recall","Recall before the summary","The summary stays folded until you've tried to say what you remember. Trying first makes it stick better than reading it straight away.","on"],
   ["vsrc","Play videos from","","seg",[["auto","Automatic","Checks whether YouTube works here, and switches to the lectures if it doesn't."],["yt","YouTube","The videos chosen for each lesson. Can't open YouTube? Pick <b>Lectures</b>."],["lec","Lectures","Lessons lead with full lectures and talks from universities and open conferences (Harvard CS50, MIT, UC Berkeley, FOSDEM and others). They play on the page, with the written summaries open."],["inv","Mirror","YouTube links go through a volunteer Invidious server. These are often down."],["text","Text only","All videos are hidden."]],"wide","Videos"],

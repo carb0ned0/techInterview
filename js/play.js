@@ -213,7 +213,7 @@ const PLAYER = (() => {
       const x = d[0] - u[0], y = d[1] - u[1]; if (Math.abs(x) > 1 || Math.abs(y) > 1) jobs.push([e, x, y]);
     });
     stage.querySelectorAll("[data-g]").forEach(e => { const o = spot.get(e.dataset.k); if (!o || o === e.dataset.g) return; const [a, b] = o.split(",").map(Number), [c, d] = e.dataset.g.split(",").map(Number); e.animate([{ transform: `translate(${a - c}px,${b - d}px)` }, { transform: "none" }], { duration: 350, easing: "cubic-bezier(.2,.7,.3,1)" }); });
-    for (const [e, x, y] of jobs) e.animate(x === null ? [{ opacity: 0, transform: "scale(.85)" }, { opacity: 1, transform: "none" }] : [{ transform: `translate(${x}px,${y}px)` }, { transform: "none" }], { duration: x === null ? 200 : 320, easing: "cubic-bezier(.2,.7,.3,1)" });
+    for (const [e, x, y] of jobs) e.animate(x === null ? [{ opacity: 0, transform: "scale(.85)" }, { opacity: 1, transform: "none" }] : [{ transform: `translate(${x / (e.currentCSSZoom || 1)}px,${y / (e.currentCSSZoom || 1)}px)` }, { transform: "none" }], { duration: x === null ? 200 : 320, easing: "cubic-bezier(.2,.7,.3,1)" });
   }
 
   // ---------- the box in the lesson ----------
@@ -235,37 +235,51 @@ const PLAYER = (() => {
   const played = () => typeof store === "undefined" ? {} : store.get("pzd", {});
   const keep = (k, id) => { if (typeof store === "undefined") return; const d = played(); if (d[k]) return; d[k] = Date.now(); store.set("pzd", d); if (typeof document !== "undefined") document.dispatchEvent(new CustomEvent("tic:play", { detail: { id } })); };
   const progress = id => { const d = played(), n = ((PLAYS[id] || {}).goals || []).length; return { done: !!d[id], goals: [...Array(n).keys()].filter(k => d[id + "#g" + k]).length, of: n }; };
+  // in the lesson there is only a small card: the picture as it begins, one sentence on what it is, and Play. Everything else is in a window of its own
   function html(P) {
-    const li = L => `<ul>${L.map(x => `<li>${x}</li>`).join("")}</ul>`, n = (P.goals || []).length;
-    const plus = (k, name) => `<button type="button" data-sec="${k}" aria-expanded="false">${Ic("plus")}<span>${name}</span></button>`;
-    const brief = (ic, t, k) => `<li>${Ic(ic)}<span><b class="pz-bl">${t}</b> <span data-b="${k}"></span></span></li>`;
     return `<section class="pz" data-play="${P.id}" aria-label="Interactive part">
-  <div class="pz-h"><h2 class="hsh">${typeof Sh === "undefined" ? "" : Sh("play")}Play with it</h2><button type="button" class="pz-link" data-p="how">${Ic("help")} How to play</button></div>
-  <div class="pz-box" tabindex="-1">
-    <b class="pz-name"></b>
-    <div class="pz-intro" hidden><ul class="pz-brief">${brief("eye", "What this is", "what")}${brief("target", "What you do", "do")}${brief("predict", "Watch for", "watch")}${brief("flag", "You're done when", "done")}</ul>
-      <div class="pz-dr"><span class="small pz-len"></span><button type="button" class="go" data-p="start">Start ${Ic("fwd")}</button></div></div>
-    <p class="pz-story"></p>
-    <p class="pz-task">${Ic("target")}<span><b>Your task:</b> <span class="pz-tk"></span></span></p>
-    <div class="pz-main"><div class="pz-left">
-      <div class="pz-pic"><div class="pz-stage"></div><i class="pz-dots" aria-hidden="true"><b></b></i><p class="pz-tip" role="status" hidden></p></div>
-      <p class="pz-say" aria-live="polite"></p>
-      <div aria-live="polite"><div class="pz-ask" hidden></div></div>
-      <div class="pz-turn" hidden><b>Your turn</b><div class="pz-acts"></div></div>
-      <div class="pz-ctl"><button type="button" class="icon" data-p="back" aria-label="Step back" title="Step back">${Ic("back")}</button><button type="button" class="go" data-p="next">Next ${Ic("fwd")}</button><button type="button" class="icon" data-p="play" aria-label="Play" title="Play">${Ic("play")}</button><span class="pz-n0"></span>${canPress(P) ? `<button type="button" class="pz-link" data-p="which">${Ic("press")} What can I press?</button>` : ""}</div>
-      <div class="pz-end" hidden><b class="pz-eh">${typeof Lgo === "undefined" ? Ic("check") : Lgo("join", 34)} You reached the end</b><div class="pz-got"></div><div class="pz-eq" aria-live="polite"></div>${n ? `<div class="pz-eg"><b>${Ic("target")} Now you try</b><ul></ul></div>` : ""}
-        <div class="pz-dr pz-ed2"><button type="button" class="go" data-p="practice">${Ic("practice")} Go to the practice</button>${n > 1 ? `<button type="button" class="pz-link" data-p="goalsopen">All ${n} challenges</button>` : ""}</div></div>
-      <div class="pz-opt" hidden><div class="pz-row"><button type="button" class="icon" data-p="first" aria-label="Back to the start" title="Back to the start">${Ic("first")}</button><input type="range" class="pz-scrub" min="0" value="0" aria-label="Step"></div><button type="button" data-p="speed" class="pz-link"></button><label><input type="checkbox" data-p="quiz"> Ask me what happens next</label></div>
-      <div class="pz-plus" role="group" aria-label="Show more">${plus("more", "Details")}${plus("code", view2(P)[0])}${plus("change", "Change it")}${n ? plus("goals", `Challenges <i class="pz-gn"></i>`) : ""}${plus("think", "How to think")}<button type="button" class="pz-link" data-p="all"></button></div>
-    </div>
-    <div class="pz-side" role="group" aria-label="${view2(P)[0]}"><div class="pz-code"></div></div></div>
-    <div class="pz-chg" data-s="change" role="group" aria-label="Change it" hidden><b>${Ic("write")} Change it</b><div class="pz-in"></div></div>
-    ${n ? `<div class="pz-goals" data-s="goals" role="group" aria-label="Challenges" hidden><b>${Ic("target")} Challenges</b><ul></ul></div>` : ""}
-    <div class="pz-think" data-s="think" role="group" aria-label="How to think" hidden><div class="pz-foot"><div><h3>How to think</h3>${li(P.think)}</div><div><h3>Where you meet this in life</h3>${li(P.life)}</div></div>
-      <details class="pz-map fd"><summary>How the everyday picture matches ${P.second ? "the real thing" : "the code"}</summary><table class="pz-t"><thead><tr><th>In daily life</th><th>${P.second ? view2(P)[0] : "In code"}</th></tr></thead><tbody>${P.map.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("")}</tbody></table>${P.limit ? `<p class="small"><b>Where the picture stops being true:</b> ${P.limit}</p>` : ""}</details></div>
-  </div>
-  <p class="pz-go"><button type="button" class="btn" data-p="practice">${Ic("practice")} Go to the practice</button> <span class="small lf lf-r">or read on: the video, the details and an example come next</span><span class="small lf lf-q lf-w">or read on: an exercise comes next</span></p>
+  <div class="pz-h"><h2 class="hsh">${typeof Sh === "undefined" ? "" : Sh("play")}Play with it</h2></div>
+  <div class="pz-pre"><div class="pz-look" aria-hidden="true"><div class="pz-mini" inert></div></div>
+    <div class="pz-abt"><b class="pz-pn"></b><p class="pz-one"></p><div class="pz-pb"><button type="button" class="go" data-p="open" aria-haspopup="dialog"></button><span class="pz-did"></span></div></div></div>
 </section>`;
+  }
+  // the window: the words on the left, the picture with its buttons in the middle, and on the right a panel that only comes when it is asked for. On a phone one under the other
+  function winHTML(P) {
+    const li = L => `<ul>${L.map(x => `<li>${x}</li>`).join("")}</ul>`, n = (P.goals || []).length, rows = P.map.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("");
+    const tab = (k, name) => `<button type="button" data-sec="${k}" aria-expanded="false">${name}</button>`;
+    const brief = (ic, t, k) => `<li>${Ic(ic)}<span><b class="pz-bl">${t}</b> <span data-b="${k}"></span></span></li>`;
+    const icon = (k, ic, t) => `<button type="button" class="icon" data-p="${k}" aria-label="${t}" title="${t}">${Ic(ic)}</button>`;
+    const map = `<table class="pz-t"><thead><tr><th>In daily life</th><th>${P.second ? view2(P)[0] : "In code"}</th></tr></thead><tbody>${rows}</tbody></table>`;
+    return `<div class="pz-box" tabindex="-1">
+    <div class="pz-top"><b class="pz-name"></b><span class="pz-n0"></span>${icon("how", "help", "How to play")}${icon("close", "close", "Close")}</div>
+    <div class="pz-intro" hidden><div><ul class="pz-brief">${brief("eye", "What this is", "what")}${brief("target", "What you do", "do")}${brief("predict", "Watch for", "watch")}${brief("flag", "You're done when", "done")}</ul>
+      <div class="pz-dr"><span class="small pz-len"></span><button type="button" class="go" data-p="start">Start ${Ic("fwd")}</button></div></div></div>
+    <div class="pz-words">
+      <div class="pz-what"><p class="pz-task">${Ic("target")}<span><b>Your task:</b> <span class="pz-tk"></span></span></p><p class="pz-story"></p></div>
+      <div class="pz-now"><p class="pz-say" aria-live="polite"></p>
+      <div aria-live="polite"><div class="pz-ask" hidden></div></div>
+      <div class="pz-end" hidden><b class="pz-eh">${typeof Lgo === "undefined" ? Ic("check") : Lgo("join", 34)} You reached the end</b><div class="pz-got"></div><div class="pz-eq" aria-live="polite"></div>${n ? `<div class="pz-eg"><b>${Ic("target")} Now you try</b><ul></ul></div>` : ""}
+        <div class="pz-dr pz-ed2"><button type="button" class="go" data-p="practice">${Ic("practice")} Go to the practice</button>${n > 1 ? `<button type="button" class="pz-link" data-p="goalsopen">All ${n} challenges</button>` : ""}</div></div></div>
+    </div>
+    <div class="pz-mid">
+      <div class="pz-pic"><div class="pz-scr"><div class="pz-stage"></div></div><p class="pz-tip" role="status" hidden></p></div>
+      <i class="pz-dots" aria-hidden="true"><b></b></i>
+      <div class="pz-turn" hidden><b>Your turn</b><div class="pz-acts"></div></div>
+      <div class="pz-ctl">${icon("back", "back", "Step back")}<button type="button" class="go" data-p="next">Next ${Ic("fwd")}</button>${icon("play", "play", "Play")}${canPress(P) ? `<button type="button" class="pz-link" data-p="which">${Ic("press")} <span>What can I press?</span></button>` : ""}<button type="button" class="pz-more" data-p="more" aria-expanded="false">${Ic("layout")} <span>More</span></button></div>
+    </div>
+    <div class="pz-side" role="group" aria-label="More" hidden>
+      <div class="pz-plus" role="group" aria-label="What to show">${tab("more", "Details")}${tab("code", view2(P)[0])}${tab("change", "Change it")}${n ? tab("goals", `Challenges <i class="pz-gn"></i>`) : ""}${tab("think", "How to think")}</div>
+      <div class="pz-secs">
+        <div class="pz-opt" data-s="more" role="group" aria-label="Details"><div class="pz-row">${icon("first", "first", "Back to the start")}<input type="range" class="pz-scrub" min="0" value="0" aria-label="Step"></div><button type="button" data-p="speed" class="pz-link"></button><label><input type="checkbox" data-p="quiz"> Ask me what happens next</label></div>
+        <div data-s="code" role="group" aria-label="${view2(P)[0]}"><div class="pz-code"></div>${P.code ? "" : `<p class="pz-real">The picture and the sentences now use the real names.</p>${map}`}</div>
+        <div class="pz-chg" data-s="change" role="group" aria-label="Change it"><b>${Ic("write")} Change it</b><div class="pz-in"></div></div>
+        ${n ? `<div class="pz-goals" data-s="goals" role="group" aria-label="Challenges"><b>${Ic("target")} Challenges</b><ul></ul></div>` : ""}
+        <div class="pz-think" data-s="think" role="group" aria-label="How to think"><div class="pz-foot"><div><h3>How to think</h3>${li(P.think)}</div><div><h3>Where you meet this in life</h3>${li(P.life)}</div></div>
+          <details class="pz-map fd"><summary>How the everyday picture matches ${P.second ? "the real thing" : "the code"}</summary>${map}${P.limit ? `<p class="small"><b>Where the picture stops being true:</b> ${P.limit}</p>` : ""}</details></div>
+        <button type="button" class="pz-link" data-p="all"></button>
+      </div>
+    </div>
+  </div>`;
   }
   // the pieces of a Python program: every function (and every method of a long class) by itself. [[first line, last line], …], from 1
   function pieces(src) {
@@ -275,14 +289,45 @@ const PLAYER = (() => {
     for (const p of out) while (p[1] > p[0] && !L[p[1] - 1].trim()) p[1]--;
     return out;
   }
+  let HERE = null;                                       // the part of the lesson on the page: { id, root, win, open }
   function mount(root, P) {
-    const q = s => root.querySelector(s), stage = q(".pz-stage"), scrub = q(".pz-scrub"), mem = MEM[P.id] = MEM[P.id] || { inp: copy(P.start), i: 0, goals: Object.fromEntries((P.goals || []).map((g, k) => [k, played()[P.id + "#g" + k] ? 1 : 0]).filter(x => x[1])), right: 0, asked: 0 };
-    let R = mem.R || run(P, mem.inp), i = Math.min(mem.i, R.steps.length - 1), timer = 0, playing = false, asking = false, verdict = null, err = "", tried = null, tall = 0, tallSay = 0, viewDrawn = null, CODE = open("code"), focus = "", tipT = 0;
+    const mem = MEM[P.id] = MEM[P.id] || { inp: copy(P.start), i: 0, goals: Object.fromEntries((P.goals || []).map((g, k) => [k, played()[P.id + "#g" + k] ? 1 : 0]).filter(x => x[1])), right: 0, asked: 0 };
+    const c = s => root.querySelector(s), btn = c("[data-p=open]"), first = mem.R || run(P, mem.inp), doc = document.documentElement; let win = null, W = null, hash = "", y = 0, then = null, leaving = null;
+    // the card: the picture as it begins. Nothing in it can be pressed
+    { const t = say(now(P.story, P.start)).replace(/<[^>]+>/g, ""), one = /^.{24,}?[.!?](?=\s|$)/.exec(t), m = c(".pz-mini"), L = P.draw(copy(first.steps[0].s), { inp: first.inp, code: false, i: 0, end: false }).filter(b => b && !b.more);
+      c(".pz-pn").innerHTML = at(say(now(P.name, P.start))); c(".pz-one").textContent = one ? one[0] : t;
+      const b = L.find(b => /^(graph|scene|plot|pixels|time|seq)$/.test(b.t)) || L[0]; m.innerHTML = b ? B[b.t](Object.assign({}, b, { cap: "" }), "mini").replace(/ (data-(tap|plot|f|g)|tabindex)(="[^"]*"|='[^']*'|(?=[ >]))/g, "") : ""; m.querySelectorAll(".hd").forEach(e => e.remove());
+      // as large as its place allows, never smaller than can be made out: then it fades out at the bottom
+      if (typeof ResizeObserver === "function") { const k = c(".pz-look"); new ResizeObserver(() => { const w = k.clientWidth, h = k.clientHeight; if (!w) return; m.style.width = Math.min(w - 24, 440) + "px"; m.style.transform = ""; const H = m.offsetHeight || 1, z = Math.max(.56, Math.min(1, (h - 20) / H)), full = H * z <= h - 18; k.classList.toggle("cut", !full); m.style.transform = `translate(-50%,${full ? Math.round((h - H * z) / 2) : 12}px) scale(${z.toFixed(3)})`; }).observe(k); } }
+    const face = () => { const p = progress(P.id), n = (mem.R || first).steps.length, mid = mem.i > 0 && !(p.done && mem.i >= n - 1), h = mid ? `Continue ${Ic("fwd")}` : p.done ? `${Ic("repeat")} Play again` : `${Ic("play")} Play`, d = `${p.done ? `${Ic("check")} Played${p.of ? `, ${p.goals} of ${p.of} challenges` : ""}` : mid ? `Step ${mem.i + 1} of ${n}` : ""}`;
+      if (btn._h !== h) { btn._h = h; btn.innerHTML = h; } const e = c(".pz-did"); if (e._h !== d) { e._h = d; e.innerHTML = d; } e.classList.toggle("ok", p.done); };
+    // it opens over the whole window and is a step in the browser's history, so that Back (of a browser or a phone) closes it and the lesson stays
+    const shut = f => { then = f || null; win.close(); };
+    const open1 = push => {
+      if (win && win.open) return; if (leaving) { leaving.on = 1; return; }   // Play right after Close: the step back in the history comes first
+      if (!win) { win = document.createElement("dialog"); win.className = "pz-win"; win.innerHTML = winHTML(P); root.append(win);
+        win.addEventListener("close", e => { if (e.target !== win) return; win.querySelectorAll("dialog[open]").forEach(d => d.close()); W.stop(); doc.classList.remove("pz-on"); face(); const f = then; then = null; if (location.hash !== hash || !root.isConnected) return;   // another page came, or this one was drawn anew
+          const back = () => { const d = btn.getBoundingClientRect().top - y; if (Math.abs(d) > 1) scrollBy({ top: d, behavior: "instant" }); btn.focus({ preventScroll: true }); }, go = () => { const again = leaving; leaving = null; if (again && again.on) return open1(true); back(); if (!f) return; if (typeof HIST !== "undefined") { clearTimeout(HIST.t); HIST.lock = 0; } f(); };   // where you go from here counts as the place on the page
+          if ((history.state || {}).pz !== P.id) return go(); leaving = {}; back(); addEventListener("popstate", () => setTimeout(go, 40), { once: true }); history.back(); });
+        W = player(win, P, mem, shut); }
+      hash = location.hash; y = btn.getBoundingClientRect().top; doc.style.setProperty("--sbw", innerWidth - doc.clientWidth + "px"); doc.classList.add("pz-on"); HERE = here;
+      if (push) try { history.pushState(Object.assign({}, history.state, { pz: P.id }), ""); } catch (e) { /* inside another page there may be no history: the window works without it */ }
+      win.showModal(); W.show();
+    }, here = HERE = { id: P.id, root, open: open1, shut: () => { if (win && win.open) win.close(); } };
+    root.addEventListener("click", e => { if (e.target.closest("[data-p=open],.pz-look")) { open1(true); if (typeof haptic === "function") haptic("tick"); } });
+    fresh = () => { if (root.isConnected) { face(); if (W) W.fresh(); } }; face();
+    if (typeof history !== "undefined" && (history.state || {}).pz === P.id && root.closest(".view.on")) open1(false);   // loaded again, or drawn anew, with the window open
+  }
+  if (typeof addEventListener === "function" && typeof history !== "undefined") addEventListener("popstate", () => { const id = (history.state || {}).pz; if (!HERE || !HERE.root.isConnected) return; if (id === HERE.id) HERE.open(false); else HERE.shut(); });
+  // what happens in the window
+  function player(root, P, mem, shut) {
+    const q = s => root.querySelector(s), stage = q(".pz-stage"), scr = q(".pz-scr"), scrub = q(".pz-scrub"), box = q(".pz-box");
+    let R = mem.R || run(P, mem.inp), i = Math.min(mem.i, R.steps.length - 1), timer = 0, playing = false, asking = false, verdict = null, err = "", tried = null, tall = 0, said = 0, Z = 1, dirty = 1, fitT = 0, drag = false, viewDrawn = null, CODE = open("code"), focus = "", tipT = 0;
     const answered = mem.answered = mem.answered || new Set();
     // the start card: once for a lesson, until its end has been reached. "Everything" (Settings) skips it
     const intro = () => !mem.started && !played()[P.id] && ui().base !== "all" && R.steps.length > 1;
     const drawIntro = on => {
-      q(".pz-box").classList.toggle("intro", on); q(".pz-intro").hidden = !on; if (!on) return;
+      box.classList.toggle("intro", on); q(".pz-intro").hidden = !on; if (!on) return;
       const t = { what: say(now(P.story, R.inp), CODE), "do": say(now(P.task, R.inp), CODE), watch: say(now(P.watch, R.inp), CODE), done: doneOf(P, CODE, R.steps.length) };
       for (const e of root.querySelectorAll("[data-b]")) { const h = t[e.dataset.b]; if (e._h !== h) { e._h = h; e.innerHTML = h; } }
       q(".pz-len").textContent = `${R.steps.length} steps, about ${Math.max(1, Math.round(R.steps.length / 5))} min`;
@@ -290,26 +335,38 @@ const PLAYER = (() => {
     // the end card: what you just saw, one question about it, and the challenges as the next thing to do
     const quizKey = Q => JSON.stringify([Q.q, Q.opts]);
     const drawEnd = on => {
-      const box = q(".pz-end"); box.hidden = !on; q(".pz-go").hidden = on; if (!on) return;   // one way to the practice at a time
+      const end = q(".pz-end"); end.hidden = !on; box.classList.toggle("ended", on); if (!on) return;
       const put = (e, h) => { if (e._h !== h) { e._h = h; e.innerHTML = h; } }, Q = now(P.quiz, R.inp), eq = Q && mem.eq && mem.eq.of === quizKey(Q) ? mem.eq.k : undefined;   // an answer counts only for the question it was given to
       put(q(".pz-got"), `<span class="pz-el">What you just saw</span><p>${say(now(P.got, R.inp), CODE)}</p>`);
       q(".pz-eq").setAttribute("aria-live", eq === undefined ? "polite" : "off");   // the question is announced; the reason gets the focus, and that reads it out
       put(q(".pz-eq"), !Q ? "" : eq === undefined ? `<b>${Ic("predict")} ${say(Q.q, CODE)}</b><div class="pz-opts">${optOrder(Q.opts.map(o => say(o, false)), say(Q.q, false)).map(k => `<button type="button" data-eq="${k}">${at(say(Q.opts[k], CODE))}</button>`).join("")}</div>`
         : `<p class="${eq === Q.a ? "ok" : "bad"}">${Ic(eq === Q.a ? "check" : "close")} <span><b>${eq === Q.a ? "Right." : `Not quite. It's: ${at(say(Q.opts[Q.a], CODE))}.`}</b> ${say(Q.why, CODE)}</span></p>`);
       // one thing at a time: the question first, then the next challenge and the way to the practice
-      const open = !Q || eq !== undefined; for (const e of box.querySelectorAll(".pz-eg,.pz-ed2")) e.hidden = !open;
+      const open = !Q || eq !== undefined; for (const e of end.querySelectorAll(".pz-eg,.pz-ed2")) e.hidden = !open;
     };
     let codeDrawn = null, parts = null;
-    const forget = () => { tall = tallSay = 0; stage.style.minHeight = q(".pz-say").style.minHeight = ""; };   // the picture may be smaller again
-    // the picture and the sentence never shrink while you step, so the buttons under them stay where your finger is
-    const hold = () => { const h = stage.offsetHeight, n = q(".pz-say").offsetHeight; if (h > tall) { tall = h; stage.style.minHeight = h + "px"; } if (n > tallSay) { tallSay = n; q(".pz-say").style.minHeight = n + "px"; } };
+    // the picture and the sentence get the room that their largest step needs, before the first one is shown: so nothing moves while you step. The picture is as large as its place allows
+    const forget = () => { clearTimeout(fitT); if (drag) fitT = setTimeout(() => { fit(); if (guide) guide.place(); }, 160); else dirty = 1; };
+    const stacked = () => q(".pz-words").getBoundingClientRect().top > q(".pz-pic").getBoundingClientRect().bottom - 2;
+    const fit = () => {
+      if (!root.open || !scr.clientWidth) return; dirty = 0; clearTimeout(fitT); const more = open("more"), S = signsOf(), n = R.steps.length, gap = Math.ceil(n / 32), L = [...R.steps.keys()].filter(k => !(k % gap) || k === n - 1), sayEl = q(".pz-say"), t = document.createElement("div"), u = document.createElement("div"); t.className = u.className = "pz-try";
+      t.innerHTML = L.map(k => `<div class="pz-stage">${boardsHTML(P.draw(copy(R.steps[k].s), { inp: R.inp, code: CODE, i: k, end: k === n - 1 }), !more, S)}</div>`).join(""); u.innerHTML = [...new Set(L.map(k => sentence(k)))].map(x => `<p class="pz-say">${x}</p>`).join("");
+      t.style.setProperty("--z", 1); root.style.removeProperty("--say"); scr.append(t); sayEl.after(u);
+      const high = e => e.offsetHeight; said = Math.max(...[...u.children].map(high)); const one = stacked(); root.style.setProperty("--say", Math.ceil(said) + "px");
+      const room = one ? q(".pz-ctl").getBoundingClientRect().top - q(".pz-pic").getBoundingClientRect().top - Math.min(said, root.clientHeight * .37) - 44 - (P.acts ? Math.max(54, q(".pz-turn").offsetHeight) : 0) : scr.clientHeight - (P.acts && q(".pz-turn").hidden ? 54 : 0);
+      // what is measured again in each size: the highest step and the widest one
+      const H = [...t.children].map(high), top = t.children[H.indexOf(Math.max(...H))], svg = !!top.querySelector(".pz-svg"), over = e => Math.max(0, ...[...e.querySelectorAll(".pz-scroll")].map(x => x.scrollWidth - x.clientWidth)), O = [...t.children].map(e => Math.max(-9999, ...[...e.querySelectorAll(".pz-scroll")].map(x => x.firstElementChild.offsetWidth / x.clientWidth))), broad = t.children[O.indexOf(Math.max(...O))]; tall = Math.max(...H); Z = 1; for (const e of [...t.children]) if (e !== top && e !== broad) e.remove();
+      const wide = () => Math.max(over(top), over(broad)) > 1, was = wide();
+      for (const z of was && !one ? [.92, .85, .8] : tall > room ? (svg ? [.92, .85] : []) : scr.clientWidth < 480 ? [] : [1.6, 1.45, 1.3, 1.2, 1.1]) { t.style.setProperty("--z", z); const h = Math.max(high(top), high(broad)); if (was && !one ? true : z > 1 ? h <= room && (was || !wide()) : h < tall) { Z = z; tall = h; if (was && !one ? !wide() : z > 1 || h <= room) break; } }
+      t.remove(); u.remove(); stage.style.setProperty("--z", Z); stage.style.minHeight = tall + "px"; root.style.setProperty("--tall", tall + "px"); stage.style.marginTop = one ? 0 : Math.max(0, Math.round((room - tall) / 2)) + "px";   // not centred by the browser: the place grows a little while the action buttons are away
+    };
+    // what you do yourself can need more room than anything before it
+    const hold = () => { const h = stage.offsetHeight; if (h > tall) { tall = h; stage.style.minHeight = h + "px"; } const s = q(".pz-say").offsetHeight; if (s > said) { said = s; root.style.setProperty("--say", s + "px"); } };
+    // the same thing happens once more. Without a word about it, Next would seem to do nothing. "2nd time" where the sentence says "again" itself
+    const sentence = k => { const t = say(R.steps[k], CODE); let n = 1; while (k >= n && say(R.steps[k - n], CODE) === t) n++; return n > 1 ? `<span class="pz-re">${n > 2 || /\bagain\b/i.test(t.replace(/<[^>]+>/g, "")) ? nth(n) + " time" : "Again"}<span class="pz-sr">: </span></span> ` + t : t; };
     // the focus never falls out of the part: when a change took away, hid or switched off what had it, it goes to the way on
     const holds = e => e.isConnected && !e.disabled && !e.closest("[inert]") && getComputedStyle(e).visibility !== "hidden" && !!e.getClientRects().length && !e.matches("g:not([tabindex])");
-    const bars = () => typeof stickyOffset === "function" ? stickyOffset() - 12 : 0;   // how much of the window the bars at the top cover
-    // a part that opens out of sight: the page goes there, and so does the keyboard when a key was pressed
-    const goTo = (x, t) => { const key = t.matches(":focus-visible"); x.scrollIntoView({ block: "center", behavior: calm() ? "auto" : "smooth" }); if (key) landOn(x); };
-    const inSight = e => { const r = e.getBoundingClientRect(); return r.top >= bars() - 2 && r.bottom <= innerHeight + 2; };
-    const toNext = () => q(intro() ? "[data-p=start]" : R.steps.length < 2 ? ".pz-box" : "[data-p=next]").focus({ preventScroll: true });
+    const toNext = () => { if (root.open) q(intro() ? "[data-p=start]" : R.steps.length < 2 ? ".pz-box" : "[data-p=next]").focus({ preventScroll: true }); };
     const drawCode = () => {
       const src = CODE && P.code ? codeOf(P, R.inp) : "", L = P.lang || "py", plain = L === "text" || L === "prose"; if (src === codeDrawn) return; codeDrawn = src; focus = "";
       parts = src && L === "py" ? pieces(src) : null; if (parts && (parts.length < 2 || src.split("\n").length < 9)) parts = null;
@@ -327,44 +384,51 @@ const PLAYER = (() => {
     };
     const stop = () => { playing = false; clearTimeout(timer); timer = 0; const b = q("[data-p=play]"); b.innerHTML = Ic("play"); b.setAttribute("aria-label", "Play"); b.title = "Play"; };
     const playOn = () => { playing = true; const b = q("[data-p=play]"); b.innerHTML = Ic("pause"); b.setAttribute("aria-label", "Pause"); b.title = "Pause"; };
+    // the panel: one tab at a time. "Show everything" puts all of them under each other, and a tab then leads to its part
+    const shown = () => SECS.filter(s => open(s) && q(`[data-s=${s}]`)), all = () => SECS.every(open);
+    const pick = L => { const u = ui(), a = all(); for (const s of SECS) u.open[s] = L.includes(s) ? 1 : 0; if (L.length) u.tab = L.length > 1 ? "all" : L[0]; else if (a) u.tab = "all"; if (L.length > 1 || a) u.full = L.length > 1; saveUI(); };
     const sections = () => {
-      for (const s of SECS) { const on = open(s), b = q(`[data-sec=${s}]`); if (!b) continue; b.setAttribute("aria-expanded", on); b.classList.toggle("on", on); b.querySelector(".ic").outerHTML = Ic(on ? "minus" : "plus"); const e = q(`[data-s=${s}]`); if (e) e.hidden = !on; }
-      q(".pz-opt").hidden = !open("more"); const all = SECS.every(open); q("[data-p=all]").textContent = all ? "Simple view" : "Show everything"; CODE = open("code");
+      const on = shown(), side = q(".pz-side"), mid = q(".pz-mid"), moved = root.open && side.hidden === !!on.length, x0 = moved && mid.getBoundingClientRect();
+      for (const s of SECS) { const b = q(`[data-sec=${s}]`); if (!b) continue; const o = on.includes(s); b.setAttribute("aria-expanded", o); b.classList.toggle("on", o && on.length === 1); q(`[data-s=${s}]`).hidden = !o; }
+      side.hidden = !on.length; box.classList.toggle("more", !!on.length); side.classList.toggle("many", on.length > 1); { const m = q("[data-p=more]"); m.setAttribute("aria-expanded", !!on.length); m.classList.toggle("on", !!on.length); }
+      q("[data-p=all]").textContent = all() ? "Simple view" : "Show everything"; CODE = open("code");
+      if (!moved || calm()) return; forget(); const x1 = mid.getBoundingClientRect(), d = x0.left + x0.width / 2 - x1.left - x1.width / 2, o = { duration: 340, easing: Motion.EASE };   // the panel slides in, and the picture glides to its new place
+      if (on.length) side.animate([{ opacity: 0, transform: x1.width ? "translateX(28px)" : "translateY(28px)" }, { opacity: 1, transform: "none" }], o); if (x1.width && d) mid.animate([{ transform: `translateX(${d}px)` }, { transform: "none" }], o);
     };
     const show = first => {
-      const st = R.steps[i], last = i === R.steps.length - 1, more = open("more"), gate = intro(), had = document.activeElement, own = root.contains(had), seen = own && inSight(had);
+      const st = R.steps[i], last = i === R.steps.length - 1, more = open("more"), gate = intro(), had = document.activeElement, own = root.contains(had);
       mem.R = R; mem.i = i; drawIntro(gate);
       if (viewDrawn !== CODE + "|" + more) {
-        viewDrawn = CODE + "|" + more; q(".pz-box").classList.toggle("code", CODE && !P.second); q(".pz-box").classList.toggle("two", CODE && !!P.code); inputs(); forget();
+        viewDrawn = CODE + "|" + more; box.classList.toggle("code", CODE && !P.second); inputs(); forget();
       }
-      { const t = say(now(P.story, R.inp), CODE), put = (e, h) => { if (e._h !== h) { e._h = h; e.innerHTML = h; } }; put(q(".pz-name"), at(say(now(P.name, R.inp), CODE))); put(q(".pz-story"), t); put(q(".pz-tk"), say(now(P.task, R.inp), CODE)); }
+      if (dirty) fit();
+      { const t = say(now(P.story, R.inp), CODE), put = (e, h) => { if (e._h !== h) { e._h = h; e.innerHTML = h; } }; { const n = say(now(P.name, R.inp), CODE); put(q(".pz-name"), at(n)); root.setAttribute("aria-label", n); } put(q(".pz-story"), t); put(q(".pz-tk"), say(now(P.task, R.inp), CODE)); }
       drawCode(); focusCode(st);
       const list = P.draw(copy(st.s), { inp: R.inp, code: CODE, i, end: last }); paint(stage, boardsHTML(list, !more, signsOf()), first);
-      { const s = q(".pz-say"); let t = say(st, CODE), n = 1; while (i >= n && say(R.steps[i - n], CODE) === t) n++; if (n > 1) t = `<span class="pz-re">${n > 2 || /\bagain\b/i.test(t.replace(/<[^>]+>/g, "")) ? nth(n) + " time" : "Again"}<span class="pz-sr">: </span></span> ` + t;   // the same thing happens once more. Without a word about it, Next would seem to do nothing. "2nd time" where the sentence says "again" itself
-        s.setAttribute("aria-live", playing && !last ? "off" : "polite"); if (s._h !== t) { s._h = t; s.innerHTML = t; } }   // a step that is drawn again isn't read out again
+      { const s = q(".pz-say"), t = sentence(i);
+        s.setAttribute("aria-live", playing && !last ? "off" : "polite"); if (s._h !== t) { s._h = t; s.innerHTML = t; const w = q(".pz-words"); w.scrollTop = 0; w.scrollTop = Math.max(0, Math.min(s.offsetTop - w.offsetTop - 12, s.offsetTop + s.offsetHeight - w.offsetTop - w.clientHeight)); } }   // a step that is drawn again isn't read out again
       hold();
-      if (CODE && P.code) { const box = q(".pz-code pre"); box.querySelectorAll(".pz-l").forEach(l => l.classList.toggle("on", st.l.includes(+l.dataset.l))); const on = box.querySelector(".on"); if (on && box.scrollHeight > box.clientHeight) box.scrollTop = Math.max(0, on.offsetTop - box.clientHeight / 2); }
+      if (CODE && P.code) { const pre = q(".pz-code pre"); pre.querySelectorAll(".pz-l").forEach(l => l.classList.toggle("on", st.l.includes(+l.dataset.l))); const on = pre.querySelector(".on"); if (on && pre.scrollHeight > pre.clientHeight) pre.scrollTop = Math.max(0, on.offsetTop - pre.clientHeight / 2); }
       const ask = q(".pz-ask");
       let h = verdict ? verdict() : ""; if (asking) { const A = R.steps[i + 1].ask; h = `<b>${Ic("predict")} ${say(A.q, CODE)}</b><div class="pz-opts">${A.opts.map((o, k) => `<button type="button" data-o="${k}">${at(say(o, CODE))}</button>`).join("")}</div>`; }
       if (ask._h !== h) { ask._h = h; ask.innerHTML = h; }
       ask.hidden = !ask.innerHTML; ask.classList.toggle("open", asking);
       // one thing at a time: while a question is open, the rest steps aside
-      q(".pz-box").classList.toggle("asking", asking); for (const e of root.querySelectorAll(".pz-plus,.pz-chg,.pz-goals,.pz-think,[data-p=which]")) e.inert = asking;
+      box.classList.toggle("asking", asking); for (const e of root.querySelectorAll(".pz-plus,.pz-chg,.pz-goals,.pz-think,[data-p=which]")) e.inert = asking;
       turn(last, more);
       { const w = q("[data-p=which]"); if (w) w.style.visibility = pressable().length || P.acts ? "" : "hidden"; }
-      scrub.max = R.steps.length - 1; scrub.value = i; scrub.setAttribute("aria-valuetext", `Step ${i + 1} of ${R.steps.length}`); q(".pz-n0").textContent = `${i + 1} / ${R.steps.length}`; q(".pz-n0").setAttribute("aria-label", `Step ${i + 1} of ${R.steps.length}`);
+      scrub.max = R.steps.length - 1; scrub.value = i; scrub.setAttribute("aria-valuetext", `Step ${i + 1} of ${R.steps.length}`); q(".pz-n0").innerHTML = `<span class="pz-sr">Step </span>${i + 1} of ${R.steps.length}`;
       scrub.style.setProperty("--f", R.steps.length > 1 ? i / (R.steps.length - 1) : 1);
       const one = R.steps.length < 2, nx = q("[data-p=next]"), again = last && !one; q("[data-p=first]").disabled = q("[data-p=back]").disabled = !i && !asking; nx.disabled = one; nx.classList.toggle("soft", again && !!P.acts); nx.innerHTML = again ? `${Ic("repeat")} Again` : asking ? `Skip ${Ic("fwd")}` : `Next ${Ic("fwd")}`; q("[data-p=play]").disabled = one;
       { const d = q(".pz-dots"); d.hidden = one; d.style.cssText = `--at:${i};--of:${R.steps.length}`; }
       drawEnd(last && R.steps.length > 1 && !asking && !gate);
       goals(); if (guide) guide.place();
       if (own && !(document.activeElement === had && holds(had))) { if (holds(had)) had.focus({ preventScroll: true }); else toNext(); }
-      { const a = document.activeElement; if (seen && a.matches(":focus-visible:not(input[type=text])") && !inSight(a)) a.scrollIntoView({ block: "nearest" }); }   // the picture grew: what has the keyboard stays in the window
+      { const a = document.activeElement; if (own && root.contains(a) && a.matches(":focus-visible:not(input[type=text])")) a.scrollIntoView({ block: "nearest" }); }   // what has the keyboard stays in sight
     };
     // the action buttons: after the demonstration, or as soon as the learner asks for them. The simple view shows three
     const turn = (last, more) => {
-      const acts = P.acts ? P.acts(copy(R.steps[lastOf(i)].s), { inp: R.inp, code: CODE }) : [], box = q(".pz-turn"), ab = q(".pz-acts"); 
-      box.hidden = !acts.length || asking; if (box.hidden) return; const mine = mem.mine = more || R.steps[i].g > 0 || i === lastOf(i); q(".pz-turn>b").hidden = !mine;
+      const acts = P.acts ? P.acts(copy(R.steps[lastOf(i)].s), { inp: R.inp, code: CODE }) : [], tb = q(".pz-turn"), ab = q(".pz-acts"); tb.hidden = !acts.length || asking; if (tb.hidden) return; const mine = mem.mine = more || R.steps[i].g > 0 || i === lastOf(i); q(".pz-turn>b").hidden = !mine;
       const marked = acts.some(a => a.more), few = more || mem.moreActs ? acts : (marked ? acts.filter(a => !a.more) : acts).slice(0, 3), rest = acts.length - few.length;
       paint(ab, !mine ? `<button type="button" class="pz-link" data-k="mine" data-p="mine">${Ic("press")} Skip the demonstration, let me try</button>` : few.map(a => `<button type="button" data-k="a-${at(a.k)}" data-act="${at(a.k)}" ${a.off ? "disabled" : ""}>${a.ic ? Ic(a.ic) : ""} ${at(say(a.n, CODE))}</button>`).join("") + (rest ? `<button type="button" class="pz-link" data-k="more" data-p="moreacts">${Ic("plus")} More actions (${rest})</button>` : ""), true);
     };
@@ -390,7 +454,7 @@ const PLAYER = (() => {
       if (i === R.steps.length - 1 && !mem.showing) keep(P.id, P.id);   // stepped to the end: played
     };
     // time to read the sentence and what was said about an answer, then on to the next step; leaving the page or the tab stops it
-    const tick = () => { clearTimeout(timer); if (i >= R.steps.length - 1) return stop(); timer = setTimeout(() => { if (!root.isConnected || root.offsetParent === null || document.hidden) { if (root.isConnected) stop(); return; } next(); }, (900 + (Math.min(110, q(".pz-say").textContent.length) + Math.min(240, q(".pz-ask").textContent.length)) * 24) / SPEED); };
+    const tick = () => { clearTimeout(timer); if (i >= R.steps.length - 1) return stop(); timer = setTimeout(() => { if (!root.open || document.hidden) return stop(); next(); }, (900 + (Math.min(110, q(".pz-say").textContent.length) + Math.min(240, q(".pz-ask").textContent.length)) * 24) / SPEED); };
     const play = () => { if (playing) return stop(); if (asking) return playOn(); const again = i >= R.steps.length - 1; if (again) { forget(); go(0); } playOn(); if (again) tick(); else next(); };
     const load = (inp, keep, ready, showing) => {
       const e = P.check ? P.check(inp) : ""; err = e || ""; const box = q(".pz-err"); if (box) { box.textContent = err; box.hidden = !err; }
@@ -443,10 +507,10 @@ const PLAYER = (() => {
       d.innerHTML = `<h3 tabindex="-1" autofocus>How to play</h3><p>${say(now(P.task, mem.inp), CODE)}</p><p class="small"><b>Watch for:</b> ${say(now(P.watch, mem.inp), CODE)}</p><ul>
         ${row("fwd", "Next", "goes one step on. <b>Play</b> does it by itself, and the arrow goes back.")}
         ${canPress(P) ? row("press", own ? "Press" : "What to press.", (own ? pr.slice(6) : pr) + (P.tap && P.acts ? " Buttons for more appear under the picture." : "")) : ""}
-        ${row("write", "Change", `what goes in: open <b>Change it</b>${F.length ? ` for ${F.slice(0, 4).map(x => `“${x}”`).join(", ")}${F.length > 4 ? " and more" : ""}` : ""}. Ready examples are there too.`)}
+        ${row("write", "Change", `what goes in: open <b>More</b>, then <b>Change it</b>${F.length ? ` for ${F.slice(0, 4).map(x => `“${x}”`).join(", ")}${F.length > 4 ? " and more" : ""}` : ""}. Ready examples are there too.`)}
         ${row("eye", "Only look at", all.flat.length ? `${all.flat.slice(0, 3).map(x => `“${at(x)}”`).join(", ")}${all.flat.length > 3 ? " and more" : ""}. These show what is happening.` : canPress(P) ? "everything grey, without a hand." : "the picture. It moves by itself when you press Next.")}
-        ${row("predict", "Questions", "stop the picture now and then: say what comes next. You can skip them, or turn them off in Details.")}
-        </ul><div class="pz-dr"><button type="button" class="btn" data-d="tour">Show me around</button><button type="button" class="go" data-d="ok">Got it</button></div>`;
+        ${row("predict", "Questions", "stop the picture now and then: say what comes next. You can skip them, or turn them off in More, Details.")}
+        </ul><p class="small pz-keys"><kbd>&larr;</kbd> <kbd>&rarr;</kbd> one step, <kbd>Space</kbd> plays and pauses, <kbd>Esc</kbd> closes</p><div class="pz-dr"><button type="button" class="btn" data-d="tour">Show me around</button><button type="button" class="go" data-d="ok">Got it</button></div>`;
       root.append(d); d.addEventListener("close", () => d.remove()); d.addEventListener("click", e => { const b = e.target.closest("[data-d]"); if (b || e.target === d) { e.stopPropagation(); d.close(); if (b && b.dataset.d === "tour") tour(true); } }); d.showModal();
     }
     // the captions of boards on screen that only show something
@@ -455,22 +519,23 @@ const PLAYER = (() => {
     function tour(asked) {
       if (guide) guide.end(); if (intro() || asking) { mem.started = 1; asking = false; show(true); }   // what it points at is behind the start card, or steps aside for a question
       const T = pressable()[0];
-      const S = [[q(".pz-task"), "This is your task: what to do while the picture below it moves, step by step. Reaching the last step is the goal."],
-        [q("[data-p=next]"), "<b>Next</b> goes one step on. The sentence above it says what happened and why."],
-        T ? [T, "Things with a <b>coloured edge and a small hand</b> can be pressed. Everything grey only shows."] : [q(".pz-stage"), "This picture only shows. In other lessons, things with a <b>coloured edge and a small hand</b> can be pressed."],
-        [q(".pz-plus"), "Want more? Open the <b>code</b>, <b>change</b> the numbers, or try the <b>challenges</b>. Close them again whenever you like."]];
-      const box = q(".pz-box"), g = document.createElement("div"); g.className = "pz-guide"; g.setAttribute("role", "dialog"); g.setAttribute("aria-label", "How this works"); let n = 0, on = null; box.append(g);
-      // over what it explains. But under Next, because the sentence it speaks of is over it, and under a thing to press, because the hand is over it. While a question is open, the guide waits
-      const place = () => { g.hidden = asking; if (asking) { if (on) on.classList.remove("pz-ring"); on = null; return; } const e = S[n][0].isConnected ? S[n][0] : q(".pz-pic"); if (on !== e) { if (on) on.classList.remove("pz-ring"); on = e; } e.classList.add("pz-ring"); const b = box.getBoundingClientRect(), r = e.getBoundingClientRect(), w = g.offsetWidth, h = g.offsetHeight, big = r.height > 260; g.style.left = Math.max(8, Math.min(b.width - w - 10, r.left - b.left + r.width / 2 - w / 2)) + "px"; g.style.top = (big ? r.bottom - b.top - h - 12 : n !== 1 && !(n === 2 && T) && r.top - b.top - h - 12 > 0 ? r.top - b.top - h - 12 : r.bottom - b.top + 12) + "px"; };
-      const step = focus => { g.innerHTML = `<p id="pz-gt">${S[n][1]}</p><div class="pz-dr"><span class="small">${n + 1} of ${S.length}</span><button type="button" class="pz-link" data-g="end">Skip</button><button type="button" class="go" data-g="next" aria-describedby="pz-gt">${n === S.length - 1 ? "Start" : "OK"}</button></div>`; place(); if (focus && on) { g.querySelector(".go").focus({ preventScroll: true });
-        const a = g.getBoundingClientRect(), b = (n === 1 ? q(".pz-say") : on).getBoundingClientRect(), top = Math.min(a.top, b.top), end = Math.max(a.bottom, b.bottom), bar = bars() + 8;   // both have to be in sight: the words and what they speak of
-        if (top < bar || end > innerHeight - 8) scrollBy({ top: Math.max(a.bottom - innerHeight + 8, Math.min(a.top - bar, (top + end - innerHeight - bar) / 2)), behavior: calm() ? "auto" : "smooth" }); } };
+      const S = [[q(".pz-task"), "This is your task: what to do while the picture moves, step by step. Reaching the last step is the goal."],
+        [q("[data-p=next]"), "<b>Next</b> goes one step on. The sentence beside or under the picture says what happened and why."],
+        T ? [T, "Things with a <b>coloured edge and a small hand</b> can be pressed. Everything grey only shows."] : [q(".pz-pic"), "This picture only shows. In other lessons, things with a <b>coloured edge and a small hand</b> can be pressed."],
+        [q("[data-p=more]"), "Want more? Here you open the <b>code</b>, <b>change</b> the numbers, or try the <b>challenges</b>. Close them again whenever you like."]];
+      const g = document.createElement("div"); g.className = "pz-guide"; g.setAttribute("role", "dialog"); g.setAttribute("aria-label", "How this works"); let n = 0, on = null; box.append(g);
+      // beside what it explains, and never over the sentence that it speaks of or over the small hand. While a question is open, the guide waits
+      const place = () => { g.hidden = asking; if (asking) { if (on) on.classList.remove("pz-ring"); on = null; return; } const s0 = S[n][0], e = s0.isConnected && s0.getClientRects().length ? s0 : q(".pz-pic"); if (on !== e) { if (on) on.classList.remove("pz-ring"); on = e; e.scrollIntoView({ block: "nearest" }); } e.classList.add("pz-ring");
+        const b = box.getBoundingClientRect(), r = e.getBoundingClientRect(), w = g.offsetWidth, h = g.offsetHeight, hand = [...stage.querySelectorAll(".pz-can")].map(x => x.getBoundingClientRect()), clear = [r, q(".pz-say").getBoundingClientRect(), ...hand], mid = Math.max(b.left + 8, Math.min(b.right - w - 8, r.left + r.width / 2 - w / 2)), up = Math.max(b.top + 8, Math.min(b.bottom - h - 8, r.top));
+        const spots = [[mid, r.top - h - 12], [mid, r.bottom + 12], [r.right + 14, up], [r.left - w - 14, up], [mid, clear[1].top - h - 12], [mid, clear[1].bottom + 12]], inside = ([x, y]) => x >= b.left + 6 && x + w <= b.right - 6 && y >= b.top + 6 && y + h <= b.bottom - 6, free = ([x, y]) => !clear.some(c => c.height && Math.min(c.right, x + w) - Math.max(c.left, x) > 1 && Math.min(c.bottom, y + h) - Math.max(c.top, y) > 1);
+        const [x, y] = spots.find(p => inside(p) && free(p)) || spots.find(inside) || [mid, Math.max(b.top + 8, Math.min(b.bottom, r.bottom) - h - 12)]; g.style.left = x - b.left + "px"; g.style.top = y - b.top + "px"; };
+      const step = focus => { g.innerHTML = `<p id="pz-gt">${S[n][1]}</p><div class="pz-dr"><span class="small">${n + 1} of ${S.length}</span><button type="button" class="pz-link" data-g="end">Skip</button><button type="button" class="go" data-g="next" aria-describedby="pz-gt">${n === S.length - 1 ? "Start" : "OK"}</button></div>`; place(); if (focus && on) g.querySelector(".go").focus({ preventScroll: true }); };
       const end = () => { if (on) on.classList.remove("pz-ring"); g.remove(); guide = null; ui().guide = 1; saveUI(); };
       g.addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (!b) return; e.stopPropagation(); if (b.dataset.g === "end" || n === S.length - 1) { end(); toNext(); } else { n++; step(true); } });
-      g.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); end(); toNext(); } });
+      g.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); end(); toNext(); } });   // only the guide, not the window
       guide = { place, end }; step(!!asked);
     }
-    const toggle = (s, on) => { const u = ui(); u.open[s] = on ? 1 : 0; saveUI(); };
+    const greet = () => { if (!ui().guide && !guide && !intro() && root.open) tour(); };   // the very first time, once the picture is there
 
     // a press while something is being typed: the text box keeps the focus until the click, which applies the text first. Otherwise
     // the picture would start over between the finger going down and coming up, the button would move away, and the press would be lost
@@ -482,7 +547,8 @@ const PLAYER = (() => {
       if (!t) { if (stage.contains(e.target) && !String(getSelection())) { const L = pressable(); tip(L.length ? `${Ic("eye")} This only shows what happens. You can press what has a small hand.` : `${Ic("eye")} This picture only shows. Go on with <b>Next</b>${P.acts && mem.mine ? ", or use the buttons under it" : ""}.`); if (L.length) pulse(); } return; }
       if (t.disabled) return; const d = t.dataset;
       { const a = document.activeElement; if (a && a !== t && a.matches && a.matches(TEXT) && root.contains(a)) { a.blur(); if (!t.isConnected || t.disabled) return; t.focus({ preventScroll: true }); } }   // apply what was typed first
-      if (d.p === "start") { mem.started = 1; show(true); if (typeof Motion !== "undefined" && Motion.full()) Motion.rise(q(".pz-main")); q("[data-p=next]").focus({ preventScroll: true }); if (typeof haptic === "function") haptic("tick"); }
+      if (d.p === "start") { mem.started = 1; show(true); if (typeof Motion !== "undefined" && Motion.full()) [".pz-words", ".pz-pic"].forEach((s, k) => Motion.rise(q(s), k)); q("[data-p=next]").focus({ preventScroll: true }); if (typeof haptic === "function") haptic("tick"); greet(); }
+      else if (d.p === "close") shut();
       else if (d.eq !== undefined) { const Q = now(P.quiz, R.inp); mem.eq = { k: +d.eq, of: quizKey(Q) }; if (typeof haptic === "function") haptic(mem.eq.k === Q.a ? "success" : "warn"); show(); landOn(q(".pz-eq"), true); }
       else if (d.p === "next") { if (playing && !asking) stop(); next(); }
       else if (d.p === "back") { stop(); if (asking) { asking = false; show(); } else go(i - 1); }
@@ -490,15 +556,16 @@ const PLAYER = (() => {
       else if (d.p === "play") play();
       else if (d.p === "speed") { SPEED = SP[(SP.indexOf(SPEED) + 1) % SP.length]; t.innerHTML = `Speed: <b>${SPN[SPEED]}</b>`; if (playing && !asking) tick(); }
       else if (d.p === "quiz") { QUIZ = t.checked; if (!QUIZ && asking) { asking = false; show(); if (playing) tick(); } }
-      else if (d.p === "practice") { stop(); const x = document.getElementById("practice"); if (x && typeof jumpTo === "function") jumpTo(x); else if (x) x.scrollIntoView(); }
-      else if (d.p === "goalsopen") { toggle("goals", true); sections(); show(true); goTo(q("[data-s=goals]"), t); }
+      else if (d.p === "practice") shut(() => { const x = document.getElementById("practice"); if (x && typeof jumpTo === "function") jumpTo(x); else if (x) x.scrollIntoView(); });
+      else if (d.p === "goalsopen") { if (!all()) pick(["goals"]); sections(); show(true); q("[data-s=goals]").scrollIntoView({ block: "nearest" }); landOn(q("[data-sec=goals]")); }
       else if (d.p === "which") { tip(`${Ic("press")} ${pressText()}`, 3600); pulse(); }
       else if (d.p === "how") { stop(); how(); }
       else if (d.p === "mine") { stop(); go(lastOf(0)); const b = q(".pz-acts [data-act]:not(:disabled)"); if (b) b.focus({ preventScroll: true }); }
       else if (d.p === "moreacts") { mem.moreActs = 1; show(); const b = q(`.pz-acts [data-act]:nth-child(4)`); if (b) b.focus({ preventScroll: true }); }
       else if (d.p === "full") { const u = ui(); u.full = !fullCode(); saveUI(); show(); }
-      else if (d.p === "all") { const all = SECS.every(open); for (const s of SECS) toggle(s, !all); ui().full = !all; saveUI(); sections(); show(true); }
-      else if (d.sec) { const on = !open(d.sec); toggle(d.sec, on); sections(); show(true); if (t.matches(":focus-visible")) t.scrollIntoView({ block: "nearest" }); const x = d.sec === "code" ? q(".pz-side") : q(`[data-s=${d.sec}]`); if (on && x) { const b = x.getBoundingClientRect(); if (b.top > innerHeight - 120) goTo(x, t); } }
+      else if (d.p === "all") { const was = all(); pick(was ? [] : SECS); if (was) { ui().tab = "more"; saveUI(); } sections(); show(true); if (q(".pz-side").hidden) q("[data-p=more]").focus({ preventScroll: true }); }
+      else if (d.p === "more") { const tab = ui().tab || "more"; pick(shown().length ? [] : tab === "all" ? SECS : [q(`[data-sec=${tab}]`) ? tab : "more"]); sections(); show(true); }
+      else if (d.sec) { if (all()) q(`[data-s=${d.sec}]`).scrollIntoView({ block: "start", behavior: calm() ? "auto" : "smooth" }); else { const L = shown(); pick(L.length === 1 && L[0] === d.sec ? [] : [d.sec]); sections(); show(true); q(".pz-secs").scrollTop = 0; if (q(".pz-side").hidden) q("[data-p=more]").focus({ preventScroll: true }); } }
       else if (d.o !== undefined) {
         const A = R.steps[i + 1].ask, ok = +d.o === A.a; answered.add(i + 1); mem.asked++; if (ok) mem.right++;
         verdict = () => `<p class="${ok ? "ok" : "bad"}">${Ic(ok ? "check" : "close")} <span><b>${ok ? "Right." : `Not quite. It's: ${at(say(A.opts[A.a], CODE))}.`}</b> ${say(A.why, CODE)}</span></p>`;
@@ -511,26 +578,27 @@ const PLAYER = (() => {
       else if (d.pick) set(d.pick, field(d.pick).num ? +d.v : d.v);
       else if (d.many) { const f = field(d.many), v = mem.inp[f.k], k = f.opts.map(o => o[0]).find(x => String(x) === d.v); set(f.k, f.opts.map(o => o[0]).filter(x => x === k ? !v.includes(k) : v.includes(x))); }
       else if (d.inc || d.dec) { const f = field(d.inc || d.dec); set(f.k, Math.max(f.min, Math.min(f.max, +mem.inp[f.k] + (d.inc ? 1 : -1) * (f.step || 1)))); }
-      else if (d.goal) { const g = P.goals[+d.goal]; load(g.by.inp || P.start, false, false, true); for (const a of g.by.acts || []) { act(P, R, R.steps.length - 1, a); } if (g.by.acts) i = R.steps.length - 1; else i = Math.min(g.by.at === undefined ? Infinity : g.by.at, R.steps.length - 1); inputs(); show(); stage.scrollIntoView({ block: "center", behavior: calm() ? "auto" : "smooth" }); }
+      else if (d.goal) { const g = P.goals[+d.goal]; load(g.by.inp || P.start, false, false, true); for (const a of g.by.acts || []) { act(P, R, R.steps.length - 1, a); } if (g.by.acts) i = R.steps.length - 1; else i = Math.min(g.by.at === undefined ? Infinity : g.by.at, R.steps.length - 1); inputs(); show(); }
     });
     root.addEventListener("keydown", e => {
       const t = e.target; if ((e.key === "Enter" || e.key === " ") && t.matches("g[data-tap]")) { e.preventDefault(); tap(t.dataset.tap); return; }
       if (e.key === "Enter" && t.dataset.in) { e.preventDefault(); t.blur(); if (matchMedia("(pointer:fine)").matches) t.focus({ preventScroll: true }); return; }   // leaving the box applies it, and puts a phone's keyboard away
-      if (t.closest("input,pre,.pz-in,.pz-think,dialog,.pz-guide") || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (t.closest("dialog") !== root || t.closest("input:not([type=checkbox]),textarea,select,pre,.pz-guide") || e.altKey || e.ctrlKey || e.metaKey) return;
+      // the space bar plays and pauses. What the keyboard has gone to keeps its own meaning; Next has Enter and the arrow key
+      if (e.key === " " && !intro()) { if (t.closest("button,summary,label,input") && !t.matches(".pz-ctl [data-p]:not([data-p=which],[data-p=more])") && t.matches(":focus-visible")) return; e.preventDefault(); held = true; if (!e.repeat) play(); return; }
       if (intro()) { if (e.key === "ArrowRight") { e.preventDefault(); q("[data-p=start]").click(); } return; }
       if (e.key === "ArrowRight") { e.preventDefault(); stop(); if (i < R.steps.length - 1) next(); } else if (e.key === "ArrowLeft") { e.preventDefault(); stop(); if (asking) { asking = false; show(); } else go(i - 1); }
     });
+    let held = false; root.addEventListener("keyup", e => { if (e.key === " " && held) { held = false; e.preventDefault(); } });   // or some browsers press the button as well
     root.addEventListener("input", e => { const t = e.target;
       if (t === scrub) { stop(); go(+t.value); }
       else if (t.type === "range" && t.dataset.in) { const f = field(t.dataset.in), v = t.value, a = document.activeElement; if (a && a.matches(TEXT) && root.contains(a)) { a.blur(); t.value = v; }   // the slider moves before the text box is left: what was typed counts first
-        t.nextElementSibling.textContent = f.fmt ? f.fmt(+v, CODE) : v; set(f.k, +v); } });
+        t.nextElementSibling.textContent = f.fmt ? f.fmt(+v, CODE) : v; drag = true; set(f.k, +v); drag = false; } });
     root.addEventListener("change", e => { const t = e.target; if (t.dataset.in && t.type !== "range") { const f = field(t.dataset.in); set(f.k, read(f, t.value)); } });
     q("[data-p=speed]").innerHTML = `Speed: <b>${SPN[SPEED]}</b>`; q("[data-p=quiz]").checked = QUIZ;
-    // another width (a turned phone, another window): the picture has another height now
-    if (typeof ResizeObserver === "function") { let wide = 0; new ResizeObserver(() => { const w = stage.clientWidth; if (w && wide && w !== wide) requestAnimationFrame(() => { forget(); hold(); if (guide) guide.place(); }); wide = w || wide; }).observe(stage); }
-    sections(); show(true); fresh = () => { if (root.isConnected) { sections(); show(true); } };
-    // the very first time, once the picture is really on screen
-    if (!ui().guide && typeof IntersectionObserver === "function") { const o = new IntersectionObserver(L => { if (L.some(x => x.isIntersecting)) { o.disconnect(); if (!ui().guide && !guide && root.isConnected) tour(); } }, { threshold: .55 }); o.observe(q(".pz-pic")); }
+    // another width or height (a turned phone, another window): the picture has another size now
+    if (typeof ResizeObserver === "function") { let was = ""; new ResizeObserver(() => { const now = scr.clientWidth + "|" + root.clientHeight; if (!scr.clientWidth) return; if (was && was !== now) requestAnimationFrame(() => { fit(); if (guide) guide.place(); }); was = now; }).observe(scr); }
+    return { stop, fresh: () => { sections(); show(true); }, show: () => { if (played()[P.id] && !asking && i === R.steps.length - 1 && i) i = 0; dirty = 1; sections(); show(true); toNext(); greet(); } };
   }
   let fresh = null;
   const refresh = () => { if (fresh) fresh(); };   // the setting changed
@@ -548,10 +616,10 @@ const PLAYER = (() => {
   const has = id => id in PLAYS || id in AT;
   const load = id => id in PLAYS || !(id in AT) ? Promise.resolve() : fetchContent(`content/play/${AT[id]}.js`);
   const wait = () => (typeof Lgo === "undefined" ? "" : Lgo("busy", 44)) + "Loading the interactive part…";
-  const slot = id => id in PLAYS ? html(PLAYS[id]) : `<section class="pz" data-slot="${id}" aria-label="Interactive part"><h2 class="hsh">${typeof Sh === "undefined" ? "" : Sh("play")}Play with it</h2><div class="pz-box pz-load" role="status">${wait()}</div></section>`;
+  const slot = id => id in PLAYS ? html(PLAYS[id]) : `<section class="pz" data-slot="${id}" aria-label="Interactive part"><div class="pz-h"><h2 class="hsh">${typeof Sh === "undefined" ? "" : Sh("play")}Play with it</h2></div><div class="pz-pre pz-load" role="status">${wait()}</div></section>`;
   function fill(el, id) {
     const z = el.querySelector(".pz"); if (!z) return; if (id in PLAYS) return mount(z, PLAYS[id]);
-    load(id).then(() => { if (!z.isConnected) return; swapIn(z, html(PLAYS[id]), n => mount(n, PLAYS[id])); if (typeof drawToc === "function") drawToc(); if (progress(id).done) document.dispatchEvent(new CustomEvent("tic:play", { detail: { id } })); }, () => { const b = z.querySelector(".pz-box"); b.innerHTML = `The interactive part couldn't be loaded. <button type="button" class="btn">Try again</button>`; b.querySelector("button").onclick = () => { b.innerHTML = wait(); landOn(b); fill(el, id); }; });   // the contents lead to its new heading, and the lesson's end knows only now how many challenges there are
+    load(id).then(() => { if (!z.isConnected) return; swapIn(z, html(PLAYS[id]), n => mount(n, PLAYS[id])); if (typeof drawToc === "function") drawToc(); if (progress(id).done) document.dispatchEvent(new CustomEvent("tic:play", { detail: { id } })); }, () => { const b = z.querySelector(".pz-pre"); b.innerHTML = `The interactive part couldn't be loaded. <button type="button" class="btn">Try again</button>`; b.querySelector("button").onclick = () => { b.innerHTML = wait(); landOn(b); fill(el, id); }; });   // the contents lead to its new heading, and the lesson's end knows only now how many challenges there are
   }
   return { run, act, say, now, codeOf, copy, goalCtx, boardsHTML, html, mount, words, has, load, slot, fill, layTree, refresh, pieces, progress, BOARDS: Object.keys(B) };
 })();

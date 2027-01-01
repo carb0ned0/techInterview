@@ -452,7 +452,8 @@ const LESSON_TOPICS = ["warm", "arrays", "strings", "two", "window", "stack"];
     await p.keyboard.press("Escape"); await p.waitForSelector("#settings", { state: "hidden" });
     check(inside === 1 && await p.evaluate(() => $("#toast").parentNode === document.body), "above an open dialog it can be pressed, afterwards it is back on the page", inside);
     // a window that belongs to a lesson goes with its page (browser Back): the message in it stays, and so does the next one
-    await p.evaluate(() => { location.hash = "c-dsa.two"; }); await p.waitForFunction(() => curView === "c-dsa.two"); await p.evaluate(() => { location.hash = "c-dsa.window"; }); await p.click('.view.on .pz button:has-text("How to play")', { timeout: 15000 }); await p.waitForSelector(".view.on dialog[open]"); await say("One.");
+    await p.evaluate(() => { location.hash = "c-dsa.two"; }); await p.waitForFunction(() => curView === "c-dsa.two"); await p.evaluate(() => { location.hash = "c-dsa.window"; }); await p.click(".view.on .pz [data-p=open]", { timeout: 15000 }); await p.click(".view.on .pz [data-p=how]"); await p.waitForSelector(".view.on .pz-dlg[open]"); await say("One.");
+    await p.goBack(); await p.waitForFunction(() => !document.querySelector(".view.on dialog[open]") && curView === "c-dsa.window");   // the window is a step in the history of its own
     await p.goBack(); await p.waitForFunction(() => curView === "c-dsa.two"); const kept1 = await on(); await say("Two.").catch(() => {});
     check(kept1 && await on() && await p.textContent("#toast-t") === "Two.", "it outlives the window it stood in, also when that goes with its page", kept1);
     await say("Saved to your list."); said.push(await heard()); check(said.join("|") === "status,Saved to your list.,false,true|status,Reset. Undo.,true,true|status,Saved to your list.,false,true", "a screen reader hears it from a place that was there before, also in a dialog", said);

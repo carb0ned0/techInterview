@@ -35,7 +35,7 @@ const Motion = {
   },
   // what counts as one block inside a list or a grid
   LISTS: ".chcards,.llist,.stats,.todo,.cards,.dgrid,.tgrid,.cmodes,.plvls,.ladder,.grid2,.lesson,.lvl,.hero,.cphero,.cpart,.tds,.hiw,.idx,.lvlegend,.themes",
-  ITEMS: ".chcard,.lrow,.tdh,.tdo,.stat,.dcard,.tcard,.card,.tcardx,.cphero,.phase,.parth,.partprog,.vcard,.wex,.plvl,.mcq,.chk,.landed,.recall1,.donecard,.cpcard,.pz-box,.lquick,.hook,.lgoal,.warm,.faq details,.csteps>li,.fcard,.aibox,.lstep,.call,.eli5,.heatw,.dtab",
+  ITEMS: ".chcard,.lrow,.tdh,.tdo,.stat,.dcard,.tcard,.card,.tcardx,.cphero,.phase,.parth,.partprog,.vcard,.wex,.plvl,.mcq,.chk,.landed,.recall1,.donecard,.cpcard,.pz-pre,.lquick,.hook,.lgoal,.warm,.faq details,.csteps>li,.fcard,.aibox,.lstep,.call,.eli5,.heatw,.dtab",
   io: null, view: null,
   enter(view) {
     if (this.io) this.io.disconnect(); this.io = null; this.view = view;

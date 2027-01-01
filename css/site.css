@@ -704,23 +704,41 @@ html[data-anim=full] .vdots i{transition:background-color .25s}
 @media(pointer:coarse){.vctl button{min-height:44px}.vctl .icon{min-width:44px}}
 /* interactive part of a lesson (js/play.js) */
 .pz{margin:6px 0 30px;container-type:inline-size}
-.pz-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.pz-h h2{margin-top:26px}.pz-h .pz-link:not(:hover){color:var(--mute)}
-.pz-box{position:relative;border:1px solid var(--hair);border-radius:var(--r4);background:var(--card);padding:18px 16px 16px;box-shadow:var(--e1);outline:none}
+/* in the lesson: a small card. The picture as it begins, one sentence, and Play */
+.pz-pre{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);border:1px solid var(--hair);border-radius:var(--r4);background:var(--card);box-shadow:var(--e1);overflow:hidden}
+.pz-look{position:relative;height:216px;overflow:hidden;background:var(--soft);cursor:pointer}.pz-mini{position:absolute;left:50%;top:0;transform-origin:top;pointer-events:none}.pz-mini .pz-svg{max-width:400px}
+.pz-look.cut{-webkit-mask:linear-gradient(#000 68%,transparent);mask:linear-gradient(#000 68%,transparent)}
+.pz-abt{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:20px 26px}
+.pz-pn{font-size:18px;font-weight:650;letter-spacing:-.008em;line-height:1.3;text-wrap:balance}.pz-one{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin:4px 0 16px;color:var(--mute);font-size:15px;line-height:1.45}
+.pz-pb{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}.pz-pb .go{min-height:44px;min-width:112px;justify-content:center;gap:7px}.pz-did{display:inline-flex;align-items:center;gap:5px;font-size:14px;font-weight:500;color:var(--mute)}.pz-did .ic{width:16px;height:16px;stroke-width:3;color:var(--ok)}
+@container (max-width:560px){.pz-pre{grid-template-columns:minmax(0,1fr)}.pz-look{height:148px}.pz-abt{padding:14px 16px 16px}.pz-one{-webkit-line-clamp:2;margin-bottom:12px}}
+.pz-h h2{margin-top:26px}
+/* the window: words, picture, panel. --pg is the edge that nothing crosses */
+html.pz-on{overflow:hidden;padding-right:var(--sbw,0)}   /* the page behind keeps its width while its scroll bar is away */
+dialog.pz-win{width:100%;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border-radius:0;background:var(--card);box-shadow:none;overflow:hidden;container-type:inline-size;--pg:22px}
+html[data-anim=full] dialog.pz-win[open]{animation:pzin .34s var(--ease-step)}@keyframes pzin{from{opacity:0;transform:translateY(18px)}}html[data-anim=full] dialog.pz-win:not([open]){transform:translateY(12px)}
+.pz-box{position:relative;height:100%;overflow:clip;display:grid;grid-template:"top top top" auto "words mid side" minmax(0,1fr)/minmax(290px,max(350px,21vw)) minmax(0,1fr) auto;padding:env(safe-area-inset-top) var(--sr) env(safe-area-inset-bottom) var(--sl);outline:none}
+.pz-top{grid-area:top;display:flex;align-items:center;gap:4px;min-height:56px;padding:0 calc(var(--pg) - 10px) 0 var(--pg);border-bottom:1px solid var(--hair)}.pz-top .icon{width:44px;min-width:0;min-height:44px;padding:0;border:0;background:none;color:var(--mute)}@media(hover:hover){.pz-top .icon:hover{background:var(--fill);color:var(--ink)}}
+.pz-words{grid-area:words;min-height:0;overflow:auto;overscroll-behavior:contain;padding:22px var(--pg) 28px;scrollbar-width:thin;scrollbar-color:var(--inbd) transparent}
+.pz-mid{container:mid/inline-size;grid-area:mid;min-width:0;min-height:0;display:flex;flex-direction:column;padding:18px var(--pg) 18px 0}
+.pz-scr{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain;border-radius:inherit;scrollbar-width:thin;scrollbar-color:var(--inbd) transparent}
+.pz-try{position:absolute;visibility:hidden;inset:0 0 auto;height:0;overflow:hidden}.pz-words .pz-try{position:static}
 .pz p,.pz li{max-width:none}
-.pz-name{display:block;font-size:19px;font-weight:650;letter-spacing:-.008em;line-height:1.3;text-wrap:balance}.pz-story{margin:3px 0 0;color:var(--mute);font-size:15px;line-height:1.5}
+.pz-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px;font-weight:650;letter-spacing:-.008em}.pz-story{margin:12px 0 0;color:var(--mute);font-size:15px;line-height:1.5}
 /* small signs on a leaf. The apricot one is the learner's turn: "what you do" on the start card, then the task */
-.pz-task{display:flex;gap:10px;margin:12px 0 0;line-height:1.45}
+.pz-task{display:flex;gap:10px;margin:0;line-height:1.45}.pz-now{margin-top:20px;padding-top:20px;border-top:1px solid var(--hair)}
 :is(.pz-task,.pz-brief li,.pz-dlg li)>.ic{width:26px;height:26px;margin:-1px 0;padding:5px;border-radius:11px 3px;background:var(--fill);color:var(--mute)}
 :is(.pz-task,.pz-brief li:nth-child(2))>.ic{background:var(--sparksoft);color:var(--sparkink)}
-.pz-pic{position:relative}.pz .pz-tip{position:absolute;left:0;right:0;bottom:10px;width:fit-content;max-width:min(94%,540px);margin:0 auto;padding:9px 14px;border-radius:var(--r2);background:var(--ink);color:var(--card);font-size:14px;line-height:1.4;box-shadow:var(--e2);z-index:3;pointer-events:none}.pz-tip .ic{margin-right:3px;vertical-align:-3px}
+.pz-pic{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;border-radius:var(--r3);background:var(--soft)}.pz .pz-tip{position:absolute;left:0;right:0;bottom:10px;width:fit-content;max-width:min(94%,540px);margin:0 auto;padding:9px 14px;border-radius:var(--r2);background:var(--ink);color:var(--card);font-size:14px;line-height:1.4;box-shadow:var(--e2);z-index:3;pointer-events:none}.pz-tip .ic{margin-right:3px;vertical-align:-3px}
 /* the start card (what this is, what you do, what to watch for, when you're done) and the end card */
-.pz-box.intro :is(.pz-story,.pz-task,.pz-main,.pz-chg,.pz-goals,.pz-think){display:none}
+.pz-box.intro :is(.pz-words,.pz-mid,.pz-side,.pz-n0){display:none}
+.pz-intro{grid-area:2/1/-1/-1;min-height:0;overflow:auto;display:grid;padding:20px var(--pg)}.pz-intro[hidden]{display:none}.pz-intro>div{width:100%;max-width:640px;margin:auto}
 .pz-brief{list-style:none;margin:6px 0 0;padding:0}
 .pz-brief li{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--hair);line-height:1.45;font-size:15.5px}
 .pz-brief li>span{flex:1}.pz-brief .pz-bl{display:block;font-size:13px;line-height:1.3;font-weight:600;color:var(--mute)}
 @container (min-width:560px){.pz-brief li>span{display:grid;grid-template-columns:128px 1fr;align-items:baseline}}
 @container (max-width:440px){.pz-brief{margin-top:3px}.pz-brief li{gap:10px;padding:9px 0;font-size:15px;line-height:1.4}}
-.pz-intro .pz-dr,.pz-end .pz-dr{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}.pz-intro .go{min-width:120px;justify-content:center}
+.pz-intro .pz-dr,.pz-end .pz-dr{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px}.pz-intro .go{min-width:120px;min-height:44px;justify-content:center}
 .pz-end{margin:18px 0 2px;padding-top:18px;border-top:1px solid var(--hair)}
 .pz-eh{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:650}
 .pz-el{display:block;margin-top:9px;font-size:13px;font-weight:600;color:var(--mute)}
@@ -733,7 +751,7 @@ html[data-anim=full] .vdots i{transition:background-color .25s}
 html[data-anim=full] .pz :is(p.ok,p.bad,li.ok .pz-gt)>.ic path{stroke-dasharray:24;animation:drawn .5s var(--ease-step) .08s backwards}
 html:not([data-anim=off]) .pz :is(p.ok,p.bad)>span{animation:fadein .28s ease-out}
 .pz-eg{margin-top:12px}.pz-eg .pz-link{flex:none;margin:-6px 0}.pz-eg ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}.pz-eg li{display:flex;align-items:flex-start;gap:8px;line-height:1.45}.pz-eg li>span:nth-child(2){flex:1}
-.pz-turn{margin:4px 0 12px}.pz-turn>b{display:flex;align-items:center;gap:7px;margin-bottom:6px;font-size:14px;font-weight:650}.pz-turn>b::before{content:"";width:9px;height:9px;border-radius:var(--leaf);background:var(--spark)}
+.pz-turn{margin:10px 0 0}.pz-turn>b{display:flex;align-items:center;gap:7px;margin-bottom:6px;font-size:14px;font-weight:650}.pz-turn>b::before{content:"";width:9px;height:9px;border-radius:var(--leaf);background:var(--spark)}
 .art{width:40px;height:40px;flex:none;overflow:visible}.art :is(path,rect,circle){fill:var(--card);stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.art .a{fill:color-mix(in srgb,var(--ac) 20%,var(--card))}.art .b{fill:color-mix(in srgb,var(--ac) 48%,var(--card))}.art .k{fill:var(--ac)}.art .n{fill:none}.art .i{fill:var(--ink)}.art .w{fill:none;stroke:var(--card)}
 .pz-c .art{width:32px;height:32px}.pz-g .art{width:26px;height:26px}.pz-t .art{width:26px;height:26px;vertical-align:-8px;margin-right:7px}.pz-c:has(.art){padding:5px;gap:2px;min-width:44px}.pz-cells:has(.art):not(:has(.pz-ps)) .pz-c{flex:1 0 auto}.pz-ln:has(.art){align-items:center}.pz-grid:has(.art){align-items:stretch}.pz-grid:has(.art)>i{align-self:center}.pz-li .art{width:26px;height:26px;vertical-align:-8px;margin-right:6px}.pz-bn .art{width:28px;height:28px;margin-right:6px;vertical-align:-8px}.pz-ln .art{width:26px;height:26px;align-self:center}.pz-bl .art{width:24px;height:24px;vertical-align:-7px;margin-right:6px}
 .pz-card.wp,button.pz-card.wp{display:grid;grid-template-columns:auto 1fr;column-gap:9px;align-items:center;align-content:center}.pz-card.wp .art{width:32px;height:32px;grid-row:1/span 2}.pz-card.wp>span:first-of-type:not(:has(~small)){grid-row:1/span 2}
@@ -749,18 +767,21 @@ html:not([data-anim=off]) .pz :is(p.ok,p.bad)>span{animation:fadein .28s ease-ou
 .pz-n[data-tap]:not(.ok,.bad)>:is(circle,rect){stroke:var(--ac);stroke-width:2.5}.pz-e[data-tap] .lb{fill:var(--card);stroke:var(--ac);stroke-width:1.5}.pz-hit{stroke:var(--ac);stroke-width:1.5;stroke-dasharray:6 5}
 .pz-stage :is(div.pz-c,div.pz-g,div.pz-card,div.pz-ln,.pz-li):not(.on,.ok,.bad,.seen,.wait){border-color:var(--pbd)}
 @keyframes pzpulse{0%,100%{opacity:1}50%{opacity:.35}}html:not([data-anim=off]) .pz .pulse{animation:pzpulse .66s ease-in-out 3}html[data-anim=off] .pz .pulse{outline:3px solid var(--ac);outline-offset:3px}
-.pz-plus{position:relative;display:flex;flex-wrap:wrap;gap:2px 4px;margin:12px -7px 0;padding-top:10px;transition:opacity .2s}.pz-plus::before{content:"";position:absolute;inset:0 7px auto;border-top:1px solid var(--hair)}
-.pz-plus button{min-height:40px;padding:0 10px 0 7px;border:0;border-radius:var(--r1);background:none;color:var(--mute);font-size:14px;font-weight:600;gap:6px}@media(hover:hover){.pz-plus button:hover{background:var(--fill);color:var(--ink);text-decoration:none}}
-.pz-plus button.on{background:var(--acsoft);color:var(--actext)}.pz-plus .ic{width:16px;height:16px}.pz-gn{font-style:normal;font-weight:500;font-variant-numeric:tabular-nums}.pz-plus .pz-link{margin-left:auto;padding:0 10px}
-@container (max-width:460px){.pz-plus{display:grid;grid-template-columns:1fr 1fr}.pz-plus button{justify-content:flex-start}.pz-plus .pz-link{margin:0;padding-left:29px}}
-.pz-box.asking :is(.pz-plus,.pz-chg,.pz-goals,.pz-think,[data-p=which]){opacity:.35}
+/* the panel: one tab at a time, or everything one under the other */
+.pz-side{grid-area:side;min-width:0;min-height:0;width:clamp(330px,29vw,430px);display:flex;flex-direction:column;border-left:1px solid var(--hair);container-type:inline-size}.pz-side[hidden],.pz-secs>[hidden]{display:none}
+.pz-plus{flex:none;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 2px;padding:0 10px;box-shadow:inset 0 -1px var(--hair);transition:opacity .2s}
+.pz-secs{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px 18px 24px;scrollbar-width:thin;scrollbar-color:var(--inbd) transparent}
+.pz-side:not(.many) :is(.pz-chg,.pz-goals)>b{display:none}.many .pz-secs>*+*{margin-top:16px;padding-top:16px;border-top:1px solid var(--hair)}.pz-secs>.pz-link{margin-top:18px;padding-left:0}
+.pz-plus button{position:relative;min-height:44px;padding:0 7px;border:0;border-radius:var(--r1);background:none;color:var(--mute);font-size:13.5px;font-weight:600;white-space:nowrap}.pz-plus button:is(:hover,.on){background:none;color:var(--ink)}.pz-plus button:focus-visible{outline-offset:-4px}.pz-plus button.on::after{content:"";position:absolute;left:7px;right:7px;bottom:0;height:2px;border-radius:2px;background:var(--ac)}
+.pz-gn{font-style:normal;font-weight:500;font-size:12.5px;font-variant-numeric:tabular-nums}
+@container (max-width:400px){.pz-plus{padding:0 4px}.pz-plus button{justify-content:center;min-width:44px;padding:0 4px;font-size:clamp(11.5px,3.5cqw,13px)}.pz-plus button.on::after{left:4px;right:4px}.pz-gn{display:none}}
+.pz-box.asking :is(.pz-plus,.pz-chg,.pz-goals,.pz-think,[data-p=which]){opacity:.35}.pz-box:is(.asking,.ended) .pz-what{display:none}.pz-box:is(.asking,.ended) .pz-now{margin:0;padding:0;border:0}
 .pz-ed{position:relative;flex:1;display:flex}.pz-ed>.ic{position:absolute;right:10px;top:12px;width:16px;height:16px;color:var(--mute);pointer-events:none}.pz-f .pz-ed input[type=text]{padding-right:32px}
-:is(.pz-chg,.pz-goals,.pz-think){margin-top:14px;padding-top:12px;border-top:1px solid var(--hair)}.pz-think{padding:0}
 :is(.pz-chg,.pz-goals,.pz-eg)>b{display:flex;align-items:center;gap:8px;font-weight:650}:is(.pz-chg,.pz-goals,.pz-eg)>b>.ic{color:var(--actext)}
 .pz-code .pz-cap{display:flex;justify-content:space-between;align-items:center;min-height:36px;margin:0}.pz-l.off{display:none}.pz-l.off.cut{display:block;font-size:0}.pz-l.off.cut>*{display:none}.pz-l.off.cut::before{content:"\22EF";font-size:14px;color:#8b8b8b}
 .pz-ring{outline:3px solid var(--ac);outline-offset:4px;border-radius:var(--r2)}.pz-svg .pz-ring{outline-offset:3px}
 .pz-guide{position:absolute;z-index:6;width:min(300px,calc(100% - 20px));background:var(--ink);color:var(--card);border-radius:var(--r3);padding:13px 15px;box-shadow:var(--e3);font-size:15px;line-height:1.45}.pz-guide p{margin:0}.pz-dr{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:11px}.pz-guide .small{margin-right:auto;color:inherit;opacity:.75}.pz-guide button.pz-link{color:inherit;opacity:.85;min-height:44px;padding:0 10px}.pz-guide .go{min-height:44px;min-width:76px;justify-content:center}
-dialog.pz-dlg{padding:22px 24px;width:min(540px,94vw)}dialog.pz-dlg h3{margin:0 0 6px;font-size:19px}.pz-dlg p{margin:0}.pz-dlg ul{list-style:none;margin:14px 0 0;padding:0}.pz-dlg li{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--hair);line-height:1.45}
+dialog.pz-dlg{padding:22px 24px;width:min(540px,94vw)}dialog.pz-dlg h3{margin:0 0 6px;font-size:19px}.pz-dlg p{margin:0}.pz-dlg ul{list-style:none;margin:14px 0 0;padding:0}.pz-keys{margin-top:12px!important;color:var(--mute)}@media(pointer:coarse){.pz-keys{display:none}}.pz-dlg li{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--hair);line-height:1.45}
 .pz-in{margin-top:9px}
 .pz-fs{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
 .pz-f{display:flex;align-items:center;gap:9px;font-size:14.5px;font-weight:600;max-width:100%}.pz-f>span{overflow-wrap:break-word}
@@ -779,10 +800,9 @@ dialog.pz-dlg{padding:22px 24px;width:min(540px,94vw)}dialog.pz-dlg h3{margin:0 
 .pz-tries{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:11px;font-size:14px;color:var(--mute)}
 .pz-tries button{min-height:36px;padding:3px 12px;font-size:14px;font-weight:500;gap:6px}
 .pz-hint{margin:9px 0 0;color:var(--mute)}
-.pz-main{margin-top:16px}
-.pz-stage{background:var(--soft);border-radius:var(--r3);padding:12px 14px 13px;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-start;align-content:flex-start}
-/* where you are: a leaf for each step, in the gap under the picture. They are cut out of one bar, so a part with sixty steps costs no more than one with six */
-.pz-dots{--row:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-3 0 13 7' preserveAspectRatio='none'%3E%3Cpath d='M4.1 0H6.3A.7.7 0 0 1 7 .7V2.9A4.1 4.1 0 0 1 2.9 7H.7A.7.7 0 0 1 0 6.3V4.1A4.1 4.1 0 0 1 4.1 0Z'/%3E%3C/svg%3E");position:absolute;inset:calc(100% + 6px) 0 auto;width:calc(var(--of)*13px);max-width:100%;height:7px;margin:0 auto;overflow:hidden;pointer-events:none;background:linear-gradient(90deg,color-mix(in srgb,var(--ac) 45%,var(--card)) calc(100%*var(--at)/var(--of)),var(--hair3) 0);-webkit-mask:var(--row) 0 0/calc(100%/var(--of)) 100%;mask:var(--row) 0 0/calc(100%/var(--of)) 100%}
+.pz-stage{flex:none;width:100%;max-width:880px;margin:auto;padding:14px 16px 15px;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-start;align-content:flex-start}.pz-stage>.pz-b:not(:has(>.pz-svg)){zoom:var(--z,1)}
+/* where you are: a leaf for each step, under the picture. They are cut out of one bar, so a part with sixty steps costs no more than one with six */
+.pz-dots{--row:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-3 0 13 7' preserveAspectRatio='none'%3E%3Cpath d='M4.1 0H6.3A.7.7 0 0 1 7 .7V2.9A4.1 4.1 0 0 1 2.9 7H.7A.7.7 0 0 1 0 6.3V4.1A4.1 4.1 0 0 1 4.1 0Z'/%3E%3C/svg%3E");flex:none;width:calc(var(--of)*13px);max-width:100%;height:7px;margin:9px auto 0;overflow:hidden;pointer-events:none;background:linear-gradient(90deg,color-mix(in srgb,var(--ac) 45%,var(--card)) calc(100%*var(--at)/var(--of)),var(--hair3) 0);-webkit-mask:var(--row) 0 0/calc(100%/var(--of)) 100%;mask:var(--row) 0 0/calc(100%/var(--of)) 100%}
 .pz-dots b{display:block;width:calc(100%/var(--of));height:100%;background:var(--ac);transform:translateX(calc(var(--at)*100%))}
 html[data-anim=full] .pz-dots b{transition:transform .3s var(--ease-step)}
 .pz-b{flex:1 1 100%}.pz-b.half{flex:1 1 210px}
@@ -826,7 +846,7 @@ button.pz-g{min-height:40px;min-width:40px;border-color:var(--acline);color:var(
 .pz-box.code .pz-t td{font-family:var(--mono);font-size:13.5px}
 .pz-t tr{transition:background-color .25s,opacity .25s}.pz-t tr.on td{background:var(--ac);color:var(--acink)}.pz-t tr.seen td{background:var(--acsoft)}.pz-t tr.ok td{background:var(--okbg);color:var(--okink)}.pz-t tr.bad td{background:var(--badbg);color:var(--badink)}.pz-t tr.dim td{color:var(--mute);text-decoration:line-through}
 .pz-t .nul{font-style:italic;color:var(--mute)}.pz-t .pz-tt{padding:0}.pz-tt button{border:0;background:none;min-height:38px;min-width:40px;padding:0;justify-content:center;color:inherit}
-.pz-svg{display:block;width:100%;max-width:var(--mw);margin:0 auto;height:auto;overflow:visible;user-select:none;-webkit-user-select:none}
+.pz-svg{display:block;width:100%;max-width:calc(var(--mw)*var(--z,1));margin:0 auto;height:auto;overflow:visible;user-select:none;-webkit-user-select:none}
 .pz-svg text{font:600 13px var(--font,"Hanken Grotesk",sans-serif);fill:var(--ink);text-anchor:middle}
 .pz-svg text.sub{font-size:11.5px;font-weight:500;fill:var(--mute);paint-order:stroke;stroke:var(--soft);stroke-width:4px;stroke-linejoin:round}.pz-svg text.sub.e{text-anchor:end}.pz-svg text.ln{text-anchor:start;font-size:12.5px}
 .pz-e .cv,.pz-e path.hit{fill:none}.pz-e>line,.pz-e>path{stroke:var(--inbd);stroke-width:2;transition:stroke .25s,stroke-width .25s}.pz-e .ah{fill:var(--inbd);stroke:none;transition:fill .25s}
@@ -859,31 +879,30 @@ html[data-anim=reduced] .pz-m{animation:fadein .3s ease-out}html[data-anim=reduc
 .pz-plot .pl{fill:none;stroke:var(--inbd);stroke-width:2.2}.pz-plot .pl.on{stroke:var(--ac)}.pz-plot .pl.seen{stroke:var(--acline);stroke-dasharray:4 3}.pz-plot .pl.ok{stroke:var(--ok)}.pz-plot .pl.bad{stroke:var(--bad)}.pz-hit{fill:transparent;cursor:crosshair}.pz-s:not([data-tap]){pointer-events:none}
 .pz-text{font:500 14.5px/1.55 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);border:1px solid var(--plane);border-radius:8px;padding:8px 12px}
 .pz-text.ok{border-color:var(--ok);background:var(--okbg)}.pz-text.bad{border-color:var(--bad);background:var(--badbg)}
-.pz-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.pz-acts button{border-color:transparent;background:var(--acsoft);color:var(--actext);min-height:44px;gap:7px}.pz-acts button:hover:not(:disabled){border-color:var(--ac)}
-.pz-say{min-height:3.1em;margin:18px 2px 8px;line-height:1.55}.pz-say code{font-size:.92em}
+.pz-acts{display:flex;flex-wrap:wrap;gap:8px}.pz-acts button{border-color:transparent;background:var(--acsoft);color:var(--actext);min-height:44px;gap:7px}.pz-acts button:hover:not(:disabled){border-color:var(--ac)}
+.pz-say{min-height:max(3.1em,min(var(--say,0px),34vh));margin:0 0 12px;line-height:1.55}.pz-say code{font-size:.92em}.pz-try .pz-say{min-height:0;margin:0}
 .pz-re{display:inline-block;margin-right:.3em;padding:0 .55em;border-radius:6px;background:var(--acsoft);color:var(--actext);font-size:.84em;font-weight:600;line-height:1.7}
 .pz-ask{margin:0 0 10px}.pz-ask p{padding:0 2px 3px}.pz-ask.open{border-radius:var(--r3);background:var(--sparksoft);padding:13px 15px}:is(.pz-ask,.pz-eq)>b>.ic{margin-right:4px;color:var(--sparkink)}
 .pz-opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.pz-opts button{min-height:44px;text-align:left}.pz-opts button:hover{border-color:var(--ac)}
 html[data-anim=full] :is(.pz-ask.open,.pz-end){animation:pzask .36s var(--ease-step)}@keyframes pzask{from{opacity:0;transform:translate(-3px,8px)}}html[data-anim=reduced] :is(.pz-ask.open,.pz-end){animation:fadein .2s ease-out}
-.pz-ctl{display:flex;flex-wrap:wrap;gap:7px;align-items:center}@container (max-width:460px){.pz-acts:has(>:nth-child(3)){display:grid;grid-template-columns:repeat(auto-fit,minmax(136px,1fr))}.pz-acts button{white-space:normal;text-align:left;justify-content:flex-start;line-height:1.25;padding:6px 11px;font-size:14.5px}.pz-ctl{flex-wrap:wrap}.pz-ctl .go{flex:1}.pz-ctl .pz-n0{padding:0 4px}.pz-f:has(.seg){flex-direction:column;align-items:stretch;gap:5px;flex:1 1 100%}.pz-f .seg button{flex:1 1 auto;justify-content:center}}.pz-ctl button{min-height:44px;min-width:44px;padding:0 10px;justify-content:center}.pz-ctl .go{min-width:104px;gap:6px}
+.pz-ctl{display:flex;gap:7px;align-items:center;margin-top:12px}.pz-ctl button{flex:none;min-height:44px;min-width:44px;padding:0 10px;justify-content:center}.pz-ctl .go{min-width:112px;gap:6px}.pz-ctl .pz-more{gap:7px;border-color:var(--hair2);font-weight:600}.pz-more .ic{width:17px;height:17px}.pz-ctl .pz-more.on{border-color:transparent;background:var(--acsoft);color:var(--actext)}
+@container (max-width:460px){.pz-acts:has(>:nth-child(3)){display:grid;grid-template-columns:repeat(auto-fit,minmax(136px,1fr))}.pz-acts button{white-space:normal;text-align:left;justify-content:flex-start;line-height:1.25;padding:6px 11px;font-size:14.5px}.pz-f:has(.seg){flex-direction:column;align-items:stretch;gap:5px;flex:1 1 100%}.pz-f .seg button{flex:1 1 auto;justify-content:center}}
 /* a question is open, or the end is reached: the answer or the way out leads, and these step back */
-.pz-ctl .go.soft,.asking .pz-ctl .go,.pz-ctl:has(+.pz-end:not([hidden])) .go{border-color:var(--hair2);background:none;box-shadow:none;color:var(--actext)}:is(.pz-ctl .go.soft,.asking .pz-ctl .go,.pz-ctl:has(+.pz-end:not([hidden])) .go):hover{background:var(--fill)}
+.pz-ctl .go.soft,.asking .pz-ctl .go,.ended .pz-ctl .go{border-color:var(--hair2);background:none;box-shadow:none;color:var(--actext)}:is(.pz-ctl .go.soft,.asking .pz-ctl .go,.ended .pz-ctl .go):hover{background:var(--fill)}
 .pz-ctl [aria-label=Pause]{border-color:transparent;background:var(--acsoft);color:var(--actext)}
-.pz-ctl button.pz-link{margin-left:auto;white-space:nowrap;min-height:40px;gap:5px}@container (max-width:460px){.pz-ctl button.pz-link{min-height:36px}}.pz-n0{padding:0 5px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap}
-.pz-row{display:flex;gap:6px;align-items:center;flex:1 1 100%}.pz-row .icon{min-height:44px;min-width:44px;justify-content:center}.pz-opt{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;margin-top:8px;font-size:14px;color:var(--mute)}.pz-opt label{display:flex;gap:7px;align-items:center;min-height:36px;cursor:pointer}.pz-opt input{width:18px;height:18px;accent-color:var(--ac)}
+.pz-ctl button.pz-link{margin-left:auto;white-space:nowrap;gap:5px}.pz-ctl:not(:has(.pz-link)) .pz-more{margin-left:auto}@container mid (max-width:560px){.pz-ctl .pz-link{border:1px solid var(--hair2)}.pz-ctl .pz-link>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}.pz-n0{flex:none;padding:0 8px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap}
+.pz-row{display:flex;gap:6px;align-items:center;flex:1 1 100%}.pz-row .icon{min-height:44px;min-width:44px;justify-content:center}.pz-opt{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;font-size:14px;color:var(--mute)}.pz-opt label{display:flex;gap:7px;align-items:center;min-height:36px;cursor:pointer}.pz-opt input{width:18px;height:18px;accent-color:var(--ac)}
 button.pz-link{border:0;background:none;min-height:36px;padding:0 4px;font-size:14px;font-weight:500;color:var(--actext)}button.pz-link:hover{text-decoration:underline;background:none}
 @media(pointer:coarse){.pz-plus button,.pz-opt label{min-height:44px}:is(button.pz-link:not(.pz-plus>*),.pz-tries button){position:relative}:is(button.pz-link:not(.pz-plus>*),.pz-tries button)::after{content:"";position:absolute;inset:-4px 0}}
-.pz-code pre{margin:0;padding:10px 0;border:1px solid var(--hair);border-radius:12px;color:#e4e6f0;font:500 calc(var(--edfs,13.5px) - .5px)/1.65 var(--mono);overflow:auto;max-height:min(420px,60vh);position:relative}
+.pz-code pre{margin:0;padding:10px 0;border:1px solid var(--hair);border-radius:12px;color:#e4e6f0;font:500 calc(var(--edfs,13.5px) - .5px)/1.65 var(--mono);overflow:auto;position:relative}
 @container (min-width:760px){.pz-code pre{font-size:calc(var(--edfs,13.5px) - 1px)}}.pz-code pre{scrollbar-width:thin}.pz-l{display:block;padding:0 12px;width:max-content;min-width:100%;white-space:pre}.pz-l.on{background:rgb(134 189 236/.22);box-shadow:inset 3px 0 #86bdec}
-.pz-side:has(.pz-code:empty){display:none}.pz-side{margin-top:14px}
-@container (min-width:760px){.pz-box.two .pz-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.86fr);gap:18px}.pz-side{margin-top:0}}
+.pz-code:empty{display:none}.pz-real{margin:0 0 12px;line-height:1.5}[data-s=code]>.pz-t{width:100%}[data-s=code]>.pz-t td{white-space:normal}
 .pz-goals ul{list-style:none;margin:6px 0 0;padding:0}.pz-goals li{display:flex;gap:10px;align-items:center;padding:3px 0;font-size:15px}.pz-goals li>span:nth-child(2){flex:1}
 .pz-gt{flex:none;width:18px;height:18px;margin:2px;border:1.5px solid var(--inbd);border-radius:8px 2px}.ok>.pz-gt{border:0;color:var(--ok)}.pz-gt .ic{display:block;width:22px;height:22px;margin:-2px;stroke-width:3}
 .pz-goals .pz-link{flex:none}
 .pz-foot{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:4px 32px;margin-top:4px}.pz-foot h3{margin-top:20px}.pz-foot ul{margin:0;padding-left:20px}.pz-foot li{margin:4px 0}
 .pz-map.fd{margin-top:16px}.pz-map>summary{font-weight:600}.pz-map .pz-t{margin:4px 0 8px}
-.pz-go{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:14px 0 0}.pz-go .small{flex:1 1 150px;line-height:1.4}
-.pz-load{min-height:560px;display:grid;place-items:center;color:var(--mute);align-content:center;gap:10px}html:not([data-anim=off]) :is(.pz-load,.wwait) .lgo{animation:fadein .3s .2s backwards}
+.pz-pre.pz-load{min-height:218px;padding:16px;grid-template-columns:none;place-items:center;color:var(--mute);align-content:center;gap:10px}html:not([data-anim=off]) :is(.pz-load,.wwait) .lgo{animation:fadein .3s .2s backwards}
 .pz-code pre.prose .pz-l{white-space:pre-wrap;width:auto;font:500 14.5px/1.55 var(--font,"Hanken Grotesk",sans-serif);padding:4px 12px}
 .pz-many{display:flex;flex-wrap:wrap;gap:6px}.pz-many button{min-height:40px;padding:3px 12px;font-size:14px;font-weight:500;gap:5px}.pz-many button.on{border-color:var(--ac);background:var(--acsoft);color:var(--actext)}
 .pz-f:has(.pz-many){flex-direction:column;align-items:flex-start;gap:6px;flex:1 1 100%}
@@ -900,10 +919,34 @@ button.pz-link{border:0;background:none;min-height:36px;padding:0 4px;font-size:
 .pz-frames{display:grid;gap:6px}.pz-fr{border:1.5px solid var(--inbd);background:var(--card);border-radius:10px;padding:7px 10px}.pz-fn{font:600 13px var(--mono);margin-bottom:5px}.pz-fr .pz-var{background:var(--soft)}
 .pz-scene .pz-s>*{transition:stroke .25s,fill .25s}.pz-s>line,.pz-s>path{stroke:var(--inbd);stroke-width:2;stroke-linejoin:round}.pz-s>path{fill:var(--card);fill-opacity:.7}.pz-s>path.op{fill:none}.pz-s>.ah{fill:var(--inbd);stroke:none;fill-opacity:1}.pz-s>circle{fill:var(--card);stroke:var(--inbd);stroke-width:2}.pz-s.on>:is(line,path,circle){stroke:var(--ac);stroke-width:3}.pz-s.on>.ah,.pz-s.on.dot>circle{fill:var(--ac)}.pz-s.seen>:is(line,path,circle){stroke:var(--acline)}.pz-s.seen>:is(path,circle){fill:var(--acsoft)}.pz-s.ok>:is(line,path,circle){stroke:var(--ok);stroke-width:3}.pz-s.ok>.ah,.pz-s.ok.dot>circle{fill:var(--ok)}.pz-s.bad>:is(line,path,circle){stroke:var(--bad);stroke-width:3}.pz-s.bad>.ah,.pz-s.bad.dot>circle{fill:var(--bad)}.pz-s.dim>:not(text){opacity:.4}.pz-s.dim>text{fill:var(--mute)}.pz-s.dim>line{stroke-dasharray:4 4}.pz-s.wait>:is(line,path,circle){stroke:var(--ac);stroke-dasharray:5 4}
 .pz-pix{border-radius:4px}.pz-pix .gl{fill:none;stroke:var(--inbd);stroke-width:.4}.pz-pix .mk{fill:none;stroke:var(--ink);stroke-width:2;paint-order:stroke}
-@media(max-width:600px){.pz-code pre{font-size:calc(var(--edfs,13.5px) - 1px)}.pz-box{padding:15px 8px 12px}.pz-stage{padding:10px 10px 11px}.pz-ctl .go{min-width:88px;padding:0 8px}.pz-ctl{gap:5px}.pz-f.wide{flex-basis:100%}}
-/* on a phone the picture goes from edge to edge of its card: the letters in the drawings grow with it */
-@media(max-width:480px){.pz-pic{margin:0 -8px}.pz-stage{padding-block:9px;border-radius:0}.pz-say{margin:15px 2px 6px;line-height:1.5}}
-@media print{.pz-dots,.pz-in,.pz-ctl,.pz-opt,.pz-turn,.pz-goals,.pz-plus,.pz-h .pz-link,.pz-go,.pz-ask{display:none!important}}
+@media(max-width:600px){.pz-code pre{font-size:calc(var(--edfs,13.5px) - 1px)}.pz-stage{padding:10px 10px 11px}.pz-f.wide{flex-basis:100%}}
+/* a phone or a small tablet: the picture on top, under it the words, and the buttons stay at the bottom. The panel takes the place of the task, the sentence stays */
+@media(max-width:899px),(max-height:520px){
+ dialog.pz-win{--pg:16px}
+ .pz-box{grid-template:"top" auto "pic" minmax(0,auto) "dots" 20px "words" minmax(calc(min(var(--say,76px),37vh) + 16px),1fr) "turn" auto "ctl" auto/minmax(0,1fr)}
+ .pz-mid{display:contents}.pz-pic{grid-area:pic;border-radius:0}.pz-dots{grid-area:dots;margin:7px auto 6px}.pz-turn{grid-area:turn;margin:8px var(--pg) 0;max-height:30vh;overflow:auto}.pz-ctl{grid-area:ctl;margin:10px var(--pg) 12px;gap:6px}
+ .pz-words{display:flex;flex-direction:column;padding:12px var(--pg) 8px}.pz-now{order:-1;margin:0;padding:0;border:0}.pz-what{margin-top:6px;padding-top:12px;border-top:1px solid var(--hair)}.pz-say{margin-bottom:8px}.pz-box:is(.asking,.ended) .pz-say{min-height:0}
+ .pz-box.ended .pz-pic{max-height:38vh}   /* the end card needs the room */
+ .pz-ctl .go{flex:1;min-width:0}.pz-ctl button.pz-link{margin:0;padding:0;border:1px solid var(--hair2)}.pz-ctl button>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.pz-ctl .pz-more{margin:0!important}
+ .pz-side{grid-area:side;width:auto;border:0;border-top:1px solid var(--hair)}.pz-secs{padding:14px var(--pg) 18px}
+ .pz-box.asking{grid-template-rows:auto minmax(min(22vh,var(--tall,22vh)),auto) 20px minmax(min-content,1fr) auto auto}.pz-box.asking .pz-words{max-height:calc(78vh - 150px);max-height:calc(78dvh - 150px)}
+ .pz-box.more:not(.asking){grid-template:"top" auto "pic" minmax(0,auto) "dots" 20px "words" auto "turn" auto "side" minmax(36%,1fr) "ctl" auto/minmax(0,1fr)}.pz-box.more:not(.asking) .pz-words{max-height:24vh}.pz-box.more .pz-what{display:none}.pz-box.more .pz-say{min-height:0}.pz-box.more.asking .pz-side{display:none}.pz-box.more .pz-turn{max-height:104px}.pz-box.more .pz-turn:has([data-p=mine]){display:none}
+}
+@media(min-width:600px) and (max-width:899px) and (min-height:521px){dialog.pz-win{--pg:28px}.pz-ctl{justify-content:center}.pz-ctl .go{flex:0 1 220px}}
+@media(max-width:899px) and (max-height:700px){.pz-box.ended:has([data-eq]) .pz-turn{display:none}}   /* little room: the question first, then your own turn */
+/* a phone held sideways: the picture on the left, everything else beside it */
+@media(max-height:520px) and (min-width:600px){
+ .pz-intro{padding-top:2px;padding-bottom:0}.pz-brief li{padding:7px 0}.pz-intro .pz-dr{position:sticky;bottom:0;margin:0;padding:8px 0 10px;background:var(--card)}   /* Start stays in sight */
+ .pz-words{padding-top:7px;padding-bottom:3px}.pz-say{margin-bottom:4px}
+ .pz-top{min-height:46px}.pz-pic,.pz-box.ended .pz-pic{border-radius:0;max-height:none}.pz-ctl{margin:8px var(--pg) 10px}
+ .pz-box{grid-template:"top top" auto "pic words" minmax(0,1fr) "pic turn" auto "pic ctl" auto "dots ctl" 18px/minmax(0,1.1fr) minmax(0,1fr)}.pz-dots{margin:0 auto 6px;align-self:end}
+ .pz-box.asking{grid-template-rows:auto minmax(0,1fr) auto auto 18px}.pz-box.asking .pz-words{max-height:none}
+ .pz-box.more:not(.asking){grid-template:"top top" auto "pic words" auto "pic turn" auto "pic side" minmax(0,1fr) "pic ctl" auto "dots ctl" 18px/minmax(0,1.1fr) minmax(0,1fr)}.pz-box.more:not(.asking) .pz-words{max-height:26vh}.pz-box.more .pz-turn{display:none}
+}
+@media(min-width:1200px) and (max-width:1599px) and (min-height:521px){.pz-box.more{grid-template-columns:290px minmax(0,1fr) auto}}   /* beside the panel the picture needs the room more than the words do */
+/* not wide enough for three columns: with the panel open the sentence goes over the picture */
+@media(min-width:900px) and (max-width:1199px) and (min-height:521px){.pz-box.more{grid-template:"top top" auto "words side" auto "mid side" minmax(0,1fr)/minmax(0,1fr) auto}.pz-box.more .pz-what{display:none}.pz-box.more .pz-now{margin:0;padding:0;border:0}.pz-box.more .pz-words{max-height:38vh;padding-bottom:0}.pz-box.more .pz-mid{padding:6px var(--pg) 18px}}
+@media print{.pz-pb{display:none!important}}
 /* ============ Tech atlas ============ */
 .crumb{font-size:14px;color:var(--mute);margin:0 0 6px}.crumb a{color:var(--mute)}
 .row{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
@@ -1464,7 +1507,7 @@ body:is(.toc-open,.toc-peek) .tocrail{opacity:0}
  .tocrail i{width:10px}
 }
 @media print{.tocrail{display:none}}
-@media print{.toast,dialog:is(.kdlg,.find,.setdlg,.updmodal,.pz-dlg)[open]{display:none}}   /* a window that is open would lie over every sheet of paper: the page is printed */
+@media print{.toast,dialog:is(.kdlg,.find,.setdlg,.updmodal,.pz-dlg,.pz-win)[open]{display:none}}   /* a window that is open would lie over every sheet of paper: the page is printed */
 html[data-anim=off] :is(.tocrail,.tocrail i,.tocind){transition:none}
 /* a part that opens and closes smoothly to its own height */
 .fold{display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--dur-m) var(--ease-emph)}
