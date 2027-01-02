@@ -1545,7 +1545,7 @@ def send(ip, at):
     turn: { inp: start("elm"), e: "Now the parcel goes to Elm Street, and no crossing has a sign for that. Does it arrive all the same?", c: "Now the address is in no /24 of the tables. Which row wins, and where does the packet end up?" },
     inputs: [{ k: "to", n: { e: "Send it to", c: "Destination" }, t: "pick", opts: Object.keys(DEST).map(k => [k, { e: DEST[k].s, c: DEST[k].ip }]) }],
     tries: [
-      { n: { e: "Oak Street's sign is gone", c: "The /24 route is withdrawn" }, inp: start("oak", ["24"]) },
+      { n: { e: "Hill Farm, without its sign", c: "10.9.9.9, and the /8 route is withdrawn" }, inp: start("farm", ["8"]) },
       { n: { e: "Road from C to E closed", c: "Link C-E down" }, inp: start("oak", [], { "C-E": 2 }) },
       { n: { e: "Another country", c: "Only the default route fits" }, inp: start("far") },
     ],
