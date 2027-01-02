@@ -152,22 +152,23 @@ const FIND = (() => {
   }
 
   // ---------- quick answers ----------
-  // A sum: + - * / ^ % ! ( ), sqrt, log, log2, ln, hex and binary numbers, and k, m, b for thousand, million, billion. Whole numbers stay exact, however long. % is the rest, as in Python.
+  // A sum: + - * / // ^ % ! ( ), sqrt, log, log2, ln, hex and binary numbers, and k, m, b for thousand, million, billion. Whole numbers stay exact, however long. // and % are the whole part and the rest, as in Python.
+  const ZERO = "division by zero";
   function calc(q) {
-    const T = [], re = /\s*(?:(0x[\da-f]+|0b[01]+)\b|(\d+(?:\.\d+)?(?:e[+-]?\d+)?|\.\d+)(?:\s?(thousand|million|billion|k|m|b)\b)?|(sqrt|log2|log10|log|ln)\b|(\*\*|[-+*\/^%!()]))/y;
+    const T = [], re = /\s*(?:(0x[\da-f]+|0b[01]+)\b|(\d+(?:\.\d+)?(?:e[+-]?\d+)?|\.\d+)(?:\s?(thousand|million|billion|k|m|b)\b)?|(sqrt|log2|log10|log|ln)\b|(\*\*|\/\/|[-+*\/^%!()]))/y;
     const s = q.toLowerCase().trim().replace(/=$/, "").replace(/(\d),(?=\d{3}(?!\d))/g, "$1").replace(/[−–]/g, "-").replace(/÷/g, "/").replace(/×/g, "*").replace(/([\d)]\s*)x(?=\s*[\d(])/g, (m, a, i, all) => a === "0" && /0x[\da-f]+/.test(all.slice(i)) && !/\d/.test(all[i - 1] || "") ? m : a + "*").trim();
     while (re.lastIndex < s.length) { const m = re.exec(s); if (!m) return null; T.push(m[1] ? { v: whole(BigInt(m[1])) } : m[2] ? { v: read(m[2], m[3]) } : { o: m[4] || (m[5] === "**" ? "^" : m[5]) }); }
     if (!T.some(t => t.v) || !T.some(t => t.o && !/[()]/.test(t.o)) && !/^0[xb]/.test(s)) return null;
     let i = 0; const on = (...L) => T[i] && L.includes(T[i].o) && T[i++].o;
-    try { const v = sum(); if (i < T.length || !Number.isFinite(v.n) && !v.b) return null; return { q: s, v }; } catch (e) { return null; }
+    try { const v = sum(); if (i < T.length || !Number.isFinite(v.n) && !v.b) return null; return { q: s, v }; } catch (e) { return e === ZERO ? { q: s, zero: true } : null; }
     function whole(b) { return { n: Number(b), b }; }
     function real(n) { return Number.isSafeInteger(n) ? whole(BigInt(n)) : { n, b: null }; }
     function read(t, k) { const u = { k: 1e3, thousand: 1e3, m: 1e6, million: 1e6, b: 1e9, billion: 1e9 }[k] || 1; return /^\d+$/.test(t) ? whole(BigInt(t) * BigInt(u)) : real(+t * u); }
     function sum() { let a = mul(), o; while (o = on("+", "-")) { const b = mul(); a = a.b !== null && b.b !== null ? whole(o === "+" ? a.b + b.b : a.b - b.b) : real(o === "+" ? a.n + b.n : a.n - b.n); } return a; }
     function mul() {
-      let a = neg(), o; while (o = on("*", "/", "%")) {
-        const b = neg(), B = a.b !== null && b.b !== null; if (o !== "*" && !b.n) throw 0;
-        if (o === "*") a = B ? whole(a.b * b.b) : real(a.n * b.n); else if (o === "/") a = B && a.b % b.b === BigInt(0) ? whole(a.b / b.b) : real(a.n / b.n); else a = B ? whole((a.b % b.b + b.b) % b.b) : real((a.n % b.n + b.n) % b.n);
+      let a = neg(), o; while (o = on("*", "//", "/", "%")) {
+        const b = neg(), B = a.b !== null && b.b !== null; if (o !== "*" && !b.n) throw ZERO;
+        if (o === "//") a = B ? whole((a.b - (a.b % b.b + b.b) % b.b) / b.b) : real(Math.floor(a.n / b.n)); else if (o === "*") a = B ? whole(a.b * b.b) : real(a.n * b.n); else if (o === "/") a = B && a.b % b.b === BigInt(0) ? whole(a.b / b.b) : real(a.n / b.n); else a = B ? whole((a.b % b.b + b.b) % b.b) : real((a.n % b.n + b.n) % b.n);
       } return a;
     }
     function neg() { if (on("-")) { const a = neg(); return a.b !== null ? whole(-a.b) : real(-a.n); } return pow(); }
@@ -180,12 +181,14 @@ const FIND = (() => {
       if (on("(")) { const a = sum(); if (!on(")")) throw 0; return a; } const t = T[i++]; if (!t || !t.v) throw 0; return t.v;
     }
   }
-  // the number as it is read, as it is copied, and in words
+  // The number as it is read, as it is copied, and in words. A computer's 0.1 + 0.2 is a hair more than 0.3, so the last digits are left out: after 12 in a small number, and in a large
+  // one only what it can't know, after 15. If that changes a large number, "about" stands before it.
   function shown({ n, b }) {
     const commas = s => s.replace(/\B(?=(\d{3})+$)/g, ","), e = () => { const t = b === null ? "" : String(b).replace("-", ""), [m, x] = b === null ? n.toExponential(3).split("e") : [(n < 0 || b < 0 ? "-" : "") + t[0] + "." + t.slice(1, 4), t.length - 1]; return `${+m} × 10^${+x}`; };
     const a = Math.abs(n), W = [[1e12, "trillion"], [1e9, "billion"], [1e6, "million"]].find(w => a >= w[0]), near = a >= 1e15 ? "about " + e() : W && a !== W[0] ? `about ${+(n / W[0]).toPrecision(3)} ${W[1]}` : "";
     if (b !== null) { const s = String(b), long = s.length > 42; return [long ? "about " + e() : commas(s), s, long ? s.length + " digits" : near]; }
-    if (a && (a < 1e-6 || a >= 1e15)) return [e(), String(n), ""]; const s = String(+n.toPrecision(12)), [w, f] = s.split("."); return [commas(w) + (f ? "." + f : ""), s, near];
+    if (a && (a < 1e-6 || a >= 1e15)) { const t = e(); return [(+t.replace(" × 10^", "e") === n ? "" : "about ") + t, String(n), ""]; }
+    const s = String(+n.toPrecision(a >= 1e11 ? 15 : 12)), [w, f] = s.split("."); return [(a >= 1e11 && +s !== n ? "about " : "") + commas(w) + (f ? "." + f : ""), s, near];
   }
   // What a term means, in the words of the lesson that explains it. Several lessons explain "heap": the one with that name answers.
   const key = L => L.map(w => w.length < 4 ? w : w.replace(/ies$/, "y").replace(/(sh|ch|ss|x)es$/, "$1").replace(/([^s])s$/, "$1")).join("");
@@ -206,7 +209,8 @@ const FIND = (() => {
   const lesson = l => `${l.num} ${l.c.n}`;
   function answer(q) {
     if (SET.spAns === false) return null;
-    const c = calc(q); if (c) { const [t, copy, note] = shown(c.v); return { k: "act", ans: 1, icon: "quick", alone: true, b: t, x: note, from: "Copy", t: `${c.q} = ${t}`, run: () => (navigator.clipboard ? navigator.clipboard.writeText(copy) : Promise.reject()).then(() => toast("Copied."), () => toast(`${c.q} = ${t}`)) }; }
+    const c = calc(q); if (c && c.zero) return { k: "act", ans: 1, icon: "quick", alone: true, b: "Can't divide by zero", x: "", from: "", t: "Can't divide by zero", ask: q };
+    if (c) { const [t, copy, note] = shown(c.v); return { k: "act", ans: 1, icon: "quick", alone: true, b: t, x: note, from: "Copy", t: `${c.q} = ${t}`, run: () => (navigator.clipboard ? navigator.clipboard.writeText(copy) : Promise.reject()).then(() => toast("Copied."), () => toast(`${c.q} = ${t}`)) }; }
     const s = speed(q); if (s) return { k: "act", ans: 1, icon: "quick", b: "Big-O: " + s.n, x: s.x, from: lesson(s.l), t: s.x, rest: s.rest, to: "c-" + s.l.c.id };
     const d = meaning(q); return d && { k: "act", ans: 1, icon: "idea", b: d.n[0].toUpperCase() + d.n.slice(1), x: d.x, from: lesson(d.l), t: `${d.n}: ${d.x}`, to: "c-" + d.l.c.id };
   }
@@ -247,7 +251,7 @@ const FIND = (() => {
   function rowHTML(it, W, i) {
     const tag = it.to ? `a href="#${it.to}"` : `button type="button"`, own = ` id="fo${i}" role="option" aria-selected="false" tabindex="-1"`, end = it.to ? "</a>" : "</button>";
     if (it.tile) return `<${tag} class="ft"${own} aria-label="${esc(it.t)}"${it.t === it.tile ? "" : ` title="${esc(it.t)}"`}>${tileHTML(it.tile, it.icon)}${end}`;
-    if (it.ans) return `<${tag} class="frow fans"${own}>${nic(it.icon)}<span class="fa"><b>${esc(it.b)}</b>${it.x ? `<span>${esc(it.x)}</span>` : ""}</span><span class="fm">${esc(it.from)}</span>${end}`;
+    if (it.ans) return `<${tag} class="frow fans"${own}>${nic(it.icon)}<span class="fa"><b>${esc(it.b)}</b>${it.x ? `<span>${esc(it.x)}</span>` : ""}</span>${it.from ? `<span class="fm">${esc(it.from)}</span>` : ""}${end}`;
     const [m, said] = mark(it), [cls, n] = note(it, W), no = lessonNo(it), hit = W && !it.p && W.some(x => x.num && number(no, x.w));
     return `<${tag} class="frow${it.more ? " fmore" : ""}"${own}>${m}<span class="fn">${marked(it.t, W)}${said}</span>${n ? ` <span class="fm ${cls}">${esc(n)}</span>` : ""}${no ? ` <span class="fno">${hit ? `<mark>${no}</mark>` : no}</span>` : ""}${end}`;
   }

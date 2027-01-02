@@ -517,6 +517,9 @@ const LESSON_TOPICS = ["warm", "arrays", "strings", "two", "window", "stack"];
     const set = o => p.evaluate(o => { Object.assign(SET, o); store.set("settings", SET); }, o), def = () => p.evaluate(() => resetFind());
     await go("c-dsa.arrays"); await go("ch-3"); await go("home"); await load(); const had = await p.evaluate(() => recents().length); await p.evaluate(() => OPEN_SETTINGS("data")); await p.click("#set-reset"); await p.waitForTimeout(2600); await load(); await open(); const gone = [await p.evaluate(() => localStorage.getItem("tic-device:recent")), (await type("")).text]; await shut();
     check(had > 2 && !/arrays|ch-/.test(gone[0]) && !/Core patterns|Arrays: /.test(gone[1]), "Reset everything forgets the pages visited last, too", [had, gone]);
+    const sums = { "99999999999999/2": "49,999,999,999,999.5", "123456789012345/2": "61,728,394,506,172.5", "1234567890123.5+1": "1,234,567,890,124.5", "2^50/3": "about 375,299,968,947,541", "0.1+0.2": "0.3", "7//2": "3", "-5//2": "-3", "5//-2": "-3", "-6//2": "-3", "7.5//2": "3", "2^70//3": "393,530,540,239,137,101,141", "10/4": "2.5", "1/0": "Can't divide by zero", "1//0": "Can't divide by zero", "5%0": "Can't divide by zero", "1/0 knapsack": null, "10^20/3": "about 3.333 × 10^19", "1/10000000": "1 × 10^-7" };
+    const got = await p.evaluate(L => L.map(q => { const a = FIND.answer(q); return a && a.alone ? a.b : null; }), Object.keys(sums)), off = Object.keys(sums).filter((q, i) => got[i] !== sums[q]).map(q => [q, got[Object.keys(sums).indexOf(q)]]); check(!off.length, "a sum's digits are right, also in large numbers, // rounds down as in Python, and nothing is divided by zero", off);
+    const z = await type("1/0"); await p.keyboard.press("Enter"); check(z.rows.length === 1 && /^Can't divide by zero$/.test(z.rows[0].trim()) && await p.inputValue("#find-q") === "1/0", "a division by zero says so, instead of unrelated results", z.rows);
     // 7c: more
     await c.close(); }
 
