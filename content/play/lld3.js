@@ -557,9 +557,10 @@ def save(seat, seen, user):
   PLAY({
     id: "lld.concurrency",
     name: { e: "One free seat, two sellers", c: "Check-then-act: a race for one seat" },
+    aim: { e: "See how two sellers can both do their job, and still sell one seat twice.", c: "See how two correct calls can still sell one seat twice, and what a lock changes." },
+    link: { e: "The sellers are two threads, the seat plan is data they share. The gap between looking and sticking is a race condition. One key for looking and sticking together is a lock.", c: "Each call checks owner[seat], then writes to it. If the other thread runs between the two lines, both can return True: a race condition. A lock around both closes the gap." },
     story: { e: "Two sellers, one seat plan in the back room. They go there to <b>look</b>, and later go back to <b>stick</b> their sticker on the seat.", c: `Two threads call ${c('book("A1", user)')} at the same time. You are the scheduler: you decide whose turn it is.` },
-    task: ({ rule }) => rule === "none" || rule === "write" ? { e: "Guess if the seat is sold twice. Then press the turn cards until only one customer gets it.", c: "Guess if both calls return True. Then press the turns until only one of them does." }
-      : { e: "Press the turn cards and try to sell the seat twice. Does the rule stop you every time?", c: "Press the turns and try to make both calls return True. Is there any order that does it?" },
+    task: { e: "Find out how one seat can be sold twice, and what would stop it.", c: "Find out how both calls can return True, and what would stop it." },
     press: { e: "Press a turn card to give that turn to the other seller.", c: "Press a turn to give it to the other thread." },
     watch: ({ rule }) => ({ none: { e: "The words under Ana and Ben: what each one has seen. Is it still true when they put the sticker on?", c: `${c("free = True")} under a thread. Is it still right when that thread writes?` },
       write: { e: "The key. Who has it while a seller looks at the plan?", c: `The lock. Who has it while a thread checks the seat?` },
@@ -579,9 +580,9 @@ def save(seat, seen, user):
       why: { e: "There is still a gap between the second look and the sticker, only a shorter one. The other seller can come in right there. It's safe only when nobody can come in between at all.", c: "A thread can still be paused between the second check and the write. The gap is shorter, so the bug is rarer and even harder to find. Only one step that can't be split closes it." } },
     start: S(),
     inputs: [{ k: "rule", n: { e: "Rule for the back room", c: "Protection" }, t: "pick", opts: [["none", { e: "No rule", c: "none" }], ["write", { e: "Key to stick", c: "lock write" }], ["both", { e: "Key for all", c: "lock both" }], ["version", { e: "Counter", c: "version" }]] }],
+    turn: { inp: S({ order: ord("abbaab") }), e: "Both look first again, but now Ben is quicker with the sticker. Who gets the seat?", c: "Both check first again, but now Ben writes before Ana does. Who owns the seat at the end?" },
     tries: [
-      { n: { e: "One after the other", c: "No overlap" }, inp: S({ order: ord("aabbab") }) },
-      { n: { e: "Key only for the sticker", c: "Lock only the write" }, inp: S({ rule: "write" }) },
+      { n: { e: "Key only for the sticker", c: "Lock only the write" }, inp: S({ rule: "write", order: ord("aaabbb") }) },
       { n: { e: "Key for looking and sticking", c: "Lock check and write" }, inp: S({ rule: "both" }) },
       { n: { e: "A counter on the plan", c: "Version number and retry" }, inp: S({ rule: "version", order: ord("ababbb") }) },
     ],
@@ -635,10 +636,11 @@ def save(seat, seen, user):
       cards.forEach((w, i) => { if (s[w].said !== null) return; tokens.push(w); turn(w, i); });
       for (let g = 0; !doneNow() && g < 20; g++) { let w = s.a.said === null ? "a" : "b"; if (locked && s.key && s.key !== w) w = other(w); tokens.push(w); turn(w, -1); }
       s.turn = -1; s.last = null; s.end = true; const two = wins() === 2, win = NAME[s.owner];
-      add(null, s, two ? `Both customers were promised A1, but only ${win}'s sticker counts. ${rule === "write" ? "Open <b>Change it</b> and choose \"Key for all\", so that looking is behind the door too." : "Press the cards to find an order that goes well. Then open <b>Change it</b> for a rule that always works."}`
-        : { none: `This time it went well, but only because one was finished before the other looked. Swap one card and it can go wrong again.`, write: `This time it went well, by luck: the second look came after the sticker was up. Swap the second card and the key won't save you.`, both: `One seat, one promise. Swap any cards you like: with looking and sticking behind the same key, it can't go wrong.`, version: `One seat, one promise, and nobody ever stood at a locked door. Swap any cards you like: the counter catches every old look.` }[rule],
-        two ? `Two calls returned ${c("True")}, but the owner is ${c(win)}. ${rule === "write" ? `Open <b>Change it</b> and choose "lock both", so that the check is inside the lock too.` : "Press the turns to find an order that works. Then open <b>Change it</b> for a protection that always works."}`
-        : { none: `Correct, but only because the two calls didn't overlap. A test can pass a thousand times and the bug is still there.`, write: `Correct only because one check ran after the other write. The check and the write are still two separate steps.`, both: `Exactly one ${c("True")} in every order. Check and write have become one step that can't be split.`, version: `Exactly one ${c("True")} in every order. This is <b>optimistic</b> locking: good when conflicts are rare, because then hardly anyone has to retry.` }[rule]);
+      add(null, s, two ? `Both customers were promised A1, but only ${win}'s sticker counts. ${rule === "write" ? "Looking needed no key, so both still acted on an old look." : "Each of them had looked first. But between looking and sticking there was a gap, and in this gap the plan changed."}`
+        : { none: `This time it went well, but only because one was finished before the other looked. No rule makes sure of that, so on another day it can go wrong.`, write: `This time it went well, by luck: the second look came after the sticker was up. If both look before that, the key doesn't help.`, both: `One seat, one promise. And that's so in every order of turns: with looking and sticking behind the same key, it can't go wrong.`, version: `One seat, one promise, and nobody ever stood at a locked door. In every order of turns, the counter shows when a look is too old.` }[rule],
+        two ? `Two calls returned ${c("True")}, but the owner is ${c(win)}. ${rule === "write" ? `The check is outside the lock, so both still used an old answer.` : "Both had checked first. But the other thread wrote in the gap between the check and the write."}`
+        : { none: `Correct, but only because the two calls didn't overlap. A test can pass a thousand times and the bug is still there.`, write: `Correct only because one check ran after the other write. The check and the write are still two separate steps.`, both: `Exactly one ${c("True")} in every order. Check and write have become one step that can't be split.`, version: `Exactly one ${c("True")} in every order. This is <b>optimistic</b> locking: good when conflicts are rare, because then hardly anyone has to retry.` }[rule],
+        two && rule === "none" ? { q: { e: "Both customers were promised A1. Whose sticker can you see on the seat now?", c: "Both calls returned True. What is owner[\"A1\"] now?" }, opts: [{ e: `${NAME[other(s.owner)]}'s, it came first`, c: `${NAME[other(s.owner)]}, the first one that wrote` }, { e: `${win}'s, it came last`, c: `${win}, the last one that wrote` }, { e: "Nobody's: the seat is free again", c: "None: the two writes cancel out" }], a: 1, why: { e: "The last sticker covers the one below it. But both customers went home with a promise.", c: "The second write replaces the first one. Nothing in the data shows that there were two." } } : null);
       return { Ana: s.a.said, Ben: s.b.said, owner: win, turns: tokens.join("") };
     },
     draw(s, { inp, code }) {
@@ -658,9 +660,12 @@ def save(seat, seen, user):
     },
     tap(k, s, inp) { const i = +k.slice(1); inp.order[i] = other(inp.order[i]); return { inp }; },
     goals: [
-      { n: { e: "Without any rule, find an order in which only one customer gets the seat", c: "With no protection, find an order without a double booking" }, ok: x => x.end && x.inp.rule === "none" && !(x.result.Ana && x.result.Ben), by: { inp: S({ order: ord("bbaaab") }) } },
-      { n: { e: "Break the rule \"Key to stick\": make two sales although there is a key", c: "Get a double booking although the write is locked" }, ok: x => x.end && x.inp.rule === "write" && x.result.Ana && x.result.Ben, by: { inp: S({ rule: "write" }) } },
-      { n: { e: "With \"Key for all\", make Ben take the seat while Ana waits twice", c: "With \"lock both\": Ben gets the seat, and Ana is blocked twice" }, ok: x => x.end && x.inp.rule === "both" && x.result.owner === "Ben" && x.steps.filter((t, i) => i && t.s.last === "a" && t.s.a.wait).length >= 2, by: { inp: S({ rule: "both", order: ord("baabba") }) } },
+      { n: { e: "Without any rule, find an order in which only one customer gets the seat", c: "With no protection, find an order without a double booking" }, hint: { e: "It goes wrong if both look before the first sticker is up. Who should have two turns in a row?", c: "It goes wrong if both check before the first write. Which thread needs two turns in a row?" }, how: { e: "It gives Ben the first two turns, so Ben looks and sticks before Ana comes in. Then Ana sees the sticker and tells the customer that the seat is gone.", c: "Ben checks and writes before Ana runs. So Ana's check finds an owner and returns False. Only one call returns True." },
+        ok: x => x.end && x.inp.rule === "none" && !(x.result.Ana && x.result.Ben), by: { inp: S({ order: ord("bbaaab") }) } },
+      { n: { e: "Break the rule \"Key to stick\": make two sales although there is a key", c: "Get a double booking although the write is locked" }, hint: { e: "Looking needs no key. What must both have done before the first sticker is up?", c: "The check needs no lock. What must both threads have done before the first write?" }, how: { e: "Both look before the first sticker is up, and that needs no key. Then they take the key one after the other, and each sticks. The key can't make an old look fresh.", c: "Both threads read None before the first write. The lock only makes the writes come one after the other, so both calls still return True." },
+        ok: x => x.end && x.inp.rule === "write" && x.result.Ana && x.result.Ben, by: { inp: S({ rule: "write" }) } },
+      { n: { e: "With \"Key for all\", make Ben take the seat while Ana waits twice", c: "With \"lock both\": Ben gets the seat, and Ana is blocked twice" }, hint: { e: "Who has to take the key first? When does the other one have to come to the door?", c: "Which thread has to get the lock first? When does the other one have to run?" }, how: { e: "It lets Ben take the key first. Then Ana comes twice while Ben is still inside, and has to wait both times. When Ana gets in at last, the sticker is up.", c: "Ben gets the lock first. Ana has two turns while Ben holds it, and is blocked both times. When Ana's check runs, the owner is already Ben." },
+        ok: x => x.end && x.inp.rule === "both" && x.result.owner === "Ben" && x.steps.filter((t, i) => i && t.s.last === "a" && t.s.a.wait).length >= 2, by: { inp: S({ rule: "both", order: ord("baabba") }) } },
     ],
     think: ["Look for <b>\"check, then do\"</b> on something shared: is the seat free, is there enough money, is the name unused. Ask what could happen in between.", "Make the check and the change <b>one step</b>. A lock around the change alone is not enough.", "Keep the locked part short. Don't call a payment service while others wait for the key.", "Need two locks? Always take them in the same order, or two people can wait for each other for ever."],
     life: ["Booking sites: they hold your seat for some minutes while you pay, then free it again.", "Bank accounts: checking the balance and taking the money out must be one step.", "Two people editing the same page: many wikis notice that the page changed since you opened it, and ask you to merge.", "Databases: <code>UPDATE ... WHERE version = 0</code> changes nothing if someone else was faster."],
@@ -775,8 +780,10 @@ def race(book, turns, stops):
   PLAY({
     id: "lld.locker",
     name: { e: "Which locker opens for your parcel?", c: "A locker station: best fit, one-time codes, expiry" },
+    aim: { e: "See how lockers run on their own: the right size, a code that works once, a last day.", c: "Design a locker station with two dicts: free lockers and codes that work once." },
+    link: { e: "The station is a class with two lists: free lockers, and codes with their parcels. A parcel moves a locker to the second list. A pickup or the last day moves it back.", c: "LockerSite keeps two dicts. deposit() takes a locker out of free and adds a code to by_code. release() undoes both, after a pickup or after the deadline." },
     story: { e: "Parcel lockers stand outside a supermarket. Nobody works there: the station itself chooses a locker and sends the code.", c: "<code>LockerSite</code> keeps the free lockers and one entry for each code. A code opens a locker once." },
-    task: { e: "Guess which locker each parcel gets. Then bring more, and press a code to open a locker.", c: "Guess which locker deposit() picks. Then deposit more, and press a code to call pickup()." },
+    task: { e: "Work out which locker each parcel gets, and when a code opens a door.", c: "Work out which locker deposit() picks, and when pickup() opens one." },
     press: { e: "Press a code to type it into the keypad.", c: "Press a code to call pickup() with it." },
     watch: ({ rule, codes, wall, first }) => !first.length ? { e: "The wall after each parcel you bring. Which lockers are left for the next one?", c: `The wall after each ${c("deposit()")}. Which lockers are left for the next package?` }
       : codes === "count" ? { e: "The codes on the phones. Could a stranger work out one that was sent to somebody else?", c: "The codes that were sent. Could somebody work out one that they never got?" }
@@ -804,10 +811,11 @@ def race(book, turns, stops):
     ],
     fix(n, k) { if (k === "wall") n.wall = n.wall.map(x => String(x).toUpperCase()); return n; },
     check: n => !Array.isArray(n.wall) || n.wall.length < 2 || n.wall.length > 5 || !n.wall.every(x => x in RANK) ? "Give 2 to 5 lockers, each one S, M or L." : "",
+    turn: { inp: { rule: "smallest", codes: "random", wall: ["M", "L", "M", "S"], first: ["L", "S", "k2", "S", "k2", "day", "day", "day"] }, e: "Another wall. Ben is quick this time, and another parcel takes the same locker. Which doors open?", c: "Another wall. P2 is picked up at once, and its locker is used again. What does each call return?" },
     tries: [
       { n: { e: "Empty wall", c: "Nothing stored" }, inp: { rule: "smallest", codes: "random", wall: ["L", "S", "M", "M"], first: [] } },
       { n: { e: "First free one", c: "First fit wastes space" }, inp: { rule: "first", codes: "random", wall: ["L", "S", "M", "M"], first: ["S", "M", "L"] } },
-      { n: { e: "Someone tries codes", c: "Wrong attempts" }, inp: { rule: "smallest", codes: "random", wall: ["S", "M", "L"], first: ["M", "L", "guess", "guess", "guess", "k1", "day", "k1"] } },
+      { n: { e: "Someone tries two codes", c: "Two wrong attempts" }, inp: { rule: "smallest", codes: "random", wall: ["S", "M", "L"], first: ["M", "L", "guess", "guess", "k1", "day", "k2"] } },
       { n: { e: "Only small lockers", c: "Only S lockers" }, inp: { rule: "smallest", codes: "random", wall: ["S", "S", "S"], first: ["S", "L", "S"] } },
     ],
     random(r) { const n = k => Math.floor(r() * k), z = () => "SML"[n(3)]; return { rule: r() < .7 ? "smallest" : "first", codes: r() < .7 ? "random" : "count", wall: Array.from({ length: 3 + n(3) }, z), first: [z(), z(), "day", z(), "k1", z()] }; },
@@ -841,8 +849,11 @@ class LockerSite:
       const s = fresh(inp), made = [], n = inp.wall.length;
       add([4], s, `${n === 2 ? "Both" : "All " + num(n)} lockers are empty. ${inp.first.length ? "The first courier is on the way." : "Bring a parcel with the buttons."}`, `${c("free")} holds every locker and its size. ${c("by_code")} is empty: no code opens anything yet. ${inp.first.length ? "" : "Call a method with the buttons."}`);
       for (const k of inp.first) press(s, k, (...a) => { a[1] = JSON.parse(JSON.stringify(a[1])); made.push(a); }, inp);
-      const z = made[made.length - 1]; if (z) { z[2] += " <b>Your turn:</b> bring a parcel, or press a code."; z[3] += " <b>Your turn.</b>"; }
-      made.forEach(a => add(...a)); return outOf(s);
+      made.forEach(a => add(...a));
+      if (made.length) { s.cart = s.gone = s.thief = s.hot = null; s.par.forEach(p => { if (p.st !== "in") p.st = "past"; });
+        add(null, s, inp.codes === "count" ? "These codes count up, so one code tells you the next. The station can't see who types it: the code is the only proof." : inp.rule === "first" ? "This rule takes the first free locker that fits. It never asks if a smaller one would do, or who comes next." : "So the station has three rules: the smallest locker that fits, a code that works once, and a last day. With them, no parcel blocks a door for ever.",
+          inp.codes === "count" ? `${c("next(numbers)")} makes codes that anybody can work out, and ${c("pickup()")} asks for nothing else.` : inp.rule === "first" ? `${c("fits[0]")} ignores the size, so a big locker may be gone before a big package comes.` : `${c("min()")} keeps big lockers free, ${c("release()")} ends each code, and ${c("sweep()")} makes sure that every entry ends some day.`); }
+      return outOf(s);
     },
     act(s, key, add, inp, o) { let E = o && o.skipped ? "The steps before were finished first. " : ""; press(s, key, (l, st, e, d, q) => { add(l, st, E + e, E + d, q); E = ""; }, inp); },
     acts: (s, { code }) => [...["S", "M", "L"].map(k => ({ k, n: { e: cap(SZ[k]) + " parcel", c: `deposit ${k}` }, ic: "box" })), { k: "guess", more: true, n: { e: "Guess a code", c: "guess a code" }, ic: "eye" }, { k: "day", more: true, n: { e: "Next day", c: "sweep()" }, ic: "clock" }],
@@ -868,9 +879,12 @@ class LockerSite:
       ];
     },
     goals: [
-      { n: { e: "Fill all the lockers of the first wall (L, S, M, M), with no parcel in a bigger locker than it needs", c: "Fill A1 to A4 (L, S, M, M) with no wasted size" }, ok: x => x.inp.wall.join() === "L,S,M,M" && live(x.s).length === 4 && live(x.s).every(p => p.size === x.s.lock[p.l].size), by: { acts: ["S", "M", "M"] } },
-      { n: { e: "Find out why codes must be random: let a stranger's guess open somebody's locker", c: "Make a guessed code open a locker" }, ok: x => x.s.log.some(e => e.k === "stolen"), by: { inp: { ...START, codes: "count" }, acts: ["S", "guess"] } },
-      { n: { e: "Get a customer with the right code turned away", c: "Make pickup() refuse a valid code" }, ok: x => x.s.log.some(e => e.k === "locked" && e.good) && x.acts.length > 0, by: { acts: ["guess", "guess", "guess", "k3"] } },
+      { n: { e: "Fill all the lockers of the first wall (L, S, M, M), with no parcel in a bigger locker than it needs", c: "Fill A1 to A4 (L, S, M, M) with no wasted size" }, hint: { e: "Read the sizes under the free lockers. Which parcels need exactly these sizes?", c: "Look at the sizes left in free. Which packages have exactly the same ranks?" }, how: { e: "Cho's large parcel is in A1 already. It brings one small parcel for A2 and two medium ones for A3 and A4. So every parcel has a locker of its own size.", c: "P3 (L) is in A1 already. It deposits one S and two M. min() finds the exact size each time, so no rank is wasted." },
+        ok: x => x.inp.wall.join() === "L,S,M,M" && live(x.s).length === 4 && live(x.s).every(p => p.size === x.s.lock[p.l].size), by: { acts: ["S", "M", "M"] } },
+      { n: { e: "Find out why codes must be random: let a stranger's guess open somebody's locker", c: "Make a guessed code open a locker" }, hint: { e: "Let the codes count up. What does one code tell you about the next one?", c: "Choose codes that count up. What does one code tell you about its neighbours?" }, how: { e: "It lets the codes count up, so the numbers lie side by side. A stranger who has seen one code tries the number next to it, and somebody else's door opens.", c: "With next(numbers), codes are neighbours. The guess is one away from a known code, it's in by_code, and pickup() opens that locker." },
+        ok: x => x.s.log.some(e => e.k === "stolen"), by: { inp: { ...START, codes: "count" }, acts: ["S", "guess"] } },
+      { n: { e: "Get a customer with the right code turned away", c: "Make pickup() refuse a valid code" }, hint: { e: "The keypad stops after three wrong codes in one day. Who could type them, with \"Guess a code\"?", c: "wrong can go up to 3 in one day. Which calls make it go up?" }, how: { e: "It lets a stranger guess three times, and after the third wrong code the keypad stops for today. So Cho has the right code and still gets nothing before tomorrow.", c: "Three guesses set wrong to 3. Now pickup() returns in its first line, even for P3's valid code. Only sweep() sets wrong back to 0." },
+        ok: x => x.s.log.some(e => e.k === "locked" && e.good) && x.acts.length > 0, by: { acts: ["guess", "guess", "guess", "k3"] } },
     ],
     think: ["Follow <b>one parcel through its whole life</b>: comes in, waits, is picked up or goes back. Every way in needs a way out.", "Scarce big things go to those who need them. So give out the <b>smallest that fits</b> first.", "Ask who could cheat. If a code is the only proof, it must be hard to guess, work once and end some day.", "With many couriers, choosing a locker and marking it as taken must be <b>one step</b>. Otherwise two of them get the same one."],
     life: ["Parcel lockers at shops and stations send you a pickup code and a last day.", "Many websites send a login code that works once and only for a few minutes.", "A restaurant that seats two guests at the table for eight has a problem when a big family walks in."],
@@ -951,8 +965,10 @@ class LockerSite:
   PLAY({
     id: "lld.elevator",
     name: { e: "Which floor does the lift go to next?", c: "One elevator with LOOK scheduling" },
+    aim: { e: "See why a lift that first finishes one direction mostly drives less.", c: "See how LOOK picks the next stop, and how it compares with a queue." },
+    link: { e: "The left lift follows LOOK: it keeps its direction until nobody waits ahead. Its floor, its direction and its stops are its state. The right one is first come, first served.", c: "step() is LOOK: it takes the nearest stop ahead and flips dir when none is left. floor, dir, up and down are the state. The queue on the right is first come, first served." },
     story: { e: "Two lifts get the same calls. The left one turns only when nobody waits ahead. The right one obeys the order of the presses.", c: "<code>Elevator</code> has a direction and two sets of stops. The queue on the right isn't in the code: it serves the oldest request first." },
-    task: { e: "Guess each lift's next stop. Then press floors to make the right lift drive further than the left.", c: "Guess what step() returns. Then press floors to make the queue travel further than LOOK." },
+    task: { e: "Work out where each lift goes next, and which of them drives further.", c: "Work out what step() returns each time, and which car travels further." },
     press: { e: "Press a floor number on the left to call both lifts there.", c: "Press a floor number on the left to call request(f)." },
     watch: ({ first }) => !first.length ? { e: "The two numbers at the top: how far each lift has driven. What makes one of them grow faster?", c: `${c("travel")} at the top, for each car. What makes one of them grow faster?` }
       : { e: "The arrow next to each lift. How often does it turn round?", c: "The arrow next to each car. How often does it turn round?" },
@@ -966,6 +982,7 @@ class LockerSite:
       why: { e: "Somebody closer is always there, so you wait all morning. A lift that keeps its direction can't forget you: once it goes up, it goes on until nobody above is left.", c: `A closer request always wins, so 8 waits all morning: that's called starvation. LOOK keeps ${c("dir")} while there are stops ahead, so on its way up it always gets to 8.` } },
     start: START,
     inputs: [{ k: "at", n: { e: "Both lifts start at floor", c: "start floor" }, t: "range", min: 0, max: TOP }],
+    turn: { inp: { at: 8, first: ["f4", "f6", "f1", "go", "f7", "f2", "go", "go", "go", "go"] }, e: "This time both lifts start at the top. Where does each one stop next, and who drives less?", c: "This time both cars start at floor 8. What does step() return, and what does the queue do?" },
     tries: [
       { n: { e: "Empty building", c: "No requests yet" }, inp: { at: 0, first: [] } },
       { n: { e: "Zigzag presses", c: "Worst for a queue" }, inp: { at: 4, first: ["f8", "f0", "f7", "f1", "go", "go", "go", "go"] } },
@@ -999,7 +1016,7 @@ class LockerSite:
       const s = fresh(inp), L = inp.first;
       add([3, 4], s, `Both lifts wait at floor ${inp.at}. ${L.length ? "The arrows will mark the left lift's stops, the numbers the right lift's list." : "<b>Your turn:</b> press some floors, then \"Next stop\"."}`, `A new car has <code>dir = 0</code> (idle) and two empty sets. ${L.length ? "A stop will show as an arrow on the left, and as its place in the queue on the right." : "Press some floors, then <code>step()</code>."}`);
       for (const k of L) key(s, k, add);
-      if (L.length) { s.hot = null; s.went = false; add(null, s, `<b>Your turn.</b> Press floors in the picture, in any order, and send the lifts to their next stop. Can you make the right one drive much further?`, `<b>Your turn.</b> Press floors to call <code>request()</code>, and use <code>step()</code> when you like. Requests may come at any time.`); }
+      if (L.length && todo(s)) { s.hot = null; s.went = false; add(null, s, "Some people are still waiting. The left lift takes them on its way, the right one in the order of their presses.", `Some requests are still open. LOOK takes the nearest one ahead, the queue takes the oldest.`); }
       return outOf(s);
     },
     act(s, k, add, inp, o) { let E = o && o.skipped && s.stops.length ? "The steps before were finished first. " : ""; key(s, k, (l, st, e, d, q) => { add(l, st, E + e, E + d, q); E = ""; }); },
@@ -1019,9 +1036,12 @@ class LockerSite:
       ];
     },
     goals: [
-      { n: { e: "With 5 presses or fewer in an empty building, make the right lift drive 20 floors more than the left", c: "From no requests: at most 5, and the queue travels 20 more than LOOK" }, ok: x => !x.inp.first.length && x.s.presses <= 5 && !todo(x.s) && x.s.b.travel - x.s.a.travel >= 20, by: { inp: { at: 0, first: [] }, acts: ["f8", "f1", "f7", "f2", "f6", "all"] } },
-      { n: { e: "Find a case where the right lift drives less than the left one", c: "Find requests where the queue travels less than LOOK" }, ok: x => x.s.presses > 0 && !todo(x.s) && x.s.b.travel < x.s.a.travel, by: { inp: { at: 4, first: [] }, acts: ["f3", "f8", "all"] } },
-      { n: { e: "Let somebody on floor 1 wait while the left lift stops at 4 other floors first", c: "Request floor 1 so that LOOK makes 4 other stops before it" }, ok: x => x.s.got.some(g => g.f === 1 && g.others >= 4), by: { inp: { at: 0, first: [] }, acts: ["f3", "f5", "f6", "f7", "f8", "go", "f1", "all"] } },
+      { n: { e: "With 5 presses or fewer in an empty building, make the right lift drive 20 floors more than the left", c: "From no requests: at most 5, and the queue travels 20 more than LOOK" }, hint: { e: "Begin with \"Empty building\". Which order of presses sends the right lift up and down each time?", c: "Begin with no requests. Which order makes the queue jump up and down each time?" }, how: { e: "It presses 8, 1, 7, 2, 6. The left lift goes up once and drives 8 floors. The right one goes up and down each time: 8 + 7 + 6 + 5 + 4 = 30 floors.", c: "It requests 8, 1, 7, 2, 6. LOOK needs one sweep up: 8. The queue jumps each time: 8 + 7 + 6 + 5 + 4 = 30." },
+        ok: x => !x.inp.first.length && x.s.presses <= 5 && !todo(x.s) && x.s.b.travel - x.s.a.travel >= 20, by: { inp: { at: 0, first: [] }, acts: ["f8", "f1", "f7", "f2", "f6", "all"] } },
+      { n: { e: "Find a case where the right lift drives less than the left one", c: "Find requests where the queue travels less than LOOK" }, hint: { e: "The left lift begins upwards if anybody waits there. When is that the longer way?", c: "An idle car looks at self.up first. When is that the longer way?" }, how: { e: "Both start at 4. The left lift first goes up to 8, then down to 3: 4 + 5 = 9 floors. The right one goes to 3 first, then up to 8: 1 + 5 = 6 floors.", c: "Both start at 4. LOOK goes to 8, then 3: 4 + 5 = 9. The queue goes to 3, then 8: 1 + 5 = 6." },
+        ok: x => x.s.presses > 0 && !todo(x.s) && x.s.b.travel < x.s.a.travel, by: { inp: { at: 4, first: [] }, acts: ["f3", "f8", "all"] } },
+      { n: { e: "Let somebody on floor 1 wait while the left lift stops at 4 other floors first", c: "Request floor 1 so that LOOK makes 4 other stops before it" }, hint: { e: "The left lift turns only when nobody waits ahead. When must floor 1 be pressed?", c: "dir flips only when nothing is left ahead. When must request(1) come?" }, how: { e: "It presses floor 1 only after the lift has stopped at 3. Then 1 is behind it, and 5, 6, 7 and 8 are all ahead. So those four come first.", c: "It calls request(1) when the car is at 3 and going up. So 1 goes into self.down, and self.up still holds 5, 6, 7 and 8." },
+        ok: x => x.s.got.some(g => g.f === 1 && g.others >= 4), by: { inp: { at: 0, first: [] }, acts: ["f3", "f5", "f6", "f7", "f8", "go", "f1", "all"] } },
     ],
     think: ["When jobs lie along a line, ask whether you can do them <b>on the way</b>. The order in which they were asked for is rarely the best one.", "\"Always go to the closest\" sounds clever, but somebody far away may wait for ever. Finishing one direction puts a limit on the waiting.", "Give each lift its own state, and let a separate <b>dispatcher</b> decide which lift answers a call. Then that rule can change without touching the lifts.", "Compare plans by a number you can count, such as floors driven, and look for a case where your favourite loses."],
     life: ["Real lifts collect everybody who is going their way and turn only when nobody is left ahead.", "Older hard disks moved a reading arm over the disk, and served requests in this order. It's still called the elevator algorithm.", "A bus drives its whole line before it turns, even if someone waves behind it."],
@@ -1037,7 +1057,7 @@ class LockerSite:
 // Snakes and Ladders: one list of "land here, go there", a queue of players, and dice that come from outside.
 (() => {
   const SIZE = 30, NAMES = ["Ana", "Ben", "Cy"], FACE = { Ana: "woman", Ben: "man", Cy: "child" }, c = x => `<code>${x}</code>`, FAIR = "4 1 6 3 2 5 5 3 1 6 2 4 3 6 4 1 5 2 2 6 1 4 5 3".split(" ").map(Number);   // a fixed list that looks random, so that every run can be checked
-  const JUMPS = [[3, 22], [5, 8], [20, 29], [17, 4], [27, 1]], START = { players: 2, jumps: JUMPS, first: [3, 4, 5, 6, 2, 1, 6, 6, 3, 2] };
+  const JUMPS = [[3, 22], [5, 8], [20, 29], [17, 4], [27, 1]], START = { players: 2, jumps: JUMPS, first: [3, 5, 5, 6, 3, 6, 2, 1] };
   const low = p => p.toLowerCase(), kind = (a, b) => b > a ? "ladder" : "snake", row = n => Math.floor((n - 1) / 6), X = n => { const k = (n - 1) % 6; return 34 + 58.4 * (row(n) % 2 ? 5 - k : k); }, Y = n => 26 + (4 - row(n)) * 48;
   const ask = (s, k, q) => { if (!q || s.asked.includes(k)) return null; s.asked.push(k); return q; };
   const fresh = inp => ({ jumps: Object.fromEntries(inp.jumps), turns: NAMES.slice(0, inp.players), pos: Object.fromEntries(NAMES.slice(0, inp.players).map(p => [p, 0])), now: null, roll: null, hot: null, pick: null, won: null, fair: 0, count: 0, log: [], ops: [], mine: [], asked: [] });
@@ -1057,15 +1077,16 @@ class LockerSite:
     s.pos[p] = n; s.hot = n;
     const Q = over !== undefined && to === undefined && s.jumps[over] !== n ? ask(s, "pass", { q: { e: `${p} is ${from ? "on " + from : "at the start"} and rolls ${roll}. A ${kind(over, s.jumps[over])} starts on ${over}. Where is ${p} after this turn?`, c: `jumps has ${over}: ${s.jumps[over]}. What does move(${from}, ${roll}) return?` }, opts: [{ e: `On ${s.jumps[over]}, because of the ${kind(over, s.jumps[over])}`, c: String(s.jumps[over]) }, { e: `On ${n}`, c: String(n) }, { e: `On ${over}, where it starts`, c: String(over) }], a: 1, why: { e: `Only the square where you land counts. Walking over the start of a ${kind(over, s.jumps[over])} does nothing.`, c: `move() looks up one square only, nxt = ${n}. The squares in between are never checked.` } }) : null;
     if (to === undefined) {
-      if (n === SIZE) { s.won = p; s.now = null; s.log.push({ k: "win", p, turns: s.count }); return add([20, 21, 22, 23, 10, 11, 12, 24], s, `${p} rolls ${roll}, lands exactly on ${SIZE} and <b>wins</b>. Nobody else gets a turn. Press "New game", or change the board first.`, `${c(`pos["${low(p)}"]`)} equals ${c("size")}, so ${c("play()")} returns the winner. ${c(low(p))} isn't put back into ${c("turns")}.`); }
+      if (n === SIZE) { s.won = p; s.now = null; s.log.push({ k: "win", p, turns: s.count }); return add([20, 21, 22, 23, 10, 11, 12, 24], s, `${p} rolls ${roll}, lands exactly on ${SIZE} and <b>wins</b>. Nobody else gets a turn.`, `${c(`pos["${low(p)}"]`)} equals ${c("size")}, so ${c("play()")} returns the winner. ${c(low(p))} isn't put back into ${c("turns")}.`); }
       s.log.push({ k: "move", p }); back();
       return add([20, 21, 22, 23, 10, 11, 12, 24, 25], s, `${p} rolls ${roll} and walks from ${where(from)} to ${n}. ${over !== undefined ? `The ${kind(over, s.jumps[over])} on ${over} doesn't matter, because ${p} only walked over it.` : `Nothing starts there.`}${first || s.count < 4 ? ` ${p} goes to the end of the line, so ${nxt} is next.` : ""}`, `${c(`jumps.get(${n}, ${n})`)} finds no entry and gives ${n} back. Then ${c(low(p))} goes to the back of ${c("turns")}.`, Q);
     }
     const K = kind(n, to);
-    add([20, 21, 22, 23, 10, 11], s, `${p} rolls ${roll} and lands on ${n}. ${K === "ladder" ? "That's the foot of a ladder." : "A snake is lying there."}`, `${c("popleft()")} gives ${c(low(p))}, the dice give ${roll}, and ${c("nxt")} is ${n}. That is a key in ${c("jumps")}.`);
+    add([20, 21, 22, 23, 10, 11], s, `${p} rolls ${roll} and lands on ${n}. ${K === "ladder" ? "That's the foot of a ladder." : "A snake is lying there."}`, `${c("popleft()")} gives ${c(low(p))}, the dice give ${roll}, and ${c("nxt")} is ${n}. That is a key in ${c("jumps")}.`,
+      K === "ladder" && from && s.log.some(e => e.k === "ladder") ? ask(s, "land", { q: { e: `The board's list has the line "${n} goes to ${to}". ${p} is on ${from} and rolls ${roll}. Where is ${p} at the end of this turn?`, c: `jumps has ${n}: ${to}. What does move(${from}, ${roll}) return?` }, opts: [{ e: `On ${to}`, c: String(to) }, { e: `On ${n}`, c: String(n) }, { e: `On ${to + roll}`, c: String(to + roll) }], a: 0, why: { e: `${from} + ${roll} = ${n}, and there the list sends ${p} on to ${to}.`, c: `nxt is ${from} + ${roll} = ${n}, and jumps.get(${n}, ${n}) gives ${to}.` } }) : null);
     s.pos[p] = to; s.hot = to; s.log.push({ k: K, p, a: n, mine: s.mine.includes(n) });
     const same = K === "snake" && s.log.some(e => e.k === "ladder") ? ask(s, "same", { q: { e: `The program had a line for ladders: "if you land here, go there". What does it need for the snake?`, c: `jumps.get(nxt, nxt) handled the ladder. What handles the snake ${n}: ${to}?` }, opts: [{ e: "A second rule for sliding down", c: "Another if, for snakes" }, { e: "A warning before the player lands", c: "A check in Game before move()" }, { e: "Nothing new, it's the same line", c: "The same jumps.get()" }], a: 2, why: { e: `Up or down makes no difference: both say "land here, go there". One list holds them all, so a new board needs no new program.`, c: `A snake is a pair whose end is smaller than its start. The same jumps.get() does both, so the board is data.` } }) : null;
-    if (to === SIZE) { s.won = p; s.now = null; s.log.push({ k: "win", p, turns: s.count }); return add([12, 23, 24], s, `The ladder leads straight to ${SIZE}, so ${p} <b>wins</b>. Press "New game", or change the board first.`, `${c("move()")} returns ${SIZE}, which equals ${c("size")}. So ${c("play()")} returns ${c(`"${low(p)}"`)}.`); }
+    if (to === SIZE) { s.won = p; s.now = null; s.log.push({ k: "win", p, turns: s.count }); return add([12, 23, 24], s, `The ladder leads straight to ${SIZE}, so ${p} <b>wins</b>.`, `${c("move()")} returns ${SIZE}, which equals ${c("size")}. So ${c("play()")} returns ${c(`"${low(p)}"`)}.`); }
     back();
     return add([12, 23, 24, 25], s, K === "ladder" ? `The board's list says "${n} goes to ${to}", so ${p} climbs up. Then it's ${nxt}'s turn.` : `The board's list says "${n} goes to ${to}", so ${p} slides down. That is the same kind of entry as a ladder, only the end is lower.`, `${c(`jumps.get(${n}, ${n})`)} returns ${to}. ${K === "ladder" ? `A ladder is just a pair: ${c(`${n}: ${to}`)}.` : `The line never asks whether it was a snake.`} ${c(low(p))} goes to the back of ${c("turns")}.`, same);
   }
@@ -1102,8 +1123,10 @@ class LockerSite:
   PLAY({
     id: "lld.snake",
     name: { e: "Who wins Snakes and Ladders?", c: "Snakes and Ladders with injectable dice" },
+    aim: { e: "See why snakes and ladders fit on one list, and why the die comes from outside.", c: "See why one map holds snakes and ladders, and why the dice are passed in." },
+    link: { e: "The board is one class, the game is another. The board's list says \"land here, go there\". The players stand in a queue, and the rolls come from outside, so a test can choose them.", c: "Board holds jumps, Game holds the deque of players and their positions. dice is passed in as a function, so a test can decide every roll." },
     story: { e: "Land at the foot of a ladder and climb up. Land on a snake and slide down. The first player exactly on 30 wins.", c: "<code>Board</code> has one map, <code>jumps</code>, for snakes and ladders. <code>Game</code> gets its <code>dice</code> from outside, so you can decide the rolls." },
-    task: { e: "Say where each roll will lead. Then press numbers on the die and win the game.", c: "Say what each move() returns. Then press what dice() gives, until a player wins." },
+    task: { e: "Work out where each roll leads, and what the board's list has to do with it.", c: "Work out what each move() returns, and when jumps is used." },
     press: { e: "Press a number on the die to roll it. Press two squares to build a ladder or a snake.", c: "Press a number: dice() returns it. Press two squares to call board.add(a, b)." },
     watch: ({ jumps }) => jumps.length ? { e: "What a ladder does, and what a snake does. Does the game need one rule for each of them?", c: "What <code>move()</code> does for a ladder and for a snake. Does it need a line for each of them?" }
       : { e: "The board is empty. Build a ladder and play on: does anything else have to change?", c: "<code>jumps</code> is empty. Add an entry and play on: does any line of code have to change?" },
@@ -1115,9 +1138,11 @@ class LockerSite:
     start: START,
     inputs: [{ k: "players", n: { e: "Players", c: "players" }, t: "pick", num: true, opts: [[2, "2"], [3, "3"]] }],
     restart: true,
+    turn: { inp: { players: 2, jumps: [[4, 15], [10, 26], [21, 7], [28, 12]], first: [2, 4, 3, 6, 5, 1, 4] }, e: "Another board, with other ladders and snakes. Where does each roll lead, and who wins?", c: "Another jumps map and other rolls. What does each move() return, and who wins?" },
     tries: [
       { n: { e: "Empty board", c: "jumps = {}" }, inp: { players: 2, jumps: [], first: [6, 5] } },
       { n: { e: "Snake just before the end", c: "Snake on 29" }, inp: { players: 2, jumps: [[4, 25], [16, 24], [29, 2]], first: [4, 6, 4, 5, 4] } },
+      { n: { e: "Too far at the end", c: "A roll beyond size" }, inp: { players: 2, jumps: JUMPS, first: [3, 4, 6, 1, 3] } },
       { n: { e: "New game, no rolls yet", c: "A new game" }, inp: { players: 2, jumps: JUMPS, first: [] } },
     ],
     random(r) { const n = k => Math.floor(r() * k), J = {}; for (let i = 0; i < 12 && Object.keys(J).length < 5; i++) { const a = 2 + n(SIZE - 2), b = 1 + n(SIZE); if (a !== b && !(a in J) && !(b in J) && !Object.values(J).includes(a) && !Object.values(J).includes(b)) J[a] = b; } return { players: 2 + n(2), jumps: Object.entries(J).map(([a, b]) => [+a, b]), first: Array.from({ length: 7 }, () => 1 + n(6)) }; },
@@ -1151,8 +1176,9 @@ class Game:
       const s = fresh(inp), made = [], n = inp.jumps.length;
       add([3, 16, 17, 18], s, `Everybody waits at the start, and ${s.turns[0]} is first in line. ${n ? "Solid green lines are ladders, dashed red lines are snakes." : "This board has no snakes or ladders yet."}${inp.first.length ? "" : " <b>Your turn:</b> press a number on the die."}`, `Every player starts at position 0, before the first square. ${n ? `${c("jumps")} has ${n === 1 ? "one entry" : `${n} entries, snakes and ladders mixed`}.` : `${c("jumps")} is empty.`}`);
       for (const r of inp.first) if (!s.won) turn(s, r, (...a) => { a[1] = JSON.parse(JSON.stringify(a[1])); made.push(a); });
-      if (made.length && !s.won) { const z = made[made.length - 1], p = s.turns[0], d = SIZE - s.pos[p]; z[2] += ` <b>Now you:</b> press a number for ${p}${d <= 6 ? `, who needs a ${d}` : ""}.`; z[3] += " <b>Your turn.</b>"; }
-      made.forEach(a => add(...a)); return outOf(s);
+      made.forEach(a => add(...a));
+      if (made.length) { s.hot = null; s.roll = null; add(null, s, n ? `Snakes and ladders all stand on one list: "land here, go there". So another board is only another list, and the rules stay the same.` : "The board's list is still empty, and the game works all the same. A ladder would be the first line on that list.", n ? `${c("jumps.get(nxt, nxt)")} did all the work, for ladders and for snakes. Another board is another ${c("jumps")}, not new code.` : `${c("jumps")} is empty, and ${c("jumps.get(nxt, nxt)")} always gives ${c("nxt")} back. An empty board needs no special case.`); }
+      return outOf(s);
     },
     act(s, k, add, inp, o) { let E = o && o.skipped && s.count ? "The turns before were finished first. " : ""; key(s, k, (l, st, e, d, q) => { add(l, st, E + e, E + d, q); E = ""; }, inp); },
     acts: (s, { code }) => [{ k: "roll", n: { e: "Roll for me", c: "random roll" }, ic: "dice", off: !!s.won }, { k: "new", n: { e: "New game", c: "new Game" }, ic: "sync" }],
@@ -1171,9 +1197,12 @@ class Game:
       ];
     },
     goals: [
-      { n: { e: "On the first board, start a new game and let Ana win with only 3 rolls of her own", c: "Fewest rolls: new Game on the first board, ana wins on her 3rd turn" }, ok: x => { const L = x.s.log; return sameBoard(x.s) && x.inp.players === 2 && x.s.won === "Ana" && x.s.count === 5 && (x.acts.includes("new") || !x.inp.first.length) && L[L.length - 1].k === "win"; }, by: { acts: ["new", "d3", "d1", "d6", "d1", "d2"] } },
-      { n: { e: "Change the board so that a player can win with the very first roll", c: "Add an entry to jumps so that the first turn wins" }, ok: x => !!x.s.won && x.s.count === 1, by: { acts: ["s2", "s30", "new", "d2"] } },
-      { n: { e: "Build your own snake and send a player down it", c: "Add a snake with add() and let a player land on it" }, ok: x => x.s.log.some(e => e.k === "snake" && e.mine), by: { inp: { players: 2, jumps: JUMPS, first: [] }, acts: ["s6", "s2", "d6"] } },
+      { n: { e: "On the first board, start a new game and let Ana win with only 3 rolls of her own", c: "Fewest rolls: new Game on the first board, ana wins on her 3rd turn" }, hint: { e: "One ladder takes Ana to 22 at once. How many squares are there from 22 to 30?", c: "jumps has 3: 22. How far is it from 22 to size, with two more rolls?" }, how: { e: "It lets Ana roll 3 and climb to 22. Then a 6 leads to 28, and a 2 leads exactly to 30. In between, Ben only rolls a 1 each time.", c: "ana rolls 3, and jumps sends her to 22. Then 22 + 6 is 28, and 28 + 2 is 30, which equals size. ben's two rolls only fill the turns between." },
+        ok: x => { const L = x.s.log; return sameBoard(x.s) && x.inp.players === 2 && x.s.won === "Ana" && x.s.count === 5 && (x.acts.includes("new") || !x.inp.first.length) && L[L.length - 1].k === "win"; }, by: { acts: ["new", "d3", "d1", "d6", "d1", "d2"] } },
+      { n: { e: "Change the board so that a player can win with the very first roll", c: "Add an entry to jumps so that the first turn wins" }, hint: { e: "The first roll leads to a square from 1 to 6. What could start there?", c: "The first nxt is between 1 and 6. Which entry in jumps would help?" }, how: { e: "It builds a ladder from 2 to 30 and starts a new game. Ana rolls 2, climbs up and has won. The board's list got one line longer, and the rules stayed the same.", c: "It adds jumps[2] = 30. In a new Game, move(0, 2) returns 30, which equals size. No line of move() or play() had to change." },
+        ok: x => !!x.s.won && x.s.count === 1, by: { acts: ["s2", "s30", "new", "d2"] } },
+      { n: { e: "Build your own snake and send a player down it", c: "Add a snake with add() and let a player land on it" }, hint: { e: "A snake starts on a high square and ends on a lower one. Which squares can a first roll reach?", c: "A snake is a key with a smaller value. Which keys can the first roll hit?" }, how: { e: "It builds a snake from 6 down to 2. Ana rolls 6, lands on the new snake and slides down to 2. The new line on the list works from the next roll on.", c: "It calls add(6, 2). Then move(0, 6) finds 6 in jumps and returns 2. The new entry works at once, without new code." },
+        ok: x => x.s.log.some(e => e.k === "snake" && e.mine), by: { inp: { players: 2, jumps: JUMPS, first: [] }, acts: ["s6", "s2", "d6"] } },
     ],
     think: ["Look for things that are <b>secretly the same</b>. Snakes and ladders are both \"land here, go there\", so one list is enough.", "Keep the <b>rules as data</b>. A new board is then a new list, and the program stays as it is.", "Bring chance in <b>from outside</b>. With dice you control, a test gives the same result every time.", "\"What is the fewest number of rolls?\" is a shortest path: squares are places, rolls are the roads. Search them ring by ring (BFS)."],
     life: ["In card games the turn goes round the table: whoever has played waits until everybody else has had a go.", "Game makers test with fixed \"random\" numbers, so that a strange bug happens again when they look for it.", "Level editors in games work like this board: people add new levels as data, without programming."],
@@ -1188,7 +1217,7 @@ class Game:
 // ==== lld.tictactoe ====
 // Noughts and crosses with a running tally at the end of every line; Connect Four counts outward from the disc that just landed.
 (() => {
-  const FIRST = { 3: ["11", "00", "01", "21", "10"], 4: ["11", "00", "12", "21", "13", "33"], c4: ["3", "2", "4", "3", "4", "5"] };
+  const FIRST = { 3: ["11", "00", "01", "21", "10", "22", "12"], 4: ["11", "00", "12", "21", "13", "33"], c4: ["3", "2", "4", "3", "4", "5"] };
   const WHO = { X: "Kim", O: "Lou" }, H = 6, W = 7, DIRS = [[0, 1, "across", "Across"], [1, 0, "down", "Down"], [1, 1, "slope \\", "Slope \\"], [1, -1, "slope /", "Slope /"]];
   const ord = ["first", "second", "third", "fourth"], sg = v => v > 0 ? "+" + v : v < 0 ? "−" + -v : "0", and = L => L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " and " + L[L.length - 1];
   const NUM = ["no", "one", "two", "three", "four"], other = p => p === "X" ? "O" : "X", tiles = (n, f) => Array.from({ length: n }, (_, i) => f(i));
@@ -1218,7 +1247,8 @@ class Game:
     if (win.length) {
       add(upd, s, `${WHO[p]} writes ${p}, and ${NUM[L.length]} tallies change by ${sg(v)}. Now check just those ${NUM[L.length]}.`, `${p} is ${v}, so ${ch} change by ${v}. <code>winner</code> is still <code>None</code>.`, Q1);
       s.winner = p; s.won = win; s.said.push(p + " wins");
-      add([19, 21, 22], s, `${win.length > 1 ? "Two or more tallies say" : `The tally of ${nm(win[0])} says`} ${sg(s.T[win[0]])}, so ${WHO[p]} <b>wins</b>. Nobody had to look over the page.`, `<code>abs(${s.T[win[0]]}) == n</code>, so <code>${p}</code> wins. At most 4 numbers were read: O(1), whatever the size of the board.`); return;
+      add([19, 21, 22], s, `${win.length > 1 ? "Two or more tallies say" : `The tally of ${nm(win[0])} says`} ${sg(s.T[win[0]])}, so ${WHO[p]} <b>wins</b>. Nobody had to look over the page.`, `<code>abs(${s.T[win[0]]}) == n</code>, so <code>${p}</code> wins. At most 4 numbers were read: O(1), whatever the size of the board.`,
+        ask(s, "won", { q: { e: `Now ${nm(win[0])} says ${sg(s.T[win[0]])}. What does that mean?`, c: `Now ${py(win[0])} is ${s.T[win[0]]}, and n is ${n}. What does that mean?` }, opts: [{ e: `${WHO[other(p)]} has won`, c: `${other(p)} has won` }, { e: `${WHO[p]} has won`, c: `${p} has won` }, { e: "Nobody can win in this line any more", c: "Nobody can win in this line any more" }], a: 1, why: { e: `Every ${p} counts ${sg(v)}. Only ${n} marks of ${WHO[p]} in one line add up to ${sg(v * n)}.`, c: `Each ${p} adds ${v}, so ${v * n} needs ${n} of them in the line.` } })); return;
     }
     if (!full) s.turn = other(p); s.said.push(full ? "draw" : "next");
     add(upd.concat(19, full ? [23] : [23, 24, 25]), s, full ? `The last square is filled and no tally says +${n} or −${n}. It's a <b>draw</b>.` : say, `${p} is ${v}, so ${ch} change by ${v}. ${full ? `No counter is ±${n} and no cell is empty: a draw.` : near.length ? `<code>${py(near[0])}</code> is ${s.T[near[0]]}, one short of ±${n}.` : `None is ±${n}, so <code>turn</code> goes to <code>"${s.turn}"</code>.`}`, Q1 || Q2 || Q3);
@@ -1293,10 +1323,12 @@ class Game:
   PLAY({
     id: "lld.tictactoe",
     name: ({ game }) => game === "c4" ? { e: "Four in a row? Look where the disc fell", c: "Connect Four: count outward from the last disc" } : { e: "Who has won? Don't search the whole page", c: "Tic-tac-toe with an O(1) win check" },
+    aim: { e: "See how a game knows at once that somebody has won, without searching the board.", c: "Find a winner in O(1): update a few counters instead of scanning the board." },
+    link: { e: "Only the last mark can complete a line. So each line has a count, and the program reads only those that go through this square. Connect Four counts outward from the last disc.", c: "One move changes one cell, so only lines through that cell can be won. move() updates and reads at most 4 counters. Connect Four calls run() from the last disc." },
     story: ({ game }) => game === "c4" ? { e: "Kim and Lou drop discs into a frame. Four in a row wins: across, down or on a slope.", c: "<code>drop(c)</code> finds the lowest empty row, then <code>run()</code> counts equal marks in four directions." }
       : { e: "Kim writes X, Lou writes O. Each line has a tally at its end: every X adds 1, every O takes 1 away.", c: "One counter for every row, every column and both diagonals. <code>move()</code> changes only those of the lines through the cell." },
-    task: ({ game }) => game === "c4" ? { e: "Say where the disc will stop, and if it wins. Then press columns and play for both sides.", c: "Say in which row the disc lands. Then press columns to call drop(c) for both sides." }
-      : { e: "Before each Next, say which tallies will change. Then press squares and play for both sides.", c: "Before each Next, say which counters will change. Then press cells and play for both sides." },
+    task: ({ game }) => game === "c4" ? { e: "Work out where each disc stops, and whether it completes four in a row.", c: "Work out in which row each disc lands, and what run() finds from there." }
+      : { e: "Work out which tallies each mark changes, and when somebody has won.", c: "Work out which counters each move() changes, and when there is a winner." },
     press: ({ game }) => game === "c4" ? { e: "Press anywhere in a column to drop a disc there.", c: "Press a column to call drop(c)." } : { e: "Press an empty square to write the next mark there.", c: "Press a cell to call move(r, c)." },
     watch: inp => inp.game === "c4" ? barred(inp) ? { e: "What changes when somebody wants to drop a disc into a full column?", c: "What <code>drop()</code> changes when the column is full. What would go wrong if it didn't look first?" }
         : { e: "The marked discs after each drop. Where does the counting start, and which way does it go?", c: "The marked cells after each drop. Where does <code>run()</code> start to count, and which way does it go?" }
@@ -1315,6 +1347,7 @@ class Game:
     start: { game: "3", first: FIRST[3] },
     inputs: [{ k: "game", n: { e: "Game", c: "Board" }, t: "pick", opts: [["3", "3 × 3"], ["4", "4 × 4"], ["c4", "Connect Four"]] }],
     fix(n, k) { if (k === "game") n.first = FIRST[n.game]; return n; },
+    turn: { inp: { game: "3", first: ["00", "11", "02", "01", "20", "21"] }, e: "Now Kim begins in a corner. Which tallies change each time, and who wins in the end?", c: "Now X begins in a corner. Which counters change with each move(), and who wins?" },
     tries: [
       { n: { e: "A square that's taken", c: "Occupied cell" }, inp: { game: "3", first: ["11", "00", "00", "02"] } },
       { n: { e: "Lou finishes a line", c: "O wins on the diagonal" }, inp: { game: "3", first: ["01", "00", "10", "11", "20", "22", "02"] } },
@@ -1328,7 +1361,7 @@ class Game:
       if (s.c4) add([3, 4], s, "Four in a row wins <b>anywhere</b> in the frame. The 3 × 3 game keeps a tally for each line. That's not enough here: 4 of the 7 discs in a row could be apart.", "A run of 4 is shorter than a row of 7, so one counter for each line isn't enough. Instead, count outward from the last disc.");
       else add([3, 4, 5, 6, 7], s, `The page is empty, so all ${2 * s.n + 2} tallies say 0. Every line has one: ${s.n} rows, ${s.n} columns and 2 slanted lines.`, `<code>rows</code>, <code>cols</code>, <code>diag</code> and <code>anti</code> start at 0. That's 2n + 2 counters, and here n is ${s.n}.`);
       for (const k of inp.first) play(s, k, add);
-      if (!s.winner && s.moves < s.board.length * s.n) { const near = s.c4 ? "" : Object.keys(s.T).find(k => Math.abs(s.T[k]) === s.n - 1); add(null, s, near ? `Now it's your move: you play ${WHO[s.turn]}, and then the other side too. ${sg(s.T[near])} at the end of ${nm(near)} tells you where to look first.` : `Now it's your move: you play ${WHO[s.turn]}, and then the other side too.`, `Your move: <code>turn</code> is <code>"${s.turn}"</code>. Press a ${s.c4 ? "column" : "cell"}.${near ? ` <code>${py(near)}</code> is ${s.T[near]}, one short of ±${s.n}.` : ""}`); }
+      if (!s.winner && s.moves < s.board.length * s.n) { const near = s.c4 ? "" : Object.keys(s.T).find(k => Math.abs(s.T[k]) === s.n - 1); add(null, s, near ? `Nobody has won yet. But ${nm(near)} says ${sg(s.T[near])}, so one more ${s.T[near] > 0 ? "X" : "O"} in it would be enough. The tallies tell you that without a search.` : s.c4 ? "Nobody has won yet. After each disc, it was enough to look at the lines through this one disc." : "Nobody has won yet. After each mark, it was enough to read the tallies of the lines through it.", `No winner yet. ${s.c4 ? "After each <code>drop()</code>, only the lines through the last disc were counted." : "After each <code>move()</code>, at most 4 counters were read."}${near ? ` <code>${py(near)}</code> is ${s.T[near]}, one short of ±${s.n}.` : ""}`); }
       return s.said;
     },
     act(s, key, add, inp) {
@@ -1359,9 +1392,12 @@ class Game:
     },
     tap: k => ({ act: k }),
     goals: [
-      { n: { e: "On a 3 × 3 page, fill every square so that nobody wins", c: "Play a 3 × 3 game that returns \"draw\"" }, ok: x => x.inp.game === "3" && x.s.moves === 9 && !x.s.winner, by: { acts: ["12", "02", "20", "22"] } },
-      { n: { e: "Win two lines with a single mark", c: "Make one move bring two counters to ±n" }, ok: x => !x.s.c4 && x.s.won.length > 1, by: { acts: ["new", "01", "11", "02", "12", "10", "21", "20", "22", "00"] } },
-      { n: { e: "Win Connect Four with a slanted line", c: "Win Connect Four on a diagonal" }, ok: x => x.s.c4 && x.s.won.length > 3 && x.s.won[0][0] !== x.s.won[1][0] && x.s.won[0][1] !== x.s.won[1][1], by: { inp: { game: "c4", first: FIRST.c4 }, acts: ["new", "0", "1", "1", "2", "3", "2", "2", "3", "4", "3", "3"] } },
+      { n: { e: "On a 3 × 3 page, fill every square so that nobody wins", c: "Play a 3 × 3 game that returns \"draw\"" }, hint: { e: "When a tally says +2 or −2, a line is in danger. What can the other player do there?", c: "When a counter is 2 or -2, one more mark wins. What can the other side do there?" }, how: { e: "It starts a new game. Each time a tally says +2 or −2, the other player writes into that line. So in the end every line holds both marks, and nobody can win.", c: "It starts a new object. Each time a counter gets to ±2, the other side moves into that line. So every line is mixed, and no counter can reach ±3." },
+        ok: x => x.inp.game === "3" && x.s.moves === 9 && !x.s.winner, by: { acts: ["new", "11", "00", "01", "21", "10", "12", "02", "20", "22"] } },
+      { n: { e: "Win two lines with a single mark", c: "Make one move bring two counters to ±n" }, hint: { e: "The last square must lie in two lines. What must both tallies say before that?", c: "The last cell must be in two lines. What must both counters be before that?" }, how: { e: "It keeps one corner free until the end. By then the first row and the first column both say +2. One X in the corner belongs to both, so both go to +3.", c: "It keeps (0, 0) empty until the end. rows[0] and cols[0] are both 2 by then. One move adds 1 to both, so both reach 3." },
+        ok: x => !x.s.c4 && x.s.won.length > 1, by: { acts: ["new", "01", "11", "02", "12", "10", "21", "20", "22", "00"] } },
+      { n: { e: "Win Connect Four with a slanted line", c: "Win Connect Four on a diagonal" }, hint: { e: "Choose Connect Four. For a slope, each disc must lie one place higher than the one before.", c: "Choose Connect Four. For a diagonal, each disc needs a row one higher than the last." }, how: { e: "It builds stairs in the first four columns: 1, 2, 3 and 4 discs high. On top of each lies one of Kim's. These four make a slope, so Kim wins.", c: "It fills columns 0 to 3 to heights 1, 2, 3 and 4, with an X on top of each. From the last disc, run(2, 3, 1, -1) counts 4." },
+        ok: x => x.s.c4 && x.s.won.length > 3 && x.s.won[0][0] !== x.s.won[1][0] && x.s.won[0][1] !== x.s.won[1][1], by: { inp: { game: "c4", first: FIRST.c4 }, acts: ["new", "0", "1", "1", "2", "3", "2", "2", "3", "4", "3", "3"] } },
     ],
     think: ["Ask <b>what changed</b> since the last check. One new mark can only finish a line that goes through it.", "Can you keep a total up to date while things happen? Then you don't have to count everything again at the end.", "Refuse a wrong move before you change anything. Then there's nothing to put back.", "The size belongs in one place, like <code>n</code>. A 3 written all over the code has to be hunted down later."],
     life: ["Five in a row on a big board of 19 × 19 lines: after each stone, only the lines through that stone need a look.", "A shop's till adds each item to the total as it goes. Nobody adds up the whole receipt again after every item.", "A bank account keeps a balance, so a payment doesn't start by adding up years of old ones."],
