@@ -155,8 +155,10 @@
   PLAY({
     id: "dsa.bst",
     name: { e: "Find any tent by following the signs", c: "Insert, search and delete in a BST" },
+    aim: { e: "See how one rule at every tent leads you straight to the right one.", c: "Insert, search and delete in a BST, and see why its height decides the cost." },
+    link: { e: "The camp is a binary search tree (BST): each tent is a node, and its sign is the rule. You only walk one path, so the longest walk, the height, says how long a search can take.", c: "One rule at every node: smaller left, larger right. So each operation follows one path, O(h). In a balanced tree h is about log n, in a chain it is n." },
     story: { e: "The sign at each tent says: smaller ticket numbers go left, larger ones right. Campers stay at the first free spot.", c: "Smaller keys are in the left subtree, larger ones in the right. The <b>height</b> decides how fast every operation is." },
-    task: { e: "Guess where the next tent will stand. Then press tickets to add tents, and keep the walks short.", c: "Say where the next node goes. Then insert and delete keys yourself, and keep the height small." },
+    task: { e: "Find out where each new tent will stand, and how long the walks get.", c: "Say where each new node goes, and what height the tree gets." },
     press: { e: "Press a ticket: that camper arrives, or you visit them if they are here. Press a tent: that camper leaves.", c: "Press a key to insert it, or to walk to it if it's there. Press a node to delete it." },
     watch: { e: "How many tents are on each camper's walk, their own at the end included. Does that grow every time?", c: "How many nodes are on the path of each <code>insert</code>, the new one included. Does that grow every time?" },
     got: { e: "Each sign sends you to one side, and you can forget the other. If every sign splits the camp about in half, all walks are short. In one long line of tents, a step along it rules nobody out, and you may pass them all.", c: "Each comparison leaves only one side to look at, so <code>insert</code>, search and <code>delete</code> follow one path: O(h). The height h is about log n if every key splits the rest evenly, but n if the keys arrive sorted." },
@@ -166,6 +168,7 @@
     start: { order: [7, 3, 10, 5, 4] },
     inputs: [{ k: "order", n: { e: "Tickets in the order they arrive", c: "Keys in insertion order" }, t: "list" }],
     check: ({ order: o }) => o.length && o.length <= N && o.every(x => Number.isInteger(x) && x >= 1 && x <= N) && new Set(o).size === o.length ? "" : `Use different whole numbers from 1 to ${N}.`,
+    turn: { inp: { order: [5, 2, 9, 7, 8] }, e: "Other campers: 5 comes first, then 2, 9, 7 and 8. Where will each tent stand?", c: "Other keys: 5, 2, 9, 7, 8. Where does each new node go, and what height do you get?" },
     tries: [
       { n: { e: "In number order", c: "Sorted input" }, inp: { order: [1, 2, 3, 4, 5, 6] } },
       { n: { e: "Middle number first", c: "Middle key first" }, inp: { order: [4, 2, 6, 1, 3, 5] } },
@@ -200,11 +203,11 @@ def delete(node, key):
     return node`,
     run({ order }, add) {
       const s = { tree: null, path: [], now: null, fresh: null, gone: null, asked: [], cmp: "" }; let n = 0;
-      add(null, s, `The camp is empty. ${order.length} ${order.length === 1 ? "camper is" : "campers are"} on the way, and ${order[0]} comes first.`, `The tree is empty: ${C("root = None")}. The keys arrive in this order: ${order.join(", ")}.`);
+      add(null, s, `The camp is empty. ${order.length} ${order.length === 1 ? "camper is" : "campers are"} on the way, and ${order[0]} comes first. At every tent, smaller numbers go left and larger ones go right.`, `The tree is empty: ${C("root = None")}. The keys arrive in this order: ${order.join(", ")}.`);
       order.forEach((k, i) => arrive(s, k, add, i > 2 && n < 2 ? where(s.tree, k, ++n) : null));
       const h = height(s.tree), b = best(order.length);
       s.now = null; s.path = []; s.fresh = null;
-      add(null, s, `The longest walk passes ${tents(h)}${h > b ? `; with a better order of arrival it could be ${b}` : ", and no order of arrival makes it shorter"}. Now press a ticket or a tent, or let them all come again in another order.`, `Height ${h} for ${nodes(order.length)}${h > b ? `. Another order of the same keys gives ${b}` : ": no order gives less"}. Read from left to right, the keys are sorted. Press a key or a node.`,
+      add(null, s, `The longest walk passes ${tents(h)}. ${h > b ? `If the same campers had arrived in a better order, it could be only ${b}.` : "No other order of arrival makes it shorter."}`, `Height ${h} for ${nodes(order.length)}${h > b ? `. Another order of the same keys gives ${b}` : ": no order gives less"}. Read from left to right, the keys are sorted.`,
         order.length > 3 ? { q: { e: `${order.length} campers, one simple rule. What decides how long the longest walk is?`, c: "Same keys, same rule. What decides the height of this tree?" }, opts: [{ e: "How big the numbers are", c: "How large the keys are" }, { e: "The order in which they arrived", c: "The insertion order" }, { e: "Only how many campers there are", c: "Only the number of keys" }], a: 1, why: { e: "The first camper gets the spot at the gate, and everybody after that is sent left or right from there.", c: "The first key becomes the root and splits all the others. A bad order gives a long chain." } } : null);
       return shape(s.tree);
     },
@@ -262,9 +265,12 @@ def delete(node, key):
     },
     tap: k => ({ act: k }),
     goals: [
-      { n: { e: "With 4 tents or more: get 8 to the gate, using only tickets and tents", c: "With 4 nodes or more: make 8 the root, only by insert and delete" }, ok: x => !!x.s.tree && x.s.tree.k === 8 && x.inp.order[0] !== 8 && keys(x.s.tree).length > 3 && !x.acts.some(a => ["asc", "mid", "clear"].includes(a)), by: { acts: ["t8", "x7"] } },
-      { n: { e: "Place 7 campers so that no walk is longer than 3, without \"Middle first\"", c: "Insert 7 keys with height 3, without \"Middle first\"" }, ok: x => keys(x.s.tree).length === 7 && height(x.s.tree) === 3 && !x.acts.includes("mid"), by: { inp: { order: [4, 2, 6] }, acts: ["t1", "t3", "t5", "t7"] } },
-      { n: { e: "6 tents in one single line that has at least one left turn and one right turn", c: "A chain of 6 nodes that uses both left and right" }, ok: x => { let t = x.s.tree, l = 0, r = 0, n = 0; while (t) { n++; if (t.l && t.r) return false; if (t.l) l++; if (t.r) r++; t = t.l || t.r; } return n >= 6 && l > 0 && r > 0; }, by: { inp: { order: [1, 10, 2] }, acts: ["t9", "t3", "t8"] } },
+      { n: { e: "With 4 tents or more: get 8 to the gate, using only tickets and tents", c: "With 4 nodes or more: make 8 the root, only by insert and delete" }, ok: x => !!x.s.tree && x.s.tree.k === 8 && x.inp.order[0] !== 8 && keys(x.s.tree).length > 3 && !x.acts.some(a => ["asc", "mid", "clear"].includes(a)), by: { acts: ["t8", "x7"] },
+        hint: { e: "When a camper with tents on both sides leaves, who takes over the spot?", c: "When a node with two children is deleted, which key replaces it?" }, how: { e: "It lets 8 arrive, and then 7 leaves. There are tents on both sides of 7, so the next higher number takes over that spot, and that is 8.", c: "It inserts 8 and deletes 7. The root has two children, so its in-order successor takes its place, and that is 8." } },
+      { n: { e: "Place 7 campers so that no walk is longer than 3, without \"Middle first\"", c: "Insert 7 keys with height 3, without \"Middle first\"" }, ok: x => keys(x.s.tree).length === 7 && height(x.s.tree) === 3 && !x.acts.includes("mid"), by: { inp: { order: [4, 2, 6] }, acts: ["t1", "t3", "t5", "t7"] },
+        hint: { e: "Which camper must come first, so that 3 numbers go left and 3 go right?", c: "Which key must come first, so that 3 keys go left and 3 go right?" }, how: { e: "It starts with 4, then come 2 and 6, and then 1, 3, 5 and 7. Each sign splits the rest in half, so nobody passes more than 3 tents.", c: "4 is the root, then 2 and 6, then 1, 3, 5 and 7. Each key splits the rest in half, so the height is 3." } },
+      { n: { e: "6 tents in one single line that has at least one left turn and one right turn", c: "A chain of 6 nodes that uses both left and right" }, ok: x => { let t = x.s.tree, l = 0, r = 0, n = 0; while (t) { n++; if (t.l && t.r) return false; if (t.l) l++; if (t.r) r++; t = t.l || t.r; } return n >= 6 && l > 0 && r > 0; }, by: { inp: { order: [1, 10, 2] }, acts: ["t9", "t3", "t8"] },
+        hint: { e: "Start with a very small number, then a very large one. Which numbers can come next?", c: "Start with a very small key, then a very large one. Which keys can come next?" }, how: { e: "It takes 1, 10, 2, 9, 3, 8. Each new number lies between the last two, so the signs send it right, left, right, left, always to the end of the line.", c: "1, 10, 2, 9, 3, 8: each new key lies between the last two, so it always becomes the only child of the last node, right and left in turn." } },
     ],
     think: ["A tree with this rule is <b>binary search with links</b>. You search quickly, and you can also add and remove without moving everything.", "Always ask about the <b>height</b>. O(log n) is only true while the tree stays balanced.", "To check a tree, compare every node with <b>all</b> signs above it, not only with its parent. Pass the allowed range down.", "Do you need the values in order, or the k-th smallest? Walk left, node, right."],
     life: ["Databases find a row through a B-tree: the same idea, with many keys in each node.", "Sorted maps in Java (<code>TreeMap</code>) and in many C++ libraries (<code>std::map</code>) are red-black trees.", "Finding a word in a paper dictionary: open it, compare, and forget one side."],
@@ -325,8 +331,10 @@ def again(L):
   PLAY({
     id: "dsa.heap",
     name: { e: "Who is next in the emergency room?", c: "A min-heap: push and pop" },
+    aim: { e: "See how a board always knows who is most urgent, without sorting everybody.", c: "Follow push and pop in a min-heap, and count the swaps." },
+    link: { e: "The board is a heap, used as a priority queue. Only the top is certain. Each change repairs a single path, about 20 swaps for a million patients: O(log n).", c: "Every parent is ≤ its children, so heap[0] is the minimum: O(1) to read. push and pop repair one path: O(log n). Use it when you need the smallest again and again." },
     story: { e: "Each patient gets a card. A smaller number is more urgent, and no card may hang above a more urgent one.", c: "Every parent is ≤ its children, so the minimum is at index 0. The children of <code>i</code> are at <code>2i+1</code> and <code>2i+2</code>." },
-    task: { e: "Guess how far each new card climbs. Then let patients arrive, and call the most urgent one.", c: "Say how far each new item climbs. Then push numbers and pop the root yourself." },
+    task: { e: "Find out how far each new card climbs, and what happens when the top one leaves.", c: "Say how far each new item climbs, and what pop has to repair." },
     press: { e: "Press a number in the bottom row: that patient arrives. Press the top card to call that patient.", c: "Press a number in the bottom row to push it. Press the root to pop it." },
     watch: { e: "How many places a card moves up or down, compared with how many cards hang on the board.", c: "How many swaps each <code>push</code> and <code>pop</code> needs, compared with <code>len(heap)</code>." },
     got: { e: "The board keeps only the order it needs: no card hangs above a more urgent one. So the next patient is always at the top. When a card comes or goes, cards change places along one path only, and all the others stay.", c: "A heap keeps one rule: every parent is ≤ its children. So reading the minimum is O(1). <code>push</code> and <code>pop</code> repair the rule along a single path between root and leaf, which takes O(log n) swaps." },
@@ -336,6 +344,7 @@ def again(L):
     start: { first: [20, 35, 12, 50, 8] },
     inputs: [{ k: "first", n: { e: "Patients who arrive, in this order", c: "Pushed at the start, in this order" }, t: "list" }],
     check: ({ first: f }) => f.length && f.length <= 8 && f.every(x => Number.isInteger(x) && x >= 1 && x <= 99) ? "" : "Give 1 to 8 whole numbers from 1 to 99.",
+    turn: { inp: { first: [30, 45, 18, 60, 25, 10] }, e: "Six other patients arrive, and then one is called. Which cards climb, and which one sinks?", c: "Six other numbers are pushed, then one is popped. Which ones swap, and how often?" },
     tries: [
       { n: { e: "Always more urgent", c: "Falling numbers" }, inp: { first: [70, 60, 50, 40, 30, 20] } },
       { n: { e: "Less urgent each time", c: "Rising numbers" }, inp: { first: [10, 20, 30, 40, 50, 60] } },
@@ -367,7 +376,7 @@ def pop(heap):
     return top`,
     run({ first }, add) {
       const s = { heap: [], out: [], ids: 0, now: null, other: null, mark: "on", last: null }; let asked = false;
-      add(null, s, `The board is empty. ${first.length === 1 ? `One patient is coming, with number ${first[0]}.` : `${first.length} patients are coming, and ${first[0]} is the first.`}`, `${C("heap = []")}. We push ${first.join(", ")}${first.length > 1 ? ", then pop once" : ""}.`);
+      add(null, s, `The board is empty. ${first.length === 1 ? `One patient is coming, with number ${first[0]}.` : `${first.length} patients are coming, and ${first[0]} is the first.`} A smaller number is more urgent.`, `${C("heap = []")}. We push ${first.join(", ")}${first.length > 1 ? ", then pop once" : ""}.`);
       first.forEach((v, i) => {
         const h = s.heap, n = h.length, p = n ? h[up(n)].v : 0, climbs = n > 2 && v < p, top = climbs && v < h[0].v;
         const ask = climbs && !asked ? { q: { e: `${v} can't stay at the bottom. How does its card find the right place?`, c: `${v} was appended at the end. How does it find its place?` }, opts: [{ e: "It is compared with every card on the board", c: "It is compared with every item" }, { e: "It swaps with the card above, as long as that one is less urgent", c: "It swaps with its parent while the parent is larger" }, { e: "It goes to the top, and all others move down one place", c: "It goes to index 0 and the rest shifts by one" }], a: 1, why: { e: `Only the cards on the way up matter. Even with a million patients that would be about 20 cards.`, c: "Only the path to the root can break the rule: about log2(n) comparisons. Shifting the list would be O(n)." } } : null;
@@ -377,7 +386,7 @@ def pop(heap):
       if (first.length > 1) pop(s, add, true, true);
       const h = s.heap.map(x => x.v), odd = h.findIndex((x, i) => i && x < h[i - 1]);
       Object.assign(s, { now: null, other: null, last: null });
-      add(null, s, `${h.length > 2 && odd > 0 ? `Only the top is sure to be the most urgent. The rest is not in order: read row by row, ${h[odd - 1]} comes before ${h[odd]}. ` : "The top card is always the most urgent one. "}Now you're in charge: press a patient in the bottom row, or the top card.`, `${C("heap")} is [${h.join(", ")}]. ${h.length > 2 && odd > 0 ? `It isn't sorted: ${h[odd - 1]} comes before ${h[odd]}. ` : ""}A heap only promises that ${C("heap[0]")} is the minimum. Now push or pop something yourself.`);
+      add(null, s, `${h.length > 2 && odd > 0 ? `Only the top is sure to be the most urgent. The rest is not in order: read row by row, ${h[odd - 1]} comes before ${h[odd]}.` : "The top card is always the most urgent one."}`, `${C("heap")} is [${h.join(", ")}]. ${h.length > 2 && odd > 0 ? `It isn't sorted: ${h[odd - 1]} comes before ${h[odd]}. ` : ""}A heap only promises that ${C("heap[0]")} is the minimum.`);
       return [s.heap.map(x => x.v), s.out];
     },
     acts: s => [{ k: "pop", n: { e: "Call the next", c: "pop(heap)" }, ic: "speak", off: !s.heap.length }],
@@ -408,9 +417,12 @@ def pop(heap):
     },
     tap: (k, s) => ({ act: s.heap.length && k === "n" + s.heap[0].id ? "pop" : k }),
     goals: [
-      { n: { e: "Let a new patient climb from the lowest level to the top with 3 swaps", c: "Push an item that is swapped 3 times on its way to index 0" }, ok: x => !!x.s.last && x.s.last.op === "push" && x.s.last.swaps === 3, by: { acts: ["p60", "p90", "p60", "p4"] } },
-      { n: { e: "Get 6 cards or more into perfect order: small to large, read row by row from the top", c: "Make the list fully sorted, with 6 items or more" }, ok: x => x.acts.length > 0 && x.s.last !== null && x.s.heap.length >= 6 && x.s.heap.every((q, i, a) => !i || a[i - 1].v <= q.v), by: { acts: ["pop", "pop", "pop", "pop", ...TRAY.map(v => "p" + v)] } },
-      { n: { e: "Call someone, so that the card that fills the top sinks 3 levels", c: "Pop so that the moved item is swapped 3 times" }, ok: x => !!x.s.last && x.s.last.op === "pop" && x.s.last.swaps === 3, by: { inp: { first: [10, 20, 60, 30, 50, 70, 80, 40] }, acts: ["p60", "p90", "pop"] } },
+      { n: { e: "Let a new patient climb from the lowest level to the top with 3 swaps", c: "Push an item that is swapped 3 times on its way to index 0" }, ok: x => !!x.s.last && x.s.last.op === "push" && x.s.last.swaps === 3, by: { acts: ["p60", "p90", "p60", "p4"] },
+        hint: { e: "3 swaps need 4 levels. How many cards must hang on the board before the last one comes?", c: "3 swaps need 4 levels. How many items must be there before the last push?" }, how: { e: "It lets 60, 90 and 60 arrive, so 7 cards fill three levels. Then 4 starts on the fourth level. It's more urgent than every card on its way up.", c: "It pushes 60, 90 and 60, so 7 items fill three levels. Then 4 lands at index 7 and is smaller than every parent on its way." } },
+      { n: { e: "Get 6 cards or more into perfect order: small to large, read row by row from the top", c: "Make the list fully sorted, with 6 items or more" }, ok: x => x.acts.length > 0 && x.s.last !== null && x.s.heap.length >= 6 && x.s.heap.every((q, i, a) => !i || a[i - 1].v <= q.v), by: { acts: ["pop", "pop", "pop", "pop", ...TRAY.map(v => "p" + v)] },
+        hint: { e: "What happens to the cards if each new patient is less urgent than all the others?", c: "What happens if each new item is larger than all the others?" }, how: { e: "It calls everyone first. Then 4, 15, 24, 33, 60 and 90 arrive. Each one is less urgent than all before, so no card climbs and the order stays.", c: "It pops everything, then pushes 4, 15, 24, 33, 60 and 90. No item is smaller than its parent, so nothing is swapped." } },
+      { n: { e: "Call someone, so that the card that fills the top sinks 3 levels", c: "Pop so that the moved item is swapped 3 times" }, ok: x => !!x.s.last && x.s.last.op === "pop" && x.s.last.swaps === 3, by: { inp: { first: [10, 20, 60, 30, 50, 70, 80, 40] }, acts: ["p60", "p90", "pop"] },
+        hint: { e: "You need 4 levels after the call, and a card in the last place that is less urgent than all others.", c: "You need 4 levels after the pop, and a very large item at the end." }, how: { e: "9 cards hang on 4 levels, and 90 is in the last place. When 20 is called, 90 jumps to the top. Everyone is more urgent, so it sinks 3 times.", c: "9 items fill 4 levels, and 90 is the last one. After pop it moves to index 0. It's the largest, so it's swapped down 3 times." } },
     ],
     think: ["Do you need the smallest or largest <b>again and again</b>, while new items keep coming? That's a heap.", "\"The k largest\": keep a min-heap of only k items. Its top is the gatekeeper, and a new item must beat it to get in.", "A heap is <b>not sorted</b>. If you need everything in order once, just sort.", "In Python, <code>heapq</code> has the smallest on top. For the largest, push negative numbers."],
     life: ["Emergency rooms see the most urgent patient first, not the one who came first.", "Route planners always go on from the closest place they haven't finished (Dijkstra's algorithm).", "Programs with many timers often keep them in a heap: the next one to ring is on top."],
@@ -437,8 +449,10 @@ def pop(heap):
   PLAY({
     id: "dsa.topo",
     name: { e: "What do you do first when cooking dinner?", c: "Kahn's algorithm: count what comes before" },
+    aim: { e: "Find an order in which every task comes after all it needs, and see when there is none.", c: "Order dependent tasks with Kahn's algorithm, and detect a cycle." },
+    link: { e: "An order that respects every arrow is a topological order. The number on a card is its in-degree. Start what is at 0, then count down: that's Kahn's algorithm.", c: "The in-degree counts what must still come before. Take the nodes at 0, lower their neighbours, repeat: O(V + E). If order is shorter than tasks, there's a cycle." },
     story: ({ rules }) => ({ e: "Pasta with fried vegetables tonight. " + (rules.includes("Pasta-Fry") ? "There is only one hot plate, so the pasta must be done before you fry." : rules.includes("Fry-Pasta") ? "There is only one hot plate, and the frying comes first." : "There are two hot plates, so you can boil and fry at the same time."), c: "Tasks are nodes, and <code>a → b</code> means a before b. A node's <b>in-degree</b> is the number of edges that still point to it." }),
-    task: { e: "Guess which task can start next. Then press an arrow to turn it round. Can you still eat?", c: "Say which node reaches in-degree 0 next. Then reverse an edge and look for a cycle." },
+    task: { e: "Find out which task can start next, and whether every number gets down to 0.", c: "Say which node reaches in-degree 0 next, and whether every node gets there." },
     press: { e: "Press an arrow to turn it round or remove it, a line without a tip to add one, a card with a 0 to start there.", c: "Press an edge to reverse or remove it, a line without a tip to add one, a node with indeg 0 to put it first." },
     watch: { e: "The small number on each card. Does every number get down to 0?", c: "<code>indeg</code> of each node. Does every one get down to 0?" },
     got: { e: "Count the arrows that come in at each task. With 0 it can start, and once it's done, its own arrows are gone. So more tasks get to 0. If tasks are left and none is at 0, some wait for each other in a circle.", c: "<code>indeg</code> counts the edges that still come in. A node at 0 joins <code>queue</code>, and each finished node lowers the ones behind it. If <code>order</code> comes out too short, the rest is in a cycle or behind one." },
@@ -446,6 +460,7 @@ def pop(heap):
       opts: [{ e: "The longest chain of arrows", c: "The longest path" }, { e: "How many tasks there are in all", c: "The number of nodes" }, { e: "How many arrows there are in all", c: "The number of edges" }], a: 0,
       why: { e: "Tasks that don't wait for each other can be done at the same time. In a chain, each task has to wait for the one before, however many friends help.", c: "Each round takes every node at in-degree 0. The nodes on a path need one round each, so the longest path sets the number. The fewest semesters for a set of courses is found in the same way." } },
     start: { tasks: TASKS, rules: START },
+    turn: { inp: { tasks: TASKS, rules: ["Wash-Chop", "Chop-Boil", "Boil-Pasta", "Chop-Fry", "Fry-Pasta", "Fry-Mix", "Pasta-Mix", "Mix-Eat", "Table-Eat"] }, e: "Two new rules: chop before you boil, and fry before you make the pasta. What can start when?", c: "Two edges are new: Chop → Boil and Fry → Pasta. Which node joins the queue when?" },
     tries: [
       { n: { e: "Rules that clash", c: "A cycle of four" }, inp: { tasks: TASKS, rules: START.map(r => r === "Chop-Fry" ? "Fry-Chop" : r).concat("Chop-Boil") } },
       { n: { e: "Two hot plates", c: "Without Pasta → Fry" }, inp: { tasks: TASKS, rules: START.filter(r => r !== "Pasta-Fry") } },
@@ -494,13 +509,13 @@ def pop(heap):
       const stuck = tasks.filter(t => !order.includes(t));
       if (stuck.length) {
         const loop = loopOf(rules, stuck), out = stuck.filter(t => !loop.includes(t)), chain = loop.map((t, i) => `${t} waits for ${loop[(i + 1) % loop.length]}`);
-        add([9, 16, 17], s({ end: true, loop, stuck }), `Nothing is ready, but ${stuck.length} tasks are left. ${chain.join(", ")}: a loop, so none of these can ever start.${out.length ? ` ${and(out)} ${is(out)} stuck too.` : ""} Turn an arrow of the loop round and try again.`,
+        add([9, 16, 17], s({ end: true, loop, stuck }), `Nothing is ready, but ${stuck.length} tasks are left. ${chain.join(", ")}: a loop, so none of these can ever start.${out.length ? ` ${and(out)} ${is(out)} stuck too.` : ""} Only a changed rule can help.`,
           `The queue is empty after ${order.length} of ${tasks.length} tasks, so there is a <b>cycle</b>: ${loop.slice().reverse().concat(loop[loop.length - 1]).join(" → ")}.${out.length ? ` ${and(out)} can't start either, because the cycle blocks the way.` : ""} It returns <code>[]</code>.`,
           { q: { e: "The line is empty and dinner isn't ready. Would another starting order help?", c: "The queue is empty and <code>order</code> is too short. Would another order of <code>tasks</code> help?" }, opts: [{ e: "Yes, start with another card", c: "Yes, sort tasks first" }, { e: "Yes, with a second cook", c: "Yes, with a stack instead of a queue" }, { e: "No, a rule has to change", c: "No, an edge has to change" }], a: 2, why: { e: "The tasks left wait for each other in a circle. Each one needs another one to go first.", c: "Every node left has an edge coming in from another node that is left. No order can satisfy that." } });
         return [];
       }
       const many = (() => { const d = {}; for (let ch = true; ch;) { ch = false; for (const t of tasks) { const v = Math.max(0, ...into(rules, t).map(x => (d[x] || 0) + 1)); if (v !== (d[t] || 0)) { d[t] = v; ch = true; } } } return new Set(tasks.map(t => d[t] || 0)).size < tasks.length; })();
-      add([9, 16, 18], s({ end: true }), `Dinner is ready: ${order.join(", ")}. Every arrow was respected. ${many ? "Other orders work too." : "Here only this one order works."} Now turn an arrow round and see what gets stuck.`,
+      add([9, 16, 18], s({ end: true }), `Dinner is ready: ${order.join(", ")}. Every arrow was respected. ${many ? "Other orders work too." : "Here only this one order works."}`,
         `All ${tasks.length} tasks came out, so there is no cycle, and <code>order</code> is a topological order. ${many ? "It is one of several. " : ""}Each node and edge is handled once: O(V + E).`,
         many ? { q: { e: "All tasks are done. Is this the only order that works?", c: "Is this the only valid topological order?" }, opts: [{ e: "Yes, arrows allow just one", c: "Yes, the edges allow just one" }, { e: "No, there are others", c: "No, there are others" }], a: 1, why: { e: "Some tasks have no arrow between them, not even through other tasks. Those can swap places.", c: "Any task in the queue may go next. With another order of <code>tasks</code> the result can differ and still be right." } } : null);
       return order;
@@ -523,9 +538,12 @@ def pop(heap):
       return { inp };
     },
     goals: [
-      { n: { e: "Turn just one arrow round, so that dinner can never be ready", c: "Reverse exactly one edge to get a cycle" }, ok: x => x.end && !x.result.length && x.inp.rules.length === 8 && START.filter(r => !x.inp.rules.includes(r)).length === 1 && START.every(p => now(x.inp.rules, p)), by: { inp: { tasks: TASKS, rules: START.map(r => r === "Pasta-Mix" ? "Mix-Pasta" : r) } } },
-      { n: { e: "Remove one arrow, so that four tasks can start right away", c: "Remove one edge so that the queue starts with 4 tasks" }, ok: x => x.end && x.inp.rules.length === 7 && x.inp.rules.every(r => START.includes(r)) && TASKS.filter(t => !into(x.inp.rules, t).length).length === 4, by: { inp: { tasks: TASKS, rules: START.filter(r => r !== "Boil-Pasta") } } },
-      { n: { e: "Hard: turn arrows until not a single task can start", c: "Hard: reverse edges until no task has in-degree 0" }, ok: x => x.end && !x.s.order.length, by: { inp: { tasks: TASKS, rules: ["Chop-Wash", "Pasta-Boil", "Fry-Chop", "Pasta-Fry", "Fry-Mix", "Mix-Pasta", "Mix-Eat", "Eat-Table"] } } },
+      { n: { e: "Turn just one arrow round, so that dinner can never be ready", c: "Reverse exactly one edge to get a cycle" }, ok: x => x.end && !x.result.length && x.inp.rules.length === 8 && START.filter(r => !x.inp.rules.includes(r)).length === 1 && START.every(p => now(x.inp.rules, p)), by: { inp: { tasks: TASKS, rules: START.map(r => r === "Pasta-Mix" ? "Mix-Pasta" : r) } },
+        hint: { e: "Which arrow, turned round, makes some tasks wait for each other in a circle?", c: "Which edge, reversed, closes a circle of arrows?" }, how: { e: "It turns the arrow from Pasta to Mix round. Now Pasta waits for Mix, Mix waits for Fry, and Fry waits for Pasta. None of the three ever gets to 0.", c: "It reverses Pasta → Mix. Now Pasta → Fry → Mix → Pasta is a cycle, and none of the three ever reaches in-degree 0." } },
+      { n: { e: "Remove one arrow, so that four tasks can start right away", c: "Remove one edge so that the queue starts with 4 tasks" }, ok: x => x.end && x.inp.rules.length === 7 && x.inp.rules.every(r => START.includes(r)) && TASKS.filter(t => !into(x.inp.rules, t).length).length === 4, by: { inp: { tasks: TASKS, rules: START.filter(r => r !== "Boil-Pasta") } },
+        hint: { e: "Three tasks are at 0 already. Which other card is only one arrow away from 0?", c: "Three nodes have in-degree 0 already. Which other one has in-degree 1?" }, how: { e: "It removes the arrow from Boil to Pasta. That was the only one coming in at Pasta, so Pasta is at 0 too, like Wash, Boil and Table.", c: "It removes Boil → Pasta. Pasta had in-degree 1, so it drops to 0 and joins Wash, Boil and Table." } },
+      { n: { e: "Hard: turn arrows until not a single task can start", c: "Hard: reverse edges until no task has in-degree 0" }, ok: x => x.end && !x.s.order.length, by: { inp: { tasks: TASKS, rules: ["Chop-Wash", "Pasta-Boil", "Fry-Chop", "Pasta-Fry", "Fry-Mix", "Mix-Pasta", "Mix-Eat", "Eat-Table"] } },
+        hint: { e: "Every card needs an arrow that comes in. Start with a circle, and let the other arrows lead away from it.", c: "Every node needs an edge that comes in. Start with a cycle." }, how: { e: "Pasta, Fry and Mix wait for each other in a circle. All the other arrows lead away from there, so every card has one coming in and none is at 0.", c: "Pasta, Fry and Mix form a cycle, and every other edge points away from it. So each node has in-degree 1 or more, and the queue starts empty." } },
     ],
     think: ["Ask of every task: <b>how many things must come before it?</b> Start where the answer is 0, and count down as things get done.", "Words like \"requires\", \"depends on\" and \"before\" mean arrows. Draw each arrow from the thing that comes first.", "Always check at the end that everything came out. If not, there is a loop, and no order works.", "Tasks that are ready at the same time don't depend on each other, so several people could share them."],
     life: ["Courses at school or university where you need one course before you may take the next.", "Installing an app on a computer: the parts it needs are installed first.", "A spreadsheet works out a cell only after the cells that its formula uses."],
@@ -548,18 +566,21 @@ def pop(heap):
   PLAY({
     id: "dsa.back",
     name: { e: "Who can sit next to whom at the cinema?", c: "Backtracking: choose, explore, undo" },
+    aim: { e: "Fill a row seat by seat, and take back only the last choice when you're stuck.", c: "Choose, explore, undo: build one answer step by step and prune early." },
+    link: { e: "Try a seat, go on, and take back only the last choice when stuck: that's backtracking. Checking the rule before someone sits down is pruning. It rules out many rows at once.", c: "append, bt(), pop: choose, explore, undo. The check before append prunes a whole branch. In the worst case the search visits the full decision tree, here n! rows." },
     story: { e: "Four friends want one row of four seats. Pairs who would talk through the whole film must not sit side by side.", c: "<code>path</code> is the row so far. <code>bt()</code> puts one more guest in and calls itself for the rest." },
-    task: { e: "Before each Next, say who sits down or gets up. Then press a pair to change the rules.", c: "Say what comes next: choose, skip or undo. Then press a pair to change <code>apart</code>." },
+    task: { e: "Find out who sits down next, and who has to get up again when nobody fits.", c: "Say what comes next: choose, skip or undo." },
     press: { e: "Press a pair to keep the two apart, and again to let them sit together.", c: "Press a pair to put it into <code>apart</code>, or to take it out." },
     watch: { e: "When someone has to get up again: who is it, and who stays seated?", c: "What <code>path.pop()</code> takes out, and what stays in <code>path</code>." },
     got: { e: "You build the row one friend at a time. When nobody fits next, only the last one gets up again. The rules are checked at every step, so one early \"no\" rules out all rows that begin that way.", c: "Choose, explore, undo: <code>append</code>, <code>bt()</code>, <code>pop</code>. Only the last choice is taken back, the rest of <code>path</code> stays. Checking <code>apart</code> before <code>append</code> prunes every row that would begin that way." },
     quiz: { q: { e: "Now five friends want a row of five seats. Without any rules: how many rows are possible, compared with four friends?", c: "<code>guests</code> grows from 4 names to 5, and <code>apart</code> is empty. How many full rows are possible, compared with before?" },
       opts: ["Only a quarter more", "Twice as many", "5 times as many"], a: 2,
       why: { e: "Any of the five can sit first, and then the other four can follow in 24 ways: 5 × 24 = 120 rows. With every extra friend, it matters more to rule out rows early.", c: "n guests have n! orders, and 5! = 120 is 5 times 4! = 24. One more guest makes it 6 times as many again. That is why pruning early matters so much." } },
-    start: { apart: ["Kim-Leo", "Leo-Mia", "Mia-Noa"] },
+    start: { apart: ["Kim-Mia", "Mia-Noa"] },
+    turn: { inp: { apart: ["Kim-Leo", "Leo-Noa"] }, e: "Now Leo may not sit next to Kim or Noa. Who sits down, and who has to get up again?", c: "Now apart holds Kim-Leo and Leo-Noa. What does bt() choose, skip and undo?" },
     tries: [
       { n: { e: "Nobody minds", c: "No rules" }, inp: { apart: [] } },
-      { n: { e: "One rule less, more work", c: "Fewer rules, more calls" }, inp: { apart: ["Leo-Mia", "Mia-Noa"] } },
+      { n: { e: "Kim can't sit in seat 1", c: "No row starts with Kim" }, inp: { apart: ["Kim-Leo", "Leo-Mia", "Mia-Noa"] } },
     ],
     random(r) { return { apart: PAIRS.filter(() => r() < .5) }; },
     hint: { e: "Press a pair to keep the two apart, and again to let them sit together.", c: "Press a pair to put it into <code>apart</code> or take it out." },
@@ -583,7 +604,7 @@ def pop(heap):
     run({ apart }, add) {
       const path = [], made = [""], cut = [], c = { sat: 0, up: 0, skip: 0 }, asked = {};
       const s = o => Object.assign({ path, made, cut, c, no: [], back: null, end: "" }, o), id = () => path.map(g => g[0]).join("");
-      add([2], s(), `The seats are free. You always try ${and(WHO)} in this order. ${apart.length ? "Each one is checked right away, not only when the row is full." : "There are no rules yet, so everybody fits everywhere."}`, `<code>path</code> is empty, and <code>bt()</code> starts to fill the first place. The loop always goes through <code>guests</code> in the same order.`);
+      add([2], s(), `The seats are free. You always try ${and(WHO)} in this order. ${apart.length ? "Each one is checked before sitting down, not only when the row is full." : "There are no rules yet, so everybody fits everywhere."}`, `<code>path</code> is empty, and <code>bt()</code> starts to fill the first place. The loop always goes through <code>guests</code> in the same order.`);
       const bt = () => {
         const d = path.length, prev = path[d - 1];
         if (d === 4) return true;
@@ -607,13 +628,13 @@ def pop(heap):
             : !asked.first && !d && left.length ? { q: { e: `Every way to go on after ${g} in seat 1 has failed. What do you know now?`, c: `<code>bt()</code> returned <code>False</code> with path = [${g}]. What does that prove?` }, opts: [{ e: "The rules can't be kept", c: "There is no valid row at all" }, { e: `No good row starts with ${g}`, c: `No valid row starts with ${g}` }, { e: `${g} can't sit anywhere`, c: `${g} is in no valid row` }], a: 1, why: { e: `Only rows with ${g} in seat 1 were tried. ${g} may be fine in another seat.`, c: `The search covered one branch: everything that begins with ${g}. The other branches are still open.` } } : null;
           if (q) asked[d ? "up" : "first"] = true;
           path.pop(); c.up++;
-          add([15, 14], s({ back: g }), `There is no way to go on after ${g}. ${g} gets up again, and ${left.length ? "the next friend may try this seat" : d ? `nobody else is left for seat ${d + 1}, so you will have to go back further` : "nobody else is left to start with"}.`, `<code>bt()</code> gave <code>False</code>, so undo: <code>path.pop()</code> takes ${cd(g)} out. ${left.length ? "The loop goes on with the next guest." : "The loop has no more guests, so this call ends too."}`, q);
+          add([15, 14], s({ back: g }), `There is no way to go on after ${g}. ${!d && left.length ? `So no good row starts with ${g}, but another seat may be fine. ` : ""}${g} gets up again, and ${left.length ? "the next friend may try this seat" : d ? `nobody else is left for seat ${d + 1}, so you will have to go back further` : "nobody else is left to start with"}.`, `<code>bt()</code> gave <code>False</code>, so undo: <code>path.pop()</code> takes ${cd(g)} out. ${left.length ? "The loop goes on with the next guest." : "The loop has no more guests, so this call ends too."}`, q);
         }
         flush(true); return false;
       };
       const ok = bt(), L = late(apart), n = c.sat;
       const cmp = L > n ? { e: `Looking at the rules only when the row is full, people would have sat down ${times(L)} instead of ${n}.`, c: `<code>append</code> ran ${times(n)}. Checking only full rows would take ${L}.` } : { e: "This time nobody sat down in vain.", c: `<code>append</code> ran ${times(n)}, the fewest possible.` };
-      if (ok) add([4, 5, 13, 17], s({ end: "ok" }), `<b>${path.join(", ")}</b>: a row that keeps every rule. ${cmp.e} Now press a pair and change the rules.`, `Returns <code>[${path.join(", ")}]</code>. ${cmp.c} To collect <i>all</i> rows, save a copy, <code>path[:]</code>, instead of returning <code>True</code>.`);
+      if (ok) add([4, 5, 13, 17], s({ end: "ok" }), `<b>${path.join(", ")}</b>: a row that keeps every rule. ${cmp.e}`, `Returns <code>[${path.join(", ")}]</code>. ${cmp.c} To collect <i>all</i> rows, save a copy, <code>path[:]</code>, instead of returning <code>True</code>.`);
       else add([15, 17], s({ end: "no" }), `Everybody has been in seat 1 and nothing worked, so no row keeps these rules. You can be sure, because all 24 rows were ruled out. ${cmp.e}`, `The first call returns <code>False</code> and <code>path</code> is empty again: every <code>append</code> had its <code>pop</code>. All 24 orders are ruled out. ${cmp.c}`);
       return { path, sat: c.sat, late: L };
     },
@@ -631,9 +652,12 @@ def pop(heap):
     },
     tap(k, s, inp) { inp.apart = PAIRS.filter(p => p === k ? !inp.apart.includes(p) : inp.apart.includes(p)); return { inp }; },
     goals: [
-      { n: { e: "Make it impossible to fill the row with only 3 pairs kept apart", c: "Make it return [] with only 3 pairs in apart" }, ok: x => x.end && x.inp.apart.length === 3 && !x.result.path.length, by: { inp: { apart: ["Kim-Leo", "Kim-Mia", "Kim-Noa"] } } },
-      { n: { e: "Pick rules so that the row you find starts with Mia", c: "Pick rules so that path[0] is Mia" }, ok: x => x.end && x.result.path[0] === "Mia", by: { inp: { apart: ["Kim-Noa", "Leo-Mia", "Mia-Noa"] } } },
-      { n: { e: "Keep 3 pairs apart, and find a row without anyone getting up again", c: "3 pairs in apart, a valid row, and no pop at all" }, ok: x => x.end && x.inp.apart.length === 3 && x.result.path.length === 4 && x.s.c.up === 0, by: { inp: { apart: ["Kim-Leo", "Kim-Mia", "Leo-Noa"] } } },
+      { n: { e: "Make it impossible to fill the row with only 3 pairs kept apart", c: "Make it return [] with only 3 pairs in apart" }, ok: x => x.end && x.inp.apart.length === 3 && !x.result.path.length, by: { inp: { apart: ["Kim-Leo", "Kim-Mia", "Kim-Noa"] } },
+        hint: { e: "In a row, everyone has somebody beside them. For which friend could that be a problem?", c: "In a row, everyone has a neighbour. For which guest could that be a problem?" }, how: { e: "It keeps Kim apart from all three others. But in a row Kim always has at least one neighbour, so every one of the 24 rows breaks a rule.", c: "Kim is in all 3 pairs. Every guest has at least one neighbour in the row, so all 24 orders break a rule and bt() returns False." } },
+      { n: { e: "Pick rules so that the row you find starts with Mia", c: "Pick rules so that path[0] is Mia" }, ok: x => x.end && x.result.path[0] === "Mia", by: { inp: { apart: ["Kim-Noa", "Leo-Mia", "Mia-Noa"] } },
+        hint: { e: "Kim and Leo try seat 1 before Mia. So every row that starts with them must fail.", c: "The loop tries Kim and Leo first. So both of those branches must fail." }, how: { e: "Mia may sit only next to Kim, and Noa only next to Leo. So these two must sit at the ends. Mia comes before Noa in your order: Mia, Kim, Leo, Noa.", c: "Mia can only be next to Kim, and Noa only next to Leo, so both must be at the ends. Mia is tried before Noa: Mia, Kim, Leo, Noa." } },
+      { n: { e: "Keep 3 pairs apart, and find a row without anyone getting up again", c: "3 pairs in apart, a valid row, and no pop at all" }, ok: x => x.end && x.inp.apart.length === 3 && x.result.path.length === 4 && x.s.c.up === 0, by: { inp: { apart: ["Kim-Leo", "Kim-Mia", "Leo-Noa"] } },
+        hint: { e: "Who is turned away doesn't have to get up. So after Kim, only the right friend may get to sit down.", c: "A skipped guest needs no pop. So after Kim, only the right guest may pass the check." }, how: { e: "Kim can sit only next to Noa, and Leo only next to Mia. Leo and Mia are turned away at seat 2, so Noa sits there, and Kim, Noa, Mia, Leo works at once.", c: "Kim can only be next to Noa, and Leo only next to Mia. Both wrong guests are skipped at place 2, so [Kim, Noa, Mia, Leo] needs no pop." } },
     ],
     think: ["Build the answer one choice at a time. After each choice, the same question comes again for a smaller rest.", "When you are stuck, <b>undo only the last choice</b> and try the next one. Everything before it may still be right.", "Check a rule as early as you can. One \"no\" near the start saves every row behind it.", "If you try every choice in a fixed order, a failure at the end is a proof: there is no answer."],
     life: ["Sudoku with a pencil: write a number, go on, and rub out the last one when something can't fit.", "Walking a maze: at a dead end you go back to the last crossing, not to the entrance.", "Trying to fit bags into a car boot: take the last one out and try another."],
