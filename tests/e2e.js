@@ -781,7 +781,7 @@ lv: open ? [...open.querySelectorAll(".pgh")].map(x => x.textContent) : [] };
     check(!await g.$("#find") && !asked.length, "the search isn't loaded before it's asked for", asked);   // (the single file has it in it)
     await g.click("#find-btn"); await g.waitForSelector("#find[open]"); check(asked.length === (file ? 0 : 1) && await has("#find-q"), "the field in the bar opens the search, and you can type at once", asked);
     const start = await g.evaluate(() => [...document.querySelectorAll("#find [role=group]")].map(x => x.getAttribute("aria-label") + ": " + [...x.querySelectorAll("[role=option]")].map(a => a.getAttribute("href") || "action").join(" ")));
-    check(start[0] === "Start here: #" + next.id && /^Last visited: #c-method\.testing #course #arena/.test(start[1]) && /^Actions:( action){5}$/.test(start[2]), "before you type: the way on, the pages you visited last, a few actions", start);
+    check(start[0] === "Start here: #" + next.id && /^Last visited: #c-method\.testing #course #arena/.test(start[1]) && /^Actions:( action){4}$/.test(start[2]), "before you type: the way on, the pages you visited last, a few actions", start);
     await g.keyboard.press("Escape"); check(!await opened() && await has("#find-btn"), "Escape closes it, and the focus is back on the button");
     await g.evaluate(() => document.activeElement.blur()); await g.keyboard.press("/"); check(await opened() && await g.inputValue("#find-q") === "", "a slash opens it and isn't typed"); await g.keyboard.press("Escape");
     await g.keyboard.press(K); check(await opened(), "Ctrl+K or ⌘K opens it"); await g.keyboard.press(K); check(!await opened(), "and closes it again"); await g.keyboard.press(K);
