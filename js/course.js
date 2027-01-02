@@ -155,7 +155,7 @@ function drawCourse() {
     <div class="cpt"><h1 class="tih">${SIGN[0]}<span class="vh">Tech Interview</span><span class="tiw">${SIGN[1]}</span></h1>
     <p class="lede">One course, in order: ${COURSE.length} parts, ${chs.length} chapters and ${all.length} lessons. Each lesson opens with a real problem, teaches it, and ends with you using it. Nothing is locked: start anywhere.</p></div>
     ${ringSVG(f, 184, "Course " + p100(f) + "% done", "course", "of the course")}
-    <div class="cgos">${ways ? go(...ways, 1) : ""}${go("home", due ? "home" : "check", "Today", tw, !ways)}${ways ? "" : go("arena", "arena", "Practise", "Any problem you like")}</div>
+    <div class="cgos">${ways ? go(...ways, 1) : ""}${go("home", due ? "home" : "check", "Today", tw, !ways && due)}${ways ? "" : go("arena", "arena", "Practise", "Any problem you like", !due)}</div>
     <p class="cpstats">${now ? "" : `<b>${Ic("check")} Course complete</b>`}${f > 0 ? `<span><i>${done} of ${all.length} lessons done</i><u> · </u><i>${chd} of ${chs.length} chapters</i></span><span>${nf(sv)} problems solved</span>` : `<span>${nx.c === all[0].c ? "Never programmed before? That's fine: it begins with your very first line of Python." : "Your path, in your order. Every other lesson stays open."}</span>`}</p>
   </header>
   <div class="ckey">${shapesHTML()}${markKeyHTML()}</div>
