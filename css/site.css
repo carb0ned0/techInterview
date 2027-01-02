@@ -787,7 +787,7 @@ html[data-anim=full] dialog.pz-win[open]{animation:pzin .34s var(--ease-step)}@k
 .pz-pic{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;border-radius:var(--r3);background:var(--soft)}.pz .pz-tip{position:absolute;left:0;right:0;bottom:10px;width:fit-content;max-width:min(94%,540px);margin:0 auto;padding:9px 14px;border-radius:var(--r2);background:var(--ink);color:var(--card);font-size:14px;line-height:1.4;box-shadow:var(--e2);z-index:3;pointer-events:none}.pz-tip .ic{margin-right:3px;vertical-align:-3px}
 /* before the demonstration only the words, the picture and one button */
 .pz-box.intro :is(.pz-now,.pz-past,.pz-side,.pz-n0),.pz-box.intro .pz-ctl>:not([data-p=start]),.pz-box:not(.intro) [data-p=start]{display:none!important}.pz-box.intro .pz-words{padding-top:26px}
-.pz-end{margin:16px 0 2px;padding-top:16px;border-top:1px solid var(--hair)}.pz-end[hidden]{display:none}
+.pz-end .pz-link{padding:0}.pz-end{margin:16px 0 2px;padding-top:16px;border-top:1px solid var(--hair)}.pz-end[hidden]{display:none}
 .pz-got>b{display:block;margin-bottom:4px;font-size:17px;font-weight:650}.pz-got p{margin:0 0 8px;line-height:1.5}.pz-got p:last-child{margin-bottom:0}.pz-lk{display:flex;gap:10px;margin-top:12px!important;padding:12px 14px;border-radius:var(--r3);background:var(--acsoft)}.pz-lk .ic{flex:none;width:18px;height:18px;margin-top:3px;color:var(--actext)}
 .pz-eq{margin-top:12px}.pz-eq:empty{display:none}.pz-eq>b{display:block;margin-bottom:7px;font-weight:600}.pz-eq:has([data-eq]){padding:13px 15px;border-radius:var(--r3);background:var(--sparksoft)}
 /* an answer is a mark that draws itself, and why. The words stay in ink */
@@ -820,6 +820,7 @@ html:not([data-anim=off]) .pz :is(p.ok,p.bad)>span{animation:fadein .28s ease-ou
 .pz-secs{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px 18px 24px;scrollbar-width:thin;scrollbar-color:var(--inbd) transparent}
 .many .pz-secs>*+*{margin-top:16px;padding-top:16px;border-top:1px solid var(--hair)}
 .pz-plus button{position:relative;min-height:44px;padding:0 7px;border:0;border-radius:var(--r1);background:none;color:var(--mute);font-size:13.5px;font-weight:600;white-space:nowrap}.pz-plus button:is(:hover,.on){background:none;color:var(--ink)}.pz-plus button:focus-visible{outline-offset:-4px}.pz-plus button.on::after{content:"";position:absolute;left:7px;right:7px;bottom:0;height:2px;border-radius:2px;background:var(--ac)}
+@container (max-width:500px){.pz-plus.lg{padding:0 6px}.pz-plus.lg button{padding:0 5px}.pz-plus.lg .pz-gn{display:none}}
 .pz-gn{font-style:normal;font-weight:500;font-size:12.5px;font-variant-numeric:tabular-nums}
 @container (max-width:400px){.pz-plus{padding:0 4px}.pz-plus button{justify-content:center;min-width:44px;padding:0 4px;font-size:clamp(11.5px,3.5cqw,13px)}.pz-plus button.on::after{left:4px;right:4px}.pz-gn{display:none}}
 .pz-box.asking :is(.pz-plus,.pz-chg,.pz-goals,.pz-think){opacity:.35}
@@ -843,6 +844,7 @@ dialog.pz-dlg{padding:22px 24px;width:min(540px,94vw)}dialog.pz-dlg h3{margin:0 
 :is(.pz,.srow) input[type=range]::-moz-range-track{height:5px;border-radius:9px;background:var(--plane)}
 :is(.pz,.srow) input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--ac);border:3px solid var(--card)}
 .pz .pz-scrub::-webkit-slider-runnable-track{background:linear-gradient(to right,var(--ac) calc(var(--f,0)*100%),var(--plane) 0)}
+.pz-none{margin:0;line-height:1.5}.pz-none .ic{vertical-align:-3px;margin-right:4px;color:var(--actext)}
 .pz-err{margin:8px 0 0;color:var(--bad);font-weight:600;font-size:14.5px}
 .pz-tries{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:11px;font-size:14px;color:var(--mute)}
 .pz-tries button{min-height:36px;padding:3px 12px;font-size:14px;font-weight:500;gap:6px}
@@ -978,25 +980,27 @@ button.pz-link{border:0;background:none;min-height:36px;padding:0 4px;font-size:
  .pz-words,.pz-box.intro .pz-words{padding:12px var(--pg) 8px}.pz-now{margin:0}.pz-say{margin-bottom:8px;font-size:17px}.pz-box:is(.asking,.ended) .pz-say{min-height:0}
  .pz-box:not(.intro,.led) .pz-what{display:none}.pz-box:not(.intro) .pz-what{margin-bottom:10px;padding-bottom:10px}.pz-win .pz-what h3{margin-bottom:3px}.pz-what p+p{margin-top:5px}.pz-what .g{font-size:16px}.pz-what .pz-aim{font-size:20px;margin-bottom:6px}.pz-story{font-size:16px}.pz-intro .pz-wf{padding:0;background:none}
  .pz-box.ended .pz-pic{max-height:38vh}   /* the end card needs the room */
- .pz-ctl .go{flex:1;min-width:0}.pz-ctl button.pz-link{margin:0;padding:0;border:1px solid var(--hair2)}.pz-ctl button:is(.pz-link,.pz-more:not(.lead))>span,.pz-box.way [data-p=next]>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.pz-ctl .pz-more{margin:0!important}
- .pz-box.way [data-p=next]{flex:none}.pz-box.way [data-p=play],.pz-box.way:has([data-p=on].main) [data-p=which],.pz-box.more.way [data-p=which]{display:none}.pz-ctl [data-p=on],.pz-ctl [data-p=on].soft{margin:0;min-width:0}.pz-ctl:has(.lead) [data-p=on].soft{display:none}.pz-ctl .pz-more.lead{flex:1;border-color:transparent;background:var(--ac);color:var(--acink)}
- .asking .pz-past,.noted .pz-what .pz-hint,.pz-box:is(.s2,.s3):not(.way,.won) .pz-what :is(h3,.pz-hint,.pz-do){display:none}
+ .pz-ctl .go{flex:1;min-width:0}.pz-ctl button.pz-link{margin:0;padding:0;border:1px solid var(--hair2)}.pz-ctl button:is(.pz-link,.pz-more):not(.lead)>span,.pz-box.way [data-p=next]>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.pz-ctl .pz-more{margin:0!important}
+ .pz-box.way [data-p=next]{flex:none}.pz-box.way [data-p=play],.pz-box.way:has([data-p=on].main) [data-p=which],.pz-box.more.way [data-p=which]{display:none}.pz-ctl [data-p=on],.pz-ctl [data-p=on].soft{margin:0;min-width:0}.pz-ctl:has(.lead) [data-p=on].soft{display:none}.pz-ctl button:is(.pz-more,.pz-link).lead{flex:1;min-height:44px;order:9;justify-content:center;border-color:transparent;background:var(--ac);color:var(--acink);font-weight:600;text-decoration:none}
+ .asking .pz-past,.noted .pz-what .pz-hint,.pz-box:is(.s2,.s3):not(.way,.won,.showing,.round) .pz-what :is(h3,.pz-hint,.pz-do){display:none}
  .pz-side.shut{display:none}.pz-secs{padding:14px var(--pg) 18px}
  .pz-box.asking{grid-template-rows:auto minmax(min(22vh,var(--tall,22vh)),auto) 20px minmax(min-content,1fr) auto auto}.pz-box.asking .pz-words{max-height:calc(78vh - 142px);max-height:calc(78dvh - 142px)}
- .pz-box.more:not(.asking,.intro){grid-template:"bar top" auto "pic pic" minmax(0,auto) "dots dots" 20px "words words" auto "turn turn" auto "side side" minmax(36%,1fr) "ctl ctl" auto/minmax(0,1fr) auto}.pz-box.more:not(.asking,.intro) .pz-words{max-height:24vh}.pz-box.more .pz-say{min-height:0}.pz-box.more .pz-past,.pz-box.more.asking .pz-side{display:none}.pz-box.more .pz-turn{display:none}
+ .pz-box.more:not(.asking,.intro){grid-template:"bar top" auto "pic pic" minmax(0,auto) "dots dots" 20px "words words" auto "turn turn" auto "side side" minmax(32%,1fr) "ctl ctl" auto/minmax(0,1fr) auto}.pz-box.more:not(.asking,.intro) .pz-words{max-height:24vh}.pz-box.more .pz-say{min-height:0;margin-bottom:0}.pz-box.more.fresh .pz-say{display:none}.pz-box.more.fresh .pz-what{border:0}.pz-box.more .pz-past,.pz-box.more.asking .pz-side{display:none}.pz-box.more .pz-turn{display:none}
  .pz-box.more .pz-what{margin-bottom:6px;padding-bottom:6px}.pz-box.more .pz-what :is(h3,.pz-hint,.pz-do){display:none}.pz-box.more .pz-what .g{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:15px}
 }
 @media(min-width:600px) and (max-width:899px) and (min-height:521px){dialog.pz-win{--pg:28px}.pz-bar{padding-left:20px;gap:12px}.pz-ctl{justify-content:center}.pz-ctl .go{flex:0 1 220px}}
 @media(max-width:599px){.pz-bar button:not(.on)>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 @media(max-width:380px){.pz-bar{gap:0}.pz-bar button,.pz-bar button:last-child{min-width:30px;gap:5px;padding:0 3px}}
-@media(max-width:899px) and (min-height:521px) and (max-height:700px){.pz-box:not(.intro) .pz-what{margin-bottom:6px;padding-bottom:6px}.pz-note{margin-bottom:5px;padding:4px 10px}.pz-box:has([data-eq]) .pz-pic{max-height:24vh!important}.pz-box.more .pz-what .g{-webkit-line-clamp:1;margin:0}.pz-box.more .pz-say{font-size:15.5px}.pz-box.more:not(.asking,.intro) .pz-words{max-height:17vh;padding-top:6px;padding-bottom:4px}}
+.tight .pz-say{min-height:0;margin-bottom:4px}.tight:not(.intro) .pz-what{margin-bottom:6px;padding-bottom:6px}.tight .pz-note{margin-bottom:5px;padding:4px 10px}.tight.noted:is(.s2,.s3):not(.showing,.won,.round) .pz-what :is(h3,.pz-do){display:none}
+@media(max-width:899px) and (max-height:700px){.pz-acts{gap:6px}.pz-acts button{padding:5px 9px;gap:5px;font-size:13.5px}.pz-box.more.noted :is(.pz-what,.pz-note){display:none}}
+@media(max-width:899px) and (min-height:521px) and (max-height:700px){.pz-box:not(.intro) .pz-what{margin-bottom:6px;padding-bottom:6px}.pz-note{margin-bottom:5px;padding:4px 10px}.pz-box:has([data-eq]) .pz-pic{max-height:24vh!important}.pz-box.more .pz-what .g{-webkit-line-clamp:1;margin:0}.pz-box.more .pz-say{font-size:15.5px}.pz-box.more:not(.asking,.intro){grid-template-rows:auto minmax(0,auto) 20px auto auto minmax(28%,1fr) auto}.pz-box.more:not(.asking,.intro) .pz-words{max-height:20vh;padding-top:6px;padding-bottom:4px}}
 /* a phone held sideways: the picture on the left, everything else beside it */
 @media(max-height:520px) and (min-width:600px){
  .pz-words,.pz-box.intro .pz-words{padding-top:7px;padding-bottom:3px}.pz-say{margin-bottom:4px}
  .pz-top,.pz-bar button,.pz-bar button:last-child{min-height:44px}.pz-pic,.pz-box.ended .pz-pic{border-radius:0;max-height:none}.pz-ctl{margin:8px var(--pg) 10px}
  .pz-box{grid-template:"bar bar top" auto "pic words words" minmax(0,1fr) "pic turn turn" auto "pic ctl ctl" auto "dots ctl ctl" 18px/minmax(0,1.1fr) minmax(0,1fr) auto}.pz-dots{margin:0 auto 6px;align-self:end}
  .pz-box.asking{grid-template-rows:auto minmax(0,1fr) auto auto 18px}.pz-box.asking .pz-words{max-height:none}
- .pz-box.more:not(.asking,.intro){grid-template:"bar bar top" auto "pic words words" auto "pic turn turn" auto "pic side side" minmax(0,1fr) "pic ctl ctl" auto "dots ctl ctl" 18px/minmax(0,1.1fr) minmax(0,1fr) auto}.pz-box.more:not(.asking,.intro) .pz-words{max-height:26vh}.pz-box.more .pz-turn{display:none}
+ .pz-box.more:not(.asking,.intro){grid-template:"bar bar top" auto "pic words words" auto "pic turn turn" auto "pic side side" minmax(0,1fr) "pic ctl ctl" auto "dots ctl ctl" 18px/minmax(0,1.1fr) minmax(0,1fr) auto}.pz-box.more:not(.asking,.intro) .pz-words{max-height:44vh}.pz-box.more .pz-turn{display:none}
 }
 @media print{.pz-pb{display:none!important}}
 /* ============ Tech atlas ============ */
