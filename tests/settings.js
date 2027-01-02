@@ -510,6 +510,16 @@ const LESSON_TOPICS = ["warm", "arrays", "strings", "two", "window", "stack"];
       const A = await box("mock"), B = await box("home"); await T("pointerdown", A); await T("pointermove", { x: A.x, y: A.y - 40 }); await p.waitForTimeout(350); const still = await p.evaluate(() => !document.querySelector(".ft.drag")); await T("pointerup", B);
       await T("pointerdown", A); await p.waitForTimeout(350); const up = await p.evaluate(() => !!document.querySelector(".ft.drag")); await T("pointermove", B); await p.waitForTimeout(150); await T("pointerup", B); await p.waitForTimeout(100); check(still && up && (await on(p)).startsWith("mock home course"), "a finger that moves at once scrolls; one that holds a tile moves it", [still, up, await on(p)]);
       await p.waitForTimeout(350); await p.tap('.fe-on [data-key="mock"]'); await p.tap(".fe-def"); check(await on(p) === all && await spot(p) === "", "Back to the default"); await c.close(); } }
+  console.log("7c. The search: what it says is right, and what was erased is gone");
+  { const c = await browser.newContext({ viewport: { width: 1280, height: 860 }, ...noSW }), p = await c.newPage(); p.on("pageerror", e => errors.push("7c: " + e.message)); p.on("dialog", d => d.accept()); await p.goto(URL + "#course"); await p.waitForTimeout(500); await p.evaluate(() => { SET.anim = "off"; saveSettings(); });
+    const go = async h => { await p.evaluate(h => { location.hash = h; }, h); await p.waitForTimeout(350); }, load = async () => { await p.reload(); await p.waitForFunction(() => typeof curView !== "undefined" && curView); await p.waitForTimeout(500); };
+    const open = async () => { if (!await p.evaluate(() => (document.querySelector("#find") || {}).open)) { await p.keyboard.press("Control+k"); await p.waitForSelector("#find[open]"); } }, type = async q => { await open(); await p.fill("#find-q", q); await p.waitForTimeout(60); return p.evaluate(() => ({ text: document.querySelector("#find-list").innerText.replace(/\s+/g, " "), rows: [...document.querySelectorAll("#find [role=option]")].map(e => e.innerText.replace(/\s+/g, " ")) })); }, shut = () => p.evaluate(() => { const d = document.querySelector("#find"); if (d && d.open) d.close(); });
+    const set = o => p.evaluate(o => { Object.assign(SET, o); store.set("settings", SET); }, o), def = () => p.evaluate(() => resetFind());
+    await go("c-dsa.arrays"); await go("ch-3"); await go("home"); await load(); const had = await p.evaluate(() => recents().length); await p.evaluate(() => OPEN_SETTINGS("data")); await p.click("#set-reset"); await p.waitForTimeout(2600); await load(); await open(); const gone = [await p.evaluate(() => localStorage.getItem("tic-device:recent")), (await type("")).text]; await shut();
+    check(had > 2 && !/arrays|ch-/.test(gone[0]) && !/Core patterns|Arrays: /.test(gone[1]), "Reset everything forgets the pages visited last, too", [had, gone]);
+    // 7c: more
+    await c.close(); }
+
   console.log("8. The Android app's own settings");
   {
     const c = await browser.newContext({ ...phone(390, 844), ...noSW, userAgent: "Mozilla/5.0 (Linux; Android 15) TICApp/2" }), p = await c.newPage();
