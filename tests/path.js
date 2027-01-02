@@ -21,7 +21,7 @@ window.learn = ids => { for (const id of ids) { const c = CI[id]; if (c.exr) sol
   store.set("solved", solved); store.set("xatt", xatt); store.set("mcq", mcqSt); store.set("cst", cst); };
 window.due = id => { conQs(CI[id]).forEach(q => { srs[q.k] = { b: 1, n: 1, t: Date.now() - 2 * DAY, due: Date.now() - 36e5 }; }); store.set("srs", srs); };
 window.solve = ps => { const at = store.get("solvedAt", {}); ps.forEach(p => { solved[p.id] = 1; at[p.id] = Date.now() + 5; }); store.set("solved", solved); store.set("solvedAt", at); };
-window.pass = no => { const cp = store.get("cp", {}); cp[no] = { start: 1, pass: Date.now() }; store.set("cp", cp); };
+window.pass = no => { const cp = store.get("cp", {}); cp[cpKey(chap(no))] = { start: 1, pass: Date.now() }; store.set("cp", cp); };
 window.seen = e => !!e && e.getClientRects().length > 0;
 window.filled = sec => $$(sec + " .go").filter(seen);
 // what moves because of its value: a ring that arrives with the page isn't meant
@@ -85,36 +85,36 @@ window.moving = sec => [...new Set(document.getAnimations().map(a => a.effect.ta
   console.log("2. The course and a chapter: where you are");
   {
     const { ctx, pg, go } = await open("desk", "#home");
-    await pg.evaluate(() => { learn([1, 2, 3].flatMap(n => chap(n).ls.map(c => c.id))); learn(chap(4).ls.slice(0, 2).map(c => c.id)); pass(1); pass(2); }); await go("course");
+    await pg.evaluate(() => { learn([1, 2].flatMap(n => chap(n).ls.map(c => c.id))); learn(chap(3).ls.slice(0, 2).map(c => c.id)); pass(1); }); await go("course");
     const course = () => pg.evaluate(() => { const look = e => { const s = getComputedStyle(e); return s.backgroundColor + s.backgroundImage + s.borderTopColor + s.borderLeftWidth; }, rest = $("#course .chcard:not(.done,.now)");
-      return { filled: filled("#course").map(b => b.hash), now: $$("#course .chcard[aria-current=step]").map(c => c.hash), badge: $$("#course .chbadge").map(b => b.closest(".chcard").hash), calm: $$("#course .chcard.done").every(c => look(c) === look(rest)), part: $("#course .partprog .small").textContent, bar: $("#course .partprog .pbar").getAttribute("aria-valuenow") || $("#course .partprog .pbar span").style.width, left: $("#course .chcard[href='#ch-3']").innerText }; });
+      return { filled: filled("#course").map(b => b.hash), now: $$("#course .chcard[aria-current=step]").map(c => c.hash), badge: $$("#course .chbadge").map(b => b.closest(".chcard").hash), calm: $$("#course .chcard.done").every(c => look(c) === look(rest)), part: $("#course .partprog .small").textContent, bar: $("#course .partprog .pbar").getAttribute("aria-valuenow") || $("#course .partprog .pbar span").style.width, left: $("#course .chcard[href='#ch-2']").innerText }; });
     let c = await course();
-    check(c.filled.length === 1 && c.now.join() === "#ch-4", "the chapter with the next lesson is the only one marked, and Continue is the only filled button", c);
-    check(c.badge.join() === "#ch-1,#ch-2" && c.calm, "a finished chapter has a small tick, and otherwise looks like the others", c);
-    check(/^99%/.test(c.part) && /35 of 35 lessons done, a checkpoint left/.test(c.part) && /Checkpoint left/.test(c.left), "a part isn't full while a checkpoint is missing, and says what is missing", c);
+    check(c.filled.length === 1 && c.now.join() === "#ch-3", "the chapter with the next lesson is the only one marked, and Continue is the only filled button", c);
+    check(c.badge.join() === "#ch-1" && c.calm, "a finished chapter has a small tick, and otherwise looks like the others", c);
+    check(/^99%/.test(c.part) && /24 of 24 lessons done, a checkpoint left/.test(c.part) && /Checkpoint left/.test(c.left), "a part isn't full while a checkpoint is missing, and says what is missing", c);
     const rows = await pg.evaluate(() => { const by = {}; for (const e of $$("#course .chcard")) { const r = e.getBoundingClientRect(); (by[Math.round(r.top + scrollY)] = by[Math.round(r.top + scrollY)] || []).push([Math.round(r.height), Math.round(e.querySelector(".chno").getBoundingClientRect().top - r.top), Math.round(e.querySelector(".lpips").getBoundingClientRect().top - r.top), Math.round(e.querySelector(".chmeta").getBoundingClientRect().bottom - r.top)].join()); } return [Object.values(by).filter(x => x.length > 1).length, Object.values(by).filter(x => new Set(x).size > 1)]; });
     check(rows[0] > 5 && rows[1].length === 0, "cards in a row are equally high, with their numbers, marks and counts on one line", rows);
-    await pg.evaluate(() => pass(3)); await go("home"); await go("course"); c = await course();
-    check(/^100%/.test(c.part) && !/left/.test(c.part) && c.badge.length === 3, "with that checkpoint passed the part is full", c);
+    await pg.evaluate(() => pass(2)); await go("home"); await go("course"); c = await course();
+    check(/^100%/.test(c.part) && !/left/.test(c.part) && c.badge.length === 2, "with that checkpoint passed the part is full", c);
     await pg.waitForFunction(() => $("#toc-list .pip.s2")); const says = await pg.evaluate(() => $$("#toc-list .tocl").map(a => [$(".pip", a).className.slice(-2), a.textContent.trim().replace(/^.*?(, done|\d+%)?$/, "$1")]));
     check(says[0].join() === "s2,, done" && /^s1,\d+%$/.test(says[1].join()) && says.slice(2).every(x => x.join() === "s0,"), "beside the course a finished part has its tick, one that has begun its percent, never both", says);
 
-    await go("ch-4");
-    const ch = await pg.evaluate(() => ({ filled: filled("#chapter").map(b => b.hash), next: $$("#chapter .lrow[aria-current=step]").map(r => r.hash + " " + r.querySelector(".lrlab").textContent.trim()), want: "#c-" + chap(4).ls[2].id, n: $$("#chapter .llist > li").length, les: chap(4).ls.length, last: $("#chapter .llist > li:last-child a").hash, dash: $("#chapter .mk4").textContent.trim(), labels: $$("#chapter .lrow").slice(0, 2).map(r => r.querySelector(".lrlab").textContent.trim()) }));
+    await go("ch-3");
+    const ch = await pg.evaluate(() => ({ filled: filled("#chapter").map(b => b.hash), next: $$("#chapter .lrow[aria-current=step]").map(r => r.hash + " " + r.querySelector(".lrlab").textContent.trim()), want: "#c-" + chap(3).ls[2].id, n: $$("#chapter .llist > li").length, les: chap(3).ls.length, last: $("#chapter .llist > li:last-child a").hash, dash: $("#chapter .mk4").textContent.trim(), labels: $$("#chapter .lrow").slice(0, 2).map(r => r.querySelector(".lrlab").textContent.trim()) }));
     check(ch.next.join() === ch.want + " Next" && ch.filled.join() === ch.want, "a chapter marks its next lesson, and Continue leads to it", ch);
-    check(ch.n === ch.les + 1 && ch.last === "#cp-4" && ch.labels.every(l => /Done|Mastered/.test(l)), "the checkpoint is the last station of the same list", ch);
+    check(ch.n === ch.les + 1 && ch.last === "#cp-3" && ch.labels.every(l => /Done|Mastered/.test(l)), "the checkpoint is the last station of the same list", ch);
     check(ch.dash === "Learn, practise, test, summary", "the key says what the four dashes are", ch.dash);
     const rings = await pg.evaluate(() => [[.5, 27], [1, 27], [.5, 46]].map(([f, size]) => { const e = document.createElement("p"); e.innerHTML = ringSVG(f, size); return e.textContent.trim() + (e.querySelector("b .ic") ? "tick" : ""); }));
     check(rings.join() === ",tick,50%", "a small ring has no number in it, only a tick when it's full", rings);
     // the menu stands beside the page: only the page's own button is filled. In the drawer of a small window Continue is the filled one
     await pg.evaluate(() => { const p = document.createElement("i"); p.id = "ac"; p.hidden = true; p.style.color = "var(--ac)"; document.body.append(p); });
     const full = () => pg.evaluate(() => { const ac = getComputedStyle($("#ac")).color; return $$("a,button,.btn").filter(e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return seen(e) && s.visibility === "visible" && +s.opacity && s.backgroundColor === ac && r.height > 30 && r.top < innerHeight && r.bottom > 0 && r.right > 0; }).map(e => e.textContent.trim().slice(0, 40)); });
-    const each = {}; for (const h of ["home", "course", "ch-4", "c-dsa.two"]) { await go(h); each[h] = await full(); }
+    const each = {}; for (const h of ["home", "course", "ch-3", "c-dsa.two"]) { await go(h); each[h] = await full(); }
     check(Object.values(each).every(x => x.length === 1), "each page has one filled button, menu and contents included", each);
-    const odd = []; for (const h of ["nothing-here", "100%", "ch-4/%E0%A4%A"]) { const p2 = await ctx.newPage(); p2.on("pageerror", e => errors.push(h + ": " + e.message)); await p2.goto(URL + "#" + h); await p2.waitForTimeout(700); odd.push(await p2.evaluate(() => ($(".view.on") || {}).id)); await p2.close(); }
+    const odd = []; for (const h of ["nothing-here", "100%", "ch-3/%E0%A4%A"]) { const p2 = await ctx.newPage(); p2.on("pageerror", e => errors.push(h + ": " + e.message)); await p2.goto(URL + "#" + h); await p2.waitForTimeout(700); odd.push(await p2.evaluate(() => ($(".view.on") || {}).id)); await p2.close(); }
     check(odd.join() === "course,course,chapter", "an address that leads nowhere, or is cut off in the middle, still opens the app", odd);
     // the column with the contents takes or leaves its room before a page is painted: nothing is pushed aside a moment later
-    const aside = []; for (const h of ["course", "tracker", "c-dsa.two", "drill", "python", "home", "ch-4", "solve-h1"]) { const [was, is] = await pg.evaluate(async h => { const at = () => { const r = $(".view.on").getBoundingClientRect(); return [r.x, r.width].map(Math.round).join("+"); }, there = new Promise(r => addEventListener("hashchange", r, { once: true })); location.hash = h; await there; const a = at(); await new Promise(r => setTimeout(r, 500)); return [a, at()]; }, h); if (was !== is) aside.push([h, was, is]); }
+    const aside = []; for (const h of ["course", "tracker", "c-dsa.two", "drill", "python", "home", "ch-3", "solve-h1"]) { const [was, is] = await pg.evaluate(async h => { const at = () => { const r = $(".view.on").getBoundingClientRect(); return [r.x, r.width].map(Math.round).join("+"); }, there = new Promise(r => addEventListener("hashchange", r, { once: true })); location.hash = h; await there; const a = at(); await new Promise(r => setTimeout(r, 500)); return [a, at()]; }, h); if (was !== is) aside.push([h, was, is]); }
     check(!aside.length, "a page stands in its place at once, with contents beside it or without", aside);
     await pg.setViewportSize({ width: 900, height: 800 }); await go("tracker"); await pg.click("#sb-toggle"); await pg.waitForTimeout(400); const drawer = await full();
     check(drawer.length === 1 && /^(Continue|Start here)/.test(drawer[0]), "in the drawer Continue is the filled button", drawer);
@@ -123,24 +123,24 @@ window.moving = sec => [...new Set(document.getAnimations().map(a => a.effect.ta
 
   console.log("3. A checkpoint");
   {
-    const { ctx, pg, go } = await open("desk", "#cp-4");
-    const cp = () => pg.evaluate(() => { const I = $$("#chapter .cprule i"); return { leaves: I.length, spare: I.findIndex(i => i.classList.contains("spare")), full: $$("#chapter .cprule b").length, say: $("#chapter .cpstats b").textContent, filled: filled("#chapter").map(b => b.hash || b.id), named: cpList(chap(4)).filter(p => $("#chapter").textContent.includes(p.t)).length, mark: $("#chapter .daymark").getAttribute("aria-label"), focus: document.activeElement.hash || document.activeElement.id }; });
-    let s = await cp(); const ps = await pg.evaluate(() => cpList(chap(4)).map(p => "#solve-" + p.id));
+    const { ctx, pg, go } = await open("desk", "#cp-3");
+    const cp = () => pg.evaluate(() => { const I = $$("#chapter .cprule i"); return { leaves: I.length, spare: I.findIndex(i => i.classList.contains("spare")), full: $$("#chapter .cprule b").length, say: $("#chapter .cpstats b").textContent, filled: filled("#chapter").map(b => b.hash || b.id), named: cpList(chap(3)).filter(p => $("#chapter").textContent.includes(p.t)).length, mark: $("#chapter .daymark").getAttribute("aria-label"), focus: document.activeElement.hash || document.activeElement.id }; });
+    let s = await cp(); const ps = await pg.evaluate(() => cpList(chap(3)).map(p => "#solve-" + p.id));
     check(s.leaves === 6 && s.spare === 5 && s.full === 0 && /5 of 6/.test(s.say) && s.filled.join() === "cp-start", "the rule stands there as leaves: five to pass, one to spare", s);
     check(s.named === 0, "no problem is named before the start", s);
     await pg.focus("#cp-start"); await pg.keyboard.press("Enter"); await pg.waitForTimeout(300); s = await cp();
     check(s.named === 6 && s.filled.join() === ps[0] && s.focus === ps[0], "with the keyboard, Start hands the focus on to the first problem", s);
-    await pg.evaluate(() => solve(cpList(chap(4)).slice(0, 2))); await go("home"); await go("cp-4"); s = await cp();
+    await pg.evaluate(() => solve(cpList(chap(3)).slice(0, 2))); await go("home"); await go("cp-3"); s = await cp();
     check(s.full === 2 && s.say === "2 of 6 solved, 3 more to pass" && s.filled.join() === ps[2] && /not passed yet/.test(s.mark), "each solved problem fills a leaf, and the button leads to the next one", s);
-    await pg.evaluate(() => solve(cpList(chap(4)).slice(2, 5))); await go("home"); await go("cp-4"); s = await cp();
+    await pg.evaluate(() => solve(cpList(chap(3)).slice(2, 5))); await go("home"); await go("cp-3"); s = await cp();
     check(s.full === 5 && /^Passed\./.test(s.say) && s.filled.length === 1 && /checkpoint: passed/.test(s.mark) && /12 to go/.test(s.mark), "five leaves pass it, and the mark shows which half of the chapter is done", s);
     await pg.focus("#cp-reset"); await pg.keyboard.press("Enter"); await pg.waitForTimeout(300); s = await cp();
     const kept = await pg.evaluate(() => [!!store.get("cp", {})[4].pass, $("#chapter .cpstats").textContent]);
     check(s.full === 0 && s.focus === "cp-reset" && /^Passed\./.test(s.say) && kept[0] && /0 of 6 solved/.test(kept[1]), "Start over begins the count again, keeps the pass, and keeps the focus", [s, kept]);
     // a sync brings what another device has passed, here while the page is open
-    const far = no => pg.evaluate(no => { store.mergeRemote({ cp: JSON.stringify({ [no]: { start: 1, pass: 5 } }) }, { cp: Date.now() + 1e6 }); return $(`#course .chcard[href='#ch-${no}']`).innerText; }, no);
-    await go("course"); const one = await far(1); await go("cp-5"); await far(2); await pg.click("#cp-start"); const all = await pg.evaluate(() => Object.keys(store.get("cp", {})).join());
-    check(/Checkpoint passed/.test(one) && all === "1,2,4,5", "a checkpoint passed on another device shows at once, and a start on this one leaves it alone", [one, all]);
+    const far = no => pg.evaluate(no => { store.mergeRemote({ cp: JSON.stringify({ [cpKey(chap(no))]: { start: 1, pass: 5 } }) }, { cp: Date.now() + 1e6 }); return $(`#course .chcard[href='#ch-${no}']`).innerText; }, no);
+    await go("course"); const one = await far(1); await go("cp-4"); await far(2); await pg.click("#cp-start"); const all = await pg.evaluate(() => Object.keys(store.get("cp", {})).join());
+    check(/Checkpoint passed/.test(one) && all === "2,3,4,5", "a checkpoint passed on another device shows at once, and a start on this one leaves it alone", [one, all]);
     await ctx.close();
   }
 
@@ -159,8 +159,8 @@ window.moving = sec => [...new Set(document.getAnimations().map(a => a.effect.ta
     await go("dom-dsa");
     const g = await pg.evaluate(() => ({ filled: filled("#domain").map(b => b.hash.slice(3)), open: filled("#domain").map(b => !lessonDone(CI[b.hash.slice(3)])), rows: $$("#domain .crow").length, heads: $$("#domain .idx h2").map(h => h.textContent).filter(t => /^L\d/.test(t)) }));
     check(g.filled.length === 1 && g.open[0] && g.rows === d.n && g.heads.length === 5, "a domain has one filled button, for its next lesson, and every lesson under its level", g);
-    const here = {}; for (const h of ["atlas", "dom-dsa", "t-heap", "d-parking", "cp-4", "python"]) { await go(h); here[h] = await pg.evaluate(() => $$("#nav [aria-current]").filter(seen).map(a => a.hash.slice(1)).join()); }
-    check(here.atlas === "atlas" && here["dom-dsa"] === "atlas" && here["t-heap"] === "t-heap" && here["d-parking"] === "d-parking" && here["cp-4"] === "ch-4" && here.python === "python", "the menu marks where you are on every kind of page, on a domain of the tech map too", here); await go("dom-dsa");
+    const here = {}; for (const h of ["atlas", "dom-dsa", "t-heap", "d-parking", "cp-3", "python"]) { await go(h); here[h] = await pg.evaluate(() => $$("#nav [aria-current]").filter(seen).map(a => a.hash.slice(1)).join()); }
+    check(here.atlas === "atlas" && here["dom-dsa"] === "atlas" && here["t-heap"] === "t-heap" && here["d-parking"] === "d-parking" && here["cp-3"] === "ch-3" && here.python === "python", "the menu marks where you are on every kind of page, on a domain of the tech map too", here); await go("dom-dsa");
     const on = await pg.evaluate(() => { const c = CBYD.dsa.filter(c => c.lv === 1 && !lessonDone(c)).sort((a, b) => a.pr - b.pr).pop(); cst[c.id] = { o: 1, r: 1, v: 1 }; store.set("cst", cst); return c.id; }); await go("tracker");
     const tr = await pg.evaluate(() => ({ next: $("#tracker .dtab a[href='#dom-dsa']").closest("tr").lastElementChild.firstChild.hash.slice(3), list: $$("#tr-list .crow").slice(0, 40).map(a => a.hash.slice(3)), path: courseLessons().slice(0, 40).map(l => l.c.id) })); await go("dom-dsa");
     const to = await pg.evaluate(() => filled("#domain")[0].hash.slice(3)); check(to === on && tr.next === on, "Continue there, and Next up in the tracker, mean the lesson you've begun", [on, to, tr.next]);
@@ -209,7 +209,7 @@ window.moving = sec => [...new Set(document.getAnimations().map(a => a.effect.ta
     check(after[0].includes("p:" + id) && after[0].filter(x => /^p:/.test(x)).length === 1 && after[1] === after[2], "after a lesson only its own mark moves, and the page already says the new number", after);
     // the leaves for a checkpoint that has just been passed: where it stands, not on the page you've gone on to meanwhile
     const leaves = await pg.evaluate(async () => { const L = [], wait = ms => new Promise(r => setTimeout(r, ms)); new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.className === "leaf") L.push(curView); }).observe(document.body, { childList: true });
-      for (const [no, stay] of [[4, 1200], [5, 300]]) { const cp = store.get("cp", {}); cp[no] = { start: Date.now() - 1000 }; store.set("cp", cp); solve(cpList(chap(no))); location.hash = "cp-" + no; await wait(stay); location.hash = "home"; await wait(1200); } return [L.filter(v => v === "cp-4").length, L.filter(v => v !== "cp-4")]; });
+      for (const [no, stay] of [[3, 1200], [4, 300]]) { const cp = store.get("cp", {}); cp[cpKey(chap(no))] = { start: Date.now() - 1000 }; store.set("cp", cp); solve(cpList(chap(no))); location.hash = "cp-" + no; await wait(stay); location.hash = "home"; await wait(1200); } return [L.filter(v => v === "cp-3").length, L.filter(v => v !== "cp-3")]; });
     check(leaves[0] > 5 && !leaves[1].length, "a passed checkpoint is celebrated on its own page only", leaves);
     await ctx.close();
     const o = await open("desk", "#home"); await o.pg.evaluate(() => learn(chap(1).ls.slice(0, 3).map(c => c.id))); await o.go("course", 120);
@@ -221,11 +221,11 @@ window.moving = sec => [...new Set(document.getAnimations().map(a => a.effect.ta
   console.log("7. A phone, large text, and marks that are switched off");
   {
     const { ctx, pg, go } = await open("phone", "#home");
-    await pg.evaluate(() => { learn(chap(1).ls.map(c => c.id)); learn(chap(4).ls.slice(0, 2).map(c => c.id)); due(chap(1).ls[0].id); const k = n => dayKey(plusDays(new Date(), -n)); Object.assign(alog, { [k(0)]: { r: 3 }, [k(1)]: { r: 13 } }); });
+    await pg.evaluate(() => { learn(chap(1).ls.map(c => c.id)); learn(chap(3).ls.slice(0, 2).map(c => c.id)); due(chap(1).ls[0].id); const k = n => dayKey(plusDays(new Date(), -n)); Object.assign(alog, { [k(0)]: { r: 3 }, [k(1)]: { r: 13 } }); });
     const bad = [], low = [], odd = [], EDGE = ["h1", ".stat:first-child > span", ".cpart h2", ".parth p", ".lrow", ".crow", ".ladder li", ".lvlegend li"], met = new Set();
     // where an element's text begins, and how many lines it has
     await pg.evaluate(() => { window.text = e => { const g = document.createRange(); g.selectNodeContents(e); const R = [...g.getClientRects()].filter(r => r.width); return { left: Math.min(...R.map(r => r.left)), lines: new Set(R.map(r => Math.round(r.bottom))).size }; }; });
-    for (const h of ["tracker", "home", "course", "ch-1", "ch-4", "cp-1", "atlas", "dom-dsa"]) {
+    for (const h of ["tracker", "home", "course", "ch-1", "ch-3", "cp-1", "atlas", "dom-dsa"]) {
       await go(h);
       const r = await pg.evaluate(() => { const v = $("main .view.on"), low = []; for (const e of $$("a, button, summary, [role=slider]", v)) { const b = e.getBoundingClientRect(), af = getComputedStyle(e, "::after"); if (!b.height) continue;
         const hgt = Math.max(b.height, af.content !== "none" && af.position === "absolute" ? parseFloat(af.height) || 0 : 0); if (hgt < 43.5 && !(getComputedStyle(e).display === "inline" && e.closest("p,.small"))) low.push((e.id || e.className || e.tagName) + " " + Math.round(hgt)); } return [document.documentElement.scrollWidth - innerWidth, [...new Set(low)]]; });
@@ -236,12 +236,12 @@ window.moving = sec => [...new Set(document.getAnimations().map(a => a.effect.ta
     check(!bad.length, "nothing scrolls sideways at 360 pixels", bad);
     check(!low.length, "everything to press is at least 44 pixels high", low);
     check(!odd.length && met.size === EDGE.length, "titles, sentences, numbers and rows begin on one edge", [odd, EDGE.filter(s => !met.has(s))]);
-    await go("tracker"); const beg = await (async () => { await go("course"); return pg.evaluate(() => [$("#course .cps").innerText, myPath().own]); })(); check(beg[1] || !/your path/i.test(beg[0]), "without a path of your own the course page doesn't speak of one", beg); await go("tracker"); const under = await pg.evaluate(() => $$("#tr-path .phase").filter(e => { const [b, bar, em] = ["b", ".pbar", "em"].map(s => $(s, e).getBoundingClientRect()); return em.bottom > bar.top || em.left < b.right || Math.abs(bar.right - em.right) > 1; }).map(e => e.innerText));
+    await go("tracker"); const beg = await (async () => { await go("course"); return pg.evaluate(() => [$("#course .cphero").innerText, myPath().own]); })(); check(beg[1] || !/your path/i.test(beg[0]), "without a path of your own the course page doesn't speak of one", beg); await go("tracker"); const under = await pg.evaluate(() => $$("#tr-path .phase").filter(e => { const [b, bar, em] = ["b", ".pbar", "em"].map(s => $(s, e).getBoundingClientRect()); return em.bottom > bar.top || em.left < b.right || Math.abs(bar.right - em.right) > 1; }).map(e => e.innerText));
     check(!under.length, "on the way through the course the count stands beside a part's name, not under its bar", under);
     await go("tracker"); const short = await pg.evaluate(() => { const at = new Map(), end = $("#tr-st").getBoundingClientRect().right; for (const b of $$("#tr-st button")) { const r = b.getBoundingClientRect(); at.set(Math.round(r.top), Math.round(end - r.right)); } return [...at.values()]; });
     check(short.length > 0 && short.every(x => x < 5), "the choice of concepts fills each of its lines", short);
     // each fact brings its own dot in front, and the first dot of a line falls outside the row
-    const dots = []; for (const h of ["ch-4", "ch-1", "atlas"]) { await go(h); dots.push(...await pg.evaluate(() => $$("main .view.on .lfacts").filter(seen).flatMap(f => { const l = f.getBoundingClientRect().left, top = e => e.getBoundingClientRect().top, L = [...f.children].filter(seen);
+    const dots = []; for (const h of ["ch-3", "ch-1", "atlas"]) { await go(h); dots.push(...await pg.evaluate(() => $$("main .view.on .lfacts").filter(seen).flatMap(f => { const l = f.getBoundingClientRect().left, top = e => e.getBoundingClientRect().top, L = [...f.children].filter(seen);
       return L.filter((e, i) => { const first = !i || top(e) > top(L[i - 1]) + 3, out = e.getBoundingClientRect().left - l < 1.5 && getComputedStyle(f).clipPath !== "none"; return first !== out || getComputedStyle(e, "::before").content !== '"·"' || getComputedStyle(e, "::after").content !== "none"; }).map(e => e.innerText); }))); }
     check(!dots.length, "between the facts of a row there are dots, none at the beginning of a line and none after the last one that is shown", dots.slice(0, 5));
     await go("course"); const lines = await pg.evaluate(() => [(r => r.height < 60 && r.right < innerWidth ? 1 : 2)($("#course h1").getBoundingClientRect()), text($("#course .shkey b")).lines]); await go("tracker"); lines.push(...await pg.evaluate(() => $$("#tracker .stat > span").map(e => text(e).lines)));
@@ -258,7 +258,7 @@ window.moving = sec => [...new Set(document.getAnimations().map(a => a.effect.ta
     const t = await open("desk", "#course"); await t.pg.setViewportSize({ width: 1024, height: 768 }); await t.pg.evaluate(() => learn(chap(1).ls.map(c => c.id))); await t.go("home");
     const tight = await t.pg.evaluate(() => $$("#home .stat > span").map(e => { const r = document.createRange(); r.selectNodeContents(e); return [new Set([...r.getClientRects()].map(x => Math.round(x.top))).size, e.innerText]; })); await t.ctx.close();
     check(tight.length === 3 && tight.every(x => x[0] === 1), "beside the menu of a tablet what a number means has room", tight.filter(x => x[0] > 1));
-    await b.go("cp-4"); const edge = await b.pg.evaluate(() => { const right = $("#chapter .cphero").getBoundingClientRect().right; return $$("#chapter .ladder li").map(l => Math.round(right - $(".pip", l).getBoundingClientRect().right)); });
+    await b.go("cp-3"); const edge = await b.pg.evaluate(() => { const right = $("#chapter .cphero").getBoundingClientRect().right; return $$("#chapter .ladder li").map(l => Math.round(right - $(".pip", l).getBoundingClientRect().right)); });
     check(edge.length === 6 && edge.every(x => Math.abs(x) <= 1), "without the difficulty the marks still end at the right edge", edge);
     await b.ctx.close();
   }
@@ -282,7 +282,7 @@ window.moving = sec => [...new Set(document.getAnimations().map(a => a.effect.ta
   for (const size of ["desk", "phone"]) {
     const { ctx, pg, go } = await open(size, "#home"), nos = () => pg.evaluate(() => myPath().ch.map(chKey)), tell = () => pg.evaluate(() => document.querySelector("#pd-n").textContent);
     const edit = async () => { await pg.evaluate(() => editPath()); await pg.waitForFunction(() => { const d = document.querySelector("#pathdlg"); return d && d.open; }); };
-    await pg.evaluate(() => { const L = chap(1).ls.map(c => c.id); learn(L); pass(1); }); await go("course"); await go("home");
+    await pg.evaluate(() => { const L = chap(27).ls.map(c => c.id); learn(L); pass(27); }); await go("course"); await go("home");
     const clash = await pg.evaluate(() => { const [a, b, c] = [...$("#home .plhd").children].map(e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); }); return [b.left - a.right, c.left - b.right, a.height].map(Math.round); });
     check(clash[0] > 4 && clash[1] > 0 && clash[2] < 32, size + ": the line's heading, its count and its button stand beside each other", clash);
     await pg.click("#home [data-path-edit]"); await pg.waitForSelector("#pathdlg[open]");
@@ -295,22 +295,22 @@ window.moving = sec => [...new Set(document.getAnimations().map(a => a.effect.ta
     if (size === "phone") { const hid = await pg.evaluate(() => $("#pathdlg .pdo").getClientRects().length); await pg.click('#pathdlg [data-tab="1"]'); check(!hid && await pg.evaluate(() => $("#pathdlg .pdo").getClientRects().length > 0 && !$("#pathdlg .pdall").getClientRects().length), "phone: choosing and ordering are two views, so neither is far down"); }
     // the buttons: the keyboard stays on its row. Then the handle
     await pg.focus('#pathdlg .pdo li:nth-child(2) [data-mv="-1"]'); await pg.keyboard.press("Enter"); const kb = await pg.evaluate(() => [document.activeElement.closest("li").querySelector("b").textContent, $$("#pathdlg .pdo li").indexOf(document.activeElement.closest("li")), $("#pd-s").textContent]);
-    check(kb[0] === "Computer networks" && kb[1] === 0 && /number 1 of 4/.test(kb[2]), size + ": a button moves a chapter, the keyboard goes with it, and it's read out", kb);
+    check(kb[0] === "How to solve and explain a problem" && kb[1] === 0 && /number 1 of 4/.test(kb[2]), size + ": a button moves a chapter, the keyboard goes with it, and it's read out", kb);
     await pg.evaluate(() => $("#pathdlg .pdo").scrollIntoView({ block: "center" })); const g = await pg.locator("#pathdlg .pdo li:nth-child(4) .pdgrip").boundingBox(), t = await pg.locator("#pathdlg .pdo li:nth-child(2)").boundingBox();
     await pg.mouse.move(g.x + 8, g.y + 20); await pg.mouse.down(); await pg.mouse.move(g.x + 8, t.y + 6, { steps: 6 }); await pg.waitForTimeout(120); await pg.mouse.up(); await pg.waitForTimeout(60);
     const drag = await pg.evaluate(() => $$("#pathdlg .pdo b").map(b => b.textContent)); check(drag[1] === "Career and learning" && drag.length === 4, size + ": a chapter can be dragged to its place", drag);
     const fit = await pg.evaluate(() => { const d = $("#pathdlg"), f = $(".pdf", d).getBoundingClientRect(), r = d.getBoundingClientRect(); return [d.scrollHeight - d.clientHeight, d.scrollWidth - d.clientWidth, Math.round(r.bottom - f.bottom), $(".pdb", d).scrollWidth - $(".pdb", d).clientWidth]; }); check(fit.every(x => Math.abs(x) <= 1), size + ": the window fits, with its buttons at the bottom", fit);
     await pg.evaluate(() => $("#pathdlg .pdo").scrollIntoView({ block: "center" })); { const h = await pg.locator("#pathdlg .pdo li:nth-child(1) .pdgrip").boundingBox(); await pg.mouse.move(h.x + 8, h.y + 20); await pg.mouse.down(); await pg.mouse.move(h.x + 8, h.y + 160, { steps: 4 }); await pg.waitForTimeout(80); await pg.keyboard.press("Escape"); }
-    const esc = await pg.evaluate(() => [$("#pathdlg").open, $$("#pathdlg .drag").length, $("#pathdlg .pdo b").textContent]); await pg.mouse.up(); check(esc.join() === "true,0,Computer networks", size + ": Escape while dragging puts the row back and keeps the window", esc);
+    const esc = await pg.evaluate(() => [$("#pathdlg").open, $$("#pathdlg .drag").length, $("#pathdlg .pdo b").textContent]); await pg.mouse.up(); check(esc.join() === "true,0,How to solve and explain a problem", size + ": Escape while dragging puts the row back and keeps the window", esc);
     if (size === "desk") { await pg.mouse.move(10, 10); await pg.mouse.down(); await pg.mouse.up(); check(await pg.evaluate(() => $("#pathdlg").open), "desk: a click beside the window doesn't throw away what you chose"); }
     await pg.click("#pathdlg .pdh [data-x]"); check((await nos()).length === 29, size + ": closing without saving changes nothing");
-    await edit(); await pg.click('#pathdlg [data-goal="6"]'); await pg.evaluate(() => { $$("#pathdlg [data-ch]").find(x => x.parentNode.textContent.includes("Computer networks")).click(); $$('#pathdlg .pdo li [data-mv="-1"]')[1].click(); }); await pg.click("#pathdlg [data-save]"); await pg.waitForTimeout(300);
+    await edit(); await pg.click('#pathdlg [data-goal="6"]'); await pg.evaluate(() => { $$("#pathdlg [data-ch]").find(x => x.parentNode.textContent.includes("Computer networks")).click(); $$('#pathdlg .pdo li [data-mv="-1"]')[3].click(); }); await pg.click("#pathdlg [data-save]"); await pg.waitForTimeout(300);
     const own = await pg.evaluate(() => { drawNavNow(); return { p: myPath().ch.map(chKey), nx: nextLesson().c.d, les: $("#td-new .tdl").hash, go: $(".sbgo").hash, n: $("#nav .sbtop").textContent, sum: appSummary(), stops: $$("#home .pls i").length, head: $("#home .plhd h2").textContent, code: lessonOfProb($$("#td-new .tdl")[1].hash.slice(7)).c.d }; });
-    check(own.p.join() === "net,method,behav,career" && own.nx === "net" && own.les === own.go && own.les === "#c-" + own.sum.next.id && /^11 of \d+ lessons$/.test(own.n) && own.sum.total < 80 && own.stops === 4 && own.head === "Your path" && own.code === "net", size + ": Today, its problem, Continue, the menu and the widget all follow it", own);
+    check(own.p.join() === "net,method,career,behav" && own.nx === "net" && own.les === own.go && own.les === "#c-" + own.sum.next.id && /^11 of \d+ lessons$/.test(own.n) && own.sum.total < 80 && own.stops === 4 && own.head === "Your path" && own.code === "net", size + ": Today, its problem, Continue, the menu and the widget all follow it", own);
     // dragged and saved; then the same day back to the whole course. Today and Continue must not part
     await edit(); if (size === "phone") await pg.click('#pathdlg [data-tab="1"]'); await pg.evaluate(() => $("#pathdlg .pdo").scrollIntoView({ block: "center" }));
     { const h = await pg.locator("#pathdlg .pdo li:nth-child(1) .pdgrip").boundingBox(), z = await pg.locator("#pathdlg .pdo li:nth-child(4)").boundingBox(); await pg.mouse.move(h.x + 8, h.y + 20); await pg.mouse.down(); for (let y = h.y + 20; y < z.y + z.height; y += 9) await pg.mouse.move(h.x + 8, y); await pg.mouse.move(h.x + 8, z.y + z.height); await pg.mouse.up(); }
-    await pg.click("#pathdlg [data-save]"); await pg.waitForTimeout(200); const kept = await nos(), foc = await pg.evaluate(() => document.activeElement !== document.body); check(kept.join() === "method,behav,career,net" && foc, size + ": what you drag is what is saved, and the keyboard keeps its place", [kept, foc]);
+    await pg.click("#pathdlg [data-save]"); await pg.waitForTimeout(200); const kept = await nos(), foc = await pg.evaluate(() => document.activeElement !== document.body); check(kept.join() === "method,career,behav,net" && foc, size + ": what you drag is what is saved, and the keyboard keeps its place", [kept, foc]);
     const both = async goal => { await edit(); await pg.click(`#pathdlg [data-goal="${goal}"]`); await pg.click("#pathdlg [data-save]"); await pg.waitForTimeout(200); return pg.evaluate(() => { drawNavNow(); return [$("#td-new .tdl").hash, $(".sbgo").hash, (nextConcept() || {}).id]; }); };
     const sw = [await both(0), await both(5), await both(6)]; check(sw.every(([a, b, c]) => a === b && a === "#c-" + c) && new Set(sw.map(x => x[0])).size > 1, size + ": a path changed in the middle of the day: Today, Continue and the drill agree", sw);
     await pg.evaluate(() => { store.set("mypath", { c: ["net", "method", "behav", "career"] }); }); await go("course"); await go("home");
@@ -349,6 +349,35 @@ window.moving = sec => [...new Set(document.getAnimations().map(a => a.effect.ta
     }
     const { ctx, pg } = await open("phone", "#home"); await pg.waitForTimeout(300); const p = await at(pg); check(p.hid === 11 && p.right < p.find, "a phone shows TI", p);
     await pg.evaluate(() => { location.hash = "course"; }); await pg.waitForTimeout(700); const f = await pg.evaluate(() => { const e = [...document.querySelectorAll("#course .ti-l")], r = e[e.length - 1].getBoundingClientRect(); return [e.filter(x => +getComputedStyle(x).opacity > .9).length, r.right < innerWidth - 10]; }); check(f.join() === "11,true", "with nothing to point with, the front page writes the name out, and it fits", f); await ctx.close();
+  }
+
+  console.log("14. The front page: Continue and Today");
+  for (const size of ["desk", "phone"]) {
+    const { ctx, pg, go } = await open(size, "#course");
+    const two = () => pg.evaluate(() => { const A = $$("#course .cgos a"), R = A.map(a => a.getBoundingClientRect()); return { to: A.map(a => a.hash), say: A.map(a => a.textContent.replace(/\s+/g, " ").trim()), lead: A.map(a => a.matches(".go")).join(), all: $$("#course .cphero a.btn, #course .cphero button").length,
+      row: R[0].top === R[1].top && R[0].height === R[1].height && Math.abs(R[0].width - R[1].width) < 1 && R[1].left > R[0].right, fit: R.every(r => r.height >= 44 && r.bottom < innerHeight && r.right <= innerWidth) && A.every(a => a.scrollWidth <= a.clientWidth) }; });
+    // what Today's page itself shows: the cards due, and its open rows
+    const list = () => pg.evaluate(() => { const o = s => $$(s).filter(r => !r.matches(".ok,.end")).map(r => r.querySelector("b").textContent), all = o("#td-keep .tdo").concat(o("#td-new .tdo")), num = re => all.reduce((a, t) => { const m = re.exec(t); return a + (m ? +(m[1] || 1) : 0); }, 0);
+      return [[num(/^Review (\d+) card/), "review"], [num(/^Take the checkpoint/), "checkpoint"], [num(/^Lesson:|^Look again at (?:a|(\d+)) lesson/), "lesson"], [num(/^Code:|^Solve (\d+) problem/), "problem"]].filter(x => x[0]).map(([a, w]) => a + " " + w + (a === 1 ? "" : "s")).join(", "); });
+    let t = await two();
+    check(t.all === 2 && t.to.join() === "#c-py.start,#home" && /^Start the course: 1\.1 What programming is/.test(t.say[0]) && t.say[1] === "Today: Your first step, and how it works" && t.lead === "true,false", size + ": somebody new gets two buttons, the first lesson and Today", t);
+    check(t.row && t.fit, size + ": they stand side by side, equally large, on the first screen", t);
+    await pg.evaluate(() => { const L = chap(1).ls.map(c => c.id); learn(L); due(L[0]); cst[L[3]].u = 1; store.set("cst", cst); }); await go("home"); const l1 = await list(); await go("course"); t = await two();
+    check(/^Continue: 2\.1 /.test(t.say[0]) && t.to[0] === await pg.evaluate(() => "#c-" + nextLesson().c.id) && t.say[1] === "Today: " + l1 && /review.*checkpoint.*lessons.*problem/.test(l1) && t.row && t.fit, size + ": later, Today says what waits there, the same as its page", [t, l1]);
+    await pg.focus("#course .cgos a:last-child"); await pg.keyboard.press("Enter"); await pg.waitForTimeout(400); check(await pg.evaluate(() => curView) === "home", size + ": and opens it, also by keyboard");
+    await pg.evaluate(() => { dueQs().forEach(q => rate(q.k, 3)); cst[chap(1).ls[3].id].u = 2; store.set("cst", cst); pass(1); const P = JSON.parse(localStorage.getItem("tic-device:today")); learn([P.les]); solved[P.code] = 1; store.set("solved", solved); }); await go("course"); t = await two(); const left = t.say[1];
+    await pg.evaluate(() => logActivity("e")); await go("home"); await go("course"); t = await two(); check(left === "Today: 1 idea to explain" && t.say[1] === "Today: All done for today" && t.lead === "true,false", size + ": with the list done it says so, and Continue still leads", [left, t]);
+    await pg.evaluate(() => { learn(CONS.map(c => c.id)); }); await go("home"); await go("course"); t = await two(); check(t.to.join() === "#cp-2,#home" && t.say[0] === "Continue: Checkpoint of Chapter 2", size + ": when only checkpoints are left, Continue leads to the next one", t);
+    await pg.evaluate(() => { courseChapters().forEach(ch => pass(ch.no)); }); await go("home"); await go("course"); t = await two(); check(t.all === 2 && t.to.join() === "#home,#arena" && t.lead.split(",").filter(x => x === "true").length === 1 && t.row, size + ": with the whole course done there are still two: Today and the arena", t);
+    await ctx.close();
+  }
+  {
+    const { ctx, pg } = await open("desk", "#course");
+    const at = await pg.evaluate(() => { const P = COURSE[COURSE.length - 1]; return [courseLessons()[0].c.id, P.ch[0].ch.sel.join(), lessonInfo("method.framework").num, P.p.n]; });
+    check(at.join() === "py.start,method,27.1,Interviews and career", "the course begins with Python, and the interview part with how to solve and explain a problem", at);
+    // saved before that chapter moved, when it was number 1
+    const was = await pg.evaluate(() => { store.set("cp", { 1: { start: 1, pass: 5 }, 4: { start: 1, pass: 5 } }); return courseChapters().filter(cpPassed).map(ch => ch.no + " " + chKey(ch)).join(); });
+    check(was === "3 dsa:0-1,27 method", "a checkpoint that was passed stays with its chapter when the numbers change", was); await ctx.close();
   }
 
   check(errors.length === 0, "no page errors", errors.slice(0, 5));

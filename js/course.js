@@ -70,10 +70,11 @@ const lessonDone = c => conStatus(c) >= 2;
 // null (the chapter has too few problems for a checkpoint). p: how full to draw it (never 100% before it's finished).
 let CHST = new Map(); const CPLIST = {};
 store.onSet(() => { CHST = new Map(); });
+const cpKey = ch => ch.ch.cp || chKey(ch);   // what its checkpoint is saved under (cp in content/atlas/path.js): the number on the page changes when a chapter moves
 const cpList = ch => CPLIST[ch.no] || (CPLIST[ch.no] = cpProbs(ch));
 const cpNeed = ps => Math.ceil(ps.length * 5 / 6);
 function cpPassed(ch) {
-  const st = cpState(ch.no); if (st.pass) return true; if (!st.start) return false;
+  const st = cpState(ch); if (st.pass) return true; if (!st.start) return false;
   const ps = cpList(ch), at = store.get("solvedAt", {});
   return ps.filter(p => (at[p.id] || 0) >= st.start).length >= cpNeed(ps);
 }
@@ -103,7 +104,7 @@ let NAVK = "";
 function freshNav() {
   myPath(); if (NAVK === MYPK) return; NAVK = MYPK;
   const id = (curView || "").split("/")[0], c = id.startsWith("c-") && CI[id.slice(2)], nav = $("#concept .cnav");
-  if (c && nav) nav.innerHTML = lessonNav(c); else if (id.startsWith("cp-") && cpState(id.slice(3)).pass) openCheckpoint(id.slice(3), 1);
+  if (c && nav) nav.innerHTML = lessonNav(c); else if (id.startsWith("cp-") && cpState(courseChapters().find(ch => ch.no === +id.slice(3))).pass) openCheckpoint(id.slice(3), 1);
 }
 function myPath() {
   const want = store.get("mypath", {}).c, k = Array.isArray(want) ? want.join("|") : "";
@@ -147,12 +148,15 @@ function drawCourse() {
   const sv = typeof PB !== "undefined" ? PB.filter(p => solved[p.id]).length : 0;
   // one chapter is "where you are": the one with the next lesson, or else the first that only needs its checkpoint
   const now = nx ? nx.ch : chs.find(ch => !chState(ch).done);
+  // the two ways on: the next lesson leads, and Today says what waits there. With nothing left to continue, Today leads
+  const go = (h, i, t, x, main) => `<a class="btn cgo${main ? " go" : ""}" href="#${h}">${Ic(i)}<small>${t}<span class="vh">: </span></small><b>${x}</b></a>`, tw = todayWords(), due = tw !== "All done for today";
+  const ways = nx ? [`c-${nx.c.id}`, "play", f > 0 ? "Continue" : nx.c === all[0].c ? "Start the course" : "Start your path", `${nx.num} ${esc(nx.c.n)}`] : now ? ["cp-" + now.no, "flag", "Continue", `Checkpoint of Chapter ${now.no}`] : 0;
   el.innerHTML = `<header class="chero cphero">
     <div class="cpt"><h1 class="tih">${SIGN[0]}<span class="vh">Tech Interview</span><span class="tiw">${SIGN[1]}</span></h1>
     <p class="lede">One course, in order: ${COURSE.length} parts, ${chs.length} chapters and ${all.length} lessons. Each lesson opens with a real problem, teaches it, and ends with you using it. Nothing is locked: start anywhere.</p></div>
     ${ringSVG(f, 184, "Course " + p100(f) + "% done", "course", "of the course")}
-    <div class="cps"><p class="cpstats">${now ? "" : `<b>${Ic("check")} Course complete</b>`}${f > 0 ? `<span><i>${done} of ${all.length} lessons done</i><u> · </u><i>${chd} of ${chs.length} chapters</i></span><span>${nf(sv)} problems solved</span>` : `<span>${nx.c === all[0].c ? "It begins with how to approach any problem" : "Your path begins with"}: ${nx.num} ${esc(nx.c.n)}.</span>`}</p>
-    ${nx ? `<a class="btn go" href="#c-${nx.c.id}">${Ic("play")} ${f > 0 ? `Continue: ${nx.num} ${esc(nx.c.n)}` : nx.c === all[0].c ? "Start the course" : "Start your path"}</a>` : now ? `<a class="btn go" href="#cp-${now.no}">${Ic("flag")} Take the checkpoint of Chapter ${now.no}</a>` : `<a class="btn go" href="#home">Keep it fresh: today's list ${Ic("fwd")}</a>`}</div>
+    <div class="cgos">${ways ? go(...ways, 1) : ""}${go("home", due ? "home" : "check", "Today", tw, !ways && due)}${ways ? "" : go("arena", "arena", "Practise", "Any problem you like", !due)}</div>
+    <p class="cpstats">${now ? "" : `<b>${Ic("check")} Course complete</b>`}${f > 0 ? `<span><i>${done} of ${all.length} lessons done</i><u> · </u><i>${chd} of ${chs.length} chapters</i></span><span>${nf(sv)} problems solved</span>` : `<span>${nx.c === all[0].c ? "Never programmed before? That's fine: it begins with your very first line of Python." : "Your path, in your order. Every other lesson stays open."}</span>`}</p>
   </header>
   <div class="ckey">${shapesHTML()}${markKeyHTML()}</div>
   ${COURSE.map(P => { const pcs = P.ch.flatMap(ch => ch.ls), pd = pcs.filter(c => M.get(c.id).s >= 2).length, cl = P.ch.filter(ch => !chState(ch).done).length, pf = Math.min(cl ? 99 : 100, p100(avgF(pcs, M))); return `<section class="cpart">
@@ -183,13 +187,13 @@ function openChapter(no) {
    ${nx ? `<div class="cps"><p class="cpstats"><span><i>${d} of ${ch.ls.length} lessons done</i>${np ? `<u> · </u><i>${np} practice problems</i>` : ""}<u> · </u><i>a video in each lesson</i></span>${X.cp === null ? "" : `<span>To finish the chapter: every lesson${X.cp ? ", as the checkpoint is passed" : ", then the checkpoint"}</span>`}</p>
     <a class="btn go" href="#c-${nx.id}">${Ic("play")} ${some ? "Continue: " + esc(nx.n) : "Start this chapter"}</a></div>`
     : !X.done ? `<div class="cps"><p class="cpstats"><b>All ${ch.ls.length} lessons done. One thing left: the checkpoint</b><span>${ncp} problems mixed from the whole chapter, without the lessons open. Pass ${need} of ${ncp} and the chapter is finished.</span></p>
-    <a class="btn go" href="#cp-${ch.no}">${Ic("flag")} ${cpState(ch.no).start ? "Continue the checkpoint" : "Take the checkpoint"}</a></div>` : ""}</header>
+    <a class="btn go" href="#cp-${ch.no}">${Ic("flag")} ${cpState(ch).start ? "Continue the checkpoint" : "Take the checkpoint"}</a></div>` : ""}</header>
   ${X.done ? `<div class="donecard chdone"><div class="dctop"><span class="dcbig" aria-hidden="true">${Ic("party")}</span><div><p class="dctag">Chapter ${ch.no} complete</p><h2>${esc(ch.ch.n)}</h2><p class="small">All ${ch.ls.length} lessons done${X.cp ? ", and the checkpoint passed" : ""}.</p></div></div>
     <div class="dcpips" aria-hidden="true">${ch.ls.map(c => `<span class="dcpip${M.get(c.id).s === 3 ? " m" : ""}">${Ic(M.get(c.id).s === 3 ? "star" : "check")}</span>`).join("")}</div>
     <p class="acts">${next ? toChapter(next) : pathEnd()}</p></div>` : ""}
   <ol class="llist">${ch.ls.map((c, i) => { const x = M.get(c.id), on = c === nx; return `<li><a class="lrow${x.s >= 2 ? " done" : on ? " now" : x.S.f > 0 ? " going" : ""}" href="#c-${c.id}"${on ? ' aria-current="step"' : ""}>
     <span class="lnum">${ch.no}.${i + 1}</span><span class="lt"><b>${oneWord(esc(c.n))}</b><span class="small lfacts">${facts(c)}</span></span>${segsHTML(x.S)}<span class="lrst">${(x.s >= 2 ? eyeDot : stDot)(x.s, x.S.f, c.id)}<span class="lrlab">${x.s >= 2 ? STN[x.s] : on ? `${part ? "Continue" : "Next"} ${Ic("fwd")}` : x.S.f > 0 ? p100(x.S.f) + "%" : ""}</span></span></a></li>`; }).join("")}
-   ${ncp >= 3 ? `<li><a class="cpcard${X.cp ? " done" : X.all ? " now" : ""}" href="#cp-${ch.no}"><span class="ltile">${Ic("flag")}</span><span class="lt"><b>Chapter checkpoint</b><span class="small">${ncp} problems mixed from across this chapter, in no particular order, so you have to recognise which idea each one needs. Pass ${need} of ${ncp}: with that and every lesson done, the chapter is finished.</span></span><span class="lrst">${stDot(X.cp ? 2 : cpState(ch.no).start ? 1 : 0)}<span class="lrlab">${X.cp ? "Passed" : cpState(ch.no).start ? "Continue" : X.all ? `Next ${Ic("fwd")}` : "Last step"}</span></span></a></li>` : ""}</ol>
+   ${ncp >= 3 ? `<li><a class="cpcard${X.cp ? " done" : X.all ? " now" : ""}" href="#cp-${ch.no}"><span class="ltile">${Ic("flag")}</span><span class="lt"><b>Chapter checkpoint</b><span class="small">${ncp} problems mixed from across this chapter, in no particular order, so you have to recognise which idea each one needs. Pass ${need} of ${ncp}: with that and every lesson done, the chapter is finished.</span></span><span class="lrst">${stDot(X.cp ? 2 : cpState(ch).start ? 1 : 0)}<span class="lrlab">${X.cp ? "Passed" : cpState(ch).start ? "Continue" : X.all ? `Next ${Ic("fwd")}` : "Last step"}</span></span></a></li>` : ""}</ol>
   ${markKeyHTML(`<span class="mk4"><span class="msegs" aria-hidden="true"><i></i><i></i><i></i><i></i></span> Learn, practise, test, summary</span>`)}
   <div class="cnav">${prev ? `<a class="btn" href="#ch-${prev.no}">${Ic("back")}<span><small><span class="vh">Previous: </span>Chapter ${prev.no}</small>${esc(prev.ch.n)}</span></a>` : "<span></span>"}${next ? `<a class="btn" href="#ch-${next.no}"><span><small><span class="vh">Next: </span>Chapter ${next.no}</small>${esc(next.ch.n)}</span>${Ic("fwd")}</a>` : `<a class="btn" href="#course"><span>Back to the course</span>${Ic("fwd")}</a>`}</div>`;
   grow(el);
@@ -204,16 +208,16 @@ function cpProbs(ch) {
   for (const p of per) if (!seen.has(p.id)) { seen.add(p.id); out.push(p); }
   // spread evenly across the chapter, at most 6, then shuffle deterministically by chapter
   const n = Math.min(6, out.length), pick = Array.from({ length: n }, (_, i) => out[Math.floor(i * out.length / n)]);
-  let seed = ch.no * 9301 + 49297; const rnd = () => (seed = (seed * 233280 + 1) % 2147483647) / 2147483647;
+  let seed = (ch.ch.cp || ch.no) * 9301 + 49297; const rnd = () => (seed = (seed * 233280 + 1) % 2147483647) / 2147483647;
   return pick.map(p => [rnd(), p]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 }
-const cpState = no => (store.get("cp", {})[no] || {});
+const cpState = ch => store.get("cp", {})[cpKey(ch)] || {};
 function openCheckpoint(no, again) {
   const chs = courseChapters(), ch = chs.find(x => x.no === +no), el = $("#chapter"); if (!ch) return;
-  const all = store.get("cp", {}), st = all[no] || {}, ps = cpProbs(ch), at = store.get("solvedAt", {});
+  const all = store.get("cp", {}), key = cpKey(ch), st = all[key] || {}, ps = cpProbs(ch), at = store.get("solvedAt", {});
   const done = p => st.start && (at[p.id] || 0) >= st.start;
   const nd = ps.filter(done).length, need = cpNeed(ps), passed = !!st.pass || (st.start && nd >= need), fresh = passed && !st.pass;
-  if (fresh) { st.pass = Date.now(); all[no] = st; store.set("cp", all); }   // passed stays passed, also after "Start over"
+  if (fresh) { st.pass = Date.now(); all[key] = st; store.set("cp", all); }   // passed stays passed, also after "Start over"
   const mins = st.start ? Math.round((Date.now() - st.start) / 60000) : 0, ago = mins < 120 ? mins + " min" : mins < 2880 ? Math.round(mins / 60) + " h" : Math.round(mins / 1440) + " days";
   const open = ch.ls.filter(c => !lessonDone(c)), { next } = aroundCh(ch), nxp = st.start && ps.findIndex(p => !done(p)), go = (h, t, i = "play") => `<a class="btn go" href="${h}">${Ic(i)} ${t}</a>`;
   // the rule as leaves: one for each problem, filled for each one solved. The ones behind the gap are to spare
@@ -232,7 +236,7 @@ function openCheckpoint(no, again) {
   <div class="cnav"><a class="btn" href="#ch-${ch.no}">${Ic("back")}<span>Back to the chapter</span></a><span></span></div>`;
   // both begin the count now, in what is saved now: a sync may have brought a pass since the page was drawn.
   // The pressed button is drawn anew: the focus goes on to the first problem, or stays on "Start over"
-  for (const [id, to] of [["#cp-start", ".cps .go"], ["#cp-reset", "#cp-reset"]]) { const b = $(id, el); if (b) b.addEventListener("click", () => { const now = store.get("cp", {}); now[no] = { start: Date.now(), pass: (now[no] || {}).pass }; store.set("cp", now); openCheckpoint(no, 1); const f = $(to, el); if (f) f.focus({ preventScroll: true }); }); }
+  for (const [id, to] of [["#cp-start", ".cps .go"], ["#cp-reset", "#cp-reset"]]) { const b = $(id, el); if (b) b.addEventListener("click", () => { const now = store.get("cp", {}); now[key] = { start: Date.now(), pass: (now[key] || {}).pass }; store.set("cp", now); openCheckpoint(no, 1); const f = $(to, el); if (f) f.focus({ preventScroll: true }); }); }
   if (fresh) setTimeout(() => Motion.burst($(".daymark", el)), 700);
   grow(el);
 }

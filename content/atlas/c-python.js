@@ -143,6 +143,7 @@ body:`<table><tr><th>Operation</th><th>Code</th><th>Cost</th></tr>
 <tr><td>Search</td><td><code>x in a</code>, <code>a.index(x)</code></td><td>O(n)</td></tr>
 <tr><td>Slice</td><td><code>a[i:j]</code></td><td>O(j−i), makes a copy</td></tr>
 <tr><td>Sort</td><td><code>a.sort()</code> / <code>sorted(a)</code></td><td>O(n log n)</td></tr></table>
+<p><b>O(1)</b> means: the same few steps, however long the list is. <b>O(n)</b>: twice as many items, twice as much work. That's all you need here; the lesson on <a href="#c-method.bigo">Big-O</a> has the rest.</p>
 <p>Negative indexes count from the end: <code>a[-1]</code> is the last item. Slices: <code>a[::-1]</code> reverses. 2-D grid: <code>[[0] * cols for _ in range(rows)]</code>, <b>never</b> <code>[[0] * cols] * rows</code>, which repeats the same inner list.</p>
 <p>Tuples <code>(1, 2)</code> are immutable and hashable (if their items are), so they can be dict keys or set members, e.g. a grid position <code>(r, c)</code>.</p>`,
 keys:["<code>[[0]*c]*r</code> bug: every row is the same list. Use a comprehension.","<code>pop(0)</code> is O(n); use <code>collections.deque</code> for queues.","Tuples of hashable items are hashable: use them as dict keys for coordinates or composite keys.","Slicing copies; <code>a[:]</code> is a shallow copy."],

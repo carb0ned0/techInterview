@@ -5,11 +5,11 @@ const PATHED = (() => {
   // somewhere to start: the areas a goal needs. The chapters that teach them come in the order of the course
   const GOALS = [
     ["Everything", null],
-    ["Coding round", "method py dsa pydeep behav"],
-    ["System design round", "method db net os hld dist behav"],
-    ["Backend developer", "method py swe dsa lld db net os hld dist web cloud sec behav"],
-    ["Web and mobile", "method py swe dsa net web mobile sec behav"],
-    ["AI and machine learning", "method py dsa:0-1 pydeep ml llm data behav"],
+    ["Coding round", "py dsa pydeep method behav"],
+    ["System design round", "db net os hld dist method behav"],
+    ["Backend developer", "py swe dsa lld db net os hld dist web cloud sec method behav"],
+    ["Web and mobile", "py swe dsa net web mobile sec method behav"],
+    ["AI and machine learning", "py dsa:0-1 pydeep ml llm data method behav"],
     ["Interview skills only", "method behav career"],
   ];
   let D = null, all = [], L = [];   // L: the chosen chapters, in their order

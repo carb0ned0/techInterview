@@ -103,6 +103,11 @@ for (const [k, w] of Object.entries(WALK)) {
   }
   for (const p of PB) if (!p.hz) bad(`problem ${p.id} has no hints: write hz:[what you need to know, how it fits together, the plan] next to it ${fix}`);
 }
+// Checkpoints are saved under a chapter's own number (cp), which must stay one of a kind.
+{
+  const ch = PATH.flatMap(p => p.ch), no = ch.map(c => c.cp);
+  for (const c of ch) if (!(Number.isInteger(c.cp) && c.cp > 0) || no.indexOf(c.cp) !== no.lastIndexOf(c.cp)) bad(`chapter "${c.n}": cp must be a number that no other chapter has (content/atlas/path.js)`);
+}
 // Practice: problems link to real lessons and topics; practice sets are well formed.
 {
   const cids = new Set(CONS.map(c => c.id)), tps = new Set(TOPICS.map(t => t.id)), seen = new Set();

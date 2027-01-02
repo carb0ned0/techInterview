@@ -406,8 +406,9 @@ function dayPlan(now, path, ok) {
 // The logo as two things to do: Today's two lists, or a chapter's lessons and its checkpoint. The one that is done fills its leaf, both together join.
 const dayMark = (a, b, still, label) => `<svg class="daymark${still ? " still" : ""}" viewBox="14 -3 86 86" role="img" aria-label="${label || (a && b ? "Everything on today's list is done" : a ? "The first part of today's list is done" : b ? "The second part of today's list is done" : "Today's list has two parts")}">${!a === !b ? `<path class="dm0" d="${MARK}"/>` : ""}${LEAVES.map((d, i) => `<path class="dl${i + 1}${[a, b][i] ? " on" : ""}" d="${d}"/>`).join("")}${a && b ? `<path class="dm1" d="${MARK}"/>` : ""}<g class="dnx"><path transform="translate(70.4 -7) scale(.34)" d="${LEAVES[1]}"/></g></svg>`;
 const Stat = (n, key, label, more = "") => `<div class="stat"><b>${Cnt(n, key)}${more}</b><span>${label}</span></div>`;
-function drawHome() {
-  const el = $("#home"), stOf = c => progOf(c).s, MP = myPath(), nl = nextLesson(), nc = nl && nl.c, T = todayList(), due = T.due.length, t = alog[today()] || {};
+// What stands on Today's list now. The page draws it, and the button on the course page says it in a few words.
+function todayPlan() {
+  const stOf = c => progOf(c).s, MP = myPath(), nl = nextLesson(), nc = nl && nl.c, T = todayList(), due = T.due.length, t = alog[today()] || {};
   const onP = MP.own && new Set(MP.ls.flatMap(l => (coursePractice()[l.c.id] || []).map(p => p.id))), PS = onP ? sortedPB.filter(p => onP.has(p.id)) : sortedPB;   // your own path: its problems only
   const nowP = onP && nl && new Set(nl.ch.ls.flatMap(c => (coursePractice()[c.id] || []).map(p => p.id)));   // there, from the chapter you're in first
   const nextP = (nowP && PS.find(p => !solved[p.id] && nowP.has(p.id))) || PS.find(p => !solved[p.id] && p.pr === 1) || PS.find(p => !solved[p.id]);
@@ -415,16 +416,9 @@ function drawHome() {
   const s = n => n === 1 ? "" : "s", names = (L, f) => L.slice(0, 3).map(f).join(", ") + (L.length > 3 ? ` and ${L.length - 3} more` : "");
   const had = (() => { try { const P = JSON.parse(localStorage.getItem("tic-device:today")); return P.d === today() && [P.again, P.shaky, P.cp].some(L => L && L.length); } catch (e) { return false; } })();   // what was done today keeps its row and its tick
   const starting = !conf.length && !Object.keys(srs).length && !T.n && !had;   // no lesson finished yet: a welcome with one first step, not four zeros
-  const P = starting ? {} : dayPlan({ cards: due, again: T.rsd.map(p => p.id), shaky: T.shaky.map(c => c.id), cp: T.cps.map(ch => ch.no), les: nc && nc.id, code: nextP && nextP.id, expl: expl && expl.id }, MP.ch.map(chKey).join("|"), (k, id) => k === "code" ? solved[id] : k === "les" ? CI[id] && stOf(CI[id]) >= 2 : t.e > 0);
-  // One row: k its name for grow(), ok done, more: another link once it's done. The whole row is one link, named by its title; the button is a picture of it.
-  // Only the first open row has the filled button.
-  let first = true;
-  const item = ({ k, ok, ic, t, sub, href, btn, more }) => {
-    const now = !ok && href && first; if (now) first = false;
-    return `<li class="tdo${ok ? " ok" : now ? " now" : ""}"><span class="tck" aria-hidden="true" data-mv="tick" data-g="td:${k}" data-v="${ok ? 1 : 0}">${Ic(ok ? "check" : ic)}</span><div>${href ? `<a class="tdl" href="${href}"${k === "cards" ? " data-due" : ""}><b>${t}</b></a>` : `<b>${t}</b>`}${ok ? `<span class="vh"> (done)</span>` : ""}<span class="small">${sub}</span></div>${ok ? more ? `<a class="btn" href="${more[0]}">${more[1]}</a>` : "" : href ? `<span class="btn${now ? " go" : ""}" aria-hidden="true">${btn}</span>` : ""}</li>`;
-  };
+  const P = starting ? {} : dayPlan({ cards: due, again: T.rsd.map(p => p.id), shaky: T.shaky.map(c => c.id), cp: T.cps.map(cpKey), les: nc && nc.id, code: nextP && nextP.id, expl: expl && expl.id }, MP.ch.map(chKey).join("|"), (k, id) => k === "code" ? solved[id] : k === "les" ? CI[id] && stOf(CI[id]) >= 2 : t.e > 0);
   // ---- the first part: what keeps it. A row is here when it's due, or was due earlier today
-  const probs = (P.again || []).map(id => PBI[id]).filter(Boolean), shk = (P.shaky || []).map(id => CI[id]).filter(Boolean), cpc = T.cps[0] || courseChapters().find(ch => (P.cp || []).includes(ch.no) && chState(ch).done);   // not one with a lesson that was opened again
+  const probs = (P.again || []).map(id => PBI[id]).filter(Boolean), shk = (P.shaky || []).map(id => CI[id]).filter(Boolean), cpc = T.cps[0] || courseChapters().find(ch => (P.cp || []).includes(cpKey(ch)) && chState(ch).done);   // not one with a lesson that was opened again
   const keep = [
     due ? { k: "cards", ic: "drill", t: `Review ${nf(due)} card${s(due)}`, sub: `${T.rc ? `${nf(T.rc)} key point${s(T.rc)} and term${s(T.rc)}` : ""}${T.rc && due - T.rc ? ", " : ""}${due - T.rc ? `${nf(due - T.rc)} interview question${s(due - T.rc)}` : ""} from ${T.les} lesson${s(T.les)}, mixed. Say each answer before you show it.`, href: "#drill", btn: "Start" }
       : P.cards && { k: "cards", ok: 1, t: "Review your cards", sub: t.r ? `You reviewed ${t.r} today.` : "None are left for today.", href: "#drill" },
@@ -435,14 +429,30 @@ function drawHome() {
     T.cps.length ? { k: "cp", ic: "flag", t: `Take the checkpoint of Chapter ${cpc.no}`, sub: `Every lesson of “${esc(cpc.ch.n)}” is done. The checkpoint is the last thing it needs${T.cps.length > 1 ? `, and ${T.cps.length - 1} more chapter${s(T.cps.length - 1)} wait${T.cps.length === 2 ? "s" : ""} for theirs` : ""}.`, href: "#cp-" + cpc.no, btn: "Open" }
       : cpc && { k: "cp", ok: 1, t: `Take the checkpoint of Chapter ${cpc.no}`, sub: `Passed: “${esc(cpc.ch.n)}” is finished.`, href: "#ch-" + cpc.no },
   ].filter(Boolean);
-  const kept = keep.length > 0 && keep.every(x => x.ok);
   // ---- the second part: something new. The lesson and the problem stay the ones the day began with
   const les = lessonInfo(P.les) || nl, lesOk = les && stOf(les.c) >= 2, cod = PBI[P.code] || nextP, codOk = cod && solved[cod.id], exc = CI[P.expl] || expl;
   const news = [
     les && { k: "les:" + les.c.id, ok: lesOk, ic: "course", t: "Lesson: " + esc(les.c.n), sub: `${les.num} · ${esc(DI[les.c.d].n)}, ${LV[les.c.lv][0]} ${LV[les.c.lv][1]}${lesOk ? "" : stOf(les.c) ? ` · ${pct(progOf(les.c).S.f)} done` : ". It tells you what to do next at every step."}`, href: "#c-" + les.c.id, btn: stOf(les.c) ? "Continue" : "Start", more: nc && ["#c-" + nc.id, `Next: ${nl.num} ${Ic("fwd")}`] },
-    cod && { k: "code:" + cod.id, ok: codOk, ic: "arena", t: "Code: " + esc(cod.t), sub: codOk ? "Solved. Every test passes." : "Use the method: clarify, examples, brute force, improve, code, test. Talk out loud.", href: "#solve-" + cod.id, btn: "Solve", more: nextP && ["#solve-" + nextP.id, `Another one ${Ic("fwd")}`] },
+    cod && { k: "code:" + cod.id, ok: codOk, ic: "arena", t: "Code: " + esc(cod.t), sub: codOk ? "Solved. Every test passes." : 'Use the <a href="#c-method.framework">method</a>: clarify, examples, brute force, improve, code, test. Talk out loud.', href: "#solve-" + cod.id, btn: "Solve", more: nextP && ["#solve-" + nextP.id, `Another one ${Ic("fwd")}`] },
     exc && { k: "expl:" + exc.id, ok: t.e > 0, ic: "speak", t: "Explain out loud: " + esc(exc.n), sub: "Two minutes, as if to an interviewer. Explaining shows you the gaps that reading hides.", href: "#c-" + exc.id + "/explain", btn: "Explain" },
   ].filter(Boolean);
+  return { stOf, MP, nl, nc, T, due, t, s, starting, keep, news, lesOk };
+}
+function todayWords() {
+  const { T, due, starting, news } = todayPlan(), open = k => news.some(x => !x.ok && x.k.startsWith(k)) ? 1 : 0;
+  if (starting) return "Your first step, and how it works";
+  return [[due, "review"], [T.cps.length, "checkpoint"], [T.shaky.length + open("les:"), "lesson"], [T.rsd.length + open("code:"), "problem"]].filter(x => x[0]).map(([n, w]) => `${nf(n)}\u00a0${w}${n === 1 ? "" : "s"}`).join(", ") || (open("expl:") ? "1 idea to explain" : "All done for today");
+}
+function drawHome() {
+  const el = $("#home"), { stOf, MP, nl, nc, T, due, t, s, starting, keep, news, lesOk } = todayPlan();
+  // One row: k its name for grow(), ok done, more: another link once it's done. The whole row is one link, named by its title; the button is a picture of it.
+  // Only the first open row has the filled button.
+  let first = true;
+  const item = ({ k, ok, ic, t, sub, href, btn, more }) => {
+    const now = !ok && href && first; if (now) first = false;
+    return `<li class="tdo${ok ? " ok" : now ? " now" : ""}"><span class="tck" aria-hidden="true" data-mv="tick" data-g="td:${k}" data-v="${ok ? 1 : 0}">${Ic(ok ? "check" : ic)}</span><div>${href ? `<a class="tdl" href="${href}"${k === "cards" ? " data-due" : ""}><b>${t}</b></a>` : `<b>${t}</b>`}${ok ? `<span class="vh"> (done)</span>` : ""}<span class="small">${sub}</span></div>${ok ? more ? `<a class="btn" href="${more[0]}">${more[1]}</a>` : "" : href ? `<span class="btn${now ? " go" : ""}" aria-hidden="true">${btn}</span>` : ""}</li>`;
+  };
+  const kept = keep.length > 0 && keep.every(x => x.ok);
   const newed = news.every(x => x.ok), mins = Math.max(1, Math.round(due * .6 + T.rsd.length * 12 + T.shaky.length * 3));
   const nToday = dayActs(dayKey(new Date())).n;
   // the logo joins once, when the first part has just become done
