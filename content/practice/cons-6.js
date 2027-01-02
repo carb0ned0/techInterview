@@ -1,4 +1,4 @@
-// Constraints for problems, chapters 17.1 to 18.16. One line each: "problem id: limit | limit" (see cons-1.js).
+// Constraints for problems, System design case studies and Web development (first 16 lessons). One line each: "problem id: limit | limit" (see cons-1.js).
 CNS(`
 xd9: every logical shard is in mapping | keys can be empty
 lh5: every follower's position is ≤ leader_pos | max_lag ≥ 0 | there can be no followers

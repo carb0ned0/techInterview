@@ -1,4 +1,4 @@
-// Constraints for problems, chapters 4 (second half) to 6. One line each: "problem id: limit | limit" (see cons-1.js).
+// Constraints for problems, Core patterns (second half), Python in depth, and Trees, graphs, heaps and dynamic programming (first half). One line each: "problem id: limit | limit" (see cons-1.js).
 CNS(`
 lt7: 0 ≤ len(nums) ≤ 10⁵ | every number is 0, 1 or 2 | use O(1) extra memory
 lx20: 1 ≤ len(a), len(b), len(c) ≤ 10⁵ | all three lists are sorted

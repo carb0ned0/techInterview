@@ -1,4 +1,4 @@
-// Constraints for problems, chapters 18.16 to 29. One line each: "problem id: limit | limit" (see cons-1.js).
+// Constraints for problems, Web development (end) and every chapter after it, up to Career and learning. One line each: "problem id: limit | limit" (see cons-1.js).
 CNS(`
 xh13: header names are lower case | the key can be missing | now is in seconds
 nh20: header names can be in any case | any header can be missing

@@ -1,4 +1,4 @@
-// Constraints for problems, chapters 6 (second half) to 8. One line each: "problem id: limit | limit" (see cons-1.js).
+// Constraints for problems, Trees, graphs, heaps and dynamic programming (second half), Advanced algorithms, and OOP and design patterns. One line each: "problem id: limit | limit" (see cons-1.js).
 CNS(`
 gr7: 1 ≤ len(nums) ≤ 10⁴ | 0 ≤ nums[i] ≤ 1000 | the last index can always be reached
 gr8: 1 ≤ len(s) ≤ 500 | s has only lowercase letters

@@ -53,7 +53,7 @@ CON({id:"db.indexes", d:"db", lv:2, pr:1, n:"Indexes and B-trees",
   vx:["extra.video.key"]});
 ```
 
-A new concept joins the course automatically: `content/atlas/path.js` is the syllabus, and each chapter takes every concept of its domain and level range. Its place in a chapter follows its level, then its order in the file. `npm run test:content` fails if a concept fits no chapter.
+A new concept joins the course automatically: `content/atlas/path.js` is the syllabus, and each chapter takes every concept of its domain and level range. Its place in a chapter follows its level, then its order in the file. `npm run test:content` fails if a concept fits no chapter. A chapter's `at` (its name in links) and `cp` (its checkpoint's number) never change, also when it moves.
 
 | Field | Meaning |
 |---|---|

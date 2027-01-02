@@ -323,6 +323,18 @@ if (novids.length > Math.max(3, CONS.length * 0.03)) bad("too many concepts with
   }
   console.log(`more depth (worked example, questions people ask, mistaken ideas): ${n} lessons`);
 }
+// Chapters have numbers that change when one moves. So each has a name and a checkpoint number that never change, and nothing that is written down goes by the number.
+{
+  const all = PATH.flatMap(P => P.ch), names = all.map(c => c.at), cps = all.map(c => c.cp), readme = fs.readFileSync(path.join(root, "README.md"), "utf8");
+  for (const c of all) if (!/^[a-z][a-z-]+$/.test(c.at || "") || !(c.cp > 0)) bad(`the chapter "${c.n}" needs a name for its address (at) and a number for its checkpoint (cp)`);
+  if (new Set(names).size < names.length || new Set(cps).size < cps.length) bad("two chapters have the same at or the same cp");
+  // the first 29, as they are in saved links and saved progress. A new chapter comes behind them
+  const FIRST = "method python tools patterns python-depth trees advanced oop lld-cases computers os networks databases languages system-design distributed design-cases web mobile cloud security engineering data ml llm graphics hardware behavioural career".split(" ");
+  FIRST.forEach((at, i) => { const c = all.find(c => c.cp === i + 1); if (!c || c.at !== at) bad(`the chapter with the checkpoint number ${i + 1} must keep the name ${at}: saved links have it`); });
+  const shown = readme.slice(readme.indexOf("| Colour |"), readme.indexOf("\n\n", readme.indexOf("| Colour |"))); for (const P of PATH) if (!/^AI/.test(P.n) && !shown.includes(P.n)) bad(`README: the table of icon colours doesn't know the part "${P.n}"`);
+  for (const m of readme.matchAll(/Continue (\d+\.\d+) ([A-Z]\w+)/g)) { const i = CONS.filter(c => c.d === "py").sort((a, b) => a.lv - b.lv).findIndex(c => c.n.startsWith(m[2])); if (i < 0 || m[1] !== `${names.indexOf("python") + 1}.${i + 1}`) bad(`README: "${m[0]}" isn't that lesson's number`); }
+  for (const f of fs.readdirSync(path.join(root, "content/practice")).filter(f => /^cons-\d/.test(f))) if (/chapters? \d/.test(fs.readFileSync(path.join(root, "content/practice", f), "utf8").split("\n")[0])) bad(`${f}: name its chapters, their numbers change`);
+}
 // A first visit downloads everything that index.html names. Text that only an open lesson or problem needs belongs in content/play, content/depth or content/hints.
 {
   const LIMIT = 4.7, first = ["index.html", ...[...html.matchAll(/(?:<script src|<link rel="stylesheet" href)="([^":]+)"/g)].map(m => m[1])];
