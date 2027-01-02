@@ -539,7 +539,8 @@ const PLAYER = (() => {
           let best = null; for (const e of box.content.querySelectorAll("[data-tap]")) { const x = P.tap(e.dataset.tap, copy(s), copy(inp)); if (!x || !x.inp || P.check && P.check(copy(x.inp))) continue; const n = far(x.inp, to); if (n < d && (!best || n < best.n)) best = { n, inp: x.inp, t: nameOf(e, 34) }; }
           if (!best) break; did.push(best.t); inp = best.inp; d = best.n; } } catch (e) { d = 1; }
       if (d > 0) return said ? said + " Something in the picture is changed, too." : diff(P.start, to);
-      const c = new Map(); for (const t of did) c.set(t, (c.get(t) || 0) + 1); return `${said}${said ? " " : ""}Pressed: ${[...c].map(([t, n]) => `<b>${at(t)}</b>${n > 1 ? ` (${n} times)` : ""}`).slice(0, c.size > 4 ? 3 : 4).join("; ")}${c.size > 4 ? `; and ${c.size - 3} more` : ""}`;
+      const c = new Map(); for (const t of did) c.set(t, (c.get(t) || 0) + 1); for (const [t, n] of [...c]) if (!(n % 2) && said.includes(at(t))) c.delete(t); if (!c.size) return said;   // in and out again: the list says it already
+      return `${said}${said ? " " : ""}Pressed: ${[...c].map(([t, n]) => `<b>${at(t)}</b>${n > 1 ? ` (${n} times)` : ""}`).slice(0, c.size > 4 ? 3 : 4).join("; ")}${c.size > 4 ? `; and ${c.size - 3} more` : ""}`;
     };
     const pressed = n => `You pressed <b>${at(n)}</b>${/…$/.test(n) ? "" : "."}`;
     // the names of actions, as they stand on their buttons or on the things in the picture. st: the state each one was pressed in
