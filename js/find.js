@@ -192,11 +192,17 @@ const FIND = (() => {
   }
   // What a term means, in the words of the lesson that explains it. Several lessons explain "heap": the one with that name answers.
   const key = L => L.map(w => w.length < 4 ? w : w.replace(/ies$/, "y").replace(/(sh|ch|ss|x)es$/, "$1").replace(/([^s])s$/, "$1")).join("");
+  // is this word, or these words, in the name of the lesson? 3 at its beginning, 2 further on, 0 no. Whole words: "ram" isn't in "programming"
+  const named = (l, k) => { const N = split(l.c.n).map(w => key([w])); for (let i = 0; i < N.length; i++) for (let j = i, s = ""; j < N.length && s.length < k.length; j++) if ((s += N[j]) === k) return i ? 2 : 3; return 0; };
+  // two lessons that say the same in other words: enough of the words are the same. Lessons of one subject mean the same thing
+  const same2 = (a, b) => { if (a.l.c.d.slice(0, 2) === b.l.c.d.slice(0, 2)) return true; const W = x => new Set(split(x).filter(w => !SMALL.has(w) && w.length > 2).map(w => w.slice(0, 5))), A = W(a.x), B = W(b.x); return [...A].filter(w => B.has(w)).length >= Math.max(2, Math.min(A.size, B.size) * .34); };
+  // Gives [the meaning], or both where two subjects use the word for different things, or null: for more than two, or for a word that means more than the one lesson says which explains it
+  const VAGUE = new Set(["method", "map", "template", "transform", "propagation"]);
   function meaning(q) {
-    if (!DEFS) { DEFS = new Map(); for (const l of courseLessons()) { const T = key(split(l.c.n)); for (const [t, x] of l.c.gl || []) { const n = plain(t), L = split(n), g = { n, x: plain(x), l, s: T.startsWith(key(L)) ? 3 : T.includes(key(L)) ? 2 : l.c.d === "dsa" ? 1 : 0 }; for (const k of new Set([key(L), L.join("")])) if (k && !(DEFS.has(k) && DEFS.get(k).s >= g.s)) DEFS.set(k, g); } } }
+    if (!DEFS) { DEFS = new Map(); for (const l of courseLessons()) for (const [t, x] of l.c.gl || []) { const n = plain(t), L = split(n), g = { n, x: plain(x), l, s: named(l, key(L)) || (l.c.d === "dsa" ? 1 : 0) }; for (const k of new Set([key(L), L.join("")])) if (k) { const D = DEFS.get(k) || []; if (!D.length || D[0].s < g.s) DEFS.set(k, [g]); else if (D[0].s === g.s && !D.some(d => same2(d, g))) D.push(g); } } }
     const L = split(q.replace(/^\s*(?:what(?:'s|’s| is| are| does)|define|explain|meaning of)\s+(?:an? |the )?/i, "").replace(/\s+(?:definition|meaning|mean)\s*\??\s*$/i, ""));
-    if (L.join("").length < 2) return null; const w = L.join(""), g = SHORT[w] ? DEFS.get(SHORT[w]) : DEFS.get(key(L)); if (!g || g.s) return g || null;
-    const k = key(L); return courseLessons().some(l => key(split(l.c.n)).includes(k)) ? null : g;   // "tree" in Git isn't the tree that has its own lessons
+    if (L.join("").length < 2) return null; const w = L.join(""), D = SHORT[w] ? DEFS.get(SHORT[w]) : DEFS.get(key(L)); if (!D || D.length > 2) return null;
+    const k = key(L); return VAGUE.has(k) || !D[0].s && courseLessons().some(l => named(l, k)) ? null : D;   // "tree" in Git isn't the tree that has its own lessons
   }
   // "heap big o": how fast it is. Written out for each thing by hand, because a wrong answer is worse than none: it answers only what is named here, and nothing that is merely alike.
   // names | its lesson | what it costs. Every name must be a whole question: "sort" is here, "heapsort" has a line of its own.
@@ -265,7 +271,8 @@ fast power, fast exponentiation, binary exponentiation | dsa.math | O(log e) mul
     const c = calc(q); if (c && c.zero) return { k: "act", ans: 1, icon: "quick", alone: true, b: "Can't divide by zero", x: "", from: "", t: "Can't divide by zero", ask: q };
     if (c) { const [t, copy, note] = shown(c.v); return { k: "act", ans: 1, icon: "quick", alone: true, b: t, x: note, from: "Copy", t: `${c.q} = ${t}`, run: () => (navigator.clipboard ? navigator.clipboard.writeText(copy) : Promise.reject()).then(() => toast("Copied."), () => toast(`${c.q} = ${t}`)) }; }
     const s = speed(q); if (s) return { k: "act", ans: 1, icon: "quick", b: "Big-O: " + s.n, x: s.x, from: lesson(s.l), t: s.x, rest: s.rest, to: "c-" + s.l.c.id };
-    const d = meaning(q); return d && { k: "act", ans: 1, icon: "idea", b: d.n[0].toUpperCase() + d.n.slice(1), x: d.x, from: lesson(d.l), t: `${d.n}: ${d.x}`, to: "c-" + d.l.c.id };
+    const [d, two] = (meaning(q) || []).map(d => ({ k: "act", ans: 1, icon: "idea", b: d.n[0].toUpperCase() + d.n.slice(1), x: d.x, from: lesson(d.l), t: `${d.n}: ${d.x}`, to: "c-" + d.l.c.id }));
+    return d ? Object.assign(d, { two }) : null;
   }
 
   // ---------- the rows ----------
@@ -416,14 +423,14 @@ fast power, fast exponentiation, binary exponentiation | dsa.math | O(log e) mul
       else if (!R.n) { top = `<div class="fnone"><svg viewBox="0 0 96 96" aria-hidden="true"><path d="${LEAVES[0]}"/><path d="${LEAVES[1]}"/></svg><b>Nothing here is called “${esc(q)}”</b><p>Try one word of it, or a word that means the same.</p></div>`;
         G = [["", [{ k: "act", icon: "arena", t: `Look for “${q}” in the practice arena`, run: () => arena(q) }, { k: "act", icon: "course", t: "See everything the course teaches", run: () => { location.hash = "course"; } }]]]; }
     }
-    if (A) G.unshift(["Quick answer", [A]]);
+    const ans = A ? [A, A.two].filter(Boolean) : []; if (A) G.unshift([A.two ? "Two meanings" : "Quick answer", ans]);
     SHOWN = G.flatMap(g => g[1]);
     $(".fgs", D).innerHTML = top + G.filter(g => g[1].length).map(([name, L]) => `<div role="group"${name ? ` aria-label="${name}"><div class="fgrp" aria-hidden="true">${name}</div>` : ">"}${L[0].tile ? `<div class="ftiles">` : ""}${L.map(it => rowHTML(it, R && R.n && !it.more ? W : null, i++)).join("")}${L[0].tile ? "</div>" : ""}</div>`).join("");
     D.classList.toggle("start", !all); if (!all) { const h = $(`[aria-label="Apps and pages"]>.fgrp`, D) || $(".fgrp", D); $(".fedit", D).style.top = (h ? h.offsetTop + 9 : 8) + "px"; }   // Edit stands beside the name of what it changes
-    at = 0; midX = 0; pick(A && SHOWN.length > 1 ? 1 : 0);   // an answer is there to be read: Enter opens the first result, as always
+    at = 0; midX = 0; pick(SHOWN.length > ans.length ? ans.length : 0);   // an answer is there to be read: Enter opens the first result, as always
     if (A) list.scrollTop = 0;
     const n = R ? R.n : 0, say = R ? n ? nf(n) + (n === 1 ? " result" : " results") : "Nothing found" : ""; if (n && !(A && A.alone)) $(".fcount", D).textContent = say; else $(".fcount", D).innerHTML = R ? "" : TIP;
-    clearTimeout(live); live = setTimeout(() => { $("[role=status]", D).textContent = A ? A.t + (A.alone ? "" : ". " + say) : say; }, 500);   // read out when you pause, not after every letter
+    clearTimeout(live); live = setTimeout(() => { $("[role=status]", D).textContent = A ? ans.map(a => a.t).join(" Or: ") + (A.alone ? "" : ". " + say) : say; }, 500);   // read out when you pause, not after every letter
   }
   // The practice arena's own filter with the same words, and every other filter off: as if you had done it there yourself.
   const inArena = q => { const w = q.toLowerCase().split(/\s+/); return PB.reduce((n, p) => { const t = p.t.toLowerCase(); return n + ((w.every(x => t.includes(x)) || (p.lc || "").includes(q.toLowerCase())) && !(SET.hideSolved && solved[p.id])); }, 0); };
