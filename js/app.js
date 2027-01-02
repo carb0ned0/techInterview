@@ -2211,16 +2211,20 @@ function speak(msg){
 }
 // toast("Saved.") goes by itself, but not while the pointer or the keyboard is on it. With an action it stays until somebody answers.
 // The sign follows the words, or say it: toast(text, "", null, "ok" | "warn" | "info"). toast.on: the page it is about; it goes with that page.
+// where the message stands: an open dialog makes the rest of the page unreachable, so it belongs into the one on top. Above the buttons at the bottom
+function toastIn(t=$("#toast")){   // given, because a closed dialog may have left the page and taken it along
+  const host=$$("dialog[open]").pop()||document.body,foot=$(".wmain>.wact"),ctl=host.matches(".pz-win")&&$(".pz-ctl",host),r=ctl&&ctl.getBoundingClientRect();
+  if(t.parentNode!==host&&(host!==document.body||t.closest("dialog"))){host.append(t);if(host!==document.body)host.addEventListener("close",()=>{if(t.parentNode===host)toastIn(t)},{once:true})}
+  t.style.setProperty("--foot",(r&&r.height?Math.max(0,Math.round(innerHeight-r.top-8)):foot&&foot.offsetHeight||0)+"px");
+}
 function toast(msg,action,onAction,kind){
-  const t=$("#toast"),a=$("#toast-a"),x=$("#toast-t"),was=!t.hidden,same=was&&x.textContent===msg,host=$$("dialog[open]").pop()||document.body,foot=$(".wmain>.wact");
+  const t=$("#toast"),a=$("#toast-a"),x=$("#toast-t"),was=!t.hidden,same=was&&x.textContent===msg;
   kind=kind||(/\b(couldn't|can't|didn't|failed|offline)\b/i.test(msg)?"warn":/^(saved|synced|up to date|updated|installed|copied|settings reset|your earlier)|complete!?$/i.test(msg)?"ok":"info");
   if(was&&!same&&Motion.some()){   // a picture of the old message leaves while the new one comes
     const g=t.cloneNode(true),r=t.getBoundingClientRect();g.inert=true;for(const e of[g,...$$("[id]",g)])e.removeAttribute("id");g.removeAttribute("role");g.style.cssText=`left:${r.left}px;right:auto;top:${r.top}px;bottom:auto;width:${r.width}px;max-width:none`;
     t.parentNode.append(g);g.animate([{opacity:1,transform:"none"},{opacity:0,transform:Motion.full()?"translate(5px,-12px) scale(.98)":"none"}],{duration:130,easing:"ease-in",fill:"forwards"}).onfinish=()=>g.remove();
   }
-  // an open dialog makes the rest of the page unreachable: then the message belongs into the dialog
-  if(t.parentNode!==host&&(host!==document.body||t.closest("dialog"))){host.append(t);if(host!==document.body)host.addEventListener("close",()=>document.body.append(t),{once:true})}
-  t.style.setProperty("--foot",(foot&&foot.offsetHeight||0)+"px");t.dataset.k=kind;$(".tleaf",t).innerHTML=Ic({ok:"check",warn:"warn",info:"info"}[kind]);
+  toastIn();t.dataset.k=kind;$(".tleaf",t).innerHTML=Ic({ok:"check",warn:"warn",info:"info"}[kind]);
   x.textContent=msg;toast.on=null;a.hidden=!action;a.textContent=action||"";a.onclick=onAction?()=>{toastEnd();onAction()}:null;t.hidden=false;
   if(!same)if(Motion.full())t.animate([{opacity:0,transform:"translate(-8px,24px) scale(.96)"},{opacity:1,transform:"translate(-2px,6px)",offset:.42},{opacity:1,transform:"none"}],{duration:480,delay:was?100:0,fill:"backwards",easing:Motion.EASE});else if(Motion.some())t.animate([{opacity:0},{opacity:1}],{duration:160,delay:was?100:0,fill:"backwards"});
   toast.ms=action?0:Math.max(4500,2200+msg.length*60);toastGo();speak(msg+(action?` ${action}.`:""));

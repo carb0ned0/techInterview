@@ -227,6 +227,11 @@ const PLAYER = (() => {
   const open = s => { const u = ui(); return s in u.open ? !!u.open[s] : u.base === "all"; };
   const fullCode = () => { const u = ui(); return u.full === undefined ? u.base === "all" : u.full; };
   const MEM = {};                                       // each lesson's input and step, so that coming back continues
+  // a reload (a phone does it by itself when it needs the room) goes on at the same step: kept for this tab only
+  const KEPT = "tic-pz", starts = P => ({ goals: Object.fromEntries((P.goals || []).map((g, k) => [k, played()[P.id + "#g" + k] ? 1 : 0]).filter(x => x[1])), right: 0, asked: 0 });
+  const kept = P => { try { const k = JSON.parse(sessionStorage.getItem(KEPT)); if (!k || k.id !== P.id) return null; const n = run(P, k.inp).steps.length; return Object.assign(starts(P), { inp: k.inp, i: Math.min(k.i, n - 1), started: k.started, eq: k.eq, answered: new Set(k.answered) }); } catch (e) { return null; } };
+  const keepNow = () => { const m = HERE && HERE.root.isConnected && MEM[HERE.id]; try { if (!m || m.showing) return; const S = (m.R || { steps: [] }).steps; let i = m.i; while (i > 0 && S[i] && S[i].g > 0) i--; sessionStorage.setItem(KEPT, JSON.stringify({ id: HERE.id, inp: m.inp, i, started: m.started, eq: m.eq, answered: [...m.answered || []].filter(x => x <= i) })); } catch (e) { /* no storage: it starts over */ } };
+  if (typeof addEventListener === "function" && typeof document !== "undefined") { addEventListener("pagehide", keepNow); document.addEventListener("visibilitychange", () => { if (document.hidden) keepNow(); }); }
   const SP = [.6, 1, 1.8], SPN = { .6: "Slow", 1: "Normal", 1.8: "Fast" };
   const canPress = P => !!(P.tap || P.acts);
   // the start card says four things before step 1: what this is, what you do, what to look for, when you're done
@@ -291,7 +296,7 @@ const PLAYER = (() => {
   }
   let HERE = null;                                       // the part of the lesson on the page: { id, root, win, open }
   function mount(root, P) {
-    const mem = MEM[P.id] = MEM[P.id] || { inp: copy(P.start), i: 0, goals: Object.fromEntries((P.goals || []).map((g, k) => [k, played()[P.id + "#g" + k] ? 1 : 0]).filter(x => x[1])), right: 0, asked: 0 };
+    const mem = MEM[P.id] = MEM[P.id] || kept(P) || Object.assign({ inp: copy(P.start), i: 0 }, starts(P));
     const c = s => root.querySelector(s), btn = c("[data-p=open]"), first = mem.R || run(P, mem.inp), doc = document.documentElement; let win = null, W = null, hash = "", y = 0, then = null, leaving = null;
     // the card: the picture as it begins. Nothing in it can be pressed
     { const t = say(now(P.story, P.start)).replace(/<[^>]+>/g, ""), one = /^.{24,}?[.!?](?=\s|$)/.exec(t), m = c(".pz-mini"), L = P.draw(copy(first.steps[0].s), { inp: first.inp, code: false, i: 0, end: false }).filter(b => b && !b.more);
@@ -306,11 +311,11 @@ const PLAYER = (() => {
     const open1 = push => {
       if (win && win.open) return; if (leaving) { leaving.on = 1; return; }   // Play right after Close: the step back in the history comes first
       if (!win) { win = document.createElement("dialog"); win.className = "pz-win"; win.innerHTML = winHTML(P); root.append(win);
-        win.addEventListener("close", e => { if (e.target !== win) return; win.querySelectorAll("dialog[open]").forEach(d => d.close()); W.stop(); doc.classList.remove("pz-on"); face(); const f = then; then = null; if (location.hash !== hash || !root.isConnected) return;   // another page came, or this one was drawn anew
-          const back = () => { const d = btn.getBoundingClientRect().top - y; if (Math.abs(d) > 1) scrollBy({ top: d, behavior: "instant" }); btn.focus({ preventScroll: true }); }, go = () => { const again = leaving; leaving = null; if (again && again.on) return open1(true); back(); if (!f) return; if (typeof HIST !== "undefined") { clearTimeout(HIST.t); HIST.lock = 0; } f(); };   // where you go from here counts as the place on the page
+        win.addEventListener("close", e => { if (e.target !== win) return; win.querySelectorAll("dialog[open]").forEach(d => d.close()); const at = y === null ? btn.getBoundingClientRect().top : y; W.stop(); if (!document.querySelector("dialog.pz-win[open]")) doc.classList.remove("pz-on"); face(); const f = then; then = null; if (location.hash !== hash || !root.isConnected) return;   // another page came, or this one was drawn anew
+          const back = () => { const d = btn.getBoundingClientRect().top - at; if (Math.abs(d) > 1) scrollBy({ top: d, behavior: "instant" }); btn.focus({ preventScroll: true }); }, go = () => { const again = leaving; leaving = null; if (again && again.on) return open1(true); back(); if (!f) return; if (typeof HIST !== "undefined") { clearTimeout(HIST.t); HIST.lock = 0; } f(); };   // where you go from here counts as the place on the page
           if ((history.state || {}).pz !== P.id) return go(); leaving = {}; back(); addEventListener("popstate", () => setTimeout(go, 40), { once: true }); history.back(); });
         W = player(win, P, mem, shut); }
-      hash = location.hash; y = btn.getBoundingClientRect().top; doc.style.setProperty("--sbw", innerWidth - doc.clientWidth + "px"); doc.classList.add("pz-on"); HERE = here;
+      hash = location.hash; y = push ? btn.getBoundingClientRect().top : null; doc.style.setProperty("--sbw", innerWidth - doc.clientWidth + "px"); doc.classList.add("pz-on"); HERE = here;
       if (push) try { history.pushState(Object.assign({}, history.state, { pz: P.id }), ""); } catch (e) { /* inside another page there may be no history: the window works without it */ }
       win.showModal(); W.show();
     }, here = HERE = { id: P.id, root, open: open1, shut: () => { if (win && win.open) win.close(); } };
@@ -342,7 +347,7 @@ const PLAYER = (() => {
       put(q(".pz-eq"), !Q ? "" : eq === undefined ? `<b>${Ic("predict")} ${say(Q.q, CODE)}</b><div class="pz-opts">${optOrder(Q.opts.map(o => say(o, false)), say(Q.q, false)).map(k => `<button type="button" data-eq="${k}">${at(say(Q.opts[k], CODE))}</button>`).join("")}</div>`
         : `<p class="${eq === Q.a ? "ok" : "bad"}">${Ic(eq === Q.a ? "check" : "close")} <span><b>${eq === Q.a ? "Right." : `Not quite. It's: ${at(say(Q.opts[Q.a], CODE))}.`}</b> ${say(Q.why, CODE)}</span></p>`);
       // one thing at a time: the question first, then the next challenge and the way to the practice
-      const open = !Q || eq !== undefined; for (const e of end.querySelectorAll(".pz-eg,.pz-ed2")) e.hidden = !open;
+      const open = !Q || eq !== undefined; box.classList.toggle("told", open); for (const e of end.querySelectorAll(".pz-eg,.pz-ed2")) e.hidden = !open;
     };
     let codeDrawn = null, parts = null;
     // the picture and the sentence get the room that their largest step needs, before the first one is shown: so nothing moves while you step. The picture is as large as its place allows
@@ -362,7 +367,10 @@ const PLAYER = (() => {
     };
     // on a phone a question, the end or the panel takes room from the picture: it gets smaller then, so that all of it stays in sight, and grows back after.
     // Not below 72%, or its words couldn't be read: what is still too tall can be scrolled. The flex basis keeps asking for the full height
-    const snug = () => { if (!scr.clientWidth) return; const H = stage.offsetHeight, h = scr.clientHeight, k = (stacked() || innerHeight <= 520) && h > 0 && H > h + 1 ? Math.max(.72, h / H) : 1, st = stage.style;
+    // what can be pressed stays at least 24 pixels high.
+    let K = 1;
+    const least = () => 24.5 * K / Math.min(99, ...[...stage.querySelectorAll("[data-tap]")].filter(e => !e.querySelector(".hit")).map(e => e.getBoundingClientRect().height || 99));
+    const snug = () => { if (!scr.clientWidth) return; const H = stage.offsetHeight, h = scr.clientHeight, small = (stacked() || innerHeight <= 520) && h > 0 && H > h + 1, k = small ? Math.min(1, Math.max(.72, h / H, least())) : 1, st = stage.style; K = k;
       st.transform = k < 1 ? `scale(${k.toFixed(3)})` : ""; st.marginBottom = k < 1 ? Math.ceil(H * k - H) + "px" : ""; scr.style.flexBasis = k < 1 ? H + "px" : ""; look(); };
     // what is still too tall: the place scrolls to what this step is about, and its edge fades where more follows
     const edge = () => scr.classList.toggle("cut", scr.scrollHeight - scr.clientHeight - scr.scrollTop > 8);
@@ -435,11 +443,12 @@ const PLAYER = (() => {
       goals(); if (guide) guide.place();
       if (own && !(document.activeElement === had && holds(had))) { if (holds(had)) had.focus({ preventScroll: true }); else toNext(); }
       { const a = document.activeElement; if (own && root.contains(a) && a.matches(":focus-visible:not(input[type=text])")) a.scrollIntoView({ block: "nearest" }); }
-      look();   // what has the keyboard stays in sight
+      snug();   // what has the keyboard stays in sight
+      if (verdict && !asking && stacked()) { const w = q(".pz-words"), a = ask.getBoundingClientRect(), b = w.getBoundingClientRect(); if (a.bottom > b.bottom - 6) w.scrollTop += Math.min(a.bottom - b.bottom + 14, a.top - b.top - 8); }   // whether the answer was right comes before the rest
     };
     // the action buttons: after the demonstration, or as soon as the learner asks for them. The simple view shows three
     const turn = (last, more) => {
-      const acts = P.acts ? P.acts(copy(R.steps[lastOf(i)].s), { inp: R.inp, code: CODE }) : [], tb = q(".pz-turn"), ab = q(".pz-acts"); tb.hidden = !acts.length || asking; if (tb.hidden) return; const mine = mem.mine = more || R.steps[i].g > 0 || i === lastOf(i); q(".pz-turn>b").hidden = !mine;
+      const acts = P.acts ? P.acts(copy(R.steps[lastOf(i)].s), { inp: R.inp, code: CODE }) : [], tb = q(".pz-turn"), ab = q(".pz-acts"); tb.hidden = !acts.length || asking; tb.classList.toggle("idle", acts.every(a => a.off)); if (tb.hidden) return; const mine = mem.mine = more || R.steps[i].g > 0 || i === lastOf(i); q(".pz-turn>b").hidden = !mine;
       const marked = acts.some(a => a.more), few = more || mem.moreActs ? acts : (marked ? acts.filter(a => !a.more) : acts).slice(0, 3), rest = acts.length - few.length;
       paint(ab, !mine ? `<button type="button" class="pz-link" data-k="mine" data-p="mine">${Ic("press")} Skip the demonstration, let me try</button>` : few.map(a => `<button type="button" data-k="a-${at(a.k)}" data-act="${at(a.k)}" ${a.off ? "disabled" : ""}>${a.ic ? Ic(a.ic) : ""} ${at(say(a.n, CODE))}</button>`).join("") + (rest ? `<button type="button" class="pz-link" data-k="more" data-p="moreacts">${Ic("plus")} More actions (${rest})</button>` : ""), true);
     };
@@ -592,14 +601,16 @@ const PLAYER = (() => {
       else if (d.goal) { const g = P.goals[+d.goal]; load(g.by.inp || P.start, false, false, true); for (const a of g.by.acts || []) { act(P, R, R.steps.length - 1, a); } if (g.by.acts) i = R.steps.length - 1; else i = Math.min(g.by.at === undefined ? Infinity : g.by.at, R.steps.length - 1); inputs(); show(); }
     });
     root.addEventListener("keydown", e => {
+      if (e.key === "Escape" && guide && e.target.closest("dialog") === root) { e.preventDefault(); guide.end(); toNext(); return; }   // only the guide, not the window
       const t = e.target; if ((e.key === "Enter" || e.key === " ") && t.matches("g[data-tap]")) { e.preventDefault(); tap(t.dataset.tap); return; }
       if (e.key === "Enter" && t.dataset.in) { e.preventDefault(); t.blur(); if (matchMedia("(pointer:fine)").matches) t.focus({ preventScroll: true }); return; }   // leaving the box applies it, and puts a phone's keyboard away
       if (t.closest("dialog") !== root || t.closest("input:not([type=checkbox]),textarea,select,pre,.pz-guide") || e.altKey || e.ctrlKey || e.metaKey) return;
-      // the space bar plays and pauses. What the keyboard has gone to keeps its own meaning; Next has Enter and the arrow key
-      if (e.key === " " && !intro()) { if (t.closest("button,summary,label,input") && !t.matches(".pz-ctl [data-p]:not([data-p=which],[data-p=more])") && t.matches(":focus-visible")) return; e.preventDefault(); held = true; if (!e.repeat) play(); return; }
+      // the space bar plays and pauses. A button that the keyboard has gone to keeps its own meaning. Next often gets the focus by itself: then it plays
+      if (e.key === " " && !intro()) { if (t.closest("button,summary,label,input") && t.matches(":focus-visible") && !(t.matches("[data-p=play]") || t.matches("[data-p=next]") && !byTab)) return; e.preventDefault(); held = true; if (!e.repeat) play(); return; }
       if (intro()) { if (e.key === "ArrowRight") { e.preventDefault(); q("[data-p=start]").click(); } return; }
       if (e.key === "ArrowRight") { e.preventDefault(); stop(); if (i < R.steps.length - 1) next(); } else if (e.key === "ArrowLeft") { e.preventDefault(); stop(); if (asking) { asking = false; show(); } else go(i - 1); }
     });
+    let tabT = 0, byTab = false; root.addEventListener("keydown", e => { if (e.key === "Tab") tabT = e.timeStamp; }, true); root.addEventListener("focusin", e => { byTab = e.timeStamp - tabT < 120 && tabT > 0; });
     let held = false; root.addEventListener("keyup", e => { if (e.key === " " && held) { held = false; e.preventDefault(); } });   // or some browsers press the button as well
     root.addEventListener("input", e => { const t = e.target;
       if (t === scrub) { stop(); go(+t.value); }
@@ -609,6 +620,8 @@ const PLAYER = (() => {
     q("[data-p=speed]").innerHTML = `Speed: <b>${SPN[SPEED]}</b>`; q("[data-p=quiz]").checked = QUIZ;
     // another width or height (a turned phone, another window): the picture has another size now
     if (typeof ResizeObserver === "function") { let was = ""; new ResizeObserver(() => { const now = scr.clientWidth + "|" + root.clientHeight; if (!scr.clientWidth) return; if (was && was !== now) requestAnimationFrame(() => { fit(); if (guide) guide.place(); }); was = now; }).observe(scr); const o = new ResizeObserver(snug); o.observe(scr); o.observe(stage); } scr.addEventListener("scroll", edge, { passive: true });
+    // the words fade at the edge as well where more follows
+    { const w = q(".pz-words"), more = () => w.classList.toggle("cut", stacked() && w.scrollHeight - w.clientHeight - w.scrollTop > 12); w.addEventListener("scroll", more, { passive: true }); if (typeof ResizeObserver === "function") { const o = new ResizeObserver(more); o.observe(w); for (const e of w.children) o.observe(e); } }
     return { stop, fresh: () => { sections(); show(true); }, show: () => { if (played()[P.id] && !asking && i === R.steps.length - 1 && i) i = 0; dirty = 1; sections(); show(true); toNext(); greet(); } };
   }
   let fresh = null;

@@ -743,7 +743,7 @@ html[data-anim=full] .vdots i{transition:background-color .25s}
 @container (max-width:560px){.pz-pre{grid-template-columns:minmax(0,1fr)}.pz-look{height:148px}.pz-abt{padding:14px 16px 16px}.pz-one{-webkit-line-clamp:2;margin-bottom:12px}}
 .pz-h h2{margin-top:26px}
 /* the window: words, picture, panel. --pg is the edge that nothing crosses */
-html.pz-on{overflow:hidden;padding-right:var(--sbw,0)}   /* the page behind keeps its width while its scroll bar is away */
+html.pz-on{overflow:hidden;scrollbar-gutter:auto;padding-right:var(--sbw,0)}   /* the page behind keeps its width while its scroll bar is away */
 dialog.pz-win{width:100%;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border-radius:0;background:var(--card);box-shadow:none;overflow:hidden;container-type:inline-size;--pg:22px}
 html[data-anim=full] dialog.pz-win[open]{animation:pzin .34s var(--ease-step)}@keyframes pzin{from{opacity:0;transform:translateY(18px)}}html[data-anim=full] dialog.pz-win:not([open]){transform:translateY(12px)}
 .pz-box{position:relative;height:100%;overflow:clip;display:grid;grid-template:"top top top" auto "words mid side" minmax(0,1fr)/minmax(290px,max(350px,21vw)) minmax(0,1fr) auto;padding:env(safe-area-inset-top) var(--sr) env(safe-area-inset-bottom) var(--sl);outline:none}
@@ -752,6 +752,7 @@ html[data-anim=full] dialog.pz-win[open]{animation:pzin .34s var(--ease-step)}@k
 .pz-mid{container:mid/inline-size;grid-area:mid;min-width:0;min-height:0;display:flex;flex-direction:column;padding:18px var(--pg) 18px 0}
 .pz-scr{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain;border-radius:inherit;scrollbar-width:thin;scrollbar-color:var(--inbd) transparent}
 .pz-scr.cut{-webkit-mask:linear-gradient(#000 calc(100% - 34px),transparent);mask:linear-gradient(#000 calc(100% - 34px),transparent)}
+.pz-words.cut{-webkit-mask:linear-gradient(#000 calc(100% - 26px),transparent);mask:linear-gradient(#000 calc(100% - 26px),transparent)}
 .pz-try{position:absolute;visibility:hidden;inset:0 0 auto;height:0;overflow:hidden}.pz-words .pz-try{position:static}
 .pz p,.pz li{max-width:none}
 .pz-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px;font-weight:650;letter-spacing:-.008em}.pz-story{margin:12px 0 0;color:var(--mute);font-size:15px;line-height:1.5}
@@ -963,6 +964,10 @@ button.pz-link{border:0;background:none;min-height:36px;padding:0 4px;font-size:
  .pz-box.more:not(.asking){grid-template:"top" auto "pic" minmax(0,auto) "dots" 20px "words" auto "turn" auto "side" minmax(36%,1fr) "ctl" auto/minmax(0,1fr)}.pz-box.more:not(.asking) .pz-words{max-height:24vh}.pz-box.more .pz-what{display:none}.pz-box.more .pz-say{min-height:0}.pz-box.more.asking .pz-side{display:none}.pz-box.more .pz-turn{max-height:104px}.pz-box.more .pz-turn:has([data-p=mine]){display:none}
 }
 @media(min-width:600px) and (max-width:899px) and (min-height:521px){dialog.pz-win{--pg:28px}.pz-ctl{justify-content:center}.pz-ctl .go{flex:0 1 220px}}
+@media(max-width:899px){.pz-name{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:15px;line-height:1.25}
+ /* at the end: buttons that do nothing now step aside, the question comes first and what you just saw after it, and the way on stays in sight */
+ .pz-box.ended .pz-turn.idle,.pz-box.ended:not(.told) .pz-got{display:none}.pz-end:not([hidden]){display:flex;flex-direction:column}.pz-got{order:1;margin-top:12px}.pz-eg{order:2}.pz-ed2{order:3}.pz-box.told .pz-ed2{position:sticky;bottom:-8px;margin-top:8px;padding:8px 0;background:var(--card);box-shadow:0 -10px 10px -2px var(--card)}.pz-box.told .pz-words.cut{-webkit-mask:none;mask:none}}
+@media(max-width:1199px){.pz-box.more:not(.asking) .pz-end{display:none}}   /* while numbers are changed the picture needs the room */
 @media(max-width:899px) and (max-height:700px){.pz-box.ended:has([data-eq]) .pz-turn{display:none}}   /* little room: the question first, then your own turn */
 /* a phone held sideways: the picture on the left, everything else beside it */
 @media(max-height:520px) and (min-width:600px){
