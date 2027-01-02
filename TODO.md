@@ -27,33 +27,33 @@ The numbers and the lists of lessons come from the project itself: `node tools/t
 
 | Chapter | Lessons | Interactive | Still to make | Old style | Start and end text missing | Depth missing |
 |---|---|---|---|---|---|---|
-| 1 How to solve and explain a problem | 11 | 11 | 0 | 0 | 0 | 0 |
-| 2 Python from zero | 17 | 17 | 0 | 0 | 0 | 0 |
-| 3 Tools of the trade | 7 | 7 | 0 | 0 | 0 | 0 |
-| 4 Core patterns | 12 | 12 | 0 | 0 | 0 | 0 |
-| 5 Python in depth | 13 | 13 | 0 | 0 | 0 | 0 |
-| 6 Trees, graphs, heaps and dynamic programming | 16 | 16 | 0 | 0 | 0 | 0 |
-| 7 Advanced algorithms | 10 | 10 | 0 | 0 | 0 | 0 |
-| 8 OOP, SOLID and design patterns | 12 | 12 | 0 | 0 | 0 | 0 |
-| 9 Low-level design case studies | 20 | 20 | 0 | 0 | 0 | 0 |
-| 10 How computers work | 11 | 11 | 0 | 0 | 0 | 0 |
-| 11 Operating systems | 16 | 16 | 0 | 0 | 0 | 0 |
-| 12 Computer networks | 16 | 16 | 0 | 0 | 0 | 0 |
-| 13 Databases and SQL | 17 | 17 | 0 | 0 | 0 | 0 |
-| 14 Programming languages and compilers | 11 | 11 | 0 | 0 | 0 | 0 |
-| 15 System design fundamentals | 14 | 14 | 0 | 0 | 0 | 0 |
-| 16 Distributed systems | 9 | 9 | 0 | 0 | 0 | 0 |
-| 17 System design case studies | 29 | 29 | 0 | 0 | 0 | 0 |
-| 18 Web development | 17 | 17 | 0 | 0 | 0 | 0 |
-| 19 Mobile development | 9 | 9 | 0 | 0 | 0 | 0 |
-| 20 Cloud and DevOps | 14 | 14 | 0 | 0 | 0 | 0 |
-| 21 Security | 15 | 15 | 0 | 0 | 0 | 0 |
-| 22 Engineering practice | 7 | 7 | 0 | 0 | 0 | 0 |
-| 23 Data engineering | 13 | 13 | 0 | 0 | 0 | 0 |
-| 24 Machine learning | 21 | 21 | 0 | 0 | 0 | 0 |
-| 25 LLMs and AI engineering | 22 | 22 | 0 | 0 | 0 | 0 |
-| 26 Graphics, games and GPU computing | 12 | 12 | 0 | 0 | 0 | 0 |
-| 27 Hardware in depth | 5 | 5 | 0 | 0 | 0 | 0 |
+| 1 Python from zero | 17 | 17 | 0 | 0 | 0 | 0 |
+| 2 Tools of the trade | 7 | 7 | 0 | 0 | 0 | 0 |
+| 3 Core patterns | 12 | 12 | 0 | 0 | 0 | 0 |
+| 4 Python in depth | 13 | 13 | 0 | 0 | 0 | 0 |
+| 5 Trees, graphs, heaps and dynamic programming | 16 | 16 | 0 | 0 | 0 | 0 |
+| 6 Advanced algorithms | 10 | 10 | 0 | 0 | 0 | 0 |
+| 7 OOP, SOLID and design patterns | 12 | 12 | 0 | 0 | 0 | 0 |
+| 8 Low-level design case studies | 20 | 20 | 0 | 0 | 0 | 0 |
+| 9 How computers work | 11 | 11 | 0 | 0 | 0 | 0 |
+| 10 Operating systems | 16 | 16 | 0 | 0 | 0 | 0 |
+| 11 Computer networks | 16 | 16 | 0 | 0 | 0 | 0 |
+| 12 Databases and SQL | 17 | 17 | 0 | 0 | 0 | 0 |
+| 13 Programming languages and compilers | 11 | 11 | 0 | 0 | 0 | 0 |
+| 14 System design fundamentals | 14 | 14 | 0 | 0 | 0 | 0 |
+| 15 Distributed systems | 9 | 9 | 0 | 0 | 0 | 0 |
+| 16 System design case studies | 29 | 29 | 0 | 0 | 0 | 0 |
+| 17 Web development | 17 | 17 | 0 | 0 | 0 | 0 |
+| 18 Mobile development | 9 | 9 | 0 | 0 | 0 | 0 |
+| 19 Cloud and DevOps | 14 | 14 | 0 | 0 | 0 | 0 |
+| 20 Security | 15 | 15 | 0 | 0 | 0 | 0 |
+| 21 Engineering practice | 7 | 7 | 0 | 0 | 0 | 0 |
+| 22 Data engineering | 13 | 13 | 0 | 0 | 0 | 0 |
+| 23 Machine learning | 21 | 21 | 0 | 0 | 0 | 0 |
+| 24 LLMs and AI engineering | 22 | 22 | 0 | 0 | 0 | 0 |
+| 25 Graphics, games and GPU computing | 12 | 12 | 0 | 0 | 0 | 0 |
+| 26 Hardware in depth | 5 | 5 | 0 | 0 | 0 | 0 |
+| 27 How to solve and explain a problem | 11 | 11 | 0 | 0 | 0 | 0 |
 | 28 Behavioural interviews and communication | 14 | 14 | 0 | 0 | 0 | 0 |
 | 29 Career and learning | 8 | 8 | 0 | 0 | 0 | 0 |
 | **Total** | **398** | **398** | **0** | **0** | **0** | **0** |
@@ -86,7 +86,7 @@ Nothing is left here.
 
 ## 4. Start and end text for the interactive parts
 
-Chapter 4 is the model: `content/play/dsa1.js` and `dsa2.js`. Each part needs three short texts:
+Chapter 3 is the model: `content/play/dsa1.js` and `dsa2.js`. Each part needs three short texts:
 
 - `watch`: what to look at while it runs
 - `got`: what you just saw, for the end card

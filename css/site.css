@@ -2049,6 +2049,10 @@ dialog.pathdlg{padding:0;width:min(900px,96vw);height:min(760px,92vh);height:min
 @container page (max-width:900px){.stat{padding-inline:20px}}
 /* ---- covers of the course, a chapter and a checkpoint: words at the left, the ring at the right ---- */
 .cphero{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"t r" "s r";gap:24px 56px;align-items:start}
+/* the front page: under the title two ways on side by side, Continue and Today */
+.chero{grid-template-areas:"t r" "g r" "s r"}.cgos{grid-area:g;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:640px}.chero .cpstats{grid-area:s}
+.cgo{display:grid;grid-template:auto 1fr/auto minmax(0,1fr);gap:1px 12px;align-items:start;padding:13px 16px 14px 14px;text-wrap:balance}.cgo .ic{grid-row:1/3;width:20px;height:20px;margin-top:10px}.cgo small{font-size:13px;font-weight:550;line-height:1.4}.cgo b{font-size:15.5px;font-weight:650;line-height:1.35}
+.cgo:not(.go) :is(.ic,small){color:var(--mute)}.cgo:not(.go) .ic{color:var(--actext)}
 .cpt{grid-area:t}.cps{grid-area:s;display:grid;justify-items:start;gap:16px}.cphero>:is(.ring,.daymark){grid-area:r;align-self:center}
 .cphero .ring{--rl:1.7;margin-inline:calc(var(--d)*-.045)}.cphero.sm .ring{--rl:2}.cpp .daymark{width:clamp(96px,16cqi,172px)}   /* the margin: the line of the circle, not its box, ends where the text ends */
 /* nothing done yet: the empty ring holds the logo instead of a zero */
@@ -2170,6 +2174,7 @@ html[data-anim=full] :is(.lrow,.cpcard).now .lrlab .ic{transition:transform .3s 
  .tdo>span.btn:not(.go){width:8px;height:8px;min-width:0;min-height:0;margin-right:4px;padding:0;border:solid var(--mute);border-width:1.6px 1.6px 0 0;border-radius:1px;transform:rotate(45deg);font-size:0}
  .phase{grid-template-columns:18px minmax(0,1fr) minmax(4.6em,max-content)}.phase em{grid-area:1/3}.phase .pbar{grid-column:2/-1;margin-top:7px}
  .cphero{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"t t" "r s";gap:20px 18px}.cphero>.ring{align-self:start}
+ .chero{grid-template-areas:"t t" "g g" "r s"}.cgos{gap:10px}.cgo{grid-template:auto 1fr/auto minmax(0,1fr);gap:5px 7px;padding:12px 12px 13px}.cgo .ic{grid-row:1;width:16px;height:16px;margin:1px 0 0}.cgo b{grid-column:1/-1;font-size:15px}
  .cps{display:contents}.cpstats{grid-area:s;align-self:center}.cps>:is(.btn,button){grid-column:1/-1;justify-self:start}.cpstats i{display:block;white-space:normal}.cpstats u{display:none}.cpstats u+i{margin-top:3px}
  .chero .ring{--rk:.5;--rl:2.6}.chero .ring small{display:none}.cphero.sm .ring{--rk:.6;--rl:2.6}
  .cpp{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"t t" "l r" "s r";column-gap:14px}.cprule{grid-area:l}.cpp .daymark{width:68px;margin:0}.cphid,.cpp~.ladder{margin-top:24px}.cphid+.ladder{margin-top:4px}

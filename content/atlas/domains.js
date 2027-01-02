@@ -1,11 +1,6 @@
 // The domains of tech. Every concept belongs to one domain and one level (L0–L4).
 // tutors: [name, why they're good] — the best English teachers for the domain.
 {
-DOM({id:"method",grp:"Start here",n:"The interview method",
-blurb:"How to think, talk and stay calm in any technical round. The skill that keeps you from going blank.",
-why:"Interviewers score <b>how</b> you solve as much as <b>whether</b> you solve. A clear method (clarify → examples → brute force → improve → code → test) turns panic into steps, and talking through it gives the interviewer something to give credit for and hint at.",
-tutors:[["NeetCode","Calm, structured explanations of how to approach problems."],["Exponent","Real mock interviews with commentary on what interviewers look for."],["interviewing.io","Anonymised real interviews: see what good and bad look like."],["A Life Engineered","Honest advice from a senior engineer about interviews and careers."]]});
-
 DOM({id:"py",grp:"Programming",n:"Python from zero",
 blurb:"Programming itself, in Python: variables, loops, functions, lists, dicts and the built-ins interviews use.",
 why:"Every coding round assumes you can write correct Python without thinking about syntax. If syntax costs you attention, you have none left for the problem. This domain makes the basics automatic.",
@@ -108,13 +103,18 @@ blurb:"How images, 3D graphics, games and video work: the rendering pipeline, sh
 why:"Graphics and GPU knowledge powers games, AR/VR, video, and today's AI hardware. Specialist roles ask it deeply; for everyone else it's the most fun way to understand maths and performance.",
 tutors:[["Sebastian Lague","Coding adventures: graphics and simulations explained beautifully."],["Branch Education","How GPUs and graphics cards render a frame."],["Acerola","Shaders and rendering techniques, in depth."],["Freya Holmér","Maths for game developers, gorgeous visuals."],["javidx9 (OneLoneCoder)","Graphics engines from scratch."]]});
 
-DOM({id:"behav",grp:"People & career",n:"Behavioural & communication",
+DOM({id:"method",grp:"Interviews & career",n:"The interview method",
+blurb:"How to think, talk and stay calm in any technical round. The skill that keeps you from going blank.",
+why:"Interviewers score <b>how</b> you solve as much as <b>whether</b> you solve. A clear method (clarify → examples → brute force → improve → code → test) turns panic into steps, and talking through it gives the interviewer something to give credit for and hint at.",
+tutors:[["NeetCode","Calm, structured explanations of how to approach problems."],["Exponent","Real mock interviews with commentary on what interviewers look for."],["interviewing.io","Anonymised real interviews: see what good and bad look like."],["A Life Engineered","Honest advice from a senior engineer about interviews and careers."]]});
+
+DOM({id:"behav",grp:"Interviews & career",n:"Behavioural & communication",
 blurb:"Telling your story: STAR answers, conflict, failure, leadership, explaining technical ideas simply.",
 why:"Every company has a behavioural round, and at many it can sink an otherwise strong loop. It's also where communication is tested directly.",
 links:[["Story templates","#behav"]],
 tutors:[["Exponent","Model behavioural answers and mock interviews."],["Jeff H Sipe","Practical interview coaching for engineers."],["Dan Croitor","Behavioural interviews from a big-tech interviewer."],["A Life Engineered","Career and communication advice from a senior engineer."]]});
 
-DOM({id:"career",grp:"People & career",n:"Career & learning",
+DOM({id:"career",grp:"Interviews & career",n:"Career & learning",
 blurb:"Resume, projects, levels, referrals, learning how to learn, and staying ahead of tech.",
 why:"The best preparation fails if your resume doesn't get calls or you burn out. This domain is about the long game: learning efficiently and building value that compounds.",
 links:[["Tech & AI trends","#trends"]],
