@@ -146,7 +146,7 @@ class SSD:
   const LANES = 8, SLOW = 4, n1 = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`, code = t => `<code>${t}</code>`;
   const SHADE = ["#0e1630", "#1b2747", "#2a3a63", "#3d5183", "#5a70a3", "#a9bbd6", "#c0cfe4", "#d5e0ef", "#e9f0f8", "#ffffff"];
   // . is a dark tile, o a light one
-  const IMG = { mixed: "........" + "..o...o." + "oooooooo" + "oooo.ooo", rows: "........" + "........" + "oooooooo" + "oooooooo", turn: "o..o..o." + "ooo.oooo" + ".o.oo.o." + "..o.....", check: "o.o.o.o." + ".o.o.o.o" + "o.o.o.o." + ".o.o.o.o" };
+  const IMG = { mixed: "........" + "..o...o." + "oooooooo" + "oooo.ooo", rows: "........" + "........" + "oooooooo" + "oooooooo", odd: "........" + "oooooooo" + "........" + "...o....", dark: ".".repeat(32), turn: "o..o..o." + "ooo.oooo" + ".o.oo.o." + "..o.....", check: "o.o.o.o." + ".o.o.o.o" + "o.o.o.o." + ".o.o.o.o" };
   const pic = k => [...IMG[k]].map((c, i) => c === "o" ? 5 + (i * 5 + 1) % 3 : 2 + (i * 7 + 1) % 3);
   const litOf = img => [0, 1, 2, 3].map(r => img.slice(r * 8, r * 8 + 8).filter(v => v > 4).length), mk = (rule, img) => ({ rule, img, lit: litOf(img) }), okLit = L => Array.isArray(L) && L.length === 4 && L.every(v => Number.isInteger(v) && v >= 0 && v <= 8);
   const CPU = { same: "        image[i] += 2", if: "        image[i] += -2 if image[i] < 5 else 2", chain: "        if i:\n            image[i] = (image[i - 1] + image[i]) // 2" };
@@ -209,8 +209,8 @@ ${CPU[rule]}
     check: n => !okLit(n.lit) ? "Type four whole numbers from 0 to 8, one for each row, such as 0, 2, 8, 7." : Array.isArray(n.img) && n.img.length === 32 && n.img.every(v => Number.isInteger(v) && v >= 2 && v <= 7) ? "" : "Choose a picture with 32 tiles.",
     tries: [
       { n: { e: "One rule for all", c: "Same work for all" }, inp: mk("same", pic("mixed")) },
-      { n: { e: "Everybody needs the tile before", c: "Each pixel needs the last one" }, inp: mk("chain", pic("mixed")) },
-      { n: { e: "Same in each row", c: "Same in each warp" }, inp: mk("if", pic("rows")) },
+      { n: { e: "Only one odd tile", c: "Only one odd pixel" }, inp: mk("if", pic("odd")) },
+      { n: { e: "All tiles dark", c: "All pixels dark" }, inp: mk("if", pic("dark")) },
       { n: { e: "Chessboard", c: "Every warp diverges" }, inp: mk("if", pic("check")) },
     ],
     random(r) { const k = r(), img = Array.from({ length: 32 }, () => r() < k ? 2 + Math.floor(r() * 3) : 5 + Math.floor(r() * 3)); return mk(["same", "if", "if", "chain"][Math.floor(r() * 4)], img); },
@@ -1057,7 +1057,7 @@ def translate(program, source, target):
     fix(inp) { if (inp.n === inp.addr) inp.n++; return inp; },
     tries: [
       { n: { e: "Two knock at once", c: "Two parts drive the bus" }, inp: start({ plan: ["kk--l", "--kl-", "-----"] }) },
-      { n: { e: "Two listen at once", c: "Two parts load" }, inp: start({ plan: ["kl---", "-k-ll", "-----"] }) },
+      { n: { e: "Two listen at once", c: "Two parts load" }, inp: start({ plan: ["k--ll", "--kl-", "-----"] }) },
       { n: { e: "Nobody knocks the sum", c: "The sum is never loaded" }, inp: start({ plan: ["kl---", "-k--l", "-----"] }) },
     ],
     random(r) {
