@@ -948,11 +948,11 @@ def shoot(speeds):
       return result;
     },
     draw(s, { inp, code }) {
-      const { wide, calls, rule } = inp, RIGHT = LEFT + wide, T = WHO.map(w => trip(inp[w.k], inp)), X0 = 80, k = 252 / Math.max(108, RIGHT + 5, ...T.map(t => t.x)), X = v => X0 + 2 + v * k, top = 27, LANE = 67, H = top + 3 * LANE + 17, foot = top + 3 * LANE, xl = X(LEFT), xr = X(RIGHT), sh = [];
+      const { wide, calls, rule } = inp, RIGHT = LEFT + wide, T = WHO.map(w => trip(inp[w.k], inp)), X0 = 80, k = 252 / Math.max(108, RIGHT + 5, ...T.map(t => t.x)), X = v => X0 + 2 + v * k, top = 27, LANE = 67, low = code ? 15 : 7, H = top + 3 * LANE + 10 + low, foot = top + 3 * LANE, xl = X(LEFT), xr = X(RIGHT), sh = [];
       const small = (k, x, y, v, cls) => ({ s: "line", k, a: [x, y + 11], b: [x, y + 11], v, cls }), box = (x, y, w, h) => { const P = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]]; return P; };
       const hand = (P, j) => P.flatMap((p, i) => i === j ? Array(26).fill(p) : [p]);   // more points in one corner: the hand sits there and not on the words
       sh.push({ s: "poly", k: "land", pts: hand(box(xl, 16, xr - xl, foot - 18), 1), fill: code ? "var(--inbd);fill-opacity:.3" : "var(--acsoft);fill-opacity:1", tap: "land", lbl: `${code ? `The wall, ${wide} cm thick` : `Tinyland, ${wide} km wide`}: ${wide >= 60 ? "go back to 10" : "make it 10 more"}` });
-      sh.push({ s: "text", k: "name", x: (xl + xr) / 2, y: 2, v: code ? "wall" : "Tinyland" }, small("l", xl, foot + 7, LEFT), small("r", xr, foot + 7, RIGHT));
+      sh.push({ s: "text", k: "name", x: (xl + xr) / 2, y: 2, v: code ? "wall" : "Tinyland" }, small("l", xl, foot + low, LEFT), small("r", xr, foot + low, RIGHT));
       WHO.forEach((w, i) => {
         const y = top + i * LANE, road = y + 50, way = code ? road : road - 12, t = T[i], me = s.me === i, P = s.pins[i], done = s.res[i] !== null, wish = s.show && s.res[i] === false;   // wish: the thread that would have shown it
         sh.push({ s: "poly", k: "box" + i, pts: hand(box(0, y + 4, X0 - 4, 54), 2), cls: me ? "on" : done ? s.res[i] ? "ok" : "bad" : "", tap: w.k, lbl: `${code ? `Ball ${i}, ${t.v} cm per frame` : `${w.n}, ${t.v} km a day`}: ${t.v + 10 > w.hi ? `go back to ${w.lo}` : "make it 10 more"}` });
