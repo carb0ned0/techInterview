@@ -536,6 +536,7 @@ const LESSON_TOPICS = ["warm", "arrays", "strings", "two", "window", "stack"];
     check([o1, o3].every(o => !/Nothing here/.test(o.text) && /switched off in Settings, Search/.test(o.text)) && /Nothing here is called/.test(o2.text) && o4 > 6 && /switched off/.test(o5.text), "what isn't found only because its kind is switched off says so, and can be looked for once", [o1.text, o3.text, o4]);
     await type(""); await set({ sp_cont: false, sp_apps: false, sp_acts: false, spLast: false }); await shut(); await open(); await p.fill("#find-q", ""); const bare = await p.evaluate(() => [document.querySelectorAll("#find [role=option]").length, document.querySelector(".fsel").offsetHeight, document.querySelector("#find-q").getAttribute("aria-activedescendant")]); await shut(); await def();
     check(bare.join() === "0,0,", "with nothing to show before you type, nothing looks chosen", bare);
+    await set({ spot: "home home home drill" }); await open(); await p.click(".fedit"); const twice = [await p.locator(".fe-on .ft").count()]; await p.click('.fe-on .ft[data-key="drill"]'); twice.push(await p.evaluate(() => SET.spot)); await shut(); await def(); check(twice.join() === "2,home", "a grid that was saved with the same tile twice shows it once", twice);
     // 7c: more
     await c.close(); }
 

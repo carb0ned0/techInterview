@@ -389,7 +389,7 @@ fast power, fast exponentiation, binary exponentiation | dsa.math | O(log e) mul
     if (WAT) ITEMS.slice(FIXED).forEach(words); NEAR.clear();
   }
   // the keys of the grid, in their order
-  const grid = () => SET.spot === "-" ? [] : SET.spot ? SET.spot.split(" ").filter(k => TILES.has(k)) : APPS.slice(0, FIRST).map(a => a[0]);
+  const grid = () => SET.spot === "-" ? [] : SET.spot ? [...new Set(SET.spot.split(" "))].filter(k => TILES.has(k)) : APPS.slice(0, FIRST).map(a => a[0]);
   // before you type: the way on, the apps and pages, a few actions, and where you were last
   function start() {
     const nx = nextLesson(), cur = (curView || "").split("/")[0], ids = [], put = h => { h = h.split("/")[0]; if (h !== cur && h !== next && AT.has(h) && !ids.includes(h)) ids.push(h); };
