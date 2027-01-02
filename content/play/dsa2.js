@@ -12,8 +12,10 @@
   PLAY({
     id: "dsa.two",
     name: { e: "Which two things use up the gift card?", c: "Two pointers from both ends of a sorted list" },
+    aim: { e: "See how one look at the total rules out many pairs at once, if the shelf is in order.", c: "Find a pair with a given sum in a sorted list in O(n), and know why it's safe." },
+    link: { e: "Your hands are the two pointers, one at each end of a list. The total says which one moves, and each move rules out many pairs. That's only safe if the list is sorted.", c: "One index at each end of a sorted list. Too small: left += 1. Too large: right -= 1. Every move drops all pairs of one value, so n - 1 moves are enough." },
     story: { e: "Spend a whole gift card on exactly two things. Your hands start at the two ends of the shelf.", c: "Find two values that add up to " + c("target") + " without trying every pair. This needs a sorted list." },
-    task: ({ prices }) => up(prices) ? { e: "Before each Next, say which hand has to move. Then press a thing to mix up the shelf.", c: "Say which pointer moves next. Then press a price to break the order, and see what fails." } : { e: "See if your hands still find the pair on a mixed-up shelf. Then press a thing to move it.", c: "See if the pointers still find the pair in an unsorted list. Then press a price to move it." },
+    task: ({ prices }) => up(prices) ? { e: "Find the two things that cost exactly as much as the card. Which hand has to move each time?", c: "Say which pointer moves next, and which pairs that rules out." } : { e: "See if your hands still find the pair on a mixed-up shelf.", c: "See if the pointers still find the pair in an unsorted list." },
     press: { e: "Press a thing, and a customer puts it back in the wrong place.", c: "Press a price to move it to the far end, so that the list isn't sorted any more." },
     watch: { e: "Which hand moves after each sum, and which pairs you never have to add up.", c: "Which of <code>left</code> and <code>right</code> moves after each <code>total</code>, and which pairs are never added." },
     got: { e: "The shelf is in order. A sum that is too small means the left thing fits nothing that is left, so the left hand moves. Too big, and the right hand moves. Each move rules out many pairs at once.", c: "The list is sorted. If <code>total</code> is too small, <code>prices[left]</code> can't pair with anything left, so <code>left += 1</code>. Too big: <code>right -= 1</code>. One pass, O(n), not O(n²) pairs." },
@@ -28,6 +30,7 @@
     ],
     fix(n, k) { if (n.prices.every(Number.isInteger)) { if (n.order === "sorted") n.prices.sort((a, b) => a - b); else if (k === "order" || k === "prices" && up(n.prices)) n.prices = mix(n.prices, n.target); } return n; },
     check: ({ prices: p }) => p.length < 3 || p.length > 6 ? "Put 3 to 6 things on the shelf." : p.some(x => !Number.isInteger(x) || x < 1 || x > 20) ? "Use whole prices from 1 to 20, with commas between them." : "",
+    turn: { inp: { order: "sorted", target: 16, prices: [3, 5, 8, 11, 14, 17] }, e: "Another shelf, and the card is worth 16. Which hand moves each time, and why is that safe?", c: "Other prices, and the target is 16. Which pointer moves each time, and why is that safe?" },
     tries: [
       { n: { e: "A card that nothing fits", c: "No such pair: 17" }, inp: { order: "sorted", target: 17, prices: SHELF } },
       { n: { e: "Two things at 5", c: "Two equal values" }, inp: { order: "sorted", target: 10, prices: [3, 5, 5, 8, 11] } },
@@ -52,19 +55,19 @@
     return None`,
     run({ prices: p, target: t }, add) {
       const n = p.length, all = n * (n - 1) / 2, ok = up(p), st = { l: 0, r: n - 1, look: false, gone: [], found: null, lost: [], looks: 0, all };
-      add(2, st, `Your card is worth ${t}. The ${n} things on the shelf make ${all} possible pairs. ${ok ? "Must you add up all of them?" : "But the shelf isn't in order today: does the trick still work?"}`,
+      add(2, st, `Your card is worth ${t}. The ${n} things on the shelf make ${all} possible pairs. ${ok ? `The shelf is in order of price. Your left hand starts at the cheapest, ${p[0]}, your right hand at the most expensive, ${p[n - 1]}.` : "But the shelf isn't in order today: does the trick still work?"}`,
         `${c("left")} starts at index 0 and ${c("right")} at index ${n - 1}. A double loop would add up as many as ${all} pairs. ${ok ? `This list is sorted, and that helps.` : "This list is <b>not</b> sorted."}`);
       let moves = 0, asks = 0, last = null, back = false;
       while (st.l < st.r) {
         const { l, r } = st, a = p[l], b = p[r], s = a + b, d = Math.abs(s - t); st.look = true; st.looks++;
         if (s === t) {
           st.found = [l, r];
-          add([3, 4, 5, 6], st, ok ? `${a} + ${b} = ${t}: the card is used up. You added up ${pairs(st.looks)} instead of all ${all}. Open <b>Change it</b> for another card.` : `${a} + ${b} = ${t}. You found it, but only with luck: on a mixed-up shelf the rule can rule out the right pair. Press more things to mix it up again.`,
+          add([3, 4, 5, 6], st, ok ? `${a} + ${b} = ${t}: the card is used up. You added up ${pairs(st.looks)} instead of all ${all}.` : `${a} + ${b} = ${t}. You found it, but only with luck: on a mixed-up shelf the rule can rule out the right pair.`,
             ok ? `Returns ${c(`[${l}, ${r}]`)} after ${st.looks} ${st.looks === 1 ? "sum" : "sums"}. Each round moves one pointer by one place, so ${n} values take at most ${n - 1} rounds: O(n) instead of O(n²).` : `Returns ${c(`[${l}, ${r}]`)}. The answer is right, but nothing guarantees it: the rule for moving only works on a sorted list.`);
           return [l, r];
         }
         const low = s < t;
-        add([3, 4, 5], st, st.looks === 1 ? `Together they cost ${s}. That is ${d} too ${low ? "little" : "much"}, so one hand has to move.` : `Now it's ${s}, ${d} too ${low ? "little" : "much"}.${st.looks === 2 ? ok ? " Look at the total only: it tells you which hand to move." : " You go on with the same rule." : r - l > 1 ? ` ${pairs((r - l + 1) * (r - l) / 2)} left, this one included.` : " Your hands are next to each other, so this was the last pair."}`,
+        add([3, 4, 5], st, st.looks === 1 ? `${a} + ${b} = ${s}. That is ${d} too ${low ? "little" : "much"}, so one hand has to move.` : `Now ${a} + ${b} = ${s}, ${d} too ${low ? "little" : "much"}.${st.looks === 2 ? ok ? " Look at the total only: it tells you which hand to move." : " You go on with the same rule." : r - l > 1 ? ` ${pairs((r - l + 1) * (r - l) / 2)} left, this one included.` : " Your hands are next to each other, so this was the last pair."}`,
           `${c("total")} is ${a} + ${b} = ${s}, ${d} ${low ? "below" : "above"} the target. ${st.looks === 1 ? "The comparison decides which pointer moves." : r - l > 1 ? "Not equal, so one pointer has to move." : "The pointers are neighbours, so this was the last pair."}`);
         let q = null; const [mv, st2] = low ? [a, b] : [b, a], hand = low ? "left" : "right", other = low ? "right" : "left";
         if (!ok) {
@@ -115,8 +118,10 @@
       return { inp };
     },
     goals: [
-      { n: { e: "Shelf in order: choose a card so that only the left hand ever moves, 4 times or more", c: "Sorted, a pair is found, and only left moves, at least 4 times" }, ok: x => x.end && up(x.inp.prices) && x.result && x.result[1] === x.inp.prices.length - 1 && x.result[0] >= 4, by: { inp: { order: "sorted", target: 22, prices: SHELF } } },
-      { n: { e: "Mix up the shelf so that you miss two pairs that both fit the card", c: "Not sorted: return None although two different pairs fit" }, ok: x => x.end && !x.result && fits(x.inp.prices, x.inp.target).length >= 2, by: { inp: { order: "mixed", target: 16, prices: [4, 6, 9, 10, 12, 2] } } },
+      { n: { e: "Shelf in order: choose a card so that only the left hand ever moves, 4 times or more", c: "Sorted, a pair is found, and only left moves, at least 4 times" }, ok: x => x.end && up(x.inp.prices) && x.result && x.result[1] === x.inp.prices.length - 1 && x.result[0] >= 4, by: { inp: { order: "sorted", target: 22, prices: SHELF } },
+        hint: { e: "The right hand never leaves the most expensive thing. So where is the pair?", c: "right never leaves the last index. So where is the pair?" }, how: { e: "It sets the card to 22. Only the two most expensive things, 10 + 12, make that. So every total before is too little, and only the left hand moves.", c: "It sets the target to 22 = 10 + 12, the two largest values. Every total before is too small, so only left moves, 4 times." } },
+      { n: { e: "Mix up the shelf so that you miss two pairs that both fit the card", c: "Not sorted: return None although two different pairs fit" }, ok: x => x.end && !x.result && fits(x.inp.prices, x.inp.target).length >= 2, by: { inp: { order: "mixed", target: 16, prices: [4, 6, 9, 10, 12, 2] } },
+        hint: { e: "What happens if the cheapest thing lies at the right end?", c: "What happens if the smallest value is at the last index?" }, how: { e: "It puts 2 at the right end and sets the card to 16. With 2 every total is too little, so the left hand walks past 4 + 12 and 6 + 10.", c: "It moves 2 to the last index, target 16. Every total with 2 is too small, so left walks past 4 + 12 and 6 + 10." } },
     ],
     think: ["Is it in order, or may you sort it? Then try one finger at each end.", "For every move, ask: <b>what am I ruling out, and why is that safe?</b> If you can't say it in one sentence, the rule is wrong.", "For three numbers with a given sum: sort, hold one of them, and squeeze the rest with two pointers.", "The other shape: both start on the left. One reads every item, the other marks where the next one to keep goes."],
     life: ["Merging two lists of names that are both in alphabetical order: one finger on each list, and always copy the name that comes first.", "Comparing your own list of payments with the bank's, both sorted by date. Whichever finger is behind moves on.", "Programs that tidy up memory can slide what is still needed to one side: one pointer reads, one marks where it goes."],
