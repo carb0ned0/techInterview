@@ -341,7 +341,7 @@ const PLAYER = (() => {
     // the text of the stage: what to do now, in one or two sentences
     const drawWhat = gate => {
       const S = mem.stage, W = mem.showing, wf = `<p class="pz-wf"><b>Watch for:</b> ${say(now(P.watch, R.inp), CODE)}</p>`, asks = R.steps.some(s => s.ask) && QUIZ; let h = "";
-      if (W) h = `${yes("eye", "Watch how it is done")}<p class="g">${say(P.goals[W.k].n, CODE)}</p>${W.did ? `<p class="pz-hint">${W.did}</p>` : ""}`;
+      if (W) h = `${yes("eye", "Watch how it is done")}<p class="g">${say(P.goals[W.k].n, CODE)}</p>`;
       else if (!S) h = gate ? `<h2 class="pz-aim">${say(now(P.aim || P.name, R.inp), CODE)}</h2><p class="pz-story">${say(now(P.story, R.inp), CODE)}</p>${wf}<p class="pz-hint">First just watch. ${R.steps.length} steps, and you can pause or go back at any time.</p>` : `<p class="pz-aim s">${say(now(P.aim || P.name, R.inp), CODE)}</p>${wf}`;
       else if (S === 1) h = `${yes("predict", T.same ? "Now you decide" : "Your turn, with a new example")}<p>${P.turn ? say(P.turn, CODE) : T.name ? `This time: <b>${at(say(T.name, CODE))}</b>.` : "The same picture once more, but now you lead."} ${asks ? "Before some steps you say what comes next." : "Before each Next, say to yourself what comes next."}</p>`;
       else if (mem.round) h = `${yes("dice", "Once more, with a new example")}<p>${asks ? "Before some steps you say what comes next." : "Before each Next, say to yourself what comes next."}</p>`;
@@ -350,6 +350,9 @@ const PLAYER = (() => {
       if (W || S < 2 || mem.round) box.classList.remove("won");
       put(q(".pz-what"), h);
     };
+    // while a challenge is shown: what was changed for it, and which press comes now
+    const showNote = () => { const W = mem.showing, g = R.steps[i].g, n = W.names.length, b = k => `<b>${at(W.names[k] || "a button")}</b>`; if (g) return n > 1 ? `Press ${g} of ${n}: ${b(g - 1)}` : `Pressed: ${b(0)}`;
+      return [W.did, n && i === lastOf(0) ? `${W.did ? "" : "It begins where you can press: at the end. "}First press: ${b(0)}` : ""].filter(Boolean).join(" "); };
     // the end of a stage: what you just saw, how many were right, one question about the idea
     const quizKey = Q => Q ? JSON.stringify([Q.q, Q.opts]) : "";
     const quizOf = () => { const Q = mem.stage === 1 ? now(P.quiz, R.inp) : null, k = Q && mem.eq && mem.eq.of === quizKey(Q) ? mem.eq.k : undefined; return [Q, k]; };   // an answer counts only for the question it was given to
@@ -464,14 +467,14 @@ const PLAYER = (() => {
     };
     const show = first => {
       const st = R.steps[i], last = i === R.steps.length - 1, more = open("more"), gate = intro(), had = document.activeElement, own = root.contains(had), S = mem.stage;
-      mem.R = R; mem.i = i; if (last && !S) mem.seen = 1; for (let k = 0; k < 4; k++) box.classList.toggle("s" + k, k === S); box.classList.toggle("intro", gate); box.classList.toggle("first", !i); box.classList.toggle("led", !gate && (S > 1 || !!mem.showing || S === 1 && !i)); goals(); drawWhat(gate);
+      mem.R = R; mem.i = i; if (last && !S) mem.seen = 1; for (let k = 0; k < 4; k++) box.classList.toggle("s" + k, k === S); box.classList.toggle("intro", gate); box.classList.toggle("showing", !!mem.showing); box.classList.toggle("first", !i); box.classList.toggle("led", !gate && (S > 1 || !!mem.showing || S === 1 && !i)); goals(); drawWhat(gate);
       if (viewDrawn !== CODE + "|" + more) {
         viewDrawn = CODE + "|" + more; box.classList.toggle("code", CODE && !P.second); inputs(); forget();
       }
       if (dirty) fit();
       { const n = say(now(P.name, R.inp), CODE); put(q(".pz-name"), at(n)); root.setAttribute("aria-label", n); }
       drawCode(); focusCode(st);
-      paint(stage, drawn(i, more), first); { const e = q(".pz-note"), on = mem.note && !mem.showing; box.classList.toggle("noted", !!on); root.style.setProperty("--led", led() + "px"); e.hidden = !on; put(e, on ? mem.note : ""); }
+      paint(stage, drawn(i, more), first); { const e = q(".pz-note"), on = mem.showing ? showNote() : mem.note; box.classList.toggle("noted", !!on); e.hidden = !on; put(e, on || ""); root.style.setProperty("--led", led() + (on && stacked() ? e.offsetHeight + 8 : 0) + "px"); }
       let newly = false; { const s = q(".pz-say"), t = sentence(i);
         s.setAttribute("aria-live", playing && !last ? "off" : "polite"); if (s._h !== t) { s._h = t; s.innerHTML = t; newly = true; } }   // a step that is drawn again isn't read out again
       hold();
@@ -505,15 +508,31 @@ const PLAYER = (() => {
     };
     // what is different between two inputs, in a few words: the controls by their names, lists by what came and went
     const diff = (a, b) => {
+      const words = bare((stage.textContent + " " + [...stage.querySelectorAll("[aria-label]")].map(e => e.getAttribute("aria-label")).join(" "))), seen = x => String(x).split("-").every(w => words.includes(bare(w)));   // only words that stand in the picture: others are names that only the program knows
       const F = P.inputs || [], same = (x, y) => JSON.stringify(x) === JSON.stringify(y), out = [], val = (f, v) => f.opts && f.t === "pick" ? at(say((f.opts.find(o => String(o[0]) === String(v)) || [0, v])[1], CODE)) : f.opts ? f.opts.filter(o => v.includes(o[0])).map(o => at(say(o[1], CODE))).join(", ") || "nothing" : f.fmt ? f.fmt(v, CODE) : at(Array.isArray(v) ? v.join(", ") : v);
-      for (const k of Object.keys(b)) { if (same(a[k], b[k])) continue; const f = F.find(f => f.k === k), A = a[k], B = b[k], flat = L => Array.isArray(L) && L.every(x => typeof x !== "object");
+      for (const k of Object.keys(b)) { if (same(a[k], b[k])) continue; const f = F.find(f => f.k === k), A = a[k], B = b[k], flat = L => Array.isArray(L) && L.every(x => typeof x !== "object" && (f || seen(x)));
         if (f) out.push(`“${at(say(f.n, CODE).replace(/[:?]$/, ""))}” is now <b>${val(f, B)}</b>`); else if (flat(A) && flat(B)) { const gone = A.filter(x => !B.includes(x)), came = B.filter(x => !A.includes(x)); if (gone.length && gone.length < 4) out.push(`taken away: <b>${gone.map(at).join(", ")}</b>`); if (came.length && came.length < 4) out.push(`added: <b>${came.map(at).join(", ")}</b>`); } else if (typeof B === "string" && /^[A-Z].{1,24}$/.test(B)) out.push(`<b>${at(B)}</b> instead of <b>${at(A)}</b>`); }
-      const t = out.slice(0, 3).join("; "); return !t && !same(a, b) ? "The picture begins differently now." : t ? t[0].toUpperCase() + t.slice(1) + "." : "";
+      const t = out.slice(0, 3).join("; "); return !t && !same(a, b) ? "The picture begins differently this time." : t ? t[0].toUpperCase() + t.slice(1) + "." : "";
+    };
+    // the way to an input as the learner goes it: first the controls, then the presses in the picture. "" for the controls alone when the presses can't be found
+    const way2 = to => {
+      const F = (P.inputs || []).map(f => f.k), same = (a, b) => JSON.stringify(a) === JSON.stringify(b), part = Object.assign(copy(P.start), Object.fromEntries(Object.entries(to).filter(([k]) => F.includes(k)))), said = diff(P.start, part), rest = Object.keys(to).filter(k => !same(to[k], part[k]));
+      if (!rest.length || !P.tap) return diff(P.start, to);
+      // how far two values are apart, and then press after press, each one closer. A list can be places with a value each, a set, or a row that only grows and shrinks at its end
+      const list = [(a, b) => a.length === b.length ? a.reduce((n, x, k) => n + far(x, b[k]), 0) : 99, (a, b) => a.filter(x => !b.some(y => same(x, y))).length + b.filter(x => !a.some(y => same(x, y))).length + .01, (a, b) => { let k = 0; while (k < a.length && k < b.length && same(a[k], b[k])) k++; return a.length + b.length - 2 * k; }];
+      const far = (a, b) => same(a, b) ? 0 : typeof a === "number" && typeof b === "number" ? Math.min(20, Math.abs(a - b)) : Array.isArray(a) && Array.isArray(b) ? list[how](a, b) : a && b && typeof a === "object" && typeof b === "object" ? [...new Set([...Object.keys(a), ...Object.keys(b)])].reduce((n, k) => n + far(a[k], b[k]), 0) : 1;
+      const t0 = Date.now(); let how = 0, did = [], inp = part, d = 1;
+      for (; d > 0 && how < 3; how++) try { did = []; inp = part; d = far(inp, to); while (d > 0 && did.length < 12 && Date.now() - t0 < 200) { const r = run(P, inp), s = r.steps[r.steps.length - 1].s, box = document.createElement("template"); box.innerHTML = boardsHTML(P.draw(copy(s), { inp: r.inp, code: CODE, i: r.steps.length - 1, end: true }));
+          let best = null; for (const e of box.content.querySelectorAll("[data-tap]")) { const x = P.tap(e.dataset.tap, copy(s), copy(inp)); if (!x || !x.inp || P.check && P.check(copy(x.inp))) continue; const n = far(x.inp, to); if (n < d && (!best || n < best.n)) best = { n, inp: x.inp, t: nameOf(e) }; }
+          if (!best) break; did.push(best.t); inp = best.inp; d = best.n; } } catch (e) { d = 1; }
+      if (d > 0) return said ? said + " Something in the picture is changed, too." : diff(P.start, to);
+      const c = new Map(); for (const t of did) c.set(t, (c.get(t) || 0) + 1); return `${said}${said ? " " : ""}Pressed: ${[...c].map(([t, n]) => `<b>${at(t)}</b>${n > 1 ? ` (${n} times)` : ""}`).join("; ")}`;
     };
     // the names of actions, as they stand on their buttons or on the things in the picture. st: the state each one was pressed in
     const actNames = (R, keys) => { const last = g => { let k = -1; R.steps.forEach((x, j) => { if (x.g <= g) k = j; }); return R.steps[k]; };
-      return keys.map((a, g) => { const s = last(g).s, b = P.acts && P.acts(copy(s), { inp: R.inp, code: CODE }).find(x => x.k === a); if (b) return say(b.n, CODE); const d = document.createElement("template"); d.innerHTML = boardsHTML(P.draw(copy(s), { inp: R.inp, code: CODE, i: 0, end: true })); const e = [...d.content.querySelectorAll("[data-tap]")].find(e => e.dataset.tap === a); return e ? nameOf(e) : ""; }).filter(Boolean); };
-    const nameOf = e => (e.dataset.n || e.getAttribute("aria-label") || "").split(/[:.;(]/)[0].trim();
+      return keys.map((a, g) => { const s = last(g).s, b = P.acts && P.acts(copy(s), { inp: R.inp, code: CODE }).find(x => x.k === a); if (b) return say(b.n, CODE); const d = document.createElement("template"); d.innerHTML = boardsHTML(P.draw(copy(s), { inp: R.inp, code: CODE, i: 0, end: true })); const e = [...d.content.querySelectorAll("[data-tap]")].find(e => e.dataset.tap === a); return e ? nameOf(e) : ""; }); };
+    // what is pressed, in a few words: "Coin 2" of "Coin 2: exists, press to take it away", but all of "Leave out: We sorted it out somehow."
+    const nameOf = e => { const t = (e.dataset.n || e.getAttribute("aria-label") || "").trim(), m = /^([^:.,;(]{2,16}): (["“(]?[A-Z0-9].+)$/.exec(t); let s = m && m[1].split(" ").length < 4 ? `${m[1]}: ${m[2].split(/[.?!](\s|$)|; /)[0]}` : t.split(/[:;(]|[.,](?=\s|$)/)[0].trim(); if (s.length > 56) s = s.slice(0, 52).replace(/[\s,]+\S*$/, "") + "…"; return s; };
     // the action buttons: once the learner changes things. The simple view shows three
     const turn = (last, more) => {
       const acts = buttons() ? P.acts(copy(R.steps[lastOf(i)].s), { inp: R.inp, code: CODE }) : [], tb = q(".pz-turn"), ab = q(".pz-acts"), live = acts.filter(a => !a.off), shownActs = stacked() && !mem.note ? live : acts;
@@ -551,7 +570,7 @@ const PLAYER = (() => {
       ran();
     };
     // time to read the sentence and what was said about an answer, then on to the next step; leaving the page or the tab stops it
-    const tick = () => { clearTimeout(timer); if (i >= R.steps.length - 1 || mem.showing && i === mem.showing.to) return stop(); timer = setTimeout(() => { if (!root.open || document.hidden) return stop(); next(); }, (900 + (Math.min(110, q(".pz-say").textContent.length) + Math.min(240, q(".pz-ask").textContent.length)) * 24) / SPEED); };
+    const tick = () => { clearTimeout(timer); if (i >= R.steps.length - 1 || mem.showing && i === mem.showing.to) return stop(); timer = setTimeout(() => { if (!root.open || document.hidden) return stop(); next(); }, (900 + (Math.min(110, q(".pz-say").textContent.length) + Math.min(240, q(".pz-ask").textContent.length) + (mem.showing && i === (mem.showing.names.length && !mem.showing.did ? lastOf(0) : 0) ? 90 : 0)) * 24) / SPEED); };
     const play = () => { if (playing) return stop(); if (asking) return playOn(); const again = i >= R.steps.length - 1; if (again) { forget(); over(); go(0); } playOn(); if (again) tick(); else next(); };
     const load = (inp, keep, ready, showing, own) => {
       const e = P.check ? P.check(inp) : ""; err = e || ""; const box = q(".pz-err"); if (box) { box.textContent = err; box.hidden = !err; }
@@ -567,11 +586,11 @@ const PLAYER = (() => {
       show(); if (R.steps.length - 1 > i) { playOn(); if (!asking) tick(); } else ran(); };   // a question waits for its answer, then it plays on
 
     // "Show me": the solution of a challenge as a demonstration, from its first step, without questions. With actions it starts where the first one is pressed
-    const showMe = k => { const g = P.goals[k], a = g.by.acts || []; q(".pz-tip").hidden = true; mem.stage = k ? 3 : 2; mem.goal = k; mem.round = 0; if (stacked()) mem.tab = ""; load(g.by.inp || P.start, false, 0, { k, to: 0 }); if (!mem.showing) return;
+    const showMe = k => { const g = P.goals[k], a = g.by.acts || []; q(".pz-tip").hidden = true; mem.stage = k ? 3 : 2; mem.goal = k; mem.round = 0; if (stacked()) mem.tab = ""; load(g.by.inp || P.start, false, 0, { k, to: 0, names: [], did: "" }); if (!mem.showing) return;
       for (const x of a) act(P, R, R.steps.length - 1, x);
-      const names = actNames(R, R.acts), end = R.steps.length - 1; mem.showing.to = a.length ? end : Math.min(g.by.at === undefined ? end : g.by.at, end); mem.showing.did = [diff(P.start, mem.inp), names.length ? `Pressed: ${names.map(x => `<b>${at(x)}</b>`).join(", ")}.` : ""].filter(Boolean).join(" ");
-      if (a.length && !g.by.inp) i = lastOf(0);
-      forget(); inputs(); sections(); show(); q("[data-p=next]").focus({ preventScroll: true }); if (i < mem.showing.to) { playOn(); tick(); } };
+      const end = R.steps.length - 1, W = mem.showing; W.to = a.length ? end : Math.min(g.by.at === undefined ? end : g.by.at, end); W.names = actNames(R, R.acts); W.did = way2(mem.inp);
+      if (a.length && !W.did) i = lastOf(0);
+      forget(); inputs(); sections(); show(true); q("[data-p=next]").focus({ preventScroll: true }); if (i < mem.showing.to) selfRun(); };
     // "Now you do it": back to where the learner was before, at the end of that run
     const doIt = () => { const k = mem.showing.k, g = P.goals[k], r = run(P, mem.before), inp = r.steps.some((_, j) => g.ok(goalCtx(P, r, j))) ? P.start : copy(mem.before);   // an input that does it already is no start for it
       enter(k ? 3 : 2, k); if (JSON.stringify(inp) !== JSON.stringify(P.start)) { load(inp); i = R.steps.length - 1; inputs(); show(true); first(); } };
