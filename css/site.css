@@ -883,7 +883,7 @@ button.pz-g{min-height:40px;min-width:40px;border-color:var(--acline);color:var(
 .pz-svg{display:block;width:100%;max-width:calc(var(--mw)*var(--z,1));margin:0 auto;height:auto;overflow:visible;user-select:none;-webkit-user-select:none}
 .pz-svg text{font:600 13px var(--font,"Hanken Grotesk",sans-serif);fill:var(--ink);text-anchor:middle}
 .pz-svg text.sub{font-size:11.5px;font-weight:500;fill:var(--mute);paint-order:stroke;stroke:var(--soft);stroke-width:4px;stroke-linejoin:round}.pz-svg text.sub.e{text-anchor:end}.pz-svg text.ln{text-anchor:start;font-size:12.5px}
-.pz-e .cv,.pz-e path.hit{fill:none}.pz-e>line,.pz-e>path{stroke:var(--inbd);stroke-width:2;transition:stroke .25s,stroke-width .25s}.pz-e .ah{fill:var(--inbd);stroke:none;transition:fill .25s}
+.pz-e .cv,.pz-e path.hit{fill:none}.pz-e>line,.pz-e>path{stroke:var(--inbd);stroke-width:2;transition:stroke .25s}.pz-e .ah{fill:var(--inbd);stroke:none;transition:fill .25s}
 .pz-e .hit{stroke:transparent;stroke-width:34}.pz-e .lb{fill:var(--soft)}.pz-e text{font-size:12.5px}
 .pz-e.on :is(line,.cv):not(.hit){stroke:var(--ac);stroke-width:3.5}.pz-e.on .ah{fill:var(--ac)}.pz-e.on text{fill:var(--actext);font-weight:700}
 .pz-e.seen :is(line,.cv):not(.hit){stroke:var(--ac);stroke-width:2.5}.pz-e.seen .ah{fill:var(--ac)}
