@@ -403,10 +403,12 @@ fast power, fast exponentiation, binary exponentiation | dsa.math | O(log e) mul
     }
     return G.filter(g => g[1].length);
   }
+  // the kinds that are switched off and have it, by name: "Lessons", "problems"
+  const offKinds = (R, q) => R.off = R.off || find(q, () => true).groups.map(g => g[0] === "part" ? "Parts of this page" : GROUPS[g[0]][0]).map((n, i) => i ? n.toLowerCase() : n);
   function draw() {
     // ">" finds only actions and "/" only pages. Alone, they show all of them
     const all = inp.value.trim(), only = all[0] === ">" ? "act" : all[0] === "/" ? "page" : "", q = only ? all.slice(1).trim() : all, A = q && !only ? answer(q) : null;
-    let R = !q ? null : A && A.alone ? { groups: [], n: 1 } : find(A && A.rest || q, only === "page" ? it => it.k === "page" || it.key : only && (it => it.k === only)); if (R && R.close && !A && !only && about(q)) R = find(about(q));   // nothing is sure about its speed: then the lessons about the thing itself
+    let R = !q ? null : A && A.alone ? { groups: [], n: 1 } : find(A && A.rest || q, only === "page" ? it => it.k === "page" || it.key : only ? it => it.k === only : WIDE.has("*") && (() => true)); if (R && R.close && !A && !only && about(q)) R = find(about(q));   // nothing is sure about its speed: then the lessons about the thing itself
     const W = R && R.W; let G = [], top = "", i = 0;
     $(".fclear", D).hidden = !inp.value;
     if (!R) { G = only === "act" ? [["Actions", [...ITEMS.slice(FIXED), ...ITEMS.slice(0, FIXED)].filter(it => it.k === "act" && !it.opt)]] : only ? [["Apps and pages", tiles([...TILES.keys()])]] : start(); if (!G.length) top = `<p class="fnote">Type to find anything in the course.</p>`; }
@@ -420,6 +422,10 @@ fast power, fast exponentiation, binary exponentiation | dsa.math | O(log e) mul
       }
       if (R.close) top = `<p class="fnote">Nothing has all of these words. This comes close:</p>`;
       if (!R.n && only) { top = `<p class="fnote">No ${only === "act" ? "action" : "page"} is called “${esc(q)}”.</p>`; G = [["", [{ k: "act", icon: "search", t: `Look for “${q}” everywhere`, ask: q }]]]; }
+      else if (!R.n && offKinds(R, A && A.rest || q).length) {   // it is there, but its kind isn't to be found
+        const K = offKinds(R, A && A.rest || q); top = `<p class="fnote">${K.length < 4 ? K.join(", ").replace(/, (?=[^,]*$)/, " and ") : "Most kinds of results"} are switched off in Settings, Search.</p>`; G = [["", [{ k: "act", icon: "search", t: "Search everything once", wide: "*" }]]];
+      }
+      else if (!R.n && A) G = [];
       else if (!R.n) { top = `<div class="fnone"><svg viewBox="0 0 96 96" aria-hidden="true"><path d="${LEAVES[0]}"/><path d="${LEAVES[1]}"/></svg><b>Nothing here is called “${esc(q)}”</b><p>Try one word of it, or a word that means the same.</p></div>`;
         G = [["", [{ k: "act", icon: "arena", t: `Look for “${q}” in the practice arena`, run: () => arena(q) }, { k: "act", icon: "course", t: "See everything the course teaches", run: () => { location.hash = "course"; } }]]]; }
     }
