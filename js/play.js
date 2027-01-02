@@ -375,7 +375,7 @@ const PLAYER = (() => {
     const way = last => {
       const S = mem.stage, W = mem.showing; if (asking) return null; if (W) return i >= W.to ? ["Now you do it", "do", 1] : null;
       if (S === 0) return last ? ["Your turn", 1, 1] : null;
-      if (S === 1) { const [Q, k] = quizOf(); return !last ? null : !Q || k !== undefined ? ["Change it", 2, 1] : stacked() ? ["One more question", "quiz", 1] : null; }
+      if (S === 1) { const [Q, k] = quizOf(); return !last ? null : !Q || k !== undefined ? ["Change it", 2, 1] : ["One more question", "quiz", 1]; }
       if (S === 2) return mem.goals[0] || !N ? ["On your own", 3, 1] : last ? ["On your own", 3, 0] : null;
       if (mem.round) return last ? ["Go to the practice", "practice", 1] : null;
       const k = open1(mem.goal + 1); return mem.goal >= 0 && !mem.goals[mem.goal] ? last ? ["New example", "once", 0] : null : k >= 0 ? ["Next challenge", "other", 1] : ["New example", "once", 1];
@@ -389,7 +389,7 @@ const PLAYER = (() => {
     // where the keyboard goes on: the button to press, or the words that say what to do
     const first = () => { if (!root.open) return; if (mem.stage > 1 && !mem.round && !mem.showing && i === R.steps.length - 1) landOn(q(".pz-what h3")); else toNext(); };
     // it is there only while the question is out of sight
-    const toQuiz = () => { const on = q("[data-p=on]"); if (on.dataset.to !== "quiz" || !mem.stage || !box.classList.contains("ended")) return; const o = q("[data-eq]"), far = !!o && o.getBoundingClientRect().bottom > q(".pz-words").getBoundingClientRect().bottom - 4; on.hidden = !far; on.classList.toggle("main", far); box.classList.toggle("way", far); };
+    const toQuiz = () => { const on = q("[data-p=on]"); if (on.dataset.to !== "quiz" || !mem.stage || !box.classList.contains("ended")) return; const o = [...root.querySelectorAll("[data-eq]")].pop(), W = q(".pz-words").getBoundingClientRect(), far = !!o && o.getBoundingClientRect().bottom > W.bottom - 4 && q(".pz-eq").getBoundingClientRect().top > W.top + 20; on.hidden = !far; on.classList.toggle("main", far); box.classList.toggle("way", far); };
     // a change of one's own leaves the demonstration and the questions behind
     const mine = () => { if (mem.stage < 2) { mem.stage = 3; mem.goal = open1(1); } mem.round = 0; mem.score = { r: 0, n: 0 }; mem.eq = null; };
     let codeDrawn = null, parts = null;
@@ -730,7 +730,7 @@ const PLAYER = (() => {
       if (e.key === "Enter" && t.dataset.in) { e.preventDefault(); t.blur(); if (matchMedia("(pointer:fine)").matches) t.focus({ preventScroll: true }); return; }   // leaving the box applies it, and puts a phone's keyboard away
       if (t.closest("dialog") !== root || t.closest("input:not([type=checkbox]),textarea,select,pre,.pz-guide") || e.altKey || e.ctrlKey || e.metaKey) return;
       // the space bar plays and pauses. A button that the keyboard has gone to keeps its own meaning. Next often gets the focus by itself: then it plays
-      if (e.key === " " && !intro()) { if (t.closest("button,summary,label,input") && t.matches(":focus-visible") && !(t.matches("[data-p=play]") || t.matches("[data-p=next]") && !byTab)) return; e.preventDefault(); held = true; if (!e.repeat) play(); return; }
+      if (e.key === " " && !intro()) { if (t.closest("button,summary,label,input") && t.matches(":focus-visible") && !(t.matches("[data-p=play]") || t.matches("[data-p=next],[data-p=on]") && !byTab)) return; e.preventDefault(); held = true; if (!e.repeat) play(); return; }
       if (intro()) { if (e.key === "ArrowRight") { e.preventDefault(); q("[data-p=start]").click(); } return; }
       if (e.key === "ArrowRight") { e.preventDefault(); stop(); if (i < R.steps.length - 1) next(); } else if (e.key === "ArrowLeft") { e.preventDefault(); stop(); if (asking) { asking = false; show(); } else go(i - 1); }
     });
