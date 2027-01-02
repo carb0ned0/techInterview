@@ -22,11 +22,14 @@ real names, and highlights the line of Python that runs. Any text can be a plain
 |---|---|
 | `id` | the lesson id |
 | `name`, `story` | `{ e, c }`: a title (60 letters at most) and a story of 130 letters at most that sets the scene, no more |
-| `task` | `{ e, c }`, 110 letters at most: what the learner has to DO here. It stands above the picture as "Your task: …" |
+| `task` | `{ e, c }`, 110 letters at most: what the learner has to DO here. "How to play" begins with it |
 | `press` | `{ e, c }`, 110 letters: what pressing things in the picture does. Needed when there is `tap`. "What can I press?" and "How to play" show it |
-| `watch` | `{ e, c }`, 110 letters: what to look for while it moves. The start card shows it as "Watch for" |
-| `got` | `{ e, c }`, 220 letters: what the learner just saw, in one to three sentences. The end card shows it |
-| `quiz` | `{ q, opts: [2 to 4 of { e, c } or text], a: index of the right one, why }`: one question for the end card, which can be answered without the picture. The page mixes the options (lines and numbers keep their order), so no option may speak of "the first one" |
+| `watch` | `{ e, c }`, 110 letters: what to look for while it moves. It stands on the left during the demonstration, as "Watch for" |
+| `got` | `{ e, c }`, 220 letters: what the learner just saw, in one to three sentences. The end of the demonstration shows it |
+| `quiz` | `{ q, opts: [2 to 4 of { e, c } or text], a: index of the right one, why }`: one question for the end of "Your turn", which can be answered without the picture. The page mixes the options (lines and numbers keep their order), so no option may speak of "the first one" |
+| `aim` | may be missing. `{ e, c }` or text, 110 letters: what the learner will be able to do. The title of the first stage; without it, `name` stands there |
+| `link` | may be missing. `{ e, c }` or text, 180 letters: what the picture has to do with the lesson. It stands at the end of the demonstration, under `got` |
+| `turn` | may be missing. `{ inp, e, c }`: the example of "Your turn". `inp` is a whole input, other than `start`, and its run asks at least one question; the sentence (110 letters) says what is different this time. Without it: the first of `tries` whose run has 5 steps or more and a question, else `start` once more |
 | `tall` | only when the picture really can't be made smaller: why |
 | `start` | the first input: a plain object. It should already be interesting |
 | `inputs` | controls: `{ k, n, t }` with `t`: `"range"` / `"num"` (`min`, `max`, `step`, `fmt(v, code)`), `"text"`, `"list"` (numbers or words with commas; `raw: true` keeps "7.0" as typed), `"many"` (`opts` as for pick; the value is a list), `"pick"` (`opts: [[value, label], …]`, `num: true` for numbers) |
@@ -42,7 +45,7 @@ real names, and highlights the line of Python that runs. Any text can be a plain
 | `draw(state, { inp, code, i, end })` | the picture for one step: a list of boards (below) |
 | `tap(key, state, inp, xy)` | something in the picture was pressed: return `{ inp }` or `{ act: key }`. `state` is the state after the last action, not the one of the step that is shown |
 | `acts(state, { inp, code })`, `act(state, key, add, inp, { skipped })` | for simulations: buttons `{ k, n, ic, off, more }` the learner can press at any time, and what each does. `act` changes `state` and adds steps; the state must hold everything needed to go on. `skipped`: they pressed before the last run had finished playing |
-| `goals` | 2 or 3 challenges `{ n, ok(x), by }`. `n` is the text, without a full stop at the end. `x` has `inp, s, i, steps, end, result, acts`. `by` is one way to do it: `{ inp, acts, at }`. An example under *Try* or *Random* never ticks one, only what the learner changes or presses afterwards does |
+| `goals` | 2 or 3 challenges `{ n, ok(x), by }`. `n` is the text, without a full stop at the end. `x` has `inp, s, i, steps, end, result, acts`. `by` is one way to do it: `{ inp, acts, at }`, and "Show me" plays it. May be missing: `hint` (`{ e, c }`, 110 letters: where to begin, without giving the answer away; without it the page names the controls to change) and `how` (`{ e, c }`, 180 letters: why this way works, shown at the end of "Show me" and once the challenge is done). An example under *Try* or *Random* never ticks one, only what the learner changes or presses afterwards does |
 | `think`, `life` | 2 to 4 short points each: how to think about such problems, and where this turns up in life |
 | `map`, `limit` | 3 to 8 pairs (everyday thing, name in code), and where the everyday picture stops being true |
 | `pre`, `py(inp, acts)` | hidden imports or helpers, and the Python call that must give the same result as `run` (several lines: put it in `RESULT`). With actions, set `out(R)` to say which result to compare. `tol` allows rounding. When `code` isn't Python, `pre` holds a small model in Python that works the result out again |
@@ -54,27 +57,32 @@ A question is `{ q, opts: [{ e, c } or text, …], a: index of the right one, wh
 
 ## The card and the window
 
-In the lesson stands only a small card: the picture as it begins (nothing in it can be pressed), the first sentence of `story`, and one button. It opens a window over the whole screen: the words on the left, the picture with Back, Next and Play under it in the middle, and a panel on the right that comes when people press **More**. On a phone the picture is on top, the words below it, and the buttons at the bottom.
+In the lesson stands only a small card: the picture as it begins (nothing in it can be pressed), the first sentence of `story`, and one button. It opens a window over the whole screen with two columns. On the left: the four stages, what to do now, the sentence of this step, *So far* (the sentences of the steps before, each leads back to its step), and below them the tools as tabs. On the right: the picture with Back, Next and Play under it. From 1500 px on, the code gets a column of its own. On a phone the picture is on top, the words below it, the buttons at the bottom, and the tools come in a sheet that leaves the picture in view.
 The picture, the sentence and Next are on one screen, also at 360x640. The window measures the largest step before it shows the first one, so nothing moves while people step, and it enlarges the picture where there is room. A picture that is higher than its place scrolls inside it: give the reason in `tall` if yours needs that.
 
-## The start and the end
+## Four stages
 
-People asked "what is this, what do I do, and when am I done?". So a part begins with a **start card** and finishes with an **end card**, and `js/play.js` builds both:
+People learn by seeing, doing the same, changing something and then doing it alone. So every part has four stages, and `js/play.js` builds them from the fields above. All four can be opened at any time, and one button leads to the next:
 
-- **Start card**, shown until the end has been reached once: *What this is* (`story`), *What you do* (`task`), *Watch for* (`watch`), *You're done when* (the last step, and the first challenge). The picture appears when the learner presses Start.
-- **End card**, on the last step: *What you just saw* (`got`), then the `quiz` question, then the next open challenge and the way to the practice. One thing at a time: the challenge appears once the question is answered.
-- Reaching the end by stepping or with the buttons is saved as **played** (store key `pzd`), together with the challenges that were done. The lesson's to-do line and the chapter list show it. It is a bonus, not one of the lesson's four steps.
+1. **Watch**: `aim`, `story`, `watch`, and a Start button. Then the run of `start`, without questions. Nothing can be pressed in the picture. At the end: `got` and `link`.
+2. **Your turn**: another example (`turn`), now with the questions. Each answer is marked at once, with the reason. At the end: how many were right, and the `quiz`.
+3. **Change it**: the first challenge with its `hint`, at the end of the run of `start`, with the controls open. A short line says what each change did ("Size is now 8"), and the picture, the sentence and *So far* are those of the new run at once.
+4. **On your own**: the other challenges, all controls, *Try* and *Random*, and the way to the practice. *New example* asks the questions again with a fresh input, as often as people like.
+
+- **Show me** plays `by` from its first step (a challenge with `acts`: from the first press), says what was changed, and ends with *Now you do it*. It never ticks a challenge.
+- The end of *Your turn* is saved as **played** (store key `pzd`), and so is a run of one's own that was brought to its end; challenges are saved beside it. The lesson's to-do line and the chapter list show it. It is a bonus, not one of the lesson's four steps.
+- Stage, example and step are kept when the window closes, and over a reload of the page.
 
 `watch`, `got` and `quiz` can be functions of the input, like `name` and `task`, for parts whose input chooses another scene (another question starts unanswered). Options are plain text, without tags. Write them so that they are true for every input, without numbers from the starting input. A `quiz` asks about the idea, not about one step: "the list is twice as long: how many more checks?" works, "which half do you forget now?" doesn't.
 
 ## Simple first
 
-People meet the **simple view**: title, story, "Your task", the picture, one sentence, Next. **More** opens the rest, one tab at a time:
+People meet the **simple view**: the stage's text, the picture, one sentence, Next. The tabs on the left (on a phone: the button beside Play) open the rest, one at a time:
 *Details* (boards and actions marked `more: true`, the step slider, speed), *Code* (the second view), *Change it* (inputs, tries, hint),
 *Challenges*, *How to think* (`think`, `life`, `map`). Settings → Interactive parts can start with everything open. So:
 
 - Ask of every board: can the task be understood without it? Then `more: true`. The simple view has one main picture and at most one more.
-- At most 3 action buttons without `more: true`: the ones the task speaks of. They appear when the demonstration has ended.
+- At most 3 action buttons without `more: true`: the ones the task speaks of. They appear in the stages *Change it* and *On your own*.
 - `task`, `press`, the sentences and the questions never speak of a board or a button that the simple view hides.
 - Picture, sentence and Next together fit one phone screen (690 px at 360 wide). The learner's own turn after the end may need 780 px.
 - Things with `tap` get a coloured edge and a small hand by themselves (more than 6, or more than 4 small boxes side by side: one sign above the picture). Don't write "(press to …)" in captions.

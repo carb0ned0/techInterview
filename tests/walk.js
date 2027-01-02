@@ -42,8 +42,8 @@ const SEED = `window.seed = (id, how) => { const c = CI[id]; cst[id] = Object.as
       return { forms: y(".lforms"), idea: y("#learn .cbody.basic"), bridge: y(".lbridge"), pic: y(".pz"), video: y(".lvid"), deep: y("#learn .lf-r:not(.lf-w) h2"), landed: y("#landed"), mark: y("#learn .lmark"), practice: y("#practice"), quick: y(".lquick") }; });
     check(["forms", "idea", "bridge", "pic", "video", "deep", "landed", "mark", "practice"].every((k, i, K) => o[k] !== null && (!i || o[K[i - 1]] < o[k])), "the idea in plain words, then the picture, then the video and details, then \"Did it land?\"", o);
     check(o.quick === null, "Read shows the full text, not the short version");
-    const pz = await pg.evaluate(() => { const z = document.querySelector(".pz"); z.querySelector("[data-p=open]").click(); return [!z.querySelector(".pz-intro").hidden, z.querySelector(".pz-stage").getClientRects().length, [...z.querySelectorAll("[data-b]")].map(e => e.textContent.trim().length > 12)]; });
-    check(pz[0] && !pz[1] && pz[2].length === 4 && pz[2].every(Boolean), "the picture opens in its own window and starts with a card: what this is, what you do, what to watch for, when you're done", pz); await pg.click(".pz [data-p=close]"); await pg.waitForFunction(() => !history.state.pz);
+    const pz = await pg.evaluate(() => { const z = document.querySelector(".pz"); z.querySelector("[data-p=open]").click(); return [z.querySelector("[data-p=start]").getClientRects().length, z.querySelector(".pz-stage").getClientRects().length, [".pz-aim", ".pz-story", ".pz-wf"].map(s => z.querySelector(s).textContent.trim().length > 12), z.querySelectorAll("[data-st]").length]; });
+    check(pz[0] && pz[1] && pz[2].every(Boolean) && pz[3] === 4, "the picture opens in its own window: four stages, what this is, what to watch for, the picture and Start", pz); await pg.click(".pz [data-p=close]"); await pg.waitForFunction(() => !history.state.pz);
     check(await pg.evaluate(() => /Next|Start/.test(document.querySelector("#c-prog .ln-l").textContent) && document.querySelectorAll("#concept [data-next] .ln-b").length === 3), "the next step stands at the top and at the end of Learn, Practice and Test");
     let ld = await lead(pg); check(ld === "1110", "while something else comes next, \"Show the summary\" is a quiet button", ld);
     // a press anywhere else in Learn is left alone: the page doesn't jump, and the "Watched" box under the video can be ticked
@@ -93,7 +93,7 @@ const SEED = `window.seed = (id, how) => { const c = CI[id]; cst[id] = Object.as
     check(n.l === "Start" && /Read the idea/.test(n.t) && n.to === "#learn", "a new lesson starts with: read the idea", n);
     await pg.evaluate(() => document.querySelector(".lbridge").scrollIntoView({ block: "center" })); await pg.waitForTimeout(400); n = await next(pg);
     check(n.l === "Next" && /See it move/.test(n.t) && n.to === ".pz", "once the explanation has been read: see it move", n);
-    await pg.click(".pz [data-p=open]"); await pg.click(".pz [data-p=start]");
+    await pg.click(".pz [data-p=open]"); await pg.click(".pz [data-p=start]"); await pg.click('.pz [data-st="1"]');
     for (let k = 0; k < 60 && await pg.evaluate(() => { const [a, b] = document.querySelector(".pz-n0").textContent.match(/\d+/g); return +a < +b; }); k++) { await pg.click(".pz [data-p=next]"); const o = await pg.$(".pz [data-o]"); if (o) await o.click(); }
     await pg.click(".pz [data-p=close]"); await pg.waitForFunction(() => !history.state.pz); n = await next(pg);
     check(/Did it land/.test(n.t) && n.to === "#landed" && await pg.evaluate(() => /Played/.test(document.querySelector("#c-prog .pchip.bonus.ok").textContent)), "after the picture: did it land? And the picture counts as played", n);
@@ -280,7 +280,7 @@ const SEED = `window.seed = (id, how) => { const c = CI[id]; cst[id] = Object.as
     await pg.waitForSelector(".pz[data-play]");
     // the first example under Try does what the first challenge asks for: it shows the way, but only an own change earns the tick
     const r = await pg.evaluate(async () => { const z = document.querySelector(".pz"), q = s => z.querySelector(s), wait = ms => new Promise(f => setTimeout(f, ms)), end = () => { const s = q(".pz-scrub"); s.value = s.max; s.dispatchEvent(new Event("input", { bubbles: true })); }, left = () => z.querySelectorAll(".pz-goals [data-goal]").length;
-      q("[data-p=open]").click(); q("[data-p=start]").click(); await wait(50); q("[data-sec=change]").click(); const all = left(); q('[data-try="0"]').click(); end(); await wait(50); const tip = q(".pz-tip"), a = [left(), !tip.hidden && tip.textContent.trim()];
+      q("[data-p=open]").click(); q("[data-p=start]").click(); await wait(50); q('[data-st="2"]').click(); const all = left(); q('[data-try="0"]').click(); end(); await wait(50); const tip = q(".pz-tip"), a = [left(), !tip.hidden && tip.textContent.trim()];
       const n = q('.pz-in input[type="range"]'), was = n.value; for (const v of [+was - 1, was]) { n.value = v; n.dispatchEvent(new Event("input", { bubbles: true })); n.dispatchEvent(new Event("change", { bubbles: true })); await wait(50); } end(); await wait(50); return [all, a, left()]; });
     check(r[1][0] === r[0] && /yourself/.test(r[1][1]), "a ready example doesn't tick a challenge, and a line says why", r);
     check(r[2] === r[0] - 1, "the same thing done by the learner does", r);
@@ -307,13 +307,13 @@ const SEED = `window.seed = (id, how) => { const c = CI[id]; cst[id] = Object.as
     r = await enter("#test .mreset"); check(/mopt/.test(r.cls), "after a reset it stands on the first answer", r);
     r = await enter("#recall1 [data-rc]"); check(r.in.includes(".rc-body"), "after Show the summary it stands on the summary", r);
     r = await enter(".view.on .pz [data-p=open]"); check(/^Start/.test(r.text), "the window of the picture takes the keyboard to Start", r);
-    await enter(".view.on .pz [data-p=start]"); await pg.keyboard.press("Enter"); await pg.waitForTimeout(100);
+    await enter(".view.on .pz [data-p=start]"); await enter('.view.on .pz [data-st="1"]'); await pg.keyboard.press("Enter"); await pg.waitForTimeout(100);
     r = await enter(".view.on .pz [data-p=back]"); check(/\bgo\b/.test(r.cls), "back on the first step, the keyboard stands on Next", r);
     await pg.evaluate(() => { const s = document.querySelector(".view.on .pz-scrub"); s.value = s.max; s.dispatchEvent(new Event("input", { bubbles: true })); }); await pg.waitForTimeout(100);
     r = await enter(".view.on .pz [data-eq]"); check(r.in.includes(".pz-eq") && !r.live, "after the last question of the picture it stands on the reason, which is said once", r);
     // what is written on something to press also belongs to its spoken name
     for (const id of ["dsa.bsearch", "cloud.vpc", "lld.chess", "net.routing", "web.css"]) {
-      await pg.evaluate(id => { location.hash = "c-" + id; }, id); await pg.waitForSelector(`.view.on .pz[data-play="${id}"] [data-p=open]`); await pg.evaluate(() => { const q = s => document.querySelector(".view.on .pz " + s).click(); q("[data-p=open]"); q("[data-p=start]"); });
+      await pg.evaluate(id => { location.hash = "c-" + id; }, id); await pg.waitForSelector(`.view.on .pz[data-play="${id}"] [data-p=open]`); await pg.evaluate(() => { const q = s => document.querySelector(".view.on .pz " + s).click(); q("[data-p=open]"); q("[data-p=start]"); q('[data-st="3"]'); });
       const lack = await pg.evaluate(() => { const bare = v => " " + v.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim() + " ", out = []; let n = 0;
         for (const e of document.querySelectorAll(".view.on .pz-stage [data-tap]")) { n++; const l = bare(e.getAttribute("aria-label") || ""), w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); for (let t; (t = w.nextNode());) if (!t.parentElement.closest(".pz-sr") && bare(t.data).trim() && !l.includes(bare(t.data))) out.push([t.data, l]); } return [n, out.slice(0, 3)]; });
       check(lack[0] > 0 && !lack[1].length, `${id}: the spoken names contain the words in the picture`, lack);
@@ -391,7 +391,7 @@ const SEED = `window.seed = (id, how) => { const c = CI[id]; cst[id] = Object.as
     const sees = [await low("#test .mopt:last-child"), await low("#test .mcq:not(.ok,.bad) .mopt:last-child", true)];
     check(sees[0].join() === "chkr,true,true" && sees[1][0] === "chkr" && !sees[1][2], "what a key press opens below the window comes into sight, with the keyboard; a tap doesn't move the page", sees);
     // in the window of the picture, a tab opened with a key shows its part below itself, and the keyboard stays on the tab
-    await pg.evaluate(() => document.querySelector(".view.on .pz [data-p=open]").click()); await pg.keyboard.press("Enter"); for (const q of ["[data-p=more]", "[data-sec=think]"]) { await pg.focus(".view.on .pz " + q); await pg.keyboard.press("Enter"); await pg.waitForTimeout(400); }
+    await pg.evaluate(() => document.querySelector(".view.on .pz [data-p=open]").click()); await pg.keyboard.press("Enter"); for (const q of ["[data-p=more]", "[data-sec=think]"]) { if (!await pg.isVisible(".view.on .pz " + q) || /more/.test(q) && await pg.isVisible(".view.on .pz .pz-plus")) continue; await pg.focus(".view.on .pz " + q); await pg.keyboard.press("Enter"); await pg.waitForTimeout(400); }
     const tab = await pg.evaluate(() => { const e = document.activeElement, r = document.querySelector(".view.on .pz-think").getBoundingClientRect(); return [e.dataset.sec, e.getAttribute("aria-expanded"), r.height > 60 && r.top < innerHeight - 60 && r.top >= e.getBoundingClientRect().bottom - 1]; }); check(tab.join() === "think,true,true", "a tab opened with a key shows its part in sight, and keeps the keyboard", tab);
     await ctx.close();
   }
@@ -570,9 +570,9 @@ const SEED = `window.seed = (id, how) => { const c = CI[id]; cst[id] = Object.as
     await pg.click('.lforms [data-form="watch"]'); await pg.waitForTimeout(250); const f1 = await pg.evaluate(() => document.querySelector(".lvid details.nvb").open); check(f0 === true && f1 === false, "a lecture you folded away stays so when a setting is saved", [f0, f1]);
 
     // the picture used with its buttons only
-    await pg.evaluate(() => { SET.form = "read"; saveSettings(); }); await go("c-py.dicts"); await pg.waitForSelector("#concept .pz[data-play]"); await pg.click("#concept .pz [data-p=open]"); await pg.click("#concept .pz [data-p=start]"); await pg.click("#concept .pz [data-p=mine]"); await pg.waitForTimeout(150);
-    for (let k = 0; k < 6; k++) { const b = pg.locator("#concept .pz [data-act]:not([disabled])"), n = await b.count(); if (!n) break; await b.nth(k % n).click(); for (let i = 0; i < 6; i++) { await pg.waitForTimeout(100); const a = pg.locator("#concept .pz [data-o]:not([disabled])"); if (await a.count()) await a.first().click(); } if (await pg.evaluate(() => !document.querySelector("#concept .pz-end").hidden)) break; }
-    const pl = await pg.evaluate(() => [!document.querySelector("#concept .pz-end").hidden, "py.dicts" in store.get("pzd", {}), [...document.querySelectorAll("#c-prog .pchip")].pop().textContent.trim().slice(0, 6)]); check(pl.join() === "true,true,Played", "a picture brought to its end with the buttons counts as played", pl); await pg.click("#concept .pz [data-p=close]"); await pg.waitForFunction(() => !history.state.pz);
+    await pg.evaluate(() => { SET.form = "read"; saveSettings(); }); await go("c-py.dicts"); await pg.waitForSelector("#concept .pz[data-play]"); await pg.click("#concept .pz [data-p=open]"); await pg.click("#concept .pz [data-p=start]"); await pg.click('#concept .pz [data-st="2"]'); await pg.waitForTimeout(150);
+    for (let k = 0; k < 6; k++) { const b = pg.locator("#concept .pz [data-act]:not([disabled])"), n = await b.count(); if (!n) break; await b.nth(k % n).click(); for (let i = 0; i < 6; i++) { await pg.waitForTimeout(100); const a = pg.locator("#concept .pz [data-o]:not([disabled])"); if (await a.count()) await a.first().click(); } if (await pg.evaluate(() => "py.dicts" in store.get("pzd", {}))) break; }
+    const pl = await pg.evaluate(() => [document.querySelector("#concept .pz-n0").textContent.match(/\d+/g).reduce((a, b) => a === b), "py.dicts" in store.get("pzd", {}), [...document.querySelectorAll("#c-prog .pchip")].pop().textContent.trim().slice(0, 6)]); check(pl.join() === "true,true,Played", "a picture brought to its end with the buttons counts as played", pl); await pg.click("#concept .pz [data-p=close]"); await pg.waitForFunction(() => !history.state.pz);
 
     // level 4 is a bonus: with everything answered the summary is still to come. And an old "I've read it" can be taken back
     await pg.evaluate(() => { seed("dsa.two", "master"); const c = CI["dsa.two"]; cst[c.id] = { o: Date.now(), v: 1 }; mcqOf(c).slice(-1).forEach(q => { delete mcqSt[q.k]; }); store.set("cst", cst); store.set("mcq", mcqSt); }); await go("course"); await go("c-dsa.two");

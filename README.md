@@ -239,7 +239,7 @@ tests/pwa.js          the start screen, installing (Chrome's installability repo
 tests/settings.js     settings and lesson checks
 tests/smooth.js       touch, scrolling and "nothing jumps" checks with real touch input
 tests/content.js      course content checks (ids, questions, videos, links, problems per lesson, lesson structure, practice levels, depth sections, hints, the size of the first load)
-tests/play.js         every interactive part: its texts, its challenges, its window (one screen, on computers and phones), closing and coming back, the keys, 25 random inputs with --random=25
+tests/play.js         every interactive part: its texts, its challenges, its four stages (watch, your turn, change it, on your own), its window (one screen, on computers and phones), closing and coming back, the keys, 25 random inputs with --random=25
 tests/upgrade.js      opens progress from an older version with this one
 tests/pages.js        practice and reference pages (arena, drill, coach, mock interview, trends, the printed cheat sheet), guided lessons, folds, the frame of the interactive parts, the animation setting
 tests/path.js         Today, the course, chapters, checkpoints, the tech map and the tracker's calendar
