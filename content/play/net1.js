@@ -19,14 +19,14 @@
   const code = t => `<code>${t}</code>`;
 
   // one whole lookup, following Resolver.lookup() line by line
-  function look(s, x, ttl, add) {
+  function look(s, x, ttl, add, again) {
     const { n, v, own, top } = X[x], mk = OWNER[own], desk = DESK[top], where = k => SPOTS[x][k], real = s.moved[x];
     const names = { root: "The head office", [top]: "The " + desk, [own]: mk }, srv = { root: "root", [top]: top + " server", [own]: "ns." + own };
     const say = (a, b, e, c, cls) => { s.msg = { a, b, e, c, cls, k: ++s.sent }; };
     const once = (k, q) => s.asked[k] ? null : (s.asked[k] = 1, q);
     Object.assign(s, { x, calls: 0, done: [], got: null, at: "res" });
     say("dev", "res", "Where is it?", n + "?");
-    add([17], s, `You ask the info desk: "Where is the ${v} of ${mk}?" The desk goes through its notes.`, `Your device asks the resolver for ${code(n)}. ${code("lookup")} tries the cache first.`);
+    add([17], s, again ? `One minute later, you ask the same thing again. Each time, the desk first looks for a note that is still good.` : `You ask the info desk: "Where is the ${v} of ${mk}?" The desk goes through its notes.`, again ? `60 seconds later, your device asks for ${code(n)} again. ${code("lookup")} tries the cache first, as always.` : `Your device asks the resolver for ${code(n)}. ${code("lookup")} tries the cache first.`);
     const finish = (lines, e, c, src, k, ask) => {
       const old = k !== real; s.log.push({ t: s.now, x, ip: ip(x, k), src, calls: s.calls, old, ver: real, soon: !old && !!s.mv && s.mv.x === x && s.mv.held && s.now - s.mv.t <= 60 });
       s.got = { k, old }; s.at = "dev"; say("res", "dev", where(k), ip(x, k), old ? "bad" : "ok"); add(lines, s, e, c, ask);
@@ -36,7 +36,7 @@
       const ask = old ? once("old", { q: { e: `The ${v} is at ${where(real)} now, but the desk's note says ${W}, good for another ${time(left)}. What does the desk tell you?`, c: `The A record now says ${ip(x, real)}. The cache says ${ip(x, c.k)}, for ${left} s more. What does lookup return?` }, opts: wrong.map(w => ({ e: w, c: w === W ? ip(x, c.k) : ip(x, real) })).concat({ e: "Nothing yet: it rings the owner first", c: "Nothing yet: it asks the server first" }), a: wrong.indexOf(W), why: { e: "A note that is still good is trusted without a check. That saves calls, and the price is a wrong answer now and then.", c: "While now &lt; expires_at, the cache is used without asking anyone. That is what makes it fast, and sometimes stale." } })
         : once("hit", { q: { e: "How many calls does the desk need for this one?", c: "How many servers are asked this time?" }, opts: [{ e: "None", c: "0" }, { e: `One, to ${mk}`, c: `1, only ns.${own}` }, { e: "All three again", c: "3, from the root down" }], a: 0, why: { e: "Its own note about this van is still good, so nobody has to be asked.", c: "The A record itself is cached and hasn't expired, so no server is asked." } });
       return finish([8, 9, 18, 19],
-        old ? `The note is good for another ${time(left)}, so the desk trusts it: ${W}. You go there, and the van is gone. Nobody told the desk that it moved to ${where(real)}.` : `Its note is good for another ${time(left)}: ${W}. No calls needed. You go there and find the van.`,
+        old ? `The note is good for another ${time(left)}, so the desk trusts it: ${W}. You go there, and the van is gone. Nobody told the desk that it moved to ${where(real)}.` : `Its note is good for another ${time(left)}: ${W}. No calls needed${again ? ", and the first time it took 3" : ""}. You go there and find the van.`,
         `${code(`now = ${s.now} &lt; ${c.exp}`)}, so the cached ${code(ip(x, c.k))} is returned and nobody is asked.${old ? ` It's <b>stale</b>: the A record says ${ip(x, real)} now.` : ""}`, "cache", c.k, ask);
     }
     const out = n in s.cache, from = good(s, own) ? own : good(s, top) ? top : "root";
@@ -64,15 +64,17 @@
         add([23, 24], s, `${mk} knows: "It's at ${where(real)}. Ask again after ${many(ttl, "minute")}, it may have moved." The info desk writes both things down.`, `The A record at last: ${code(ip(x, real))} with a TTL of ${ttl * 60}. The cache keeps it until ${code(`now = ${s.now + ttl * 60}`)}.`);
       }
     }
-    finish([25], `You hear "${where(real)}", go there and find the van. That took ${many(s.calls, "call")}. For the next ${ttl === 1 ? "minute" : ttl + " minutes"}, the desk can answer from its note.${s.log.length ? "" : " What if the van moves in that time?"}`, `Returns ${code(ip(x, real))} after asking ${many(s.calls, "server")}. Until ${code(`now = ${s.cache[n].exp}`)} the same name costs nothing.${s.log.length ? "" : " What if the address changes before that?"}`, srv[own], real);
+    finish([25], `You hear "${where(real)}", go there and find the van. That took ${many(s.calls, "call")}. For the next ${ttl === 1 ? "minute" : ttl + " minutes"}, the desk can answer from its note.`, `Returns ${code(ip(x, real))} after asking ${many(s.calls, "server")}. Until ${code(`now = ${s.cache[n].exp}`)} the same name costs nothing.`, srv[own], real);
   }
   const DO = { min: 60, day: DAY };
 
   PLAY({
     id: "net.dns",
     name: { e: "Where is the pancake van right now?", c: "A DNS resolver with a cache" },
+    aim: { e: "See how DNS finds an address step by step, and why the next answer comes at once.", c: "See how a resolver finds an address, and why the next lookup is free." },
+    link: { e: "You ask for a name and get a place: the IP address. The info desk is the resolver, its notes are the cache. How long a note is good is the TTL.", c: "No server knows all names, so the resolver asks down the chain: root, com or org, then the domain's own server. Each answer stays in the cache for its TTL." },
     story: { e: "Some shops are vans, and vans move. The info desk rings around until someone knows where one is, and keeps a note for later.", c: "A <b>resolver</b> turns a name into an address. It asks one server after another, and caches each answer for its TTL (time to live)." },
-    task: { e: "Follow your question until you find the van. Then let the van move and ask again. Where are you sent?", c: "Follow one lookup to the end. Then change the address and look it up again. Which address do you get?" },
+    task: { e: "Find out who the info desk has to ring before it can tell you the place.", c: "Find out which servers the resolver has to ask before it has the address." },
     press: { e: "Press Mill Kitchen or Owl Books, and their van drives to another place.", c: "Press ns.example.com or ns.example.org to change the address of its www record." },
     watch: { e: "What does each one answer: the place of the van, or only who to ask next?", c: "What does each server answer: the address, or only which server to ask next?" },
     got: { e: "Nobody knows every van. Each one only knows who to ask next, and only the owner knows the place. The desk's note saves calls for a while. But if the van moves in that time, the note is wrong.", c: "No server knows every name. Each one only names the next, and the domain's own server has the address. The cache saves questions until the TTL runs out. But if the address changes before that, the answer is old." },
@@ -82,6 +84,7 @@
       why: { e: "The head office is only asked when the desk has nothing better in its notes. With the number of the food desk, it can start there. It's stuck only when its notes and numbers have run out, or with a kind of van that nobody has asked for yet.", c: "The root is asked only when nothing closer is cached. With the com server in the cache, a lookup of a .com name can start there. Only an ending that isn't cached, or whose entry runs out in that hour, has to wait." },
     },
     start: { ttl: 5 },
+    turn: { inp: { ttl: 1, first: "c" }, e: "Now you want books, and a note is good for only 1 minute. Who gets a call this time?", c: "Now it's www.example.org, with a TTL of only 60 s. Which servers are asked this time?" },
     inputs: [{ k: "ttl", n: { e: "A van's note is good for", c: "TTL of the A records" }, t: "range", min: 1, max: 10, fmt: (v, c) => c ? v * 60 + " s" : v + " min" }],
     tries: [
       { n: { e: "Notes good for 1 minute", c: "TTL of 60 s" }, inp: { ttl: 1 } },
@@ -114,10 +117,10 @@ class Resolver:
             if kind == "A":
                 return value, server
             server = value    # sent on: ask that one next`,
-    run({ ttl }, add) {
+    run({ ttl, first = "a" }, add) {
       const s = { now: 0, cache: {}, moved: { a: 0, b: 0, c: 0 }, log: [], sent: 0, asked: {}, x: "a", calls: 0, done: [], got: null, at: null, msg: null, mv: null, fresh: [] };
-      add([4, 5], s, "You want pancakes, but the van could be anywhere. The info desk has just opened, so it has no notes yet.", "A new resolver: the clock is at 0 and the cache is empty. You want the address of <code>www.example.com</code>.");
-      look(s, "a", ttl, add);
+      add([4, 5], s, `You want ${X[first].s.toLowerCase()}, but the van could be anywhere. The info desk has just opened, so it has no notes yet.`, `A new resolver: the clock is at 0 and the cache is empty. You want the address of <code>${X[first].n}</code>.`);
+      look(s, first, ttl, add); s.now += DO.min; look(s, first, ttl, add, true);
       return s.log;
     },
     acts: s => [
@@ -164,9 +167,12 @@ class Resolver:
       ];
     },
     goals: [
-      { n: { e: "Get sent to an old place. Then get the right one for the same van, without it moving again", c: "Get a stale answer. Then get the right one for the same name, with no other change" }, ok: x => { const L = x.s.log, z = L[L.length - 1]; return !!z && !z.old && L.some(o => o.old && o.x === z.x && o.ver === z.ver); }, by: { inp: { ttl: 2 }, acts: ["mva", "a", "min", "min", "a"] } },
-      { n: { e: "Get an answer for which the desk makes exactly 2 calls", c: "Get an answer for which exactly 2 servers are asked" }, ok: x => x.s.log.some(o => o.calls === 2), by: { acts: ["day", "a"] } },
-      { n: { e: "Let a van move while its note is still good, and hear its new place within 1 minute", c: "Change an address while it is cached, and get the new one within 60 s" }, ok: x => x.s.log.some(o => o.soon), by: { inp: { ttl: 1 }, acts: ["mva", "min", "a"] } },
+      { n: { e: "Get sent to an old place. Then get the right one for the same van, without it moving again", c: "Get a stale answer. Then get the right one for the same name, with no other change" }, ok: x => { const L = x.s.log, z = L[L.length - 1]; return !!z && !z.old && L.some(o => o.old && o.x === z.x && o.ver === z.ver); }, by: { inp: { ttl: 2 }, acts: ["mva", "a", "min", "min", "a"] },
+        hint: { e: "The desk trusts a note that is still good, and it can't know that the van has moved.", c: "An entry is trusted until it expires, even if the address has changed." }, how: { e: "It moves the van while the note is still good, so you're sent to the old place. After 2 minutes the note has run out, so the desk asks Mill Kitchen again.", c: "It changes the address while the old one is cached, so the answer is stale. After 120 s the entry has expired, so the resolver asks again." } },
+      { n: { e: "Get an answer for which the desk makes exactly 2 calls", c: "Get an answer for which exactly 2 servers are asked" }, ok: x => x.s.log.some(o => o.calls === 2), by: { acts: ["day", "a"] },
+        hint: { e: "The numbers run out too: Mill Kitchen's after 1 day, the food desk's after 2 days.", c: "The cached servers expire too: ns.example.com after 1 day, the com server after 2." }, how: { e: "It waits 1 day. Mill Kitchen's number has run out, but the food desk's hasn't. So the desk rings the food desk and then Mill Kitchen: 2 calls.", c: "It waits 1 day. ns.example.com has expired, but the com server hasn't. So two servers are asked: com, then ns.example.com." } },
+      { n: { e: "Let a van move while its note is still good, and hear its new place within 1 minute", c: "Change an address while it is cached, and get the new one within 60 s" }, ok: x => x.s.log.some(o => o.soon), by: { inp: { ttl: 1 }, acts: ["mva", "min", "a"] },
+        hint: { e: "How long is the desk sent to the old place? Look at \"A van's note is good for\".", c: "How long can the old address stay in the cache? Look at the TTL." }, how: { e: "It makes notes good for only 1 minute. The van moves, 1 minute later the old note has run out, and the desk asks Mill Kitchen again.", c: "It sets the TTL to 60 s. The address changes, 60 s later the old entry has expired, and the resolver asks again." } },
     ],
     think: ["When nobody can know everything, let each one know <b>who to ask next</b>. Head office, desk, owner: each keeps a short list.", "Any saved copy raises one question: <b>how long may it be wrong?</b> The time you give it is the answer.", "A long time means fewer questions but slow changes, a short time the opposite. Before a planned move, shorten it early: old copies still run on the old time."],
     life: ["Every time you open a website, your device needs its address first. Most of the time the answer comes from a cache.", "A website moves to a new server, and some people still reach the old one for a while: their resolver holds the old address.", "Many big websites give different people different addresses for the same name, to send each to a server near them."],
@@ -181,9 +187,9 @@ def ask(server, name):
     if server == top + " server": return "NS", domain, "ns." + domain, 86400
     assert server == "ns." + domain
     return "A", name, IPS[name], TTL`,
-    py({ ttl }, acts) {
+    py({ ttl, first = "a" }, acts) {
       const mv = { a: 0, c: 0 }, L = [`TTL = ${ttl * 60}`, "r = Resolver()", "RESULT = []"];
-      for (const k of ["a", ...acts]) L.push(X[k] ? `RESULT.append([r.now, "${X[k].n}", *r.lookup("${X[k].n}")])` : DO[k] ? `r.now += ${DO[k]}` : `IPS["${X[k.slice(2)].n}"] = "${ip(k.slice(2), ++mv[k.slice(2)])}"`);
+      for (const k of [first, "min", first, ...acts]) L.push(X[k] ? `RESULT.append([r.now, "${X[k].n}", *r.lookup("${X[k].n}")])` : DO[k] ? `r.now += ${DO[k]}` : `IPS["${X[k.slice(2)].n}"] = "${ip(k.slice(2), ++mv[k.slice(2)])}"`);
       return L.join("\n");
     },
     out: R => R.steps[R.steps.length - 1].s.log.map(o => [o.t, X[o.x].n, o.ip, o.src]),
@@ -235,8 +241,10 @@ def send(msg, links, cut, when):
   PLAY({
     id: "net.internet",
     name: { e: "How does a letter find its way when nobody is in charge?", c: "Packets, routers and a broken link" },
-    story: { e: "You write to Ben, but only small cards fit in the post. So your letter is cut into numbered cards. What if a road closes?", c: "A message is cut into numbered <b>packets</b>. Every router only looks up the next hop. What if a link fails on the way?" },
-    task: { e: "Follow the cards to Ben. Then close a road yourself. When does your letter still arrive, and when not?", c: "Follow the packets to <code>ben</code>. Then make a link fail yourself. When does the message still arrive?" },
+    aim: { e: "See how data gets through a network that nobody is in charge of, even when a road closes.", c: "See how packets reach their goal when a link fails and no router knows the whole path." },
+    link: { e: "The cards are packets, the offices are routers, and Ben's address is the IP address. Offices only pass cards on. That all of it arrives is up to you and Ben: the two ends.", c: "Routers only look up the next hop and pass packets on. The two ends do the rest: TCP sends again what's lost and sorts by sequence number." },
+    story: { e: "You write to Ben, but the post only takes small cards. So your letter is cut into numbered cards, and offices pass them on.", c: "A message is cut into numbered <b>packets</b>. Every router only looks up the next hop. What if a link fails on the way?" },
+    task: { e: "Find out how each card gets to Ben, and what happens when one gets lost.", c: "Find out how each packet gets to <code>ben</code>, and what happens when one is lost." },
     press: { e: "Press a road to close it while your cards are on their way. Press it again to leave it open.", c: "Press a link to make it fail while packets are on their way. Press it again to repair it." },
     watch: { e: "The next stop at each office. What happens to it when a road closes?", c: "The next hop at each router. What happens to it when a link fails?" },
     got: { e: "Nobody plans the whole way: each office only picks the next stop. So cards can go round a closed road, as long as another way is open. The numbers tell you which card to send again, and tell Ben the order.", c: "Every router only looks up the next hop, so packets can go round a broken link while another path is open. The two ends do the rest: TCP sends again what is missing, and <code>seq</code> gives back the order." },
@@ -245,8 +253,9 @@ def send(msg, links, cut, when):
       opts: [{ e: "The route that you write on each card", c: "The path in the header of each packet" }, { e: "The lists in the offices", c: "The routing tables in the routers" }, { e: "The plan of the head office", c: "The plan of the central computer" }], a: 1,
       why: { e: "A card says where it has to go, not how to get there. Every office picks the next stop from its own list. As soon as the lists change, the next card takes the new road.", c: "A packet carries an address, not a path. Every router picks the next hop from its own table. As soon as the tables change, the next packet takes the new link, and the sender doesn't have to know." },
     },
-    start: { msg: "Meet me at the lake!", cuts: ["D-G"], when: 4 },
+    start: { msg: "Lunch at 1?", cuts: ["D-G"], when: 4 },
     restart: true,
+    turn: { inp: { msg: "Happy birthday!", cuts: ["B-D"], when: 3 }, e: "Another letter, and now the road from Bay to Dale closes. Which card gets lost? Where do the others go?", c: "Another message, and this time the link B-D fails. Which packet is lost, and how do the others get through?" },
     inputs: [
       { k: "msg", n: { e: "Your letter", c: "msg" }, t: "text", max: 24 },
       { k: "when", n: { e: "The road closes in hour", c: "The link fails at clock" }, t: "range", min: 1, max: 9 },
@@ -262,7 +271,7 @@ def send(msg, links, cut, when):
     run({ msg, cuts, when }, add) {
       const parts = cardsOf(msg), n = parts.length, no = q => q + 1, cards = X => `card${X.length > 1 ? "s" : ""} ${and(X.map(no))}`, seqs = X => and(X.map(q => C(q)));
       let open = ROADS.slice(), known = open, clock = 0, tries = 0, toSend = parts.map((_, i) => i), way = [], calm = 0;
-      const got = [], was = [], asked = {}, turned = [], all = ROADS.slice();
+      let again0 = 0; const got = [], was = [], asked = {}, turned = [], all = ROADS.slice();
       const once = (k, q) => asked[k] ? null : (asked[k] = 1, q);
       const S = (moves, x) => ({ clock, moves, way: way.map(w => w[0]), got, lost: was, table: Object.fromEntries(ORDER.slice(1, 7).map(k => [k, nextHop(known, k)])), closed: ROADS.filter(e => !open.includes(e)), sorted: false, ...x });
       add([L.parts, L.known, L.start], S([]), `Your letter needs ${n} ${n === 1 ? "card" : "cards"}. At each office you see its own list: just the next stop towards Ben.${cuts.length ? ` The dashed road${cuts.length > 1 ? "s" : ""} will close in ${when >= n + far(all).you ? `hour ${when}` : when === 1 ? "the next step" : `${when} steps`}.` : ""}`, `${n} ${n === 1 ? "packet" : "packets"}. Each router has a small routing table: the next hop towards ${C("ben")}. No router knows the whole way.${cuts.length ? ` The dashed link${cuts.length > 1 ? "s" : ""} will fail at clock ${when}.` : ""}`);
@@ -302,7 +311,7 @@ def send(msg, links, cut, when):
           e = `You post card ${no(posted)} again. The offices don't know that it's a second one: to them it's just a card for Ben.`; c = `Packet ${C(posted)} is sent once more. Routers don't remember packets, so to them it's nothing special.`;
         } else if (tries) {
           const [q, here, to] = moves[0];
-          e = here === "A" ? `${TOWN[here]}'s list knows about the closed road by now, so card ${no(q)} goes to ${TOWN[to]} at once.` : `Card ${no(q)} moves on from ${TOWN[here]} to ${TOWN[to]}. It's the same small question at every stop: who is next?`;
+          e = here === "A" ? `${TOWN[here]}'s list knows about the closed road by now, so card ${no(q)} goes to ${TOWN[to]} at once.` : to === "G" ? `Card ${no(q)} is at ${TOWN[here]} by now, and ${TOWN[here]} sends it on to Glen. From there, only one stop is left: Ben.` : `At ${TOWN[here]}, the same small question: who is next? The list says ${TOWN[to]}, so card ${no(q)} goes there.`;
           c = here === "A" ? `The table of ${C(here)} is up to date now, so packet ${C(q)} takes the working path from the start.` : `Packet ${C(q)}: ${C(`next_hop(known, "${here}")`)} is ${C(to)}. Every router repeats the same small lookup.`;
         } else {
           const T = [
@@ -315,17 +324,18 @@ def send(msg, links, cut, when):
           if (clock === 2 && way.length) ask = once("who", { q: { e: "Card 1 is at Ash. Who has worked out its whole way to Ben?", c: "Packet 0 is at router A. Who has worked out its whole path?" }, opts: [{ e: "You did, before posting it", c: "Your computer, before sending" }, { e: "A head office that sees all roads", c: "A central computer of the internet" }, { e: "Nobody has", c: "Nobody has" }], a: 2, why: { e: "Every office only picks the next stop. There is no head office that could break down or be asked.", c: "Each router only knows a next hop. The internet has no central control, which is why it survives broken parts." } });
         }
         const stuck = noWay.length && noWay[0][1] === "you" && !turn.length;
-        if (!stuck || once("stuck", 1)) add(lines, S(moves), e, c, ask);
+        const quiet = tries && posted === null && !falls && !lost.length && !noWay.length && !turn.length && !came.length && moves.every(m => m[1] !== "A" && m[2] !== "G");   // nothing new: one more stop on the way
+        if (!quiet && (!stuck || once("stuck", 1))) add(lines, S(moves), e, c, ask);
         if (!toSend.length && !way.length) {
-          toSend = parts.map((_, i) => i).filter(i => !got.includes(i)); tries++;
+          toSend = parts.map((_, i) => i).filter(i => !got.includes(i)); tries++; again0 = again0 || toSend.length;
           const deaf = got.length > 0 && !("you" in far(open)), them = toSend.length > 1;   // no way is left: no answer gets back either
           if (toSend.length && tries < 3) add([L.again, L.tries], S([], { again: toSend }), deaf ? `${tries > 1 ? "You tried again, but still nothing gets through" : "Nothing gets through now"}, not even a "got it" from Ben. C${cards(toSend).slice(1)} never arrived, so ${them ? "they have" : "it has"} to go again.` : `${tries > 1 ? "You tried again, but still" : "You've waited long enough:"} ${tries > 1 ? "you have no" : "no"} "got it" for ${cards(toSend)}. So you write ${toSend.length > 1 ? "them" : "it"} again${got.length ? `, and only ${toSend.length > 1 ? "those" : "that one"}` : ""}.`, deaf ? `Packet${them ? "s" : ""} ${seqs(toSend)} ${them ? "aren't" : "isn't"} in ${C("got")}, so ${them ? "they go" : "it goes"} back into ${C("to_send")}. No path is left, so no ACK gets back now either. A real sender repeats whatever isn't confirmed.` : `No confirmation for packet${toSend.length > 1 ? "s" : ""} ${seqs(toSend)}, so ${toSend.length > 1 ? "they go" : "it goes"} back into ${C("to_send")}. This is what <b>TCP</b> adds: the sender keeps a copy and sends again.`,
             got.length && !deaf ? once("again", { q: { e: `Everything has had time to arrive, but Ben has only ${got.length} of ${n} cards. What do you do?`, c: `Time is up and ${got.length} of ${n} packets are confirmed. What does TCP send?` }, opts: [{ e: `Write ${cards(toSend)} again`, c: `Only packet${toSend.length > 1 ? "s" : ""} ${and(toSend)}` }, { e: "Write the whole letter again", c: "The whole message again" }, { e: "Nothing, a lost card stays lost", c: "Nothing, lost data stays lost" }], a: 0, why: { e: "Every card has a number, so you know exactly which one is missing. That's one good reason to cut a letter into cards.", c: "Sequence numbers show exactly what is missing. A small packet is cheap to repeat, a whole film would not be." } }) : null);
         }
       }
       const right = got.slice().sort((a, b) => a - b), whole = got.length === n, late = cuts.length && clock < when, mixed = got.some((q, i) => q !== right[i]), text = right.map(q => parts[q]).join(""), raw = got.map(q => parts[q]).join("");
-      add(L.ret, S([], { sorted: true }), whole ? `Ben ${mixed ? "puts the cards in order by their numbers" : "has every card, already in the right order,"} and reads "${esc(text)}". ${late ? `Every card was there before hour ${when}, so the closed road${cuts.length > 1 ? "s" : ""} came too late to matter. Try an earlier hour.` : "Now press a road to close it, and see what your letter does."}` : `After three tries you give up. ${got.length ? `Ben has ${got.length} of ${n} cards, which isn't a letter.` : "Ben never hears from you."} Press a closed road to open it again.`,
-        whole ? `${C("sorted(got)")} puts the packets in order: "${esc(text)}". ${mixed ? "The network mixed them up, the numbers repaired it." : "They were already in order this time, but nobody promised that."} ${late ? `Everything was there before clock ${when}, so choose an earlier time.` : "Press a link to make it fail."}` : `Three tries without success: a real program gets an error such as "connection timed out".${got.length ? " What arrived isn't passed off as the whole message." : ""} Press a failed link to repair it.`,
+      add(L.ret, S([], { sorted: true }), whole ? `Ben ${mixed ? "puts the cards in order by their numbers" : "has every card, already in the right order,"} and reads "${esc(text)}". ${late ? `Every card was there before hour ${when}, so the closed road${cuts.length > 1 ? "s" : ""} came too late to matter.` : cuts.length ? again0 ? `A road was closed and ${again0 > 1 ? `${again0} cards were` : "a card was"} lost, but the letter is complete.` : turned.length ? "A road was closed, but the cards found another way." : "A road was closed, but no card needed it." : "No office knew the whole way, and it still worked."}` : `After three tries you give up. ${got.length ? `Ben has ${got.length} of ${n} cards, which isn't the whole letter.` : "Ben never hears from you."} With no open way left, sending again doesn't help.`,
+        whole ? `${C("sorted(got)")} puts the packets in order: "${esc(text)}". ${mixed ? "The network mixed them up, the numbers repaired it." : "They were already in order this time, but nobody promised that."} ${late ? `Everything was there before clock ${when}, so the failed link didn't matter.` : again0 ? "The lost data was sent again, so nothing is missing." : "No router knew the whole path."}` : `Three tries without success: a real program gets an error such as "connection timed out".${got.length ? " What arrived isn't passed off as the whole message." : ""} Without a path, sending again doesn't help.`,
         whole && mixed && raw !== text ? { q: { e: `The cards came as ${got.map(no).join(", ")}. What does Ben end up reading?`, c: `The packets arrived as ${got.join(", ")}. What does the program at Ben's end get?` }, opts: [`"${raw}"`, `"${text}"`], a: 1, why: { e: "The numbers on the cards say where each piece belongs. When it arrived doesn't matter.", c: "TCP sorts by sequence number before it hands anything over. Different paths can't scramble the message." } } : null);
       return [got, text];
     },
@@ -345,9 +355,12 @@ def send(msg, links, cut, when):
     },
     tap(k, s, inp) { inp.cuts = ROADS.filter(e => e === k ? !inp.cuts.includes(e) : inp.cuts.includes(e)); return { inp }; },
     goals: [
-      { n: { e: "Close 2 roads so that no card at all reaches Ben, but leave your own road and Ben's open", c: "Let 2 links fail so that nothing arrives. Not the link at you or at ben" }, ok: x => x.end && x.inp.cuts.length === 2 && !x.inp.cuts.some(e => e === "you-A" || e === "G-ben") && !x.result[0].length, by: { inp: { msg: "Meet me at the lake!", cuts: ["D-G", "E-G"], when: 3 } } },
-      { n: { e: "Get the cards to Ben in a mixed order without losing a single one", c: "Get packets out of order without losing a single one" }, ok: x => x.end && !x.steps.some(s => s.s.lost.length) && x.result[0].some((q, i) => q !== i), by: { inp: { msg: "Meet me at the lake!", cuts: ["D-G"], when: 3 } } },
-      { n: { e: "Close a road and still get every card there in order, with nothing lost", c: "Let a link fail that this message never notices" }, ok: x => x.end && x.inp.cuts.length > 0 && x.s.clock >= x.inp.when && !x.steps.some(s => s.s.lost.length) && x.result[0].length === cardsOf(x.inp.msg).length && x.result[0].every((q, i) => q === i), by: { inp: { msg: "Meet me at the lake!", cuts: ["C-E"], when: 2 } } },
+      { n: { e: "Close 2 roads so that no card at all reaches Ben, but leave your own road and Ben's open", c: "Let 2 links fail so that nothing arrives. Not the link at you or at ben" }, ok: x => x.end && x.inp.cuts.length === 2 && !x.inp.cuts.some(e => e === "you-A" || e === "G-ben") && !x.result[0].length, by: { inp: { msg: "Meet me at the lake!", cuts: ["D-G", "E-G"], when: 3 } },
+        hint: { e: "Every card has to pass through Glen at the end. Which two roads lead there?", c: "Every packet passes G at the end. Which two links lead there?" }, how: { e: "It closes both roads that lead to Glen. Every way to Ben goes through Glen, so the lists are empty and no card gets there, however often you post it.", c: "It cuts D-G and E-G. Every path to ben goes through G, so next_hop gives None and no packet gets there, however often it's sent." } },
+      { n: { e: "Get the cards to Ben in a mixed order without losing a single one", c: "Get packets out of order without losing a single one" }, ok: x => x.end && !x.steps.some(s => s.s.lost.length) && x.result[0].some((q, i) => q !== i), by: { inp: { msg: "Meet me at the lake!", cuts: ["D-G"], when: 3 } },
+        hint: { e: "If a road closes ahead of a card, that card has to go back and round. The next ones don't.", c: "If a link fails ahead of a packet, it has to go back and round. The next ones don't." }, how: { e: "It closes the road from Dale to Glen in hour 3, before any card is on it. Card 1 has to turn back at Dale, so cards 2 and 3, which go by Cole, get to Ben first.", c: "It cuts D-G at clock 3, before any packet is on it. Packet 0 has to turn back at D, so packets 1 and 2, which go by C, arrive first." } },
+      { n: { e: "Close a road and still get every card there in order, with nothing lost", c: "Let a link fail that this message never notices" }, ok: x => x.end && x.inp.cuts.length > 0 && x.s.clock >= x.inp.when && !x.steps.some(s => s.s.lost.length) && x.result[0].length === cardsOf(x.inp.msg).length && x.result[0].every((q, i) => q === i), by: { inp: { msg: "Meet me at the lake!", cuts: ["C-E"], when: 2 } },
+        hint: { e: "Your cards only use one of the two ways. Which road do they never take?", c: "The packets only use one of the two paths. Which link do they never take?" }, how: { e: "It closes the road from Cole to Elm. All your cards go by Bay and Dale, so none is on that road and none has to take another way.", c: "It cuts C-E. All packets go by B and D, so none is lost on it and none has to take another path." } },
     ],
     think: ["When something is too big or the way is unsafe, <b>cut it into numbered pieces</b>. A lost piece is cheap to repeat, and the numbers give back the order.", "Big systems often work because each part knows only its <b>next step</b>. Ask what each part really has to know.", "Let the network be simple and forgetful, and let the <b>two ends</b> check that everything arrived."],
     life: ["A photo you send crosses your Wi-Fi, your provider and several other networks as many small packets, up to about 1,500 bytes each.", "Sea cables between countries do get damaged. Traffic then goes round over other cables, often a little slower.", "In a video call, a late packet is often left out instead of sent again: an old picture is no use any more."],
@@ -413,13 +426,13 @@ class Browser:
     const D = DISH[w], url = `https://${HOST}${D.p}`, once = (k, q) => s.asked[k] ? null : (s.asked[k] = 1, q), ms = () => s.trips * inp.rtt;
     const need = p => !s.files.includes(p), ip = s.ip, line = s.open, full = !need(D.p) && !need(D.img);
     const stop = full ? null : [!line && !ip && !s.up.dns && "dns", !line && !s.up.tcp && "tcp", !line && !s.up.tls && "tls", !s.up.http && "http"].find(Boolean) || null, down = K.filter(k => !s.up[k]);
-    Object.assign(s, { w, trips: 0, now: null, done: [], skip: [], msgs: [], out: null });
+    const last = (s.log.filter(l => l[2]).pop() || [])[2]; Object.assign(s, { w, trips: 0, now: null, done: [], skip: [], msgs: [], out: null });
     let ask = null;
     if (!first && down.length) ask = once("down " + down.join() + (full ? "full" : line ? "line" : ip ? "ip" : ""), { q: { e: `${down.map(k => X[k].e).join(" and ")}: something is broken there. You want ${D.e} now. How far do you get?`, c: `${down.map(k => X[k].c).join(" and ")} ${down.length > 1 ? "are" : "is"} broken. You open ${D.p}. How far does it get?` },
       opts: down.map(k => ({ e: `It stops at: ${X[k].e}`, c: `It stops at ${X[k].c}` })).concat({ e: "All the way", c: "The page loads" }), a: stop ? down.indexOf(stop) : down.length,
       why: stop ? { e: `${X[stop].e} is the first broken thing you really need. ${full ? "" : line ? "The line is still open, so everything before that is skipped." : ip && stop !== "dns" ? "You already have the number, so that part is skipped." : stop === "http" ? "Everything before it still works." : "Nothing after it can start."}`, c: `${X[stop].c} is the first broken stage this load needs. ${line ? "The open connection skips all stages before it." : ip && stop !== "dns" ? "The IP address is cached, so DNS is skipped." : stop === "http" ? "The stages before it still work." : "Later stages never start."}` }
         : { e: full ? "It's all in your fridge. You don't need the shop at all." : line ? "The line is still open and already checked, so the broken part isn't needed." : "You wrote the number down last time, so you don't need the number service.", c: full ? "Every file is in the HTTP cache, so nothing goes over the network." : line ? "The open connection is used again. The broken stage isn't needed." : "The IP address is still in the cache, so DNS isn't asked." } });
-    else if (!first && !full) ask = once(line ? "line" : ip ? "ip" : "none", line ? { q: { e: `Now you want ${D.e}. Earlier you had to ask 5 times and wait. How often this time?`, c: `The next page of the same site: ${D.p}. The first one took 5 round trips. And this one?` }, opts: ["5", "2", "0"], a: 1, why: { e: "The number is known, the line is open and the pass is checked. Only the order is left: the dish, then what goes with it.", c: "DNS, TCP and TLS are all skipped, because the connection is still open. Left are the HTML and its files." } }
+    else if (!first && !full) ask = once(line ? "line" : ip ? "ip" : "none", line ? { q: { e: `Now you want ${D.e}. Last time you had to ask ${times(last, "time")} and wait. How often this time?`, c: `The next page of the same site: ${D.p}. The last one took ${times(last, "round trip")}. And this one?` }, opts: [last > 2 ? String(last) : "5", "2", "0"], a: 1, why: { e: "The number is known, the line is open and the pass is checked. Only the order is left: the dish, then what goes with it.", c: "DNS, TCP and TLS are all skipped, because the connection is still open. Left are the HTML and its files." } }
       : ip ? { q: { e: "Your last call is over. Which part can you still skip?", c: "The connection is closed. Which stage can the browser still skip?" }, opts: [{ e: "Asking for the number", c: "DNS" }, { e: "Checking the pass", c: "TLS" }, { e: "None, it all starts again", c: "None of them" }], a: 0, why: { e: "The number is in your notes. But it's a new call, so you check again who picks up.", c: "The IP address is still cached. TCP and TLS belong to one connection, so a new one needs both again." } } : null);
     add(ln("split", "new"), s, first ? `First you look at home: no ${D.e} in the fridge, no open call and no number. So you need all four steps.` : full ? `You want ${D.e}. You look in the fridge first, and it's all there.` : `You want ${D.e}. You look at home first: ${!need(D.p) ? `the ${D.e} is there but the ${D.x} is missing` : "not in the fridge"}${line ? ". But the line to the shop is still open." : ip ? ". But the number is in your notes." : ", and no number either."}`,
       `${first ? `The URL is cut into parts: scheme ${C("https")}, host ${C(HOST)}, path ${C(D.p)}. A part after # would stay in the browser.` : `Host ${C(HOST)}, path ${C(D.p)}.`} Then the browser looks in its own caches: ${full ? "every file is there." : `${!need(D.p) ? "the HTML is there, but not the picture" : "the page isn't there"}${line ? ", but a connection is open" : ip ? ", but the IP address is" : first ? ", and no address either" : ", nor is the address"}.`}`, ask);
@@ -454,16 +467,17 @@ class Browser:
         first ? once("html", { q: { e: `The ${D.e} is here. Is the meal complete?`, c: "The HTML has arrived. Is the page complete?" }, opts: [{ e: "No, the note asks for something more", c: "No, the HTML names more files" }, { e: "Yes, that was the order", c: "Yes, the server has sent the page" }], a: 0, why: { e: `The note only says that ${D.x} belongs to it. You have to ask for it yourself.`, c: "The HTML holds the text and names other files, such as pictures, CSS and JavaScript. The browser has to ask for each of them." } }) : null);
     }
     s.now = null; s.out = "ok"; s.log.push([w, "ok", s.trips]); if (down.length) s.lucky = { down, trips: s.trips, w };
-    const tail = first ? { e: " Now order something else, or press one of the four steps to break it.", c: " Now open another page, or press a stage to break it." } : { e: "", c: "" };
-    add(s.trips ? ln("done") : ln("html", "links", "done"), s, s.trips ? `You asked ${times(s.trips, "time")} and waited for each answer: ${ms() / 10} seconds.${tail.e || (s.trips < 5 ? " What you had kept saved the rest." : "")}` : `You eat ${D.e} without calling anyone. ${down.length ? "You didn't even notice that something is broken." : "The fastest question is the one you don't ask."}`,
-      s.trips ? `${times(s.trips, "round trip")} × ${inp.rtt} ms = ${ms()} ms of waiting for the network. The browser turns HTML and CSS into a layout and paints it.${tail.c}` : `0 round trips: every file came from the HTTP cache. ${down.length ? "The broken stage was never needed." : "That's why sites let browsers keep files."}`);
+        add(s.trips ? ln("done") : ln("html", "links", "done"), s, s.trips ? `You asked ${times(s.trips, "time")} and waited for each answer: ${ms() / 10} seconds.${s.trips < 5 ? " What you had kept saved the rest." : first ? " Next time you need less: you still have the number, the open call and some food." : ""}` : `You eat ${D.e} without calling anyone. ${down.length ? "You didn't even notice that something is broken." : "The fastest question is the one you don't ask."}`,
+      s.trips ? `${times(s.trips, "round trip")} × ${inp.rtt} ms = ${ms()} ms of waiting for the network. The browser turns HTML and CSS into a layout and paints it.${first ? " The address, the connection and the files are kept for the next page." : ""}` : `0 round trips: every file came from the HTTP cache. ${down.length ? "The broken stage was never needed." : "That's why sites let browsers keep files."}`);
   }
 
   PLAY({
     id: "net.url",
     name: { e: "What has to happen before a new shop brings you soup?", c: "From Enter to the finished page" },
+    aim: { e: "See what happens between Enter and the finished page, and why each step needs the one before.", c: "See the four stages of loading a page, and why each needs the one before." },
+    link: { e: "The shop is the website. Getting its number is DNS, the call is TCP, the pass and secret code are TLS, the order is HTTP. What you keep at home is the browser's cache.", c: "DNS finds the address, TCP opens the connection, TLS checks who it is and encrypts, HTTP fetches the files. An error belongs to one of these stages." },
     story: { e: "You want soup from a shop you've never called. That takes four steps, and each one needs the step before it.", c: "You type <code>https://shop.example.com/soup</code> and press Enter. Four stages follow, and each one needs the stage before it." },
-    task: { e: "Follow your order to the end. Then break one of the four steps and order again. How far do you get?", c: "Follow the page from Enter to done. Then break one of the four stages and open a page. How far does it get?" },
+    task: { e: "Find out what has to happen before the soup is on your table, and in which order.", c: "Find out which stages a page needs, in which order, and what each one costs." },
     press: { e: "Press one of the four steps to break it, and again to repair it. Then order something.", c: "Press one of the four stages to break it, and again to repair it. Then open a page." },
     watch: { e: "What you have at home after each step. What could it save you next time?", c: "What the browser keeps after each stage. What could it save next time?" },
     got: { e: "Each step needs the one before it: no call without the number, no order before you've seen the pass. What you keep, such as the number, the open line and the food, saves you steps next time.", c: "DNS gives the address, TCP the connection, TLS the proof and the keys, HTTP the page. Each stage needs the one before it. A cached address, an open connection and kept files let the next page skip stages." },
@@ -473,6 +487,7 @@ class Browser:
       why: { e: "A number doesn't tell you who will pick up, and a stranger can say hello too. But they can't show this shop's pass with the official stamp. That's why you check it before you order.", c: "An address doesn't tell you who is there, and any server can answer a SYN. But the stranger has no valid certificate for this name, so the browser stops before it sends the request." },
     },
     start: { rtt: 80 },
+    turn: { inp: { rtt: 80, noted: true }, e: "Now you want pie, and the number is in your notes already. Then you order soup too. Which steps can you skip?", c: "Now /pie, and the IP address is cached. Then you open /soup. Which stages are skipped each time?" },
     inputs: [{ k: "rtt", n: { e: "Each question and its answer take", c: "One round trip" }, t: "range", min: 10, max: 300, step: 10, fmt: (v, c) => c ? v + " ms" : v / 10 + " s" }],
     tries: [
       { n: { e: "Quick answers", c: "A server nearby" }, inp: { rtt: 10 } },
@@ -482,7 +497,7 @@ class Browser:
     code: SRC,
     run(inp, add) {
       const s = { up: { dns: true, tcp: true, tls: true, http: true }, ip: false, open: false, files: [], w: "a", trips: 0, now: null, done: [], skip: [], msgs: [], out: null, sent: 0, asked: {}, log: [], errs: [], lucky: null };
-      load(s, "a", inp, add, true); return s.log;
+      if (inp.noted) { s.ip = true; add(null, s, `You have called this shop before. That call is over and the fridge is empty, but the number is still in your notes.`, `You were on this site before. The connection is closed and no file is kept, but ${C("self.ips")} still has the address.`); load(s, "b", inp, add); load(s, "a", inp, add); } else load(s, "a", inp, add, true); return s.log;
     },
     acts: s => [
       { k: "a", n: { e: "Order soup", c: "Open /soup" }, ic: "search" },
@@ -520,9 +535,12 @@ class Browser:
       ];
     },
     goals: [
-      { n: { e: "Get a dish while nobody is at the shop", c: "Load a page while the server is off" }, ok: x => !!x.s.lucky && x.s.lucky.down.includes("tcp") && x.s.out === "ok", by: { acts: ["tcp", "a"] } },
-      { n: { e: "Make a new call and get a dish while the shop's name is missing from the number service", c: "Open a new connection and load a page while DNS is broken" }, ok: x => !!x.s.lucky && x.s.lucky.down.includes("dns") && x.s.lucky.trips >= 3 && x.s.out === "ok", by: { acts: ["dns", "hang", "b"] } },
-      { n: { e: "Collect all four kinds of bad news", c: "See all four kinds of error" }, ok: x => x.s.errs.length === 4, by: { acts: ["new", "dns", "a", "dns", "tcp", "a", "tcp", "tls", "a", "tls", "http", "a"] } },
+      { n: { e: "Get a dish while nobody is at the shop", c: "Load a page while the server is off" }, ok: x => !!x.s.lucky && x.s.lucky.down.includes("tcp") && x.s.out === "ok", by: { acts: ["tcp", "a"] },
+        hint: { e: "Look in your fridge. What can you eat without calling anyone?", c: "Which page can be shown from the cache alone?" }, how: { e: "Everybody leaves the shop, but soup and bread are still in your fridge. So you can eat them without a call, and you don't even notice.", c: "The server goes off, but /soup and its picture are in the HTTP cache. So no request is needed, and the browser doesn't even notice." } },
+      { n: { e: "Make a new call and get a dish while the shop's name is missing from the number service", c: "Open a new connection and load a page while DNS is broken" }, ok: x => !!x.s.lucky && x.s.lucky.down.includes("dns") && x.s.lucky.trips >= 3 && x.s.out === "ok", by: { acts: ["dns", "hang", "b"] },
+        hint: { e: "You ask the number service only if the number isn't in your notes.", c: "DNS is only asked if the address isn't cached." }, how: { e: "The shop's name disappears, then you hang up and order pie. You wrote the number down the first time, so you can call again without the service.", c: "It deletes the DNS record, closes the connection and opens /pie. The address is still cached, so only TCP, TLS and HTTP are needed." } },
+      { n: { e: "Collect all four kinds of bad news", c: "See all four kinds of error" }, ok: x => x.s.errs.length === 4, by: { acts: ["new", "dns", "a", "dns", "tcp", "a", "tcp", "tls", "a", "tls", "http", "a"] },
+        hint: { e: "Something you still have at home hides a broken step. So begin with nothing: \"Forget all\".", c: "Caches hide a broken stage. So begin with empty ones: \"Clear all\"." }, how: { e: "It forgets everything first. Then it breaks one step at a time, orders soup and repairs it. With nothing at home you need all four steps, so each one shows its bad news.", c: "It clears all caches first. Then it breaks one stage at a time, opens /soup and repairs it. Without caches every stage is needed, so each error shows up." } },
     ],
     think: ["An error tells you <b>how far it got</b>. A page that says 500 means that name, connection and certificate all worked.", "Ask at every step: <b>do I have this already?</b> Kept files, an open connection and a noted address each save a trip.", "In an interview, first give the whole chain in one breath. Then go deeper into the step they ask about."],
     life: ["The first page of a website is often the slowest. The next ones reuse the connection and the files.", "Some websites open without internet: your browser kept the files from last time.", "A phone abroad may need longer for every page, even with fast internet, because each round trip is longer.", "\"Your connection is not private\" often means that somebody forgot to renew a certificate. It's still right not to type a password there."],
@@ -542,7 +560,8 @@ def http_get(host, paths): trip("http"); return {p: PAGES.get(p, "") for p in pa
 def links_in(html): return [html]`,
     py(inp, acts) {
       const Q = ["b = Browser()", "RESULT = []", `HOST = "${HOST}"`, "def visit(w, url):", "    TRIPS[0] = 0", "    try: b.load(url); r = 'ok'", "    except OSError as e: r = str(e)", "    RESULT.append([w, r, TRIPS[0]])", "UP.update({k: True for k in UP})"];
-      for (const k of ["a", ...acts]) Q.push(DISH[k] ? `visit("${k}", "https://${HOST}${DISH[k].p}")` : k === "hang" ? "b.open.clear()" : k === "eat" ? "b.files.clear()" : k === "new" ? "b.open.clear(); b.files.clear(); b.ips.clear()" : `UP["${k}"] = not UP["${k}"]` + (k === "tcp" ? `\nif not UP["tcp"]: b.open.clear()` : ""));
+      if (inp.noted) Q.push(`b.ips[HOST] = "192.0.2.10"`);
+      for (const k of [...(inp.noted ? ["b", "a"] : ["a"]), ...acts]) Q.push(DISH[k] ? `visit("${k}", "https://${HOST}${DISH[k].p}")` : k === "hang" ? "b.open.clear()" : k === "eat" ? "b.files.clear()" : k === "new" ? "b.open.clear(); b.files.clear(); b.ips.clear()" : `UP["${k}"] = not UP["${k}"]` + (k === "tcp" ? `\nif not UP["tcp"]: b.open.clear()` : ""));
       return Q.join("\n");
     },
     out: R => R.steps[R.steps.length - 1].s.log,
@@ -590,8 +609,10 @@ def server(frame):
   PLAY({
     id: "net.osi",
     name: { e: "Who reads what on a letter's way to the toy shop?", c: "Layers: wrapping, reading, unwrapping" },
+    aim: { e: "See why a message is wrapped in layers, and who reads which one on the way.", c: "See how each layer adds its header, and which device reads which one." },
+    link: { e: "Each wrapping is a layer. The letter is HTTP (layer 7), the envelope with the room is TCP (4), the one with the street is IP (3), and the bag for the next stop is layer 2.", c: "Layer 7 is the request, 4 adds ports, 3 IP addresses, 2 MAC addresses. Each layer wraps what comes from above, and a device looks only as deep as it has to." },
     story: { e: "Your question goes into an envelope, that into a bigger one, and that into a bag. Each has a label for somebody else.", c: "Each layer puts its header around the data from the layer above. Each device reads only the headers that it needs." },
-    task: { e: "Follow the letter and see who reads which label. Then write one wrong. Who notices the mistake?", c: "Follow the request and see which device reads which header. Then make one wrong. Where does it stop?" },
+    task: { e: "Find out who reads which label, and who leaves the rest closed.", c: "Find out which device reads which header on the way to the server." },
     press: { e: "Press the bag, an envelope or the letter to write it wrong, and again to correct it.", c: "Press a header or the request to make it wrong, and again to correct it." },
     watch: { e: "What is read at each stop, and what stays closed?", c: "Which header does each device read, and what does it leave alone?" },
     got: { e: "Each wrapping has its own job and its own reader. Everyone on the way reads only what they need and leaves the rest closed. That's why a wrong label is noticed only by the first one who needs it.", c: "Each layer adds its own header and doesn't look at what's inside. A switch needs the MAC address, a router the IP address, a balancer at least the port. So a wrong value shows up only at the layer that uses it." },
@@ -602,6 +623,7 @@ def server(frame):
     },
     start: { ask: "photo", level: 4, wrong: [] },
     restart: true,
+    turn: { inp: { ask: "cart", level: 4, wrong: ["port"] }, e: "Another question, and by mistake you write the wrong room on the envelope. Who notices it?", c: "Another request, and this time the port is wrong. Which device is the first to notice?" },
     inputs: [
       { k: "level", n: { e: "The front desk reads", c: "Load balancer" }, t: "pick", num: true, opts: [[4, { e: "The room number", c: "Layer 4" }], [7, { e: "The question too", c: "Layer 7" }]] },
       { k: "ask", n: { e: "Your question", c: "Request" }, t: "pick", opts: [["cart", { e: "About an order", c: "GET /cart" }], ["photo", { e: "About a photo", c: "GET /img/cat" }]] },
@@ -609,7 +631,7 @@ def server(frame):
     ],
     tries: [
       { n: { e: "Wrong street", c: "Wrong IP address" }, inp: { ask: "photo", level: 4, wrong: ["ip"] } },
-      { n: { e: "Wrong room", c: "Wrong port" }, inp: { ask: "cart", level: 4, wrong: ["port"] } },
+      { n: { e: "Wrong bag tag", c: "Wrong MAC address" }, inp: { ask: "cart", level: 4, wrong: ["mac"] } },
     ],
     random: r => ({ ask: r() < .5 ? "cart" : "photo", level: r() < .5 ? 4 : 7, wrong: LAYERS.filter(() => r() < .25) }),
     hint: { e: "Press the bag, an envelope or the letter to write it wrong, and again to correct it.", c: "Press a header to give it a wrong value, and again to correct it." },
@@ -640,7 +662,7 @@ def server(frame):
       add(at('packet = frame["data"]', "ROUTES.get"), s, `The van's trip is over, so its bag has done its job. The depot takes it off and reads the street, to decide where the letter goes next.`, `A frame lives for one hop only. ${C("router")} takes it off and looks up the IP address, layer 3, to find the next hop. It doesn't look at the port or the request.`);
       Object.assign(s, { on: LAYERS.slice(), mac: NEXT, hop: 1, ttl: 63, read: ["mac"] });
       add(at('packet["ttl"] -= 1', '"mac": next_mac'), s, `New bag, new tag: next stop Fern Toys. The envelopes inside are the ones you wrote.`, `New frame, new MAC address. The destination IP stays the same all the way; only ${C("ttl")} went down to 63, so that a lost packet can't go round for ever.`,
-        first ? null : { q: { e: "Which label is different when the letter leaves the depot?", c: "Which address is different when the packet leaves the router?" }, opts: [{ e: "The street", c: "The destination IP address" }, { e: "The tag on the bag", c: "The destination MAC address" }, { e: "None of them", c: "None of them" }], a: 1, why: { e: "The tag only ever names the next stop, and that is a new one now. The street names the end of the journey.", c: "MAC addresses are for one hop, IP addresses for the whole way. That's why both exist." } });
+        { q: { e: "Which label is different when the letter leaves the depot?", c: "Which address is different when the packet leaves the router?" }, opts: [{ e: "The street", c: "The destination IP address" }, { e: "The tag on the bag", c: "The destination MAC address" }, { e: "None of them", c: "None of them" }], a: 1, why: { e: "The tag only ever names the next stop, and that is a new one now. The street names the end of the journey.", c: "MAC addresses are for one hop, IP addresses for the whole way. That's why both exist." } });
       const deep = level === 7;
       go("lb", { read: ["port"] });
       if (bad("port")) { fail(at('segment = frame["data"]', "!= 443", "return None"), `Right house, so the bag and the big envelope come off. But that room doesn't exist. The front desk sends the letter back, whatever the question was.`, `Machine found, but nobody listens on port 444: "connection refused". A layer 4 problem. It tells you that layers 1 to 3 work.`); return ["dropped", "balancer"]; }
@@ -654,8 +676,8 @@ def server(frame):
       go(srv === "srv 1" ? "s1" : "s2", { on: ["req"], read: ["req"] });
       add(at("request = frame"), s, deep ? `${who[srv]} gets the open letter. It says exactly what you wrote.` : `${who[srv]} opens the last envelope. What comes out is exactly what you wrote.`, `Unwrapping goes the other way round: frame, packet, segment. Each layer on ${C(srv)} takes off its own header and hands the rest up to the next.`);
       const ans = bad("req") ? "404 Not Found" : photo ? "200 image" : "200 cart"; s.end = bad("req") ? "bad" : "ok";
-      add(at("return PAGES"), s, bad("req") ? `${who[srv]} got the letter in perfect shape, but the shop doesn't sell trips to the moon. Everyone on the way did a good job: only the question was wrong.` : `${who[srv]} reads it and answers. The answer is wrapped in the same way and travels back. Now write a label wrong, and see who notices it.`,
-        bad("req") ? `${C(ans)}: layers 1 to 4 all worked, since the request arrived and an answer comes back. The problem is on layer 7.` : `${C(ans)}. ${Q.c.length} bytes of request needed at least 58 bytes of headers, on every packet. Now give a header a wrong value and see where it stops.`);
+      add(at("return PAGES"), s, bad("req") ? `${who[srv]} got the letter in perfect shape, but the shop doesn't sell trips to the moon. Everyone on the way did a good job: only the question was wrong.` : `${who[srv]} reads it and answers. The answer is wrapped in the same way and travels back. So every label had its own reader, and only ${who[srv]} needed to know the question.`,
+        bad("req") ? `${C(ans)}: layers 1 to 4 all worked, since the request arrived and an answer comes back. The problem is on layer 7.` : `${C(ans)}. ${Q.c.length} bytes of request needed at least 58 bytes of headers, on every packet. Each header had its own reader, and ${deep ? "only the balancer and the server" : "only the server"} read the path.`);
       return [ans, srv];
     },
     draw(s, { inp, code }) {
@@ -678,9 +700,12 @@ def server(frame):
     },
     tap(k, s, inp) { inp.wrong = LAYERS.filter(x => x === k ? !inp.wrong.includes(x) : inp.wrong.includes(x)); return { inp }; },
     goals: [
-      { n: { e: "Get the question about the photo to Cleo", c: "Get the image request to srv 2" }, ok: x => x.end && x.result[1] === "srv 2", by: { inp: { ask: "photo", level: 7, wrong: [] } } },
-      { n: { e: "Write 2 things wrong, and let the depot be the one who gives up", c: "Break 2 headers so that the router is the one to stop it" }, ok: x => x.end && x.inp.wrong.length === 2 && x.result[1] === "router", by: { inp: { ask: "photo", level: 4, wrong: ["ip", "port"] } } },
-      { n: { e: "Let the letter arrive in perfect shape and still get no help", c: "Get an error that proves that layers 1 to 4 work" }, ok: x => x.end && x.result[0].startsWith("404"), by: { inp: { ask: "photo", level: 4, wrong: ["req"] } } },
+      { n: { e: "Get the question about the photo to Cleo", c: "Get the image request to srv 2" }, ok: x => x.end && x.result[1] === "srv 2", by: { inp: { ask: "photo", level: 7, wrong: [] } },
+        hint: { e: "Ben and Cleo take turns. Who could see that it's about a photo, and choose Cleo?", c: "Which device picks the server? It can only use what it reads." }, how: { e: "It lets the front desk read the question too. Now the desk sees that it's about a photo, so it doesn't go by turns: it picks Cleo.", c: "It makes the load balancer work on layer 7. Now it reads the path, sees /img and picks srv 2 instead of going by the source port." } },
+      { n: { e: "Write 2 things wrong, and let the depot be the one who gives up", c: "Break 2 headers so that the router is the one to stop it" }, ok: x => x.end && x.inp.wrong.length === 2 && x.result[1] === "router", by: { inp: { ask: "photo", level: 4, wrong: ["ip", "port"] } },
+        hint: { e: "The depot reads the street. One mistake must be there, the other must be read later.", c: "The router reads the IP address. One mistake must be there, the other further in." }, how: { e: "The street and the room are wrong. The loader reads only the tag, so the depot is the first to meet a mistake. Nobody gets as far as the room.", c: "The IP address and the port are wrong. The switch reads only the MAC address, so the router is the first to fail. Nobody gets as far as the port." } },
+      { n: { e: "Let the letter arrive in perfect shape and still get no help", c: "Get an error that proves that layers 1 to 4 work" }, ok: x => x.end && x.result[0].startsWith("404"), by: { inp: { ask: "photo", level: 4, wrong: ["req"] } },
+        hint: { e: "All labels must be right. What else could be wrong?", c: "All headers must be right. What else could be wrong?" }, how: { e: "It changes only the question: a trip to the moon. All labels are right, so the letter arrives. But a toy shop can't help with that.", c: "It changes only the request. MAC, IP and port are right, so it reaches the server. But that path doesn't exist, so the answer is 404: a layer 7 problem." } },
     ],
     think: ["Ask of any device: <b>what does it have to read</b> to do its job? That is its layer.", "When something doesn't arrive, check from the bottom up. If a layer works, every layer below it works too.", "Split a job so that each part trusts the one below and hides its details. Then a cable can be replaced by Wi-Fi, and no website has to change."],
     life: ["The same website opens over Wi-Fi, a cable or a phone network: only the lowest layers change.", "\"It works with the address but not with the name\" points at DNS, not at the cable.", "Companies block or allow traffic by address and port (layers 3 and 4), or by reading the web request itself (layer 7)."],
@@ -711,8 +736,10 @@ def travel(request, port, ip, mac, level):
   PLAY({
     id: "net.ip",
     name: { e: "Do Ada and Bo live behind the same gate?", c: "Are two addresses in the same subnet?" },
-    story: { e: "The road in this village splits in two, eight times: left (L) or right (R). There is a gate somewhere on every way.", c: "An IPv4 address has 32 bits. A prefix length like <b>/25</b> says how many bits at the front name the network. The rest name a device." },
-    task: { e: "Can Ada walk over to Bo, or do they live behind different gates? Follow both ways. Then change one turn.", c: "Can A send straight to B, or does the packet need the router? Compare the two addresses. Then flip one bit." },
+    aim: { e: "Find out if two IP addresses are in the same network, and how big that network is.", c: "Tell from two addresses and a prefix if they are in the same subnet." },
+    link: { e: "A house number is an IP address, and each turn is one bit. The turns before the gate name the network, the ones after it the device. The number of turns before it is the prefix.", c: "The prefix length says how many bits at the front name the network. Same front part: A sends directly to B. Different: the packet goes through the router." },
+    story: { e: "Ada and Bo live in a village. Every way splits in two, eight times: left (L) or right (R). On each way there is a gate.", c: "An IPv4 address has 32 bits. A prefix length like <b>/25</b> says how many bits at the front name the network. The rest name a device." },
+    task: { e: "Find out if Ada can walk over to Bo, or if they live behind different gates.", c: "Find out if A can send straight to B, or if the packet needs the router." },
     press: { e: "Press a circle to turn the other way at that point.", c: "Press a bit to flip it." },
     watch: { e: "Where do the two ways part for the first time: before the gate or after it?", c: "Where is the first bit that is different: before the line or after it?" },
     got: { e: "Only the turns before the gate decide. If they are all the same, both live behind one gate, however far apart their houses are. One different turn there, and even neighbours live behind different gates.", c: "The prefix says how many bits at the front count. If they are all the same, A and B are in one network, and A sends straight to B. If one is different, the packet goes through the router, however alike the numbers look." },
@@ -722,6 +749,7 @@ def travel(request, port, ip, mac, level):
       why: { e: "The nearer the gates are to the start, the fewer turns have to be the same, and the more houses lie behind each gate. Right at the start there is only one gate, for everybody.", c: "With /24, only the first 24 bits have to be the same, and they are. A shorter prefix means a bigger network. A longer one, such as /26, cuts every network in half, so two addresses that are apart stay apart." },
     },
     start: { a: 40, b: 140, p: 25 },
+    turn: { inp: { a: 70, b: 100, p: 26 }, e: "Ada and Bo have moved, and now every gate stands after 2 turns. Do they share one this time?", c: "Two other addresses, and a /26 this time. Are they in the same subnet?" },
     inputs: [{ k: "p", n: { e: "The gates stand after", c: "Prefix length" }, t: "range", min: 24, max: 30, fmt: (v, c) => c ? "/" + v : many(v - 24, "turn") }],
     tries: [
       { n: { e: "Almost neighbours", c: ".126 and .129 in a /25" }, inp: { a: 126, b: 129, p: 25 } },
@@ -754,24 +782,22 @@ def compare(a, b, prefix):
     run({ a, b, p }, add) {
       const g = p - 24, h = 8 - g, S = size(p), na = base(a, p), nb = base(b, p), same = na === nb, ip = n => code(NET + n);
       const turns = n => bits(n).slice(0, g).map(x => x ? "right" : "left").join(", ");
-      add(null, { ph: 0 }, `Start with Ada. A left turn skips nothing, a right turn skips as many houses as the number under the circle. For Ada that is ${sum(a)}.`, `A is ${ip(a)}. Both addresses begin with ${code("192.168.1")}, so only the last 8 of the 32 bits are drawn. Add the numbers under the ones: ${sumc(a)}.`);
+      add(null, { ph: 0 }, `The turns on the way make the house number. A right turn adds the number under its circle, a left turn adds nothing. For Ada that is ${sum(a)}.`, `A is ${ip(a)}. Both addresses begin with ${code("192.168.1")}, so only the last 8 of the 32 bits are drawn. Add the numbers under the ones: ${sumc(a)}.`);
       const o = [h, S, g ? 2 * S : S / 2].sort((x, y) => x - y);
-      add([12], { ph: 1 }, `After a gate there ${h === 1 ? "is" : "are"} still ${many(h, "turn")}. Each one doubles the number of houses you can reach: ${S}.`, `${p} bits name the network, so ${h} are left: ${code(`2 ** ${h} = ${S}`)} addresses. A <b>longer</b> prefix means a <b>smaller</b> network.`,
+      add([12], { ph: 1 }, `${g ? `On every way, the gate stands after ${many(g, "turn")}` : "The only gate stands before the first turn"}. Behind it ${h === 1 ? "is" : "are"} ${many(h, "more turn")}, and each one doubles the number of houses you can reach: ${S}.`, `${p} bits name the network, so ${h} are left: ${code(`2 ** ${h} = ${S}`)} addresses. A <b>longer</b> prefix means a <b>smaller</b> network.`,
         { q: { e: `${g ? `The gates stand after ${many(g, "turn")}` : "The only gate stands before the first turn"}. How many houses are behind one gate?`, c: `How many addresses are in a /${p} network?` }, opts: o.map(String), a: o.indexOf(S), why: { e: `${h} turns are left, and every turn has two ways: 2 multiplied by itself ${h} times.`, c: `32 - ${p} = ${h} bits are free, and every free bit doubles the count. ${h} is only the number of bits.` } });
       add([13], { ph: 2 }, g ? `To find someone's gate, look only at the turns before it. The turns after it lead around inside.` : `To find someone's gate, look only at the turns before it. Here there are none: all eight turns lead around inside.`, `${code("mask")} is ${p} ones and then ${h} zeros, written ${code("255.255.255." + (256 - S))}. With ${code("&")} the first ${p} bits stay, and the last ${h} become 0.`);
       add([3, 4, 5, 14], { ph: 3 }, g ? `Up to the gate, Ada's way is: ${turns(a)}. Everyone who starts like that comes through the same gate.` : `There is only one gate, at the entrance of the village. Ada comes through it, like everyone.`, `${code("a & mask")} gives ${ip(na)}, the network address. Every address with the same first ${p} bits gives the same result.`);
       const diff = bits(a).findIndex((x, i) => x !== bits(b)[i]);
-      add([15], { ph: 4 }, g ? `Up to a gate, Bo's way is: ${turns(b)}. Only this part counts, not how close the house numbers look.` : `Bo comes through the only gate too.`, `${code("b & mask")} gives ${ip(nb)}. Only the first ${p} bits matter, not how alike the numbers look.`,
+      add([15], { ph: 4 }, g ? `Up to a gate, Bo's way is: ${turns(b)}. ${same ? "Ada starts in the same way, so it's the same gate." : "Ada starts in another way, so Bo has another gate."} How close the house numbers look doesn't count.` : `Bo comes through the only gate too.`, `${code("b & mask")} gives ${ip(nb)}. Only the first ${p} bits matter, and they are ${same ? "the same as A's" : "different from A's"}. How alike the numbers look doesn't count.`,
         { q: { e: "Does Bo come through the same gate as Ada?", c: "Is B in the same network as A?" }, opts: [{ e: "Yes, the same gate", c: "Yes, the same network" }, { e: "No, another gate", c: "No, another network" }], a: same ? 0 : 1, why: same ? { e: g ? "All their turns before the gate are the same." : "There is only one gate, so nobody can be behind another one.", c: `The first ${p} bits are equal. What comes after the line doesn't count.` } : { e: `They already part ways at turn ${diff + 1}, and that is before the gate.`, c: `Bit ${25 + diff} is different, and it is one of the first ${p}.` } });
       const odd = [["Ada", "A", a], ["Bo", "B", b]].filter(([, , n]) => !inside(n, p));
       add([16, 17], { ph: 5 }, `Behind every gate, two numbers aren't homes. The first one names the gate, the last one means "everybody in here". ${odd.length ? `So ${odd.map(x => `${x[0]} can't live in house ${x[2]}`).join(", and ")}.` : `That leaves ${S - 2}.`}`, `${ip(na)} is the network address and ${ip(last(a, p))} the broadcast address: ${S} - 2 = ${S - 2} usable.${odd.length ? ` So ${odd.map(x => `${x[1]} can't use ${ip(x[2])}`).join(", and ")}.` : ""}`,
         { q: { e: `There are ${S} numbers behind Ada's gate. How many can be homes?`, c: `How many of the ${S} addresses can devices use?` }, opts: [String(S), String(S - 2), String(S - 1)], a: 1, why: { e: "The first number is the name of the gate itself. The last is for calling everybody at once.", c: "The first address names the network, the last one reaches every device in it (broadcast)." } });
-      // what to try next: the slider can only part them when they already differ within the first 30 bits
-      const next = diff < 6 ? ["Open \"Change it\" and move the gates further along, until Ada and Bo have different ones.", "Now open \"Change it\" and make the prefix longer until they part."] : g ? ["Turn one circle before the gate and see what changes.", "Now flip one bit on the left of the line."] : ["Open \"Change it\" and move the gates further along. Then turn a circle before them.", "Now open \"Change it\" and make the prefix longer. Then flip a bit on the left of the line."];
       const bad = odd.map(x => x[0]).join(" and "), badc = odd.map(x => x[1]).join(" and "), one = odd.length === 1;
-      if (odd.length) add([18, 19], { ph: 6 }, `${same ? "They share a gate, so Ada could walk over to Bo." : "Two different gates, so a parcel would go through the post office."} But first ${bad} ${one ? "needs" : "need"} a real house. Turn a circle after the gate.`, `${same ? "Same network, so A could send straight to B." : "Different networks, so a packet would go through the router."} But first ${badc} ${one ? "needs" : "need"} a usable address: flip a bit on the right of the line.`);
-      else add([18, 19], { ph: 6 }, same ? `The same gate. Ada can walk over to Bo with a parcel. ${next[0]}` : "Two different gates. Ada can't walk over, so a parcel for Bo goes through the post office. Turn one of the circles before the gate and see what changes.",
-        same ? `Same network: A sends straight to B, and a <b>port</b> then picks the program on it. ${next[1]}` : `Different networks: A hands the packet to its router, even if the numbers look alike. Now flip a bit on the left of the line and see what changes.`);
+      if (odd.length) add([18, 19], { ph: 6 }, `${same ? "They share a gate, so Ada could walk over to Bo." : "Two different gates, so a parcel would go through the post office."} But first ${bad} ${one ? "needs" : "need"} a number that is a real house.`, `${same ? "Same network, so A could send straight to B." : "Different networks, so a packet would go through the router."} But first ${badc} ${one ? "needs" : "need"} a usable address.`);
+      else add([18, 19], { ph: 6 }, same ? `${g ? "All turns before the gate are the same" : "There is only one gate"}, so Ada and Bo live behind the same gate. Ada can walk over to Bo with a parcel.` : `Ada and Bo part at turn ${diff + 1}, before the gate, so they live behind two different gates. Ada can't walk over: a parcel for Bo goes through the post office.`,
+        same ? `Same network: A sends straight to B, and a <b>port</b> then picks the program on it.` : `Different networks: A hands the packet to its router, even if the numbers look alike.`);
       return [same, NET + na, NET + last(a, p), S - 2];
     },
     draw({ ph }, { inp: { a, b, p }, code: C }) {
@@ -795,9 +821,12 @@ def compare(a, b, prefix):
     },
     tap(k, s, inp) { inp[k[0]] ^= W[+k[1]]; return { inp }; },
     goals: [
-      { n: { e: "Leave the gates where they are. Bring Bo behind Ada's gate with a single press", c: "Keep the /25. Put B in A's network by flipping one bit" }, ok: x => x.end && x.inp.p === 25 && x.inp.a === 40 && x.inp.b === 12, by: { inp: { a: 40, b: 12, p: 25 } } },
-      { n: { e: "Put Bo in house 36. Then move the gates as far as you can with both still behind one", c: "Give B .36. Then find the longest prefix that still holds both" }, ok: x => x.end && x.inp.a === 40 && x.inp.b === 36 && x.inp.p === 28, by: { inp: { a: 40, b: 36, p: 28 } } },
-      { n: { e: "Make a garden with exactly 30 homes behind its gate, and both of them living in it", c: "Make a network with 30 usable addresses, and A and B both using one of them" }, ok: x => x.end && x.inp.p === 27 && x.result[0] && inside(x.inp.a, 27) && inside(x.inp.b, 27), by: { inp: { a: 40, b: 50, p: 27 } } },
+      { n: { e: "Leave the gates where they are. Bring Bo behind Ada's gate with a single press", c: "Keep the /25. Put B in A's network by flipping one bit" }, ok: x => x.end && x.inp.p === 25 && x.inp.a === 40 && x.inp.b === 12, by: { inp: { a: 40, b: 12, p: 25 } },
+        hint: { e: "Look only at the turns before the gate. Where are Ada's and Bo's different?", c: "Look only at the bits before the line. Which one is different?" }, how: { e: "It changes Bo's first turn to left, like Ada's. That's the only turn before the gate, so now they share one. Bo's house is now 140 - 128 = 12.", c: "It flips B's first drawn bit, the one worth 128, to 0. That's the only drawn bit that counts in a /25. 140 - 128 = 12, and both are in 192.168.1.0/25." } },
+      { n: { e: "Put Bo in house 36. Then move the gates as far as you can with both still behind one", c: "Give B .36. Then find the longest prefix that still holds both" }, ok: x => x.end && x.inp.a === 40 && x.inp.b === 36 && x.inp.p === 28, by: { inp: { a: 40, b: 36, p: 28 } },
+        hint: { e: "36 = 32 + 4. At which turn do Ada and Bo part? The gate must stand before that.", c: "36 = 32 + 4. Which is the first bit that differs? The prefix must end before it." }, how: { e: "Ada and Bo take the same first 4 turns and part at the fifth. So the gates can stand after 4 turns, but no further.", c: "40 is 00101000 and 36 is 00100100. Their first 4 drawn bits are the same, the fifth isn't. So 24 + 4 = 28 is the longest prefix that holds both." } },
+      { n: { e: "Make a garden with exactly 30 homes behind its gate, and both of them living in it", c: "Make a network with 30 usable addresses, and A and B both using one of them" }, ok: x => x.end && x.inp.p === 27 && x.result[0] && inside(x.inp.a, 27) && inside(x.inp.b, 27), by: { inp: { a: 40, b: 50, p: 27 } },
+        hint: { e: "30 homes and 2 numbers that aren't homes make 32. How many turns is that behind the gate?", c: "30 usable and 2 reserved make 32 addresses. How many free bits is that?" }, how: { e: "It puts the gates after 3 turns. The 5 turns left lead to 32 numbers, and 2 of them aren't homes: 30. Ada's garden goes from 32 to 63, so house 50 is in it.", c: "A /27 leaves 5 free bits: 32 addresses, 30 usable. A's network goes from .32 to .63, so B gets .50, which is in it." } },
     ],
     think: ["Never judge by how close two numbers look. Ask where the line is, and compare only what stands <b>before</b> it.", "Every bit you add to the prefix cuts the network in half: /24 has 256 addresses, /25 has 128, /26 has 64. /16 is far bigger: 65,536.", "Need room for 20 devices? Take the smallest power of two that still fits after losing two: 32, so a /27.", "Address and port answer two questions: <b>which machine</b>, and <b>which program</b> on it."],
     life: ["Home routers usually give every phone and laptop an address in one private /24, such as 192.168.1.x.", "In a cloud network you choose a block like 10.0.0.0/16 and cut it into smaller subnets, one for each kind of server.", "Firewall rules use the same notation: one line with a /24 covers 256 addresses at once."],
