@@ -591,9 +591,10 @@ function wireTest(root, c, onChange) {
   return () => { const L = qs.filter((q, i) => { const s = mcqSt[q.k], el = box.children[i], m = $(".mine", el), t = $(".chki", el); return !el.matches(!s ? ":not(.ok):not(.bad)" : s.ok ? ".ok" : ".bad") || s && (m ? +m.dataset.j !== s.v : t && t.value !== String(s.v)); }); if (L.length) draw(L); };
 }
 // The lesson's step bar: jump to a step, and mark the one you're reading.
+let restick = null;   // full screen takes the top bar away: from then on the steps stick to another height
 let stepIO = [];   // what watches the steps of the open lesson. An observer whose root is the document lives, with the page it belongs to, until it's told to stop
 function wireSteps(root) {
-  stepIO.forEach(o => o.disconnect()); stepIO = []; const bar = $("#c-steps", root); if (!bar) return;
+  stepIO.forEach(o => o.disconnect()); stepIO = []; restick = null; const bar = $("#c-steps", root); if (!bar) return;
   const go = $$("a[data-to]", bar), mark = k => go.forEach(a => { a.classList.toggle("on", a.dataset.to === k); if (a.dataset.to === k) a.setAttribute("aria-current", "step"); else a.removeAttribute("aria-current"); });
   const secs = go.map(a => document.getElementById(a.dataset.to)).filter(Boolean); if (!secs.length) return;
   let end = false, hold = 0; const begun = new Set();   // hold: after a press the mark goes straight there, and stays until the page is at rest or the reader moves it
@@ -611,7 +612,8 @@ function wireSteps(root) {
   const io = watch(L => { for (const x of L) begun[x.isIntersecting ? "add" : "delete"](x.target); read(); }, { root: document, rootMargin: "99999px 0px -50% 0px" }), nav = $(".cnav", root); secs.forEach(s => io.observe(s));
   if (nav) watch(L => { end = L[L.length - 1].isIntersecting; read(); }, { threshold: 1 }).observe(nav);   // on a busy computer several reports come at once: the last one counts
   // it needs a background only while it covers the text. Below the window counts as visible: in a low one a jump goes past it in one step
-  const at = $(".lbar0", root); if (at) watch(L => bar.classList.toggle("stuck", !L[L.length - 1].isIntersecting), { root: document, rootMargin: `-${(parseFloat(getComputedStyle(bar).top) || 0) + 1}px 0px 99999px` }).observe(at);
+  const at = $(".lbar0", root); let st = null; if (!at) return;
+  (restick = () => { if (st) { st.disconnect(); stepIO = stepIO.filter(o => o !== st); } st = watch(L => bar.classList.toggle("stuck", !L[L.length - 1].isIntersecting), { root: document, rootMargin: `-${(parseFloat(getComputedStyle(bar).top) || 0) + 1}px 0px 99999px` }); st.observe(at); })();
 }
 // ---------- the opening: a scenario, the problem it raises, and what this lesson answers ----------
 // c.hook = {s: scenario, q: the question, a: what the lesson teaches about it}.
@@ -1049,7 +1051,7 @@ function leaveCard(card, r) {
 }
 // the next one steps in from the lower left; the keyboard stands on its question
 function arrive(box) {
-  const card = box.firstElementChild, over = card.getBoundingClientRect().top - $("header.top").offsetHeight - 12; if (over < 0) window.scrollBy(0, over);
+  const card = box.firstElementChild, over = card.getBoundingClientRect().top - topH() - 12; if (over < 0) window.scrollBy(0, over);
   landOn($(".fq", box) || card); if (Motion.full()) Motion.rise(card, 3, 1.5);
 }
 // Space shows the answer, 1 to 4 rate it, as long as nothing else has the keyboard

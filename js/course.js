@@ -140,6 +140,7 @@ const progOf = c => { let x = PROGC.get(c.id); if (!x) { const S = lessonSteps(c
 function progMap(cs) { const m = new Map(); for (const c of cs) m.set(c.id, progOf(c)); return m; }
 const pipsHTML = (cs, M) => `<span class="lpips" aria-hidden="true">${cs.map(c => { const x = M.get(c.id), f = x.S.f; return `<i class="pip s${x.s >= 2 ? x.s : f > 0 ? 1 : 0}" style="--f:${f.toFixed(2)}" title="${esc(c.n)}: ${x.s >= 2 ? STN[x.s] : p100(f) + "%"}"${pipG(c.id, x.s, f)}></i>`; }).join("")}</span>`;
 const avgF = (cs, M) => cs.length ? cs.reduce((a, c) => a + M.get(c.id).S.f, 0) / cs.length : 0;
+const SIGN = [".logo", ".ti"].map(s => document.querySelector(".brand " + s).outerHTML.replace(/<defs>.*?<\/defs>/s, ""));   // the logo and the name of the top bar, for the head of this page
 function drawCourse() {
   const el = $("#course"), all = courseLessons(), M = progMap(all.map(l => l.c)), done = all.filter(l => M.get(l.c.id).s >= 2).length, nx = nextLesson() || all.find(l => M.get(l.c.id).s < 2);
   const f = avgF(all.map(l => l.c), M), chs = courseChapters(), chd = chs.filter(ch => chState(ch).done).length;
@@ -147,11 +148,11 @@ function drawCourse() {
   // one chapter is "where you are": the one with the next lesson, or else the first that only needs its checkpoint
   const now = nx ? nx.ch : chs.find(ch => !chState(ch).done);
   el.innerHTML = `<header class="chero cphero">
-    <div class="cpt"><h1>Tech Interview</h1>
+    <div class="cpt"><h1 class="tih">${SIGN[0]}<span class="vh">Tech Interview</span><span class="tiw">${SIGN[1]}</span></h1>
     <p class="lede">One course, in order: ${COURSE.length} parts, ${chs.length} chapters and ${all.length} lessons. Each lesson opens with a real problem, teaches it, and ends with you using it. Nothing is locked: start anywhere.</p></div>
     ${ringSVG(f, 184, "Course " + p100(f) + "% done", "course", "of the course")}
-    <div class="cps"><p class="cpstats">${now ? "" : `<b>${Ic("check")} Course complete</b>`}${f > 0 ? `<span><i>${done} of ${all.length} lessons done</i><u> · </u><i>${chd} of ${chs.length} chapters</i></span><span>${nf(sv)} problems solved</span>` : `<span>${nx === all[0] ? "It begins with how to approach any problem" : "Your path begins with"}: ${nx.num} ${esc(nx.c.n)}.</span>`}</p>
-    ${nx ? `<a class="btn go" href="#c-${nx.c.id}">${Ic("play")} ${f > 0 ? `Continue: ${nx.num} ${esc(nx.c.n)}` : nx === all[0] ? "Start the course" : "Start your path"}</a>` : now ? `<a class="btn go" href="#cp-${now.no}">${Ic("flag")} Take the checkpoint of Chapter ${now.no}</a>` : `<a class="btn go" href="#home">Keep it fresh: today's list ${Ic("fwd")}</a>`}</div>
+    <div class="cps"><p class="cpstats">${now ? "" : `<b>${Ic("check")} Course complete</b>`}${f > 0 ? `<span><i>${done} of ${all.length} lessons done</i><u> · </u><i>${chd} of ${chs.length} chapters</i></span><span>${nf(sv)} problems solved</span>` : `<span>${nx.c === all[0].c ? "It begins with how to approach any problem" : "Your path begins with"}: ${nx.num} ${esc(nx.c.n)}.</span>`}</p>
+    ${nx ? `<a class="btn go" href="#c-${nx.c.id}">${Ic("play")} ${f > 0 ? `Continue: ${nx.num} ${esc(nx.c.n)}` : nx.c === all[0].c ? "Start the course" : "Start your path"}</a>` : now ? `<a class="btn go" href="#cp-${now.no}">${Ic("flag")} Take the checkpoint of Chapter ${now.no}</a>` : `<a class="btn go" href="#home">Keep it fresh: today's list ${Ic("fwd")}</a>`}</div>
   </header>
   <div class="ckey">${shapesHTML()}${markKeyHTML()}</div>
   ${COURSE.map(P => { const pcs = P.ch.flatMap(ch => ch.ls), pd = pcs.filter(c => M.get(c.id).s >= 2).length, cl = P.ch.filter(ch => !chState(ch).done).length, pf = Math.min(cl ? 99 : 100, p100(avgF(pcs, M))); return `<section class="cpart">

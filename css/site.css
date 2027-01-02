@@ -339,6 +339,30 @@ hr{border:0;border-top:1px solid var(--plane);margin:36px 0}
 /* ---------- the top bar ----------
    One quiet line: the menu and the course's name (the way home) at the left, the search in the middle, your numbers and this page's
    tools at the right. No frames, and no line under it until something has scrolled there. */
+/* ================= scroll bars =================
+   One look for the page, every list, panel, table and the code: a thin rounded bar on no track, in the colour of the words around it (so
+   it is right on every ground and in every theme), and a little wider under the mouse. Its room never changes, so nothing moves.
+   A panel shows its bar while the mouse is in it. The page's own bar stays, and so does one that lies under code or a table, as nothing
+   else says that there is more at the right. Phones and tablets keep their own bars, and so does a high-contrast mode.
+   Styles only, no script. A browser gets one of two ways, never both: in Chrome scrollbar-width or -color would switch ::-webkit-scrollbar off. */
+:root{--sbk:52%}:root[data-theme=dark]{--sbk:40%}   /* how strong: at least 3 to 1 on its ground, and no glow in the dark */
+@property --hov{syntax:"<integer>";inherits:false;initial-value:0}
+@media (hover:hover) and (pointer:fine) and (forced-colors:none){
+ html:not(.on-code){scrollbar-gutter:stable}   /* a short page is as wide as a long one */
+ @supports selector(::-webkit-scrollbar){
+  ::-webkit-scrollbar{width:12px;height:12px;background:none}::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:none}
+  ::-webkit-scrollbar-thumb{min-width:44px;min-height:44px;border:3.5px solid transparent;border-radius:9px;background:transparent content-box}
+  :is(dialog,.setbody,.flist,.wpop,.toc)::-webkit-scrollbar-track{margin-block:var(--r3)}   /* its ends stay out of round corners */
+  :hover{--hov:1}   /* without a rule for the panel itself Chrome does not look at its bar again when the mouse comes. The page's bar it takes from body */
+  :is(html,body,:hover)::-webkit-scrollbar-thumb,::-webkit-scrollbar-thumb:horizontal{background-color:color-mix(in srgb,currentColor var(--sbk),transparent)}
+  ::-webkit-scrollbar-thumb:is(:hover,:active){border-width:2px;background-color:color-mix(in srgb,currentColor calc(var(--sbk) + 14%),transparent)!important}
+  body .pz-code pre{scrollbar-width:auto}
+ }
+ @supports not selector(::-webkit-scrollbar){
+  *{scrollbar-width:thin;scrollbar-color:transparent transparent}
+  :is(html,pre,table,.scroll,:hover){scrollbar-color:color-mix(in srgb,currentColor var(--sbk),transparent) transparent}
+ }
+}
 header.top{position:sticky;top:0;z-index:42;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left);background:var(--bg)}   /* solid: where a browser doesn't blur, text would shine through */
 header.top::after{content:"";position:absolute;inset:auto 0 0;height:1px;background:var(--hair2);opacity:0;transition:opacity .2s}
 header.top.scr::after{opacity:1}
@@ -351,16 +375,21 @@ header.top.scr::after{opacity:1}
 .hbar button.icon:active{background:var(--fill)}
 .brand{display:flex;align-items:center;gap:10px;min-height:var(--hb);padding:0 10px 0 4px;border-radius:var(--r2);color:var(--ink);text-decoration:none}
 svg.logo{width:28px;height:28px;flex:none;border-radius:23%}
-/* The name: T and I in leaves. Pointing at it, or reaching it with the keyboard, opens it to the whole name. Its room is kept free (the margin), so nothing beside it moves */
-.brand-t{position:relative;display:block;font-size:16px;width:1.368em;line-height:1}
-.ti{display:block;width:1.368em;height:1.11em;overflow:visible;fill:currentColor;pointer-events:none}.ti .td{fill:var(--spark)}
-.tg{transform:translateX(-119.6px);transition:transform .26s var(--ease-step)}.lt{opacity:0;transform:translateX(-14px);transition:opacity .1s,transform .26s var(--ease-step)}
+/* The name: T and I in leaves. Pointing at it, or reaching it with the keyboard, opens it to the whole name; pointing at the logo beside it moves only the logo.
+   In the bar its room is kept free (the margin), so nothing beside it moves. On the course's front page the same two stand large */
+.tiw{display:block;width:1.368em;line-height:1}.brand-t{flex:none;font-size:16px;padding:11px 0;margin-block:-11px}
+.ti{display:block;width:1.368em;height:1.11em;overflow:visible;fill:currentColor;pointer-events:none}.ti .ti-d{fill:var(--spark)}
+.ti-g{transform:translateX(-119.6px);transition:transform .26s var(--ease-step)}.ti-l{opacity:0;transform:translateX(-14px);transition:opacity .1s,transform .26s var(--ease-step)}
+.tih{display:flex;align-items:center;gap:.3em}.chero .tih{font-size:clamp(24px,5.7cqi,56px)}.tih .logo{width:1.25em;height:1.25em}
 @media(hover:hover) and (min-width:761px){
- .brand{--free:131.6px;margin-right:var(--free)}.brand:is(:hover,:focus-visible){margin-right:0}.brand:is(:hover,:focus-visible) .brand-t{width:9.594em}
- .brand:is(:hover,:focus-visible) .tg{transform:none;transition-duration:.42s}
- .brand:is(:hover,:focus-visible) .lt{opacity:1;transform:none;transition:opacity .22s calc(50ms + var(--i)*16ms),transform .42s var(--ease-step) calc(var(--i)*12ms)}
+ .brand{margin-right:131.6px}.brand:focus-visible{margin-right:0}.brand:has(.brand-t:hover){margin-right:0}
+ :is(.tiw:hover,.brand:focus-visible .tiw){width:9.594em}
+ :is(.tiw:hover,.brand:focus-visible .tiw) .ti-g{transform:none;transition-duration:.42s}
+ :is(.tiw:hover,.brand:focus-visible .tiw) .ti-l{opacity:1;transform:none;transition:opacity .22s calc(50ms + var(--i)*16ms),transform .42s var(--ease-step) calc(var(--i)*12ms)}
 }
-html[data-anim=off] :is(.tg,.lt){transition:none!important}html[data-anim=reduced] :is(.tg,.lt){transition:opacity .15s!important}
+/* nothing to point with: on the front page the name is written out */
+@media(hover:none),(max-width:760px){.tih .tiw{width:9.594em}.tih .ti-g{transform:none}.tih .ti-l{opacity:1;transform:none}.tih{font-size:min(56px,7.6vw)!important}}
+html[data-anim=off] :is(.ti-g,.ti-l){transition:none!important}html[data-anim=reduced] :is(.ti-g,.ti-l){transition:opacity .15s!important}
 .chips-h{display:flex;gap:2px;margin-right:4px}
 .chips-h:has(+#toc-btn[hidden]){margin-right:calc(var(--hb) + 6px)}   /* a page without contents: the numbers keep their place */
 .hchip{display:inline-flex;align-items:center;gap:6px;min-height:var(--hb);padding:0 8px;border-radius:var(--r2);color:var(--mute);font-size:13.5px;font-weight:550;font-variant-numeric:tabular-nums;white-space:nowrap;text-decoration:none}
@@ -391,7 +420,7 @@ body.sb-open:not(.edge-peek) #sb-toggle .ic+.ic{opacity:1;transform:none}
  .hfind span{position:absolute;width:1px;height:1px;clip-path:inset(50%)}.hfind kbd{display:none}
 }
 @media(pointer:coarse),(max-width:760px){.hbar{--hb:44px}}
-@media(pointer:coarse){.hfind kbd,.acts .small:has([data-keys]),.wstat [data-keys],.focusx span{display:none}}   /* a tablet has no Ctrl key, and no Esc */
+@media(pointer:coarse){.hfind kbd,.acts .small:has([data-keys]),.wstat [data-keys]{display:none}}   /* a tablet has no Ctrl key */
 /* a clock needs the room of the number of solved problems; of two clocks, the one that runs out first */
 @media(max-width:780px){html:not(.no-hc-mock) .hbar:has(#hc-mock:not([hidden])) :is(#hc-solved,#hc-cd),html:not(.no-hc-cd) .hbar:has(#hc-cd:not([hidden])) #hc-solved{display:none}}
 @media(max-width:600px){
@@ -1228,8 +1257,7 @@ html,body{overscroll-behavior-y:none}
 :root[data-theme=dark]{--float:0 0 0 1px var(--plane),0 14px 40px rgba(0,0,0,.6)}
 @media(hover:none){:root{--rowhov:transparent}}   /* on a touch screen the row that was tapped would stay grey, as if it were the current one */
 @media(pointer:coarse),(max-width:700px){:root{--row:44px;--rowfs:15px}}
-.side,.toc{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:transparent transparent;background:var(--side);font-size:var(--rowfs);line-height:1.35}
-.side:hover,.toc:hover{scrollbar-color:var(--inbd) transparent}
+.side,.toc{overflow-y:auto;overscroll-behavior:contain;background:var(--side);font-size:var(--rowfs);line-height:1.35}
 :is(.side,.toc) :is(a,button,summary){-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none}
 :is(.side,.toc) :is(a,button,summary):focus-visible{outline:2px solid var(--link);outline-offset:-2px}
 
@@ -1325,7 +1353,7 @@ aside.side{--row:32px}
  html[data-anim=full] body:not(.on-solve) .sbgo:not(.here,.done):hover .nic{transform:translate(1px,-1px)}
  /* the two looks never fade into each other: the card would flash in blue. Back from a problem it is quiet at once; on the way to one it waits until the menu is gone */
  html[data-anim=full] body:not(.on-solve) .sbgo:not(.here,.done){transition:transform .14s ease-out}
- body.on-solve:not(.sb-open) .side :is(.sbgo,.sbgo *){transition:all 0s .3s}
+ body.on-solve:not(.sb-open) .side :is(.sbgo,.sbgo *){transition:all 0s .3s,visibility 0s}
 }
 #nav-sync{display:none}@media(max-width:380px){#nav-sync{display:flex}}
 /* ================= the contents =================
@@ -1395,7 +1423,7 @@ dialog.find[open]{display:flex}
 .fbar input:focus-visible{outline:none}
 .fbar button{flex:none;justify-content:center;width:34px;min-width:0;min-height:34px;padding:0;border:0;border-radius:var(--r1);background:none;color:var(--mute);font-size:15px}
 .fbar button:hover{background:var(--fill);color:var(--ink)}.fbar .fesc{width:auto;padding:0 6px}.fbar .fback{display:none}
-.flist{position:relative;flex:1;overflow-y:auto;overscroll-behavior:contain;padding:2px 8px 10px;scrollbar-width:thin}
+.flist{position:relative;flex:1;overflow-y:auto;overscroll-behavior:contain;padding:2px 8px 10px}
 .fgrp{padding:14px 12px 4px;color:var(--mute);font-size:12.5px;font-weight:600;line-height:20px}
 .frow{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:40px;padding:4px 12px;border:0;border-radius:var(--r2);background:none;color:var(--ink);font:500 15px/1.35 var(--font,"Hanken Grotesk",sans-serif);text-align:left;text-decoration:none;cursor:pointer;scroll-margin:8px}
 [role=group]>.fgrp+.frow{scroll-margin-top:44px}
@@ -1463,7 +1491,6 @@ html[data-anim=full] dialog.find[open]{animation-duration:.38s}
 .toct .ic{width:16px;height:16px}
 .toct[data-do=top] .ic{transform:rotate(-90deg)}.toct.ok{color:var(--ok)}
 .tocsaid{flex:1;padding:0 6px;font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.toct[data-do=focus]{display:none}
 /* the card */
 @media(min-width:701px){
  .toc{right:max(12px,var(--sr));top:calc(var(--hh) + 12px);bottom:12px;height:fit-content;max-height:min(660px,calc(100vh - var(--hh) - 24px));max-height:min(660px,calc(100dvh - var(--hh) - 24px));margin:auto 0;width:300px;border-radius:var(--r3);box-shadow:var(--e3);
@@ -1529,17 +1556,51 @@ html[data-width=narrow]{--lw:680px}html[data-width=wide]{--lw:980px}
 @media(min-width:1100px) and (pointer:coarse){:root{--tw:clamp(272px,21vw,300px)}.tocpin{grid-row:1/3;width:44px;height:44px;margin:-1px 0}.tocdo{grid-column:2;margin-right:0}}
 html.gliding{overflow-anchor:none;scroll-behavior:auto}
 html.gliding :is(aside.side,.toc){will-change:margin}html.gliding body .toc{z-index:38}
-/* --- focus: only the text. The way back stands in the bar's corner --- */
+/* --- full screen: only the page (FOCUS in js/app.js). html.fmode is the mode; f-bar, f-side, f-toc, f-prog and f-nav are what the reader wants to see --- */
+html.fmode{--pw:1080px}html.fmode[data-width=narrow]{--pw:920px}html.fmode[data-width=wide]{--pw:1320px}
+/* the top bar slides out and takes no room. What hangs below it goes by --hh. Its own first stop for the Tab key stays */
+.hbar{transition:transform .3s var(--ease-step),visibility 0s}html:not([data-anim=full]) .hbar{transition:none}
+html.fmode:not(.f-bar){--hh:0px}html.fmode:not(.f-bar) header.top{--hh:56px;position:fixed;inset:0 0 auto;background:none;pointer-events:none}html.fmode:not(.f-bar) header.top::after{content:none}
+html.fmode:not(.f-bar) .hbar{background:var(--bg);transform:translateY(-102%);visibility:hidden;transition-delay:0s,.3s}html.fmode .skip:focus{pointer-events:auto}
+html.fmode:not(.f-prog) :is(.lbar,.lprog),html.fmode:not(.f-nav) :is(.cnav,.lsec>.lnext,[data-done]>.next,.wnav),html.fmode:not(.f-toc) .tocrail,html.fmode .toct[data-do=focus]{display:none!important}
+html.fmode.on-lesson:not(.f-prog){scroll-padding-top:calc(var(--hh) + 14px)}html.fmode:not(.f-prog) .lrail{position:static}   /* the levels of a guided lesson are its tabs: they stay, but they don't follow */
+html.fmode:not(.f-prog) #concept .lmeta{margin-bottom:28px}html.fmode .wrap{padding-top:env(safe-area-inset-top,0px)}
 .focusx{display:none}
-@media(min-width:1001px){
- .toct[data-do=focus]{display:grid}
- body.focus-on:not(.on-solve) aside.side,body.focus-bar:not(.on-solve) .tocrail{display:none}
- body.focus-bar:not(.on-solve) header.top .hbar>:not(.logo,.brand-t,:has(.logo,.brand-t)){opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .2s}
- body.focus-bar:not(.on-solve) .focusx{display:inline-flex;align-items:center;gap:8px;position:fixed;z-index:43;top:calc(var(--hh)/2 - 19px);right:14px;height:38px;min-height:0;padding:0 11px;border:0;border-radius:var(--r2);background:none;color:var(--mute);font-size:13px}
- .focusx:hover{background:var(--rowhov);color:var(--ink)}
- .focusx .ic{width:17px;height:17px}
+html.fmode .focusx{position:fixed;z-index:38;right:max(16px,var(--sr));bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;gap:4px}
+.fxb{display:grid;place-items:center;width:44px;height:44px;min-height:0;padding:0;border:0;border-radius:50%;background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--hair2),var(--e1);transition:opacity .3s}
+.fxb .ic{width:19px;height:19px}@media(hover:hover){.fxb:hover{background:var(--hover)}}
+.focusx.quiet:not(:hover,:has(:focus-visible,[aria-expanded=true])) .fxb{opacity:.45;transition-duration:.9s}html[data-anim=off] .fxb{transition:none!important}
+/* a drawer has no column to stand in on a narrow screen: then the corner has its button, unless the top bar with its own is there */
+.fxb:is(#focus-side,#focus-toc){display:none}
+html.f-side:not(.f-bar) body.on-solve #focus-side{display:grid}
+@media(max-width:1000px){html.f-side:not(.f-bar) #focus-side{display:grid}}
+@media(max-width:1099px){html.f-toc:not(.f-bar) #focus-toc{display:grid}}
+/* the small menu */
+.wpop.fxm{top:auto;max-height:calc(100vh - 84px);max-height:calc(100dvh - 84px);overflow:auto;bottom:calc(100% + 10px);gap:0;min-width:248px;padding:8px;transform-origin:bottom right;font-size:15px}
+.fxm>b{padding:6px 10px 4px;color:var(--mute);font-size:13px;font-weight:600}
+.fxr{display:flex;align-items:center;gap:20px;min-height:44px;padding:0 10px 0 0;border-radius:var(--r1)}.fxr label{flex:1;padding:11px 0 11px 10px;cursor:pointer}@media(hover:hover){.fxr:hover{background:var(--fill)}}
+.wpop.fxm .swi button{width:44px;min-height:0;padding:0}.wpop.fxm .fxo{position:sticky;bottom:0;justify-content:center;gap:10px;min-height:44px;margin-top:8px;font-size:15px}.fxo .ic{width:17px;height:17px}
+@media(max-height:420px) and (min-width:520px){.fxm{grid-template-columns:1fr 1fr;column-gap:12px;min-width:430px}.fxm>b{grid-column:1/-1}.wpop.fxm .fxo{margin-top:0}.wpop.fxm.even .fxo{grid-column:1/-1}}   /* a phone held sideways: all of it in sight */
+html[data-anim=full] .fxm:not([hidden]){animation-name:fxm}@keyframes fxm{from{opacity:0;transform:translate(6px,8px) scale(.96)}}
+html[data-anim=reduced] .fxm:not([hidden]){animation:fadein .15s ease-out}
+@media(min-width:1100px){html.fmode.f-toc .toc{padding-bottom:68px}}   /* the button stands under the contents and not on their tools */
+@media(max-width:700px){html.fmode .toast{margin-bottom:60px}}
+/* the coding page has its way on at the bottom: there the button stands at the end of the bar, and where that is short, at its beginning */
+html.fmode body.on-solve .focusx{top:calc(var(--hh) + 1px);bottom:auto;right:8px}body.on-solve .fxb{background:none;box-shadow:none}body.on-solve .fxb:focus-visible{outline-offset:-3px}body.on-solve .wpop.fxm{top:calc(100% + 6px);bottom:auto;transform-origin:top right}
+html.fmode{--fxw:58px}html.fmode.f-side:not(.f-bar){--fxw:104px}
+html.fmode .wsbar{padding-right:var(--fxw)}
+@media(max-width:999px){
+ html.fmode body.on-solve .focusx{left:max(4px,var(--sl));right:auto;flex-direction:row-reverse;top:calc(var(--hh) + 3px)}body.on-solve .wpop.fxm{left:0;right:auto;transform-origin:top left}
+ html.fmode .wsbar{padding-left:var(--fxw);padding-right:calc(var(--bx) - 8px)}
 }
-@media(min-width:1001px) and (pointer:coarse){body.focus-bar:not(.on-solve) .focusx{top:calc(var(--hh)/2 - 22px);right:8px;width:44px;height:44px;justify-content:center;padding:0}.focusx .ic{width:20px;height:20px}}   /* where Settings stands otherwise */
+/* a phone's bar holds the corner's buttons too: what the list of problems has as well gives way, so that nothing lies on something else */
+@media(max-width:600px){html.fmode .wsbar>.wb{flex:none}}
+@media(max-width:480px),(max-width:999px) and (max-height:500px){html.fmode .wct,html.fmode.f-side:not(.f-bar) .wsbar>a.wb span{display:none}}
+@media(max-width:400px){html.fmode.f-side:not(.f-bar) #ws-rand{display:none}}
+@media(max-width:350px){html.fmode #ws-rand,html.fmode.f-side:not(.f-bar) #ws-sidebtn>.ic{display:none}}
+/* where the coding page has no room for the top bar, its menu button is in the corner all the same */
+@media(max-width:600px) and (max-height:500px),(max-width:999px) and (max-height:330px){html.fmode.f-side body.on-solve #focus-side{display:grid}html.fmode.f-side{--fxw:104px}}
+@media print{html.fmode .focusx{display:none}}
 /* motion of its own; the marker, the folds and the ring are moved by js/app.js */
 html:not([data-anim=off]) .tocl{transition:color .2s}
 html:not([data-anim=off]) :is(.tocl,.tocnext)::before{transition:background-color .15s}
@@ -1627,7 +1688,7 @@ body.rs-x,body.rs-x *{cursor:col-resize!important;user-select:none}body.rs-y,bod
 @container wl (max-width:520px){.wtabs{--tp:8px}}
 /* on a phone, on a small tablet and beside the pinned list all six fit, from one edge of the text to the other */
 @container wl (max-width:480px){.wtabs{--tp:4px;padding-right:calc(var(--in) - var(--tp))}#ws-ltabs{flex:1 0 auto;justify-content:space-between;gap:0}#ws-ltabs button{font-size:clamp(12.5px,3.3cqw,13.5px)}#ws-ltabs [data-t=sol] .ic,#ws-ltabs .tn{display:none}}
-.wbody{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;outline:none;scrollbar-width:thin;scrollbar-color:var(--inbd) transparent}
+.wbody{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;outline:none}
 #ws-left{padding:26px var(--in) 56px;font-size:calc(var(--tfs,16.5px) - .5px)}
 #ws-con{padding:14px var(--bx) 20px}
 /* a surface in the text hangs out by its own padding, so that its words stand under the words around it */
@@ -1779,7 +1840,7 @@ html .pside.still,html .pside.still+.pscrim{transition:none}
 #ws-q{width:100%;height:40px;padding:0 40px 0 37px;border:1px solid var(--field);border-radius:var(--r2);background:var(--bg);color:var(--ink);font:inherit;font-size:14.5px;-webkit-appearance:none;appearance:none}#ws-q:placeholder-shown{padding-right:8px}#ws-q::-webkit-search-cancel-button{display:none}
 #ws-qx{position:absolute;right:3px;top:3px}#ws-qx .ic{width:15px;height:15px}
 .pflt{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;padding:10px 16px 10px}.pflt .seg button{min-height:30px;padding:3px 14px;font-size:13.5px}#ws-found{color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}
-#ws-list{position:relative;isolation:isolate;flex:1;min-height:0;padding:0 8px 28px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:var(--inbd) transparent;box-shadow:inset 0 1px var(--hair);interpolate-size:allow-keywords}
+#ws-list{position:relative;isolation:isolate;flex:1;min-height:0;padding:0 8px 28px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;box-shadow:inset 0 1px var(--hair);interpolate-size:allow-keywords}
 #ws-list a:not(.btn){text-decoration:none}
 .plesson{margin:0}.plesson[open]{padding-bottom:10px}
 .plesson>summary{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:var(--pn) minmax(0,1fr) auto 26px 16px;align-items:center;min-height:44px;margin:0 -8px;padding:0 16px;background:var(--pbg);list-style:none}.plesson>summary::-webkit-details-marker{display:none}
@@ -1839,13 +1900,13 @@ html[data-anim=full] #ws-list.live .plesson::details-content{transition:height .
 }
 @media(max-width:859px) and (max-height:500px){.wnav{display:none}}@media(max-width:719px) and (max-height:500px){.wct{display:none}}   /* the list has them all */
 @media(max-width:600px) and (max-height:500px){
- body.on-solve header.top,.wsbar :is(.sp,.wtime){display:none}
+ body.on-solve header.top,.wsbar :is(.sp,.wtime){display:none}html.fmode.on-code{--hh:0px}
  .wmain{grid-template:50px minmax(0,1fr) auto/auto minmax(0,1fr)}.wmain>.wact{grid-area:3/1/4/-1;padding-block:4px;box-shadow:0 -1px var(--hair)}
 }
 @media(min-width:601px) and (max-width:999px) and (max-height:500px) and (pointer:coarse){   /* the extra keys and the editor's tools too */
  html:not(.xk-off) .wtool{position:absolute;z-index:2;top:0;right:0;min-height:52px;border:0}html:not(.xk-off) .wtool>:is(.wlang,.sp){display:none}html:not(.xk-off) .wed .xkeys{margin-right:241px}
 }
-@media(max-width:999px) and (max-height:330px){body.on-solve header.top{display:none}}
+@media(max-width:999px) and (max-height:330px){body.on-solve header.top{display:none}html.fmode.on-code{--hh:0px}}
 @media(max-width:999px) and (max-height:240px) and (pointer:coarse){.wmain{display:flex}.wsbar,.wmob,.wmain>.wact,.wt .wtabs,.wl .wtabs{display:none}}   /* only a keyboard leaves so little */
 @media(max-width:999px) and (max-height:240px) and (pointer:fine){.ws:not([data-pane=code]) .wmain>.wact:has(#ws-stop[hidden]){display:none}}   /* or a page enlarged to 400 %: that keeps its bars, with Run beside the code only */
 @media(min-width:1000px) and (max-height:500px) and (pointer:coarse){.wr{grid-template-rows:minmax(0,1fr) 10px 52px}.wstat{display:none}}   /* a tablet's: Run stays in sight */
@@ -1961,7 +2022,7 @@ html[data-anim=full] .tdo:has(.tdl:active)>.btn{transform:scale(.97)}
 /* the window where it is chosen */
 dialog.pathdlg{padding:0;width:min(900px,96vw);height:min(760px,92vh);height:min(760px,92dvh);overflow:hidden}dialog.pathdlg[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 .pdh{position:relative;padding:22px 64px 14px 26px}.pdh h3{margin:0 0 4px;font-size:21px}.pdh p{margin:0;max-width:64ch;font-size:15px;line-height:1.45;color:var(--mute)}.pdh .dx{position:absolute;top:14px;inset-inline-end:14px}
-.pdb{position:relative;overflow-y:auto;overscroll-behavior:contain;padding:4px 26px 22px;scrollbar-width:thin}
+.pdb{position:relative;overflow-y:auto;overscroll-behavior:contain;padding:4px 26px 22px}
 .pdg{display:flex;flex-wrap:wrap;gap:8px}.pdg button{min-height:36px;padding:0 14px;border-radius:999px;font-size:14px}.pdg .on{background:var(--acsoft);border-color:var(--ac);color:var(--actext)}
 .pdc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 32px;margin-top:20px}.pdc h4{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 8px;font-size:15px}.pdc h4 .lnk{font-size:13.5px;font-weight:500}
 .pdall fieldset{margin:0 0 12px;padding:0;border:0;min-width:0}.pdall legend{padding:0;width:100%}.pdall label{display:flex;align-items:center;gap:10px;min-height:36px;padding:0 8px;border-radius:var(--r1);font-size:15px;line-height:1.3;cursor:pointer}@media(hover:hover){.pdall label:hover{background:var(--fill)}}
@@ -1972,7 +2033,7 @@ dialog.pathdlg{padding:0;width:min(900px,96vw);height:min(760px,92vh);height:min
 .pdo .icon{width:36px;height:36px;min-height:0;border:0;background:none;color:var(--mute)}.pdo .icon:disabled{opacity:.25}.pdo [data-mv="-1"] .ic{transform:rotate(180deg)}
 .pdl{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;margin-top:22px;padding-top:18px;border-top:1px solid var(--hair);font-size:15px}
 .pdt{display:none}.pdf{display:flex;align-items:center;gap:10px;padding:12px 26px max(12px,env(safe-area-inset-bottom));border-top:1px solid var(--hair)}.pdf>span{flex:1;font-size:14px;color:var(--mute)}
-@media(pointer:coarse){.pdall label{min-height:44px}.pdg button,.pdf button,.plb{min-height:44px}.pdo li{grid-template-columns:36px minmax(0,1fr) 44px 44px}.pdo .icon{width:44px;height:44px}.pline.inmenu .plb{min-width:44px;min-height:44px}.plw a{display:inline-block;padding-block:12px;margin-block:-10px}.pdc h4 .lnk{min-height:44px;margin-block:-10px}}
+@media(pointer:coarse){.pdall label{min-height:44px}.pdg button,.pdf button,.plb{min-height:44px}.pdo li{grid-template-columns:36px minmax(0,1fr) 44px 44px}.pdo .icon{width:44px;height:44px}.pline.inmenu .plb{min-width:44px;min-height:44px}.plw a{position:relative;display:inline-block;padding-block:12px;margin-block:-10px}.pdc h4 .lnk{min-height:44px;margin-block:-10px}}
 @media(max-width:700px){dialog.pathdlg{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border-radius:0}.pdh{padding:max(16px,env(safe-area-inset-top)) 60px 12px 18px}.pdb{padding-inline:18px}.pdc{grid-template-columns:minmax(0,1fr)}.pdf{padding-inline:18px}.pline{margin-top:36px}.pline:not(.inmenu) .plhd .wd{display:none}.pls.many i:not(.now){width:6px;height:6px}
  .pdt{display:flex;margin-top:18px}.pdt button{flex:1;justify-content:center;min-height:40px}.pdc{margin-top:14px}.pdc:not(.ord)>:last-child,.pdc.ord>:first-child{display:none}
  .home-hero .stats:not(.big){grid-template-columns:repeat(3,minmax(0,1fr))}.home-hero .stats:not(.big) .stat:nth-child(n){border-top:0;padding:13px 0 13px 14px;border-inline-start:1px solid var(--hair)}.home-hero .stats:not(.big) .stat:first-child{padding-inline-start:0;border-inline-start:0}}
@@ -2374,7 +2435,7 @@ button.linkb{display:inline;border:0;background:none;padding:0;min-height:0;colo
 /* --- forced colours (Windows high contrast): the browser takes every ground and shadow away and colours the words itself. Small shapes keep
    their own colours, what floats gets an edge, and what is chosen gets the system's colour for it: a ground was all that said so --- */
 @media (forced-colors:active){
- ::before,::after,mark,.pls i,.pdgrip,.td,.pip,.pbar,.dcbar,.msegs,.stairs,.prm,.tpv,.swi,.lsf,.lscroll,.pz-dots,.pz-stage,.cmw,.wed,.updtile,.stepln,.dpl,.heat,.hleg,input[type=checkbox]{forced-color-adjust:none}
+ ::before,::after,mark,.pls i,.pdgrip,.ti-d,.pip,.pbar,.dcbar,.msegs,.stairs,.prm,.tpv,.swi,.lsf,.lscroll,.pz-dots,.pz-stage,.cmw,.wed,.updtile,.stepln,.dpl,.heat,.hleg,input[type=checkbox]{forced-color-adjust:none}
  dialog,.toast,.wpop,.side,.toc,.pside{outline:1px solid CanvasText}.updmodal{outline:0}.updcard{border:1px solid}#settings form::before,.lbar::before{background:Canvas}
  html[data-theme] :is([aria-current]:not([aria-current=false]),[aria-selected=true],[aria-pressed=true],[role=radio][aria-checked=true]){forced-color-adjust:none;background:Highlight;color:HighlightText;--ok:HighlightText;--mute:HighlightText;--pipbd:HighlightText;--bg:Highlight;--card:Highlight;--tbg:Highlight;--pbg:Highlight;--sparksoft:transparent}
  html[data-theme] :is([aria-current]:not([aria-current=false]),[aria-selected=true],[aria-pressed=true]) :not(.pip,.tpv,.tpv *){color:inherit}

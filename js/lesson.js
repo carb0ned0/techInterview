@@ -123,7 +123,7 @@ function lvShow(sec, n) {
 function lvGo(sec, t, n) {
   const P = store.get("lvat", {}); P[t.id] = [n, Math.max(n, (P[t.id] || [0, 0])[1])]; store.set("lvat", P);
   lvShow(sec, n); drawPractice(sec, t);
-  const v = $(".lvl.cur", sec), y = $(".lesson", sec).getBoundingClientRect().top - $("header.top").offsetHeight;
+  const v = $(".lvl.cur", sec), y = $(".lesson", sec).getBoundingClientRect().top - topH();
   if (y < 0) window.scrollBy({ top: y, behavior: "instant" });   // the line of steps sticks to the top: go back up to where it starts
   landOn($("h2", v)); Motion.enter(v);
 }

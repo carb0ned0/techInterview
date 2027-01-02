@@ -645,8 +645,10 @@ const mine = name => { section++; const y = !ONLY.length || ONLY.includes(sectio
   }
     // in a Claude artifact the browser may block its storage and progress still has a place: found a few seconds after the start
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } });
-    await ctx.addInitScript(() => { Object.defineProperty(window, "localStorage", { get() { throw new DOMException("blocked", "SecurityError"); } }); window.sent = {}; const C = sessionStorage, late = C.length ? 300 : 5000, wait = ms => new Promise(r => setTimeout(r, ms));
-      window.claude = { use: async what => what === "user" ? { id: async () => "me" } : { collection: () => ({ get: async () => { await wait(late); return { docs: Object.keys(C).filter(k => k.startsWith("doc:")).map(k => ({ data: () => JSON.parse(C.getItem(k)) })) }; } }), doc: k => ({ set: async v => { await wait(300); window.sent[k] = v.v; C.setItem("doc:" + k, JSON.stringify(v)); } }) } }; });
+    // the artifact's storage lives out here: the browser may forget sessionStorage when a file:// page loads again
+    const docs = {}; await ctx.exposeFunction("docsAll", () => Object.values(docs)); await ctx.exposeFunction("docsSet", (k, v) => { docs[k] = v; });
+    await ctx.addInitScript(() => { Object.defineProperty(window, "localStorage", { get() { throw new DOMException("blocked", "SecurityError"); } }); window.sent = {}; const wait = ms => new Promise(r => setTimeout(r, ms));
+      window.claude = { use: async what => what === "user" ? { id: async () => "me" } : { collection: () => ({ get: async () => { const D = await window.docsAll(); await wait(D.length ? 300 : 5000); return { docs: D.map(v => ({ data: () => v })) }; } }), doc: k => ({ set: async v => { await wait(300); window.sent[k] = v.v; await window.docsSet(k, v); } }) } }; });
     const pg = await ctx.newPage(); pg.on("pageerror", e => errors.push("artifact: " + e.message)); await pg.route(/^https?:/, r => r.abort()); await pg.goto(URL + "#solve-w1"); await pg.waitForTimeout(600);
     await pg.evaluate(() => WS.ed.set("mine = 42")); await pg.waitForFunction(() => Object.keys(window.sent).some(k => /code/.test(k)), null, { timeout: 20000 }).catch(() => {}); await pg.waitForTimeout(1500); const line = await pg.textContent("#ws-saved"); await pg.evaluate(() => WS.ed.set("mine = 43")); await pg.waitForTimeout(900);
     const at = await pg.evaluate(() => [document.querySelector("#toast").hidden, document.querySelector("#ws-saved").textContent.trim(), /mine = 4[23]/.test(Object.values(window.sent).join())]);
@@ -656,7 +658,7 @@ const mine = name => { section++; const y = !ONLY.length || ONLY.includes(sectio
     check(pin[0] !== pin[1] && pin[0] === pin[2], "with a blocked storage the contents beside the page can be put away and brought back", pin);
     pg.on("dialog", d => d.accept()); await pg.click("#set-btn"); await pg.setInputFiles("#set-file", { name: "progress.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ app: "techinterview", data: { solved: '{"w1":1,"w3":1}', "note:h1": '"my note"' } })) });
     const came = await pg.waitForFunction(() => performance.getEntriesByType("navigation")[0].type === "reload" && typeof solved !== "undefined" && Object.keys(solved).sort().join() === "w1,w3" && store.get("note:h1") === "my note", null, { timeout: 15000, polling: 100 }).then(() => true, () => false);
-    check(came, "a progress file that is loaded there has arrived before the page loads again", came || await pg.evaluate(() => [performance.getEntriesByType("navigation")[0].type, Object.keys(sessionStorage).join()])); await ctx.close();
+    check(came, "a progress file that is loaded there has arrived before the page loads again", came || await pg.evaluate(() => [performance.getEntriesByType("navigation")[0].type, Object.keys(solved).join()])); await ctx.close();
   }
 
   if (mine("Saved data that is damaged: every page opens, and what you do is kept"))
