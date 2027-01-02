@@ -534,6 +534,8 @@ const LESSON_TOPICS = ["warm", "arrays", "strings", "two", "window", "stack"];
     check(ed === ",,true,false,false" && all === ",true", "Back to the default in Edit changes only what Edit shows. Reset search in the settings resets all of it", [ed, all]);
     const KIND = ["lesson", "problem", "design", "topic", "page", "act", "part", "set"]; await set(Object.fromEntries(KIND.map(k => ["sk_" + k, false]))); const o1 = await type("sliding window"), o2 = await type("qwxzv"), o3 = await type("binary search"); await p.click("#find [role=option]:last-child >> text=Search everything once"); const o4 = await p.evaluate(() => document.querySelectorAll("#find .frow").length); const o5 = await type("binary search t"); await set({ sk_lesson: false }); await shut(); await def();
     check([o1, o3].every(o => !/Nothing here/.test(o.text) && /switched off in Settings, Search/.test(o.text)) && /Nothing here is called/.test(o2.text) && o4 > 6 && /switched off/.test(o5.text), "what isn't found only because its kind is switched off says so, and can be looked for once", [o1.text, o3.text, o4]);
+    await type(""); await set({ sp_cont: false, sp_apps: false, sp_acts: false, spLast: false }); await shut(); await open(); await p.fill("#find-q", ""); const bare = await p.evaluate(() => [document.querySelectorAll("#find [role=option]").length, document.querySelector(".fsel").offsetHeight, document.querySelector("#find-q").getAttribute("aria-activedescendant")]); await shut(); await def();
+    check(bare.join() === "0,0,", "with nothing to show before you type, nothing looks chosen", bare);
     // 7c: more
     await c.close(); }
 

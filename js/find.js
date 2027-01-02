@@ -362,7 +362,7 @@ fast power, fast exponentiation, binary exponentiation | dsa.math | O(log e) mul
     if (c.matches(".ft")) x = mid(c); let best = i, far = 1e9; E.forEach((e, k) => { const s = Math.abs(mid(e) - x); if (e.offsetTop === to && s < far) { far = s; best = k; } }); return best;
   }
   function pick(i, glide, mouse) {
-    const old = row(at), a = row(i); if (old) old.setAttribute("aria-selected", "false"); at = i; if (!a) return;
+    const old = row(at), a = row(i); if (old) old.setAttribute("aria-selected", "false"); at = i; if (!a) { sel.style.height = "0"; inp.removeAttribute("aria-activedescendant"); return; }   // nothing is there to be chosen
     a.setAttribute("aria-selected", "true"); inp.setAttribute("aria-activedescendant", a.id);
     sel.classList.toggle("cut", !glide); sel.style.height = a.offsetHeight + "px"; sel.style.width = a.offsetWidth + "px"; sel.style.transform = `translate(${a.offsetLeft}px,${a.offsetTop}px)`; if (a.matches(".ft")) midX = a.offsetLeft + a.offsetWidth / 2;
     if (!mouse) { if (i) a.scrollIntoView({ block: "nearest" }); else list.scrollTop = 0; }
