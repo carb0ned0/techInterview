@@ -1391,7 +1391,7 @@ r = NULL;`,
   }
   function press(s, key, add, inp) {
     if (key === "again") { Object.assign(s, fresh(inp), { asked: s.asked }); add(inp.dryers ? [16, 18, 19, 20] : [16, 18], s, "All the plates are dirty again, and nobody has started. Now you decide who takes the next turn.", "A new <code>ch</code>, and every goroutine at its start. You play the scheduler: choose who runs next."); return; }
-    if (s.end) { add(null, s, s.end === "ok" ? "The washing-up is finished. Press \"Start again\" to do it once more." : "Nobody can move any more. Press \"Start again\", or open Change it.", s.end === "ok" ? "The program has ended. Press \"Run again\"." : "The program was stopped by the deadlock. Press \"Run again\", or open Change it."); return; }
+    if (s.end) { add(null, s, s.end === "ok" ? "The washing-up is finished. Press \"Start again\" to do it once more." : "Nobody can move any more. The washing-up can only begin again from the start.", s.end === "ok" ? "The program has ended. Press \"Run again\"." : "The program was stopped by the deadlock. It can only run again from the start."); return; }
     s.now = key; const ch = `<code>ch</code>`;
     if (key === "w") {
       const p = s.next;
@@ -1413,7 +1413,7 @@ r = NULL;`,
       finish(s, inp, add); return;
     }
     const d = s.D.find(x => x.k === key);
-    if (!d) { s.now = ""; add(null, s, "This helper isn't here today. You can invite one more under Change it.", "That goroutine wasn't started. You can start one more under Change it."); return; }
+    if (!d) { s.now = ""; add(null, s, "This helper isn't here today, so nobody takes that turn.", "That goroutine wasn't started, so it can't run."); return; }
     const w = me[key], c = `<code>${cn[key]}</code>`;
     if (d.home) { add([10], s, `${w} has gone home, because no more plates are coming.`, `${c} has returned: its <code>range</code> loop is over.`); return; }
     if (d.wait) { add([10], s, `${w} is still waiting with empty hands. Only a new plate can help.`, `${c} is still blocked at <code>range ch</code>. Only a send${inp.close === "yes" ? " or a <code>close</code>" : ""} can wake it.`); return; }
