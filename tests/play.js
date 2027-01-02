@@ -75,6 +75,11 @@ for (const P of L) {
   // the start and end cards: what to look for, what you just saw, and one question that needs no picture
   text(id, "watch", P.watch, 110); text(id, "got", P.got, 220); if (!P.quiz) bad(`${id}: ask one question at the end (quiz)`);
   for (const Q of P.quiz ? (typeof P.quiz === "function" ? [P.start, ...(P.tries || []).map(t => t.inp)].map(x => P.quiz(PLAYER.copy(x))) : [P.quiz]) : []) { text(id, "quiz question", Q.q, 160); text(id, "quiz reason", Q.why, 260); if (!Array.isArray(Q.opts) || Q.opts.length < 2 || Q.opts.length > 4 || !(Q.a >= 0 && Q.a < Q.opts.length)) bad(`${id}: quiz needs 2 to 4 opts and a, the index of the right one`); else Q.opts.forEach(o => { text(id, "quiz option", o, 60); noTag(id, "quiz option", o); }); }
+  // the fields for the learning cycle, all optional: what you can do afterwards, how the picture is the lesson's idea, and the second example
+  if (P.aim !== undefined) text(id, "aim", P.aim, 110); if (P.link !== undefined) text(id, "link", P.link, 180);
+  if (P.turn !== undefined) { const T = P.turn; text(id, "turn", { e: T.e, c: T.c }, 110); const no = T.inp && P.check ? P.check(PLAYER.copy(T.inp)) : ""; if (!T.inp) bad(`${id}: turn needs inp, the second example`); else if (no) bad(`${id}: turn isn't allowed by check(): ${no}`);
+    else { const A = PLAYER.run(P, P.start), B = PLAYER.run(P, T.inp); if (JSON.stringify(A.steps) === JSON.stringify(B.steps)) bad(`${id}: turn is the same example as start`); if (B.steps.length < 5) bad(`${id}: turn has only ${B.steps.length} steps, it needs at least 5`); if (!B.steps.some(s => s.ask)) bad(`${id}: turn asks nothing: in "Your turn" the learner answers questions`); } }
+  (P.goals || []).forEach((g, k) => { for (const f of ["hint", "how"]) if (g[f] !== undefined) text(id, `challenge ${k + 1}, ${f}`, g[f], f === "hint" ? 110 : 180); });
   if (P.tall !== undefined && String(P.tall).length < 20) bad(`${id}: tall must say why the picture can't be smaller`);
   for (const [k, lo, hi] of [["think", 2, 4], ["life", 2, 4], ["map", 3, 8]]) if (!Array.isArray(P[k]) || P[k].length < lo || P[k].length > hi) bad(`${id}: ${k} needs ${lo} to ${hi} entries`); else P[k].flat().forEach(x => typeof x === "string" ? text(id, k, x, 260) : bad(`${id}: ${k} is shown in both views, so it can't have a text for each ({ e, c })`));
   if (P.hint !== undefined) typeof P.hint === "function" ? bad(`${id}: hint can't be a function, the page would show its source`) : text(id, "hint", P.hint, 280);
@@ -91,7 +96,7 @@ for (const P of L) {
   if (JSON.stringify(P.life.concat(P.think, P.map.flat(), P.limit)).match(EMO)) bad(`${id}: has an emoji`);
   const max = P.lang === "prose" ? 170 : 62; for (const l of P.code ? PLAYER.codeOf(P, P.start).split("\n") : []) if (l.length > max) bad(`${id}: code line longer than ${max} letters: ${l}`);
   try {
-    const inputs = [["start", P.start], ...(P.tries || []).map((t, k) => ["try " + (k + 1), t.inp])];
+    const inputs = [["start", P.start], ...(P.turn && P.turn.inp ? [["turn", P.turn.inp]] : []), ...(P.tries || []).map((t, k) => ["try " + (k + 1), t.inp])];
     if (P.random) { const r = rnd(7 + SEED); for (let k = 0; k < N; k++) inputs.push(["random " + JSON.stringify(k), P.random(r)]); }
     for (const [w, inp] of inputs) {
       const err = P.check ? P.check(PLAYER.copy(inp)) : ""; if (err) { bad(`${id}: ${w} isn't allowed by check(): ${err}`); continue; }
@@ -99,7 +104,7 @@ for (const P of L) {
       const before = JSON.stringify(inp), R = PLAYER.run(P, inp); checkRun(P, R, w.startsWith("random") ? w + " " + before.slice(0, 160) : w); if (JSON.stringify(inp) !== before) bad(`${id}: run() changed its input`);
       if (JSON.stringify(PLAYER.run(P, inp).steps) !== JSON.stringify(R.steps)) bad(`${id}: the same input gives a different run the second time`);
       pyJob(P, R, w + " " + before.slice(0, 200));
-      if (w === "start") for (const code of [false, true]) R.steps.forEach((s, i) => { if (i && PLAYER.say(s, code) === PLAYER.say(R.steps[i - 1], code)) bad(`${id}: step ${i + 1} says the same as the step before (${code ? "code" : "everyday"}), so Next seems to do nothing. Say what is different: "${plain(PLAYER.say(s, code)).slice(0, 80)}"`); });
+      if (w === "start" || w === "turn") for (const code of [false, true]) R.steps.forEach((s, i) => { if (i && PLAYER.say(s, code) === PLAYER.say(R.steps[i - 1], code)) bad(`${id}: step ${i + 1} says the same as the step before (${code ? "code" : "everyday"}), so Next seems to do nothing. Say what is different: "${plain(PLAYER.say(s, code)).slice(0, 80)}"`); });
     }
     const S = PLAYER.run(P, P.start);
     (P.goals || []).forEach((g, k) => {
