@@ -569,7 +569,7 @@ const PLAYER = (() => {
       { const a = document.activeElement; if (a && a !== t && a.matches && a.matches(TEXT) && root.contains(a)) { a.blur(); if (!t.isConnected || t.disabled) return; t.focus({ preventScroll: true }); } }   // apply what was typed first
       if (d.p === "start") { mem.started = 1; show(true); if (typeof Motion !== "undefined" && Motion.full()) [".pz-words", ".pz-pic"].forEach((s, k) => Motion.rise(q(s), k)); q("[data-p=next]").focus({ preventScroll: true }); if (typeof haptic === "function") haptic("tick"); greet(); }
       else if (d.p === "close") shut();
-      else if (d.eq !== undefined) { const Q = now(P.quiz, R.inp); mem.eq = { k: +d.eq, of: quizKey(Q) }; if (typeof haptic === "function") haptic(mem.eq.k === Q.a ? "success" : "warn"); show(); landOn(q(".pz-eq"), true); }
+      else if (d.eq !== undefined) { const Q = now(P.quiz, R.inp); mem.eq = { k: +d.eq, of: quizKey(Q) }; if (typeof haptic === "function") haptic(mem.eq.k === Q.a ? "success" : "warn"); show(); landOn(q(".pz-eq"), true); if (stacked()) { const w = q(".pz-words"); w.scrollTop += q(".pz-eq").getBoundingClientRect().top - w.getBoundingClientRect().top - 10; } }
       else if (d.p === "next") { if (playing && !asking) stop(); next(); }
       else if (d.p === "back") { stop(); if (asking) { asking = false; show(); } else go(i - 1); }
       else if (d.p === "first") { stop(); go(0); }
