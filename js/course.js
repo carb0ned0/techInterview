@@ -1,5 +1,5 @@
 // The course: parts → chapters → lessons, in order (syllabus in content/atlas/path.js).
-// Pages: #course (the outline), #ch-<n> (one chapter and its lessons), #c-<concept id> (one lesson,
+// Pages: #course (the outline), #ch-<name> (one chapter and its lessons; #ch-<number> leads there too), #c-<concept id> (one lesson,
 // drawn by openConcept in js/atlas.js, with previous / next in course order).
 
 let COURSE = null, CPRAC = null, LESSONIX = null;
@@ -21,15 +21,17 @@ function courseTree() {
       const j = ls.findIndex(x => x.id === c.after);
       if (j >= 0) { ls.splice(ls.indexOf(c), 1); ls.splice(ls.findIndex(x => x.id === c.after) + 1, 0, c); }
     }
-    return { ch, no: ++chapterNo, ls };
+    return { ch, no: ++chapterNo, at: ch.at, ls };
   }) }));
   const left = CONS.filter(c => !seen.has(c.id));   // a concept no chapter selects still gets taught
-  if (left.length) COURSE[COURSE.length - 1].ch.push({ ch: { n: "More topics", why: "" }, no: ++chapterNo, ls: left });
+  if (left.length) COURSE[COURSE.length - 1].ch.push({ ch: { n: "More topics", why: "" }, no: ++chapterNo, at: "more", ls: left });
   return COURSE;
 }
 const partFam = P => ICF["d-" + P.p.ch[0].sel[0].split(":")[0]] || "";   // the colour of a part, when icons are coloured: that of its first subject
 const courseChapters = () => courseTree().flatMap(P => P.ch.map(ch => Object.assign(ch, { P })));
 const courseLessons = () => courseTree().flatMap(P => P.ch.flatMap(ch => ch.ls.map((c, i) => ({ c, P, ch, num: ch.no + "." + (i + 1) }))));
+// A chapter by its name in an address ("python"), or by its number now. Every link has the name: it stays right when a chapter moves.
+const chAt = x => courseChapters().find(ch => ch.at === x || ch.no === +x);
 // where a concept sits in the course: {c, P, ch, num, i (index in course), prev, next}
 function lessonInfo(cid) {
   if (!LESSONIX) { const all = courseLessons(); LESSONIX = {}; all.forEach((l, i) => { LESSONIX[l.c.id] = Object.assign(l, { i, prev: all[i - 1], next: all[i + 1] }); }); }
@@ -86,7 +88,7 @@ function chState(ch) {
   CHST.set(ch.no, x); return x;
 }
 // the button to the next chapter names what is left there: to start it, to go on with it, or only to look
-const toChapter = (ch, s = chState(ch).s) => `<a class="btn go" href="#ch-${ch.no}">${s > 1 ? "Go to" : s ? "Continue with" : "Start"} Chapter ${ch.no}: ${esc(ch.ch.n)} ${Ic("fwd")}</a>`;
+const toChapter = (ch, s = chState(ch).s) => `<a class="btn go" href="#ch-${ch.at}">${s > 1 ? "Go to" : s ? "Continue with" : "Start"} Chapter ${ch.no}: ${esc(ch.ch.n)} ${Ic("fwd")}</a>`;
 // what the marks mean, in one line: the same four marks are used in the menu, the course, chapters and the tracker
 const markKeyHTML = more => `<p class="markkey small">${[0, 1, 2, 3].map(s => `<span${s === 3 ? ' title="Done, plus the level 4 problems and every question right"' : ""}>${eyeDot(s)} ${STN[s]}</span>`).join("")}${more || ""}</p>`;
 const nextLesson = () => pathLessons().find(l => !lessonDone(l.c));
@@ -105,7 +107,7 @@ let NAVK = "";
 function freshNav() {
   myPath(); if (NAVK === MYPK) return; NAVK = MYPK;
   const id = (curView || "").split("/")[0], c = id.startsWith("c-") && CI[id.slice(2)], nav = $("#concept .cnav");
-  if (c && nav) nav.innerHTML = lessonNav(c); else if (id.startsWith("cp-") && cpState(courseChapters().find(ch => ch.no === +id.slice(3))).pass) openCheckpoint(id.slice(3), 1);
+  if (c && nav) nav.innerHTML = lessonNav(c); else if (id.startsWith("cp-") && cpState(chAt(id.slice(3))).pass) openCheckpoint(id.slice(3), 1);
 }
 function myPath() {
   const want = store.get("mypath", {}).c, k = Array.isArray(want) ? want.join("|") : "";
@@ -129,7 +131,7 @@ function pathLine(where) {
   const side = where === "side", H = side ? "span" : "h2";
   return `<section class="pline${side ? " inmenu" : ""}" aria-labelledby="pl-${where}"><div class="plhd"><${H} id="pl-${where}">${P.own ? "Your path" : "The whole course"}</${H}><span class="small">${d} of ${n}<span class="wd"> chapter${n === 1 ? "" : "s"} done</span></span><button type="button" class="plb" data-path-edit aria-label="${P.own || d || side ? "Edit your path" : "Make it yours: edit your path"}">${Ic("write")}<span>${P.own || d ? "Edit" : "Make it yours"}</span></button></div>
   <div class="pls${n > 16 ? " many" : ""}" role="img" aria-label="${d} of ${n} chapters done${now ? `. You are at chapter ${i + 1} on the line, ${esc(now.ch.n)}` : ""}">${P.ch.map(ch => { const x = chState(ch); return `<i class="${x.done ? "ok" : x.s ? "part" : ""}${ch === now ? " now" : ""}" title="${esc(ch.ch.n)}${x.done ? ": finished" : x.d ? `: ${x.d} of ${x.n} lessons` : ""}"></i>`; }).join("")}</div>
-  <p class="plw">${now ? `<a href="#ch-${now.no}"><b>${esc(now.ch.n)}</b></a> <span class="small">· ${X.all ? "checkpoint left" : `${X.d} of ${X.n} lessons`}${nx && !side ? `, then ${esc(nx.ch.n)}` : ""}</span>` : `<b>Every chapter on ${P.own ? "your path" : "the path"} is finished</b>`}</p></section>`;
+  <p class="plw">${now ? `<a href="#ch-${now.at}"><b>${esc(now.ch.n)}</b></a> <span class="small">· ${X.all ? "checkpoint left" : `${X.d} of ${X.n} lessons`}${nx && !side ? `, then ${esc(nx.ch.n)}` : ""}</span>` : `<b>Every chapter on ${P.own ? "your path" : "the path"} is finished</b>`}</p></section>`;
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-path-edit]"); if (b) { const s = $("#settings"); if (s && s.open) s.close(); if (typeof DRAWER !== "undefined" && DRAWER.which()) { DRAWER.close(); $("#sb-toggle").focus({ preventScroll: true }); } editPath(); } });
 
@@ -151,7 +153,7 @@ function drawCourse() {
   const now = nx ? nx.ch : chs.find(ch => !chState(ch).done);
   // the two ways on: the next lesson leads, and Today says what waits there. With nothing left to continue, Today leads
   const go = (h, i, t, x, main) => `<a class="btn cgo${main ? " go" : ""}" href="#${h}">${Ic(i)}<small>${t}<span class="vh">: </span></small><b>${x}</b></a>`, tw = todayWords(), due = tw !== "All done for today";
-  const ways = nx ? [`c-${nx.c.id}`, "play", f > 0 ? "Continue" : nx.c === all[0].c ? "Start the course" : "Start your path", `${nx.num} ${esc(nx.c.n)}`] : now ? ["cp-" + now.no, "flag", "Continue", `Checkpoint of Chapter ${now.no}`] : 0;
+  const ways = nx ? [`c-${nx.c.id}`, "play", f > 0 ? "Continue" : nx.c === all[0].c ? "Start the course" : "Start your path", `${nx.num} ${esc(nx.c.n)}`] : now ? ["cp-" + now.at, "flag", "Continue", `Checkpoint of Chapter ${now.no}`] : 0;
   el.innerHTML = `<header class="chero cphero">
     <div class="cpt"><h1 class="tih">${SIGN[0]}<span class="vh">Tech Interview</span><span class="tiw">${SIGN[1]}</span></h1>
     <p class="lede">One course, in order: ${COURSE.length} parts, ${chs.length} chapters and ${all.length} lessons. Each lesson opens with a real problem, teaches it, and ends with you using it. Nothing is locked: start anywhere.</p></div>
@@ -163,7 +165,7 @@ function drawCourse() {
   ${COURSE.map(P => { const pcs = P.ch.flatMap(ch => ch.ls), pd = pcs.filter(c => M.get(c.id).s >= 2).length, cl = P.ch.filter(ch => !chState(ch).done).length, pf = Math.min(cl ? 99 : 100, p100(avgF(pcs, M))); return `<section class="cpart">
     <div class="parth"><span>Part ${P.pi + 1}</span><h2>${esc(P.p.n)}</h2><p>${esc(P.p.why)}</p></div>
     <div class="partprog"><span class="small"><b>${pf}%</b> · ${pd} of ${pcs.length} lessons done${cl && pd === pcs.length ? `, ${cl === 1 ? "a checkpoint" : cl + " checkpoints"} left` : ""}</span>${pbar(pf, 100, "part:" + P.pi)}</div>
-    <div class="chcards">${P.ch.map(ch => { const X = chState(ch); return `<a class="chcard${X.done ? " done" : ch === now ? " now" : X.s ? " going" : ""}" href="#ch-${ch.no}"${ch === now ? ' aria-current="step"' : ""}>
+    <div class="chcards">${P.ch.map(ch => { const X = chState(ch); return `<a class="chcard${X.done ? " done" : ch === now ? " now" : X.s ? " going" : ""}" href="#ch-${ch.at}"${ch === now ? ' aria-current="step"' : ""}>
       <span class="chtop"><span class="chno ${partFam(P)}"><span class="vh">Chapter </span>${ch.no}</span><b>${esc(ch.ch.n)}</b>${X.done ? `<span class="chbadge" data-mv="tick" data-g="cht:${ch.no}" data-v="1">${Ic("check")}<span class="vh"> Complete</span></span>` : ""}</span><span class="small chwhy">${esc(ch.ch.why || "")}</span>
       ${pipsHTML(ch.ls, M)}<span class="small chmeta"><span>${X.d} of ${ch.ls.length} lessons${X.d || !X.s ? "" : ` · ${p100(X.p)}%`}</span>${X.done || !X.s ? "" : X.all ? `<span class="chleft">Checkpoint left</span>` : X.cp ? `<span>Checkpoint passed</span>` : ""}</span></a>`; }).join("")}</div>
   </section>`; }).join("")}`;
@@ -174,7 +176,7 @@ function drawCourse() {
 // ---------- one chapter ----------
 const segsHTML = S => `<span class="msegs" aria-hidden="true">${S.st.map(x => `<i class="${x.ok ? "ok" : ""}" style="--f:${x.f.toFixed(2)}" title="${x.n}: ${x.ok ? "done" : Math.round(x.f * 100) + "%"}"></i>`).join("")}</span>`;
 function openChapter(no) {
-  const chs = courseChapters(), ch = chs.find(x => x.no === +no), el = $("#chapter"); if (!ch) return;
+  const ch = chAt(no), el = $("#chapter"); if (!ch) return;
   const prac = coursePractice(), np = ch.ls.reduce((a, c) => a + (prac[c.id] || []).length, 0), M = progMap(ch.ls);
   const X = chState(ch), ncp = cpList(ch).length;
   const nx = ch.ls.find(c => M.get(c.id).s < 2), d = X.d, f = X.p, { prev, next } = aroundCh(ch);
@@ -188,15 +190,15 @@ function openChapter(no) {
    ${nx ? `<div class="cps"><p class="cpstats"><span><i>${d} of ${ch.ls.length} lessons done</i>${np ? `<u> · </u><i>${np} practice problems</i>` : ""}<u> · </u><i>a video in each lesson</i></span>${X.cp === null ? "" : `<span>To finish the chapter: every lesson${X.cp ? ", as the checkpoint is passed" : ", then the checkpoint"}</span>`}</p>
     <a class="btn go" href="#c-${nx.id}">${Ic("play")} ${some ? "Continue: " + esc(nx.n) : "Start this chapter"}</a></div>`
     : !X.done ? `<div class="cps"><p class="cpstats"><b>All ${ch.ls.length} lessons done. One thing left: the checkpoint</b><span>${ncp} problems mixed from the whole chapter, without the lessons open. Pass ${need} of ${ncp} and the chapter is finished.</span></p>
-    <a class="btn go" href="#cp-${ch.no}">${Ic("flag")} ${cpState(ch).start ? "Continue the checkpoint" : "Take the checkpoint"}</a></div>` : ""}</header>
+    <a class="btn go" href="#cp-${ch.at}">${Ic("flag")} ${cpState(ch).start ? "Continue the checkpoint" : "Take the checkpoint"}</a></div>` : ""}</header>
   ${X.done ? `<div class="donecard chdone"><div class="dctop"><span class="dcbig" aria-hidden="true">${Ic("party")}</span><div><p class="dctag">Chapter ${ch.no} complete</p><h2>${esc(ch.ch.n)}</h2><p class="small">All ${ch.ls.length} lessons done${X.cp ? ", and the checkpoint passed" : ""}.</p></div></div>
     <div class="dcpips" aria-hidden="true">${ch.ls.map(c => `<span class="dcpip${M.get(c.id).s === 3 ? " m" : ""}">${Ic(M.get(c.id).s === 3 ? "star" : "check")}</span>`).join("")}</div>
     <p class="acts">${next ? toChapter(next) : pathEnd()}</p></div>` : ""}
   <ol class="llist">${ch.ls.map((c, i) => { const x = M.get(c.id), on = c === nx; return `<li><a class="lrow${x.s >= 2 ? " done" : on ? " now" : x.S.f > 0 ? " going" : ""}" href="#c-${c.id}"${on ? ' aria-current="step"' : ""}>
     <span class="lnum">${ch.no}.${i + 1}</span><span class="lt"><b>${oneWord(esc(c.n))}</b><span class="small lfacts">${facts(c)}</span></span>${segsHTML(x.S)}<span class="lrst">${(x.s >= 2 ? eyeDot : stDot)(x.s, x.S.f, c.id)}<span class="lrlab">${x.s >= 2 ? STN[x.s] : on ? `${part ? "Continue" : "Next"} ${Ic("fwd")}` : x.S.f > 0 ? p100(x.S.f) + "%" : ""}</span></span></a></li>`; }).join("")}
-   ${ncp >= 3 ? `<li><a class="cpcard${X.cp ? " done" : X.all ? " now" : ""}" href="#cp-${ch.no}"><span class="ltile">${Ic("flag")}</span><span class="lt"><b>Chapter checkpoint</b><span class="small">${ncp} problems mixed from across this chapter, in no particular order, so you have to recognise which idea each one needs. Pass ${need} of ${ncp}: with that and every lesson done, the chapter is finished.</span></span><span class="lrst">${stDot(X.cp ? 2 : cpState(ch).start ? 1 : 0)}<span class="lrlab">${X.cp ? "Passed" : cpState(ch).start ? "Continue" : X.all ? `Next ${Ic("fwd")}` : "Last step"}</span></span></a></li>` : ""}</ol>
+   ${ncp >= 3 ? `<li><a class="cpcard${X.cp ? " done" : X.all ? " now" : ""}" href="#cp-${ch.at}"><span class="ltile">${Ic("flag")}</span><span class="lt"><b>Chapter checkpoint</b><span class="small">${ncp} problems mixed from across this chapter, in no particular order, so you have to recognise which idea each one needs. Pass ${need} of ${ncp}: with that and every lesson done, the chapter is finished.</span></span><span class="lrst">${stDot(X.cp ? 2 : cpState(ch).start ? 1 : 0)}<span class="lrlab">${X.cp ? "Passed" : cpState(ch).start ? "Continue" : X.all ? `Next ${Ic("fwd")}` : "Last step"}</span></span></a></li>` : ""}</ol>
   ${markKeyHTML(`<span class="mk4"><span class="msegs" aria-hidden="true"><i></i><i></i><i></i><i></i></span> Learn, practise, test, summary</span>`)}
-  <div class="cnav">${prev ? `<a class="btn" href="#ch-${prev.no}">${Ic("back")}<span><small><span class="vh">Previous: </span>Chapter ${prev.no}</small>${esc(prev.ch.n)}</span></a>` : "<span></span>"}${next ? `<a class="btn" href="#ch-${next.no}"><span><small><span class="vh">Next: </span>Chapter ${next.no}</small>${esc(next.ch.n)}</span>${Ic("fwd")}</a>` : `<a class="btn" href="#course"><span>Back to the course</span>${Ic("fwd")}</a>`}</div>`;
+  <div class="cnav">${prev ? `<a class="btn" href="#ch-${prev.at}">${Ic("back")}<span><small><span class="vh">Previous: </span>Chapter ${prev.no}</small>${esc(prev.ch.n)}</span></a>` : "<span></span>"}${next ? `<a class="btn" href="#ch-${next.at}"><span><small><span class="vh">Next: </span>Chapter ${next.no}</small>${esc(next.ch.n)}</span>${Ic("fwd")}</a>` : `<a class="btn" href="#course"><span>Back to the course</span>${Ic("fwd")}</a>`}</div>`;
   grow(el);
 }
 
@@ -214,7 +216,7 @@ function cpProbs(ch) {
 }
 const cpState = ch => store.get("cp", {})[cpKey(ch)] || {};
 function openCheckpoint(no, again) {
-  const chs = courseChapters(), ch = chs.find(x => x.no === +no), el = $("#chapter"); if (!ch) return;
+  const ch = chAt(no), el = $("#chapter"); if (!ch) return;
   const all = store.get("cp", {}), key = cpKey(ch), st = all[key] || {}, ps = cpProbs(ch), at = store.get("solvedAt", {});
   const done = p => st.start && (at[p.id] || 0) >= st.start;
   const nd = ps.filter(done).length, need = cpNeed(ps), passed = !!st.pass || (st.start && nd >= need), fresh = passed && !st.pass;
@@ -223,7 +225,7 @@ function openCheckpoint(no, again) {
   const open = ch.ls.filter(c => !lessonDone(c)), { next } = aroundCh(ch), nxp = st.start && ps.findIndex(p => !done(p)), go = (h, t, i = "play") => `<a class="btn go" href="${h}">${Ic(i)} ${t}</a>`;
   // the rule as leaves: one for each problem, filled for each one solved. The ones behind the gap are to spare
   const rule = `<div class="cprule" role="img" aria-label="${st.start ? `${nd} of ${ps.length} solved` : `${ps.length} problems`}, ${need} are enough to pass">${ps.map((p, i) => `<i${i === need ? ' class="spare"' : ""} data-mv="leaf" data-g="cp:${no}:${i}" data-v="${i < nd ? 1 : 0}">${i < nd ? "<b></b>" : ""}</i>`).join("")}</div>`;
-  el.innerHTML = `<p class="crumb"><a href="#course">Course</a>&nbsp;› <a href="#ch-${ch.no}">Chapter ${ch.no}: ${esc(ch.ch.n)}</a>&nbsp;› Checkpoint</p>
+  el.innerHTML = `<p class="crumb"><a href="#course">Course</a>&nbsp;› <a href="#ch-${ch.at}">Chapter ${ch.no}: ${esc(ch.ch.n)}</a>&nbsp;› Checkpoint</p>
   <header class="cphero sm cpp"><div class="cpt"><h1><span class="chno ${partFam(ch.P)}">Chapter ${ch.no}</span> Checkpoint: ${esc(ch.ch.n)}</h1>
    <p class="lede">${ps.length} problems from across the chapter, mixed up, to solve without the lessons open.${passed ? "" : " Deciding which idea a problem needs is the skill an interview tests, and getting it back out of your head is what makes it stay."}</p></div>
    ${dayMark(!open.length, passed, again, `The chapter's lessons: ${open.length ? open.length + " to go" : "all done"}. Its checkpoint: ${passed ? "passed" : "not passed yet"}.`)}
@@ -234,7 +236,7 @@ function openCheckpoint(no, again) {
   ${st.start ? "" : `<p class="small cphid">The problems stay hidden until you start.</p>`}
   <ol class="ladder">${ps.map((p, i) => `<li class="${done(p) ? "ok" : st.start ? "" : "hid"}"><span class="ldno"><span class="vh">Problem </span>${i + 1}</span>${st.start ? `<a href="#solve-${p.id}">${esc(p.t)}</a>` : `<span class="lhid" style="--w:${[46, 34, 55, 40, 62, 37][i % 6]}%"><span class="vh">Hidden until you start</span></span>`}<span class="df ${p.d}">${DFN[p.d]}</span>${st.start ? stDot(done(p) ? 2 : 0) : ""}</li>`).join("")}</ol>
   ${st.start ? `<p class="small cpre"><button type="button" id="cp-reset">${Ic("repeat")} Start over</button><span>${passed ? "The chapter keeps its pass." : "The count begins again at zero."}</span></p>` : ""}
-  <div class="cnav"><a class="btn" href="#ch-${ch.no}">${Ic("back")}<span>Back to the chapter</span></a><span></span></div>`;
+  <div class="cnav"><a class="btn" href="#ch-${ch.at}">${Ic("back")}<span>Back to the chapter</span></a><span></span></div>`;
   // both begin the count now, in what is saved now: a sync may have brought a pass since the page was drawn.
   // The pressed button is drawn anew: the focus goes on to the first problem, or stays on "Start over"
   for (const [id, to] of [["#cp-start", ".cps .go"], ["#cp-reset", "#cp-reset"]]) { const b = $(id, el); if (b) b.addEventListener("click", () => { const now = store.get("cp", {}); now[key] = { start: Date.now(), pass: (now[key] || {}).pass }; store.set("cp", now); openCheckpoint(no, 1); const f = $(to, el); if (f) f.focus({ preventScroll: true }); }); }
@@ -244,6 +246,6 @@ function openCheckpoint(no, again) {
 
 function courseBoot() {
   $("#course")._onShow = drawCourse;
-  XROUTES.push({ pre: "ch-", sec: "chapter", ok: id => courseChapters().some(x => x.no === +id), open: id => openChapter(id) });
-  XROUTES.push({ pre: "cp-", sec: "chapter", ok: id => courseChapters().some(x => x.no === +id), open: id => openCheckpoint(id) });
+  XROUTES.push({ pre: "ch-", sec: "chapter", ok: id => !!chAt(id), open: id => openChapter(id) });
+  XROUTES.push({ pre: "cp-", sec: "chapter", ok: id => !!chAt(id), open: id => openCheckpoint(id) });
 }

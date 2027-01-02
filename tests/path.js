@@ -32,7 +32,7 @@ window.moving = sec => [...new Set(document.getAnimations().map(a => a.effect.ta
   await new Promise(ok => server.listen(0, "127.0.0.1", ok)); URL = `http://127.0.0.1:${server.address().port}/${require("path").basename(file)}`;
   const open = async (size, hash, settings) => {
     const ctx = await browser.newContext(Object.assign({ serviceWorkers: "block" }, size === "phone" ? phone(360, 740) : { viewport: { width: 1440, height: 900 } }));
-    await ctx.addInitScript(s => { if (!localStorage.getItem("tic:settings")) localStorage.setItem("tic:settings", JSON.stringify(Object.assign({ anim: "off" }, s))); }, settings || {});
+    await ctx.addInitScript(s => { if (!localStorage.getItem("tic:settings")) localStorage.setItem("tic:settings", JSON.stringify(Object.assign({ anim: "off" }, s))); if (!localStorage.getItem("tic-device:order")) localStorage.setItem("tic-device:order", "new 1"); }, settings || {});   // order: not a device from before the first chapter moved
     const pg = await ctx.newPage(); pg.on("pageerror", e => errors.push(hash + ": " + e.message));
     await pg.goto(URL + hash); await pg.waitForTimeout(700); await pg.addScriptTag({ content: SEED });
     const go = async (h, ms = 450) => { await pg.evaluate(h => { location.hash = h; }, h); await pg.waitForTimeout(ms); };
@@ -87,10 +87,10 @@ window.moving = sec => [...new Set(document.getAnimations().map(a => a.effect.ta
     const { ctx, pg, go } = await open("desk", "#home");
     await pg.evaluate(() => { learn([1, 2].flatMap(n => chap(n).ls.map(c => c.id))); learn(chap(3).ls.slice(0, 2).map(c => c.id)); pass(1); }); await go("course");
     const course = () => pg.evaluate(() => { const look = e => { const s = getComputedStyle(e); return s.backgroundColor + s.backgroundImage + s.borderTopColor + s.borderLeftWidth; }, rest = $("#course .chcard:not(.done,.now)");
-      return { filled: filled("#course").map(b => b.hash), now: $$("#course .chcard[aria-current=step]").map(c => c.hash), badge: $$("#course .chbadge").map(b => b.closest(".chcard").hash), calm: $$("#course .chcard.done").every(c => look(c) === look(rest)), part: $("#course .partprog .small").textContent, bar: $("#course .partprog .pbar").getAttribute("aria-valuenow") || $("#course .partprog .pbar span").style.width, left: $("#course .chcard[href='#ch-2']").innerText }; });
+      return { filled: filled("#course").map(b => b.hash), now: $$("#course .chcard[aria-current=step]").map(c => c.hash), badge: $$("#course .chbadge").map(b => b.closest(".chcard").hash), calm: $$("#course .chcard.done").every(c => look(c) === look(rest)), part: $("#course .partprog .small").textContent, bar: $("#course .partprog .pbar").getAttribute("aria-valuenow") || $("#course .partprog .pbar span").style.width, left: $("#course .chcard[href='#ch-tools']").innerText }; });
     let c = await course();
-    check(c.filled.length === 1 && c.now.join() === "#ch-3", "the chapter with the next lesson is the only one marked, and Continue is the only filled button", c);
-    check(c.badge.join() === "#ch-1" && c.calm, "a finished chapter has a small tick, and otherwise looks like the others", c);
+    check(c.filled.length === 1 && c.now.join() === "#ch-patterns", "the chapter with the next lesson is the only one marked, and Continue is the only filled button", c);
+    check(c.badge.join() === "#ch-python" && c.calm, "a finished chapter has a small tick, and otherwise looks like the others", c);
     check(/^99%/.test(c.part) && /24 of 24 lessons done, a checkpoint left/.test(c.part) && /Checkpoint left/.test(c.left), "a part isn't full while a checkpoint is missing, and says what is missing", c);
     const rows = await pg.evaluate(() => { const by = {}; for (const e of $$("#course .chcard")) { const r = e.getBoundingClientRect(); (by[Math.round(r.top + scrollY)] = by[Math.round(r.top + scrollY)] || []).push([Math.round(r.height), Math.round(e.querySelector(".chno").getBoundingClientRect().top - r.top), Math.round(e.querySelector(".lpips").getBoundingClientRect().top - r.top), Math.round(e.querySelector(".chmeta").getBoundingClientRect().bottom - r.top)].join()); } return [Object.values(by).filter(x => x.length > 1).length, Object.values(by).filter(x => new Set(x).size > 1)]; });
     check(rows[0] > 5 && rows[1].length === 0, "cards in a row are equally high, with their numbers, marks and counts on one line", rows);
@@ -102,7 +102,7 @@ window.moving = sec => [...new Set(document.getAnimations().map(a => a.effect.ta
     await go("ch-3");
     const ch = await pg.evaluate(() => ({ filled: filled("#chapter").map(b => b.hash), next: $$("#chapter .lrow[aria-current=step]").map(r => r.hash + " " + r.querySelector(".lrlab").textContent.trim()), want: "#c-" + chap(3).ls[2].id, n: $$("#chapter .llist > li").length, les: chap(3).ls.length, last: $("#chapter .llist > li:last-child a").hash, dash: $("#chapter .mk4").textContent.trim(), labels: $$("#chapter .lrow").slice(0, 2).map(r => r.querySelector(".lrlab").textContent.trim()) }));
     check(ch.next.join() === ch.want + " Next" && ch.filled.join() === ch.want, "a chapter marks its next lesson, and Continue leads to it", ch);
-    check(ch.n === ch.les + 1 && ch.last === "#cp-3" && ch.labels.every(l => /Done|Mastered/.test(l)), "the checkpoint is the last station of the same list", ch);
+    check(ch.n === ch.les + 1 && ch.last === "#cp-patterns" && ch.labels.every(l => /Done|Mastered/.test(l)), "the checkpoint is the last station of the same list", ch);
     check(ch.dash === "Learn, practise, test, summary", "the key says what the four dashes are", ch.dash);
     const rings = await pg.evaluate(() => [[.5, 27], [1, 27], [.5, 46]].map(([f, size]) => { const e = document.createElement("p"); e.innerHTML = ringSVG(f, size); return e.textContent.trim() + (e.querySelector("b .ic") ? "tick" : ""); }));
     check(rings.join() === ",tick,50%", "a small ring has no number in it, only a tick when it's full", rings);
@@ -138,7 +138,7 @@ window.moving = sec => [...new Set(document.getAnimations().map(a => a.effect.ta
     const kept = await pg.evaluate(() => [!!store.get("cp", {})[4].pass, $("#chapter .cpstats").textContent]);
     check(s.full === 0 && s.focus === "cp-reset" && /^Passed\./.test(s.say) && kept[0] && /0 of 6 solved/.test(kept[1]), "Start over begins the count again, keeps the pass, and keeps the focus", [s, kept]);
     // a sync brings what another device has passed, here while the page is open
-    const far = no => pg.evaluate(no => { store.mergeRemote({ cp: JSON.stringify({ [cpKey(chap(no))]: { start: 1, pass: 5 } }) }, { cp: Date.now() + 1e6 }); return $(`#course .chcard[href='#ch-${no}']`).innerText; }, no);
+    const far = no => pg.evaluate(no => { store.mergeRemote({ cp: JSON.stringify({ [cpKey(chap(no))]: { start: 1, pass: 5 } }) }, { cp: Date.now() + 1e6 }); return $(`#course .chcard[href='#ch-${chap(no).at}']`).innerText; }, no);
     await go("course"); const one = await far(1); await go("cp-4"); await far(2); await pg.click("#cp-start"); const all = await pg.evaluate(() => Object.keys(store.get("cp", {})).join());
     check(/Checkpoint passed/.test(one) && all === "2,3,4,5", "a checkpoint passed on another device shows at once, and a start on this one leaves it alone", [one, all]);
     await ctx.close();
@@ -160,7 +160,7 @@ window.moving = sec => [...new Set(document.getAnimations().map(a => a.effect.ta
     const g = await pg.evaluate(() => ({ filled: filled("#domain").map(b => b.hash.slice(3)), open: filled("#domain").map(b => !lessonDone(CI[b.hash.slice(3)])), rows: $$("#domain .crow").length, heads: $$("#domain .idx h2").map(h => h.textContent).filter(t => /^L\d/.test(t)) }));
     check(g.filled.length === 1 && g.open[0] && g.rows === d.n && g.heads.length === 5, "a domain has one filled button, for its next lesson, and every lesson under its level", g);
     const here = {}; for (const h of ["atlas", "dom-dsa", "t-heap", "d-parking", "cp-3", "python"]) { await go(h); here[h] = await pg.evaluate(() => $$("#nav [aria-current]").filter(seen).map(a => a.hash.slice(1)).join()); }
-    check(here.atlas === "atlas" && here["dom-dsa"] === "atlas" && here["t-heap"] === "t-heap" && here["d-parking"] === "d-parking" && here["cp-3"] === "ch-3" && here.python === "python", "the menu marks where you are on every kind of page, on a domain of the tech map too", here); await go("dom-dsa");
+    check(here.atlas === "atlas" && here["dom-dsa"] === "atlas" && here["t-heap"] === "t-heap" && here["d-parking"] === "d-parking" && here["cp-3"] === "ch-patterns" && here.python === "python", "the menu marks where you are on every kind of page, on a domain of the tech map too", here); await go("dom-dsa");
     const on = await pg.evaluate(() => { const c = CBYD.dsa.filter(c => c.lv === 1 && !lessonDone(c)).sort((a, b) => a.pr - b.pr).pop(); cst[c.id] = { o: 1, r: 1, v: 1 }; store.set("cst", cst); return c.id; }); await go("tracker");
     const tr = await pg.evaluate(() => ({ next: $("#tracker .dtab a[href='#dom-dsa']").closest("tr").lastElementChild.firstChild.hash.slice(3), list: $$("#tr-list .crow").slice(0, 40).map(a => a.hash.slice(3)), path: courseLessons().slice(0, 40).map(l => l.c.id) })); await go("dom-dsa");
     const to = await pg.evaluate(() => filled("#domain")[0].hash.slice(3)); check(to === on && tr.next === on, "Continue there, and Next up in the tracker, mean the lesson you've begun", [on, to, tr.next]);
@@ -209,7 +209,7 @@ window.moving = sec => [...new Set(document.getAnimations().map(a => a.effect.ta
     check(after[0].includes("p:" + id) && after[0].filter(x => /^p:/.test(x)).length === 1 && after[1] === after[2], "after a lesson only its own mark moves, and the page already says the new number", after);
     // the leaves for a checkpoint that has just been passed: where it stands, not on the page you've gone on to meanwhile
     const leaves = await pg.evaluate(async () => { const L = [], wait = ms => new Promise(r => setTimeout(r, ms)); new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.className === "leaf") L.push(curView); }).observe(document.body, { childList: true });
-      for (const [no, stay] of [[3, 1200], [4, 300]]) { const cp = store.get("cp", {}); cp[cpKey(chap(no))] = { start: Date.now() - 1000 }; store.set("cp", cp); solve(cpList(chap(no))); location.hash = "cp-" + no; await wait(stay); location.hash = "home"; await wait(1200); } return [L.filter(v => v === "cp-3").length, L.filter(v => v !== "cp-3")]; });
+      for (const [no, stay] of [[3, 1200], [4, 300]]) { const cp = store.get("cp", {}); cp[cpKey(chap(no))] = { start: Date.now() - 1000 }; store.set("cp", cp); solve(cpList(chap(no))); location.hash = "cp-" + no; await wait(stay); location.hash = "home"; await wait(1200); } return [L.filter(v => v === "cp-patterns").length, L.filter(v => v !== "cp-patterns")]; });
     check(leaves[0] > 5 && !leaves[1].length, "a passed checkpoint is celebrated on its own page only", leaves);
     await ctx.close();
     const o = await open("desk", "#home"); await o.pg.evaluate(() => learn(chap(1).ls.slice(0, 3).map(c => c.id))); await o.go("course", 120);
@@ -367,7 +367,7 @@ window.moving = sec => [...new Set(document.getAnimations().map(a => a.effect.ta
     await pg.focus("#course .cgos a:last-child"); await pg.keyboard.press("Enter"); await pg.waitForTimeout(400); check(await pg.evaluate(() => curView) === "home", size + ": and opens it, also by keyboard");
     await pg.evaluate(() => { dueQs().forEach(q => rate(q.k, 3)); cst[chap(1).ls[3].id].u = 2; store.set("cst", cst); pass(1); const P = JSON.parse(localStorage.getItem("tic-device:today")); learn([P.les]); solved[P.code] = 1; store.set("solved", solved); }); await go("course"); t = await two(); const left = t.say[1];
     await pg.evaluate(() => logActivity("e")); await go("home"); await go("course"); t = await two(); check(left === "Today: 1 idea to explain" && t.say[1] === "Today: All done for today" && t.lead === "true,false", size + ": with the list done it says so, and Continue still leads", [left, t]);
-    await pg.evaluate(() => { learn(CONS.map(c => c.id)); }); await go("home"); await go("course"); t = await two(); check(t.to.join() === "#cp-2,#home" && t.say[0] === "Continue: Checkpoint of Chapter 2", size + ": when only checkpoints are left, Continue leads to the next one", t);
+    await pg.evaluate(() => { learn(CONS.map(c => c.id)); }); await go("home"); await go("course"); t = await two(); check(t.to.join() === "#cp-tools,#home" && t.say[0] === "Continue: Checkpoint of Chapter 2", size + ": when only checkpoints are left, Continue leads to the next one", t);
     await pg.evaluate(() => { courseChapters().forEach(ch => pass(ch.no)); }); await go("home"); await go("course"); t = await two(); check(t.all === 2 && t.to.join() === "#home,#arena" && t.lead.split(",").filter(x => x === "true").length === 1 && t.row, size + ": with the whole course done there are still two: Today and the arena", t);
     await ctx.close();
   }
@@ -378,6 +378,28 @@ window.moving = sec => [...new Set(document.getAnimations().map(a => a.effect.ta
     // saved before that chapter moved, when it was number 1
     const was = await pg.evaluate(() => { store.set("cp", { 1: { start: 1, pass: 5 }, 4: { start: 1, pass: 5 } }); return courseChapters().filter(cpPassed).map(ch => ch.no + " " + chKey(ch)).join(); });
     check(was === "3 dsa:0-1,27 method", "a checkpoint that was passed stays with its chapter when the numbers change", was); await ctx.close();
+  }
+
+  console.log("15. Chapters change places, and what was saved finds them");
+  {
+    // as the version before left it: numbers in the address, in the way back, in the list of pages visited last
+    const before = async (seed, hash = "") => { const ctx = await browser.newContext({ serviceWorkers: "block" }), pg = await ctx.newPage(); pg.on("pageerror", e => errors.push("moved: " + e.message)); await pg.route("**/*", r => r.fulfill({ contentType: "text/html", body: "<title>before</title>" })); await pg.goto(URL + hash); await pg.evaluate(seed || (() => {}));
+      await pg.unroute("**/*"); return { ctx, pg, load: async () => { await pg.reload(); await pg.waitForFunction(() => typeof curView !== "undefined" && curView, null, { timeout: 20000 }); await pg.waitForTimeout(900); } }; };
+    const at = pg => pg.evaluate(() => location.hash + " " + ($(".view.on h1") || {}).textContent.trim());
+    const walked = () => { const H = ["ch-3", "ch-5", "cp-5"]; localStorage.setItem("tic:settings", '{"anim":"off"}'); localStorage.setItem("tic:cp", JSON.stringify({ 5: { start: Date.now() - 5e5 } })); localStorage.setItem("tic-device:recent", '["cp-5","ch-1","c-dsa.two"]');
+      H.forEach((h, i) => { history[i ? "pushState" : "replaceState"]({ tic: i + 1 }, "", "#" + h); }); sessionStorage.setItem("tic:hist", JSON.stringify({ s: H.map((h, i) => ({ h, u: "#" + h, y: 0, k: i + 1, p: "lesson" })), n: 3 })); };
+    const d = await before(walked), L = []; await d.load(); L.push(await at(d.pg), /You started/.test(await d.pg.innerText("#chapter"))); for (let i = 0; i < 2; i++) { await d.pg.goBack(); await d.pg.waitForTimeout(500); L.push(await at(d.pg)); }
+    check(/^#cp-python-depth .*Python in depth$/.test(L[0]) && L[1] && /^#ch-python-depth .*Python in depth$/.test(L[2]) && /^#ch-tools .*Tools of the trade$/.test(L[3]), "after the update a reload and Back open the chapters that were open before, not the ones that have their numbers now", L);
+    const last = () => d.pg.evaluate(() => recents().join()), l1 = await last(); await d.load(); await d.load(); const l2 = await last(), h2 = await at(d.pg);
+    check(l1.startsWith("cp-python-depth,ch-method,c-dsa.two") && /ch-tools/.test(h2) && /cp-python-depth/.test(l2) && /ch-method/.test(l2) && !/c[hp]-\d/.test(l2), "the pages visited last are turned into names once, and stay right with every further reload", [l1, l2, h2]);
+    await d.pg.evaluate(() => { location.hash = "ch-5"; }); await d.pg.waitForTimeout(500); const typed = await at(d.pg); await d.load(); const typed2 = await at(d.pg);
+    check(/^#ch-trees /.test(typed) && typed2 === typed, "a number that is typed from now on means the chapter that has it now, and its address becomes the name", [typed, typed2]); await d.ctx.close();
+    // the update itself notes the place. A second tab is still from before, though the device has been through it
+    const u = await before(() => { localStorage.setItem("tic:settings", '{"anim":"off"}'); localStorage.setItem("tic-device:order", "old 1700000000000"); history.replaceState({ tic: 1 }, "", "#ch-28"); history.replaceState({ tic: 1 }, "", "#ch-9"); const s = [{ h: "ch-9", u: "#ch-9", y: 0, k: 1, p: "lesson" }]; sessionStorage.setItem("tic:updPlace", JSON.stringify({ t: Date.now() + 1e4, h: "#ch-9", y: 0, o: "", w: 0, s, i: 0, n: 1 })); });
+    await u.load(); const up = await at(u.pg); check(/^#ch-lld-cases /.test(up), "an update comes back to the same chapter, in every tab", up); await u.ctx.close();
+    const saved = await before(() => localStorage.setItem("tic:settings", "{}"), "#ch-2"); await saved.load(); const s1 = await at(saved.pg); await saved.ctx.close();
+    const anew = await before(null, "#ch-2"); await anew.load(); const s2 = await at(anew.pg); await anew.load(); const s3 = await at(anew.pg); await anew.ctx.close();
+    check(/^#ch-python /.test(s1) && /^#ch-tools /.test(s2) && s3 === s2, "a saved link that starts the new version is from before; for somebody new a number is the chapter's number now", [s1, s2, s3]);
   }
 
   check(errors.length === 0, "no page errors", errors.slice(0, 5));

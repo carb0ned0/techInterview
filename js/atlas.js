@@ -426,8 +426,8 @@ function todayPlan() {
       : probs.length && { k: "again", ok: 1, t: `Solve ${probs.length} problem${s(probs.length)} again`, sub: names(probs, p => esc(p.t)) + ".", href: "#solve-" + probs[0].id },
     T.shaky.length ? { k: "shaky", ic: "eye", t: `Look again at ${T.shaky.length === 1 ? "a lesson" : T.shaky.length + " lessons"} that didn't land`, sub: `You marked ${T.shaky.length === 1 ? "it" : "them"} Shaky or Lost: ${names(T.shaky, c => `<a href="#c-${c.id}">${esc(c.n)}</a>`)}. Take the short version or the picture, then answer “Did it land?” again.`, href: "#c-" + T.shaky[0].id, btn: "Open" }
       : shk.length && { k: "shaky", ok: 1, t: `Look again at ${shk.length === 1 ? "a lesson" : shk.length + " lessons"}`, sub: names(shk, c => esc(c.n)) + ".", href: "#c-" + shk[0].id },
-    T.cps.length ? { k: "cp", ic: "flag", t: `Take the checkpoint of Chapter ${cpc.no}`, sub: `Every lesson of “${esc(cpc.ch.n)}” is done. The checkpoint is the last thing it needs${T.cps.length > 1 ? `, and ${T.cps.length - 1} more chapter${s(T.cps.length - 1)} wait${T.cps.length === 2 ? "s" : ""} for theirs` : ""}.`, href: "#cp-" + cpc.no, btn: "Open" }
-      : cpc && { k: "cp", ok: 1, t: `Take the checkpoint of Chapter ${cpc.no}`, sub: `Passed: “${esc(cpc.ch.n)}” is finished.`, href: "#ch-" + cpc.no },
+    T.cps.length ? { k: "cp", ic: "flag", t: `Take the checkpoint of Chapter ${cpc.no}`, sub: `Every lesson of “${esc(cpc.ch.n)}” is done. The checkpoint is the last thing it needs${T.cps.length > 1 ? `, and ${T.cps.length - 1} more chapter${s(T.cps.length - 1)} wait${T.cps.length === 2 ? "s" : ""} for theirs` : ""}.`, href: "#cp-" + cpc.at, btn: "Open" }
+      : cpc && { k: "cp", ok: 1, t: `Take the checkpoint of Chapter ${cpc.no}`, sub: `Passed: “${esc(cpc.ch.n)}” is finished.`, href: "#ch-" + cpc.at },
   ].filter(Boolean);
   // ---- the second part: something new. The lesson and the problem stay the ones the day began with
   const les = lessonInfo(P.les) || nl, lesOk = les && stOf(les.c) >= 2, cod = PBI[P.code] || nextP, codOk = cod && solved[cod.id], exc = CI[P.expl] || expl;
@@ -749,7 +749,7 @@ function doneHTML(c, live) {
     const nch = aroundCh(L.ch).next, X = chState(L.ch), top = ls.filter(x => conStatus(x) === 3).length;
     // the lessons are one of the two things a chapter needs: the checkpoint is the other
     if (!X.done) return card("", "Lesson done", c.n, `${chapBar(d, d)}<p class="small">All ${d} lessons of Chapter ${L.ch.no} are done. One thing left to finish the chapter: its checkpoint, ${cpList(L.ch).length} mixed problems without the lessons open.</p>`,
-      `<a class="btn go" href="#cp-${L.ch.no}">${Ic("flag")} Take the checkpoint</a>${nch ? `<a class="btn" href="#ch-${nch.no}">Chapter ${nch.no}: ${esc(nch.ch.n)} ${Ic("fwd")}</a>` : ""}`);
+      `<a class="btn go" href="#cp-${L.ch.at}">${Ic("flag")} Take the checkpoint</a>${nch ? `<a class="btn" href="#ch-${nch.at}">Chapter ${nch.no}: ${esc(nch.ch.n)} ${Ic("fwd")}</a>` : ""}`);
     return card(" chdone", `Chapter ${L.ch.no} complete`, L.ch.ch.n, `<div class="dcpips" aria-hidden="true" style="--of:${d}">${ls.map((x, i) => `<span class="dcpip${conStatus(x) === 3 ? " m" : ""}" style="--i:${i}">${Ic(conStatus(x) === 3 ? "star" : "check")}</span>`).join("")}</div>
     <p class="small">All ${d} lessons done${top ? `, ${top === d ? "all" : top} of them mastered` : ""}${X.cp ? ", and the checkpoint passed" : ""}.${conStatus(c) < 3 ? " The level 4 problems are still there as a bonus." : ""}</p>`,
       nch ? toChapter(nch) : pathEnd());
@@ -777,7 +777,7 @@ function openConcept(id, sub) {
   const wmin = Math.max(5, 5 * Math.round(mins / 5)), wh = Math.floor(wmin / 60), wm = wmin % 60;
   const play = typeof PLAYER !== "undefined" && PLAYER.has(c.id), vid = videoHTML(c), gate = recallGate(c);
   const exHTML = (x, k) => { const key = "ex:" + c.id + ":" + k; C[key] = x.code || ""; return `<div class="wex">${x.t ? `<h3>${esc(x.t)}</h3>` : ""}${x.h || ""}${x.code ? `<pre data-c="${key}" data-l="${x.lang || "py"}"></pre>` : ""}${x.after || ""}</div>`; };
-  el.innerHTML = `<p class="crumb"><a href="#course">Course</a>&nbsp;› ${L ? `<a href="#ch-${L.ch.no}">Chapter ${L.ch.no}: ${esc(L.ch.ch.n)}</a>&nbsp;› Lesson ${L.num}` : `<a href="#dom-${d.id}">${Ic("d-" + d.id)} ${esc(d.n)}</a>`}</p>
+  el.innerHTML = `<p class="crumb"><a href="#course">Course</a>&nbsp;› ${L ? `<a href="#ch-${L.ch.at}">Chapter ${L.ch.no}: ${esc(L.ch.ch.n)}</a>&nbsp;› Lesson ${L.num}` : `<a href="#dom-${d.id}">${Ic("d-" + d.id)} ${esc(d.n)}</a>`}</p>
   <h1>${L ? `<span class="lnum">${L.num}</span> ` : ""}${esc(c.n)}</h1>
   <p class="lmeta">${c.pr ? pill(c.pr) : ""}<span title="${LV[c.lv][2]}">${LV[c.lv][0]} ${LV[c.lv][1]}</span><span>about ${wh ? wh + " h" : ""}${wh && wm ? " " : ""}${wm ? wm + " min" : ""}</span></p>
   <i class="lbar0" aria-hidden="true"></i>
@@ -1124,7 +1124,7 @@ function wireHeat(root) {
 function pathRows() {
   const P = myPath(), now = pathNow(), stOf = c => progOf(c).s;
   const row = (key, to, name, why, chs) => { const cs = chs.flatMap(ch => ch.ls), d = cs.filter(c => stOf(c) >= 2).length, cur = chs.includes(now);
-    return `<a class="phase${cur ? " cur" : ""}" href="#ch-${to.no}"${cur ? ' aria-current="step"' : ""}>${stDot(chs.every(ch => chState(ch).done) ? 2 : d || cs.some(c => progOf(c).S.f > 0) ? 1 : 0, Math.min(.95, avgF(cs, progMap(cs))))}<span><b>${esc(name)}</b><span class="small">${esc(why)}</span></span>${pbar(d, cs.length, key)}<em>${P.own && d === cs.length && !chState(to).done ? "checkpoint left" : d ? `${d} of ${cs.length}` : cs.length + " lessons"}</em></a>`; };
+    return `<a class="phase${cur ? " cur" : ""}" href="#ch-${to.at}"${cur ? ' aria-current="step"' : ""}>${stDot(chs.every(ch => chState(ch).done) ? 2 : d || cs.some(c => progOf(c).S.f > 0) ? 1 : 0, Math.min(.95, avgF(cs, progMap(cs))))}<span><b>${esc(name)}</b><span class="small">${esc(why)}</span></span>${pbar(d, cs.length, key)}<em>${P.own && d === cs.length && !chState(to).done ? "checkpoint left" : d ? `${d} of ${cs.length}` : cs.length + " lessons"}</em></a>`; };
   return P.own ? P.ch.map(ch => row("phc:" + ch.no, ch, ch.ch.n, ch.ch.why || "", [ch])).join("") : courseTree().map(p => row("ph:" + p.pi, p.ch.find(ch => !chState(ch).done) || p.ch[0], p.p.n, p.p.why, p.ch)).join("");
 }
 let trSt = "";   // which concepts the tracker lists. Kept on the way back and when the page is drawn anew

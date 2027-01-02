@@ -217,7 +217,7 @@ function nextStep(c) {
   }
   if (ts && !ts.ok) return { t: `Test yourself: ${ts.t - ts.d} question${ts.t - ts.d === 1 ? "" : "s"} left`, s: "your first answer counts", to: ts.d ? "#test .mcq:not(.ok):not(.bad)" : "#test" };
   if (rc && !rc.ok) return { t: "Recall, then read the summary", s: "the last step", to: "#recap" };
-  if (L) { const X = chState(L.ch); if (X.all && !X.done) return { t: `Chapter ${L.ch.no} checkpoint`, s: "the last thing this chapter needs", href: "#cp-" + L.ch.no, done: 1 }; }
+  if (L) { const X = chState(L.ch); if (X.all && !X.done) return { t: `Chapter ${L.ch.no} checkpoint`, s: "the last thing this chapter needs", href: "#cp-" + L.ch.at, done: 1 }; }
   const nx = around(c.id).next; if (nx) return { t: "Next lesson: " + nx.c.n, s: "lesson " + nx.num, href: "#c-" + nx.c.id, done: 1 };
   return { t: "Back to the course", s: "", href: "#course", done: 1 };
 }

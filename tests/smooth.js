@@ -168,12 +168,12 @@ const check = (ok, name, info) => { console.log((ok ? "  ✓ " : "  ✗ ") + nam
     await pg.evaluate(() => { location.hash = "course"; }); await pg.waitForTimeout(400);
     const pct0 = await pg.evaluate(() => { window.scrollTo(0, 900); return document.querySelector(".cphero .ring").dataset.f; });
     const rows = () => pg.evaluate(() => [...document.querySelectorAll("#course .chmeta")].filter(x => /%/.test(x.textContent)).length), rows0 = await rows();   // chapters that show how far they are
-    await pg.evaluate(() => document.querySelector('#course a[href="#ch-2"]').focus({ preventScroll: true }));
+    await pg.evaluate(() => document.querySelector('#course a[href="#ch-tools"]').focus({ preventScroll: true }));
     await far({ solved: await pg.evaluate(() => Object.fromEntries(PB.map(p => [p.id, 1]))) }); await pg.waitForTimeout(300);
     const cr = await pg.evaluate(() => [document.querySelector(".cphero .ring").dataset.f, scrollY]);
     check(+cr[0] > +pct0 && cr[1] === 900, "the course page shows the new percentage without moving", [pct0, cr]);
     const rows1 = await rows(); check(rows1 > rows0 + 5, "and so does each chapter's row", [rows0, rows1]);
-    const kb = await pg.evaluate(() => document.activeElement.getAttribute("href")); check(kb === "#ch-2", "the keyboard stays on the chapter it was on", kb);
+    const kb = await pg.evaluate(() => document.activeElement.getAttribute("href")); check(kb === "#ch-tools", "the keyboard stays on the chapter it was on", kb);
     await pg.evaluate(() => { location.hash = "solve-w1"; }); await pg.waitForTimeout(700); await pg.waitForSelector("#solve .cm-editor", { state: "attached" });
     await pg.evaluate(() => { window._ed = WS.ed; WS.ed.set("mine = 1\n"); WS.ed.view.dispatch({ selection: { anchor: 4 } }); });
     await far({ solved: { h2: 1 }, "code:w1": "theirs = 2\n" }); await pg.waitForTimeout(1300);

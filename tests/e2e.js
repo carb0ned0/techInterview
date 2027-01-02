@@ -323,10 +323,10 @@ const written = (pg, id) => pg.evaluate(id => { const d = document.createElement
   });
   await pg.waitForTimeout(400);
   // a chapter needs two things: its lessons and its checkpoint
-  const left = await pg.evaluate(() => { const X = chState(courseChapters()[0]), h = document.querySelector("#chapter .cpleft"); return [X.all, X.done, !!document.querySelector("#chapter .donecard"), h ? h.innerText : "", !!(h && h.querySelector('a[href="#cp-1"]'))]; });
+  const left = await pg.evaluate(() => { const X = chState(courseChapters()[0]), h = document.querySelector("#chapter .cpleft"); return [X.all, X.done, !!document.querySelector("#chapter .donecard"), h ? h.innerText : "", !!(h && h.querySelector('a[href="#cp-python"]'))]; });
   check(left[0] && !left[1] && !left[2] && /checkpoint/i.test(left[3]) && left[4], "With every lesson done the chapter isn't finished yet: it asks for the checkpoint", left.slice(0, 4));
   await pg.evaluate(() => { location.hash = "course"; }); await pg.waitForTimeout(300);
-  const half = await pg.evaluate(() => { const c = document.querySelector('#course .chcard[href="#ch-1"]'); return [c.classList.contains("done"), /Checkpoint left/.test(c.innerText), /chapters/.test(document.querySelector("#course .cpstats").innerText) && /· 0 of/.test(document.querySelector("#course .cpstats").innerText)]; });
+  const half = await pg.evaluate(() => { const c = document.querySelector('#course .chcard[href="#ch-python"]'); return [c.classList.contains("done"), /Checkpoint left/.test(c.innerText), /chapters/.test(document.querySelector("#course .cpstats").innerText) && /· 0 of/.test(document.querySelector("#course .cpstats").innerText)]; });
   check(!half[0] && half[1] && half[2], "The course page marks that chapter as 'Checkpoint left', not complete", half);
   await pg.evaluate(() => { const cp = store.get("cp", {}); cp[cpKey(courseChapters()[0])] = { pass: Date.now() }; store.set("cp", cp); location.hash = "ch-1"; }); await pg.waitForTimeout(400);
   const cht = await pg.evaluate(() => { const d = document.querySelector("#chapter .donecard"); return [d ? d.innerText : "", ["Start", "Continue with", "Go to"][Math.min(2, chState(courseChapters()[1]).s)] + " Chapter 2"]; });   // the lessons above have begun it
@@ -488,7 +488,7 @@ lv: open ? [...open.querySelectorAll(".pgh")].map(x => x.textContent) : [] };
     check(await q(() => $("#solve .wmain").inert && $("#ws-sidebtn").getAttribute("aria-expanded") === "true" && $("#ws-side").getAttribute("aria-modal") === "true"), "the page behind it can't be reached meanwhile");
     const all = await q(() => chapterProblems(lessonOfProb("h1").ch).map(x => x.p.id)), got = (await rows()).map(x => x.id);
     check(all.length > 150 && got.length === all.length && new Set(got).size === all.length && all.every(x => got.includes(x)), "it holds every problem of the chapter once", [got.length, all.length]);
-    check(await q(() => document.querySelectorAll("#ws-list .plesson").length === document.querySelectorAll('#ws-list .pback[href^="#c-"]').length && $("#ws-list").lastElementChild.getAttribute("href") === "#cp-" + lessonOfProb("h1").ch.no), "every lesson ends with a way to its page, the chapter with its checkpoint");
+    check(await q(() => document.querySelectorAll("#ws-list .plesson").length === document.querySelectorAll('#ws-list .pback[href^="#c-"]').length && $("#ws-list").lastElementChild.getAttribute("href") === "#cp-" + lessonOfProb("h1").ch.at), "every lesson ends with a way to its page, the chapter with its checkpoint");
     await keys("ArrowDown"); const d = await at(); await keys("ArrowUp", "ArrowUp"); const u = await at(); for (let i = 0; i < 25; i++) await keys("ArrowDown"); const far = await at();
     check(d.is !== a1.is && u.is !== a1.is && u.is !== d.is && d.seen && u.seen && far.seen, "↓ and ↑ go from row to row, and the row stays in sight", [d, u, far]);
     await look(""); await pg.focus("#ws-list .prow2.cur"); await keys("ArrowLeft"); const s0 = await at(); await keys("ArrowLeft"); const shut = await q(() => !document.activeElement.closest("details").open); await keys("ArrowRight");

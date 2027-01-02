@@ -114,7 +114,7 @@ const SEED = `window.seed = (id, how) => { const c = CI[id]; cst[id] = Object.as
     await pg.check("#recap input[data-mark]"); await pg.waitForTimeout(300); n = await next(pg);
     check(n.l === "Lesson done" && /^Next lesson:/.test(n.t) && /^#c-/.test(n.to), "a finished lesson points to the next one", n);
     await pg.evaluate(() => { for (const c of lessonInfo("dsa.bsearch").ch.ls) seed(c.id, "done"); document.dispatchEvent(new CustomEvent("tic:prog")); }); n = await next(pg);
-    check(/Chapter 3 checkpoint/.test(n.t) && n.to === "#cp-3", "the last lesson of a chapter points to the checkpoint", n);
+    check(/Chapter 3 checkpoint/.test(n.t) && n.to === "#cp-patterns", "the last lesson of a chapter points to the checkpoint", n);
     await ctx.close();
   }
 
@@ -339,11 +339,11 @@ const SEED = `window.seed = (id, how) => { const c = CI[id]; cst[id] = Object.as
     await pg.keyboard.press("Enter"); await pg.waitForFunction(h => "#" + curView === h, row); await pg.waitForTimeout(400); await pg.keyboard.press("Alt+ArrowLeft"); await pg.waitForTimeout(700);
     const again = [...await pg.evaluate(() => [curView, document.activeElement.getAttribute("href")]), Math.abs(await up() - up0) < 6];
     await pg.click('#side a[href="#drill"]'); await pg.waitForTimeout(500); await pg.goBack(); await pg.waitForTimeout(700); r = await at();
-    check(again.join() === ["ch-1", row, true].join() && r.tag === "H1", "Back puts the keyboard on the link that was pressed there, or on the heading when the menu led away", [row, again, r]);
+    check(again.join() === ["ch-python", row, true].join() && r.tag === "H1", "Back puts the keyboard on the link that was pressed there, or on the heading when the menu led away", [row, again, r]);
     // two quick presses of Back: the page in between must not send the one you end on to its own place
-    const Q = [["ch-1", 500], ["ch-3", 300], ["ch-4", 0]]; for (const [h, n] of Q) { await pg.evaluate(h => { location.hash = h; }, h); await pg.waitForTimeout(600); await roll(n); }
-    await pg.evaluate(() => { window.SEEN = []; const to = window.scrollTo.bind(window), next = () => curView === "ch-3" ? history.back() : setTimeout(next, 5); window.scrollTo = (...p) => { if (curView === "ch-1") SEEN.push(p[1]); to(...p); }; history.back(); next(); });
-    await pg.waitForFunction(() => curView === "ch-1", null, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(900); const quick = [await y()], seen = await pg.evaluate(() => SEEN); await pg.goForward(); await pg.waitForTimeout(700); quick.push(await y());
+    const Q = [["ch-python", 500], ["ch-patterns", 300], ["ch-4", 0]]; for (const [h, n] of Q) { await pg.evaluate(h => { location.hash = h; }, h); await pg.waitForTimeout(600); await roll(n); }
+    await pg.evaluate(() => { window.SEEN = []; const to = window.scrollTo.bind(window), next = () => curView === "ch-patterns" ? history.back() : setTimeout(next, 5); window.scrollTo = (...p) => { if (curView === "ch-python") SEEN.push(p[1]); to(...p); }; history.back(); next(); });
+    await pg.waitForFunction(() => curView === "ch-python", null, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(900); const quick = [await y()], seen = await pg.evaluate(() => SEEN); await pg.goForward(); await pg.waitForTimeout(700); quick.push(await y());
     check(quick.join() === "500,300" && seen.includes(500) && seen.every(v => !v || v === 500), "after two quick presses of Back every page is where it was left, and no other page's place gets in", [quick, seen]);
     // and two in one go, as when the page was busy: both have happened before the app hears of the first
     await pg.evaluate(() => { history.back(); history.back(); }); await pg.waitForFunction(() => curView === "c-py.start", null, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(900); const both = await y();
@@ -646,7 +646,7 @@ const SEED = `window.seed = (id, how) => { const c = CI[id]; cst[id] = Object.as
     check(c0 === "Played" && /^Played, \d of \d/.test(c1), "the keyboard stays on \"Played\" when the challenges are counted there", [c0, c1]);
     // with all animations the blocks of a page rise as it opens. That isn't a change of the page, so nothing is scrolled for it
     const anim = async a => { await pg.evaluate(a => localStorage.setItem("tic:settings", JSON.stringify({ anim: a })), a); await load(); }; await go("ch-3"); await anim("full"); await pg.evaluate(() => { const A = [...document.querySelectorAll(".view.on a.lrow")].filter(a => a.getClientRects().length); (window.ROW = A[4]).scrollIntoView({ block: "center", behavior: "instant" }); }); await pg.waitForTimeout(1200);
-    const f0 = await pg.evaluate(() => Math.round(scrollY)); await pg.evaluate(() => ROW.click()); await pg.waitForTimeout(1500); const f1 = await pg.evaluate(() => new Promise(done => { const seen = new Set(), t0 = performance.now(), look = () => { if (curView === "ch-3") seen.add(Math.round(scrollY)); if (performance.now() - t0 < 1500) requestAnimationFrame(look); else done([...seen]); }; history.back(); requestAnimationFrame(look); })); await anim("off"); await stand();
+    const f0 = await pg.evaluate(() => Math.round(scrollY)); await pg.evaluate(() => ROW.click()); await pg.waitForTimeout(1500); const f1 = await pg.evaluate(() => new Promise(done => { const seen = new Set(), t0 = performance.now(), look = () => { if (curView === "ch-patterns") seen.add(Math.round(scrollY)); if (performance.now() - t0 < 1500) requestAnimationFrame(look); else done([...seen]); }; history.back(); requestAnimationFrame(look); })); await anim("off"); await stand();
     check(f0 > 100 && f1.length > 0 && f1.every(y => Math.abs(y - f0) < 2), "with Animations on Full, Back shows the place at once and keeps it", [f0, f1]);
 
     // a try that you opened among your submissions isn't the fold of the helpers

@@ -44,7 +44,7 @@ const FIND = (() => {
   const add = (k, to, t, x) => { const it = Object.assign({ k, to, t, also: "" }, x); ITEMS.push(it); if (to) AT.set(to, it); };
   function items() {
     if (ITEMS) return; ITEMS = [];
-    for (const ch of courseChapters()) add("lesson", "ch-" + ch.no, ch.ch.n, { no: "" + ch.no, ch });
+    for (const ch of courseChapters()) add("lesson", "ch-" + ch.at, ch.ch.n, { no: "" + ch.no, ch });
     for (const l of courseLessons()) add("lesson", "c-" + l.c.id, l.c.n, { no: l.num, l });
     for (const p of sortedPB) add("problem", "solve-" + p.id, p.t, { p });
     for (const d of DES) add("design", "d-" + d.id, d.t, { also: "lld low level design" });
@@ -334,7 +334,7 @@ const FIND = (() => {
     if (on("apps")) G.push(["Apps and pages", tiles(grid())]);
     if (on("acts")) G.push(["Actions", ITEMS.filter(it => it.quick)]);
     if (SET.spLast) {
-      HIST.s.map(e => e.h).reverse().forEach(put); try { JSON.parse(localStorage.getItem("tic-device:recent") || "[]").forEach(put); } catch (e) {}
+      HIST.s.map(e => e.h).reverse().forEach(put); recents().forEach(put);
       Object.keys(cst).filter(id => cst[id].o > 1).sort((a, b) => cst[b].o - cst[a].o).slice(0, 8).forEach(id => put("c-" + id)); G.push(["Last visited", ids.slice(0, 4).map(id => AT.get(id))]);
     }
     return G.filter(g => g[1].length);
