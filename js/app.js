@@ -1606,7 +1606,7 @@ addEventListener("popstate",()=>{HIST.lock=1;clearTimeout(HIST.t);clearTimeout(H
 // The Android app's Back button: close what's open first, then step back through the course.
 // Returns false at the start, so the app can close.
 window.TICBack=()=>{
-  const dl=[...document.querySelectorAll("dialog[open]")].pop();if(dl){dl.close();return true}
+  const dl=[...document.querySelectorAll("dialog[open]")].pop();if(dl){if(!dl.matches(".pz-win")||dl.dispatchEvent(new Event("cancel",{cancelable:true})))dl.close();return true}
   if(DRAWER.which()){DRAWER.close();return true}
   const mx=document.querySelector(".ws.max #ws-full");if(mx){mx.click();return true}
   const sd=document.querySelector("#ws-side.open");if(sd){sd.classList.remove("open");const sc=document.querySelector("#ws-scrim");if(sc)sc.classList.remove("open");return true}

@@ -973,7 +973,7 @@ button.pz-link{border:0;background:none;min-height:36px;padding:0 4px;font-size:
 /* a phone or a small tablet: the stages and the picture on top, under them the words, and the buttons stay at the bottom. The tools come in a sheet that leaves the picture in view */
 @media(max-width:899px),(max-height:520px){
  dialog.pz-win{--pg:16px}
- .pz-box{grid-template:"bar top" auto "pic pic" minmax(0,auto) "dots dots" 20px "words words" minmax(calc(min(var(--say,76px),37vh) + 16px + var(--led,0px)),1fr) "turn turn" auto "ctl ctl" auto/minmax(0,1fr) auto}
+ .pz-box{grid-template:"bar top" auto "pic pic" minmax(0,auto) "dots dots" 20px "words words" minmax(calc(min(var(--say,76px),37vh) + var(--wp,16px) + var(--led,0px)),1fr) "turn turn" auto "ctl ctl" auto/minmax(0,1fr) auto}
  .pz-top{min-height:48px;padding:0 6px 0 0}.pz-name{display:none}.pz-n0{padding:0 2px}.pz-top .icon{width:40px}
  .pz-bar{align-items:center;gap:2px;padding:0 0 0 10px;border-bottom:1px solid var(--hair)}.pz-bar button,.pz-bar button:last-child{flex:0 1 auto;flex-direction:row;align-items:center;gap:7px;min-height:48px;min-width:34px;padding:0 5px}.pz-bar button::after{display:none}
  .pz-mid{display:contents}.pz-pic{grid-area:pic;border-radius:0}.pz-dots{grid-area:dots;margin:7px auto 6px}.pz-turn{grid-area:turn;margin:8px var(--pg) 0;max-height:30vh;overflow:auto}.pz-ctl{grid-area:ctl;margin:10px var(--pg) 12px;gap:6px}
@@ -991,16 +991,18 @@ button.pz-link{border:0;background:none;min-height:36px;padding:0 4px;font-size:
 @media(min-width:600px) and (max-width:899px) and (min-height:521px){dialog.pz-win{--pg:28px}.pz-bar{padding-left:20px;gap:12px}.pz-ctl{justify-content:center}.pz-ctl .go{flex:0 1 220px}}
 @media(max-width:599px){.pz-bar button:not(.on)>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 @media(max-width:380px){.pz-bar{gap:0}.pz-bar button,.pz-bar button:last-child{min-width:30px;gap:5px;padding:0 3px}}
-.tight .pz-say{min-height:0;margin-bottom:4px}.tight:not(.intro) .pz-what{margin-bottom:6px;padding-bottom:6px}.tight .pz-note{margin-bottom:5px;padding:4px 10px}.tight.noted:is(.s2,.s3):not(.showing,.won,.round) .pz-what :is(h3,.pz-do){display:none}
-@media(max-width:899px) and (max-height:700px){.pz-acts{gap:6px}.pz-acts button{padding:5px 9px;gap:5px;font-size:13.5px}.pz-box.more.noted :is(.pz-what,.pz-note){display:none}}
-@media(max-width:899px) and (min-height:521px) and (max-height:700px){.pz-box:not(.intro) .pz-what{margin-bottom:6px;padding-bottom:6px}.pz-note{margin-bottom:5px;padding:4px 10px}.pz-box:has([data-eq]) .pz-pic{max-height:24vh!important}.pz-box.more .pz-what .g{-webkit-line-clamp:1;margin:0}.pz-box.more .pz-say{font-size:15.5px}.pz-box.more:not(.asking,.intro){grid-template-rows:auto minmax(0,auto) 20px auto auto minmax(28%,1fr) auto}.pz-box.more:not(.asking,.intro) .pz-words{max-height:20vh;padding-top:6px;padding-bottom:4px}}
+@media(max-width:899px) and (min-height:521px){.pz-box.tight{--wp:6px}.pz-box.tight .pz-words{padding-top:7px;padding-bottom:3px}.pz-box.tight .pz-ctl{margin-top:7px;margin-bottom:9px}}
+.tight .pz-say{min-height:0;margin-bottom:4px;font-size:16px;line-height:1.42}.tight .pz-what .g{font-size:15px;line-height:1.35}.tight .pz-note{font-size:13.5px}.tight:not(.intro) .pz-what{margin-bottom:6px;padding-bottom:6px}.tight .pz-note{margin-bottom:5px;padding:4px 10px}.tight.noted:is(.s2,.s3):not(.showing,.won,.round) .pz-what :is(h3,.pz-do){display:none}
+@media(max-width:899px) and (max-height:800px){.pz-acts{gap:6px}.pz-acts button{padding:5px 9px;gap:5px;font-size:13.5px}}
+@media(max-width:899px) and (max-height:700px){.pz-box.more.noted :is(.pz-what,.pz-note){display:none}}
+@media(max-width:899px) and (min-height:521px) and (max-height:700px){.pz-box:not(.intro) .pz-what{margin-bottom:6px;padding-bottom:6px}.pz-note{margin-bottom:5px;padding:4px 10px}.pz-box:has([data-eq]) .pz-pic{max-height:24vh!important}.pz-box.more .pz-what .g{-webkit-line-clamp:1;margin:0}.pz-box.more .pz-say{font-size:15.5px}.pz-box.more:not(.asking,.intro){grid-template-rows:auto minmax(0,auto) 20px auto auto minmax(28%,1fr) auto}.pz-box.more:not(.asking,.intro) .pz-words{max-height:20vh;padding-top:6px;padding-bottom:4px}.pz-box.more.noted:not(.asking,.intro) .pz-words{max-height:27vh}.pz-box.more.noted .pz-say{font-size:14.5px}}
 /* a phone held sideways: the picture on the left, everything else beside it */
 @media(max-height:520px) and (min-width:600px){
  .pz-words,.pz-box.intro .pz-words{padding-top:7px;padding-bottom:3px}.pz-say{margin-bottom:4px}
  .pz-top,.pz-bar button,.pz-bar button:last-child{min-height:44px}.pz-pic,.pz-box.ended .pz-pic{border-radius:0;max-height:none}.pz-ctl{margin:8px var(--pg) 10px}
  .pz-box{grid-template:"bar bar top" auto "pic words words" minmax(0,1fr) "pic turn turn" auto "pic ctl ctl" auto "dots ctl ctl" 18px/minmax(0,1.1fr) minmax(0,1fr) auto}.pz-dots{margin:0 auto 6px;align-self:end}
  .pz-box.asking{grid-template-rows:auto minmax(0,1fr) auto auto 18px}.pz-box.asking .pz-words{max-height:none}
- .pz-box.more:not(.asking,.intro){grid-template:"bar bar top" auto "pic words words" auto "pic turn turn" auto "pic side side" minmax(0,1fr) "pic ctl ctl" auto "dots ctl ctl" 18px/minmax(0,1.1fr) minmax(0,1fr) auto}.pz-box.more:not(.asking,.intro) .pz-words{max-height:44vh}.pz-box.more .pz-turn{display:none}
+ .pz-box.more:not(.asking,.intro){grid-template:"bar bar top" auto "pic words words" auto "pic turn turn" auto "pic side side" minmax(0,1fr) "pic ctl ctl" auto "dots ctl ctl" 18px/minmax(0,1.1fr) minmax(0,1fr) auto}.pz-box.more:not(.asking,.intro) .pz-words{max-height:44vh}.pz-box.more.noted .pz-say{font-size:14.5px;line-height:1.38}.pz-box.more.noted .pz-words{padding-top:4px;padding-bottom:2px}.pz-box.more .pz-turn{display:none}
 }
 @media print{.pz-pb{display:none!important}}
 /* ============ Tech atlas ============ */
