@@ -169,6 +169,14 @@ function liveDevice(fetchImpl) {
       const live = vm.runInContext("mcqLive()", N);
       check(!live["x#m0"] && !!live["y#m0"] && N.store.get("mcqx")["x#m0"] === 100, "a reset answer doesn't come back from the other device, and one given after a reset stays", { live, x: N.store.get("mcqx") });
     }
+    { // settings from a version that didn't know some of them
+      const S = device("S", async () => { throw new Error("no network"); }), j = JSON.stringify, now = Date.now(), get = () => S.store.get("settings");
+      S.store.set("settings", { theme: "dark", icons: "colour", spot: "drill home", sk_problem: false, nav_res: false }); S.store.mergeRemote({ settings: j({ theme: "sepia", font: "serif" }) }, { settings: now + 5000 }); const a = j(get());
+      check(a === j({ theme: "sepia", font: "serif", icons: "colour", spot: "drill home", sk_problem: false }), "newer settings from an older version win, and what that version didn't know stays", a);
+      S.store.mergeRemote({ settings: j({ theme: "light", icons: "one", spot: "" }) }, { settings: now + 9e6 }); const b = j(get()); check(b === j({ theme: "light", icons: "one", spot: "", font: "serif" }), "settings that were reset on the other device are reset here", b);
+      const O = device("O", async () => { throw new Error("no network"); }); O.store.set("settings", { theme: "sepia" }); O.store.mergeRemote({ settings: j({ theme: "dark", icons: "colour", spot: "drill" }) }, { settings: 5 }); const c = j(O.store.get("settings"));
+      check(c === j({ theme: "sepia", icons: "colour", spot: "drill" }), "and the other way round, when this device was the one with the older version", c);
+    }
     D.store.mergeRemote({ _sync: JSON.stringify({ code: "X" }), bad: "{not json" }, { _sync: 9e15, bad: 9e15 });
     check(D.store.local("_sync") === null && D.store.get("bad", "none") === "none", "internal keys and broken values are ignored");
   }

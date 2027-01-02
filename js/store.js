@@ -45,6 +45,12 @@ const store = (() => {
     });
   }
 
+  // Settings: the newer ones win. But what they don't have at all, because the version that saved them didn't know it yet, stays as the older ones have it.
+  // A few settings are left out on purpose when they are at their default: a menu entry, a kind of search result. A version that knows them means it so (spot came together with the search's).
+  function mergeSet(n, o) {
+    const m = Object.assign({}, n); for (const k in o) if (!(k in n) && !/^(nav_|theme[DL]$)/.test(k) && !(/^s[kp]_/.test(k) && "spot" in n)) m[k] = o[k]; return m;
+  }
+
   // one-time migration from the first version of the course
   if (ls && !raw("_migrated")) {
     for (const k of Object.keys(ls)) if (k.startsWith(OLD) && raw(k.slice(OLD.length)) == null) put(k.slice(OLD.length), ls.getItem(k));
@@ -94,6 +100,13 @@ const store = (() => {
         if (s === lv && lt >= rt) return "local";
         stamps[k] = Math.max(lt, rt, Date.now()); return "merged";
       } catch (e) { return "local"; }
+    }
+    if (k === "settings" && lv != null) {
+      try {
+        const r = JSON.parse(rv), l = JSON.parse(lv); if (!isObj(r) || !isObj(l)) throw 0;
+        const s = JSON.stringify(rt > lt ? mergeSet(r, l) : mergeSet(l, r));
+        if (s !== rv && s !== lv) { put(k, s); stamps[k] = Math.max(lt, rt, Date.now()); return "merged"; }
+      } catch (e) { /* damaged: the newer one wins, below */ }
     }
     if (lv == null || rt > lt) { put(k, rv); stamps[k] = rt; return "taken"; }
     return "local";
