@@ -390,7 +390,8 @@ const PLAYER = (() => {
     const stacked = () => q(".pz-words").getBoundingClientRect().top > q(".pz-pic").getBoundingClientRect().bottom - 2;
     // on a phone, what to do stands above the sentence: it gets its own room there
     const led = () => { const e = q(".pz-what"); return stacked() && e.getClientRects().length ? Math.min(e.offsetHeight, root.clientHeight * .24) + 10 : 0; };
-    const buttons = () => !!P.acts && mem.stage > 1 && !mem.showing;
+    const acting = () => !!P.acts && mem.stage > 1 && !mem.showing;
+    const buttons = () => acting() && P.acts(copy(R.steps[lastOf(i)].s), { inp: R.inp, code: CODE }).some(a => !a.off);
     const pressing = () => mem.stage > 1 && !mem.showing && !mem.round;
     const drawn = (k, more) => { const L = P.draw(copy(R.steps[k].s), { inp: R.inp, code: CODE, i: k, end: k === R.steps.length - 1 }); return boardsHTML(pressing() ? L : still(L), !more, pressing() ? signsOf() : null); };
     const fit = () => {
@@ -398,7 +399,7 @@ const PLAYER = (() => {
       t.innerHTML = L.map(k => `<div class="pz-stage">${drawn(k, more)}</div>`).join(""); u.innerHTML = [...new Set(L.map(k => sentence(k)))].map(x => `<p class="pz-say">${x}</p>`).join("");
       t.style.setProperty("--z", 1); root.style.removeProperty("--say"); scr.append(t); sayEl.after(u);
       const high = e => e.offsetHeight; said = Math.max(...[...u.children].map(high)); const one = stacked(); root.style.setProperty("--say", Math.ceil(said) + "px");
-      const room = one ? q(".pz-ctl").getBoundingClientRect().top - q(".pz-pic").getBoundingClientRect().top - Math.min(said, root.clientHeight * .37) - 44 - led() - (buttons() ? Math.max(54, q(".pz-turn").offsetHeight) : 0) : scr.clientHeight - (buttons() && q(".pz-turn").hidden ? 54 : 0);
+      const room = one ? q(".pz-ctl").getBoundingClientRect().top - q(".pz-pic").getBoundingClientRect().top - Math.min(said, root.clientHeight * .37) - 44 - led() - (buttons() ? Math.max(54, q(".pz-turn").offsetHeight) : 0) : scr.clientHeight - (acting() && q(".pz-turn").hidden ? 54 : 0);
       // what is measured again in each size: the highest step and the widest one
       const H = [...t.children].map(high), top = t.children[H.indexOf(Math.max(...H))], svg = !!top.querySelector(".pz-svg"), over = e => Math.max(0, ...[...e.querySelectorAll(".pz-scroll")].map(x => x.scrollWidth - x.clientWidth)), O = [...t.children].map(e => Math.max(-9999, ...[...e.querySelectorAll(".pz-scroll")].map(x => x.firstElementChild.offsetWidth / x.clientWidth))), broad = t.children[O.indexOf(Math.max(...O))]; tall = Math.max(...H); Z = 1; for (const e of [...t.children]) if (e !== top && e !== broad) e.remove();
       const wide = () => Math.max(over(top), over(broad)) > 1, was = wide();
@@ -515,8 +516,9 @@ const PLAYER = (() => {
     const nameOf = e => (e.dataset.n || e.getAttribute("aria-label") || "").split(/[:.;(]/)[0].trim();
     // the action buttons: once the learner changes things. The simple view shows three
     const turn = (last, more) => {
-      const acts = buttons() ? P.acts(copy(R.steps[lastOf(i)].s), { inp: R.inp, code: CODE }) : [], tb = q(".pz-turn"), ab = q(".pz-acts"); tb.hidden = !acts.length || asking; if (tb.hidden) return;
-      const marked = acts.some(a => a.more), few = more || mem.moreActs ? acts : (marked ? acts.filter(a => !a.more) : acts).slice(0, 3), rest = acts.length - few.length;
+      const acts = buttons() ? P.acts(copy(R.steps[lastOf(i)].s), { inp: R.inp, code: CODE }) : [], tb = q(".pz-turn"), ab = q(".pz-acts"), live = acts.filter(a => !a.off), shownActs = stacked() && !mem.note ? live : acts;
+      tb.hidden = !live.length || asking; if (tb.hidden) return;   // all greyed out: nothing to press, so the text gets the room. On a phone each one waits until it can do something
+      const marked = acts.some(a => a.more), few = more || mem.moreActs ? shownActs : (marked ? shownActs.filter(a => !a.more) : shownActs).slice(0, 3), rest = shownActs.length - few.length;
       paint(ab, few.map(a => `<button type="button" data-k="a-${at(a.k)}" data-act="${at(a.k)}" ${a.off ? "disabled" : ""}>${a.ic ? Ic(a.ic) : ""} ${at(say(a.n, CODE))}</button>`).join("") + (rest ? `<button type="button" class="pz-link" data-k="more" data-p="moreacts">${Ic("plus")} More actions (${rest})</button>` : ""), true);
     };
     const lastOf = k => { while (k + 1 < R.steps.length && R.steps[k + 1].g === R.steps[k].g) k++; return k; };
