@@ -943,7 +943,7 @@ function drawNav(cur){
   const si=(to,mark,label,extra="",cls=to===act?" on":"")=>`<a class="si${cls}" href="#${to}"${cls===" on"?now:""}>${mark}${nm(label)}${extra}</a>`;
   // how far you are, and the way on
   B.push(`<div class="sbcard"><div class="sbhd">${ringSVG(cf,46,(MP.own?"Your path ":"Course ")+p100(cf)+"% done")}<a class="sbtop" href="${MP.own?"#tracker":"#course"}">${ld} of ${mine.length} lessons</a>${stk?`<span class="sbfl" title="${stk}-day streak">${Ic("fire")}${stk}<span class="vh">-day streak</span></span>`:""}<div class="sbst"><span title="${nf(sv)} of ${nf(PB.length)} problems solved">${nf(sv)} solved</span>${due?`<a href="#drill" data-due>${nf(due)} to review</a>`:""}</div></div>
-  ${nx?`<a class="sbgo${here?" here":""}" href="#c-${nx.c.id}" title="${nx.num} ${esc(nx.c.n)}">${nic(here?"lesson":"play")}<span><small>${here?"You're here":ld||cf>0?"Continue":"Start here"}</small><b>${nx.num} ${esc(nx.c.n)}</b></span></a>`:`<span class="sbgo done">${nic("party")}<span><small>All ${mine.length} lessons</small><b>${MP.own?"Your path is finished":"Course complete"}</b></span></span>`}${lineOn("side")?pathLine("side"):""}</div>`);
+  ${nx?`<a class="sbgo${here?" here":""}" href="#c-${nx.c.id}" title="${nx.num} ${esc(nx.c.n)}">${nic(here?"lesson":"play")}<span><small>${here?"You're here":unbegun(nx)?"Start here":"Continue"}</small><b>${nx.num} ${esc(nx.c.n)}</b></span></a>`:`<span class="sbgo done">${nic("party")}<span><small>All ${mine.length} lessons</small><b>${MP.own?"Your path is finished":"Course complete"}</b></span></span>`}${lineOn("side")?pathLine("side"):""}</div>`);
   for(const [g,ids] of SIDE){
     let h=g?`<div class="sgrp">${g}</div>`:"";
     for(const x of ids){

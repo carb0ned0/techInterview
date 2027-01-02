@@ -400,6 +400,17 @@ window.moving = sec => [...new Set(document.getAnimations().map(a => a.effect.ta
     const saved = await before(() => localStorage.setItem("tic:settings", "{}"), "#ch-2"); await saved.load(); const s1 = await at(saved.pg); await saved.ctx.close();
     const anew = await before(null, "#ch-2"); await anew.load(); const s2 = await at(anew.pg); await anew.load(); const s3 = await at(anew.pg); await anew.ctx.close();
     check(/^#ch-python /.test(s1) && /^#ch-tools /.test(s2) && s3 === s2, "a saved link that starts the new version is from before; for somebody new a number is the chapter's number now", [s1, s2, s3]);
+    // who had begun the chapter that moved reads where it is now: once, in one line that can be closed
+    const begun = () => { localStorage.setItem("tic:settings", '{"anim":"off"}'); localStorage.setItem("tic:cst", JSON.stringify({ "method.framework": { o: 1767000000000, sm: 1 } })); }, note = p => p.evaluate(() => $$(".view.on .mvd").map(x => x.innerText.trim() + "|" + $("a", x).hash).join()), show = async (p, h) => { await p.evaluate(h => { location.hash = h; }, h); await p.waitForTimeout(450); return note(p); };
+    const say = "“How to solve and explain a problem” is now Chapter 27. Your progress there is kept. Go to Chapter 27|#ch-method", m = await before(begun); await m.load(); const N = [await note(m.pg), await show(m.pg, "home"), await show(m.pg, "tracker")];
+    const word = await m.pg.evaluate(() => { location.hash = "course"; return $("#nav .sbgo small").textContent; }); await m.pg.waitForTimeout(450); const btn = (await m.pg.innerText("#course .cgos a")).replace(/\s+/g, " ");
+    check(N.join("/") === [say, say, ""].join("/"), "who had begun the chapter that moved reads in one line where it is now, on the course page and on Today", N);
+    check(word === "Start here" && /^Start here ?: 1\.1 /.test(btn), "a first lesson that was never opened isn't called Continue", [word, btn]);
+    await m.pg.click("#course .mvd button"); const shut = [await note(m.pg), await m.pg.evaluate(() => document.activeElement.tagName)]; await m.load(); shut.push(await note(m.pg)); check(shut.join() === ",H1,", "closed, the line stays away", shut); await m.ctx.close();
+    const w = await before(begun); await w.load(); await w.pg.evaluate(() => localStorage.setItem("tic-device:moved", Date.now() - 8 * 864e5)); const old = [await show(w.pg, "home"), await show(w.pg, "course")]; await w.ctx.close();
+    const f = await before(); await f.load(); const none = await note(f.pg); await f.pg.evaluate(() => { cst["method.framework"] = { o: Date.now() }; store.set("cst", cst); }); const none2 = await show(f.pg, "home");
+    await f.pg.evaluate(() => store.mergeRemote({ cst: JSON.stringify({ "method.bigo": { o: 1767000000000 } }) }, { cst: Date.now() + 1e4 })); const far = [await show(f.pg, "course"), await f.pg.click("#course .mvd a").then(() => f.pg.waitForTimeout(400)).then(() => f.pg.evaluate(() => curView)), await show(f.pg, "home")]; await f.ctx.close();
+    check(old.join("") === "" && none + none2 === "" && far.join() === [say, "ch-method", ""].join(), "it goes by itself after a week and once it was followed; somebody new never sees it, unless a sync brings progress from before the move", [old, none, none2, far]);
   }
 
   check(errors.length === 0, "no page errors", errors.slice(0, 5));

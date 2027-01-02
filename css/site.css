@@ -2094,6 +2094,8 @@ dialog.pathdlg{padding:0;width:min(900px,96vw);height:min(760px,92vh);height:min
 .cphero .lede{margin:14px 0 0;max-width:56ch;text-wrap:balance}
 h1 .chno{display:block;margin-bottom:8px;font-size:15px;line-height:1.4;font-weight:600;letter-spacing:0;color:var(--mute)}
 .cpstats{display:grid;gap:3px;max-width:62ch;margin:0;font-size:15px;line-height:1.45;color:var(--mute)}.cpstats b{font-size:18px;font-weight:650;color:var(--ink)}.cpstats b .ic{color:var(--ok)}.cpstats i{font-style:normal;white-space:nowrap}.cpstats u{text-decoration:none}
+/* where a chapter went that has moved: one line that can be closed */
+.mvd{display:flex;align-items:center;gap:8px;width:fit-content;max-width:100%;margin:28px 0 0;padding:4px 4px 4px 14px;border:1px solid var(--hair);border-radius:var(--r1);font-size:15px;line-height:1.45}.mvd .icon{flex:none;border:0;background:none;color:var(--mute);min-width:44px;min-height:44px}
 /* what's in a lesson, and what the marks mean: one quiet line between two hairlines */
 .ckey{position:relative;margin:44px 0 0;border-block:1px solid var(--hair)}.shkey{margin:0}
 .shkey summary{display:flex;align-items:center;gap:8px;min-height:56px;border-radius:var(--r1);cursor:pointer;list-style:none;font-size:15px}@media(hover:hover){.shkey summary:hover b{color:var(--actext)}}.shkey summary::-webkit-details-marker{display:none}.shkey summary b{margin-left:4px;font-weight:600}

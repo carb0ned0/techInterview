@@ -464,7 +464,7 @@ function drawHome() {
   el.innerHTML = `<header class="hero home-hero">
    <div class="hht"><p class="hhd">${new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</p><h1>Today</h1><p class="lede">${say}</p></div>
    ${dayMark(!starting && keep.every(x => x.ok), !starting && newed, Motion.view === el)}
-   ${starting ? "" : `<div class="stats">${Stat(streak(), "td:streak", "day streak", streak() ? Ic("fire") : "")}${Stat(due, "td:due", `card${s(due)} due`)}${Stat(nToday, "td:act", "done today")}</div>`}</header>
+   ${starting ? "" : `<div class="stats">${Stat(streak(), "td:streak", "day streak", streak() ? Ic("fire") : "")}${Stat(due, "td:due", `card${s(due)} due`)}${Stat(nToday, "td:act", "done today")}</div>`}</header>${movedNote()}
   ${starting ? `<section class="tds"><h2 class="tdh">${Sh("start")}Your first step</h2>
   <ol class="todo" id="td-new">${item({ k: "les:" + nc.id, ic: "course", t: `${nl.num} ${esc(nc.n)}`, sub: `Chapter ${nl.ch.no}, ${esc(nl.ch.ch.n)}: ${esc((nl.ch.ch.why || "").replace(/^[A-Z](?=[a-z ])/, x => x.toLowerCase()))}`, href: "#c-" + nc.id, btn: stOf(nc) ? "Continue" : "Start here" })}</ol></section>
   <section class="hiw"><h2 class="vh">How it works</h2><ol class="todo" id="td-keep">${[["read", "Learn", "One lesson at a time, from zero. It tells you what to do next at every step."], ["solve", "Practise", "Write code in the page, from easy to hard, and explain ideas out loud."], ["keep", "Keep", "When you finish a lesson, its key points come back here after a day, then after 3, 7, 16 and 35 days."]].map(([k, n, x]) => `<li>${Sh(k)}<b>${n}</b><span class="small">${x}</span></li>`).join("")}</ol></section>`

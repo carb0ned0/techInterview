@@ -92,6 +92,7 @@ const toChapter = (ch, s = chState(ch).s) => `<a class="btn go" href="#ch-${ch.a
 // what the marks mean, in one line: the same four marks are used in the menu, the course, chapters and the tracker
 const markKeyHTML = more => `<p class="markkey small">${[0, 1, 2, 3].map(s => `<span${s === 3 ? ' title="Done, plus the level 4 problems and every question right"' : ""}>${eyeDot(s)} ${STN[s]}</span>`).join("")}${more || ""}</p>`;
 const nextLesson = () => pathLessons().find(l => !lessonDone(l.c));
+const unbegun = l => l === pathLessons()[0] && !progOf(l.c).S.f;   // the way begins with it: to "continue" there would be wrong, whatever was done further on
 // ---------- your path: the chapters you want to do, in your order (edited in js/mypath.js) ----------
 // Saved as mypath: { c: [chapter keys] }. A key is what the chapter teaches (its `sel`), not its number, which changes when a chapter is added.
 // Nothing saved, or nothing in it that still exists: the whole course in its own order. Today, Continue and "next" follow the path; every lesson stays open.
@@ -135,6 +136,18 @@ function pathLine(where) {
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-path-edit]"); if (b) { const s = $("#settings"); if (s && s.open) s.close(); if (typeof DRAWER !== "undefined" && DRAWER.which()) { DRAWER.close(); $("#sb-toggle").focus({ preventScroll: true }); } editPath(); } });
 
+// The first chapter moved to the interview part in January 2027. Who had begun it by then reads once where it is now, in one line on the course page and on Today.
+// Closed on one device it is closed on all of them (done). It also goes when its link was used, when the chapter is finished, and after a week.
+function movedNote() {
+  const ch = chAt("method"), K = "tic-device:moved", by = MOVE.old ? MOVE.t : Math.min(MOVE.t, Date.UTC(2027, 0, 4)); if (!ch || done.moved || chState(ch).done || !ch.ls.some(c => cst[c.id] && cst[c.id].o < by)) return "";   // a device that is new gets old progress by a sync
+  let t = Date.now(); try { t = +localStorage.getItem(K) || t; localStorage.setItem(K, t); } catch (e) { /* then it stays until it's closed */ }
+  return Date.now() - t > 7 * 864e5 ? "" : `<p class="mvd"><span>“${esc(ch.ch.n)}” is now Chapter ${ch.no}. Your progress there is kept. <a href="#ch-${ch.at}">Go to Chapter ${ch.no}</a></span><button type="button" class="icon" aria-label="Close this note">${Ic("close")}</button></p>`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest(".mvd a,.mvd button"); if (!b) return; done.moved = true; store.set("done", done);
+  if (b.localName === "button") { $$(".mvd").forEach(x => x.remove()); landOn($(".view.on h1")); }
+});
+
 // ---------- the outline ----------
 // Progress for many lessons at once: each lesson's 4 steps worked out once per drawing.
 // Worked out lessons are remembered until something is saved, as every page needs them (menu, course, tracker).
@@ -153,14 +166,14 @@ function drawCourse() {
   const now = nx ? nx.ch : chs.find(ch => !chState(ch).done);
   // the two ways on: the next lesson leads, and Today says what waits there. With nothing left to continue, Today leads
   const go = (h, i, t, x, main) => `<a class="btn cgo${main ? " go" : ""}" href="#${h}">${Ic(i)}<small>${t}<span class="vh">: </span></small><b>${x}</b></a>`, tw = todayWords(), due = tw !== "All done for today";
-  const ways = nx ? [`c-${nx.c.id}`, "play", f > 0 ? "Continue" : nx.c === all[0].c ? "Start the course" : "Start your path", `${nx.num} ${esc(nx.c.n)}`] : now ? ["cp-" + now.at, "flag", "Continue", `Checkpoint of Chapter ${now.no}`] : 0;
+  const ways = nx ? [`c-${nx.c.id}`, "play", f > 0 ? unbegun(nx) ? "Start here" : "Continue" : nx.c === all[0].c ? "Start the course" : "Start your path", `${nx.num} ${esc(nx.c.n)}`] : now ? ["cp-" + now.at, "flag", "Continue", `Checkpoint of Chapter ${now.no}`] : 0;
   el.innerHTML = `<header class="chero cphero">
     <div class="cpt"><h1 class="tih">${SIGN[0]}<span class="vh">Tech Interview</span><span class="tiw">${SIGN[1]}</span></h1>
     <p class="lede">One course, in order: ${COURSE.length} parts, ${chs.length} chapters and ${all.length} lessons. Each lesson opens with a real problem, teaches it, and ends with you using it. Nothing is locked: start anywhere.</p></div>
     ${ringSVG(f, 184, "Course " + p100(f) + "% done", "course", "of the course")}
     <div class="cgos">${ways ? go(...ways, 1) : ""}${go("home", due ? "home" : "check", "Today", tw, !ways && due)}${ways ? "" : go("arena", "arena", "Practise", "Any problem you like", !due)}</div>
     <p class="cpstats">${now ? "" : `<b>${Ic("check")} Course complete</b>`}${f > 0 ? `<span><i>${done} of ${all.length} lessons done</i><u> · </u><i>${chd} of ${chs.length} chapters</i></span><span>${nf(sv)} problems solved</span>` : `<span>${nx.c === all[0].c ? "Never programmed before? That's fine: it begins with your very first line of Python." : "Your path, in your order. Every other lesson stays open."}</span>`}</p>
-  </header>
+  </header>${movedNote()}
   <div class="ckey">${shapesHTML()}${markKeyHTML()}</div>
   ${COURSE.map(P => { const pcs = P.ch.flatMap(ch => ch.ls), pd = pcs.filter(c => M.get(c.id).s >= 2).length, cl = P.ch.filter(ch => !chState(ch).done).length, pf = Math.min(cl ? 99 : 100, p100(avgF(pcs, M))); return `<section class="cpart">
     <div class="parth"><span>Part ${P.pi + 1}</span><h2>${esc(P.p.n)}</h2><p>${esc(P.p.why)}</p></div>
