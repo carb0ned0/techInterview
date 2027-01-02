@@ -869,9 +869,11 @@ def compare(a, b, prefix):
   PLAY({
     id: "net.tcpudp",
     name: { e: "Paper planes: throw again, or let it go?", c: "TCP and UDP on a line that loses packets" },
+    aim: { e: "See how TCP repairs what gets lost, what that costs, and when UDP is the better choice.", c: "See how TCP notices and repairs a loss, and what UDP leaves out." },
+    link: { e: "The planes are packets, Finn's calls are ACKs. Careful Rosa is TCP: all of it, in order, but later. Quick Rosa is UDP: no calls, no second flight, and no waiting.", c: "TCP numbers the packets, waits for ACKs, resends what's lost and hands over in order. UDP sends once and forgets. Ask what a late packet is still worth." },
     story: { e: "Rosa throws a story across the yard to Finn, one page on each paper plane. The wind takes some of them.", c: "Six packets cross a network that loses some. <b>TCP</b> finds out and sends them again, <b>UDP</b> sends each one only once." },
-    task: ({ way }) => way === "tcp" ? { e: "Follow the pages until Finn has read them all. Then press Rosa and see what changes when she is quick.", c: "Follow the packets until the program has them all. Then press the sender and compare with UDP." }
-      : { e: "Follow the pages and see which ones Finn gets. Then press Rosa and see what changes when she is careful.", c: "Follow the packets and see which ones get through. Then press the sender and compare with TCP." },
+    task: ({ way }) => way === "tcp" ? { e: "Find out what Finn does when a page is missing, and how Rosa notices it.", c: "Find out how a lost packet is noticed, and what the others do until it comes." }
+      : { e: "Find out which pages Finn gets to read, and if Rosa knows about it.", c: "Find out which packets get through, and if the sender knows about it." },
     press: { e: "Press a page, and the wind takes its first plane. Press Rosa to make her careful or quick.", c: "Press a packet to lose it the first time. Press the sender to switch between TCP and UDP." },
     watch: ({ way, lost }) => way === "udp" ? { e: "The way back to Rosa. Does she ever hear what became of her pages?", c: "The way back to the sender. Does anything tell it what has arrived?" }
       : range(lost[0] || N, N).some(q => !lost.includes(q)) && lost.length ? { e: "The pages that land after a lost one. What does Finn do with them, and for how long?", c: "The packets that arrive after a lost one. Where do they go, and for how long?" }
@@ -883,6 +885,7 @@ def compare(a, b, prefix):
       opts: [{ e: "Finn reads them at once, and the lost one later", c: "The game gets them at once, and the lost one later" }, { e: "They have to wait until the lost one is there", c: "They have to wait until the lost one is there" }, { e: "They replace the lost one, so it isn't thrown again", c: "They replace the lost one, so it isn't sent again" }], a: 1,
       why: { e: "The careful way promises every note, in the right order. So fresh news has to wait for an old note that nobody needs any more. For news like this, the quick way fits better.", c: "TCP promises every byte in order, and it can't know that an old position is worthless. So fresh data waits for stale data. That's why many fast games send positions over UDP." } },
     start: { way: "tcp", lost: [3], delay: 2 },
+    turn: { inp: { way: "tcp", lost: [2], delay: 1 }, e: "The wind takes another page, and the planes are faster now. What does Finn call, and what does Finn read?", c: "Another packet is lost, and the delay is shorter. Which ACKs come back, and what waits in the buffer?" },
     inputs: [
       { k: "way", n: { e: "Rosa is", c: "Protocol" }, t: "pick", opts: [["tcp", { e: "Careful", c: "TCP" }], ["udp", { e: "Quick", c: "UDP" }]] },
       { k: "delay", n: { e: "A plane flies for", c: "Delay, one way" }, t: "range", min: 1, max: 3, fmt: (v, c) => many(v, c ? "tick" : "second") },
@@ -931,8 +934,8 @@ def compare(a, b, prefix):
     return app`,
     run({ way, lost, delay }, add) {
       const careful = way === "tcp", T = sim(way, lost, delay), end = T[T.length - 1], A = pause(tcp(lost, delay).pop().app, delay), U = pause(udp(lost, delay).pop().app, delay), did = {}, once = k => did[k] ? false : (did[k] = true);
-      add(careful ? [2, 3, 4] : [2], { t: 0, app: [], buf: [], fl: [], heardAll: [], hold: [], exp: 1, need: 1 }, careful ? "Every plane carries a page number, and Finn will call back which page is needed next. Press a page at the top now to choose which planes the wind takes." : "Rosa throws each page once and doesn't listen for calls. Press a page at the top now to choose which planes the wind takes.",
-        careful ? "Every packet has a sequence number, and the receiver answers with the number it needs next. Press a packet now if you want to lose a different one." : "No connection, no ACKs, no timers: look how short the code is. Press a packet now if you want to lose a different one.");
+      add(careful ? [2, 3, 4] : [2], { t: 0, app: [], buf: [], fl: [], heardAll: [], hold: [], exp: 1, need: 1 }, careful ? "Every plane carries a page number, and Finn will call back which page is needed next. So Rosa will know what has arrived." : "Rosa throws each page once and doesn't listen for calls. What the wind takes is lost.",
+        careful ? "Every packet has a sequence number, and the receiver answers with the number it needs next (an ACK). So the sender will know what has arrived." : "No connection, no ACKs, no timers: look how short the code is.");
       for (const x of T) {
         const parts = [], n = x.got; let m = 0;
         const say = (l, e, c, q) => { if (m >= 2) return; m++; parts.push([l, e, c, q]); };
@@ -967,8 +970,8 @@ def compare(a, b, prefix):
         parts.forEach(([l, e, c, q], i) => add(l, i < parts.length - 1 ? Object.assign({}, x, { fl: x.fl.filter(f => f.a !== x.t) }) : x, e, c, q));
       }
       const all = lost.length === 0;
-      add(careful ? [5, 24] : [3, 11], Object.assign({}, end, { fin: true }), careful ? `Every page is there, in the right order. ${all ? "With no wind, the calls back were only for safety." : `The price: Finn had to wait up to ${many(A, "second")} for the next page.`} Now press another page, or press Rosa to make her quick.` : all ? "All pages arrived, but only by luck: nobody promised it. Now press a page and let the wind take it." : `${many(lost.length, "page")} ${lost.length > 1 ? "are" : "is"} missing for ever, but Finn never waited longer than ${many(U, "second")} for the next one. That spoils a story, but it's fine for shouting what happens in a match right now. Press other pages, or press Rosa to make her careful.`,
-        careful ? `All ${N} in order. ${all ? "Without loss, TCP and UDP deliver at the same pace here." : `The longest pause was ${many(A, "tick")}. A file can wait for that, a live call can't.`} Press the sender to switch to UDP, or lose another packet.` : `${end.app.length} of ${N} arrived, longest pause ${many(U, "tick")}. ${all ? "Nothing promised it." : "A call plays on over such a gap; a file would be broken."} Now lose other packets, or press the sender to switch to TCP.`,
+      add(careful ? [5, 24] : [3, 11], Object.assign({}, end, { fin: true }), careful ? `Every page is there, in the right order. ${all ? "With no wind, the calls back were only for safety." : `The price: Finn had to wait up to ${many(A, "second")} for the next page. For a story that's worth it.`}` : all ? "All pages arrived, but only by luck: nobody promised it." : `${many(lost.length, "page")} ${lost.length > 1 ? "are" : "is"} missing for ever, but Finn never waited longer than ${many(U, "second")} for the next one. That spoils a story, but it's fine for shouting what happens in a match right now.`,
+        careful ? `All ${N} in order. ${all ? "Without loss, TCP and UDP deliver at the same pace here." : `The longest pause was ${many(A, "tick")}. A file can wait for that, a live call can't.`}` : `${end.app.length} of ${N} arrived, longest pause ${many(U, "tick")}. ${all ? "Nothing promised it." : "A call plays on over such a gap; a file would be broken."}`,
         !careful ? { q: all ? { e: "Does Rosa know that every page arrived?", c: "Does the sender know that everything arrived?" } : { e: "Does Rosa know that something was lost?", c: "Does the sender know that something was lost?" }, opts: [all ? { e: "Yes, Rosa threw them all", c: "Yes, it sent them all" } : { e: "Yes, Rosa sees the gap", c: "Yes, UDP reports it" }, { e: "No, Rosa never finds out", c: "No, nothing tells it" }], a: 1, why: { e: "Nobody calls back, so to Rosa a page that landed and a page that was lost look the same.", c: "UDP adds only ports, a length and a checksum. Programs that care add their own numbers and answers, as QUIC does." } } : null);
       return end.app;
     },
@@ -1001,9 +1004,12 @@ def compare(a, b, prefix):
     },
     tap(k, s, inp) { if (k === "way") { inp.way = inp.way === "tcp" ? "udp" : "tcp"; return { inp }; } const q = +k.slice(1); inp.lost = range(1, N).filter(x => x === q ? !inp.lost.includes(q) : inp.lost.includes(x)); return { inp }; },
     goals: [
-      { n: { e: "Let Finn read the whole story although two planes are lost", c: "Lose two packets and still hand over all six" }, ok: x => x.end && x.inp.lost.length === 2 && x.result.length === N, by: { inp: { way: "tcp", lost: [2, 5], delay: 2 } } },
-      { n: { e: "Lose one page on the careful way so that no other page has to wait for it", c: "With TCP, lose one packet without any other one having to wait in the buffer" }, ok: x => x.end && x.inp.way === "tcp" && x.inp.lost.length === 1 && x.s.hold.every(h => h.a === h.b), by: { inp: { way: "tcp", lost: [6], delay: 2 } } },
-      { n: { e: "With one page lost, make Finn wait 9 seconds or more", c: "With one packet lost, get a pause of 9 ticks or more" }, ok: x => x.end && x.inp.lost.length === 1 && pause(x.result, x.inp.delay) >= 9, by: { inp: { way: "tcp", lost: [3], delay: 3 } } },
+      { n: { e: "Let Finn read the whole story although two planes are lost", c: "Lose two packets and still hand over all six" }, ok: x => x.end && x.inp.lost.length === 2 && x.result.length === N, by: { inp: { way: "tcp", lost: [2, 5], delay: 2 } },
+        hint: { e: "Choose the two planes at the top. Which Rosa throws a lost page again?", c: "Choose two packets at the top. Which protocol sends a lost one again?" }, how: { e: "The wind takes pages 2 and 5. Rosa is careful: she hears which page Finn still needs and throws it again. So in the end, all 6 pages are there.", c: "It loses 2 and 5 with TCP. Neither gets an ACK, so their timers run out and both are sent again. In the end, all six are handed over in order." } },
+      { n: { e: "Lose one page on the careful way so that no other page has to wait for it", c: "With TCP, lose one packet without any other one having to wait in the buffer" }, ok: x => x.end && x.inp.way === "tcp" && x.inp.lost.length === 1 && x.s.hold.every(h => h.a === h.b), by: { inp: { way: "tcp", lost: [6], delay: 2 } },
+        hint: { e: "A page waits only if it lands after the lost one. Which page has none after it?", c: "Only packets after the lost one wait. Which packet has none after it?" }, how: { e: "The wind takes page 6, the last one. All the others are read already, so nobody waits for it in Finn's pile. Only Finn waits, until page 6 flies again.", c: "It loses packet 6, the last one. All the others are handed over already, so the buffer stays empty. Only the end comes later." } },
+      { n: { e: "With one page lost, make Finn wait 9 seconds or more", c: "With one packet lost, get a pause of 9 ticks or more" }, ok: x => x.end && x.inp.lost.length === 1 && pause(x.result, x.inp.delay) >= 9, by: { inp: { way: "tcp", lost: [3], delay: 3 } },
+        hint: { e: "Rosa throws a page again only after a flight there and a call back. What makes that longer?", c: "The timer is a bit longer than a round trip. What makes a round trip longer?" }, how: { e: "It makes every plane fly for 3 seconds. The call back takes 3 as well, so Rosa waits longer before she throws page 3 again: Finn waits 9 seconds.", c: "It sets the delay to 3 ticks. The timer is then 2 × 3 + 2 = 8 ticks, so packet 3 comes much later and the pause is 9 ticks." } },
     ],
     think: ["Ask one question: <b>is late still useful?</b> A missing piece of a file is needed whenever it comes. A missing moment of a call is worthless a second later.", "Every promise has a price. \"Complete and in order\" is paid for with waiting, and the wait grows with the distance.", "UDP doesn't mean careless. It means the program decides itself what to repeat and what to drop."],
     life: ["Files, email and most API calls go over TCP: one wrong byte would spoil them.", "Calls and online games often use UDP: a short glitch is better than everybody standing still.", "Many DNS questions are a single UDP packet. If no answer comes, your device just asks again.", "HTTP/3 runs on QUIC, which builds its own numbers, ACKs and resending on top of UDP."],
@@ -1040,9 +1046,9 @@ def compare(a, b, prefix):
     if (r.m === "DELETE") { delete s.orders[n]; return [204, "", [6, 8, 18, 22, 24, 25, 26]]; }
     s.hit = n; return [200, s.orders[n], [6, 8, 18, 22, 24, 27]];
   };
-  const TURN = ["Now it's your turn: press the note to change it, then send it twice.", "Now it's your turn: press the request line to change the method, then send it twice."], NEXT = { DELETE: "POST", POST: "PUT", PUT: "GET", GET: "DELETE" };   // which method a press on the note chooses
+  const NEXT = { DELETE: "POST", POST: "PUT", PUT: "GET", GET: "DELETE" };   // which method a press on the note chooses
   // one request there and one reply back
-  function send(s, add, lose, last) {
+  function send(s, add, lose) {
     const r = s.req, was = JSON.stringify(s.orders), again = s.sent > 0, n = r.n, old = s.orders[n], known = r.m === "POST" && r.key && s.done[s.note];
     s.hit = null; const [st, body, L] = handle(s), ch = JSON.stringify(s.orders) !== was;
     if (!s.sent++) s.first = st; if (ch) s.changed++; s.log.push({ m: r.m, n: r.m === "POST" ? null : n, auth: r.auth, key: r.key && r.m === "POST" ? s.note : null, st, body });
@@ -1065,11 +1071,11 @@ def compare(a, b, prefix):
     s.at = "you"; s.reply = { st, body, lost: !!lose };
     if (lose) s.missed = s.note;
     if (lose) return add(null, s, "The messenger slips, and the baker's answer lands in a puddle. All you know is that nobody answered.", `The reply gets lost on a bad connection. The app only sees a timeout: it can't tell "never arrived" from "done, but the reply is lost".`);
-    const go = s.sent === 1 ? 1 : 0, tail = go ? ["Now send the same note once more.", "Now send the same request again."] : ["Try another kind of note.", "Try another method."];
+    const go = s.sent === 1 ? 1 : 0, tail = !s.own ? go ? ["And if this note arrives twice as well?", "And if this request arrives twice as well?"] : ["The second note did no harm.", "The second request did no harm."] : go ? ["Now send the same note once more.", "Now send the same request again."] : ["Try another kind of note.", "Try another method."];
     const U = st === 401 ? ["\"Who are you?\" You can fix that yourself: write your name on the note.", `${code("401")}: the server doesn't know who asks. (${code("403")} would mean: I know you, but you may not.) The 4xx family means: the problem is on the client's side.`]
-      : st === 404 ? [r.m === "DELETE" && s.first === 204 ? `"No such order." A different answer, but the same book, and that is what counts. ${last ? TURN[0] : ""}`.trim() : `"No such order." The baker understood your note, but the number was wrong.`, r.m === "DELETE" && s.first === 204 ? `${code("404")} this time instead of 204. Still idempotent: the promise is about the data, not about the reply. ${last ? TURN[1] : ""}`.trim() : `${code("404")}: nothing at this path. 4xx: the problem is on the client's side. 5xx would mean that the server failed.`]
-      : r.m === "POST" ? known ? [`${s.missed === s.note ? "The answer you missed the first time, and nothing new in the book. With a number on it, you can repeat a note without fear." : "The same answer as the first time, and nothing new in the book. You can repeat this note without fear."} ${last ? TURN[0] : ""}`.trim(), `${code("201")} with the same ${code("Location")} as the first time. With a key, even a ${code("POST")} can be retried safely. ${last ? TURN[1] : ""}`.trim()]
-        : again && !s.own ? [`"Done, it's order ${s.hit}." This time the answer arrives. But the first note counted as well, so now there are two orders for you.`, `${code("201 Created")} again, and this time the reply arrives. But the first request was done as well, so now there are two orders.`]
+      : st === 404 ? [r.m === "DELETE" && s.first === 204 ? `"No such order." A different answer, but the same book, and that is what counts.` : `"No such order." The baker understood your note, but the number was wrong.`, r.m === "DELETE" && s.first === 204 ? `${code("404")} this time instead of 204. Still idempotent: the promise is about the data, not about the reply.` : `${code("404")}: nothing at this path. 4xx: the problem is on the client's side. 5xx would mean that the server failed.`]
+      : r.m === "POST" ? known ? [`${s.missed === s.note ? "The answer you missed the first time, and nothing new in the book. With a number on it, you can repeat a note without fear." : "The same answer as the first time, and nothing new in the book. You can repeat this note without fear."}`, `${code("201")} with the same ${code("Location")} as the first time. With a key, even a ${code("POST")} can be retried safely.`]
+        : again && !s.own ? [`"Done, it's order ${s.hit}." This time the answer arrives. But the first note counted as well, so now there are two orders${s.set ? "" : " for you"}.`, `${code("201 Created")} again, and this time the reply arrives. But the first request was done as well, so now there are two orders.`]
         : [again ? `You sent it ${s.sent === 2 ? "twice" : s.sent + " times"} and got ${s.changed} new orders. Now add a number to the note, send it twice and compare.` : `"Done, it's order ${s.hit}." ${tail[0]}`, again ? `${code("201 Created")} again: ${s.sent} requests, ${s.changed} orders. Now add an ${code("Idempotency-Key")}, send it twice and compare.` : `${code("201 Created")}, and ${code("Location")} says where the new order lives. ${tail[1]}`]
       : r.m === "GET" ? [`You know what you wanted to know. ${tail[0]}`, `${code("200 OK")} with the order as the body. ${tail[1]}`]
       : r.m === "PUT" ? [`"Order ${n} is ${NEWB}." ${tail[0]}`, `${code(st + " " + REASON[st])}. ${st === 201 ? "It was new." : "It was there already."} ${tail[1]}`]
@@ -1079,15 +1085,24 @@ def compare(a, b, prefix):
   const START = key => ({ orders: { 1: "2 rolls", 2: "1 cake" }, next: 3, done: {}, req: { m: "POST", n: 2, auth: true, key }, note: 1, sent: 0, changed: 0, first: null, missed: 0, reply: null, hit: null, at: "you", log: [], asked: {} });
   const story = (key, add) => {
     const s = START(key === "yes");
+    if (key === "set") {   // the second example: first a note that sets something, then one that adds something
+      s.req.m = "PUT"; s.set = true;
+      add(null, s, `You want to change your order, number 2. You write how it should be now: ${NEWB}. A messenger carries the note over.`, `The app sends ${code("PUT /orders/2")} with the whole new order as the body.`);
+      send(s, add, true); s.at = "you"; s.reply = null;
+      add(null, s, "You don't know if the baker got your note, so you write the very same one again.", "The app can't know if the order was changed, so it sends the same request again.");
+      send(s, add); s.req = { m: "POST", n: 2, auth: true, key: false }; fresh(s);
+      add(null, s, "Your friend wants rolls too. So you write another kind of note: a new order.", `Another order is needed, so the app sends ${code("POST /orders")}.`);
+      send(s, add); send(s, add); return s;
+    }
     add(null, s, "You want 3 rolls, so you write a note to the baker: a new order, with your name on it. A messenger carries it over.", `The app sends ${code("POST /orders")}: a line with method and path, then headers, an empty line and the body.`);
     send(s, add, true);
     s.at = "you"; s.reply = null;
     add(null, s, "You still want your rolls, so you write the very same note again. That is a natural thing to do.", "The app does what many apps do after a timeout: it sends the same request again.");
-    send(s, add, false, key === "yes");
+    send(s, add);
     if (key === "yes") return s;
     s.req = { m: "DELETE", n: 4, auth: true, key: false }; fresh(s);
     add(null, s, "Two orders, and you wanted one. You write a note to remove order 4.", `One wish, two orders. The app repairs it with ${code("DELETE /orders/4")}.`);
-    send(s, add); send(s, add, false, true);
+    send(s, add); send(s, add);
     return s;
   };
   function act(s, key, add) {
@@ -1111,8 +1126,10 @@ def compare(a, b, prefix):
   PLAY({
     id: "net.http",
     name: { e: "What if you send the same note twice?", c: "HTTP requests, sent once and sent again" },
+    aim: { e: "See what a request asks for, and why some requests are safe to send twice and others aren't.", c: "See why repeating a DELETE does no harm, and repeating a POST does." },
+    link: { e: "Your note is the request: its kind is the method, such as POST for new. What comes back is the response. The baker remembers nobody, so your name is on every note.", c: "One request, one response. The method is a promise: GET only reads, PUT and DELETE may be repeated, POST may do something each time. Each request says who you are." },
     story: { e: "You are Noor. A messenger carries your notes to the baker, and the baker keeps all orders in a book.", c: "A small server keeps orders in a dict. An app sends it requests: a method, a path, headers and sometimes a body." },
-    task: { e: "See what happens when the same note arrives twice. Then change the note, and send each kind twice.", c: "See what happens when the same request arrives twice. Then change the method, and send each one twice." },
+    task: { e: "Find out what happens to the order book when the same note arrives twice.", c: "Find out what happens to the data when the same request arrives twice." },
     press: { e: "Press the note to change what it asks for. If it names an order, press another one in the book to change that.", c: "Press the request line to change the method. If the path has a number, press another order to change that." },
     watch: { e: "The order book, each time the same note arrives again. Does it change once more?", c: "What is in <code>orders</code>, each time the same request arrives again. Does it change once more?" },
     got: ({ key }) => key === "yes" ? { e: "An answer can get lost, so any note may arrive twice. If a note has its own number, the baker sees that it's the same one. You get the first answer again, and nothing is baked twice.", c: "A reply can get lost, so any request may arrive twice. With an <code>Idempotency-Key</code>, the server sees that it's a retry. It returns its first reply again and creates nothing, so even a POST is safe to repeat." }
@@ -1121,9 +1138,10 @@ def compare(a, b, prefix):
       opts: [{ e: "Turn it up by 2 degrees", c: "POST /heating/warmer, body: 2" }, { e: "Switch it over: from on to off, or from off to on", c: "POST /heating/toggle" }, { e: "Set it to 20 degrees", c: "PUT /heating, body: 20" }], a: 2,
       why: { e: "\"Set it to 20\" says how it should be in the end, so a second copy changes nothing. The other two start from how it is right now, so each copy changes it once more.", c: "PUT says what the value should be afterwards, so a second copy changes nothing. The other two start from the current state, so each copy changes it once more." } },
     start: { key: "no" },
+    turn: { inp: { key: "set" }, e: "You write two other kinds of notes, and again each one arrives twice. When does the book change again?", c: "Now a PUT and then a POST, and each one is sent twice. When does the data change again?" },
     inputs: [{ k: "key", n: { e: "The first note has", c: "The first POST has" }, t: "pick", opts: [["no", { e: "No number", c: "No key" }], ["yes", { e: "Its own number", c: "Idempotency-Key" }]] }],
     restart: true,
-    hint: { e: "Send everything twice: that is where the kinds of notes differ. Under Details you can also choose the kind directly, or take your name off the note.", c: "Send everything twice: that is where the methods differ. Under Details you can also choose the method directly, or take the Authorization header out." },
+    hint: { e: "Press the note to change its kind, then send it twice: that's where the kinds differ. \"Name\" takes your name off the note.", c: "Press the request line to change the method, then send it twice: that's where they differ. \"Auth\" takes the Authorization header out." },
     code: R`orders = {1: "2 rolls", 2: "1 cake"}
 new_id, done = count(3), {}   # done: key -> first reply
 
@@ -1175,9 +1193,12 @@ def handle(method, n, headers, body):
       ];
     },
     goals: [
-      { n: { e: "Change the note, then send it three times so that the book changes only once", c: "Change the request, then send it three times so that the data changes only once" }, ok: x => x.acts.some(a => a !== "send") && x.s.sent >= 3 && x.s.changed === 1, by: { acts: ["m:PUT", "send", "send", "send"] } },
-      { n: { e: "Ask for a new order, send that note twice, and get only one new order", c: "Send a POST twice yourself and get only one new order" }, ok: x => { const L = x.s.log.slice(-2), a = x.acts.filter(k => k === "send").length; return a >= 2 && x.s.req.m === "POST" && x.s.sent >= 2 && x.s.changed === 1 && L.every(z => z.key); }, by: { acts: ["m:POST", "key", "send", "send"] } },
-      { n: { e: "Make the baker ask who you are", c: "Get a 401 from the server" }, ok: x => x.s.log.some(z => z.st === 401) && x.s.at === "you", by: { acts: ["auth", "send"] } },
+      { n: { e: "Change the note, then send it three times so that the book changes only once", c: "Change the request, then send it three times so that the data changes only once" }, ok: x => x.acts.some(a => a !== "send") && x.s.sent >= 3 && x.s.changed === 1, by: { acts: ["m:PUT", "send", "send", "send"] },
+        hint: { e: "Choose a note that says how things should be at the end, not what to add.", c: "Choose a method that describes the final state." }, how: { e: "It writes \"order 4 should be 3 rolls\" and sends it three times. The first one changes the book. After that, the order already says it, so nothing changes.", c: "It sends PUT three times. The first one writes order 4. After that, the order already has this value, so nothing changes: PUT is idempotent." } },
+      { n: { e: "Ask for a new order, send that note twice, and get only one new order", c: "Send a POST twice yourself and get only one new order" }, ok: x => { const L = x.s.log.slice(-2), a = x.acts.filter(k => k === "send").length; return a >= 2 && x.s.req.m === "POST" && x.s.sent >= 2 && x.s.changed === 1 && L.every(z => z.key); }, by: { acts: ["m:POST", "key", "send", "send"] },
+        hint: { e: "How could the baker see that it's the same note and not a new wish?", c: "How can the server tell a retry from a new order?" }, how: { e: "It adds a number to the note and sends it twice. The baker finds that number on the list, so it's the same note. You get the first answer again.", c: "It adds an Idempotency-Key. The second time, the server finds the key in done, returns the first reply and creates nothing." } },
+      { n: { e: "Make the baker ask who you are", c: "Get a 401 from the server" }, ok: x => x.s.log.some(z => z.st === 401) && x.s.at === "you", by: { acts: ["auth", "send"] },
+        hint: { e: "The baker remembers no faces. What on the note says who you are? Press \"Name\".", c: "The server remembers nobody. Which header says who you are? Press \"Auth\"." }, how: { e: "It takes your name off the note and sends it. The baker remembers no faces, so without a name there's only one answer: \"Who are you?\"", c: "It removes the Authorization header. HTTP is stateless, so the server can't know you from earlier and answers 401." } },
     ],
     think: ["For anything that can be repeated, ask: <b>what if it arrives twice?</b> On a network that will happen.", "\"Set it to 3\" is safe to repeat, \"add 3\" isn't. Whenever you can, say how it should be, not what to add.", "No answer doesn't mean nothing happened. Work may have been done, and only the reply got lost.", "Read a status by its first digit: 2 it worked, 3 look elsewhere, 4 the problem is on your side, 5 the server failed."],
     life: ["Some shops warn you not to press \"Pay\" twice. Good ones send a key with the payment, so a second press does no harm.", "Reload a page that is the answer to a POST, and the browser asks first: it would have to send the POST again.", "A link must never delete anything: programs that follow links send GET to all of them."],
@@ -1222,20 +1243,23 @@ def handle(method, n, headers, body):
   PLAY({
     id: "net.httpcodes",
     name: { e: "What should the counter say?", c: "The status code decides what the client does" },
+    aim: { e: "See how an answer decides what somebody does next, and why a wrong one costs so much.", c: "See how the status code alone decides what a client does next: stop, fix something or try again." },
+    link: { e: "Mia is the program that asks, the counter is the server. \"Not here\" is 404: something must change on her side. \"Closed now\" is 503: the trouble is theirs, so waiting helps.", c: "2xx: it worked. 3xx: ask elsewhere. 4xx: something must change on the client's side. 5xx: the server has the problem. The client sees only this number and acts on it." },
     story: { e: "Mia has moved. She hands in a form: send parcel 7 to my new home. She believes what the counter says, and you choose the words.", c: "A client sends <code>PUT /orders/7/address</code> and acts on the status code alone. You choose which code the server sends." },
-    task: { e: "Watch what Mia does with the answer. Then choose the one that fits the truth.", c: "Watch what the client does with the status code. Then choose the one that fits the truth." },
+    task: { e: "Find out what Mia does when she hears the answer, and if that helps her.", c: "Find out what the client does with the status code, and if that helps." },
     press: { e: "Press an answer, and the counter says that instead. Press the truth to get the next case.", c: "Press a status code to send that one instead. Press the truth to get the next case." },
     watch: { e: "What Mia does after she hears the answer. Would she do the same if she knew the truth?", c: "What the client does after the status code. Would it do the same if it knew the truth?" },
     got: { e: "Mia can only act on what she hears. So the answer must say who has to change something, and whether the same form can work later. A wrong \"Done!\" is the worst: then nobody looks for the mistake.", c: "The client can only act on the status code. So the code must say who has to change something, and whether the same request can work later. A 200 for an error is the worst: then nobody looks for the mistake." },
     quiz: { q: { e: "A parcel can't be delivered today. When does it make sense to try the same address again tomorrow?", c: "When does it make sense to send exactly the same request again a little later?" },
       opts: [{ e: "When the road is closed only today", c: "When the server is too busy just now" }, { e: "When the house number doesn't exist", c: "When a required field is missing" }, { e: "When the person has moved to another town", c: "When the user has no right to do it" }], a: 0,
       why: { e: "The road opens again by itself. The other two stay wrong until somebody changes the address. So the sender has to hear \"wrong address\" and not \"try again later\".", c: "A rush passes, and a 503 says so. The other two stay wrong until somebody changes the request or the rights. That's why they get a 400 (or 422) and a 403." } },
-    start: { fact: "missing", say: 503 }, restart: true,
+    start: { fact: "closed", say: 503 }, restart: true,
+    turn: { inp: { fact: "missing", say: 404 }, e: "Another day, another truth: there is no parcel 7, and the counter says so. What does Mia do this time?", c: "Another case: order 7 doesn't exist, and the server says so. What does the client do this time?" },
     inputs: [],
     tries: [
-      { n: { e: "No such parcel, \"Done!\"", c: "An error sent as 200" }, inp: { fact: "missing", say: 200 } },
+      { n: { e: "No such parcel, \"Closed now\"", c: "503 instead of 404" }, inp: { fact: "missing", say: 503 } },
       { n: { e: "Someone else's, \"Show ID\"", c: "401 instead of 403" }, inp: { fact: "other", say: 401 } },
-      { n: { e: "Closed, \"Not here\"", c: "404 during maintenance" }, inp: { fact: "closed", say: 404 } },
+      { n: { e: "New office, \"We moved\"", c: "301 to a new URL" }, inp: { fact: "moved", say: 301 } },
     ],
     random(r) { const fact = K[Math.floor(r() * K.length)]; return { fact, say: r() < .35 ? CASES[fact].code : CODES[Math.floor(r() * CODES.length)] }; },
     hint: { e: "Press another answer and watch what Mia does with it. Press the truth for a new case.", c: "Press another status code and watch the client. Press the truth for a new case." },
@@ -1308,7 +1332,7 @@ def call(req, max_tries=3):
         : [`Three visits for nothing. "${A[say][0]}" sounded as if ${say === 301 ? "the other office" : "one more try"} could help, and ${F.heals ? "it hid what would really have helped" : "it couldn't"}.`, `${calls(3)} for nothing. The code promised that ${say === 301 ? "the new URL" : "trying again"} helps. If thousands of clients do this, they can bring a server down.`];
       const q = log.length > 1 ? null : lie ? { q: { e: "Does parcel 7 have the new address now?", c: "Is the new address saved?" }, opts: [{ e: "Yes, the counter said so", c: "Yes, the code was 200" }, { e: "No, nothing was changed", c: "No, nothing was saved" }], a: 1, why: { e: "What the counter says and what really happened are two things.", c: "The code is what the server says, not what it did. They must agree." } }
         : { q: { e: `Mia is gone. ${F.heals ? `Could her wish still have come true ${how[0]}` : "Would the same form have worked after a break"}?`, c: `The client stopped. Would the ${F.heals ? `request have worked ${how[1]}` : "same request have worked after a pause"}?` }, opts: [{ e: "Yes", c: "Yes" }, { e: "No", c: "No" }], a: F.heals ? 0 : 1, why: { e: F.we, c: F.wc } };
-      add(end === "gave up" ? [10, 23] : null, s, e + (right ? " Press the truth for the next case." : " Press another answer."), c + (right ? " Press the truth for the next case." : " Press another code."), q);
+      add(end === "gave up" ? [10, 23] : null, s, e, c, q);
       return [end, log];
     },
     draw(s, { inp, code: C, end }) {
@@ -1333,9 +1357,12 @@ def call(req, max_tries=3):
     },
     tap(k, s, inp) { if (k === "case") inp.fact = K[(K.indexOf(inp.fact) + 1) % K.length]; else inp.say = +k.slice(1); return { inp }; },
     goals: [
-      { n: { e: "Let Mia get what she wants on her second visit, with an answer that fits the truth", c: "Get a log of two codes that ends with 200, with a code that fits the truth" }, ok: x => x.end && x.s.changed && x.result[1].length === 2 && x.s.right, by: { inp: { fact: "noid", say: 401 } } },
-      { n: { e: "Send Mia home happy, although nothing was changed", c: "Make the client report \"done\" although nothing was saved" }, ok: x => x.end && x.result[0] === "done" && !x.s.changed, by: { inp: { fact: "missing", say: 200 } } },
-      { n: { e: "Make Mia give up, although waiting would have been enough", c: "Make the client return \"stop\" although a retry would have worked" }, ok: x => x.end && x.result[0] === "stop" && CASES[x.inp.fact].heals === "wait", by: { inp: { fact: "closed", say: 404 } } },
+      { n: { e: "Mia showed no ID. Choose the answer that gets her what she wants on her second visit", c: "No token was sent. Choose the code that makes the second request work" }, ok: x => x.end && x.inp.fact === "noid" && x.s.changed && x.result[1].length === 2 && x.s.right, by: { inp: { fact: "noid", say: 401 } },
+        hint: { e: "Press the truth until Mia has shown no ID. What does she have to hear, so that she does the right thing?", c: "Press the truth until no token was sent. Which code tells the client to log in?" }, how: { e: "The counter says \"Show ID\". That names the one thing that is missing, so Mia shows it, and her second visit works.", c: "It sends 401. That means \"log in first\", so the client gets a token and sends the request again. The log is 401, 200." } },
+      { n: { e: "Send Mia home happy, although nothing was changed", c: "Make the client report \"done\" although nothing was saved" }, ok: x => x.end && x.result[0] === "done" && !x.s.changed, by: { inp: { fact: "missing", say: 200 } },
+        hint: { e: "Mia believes every word. What would she like to hear?", c: "The client believes the code. Which one means that all is well?" }, how: { e: "There is no parcel 7, but the counter says \"Done!\". Mia believes it and goes home, so nobody ever looks for the mistake.", c: "Order 7 doesn't exist, but the server sends 200. The client checks nothing else, so it reports \"done\" and the error stays hidden." } },
+      { n: { e: "Make Mia give up, although waiting would have been enough", c: "Make the client return \"stop\" although a retry would have worked" }, ok: x => x.end && x.result[0] === "stop" && CASES[x.inp.fact].heals === "wait", by: { inp: { fact: "closed", say: 404 } },
+        hint: { e: "Choose a truth that gets better by itself. Then look for an answer that doesn't speak of \"later\".", c: "Choose a case that heals with time, and a code that isn't in RETRYABLE." }, how: { e: "The office is only closed for an hour, but the counter says \"Not here\". That sounds as if there were no parcel 7, so Mia stops asking.", c: "The service is down for a moment, but the server sends 404. That code isn't in RETRYABLE, so the client stops, although waiting would have helped." } },
     ],
     think: ["Ask <b>whose turn is it now?</b> 4xx: the one who asked has to do something. 5xx: the server's side has to. 3xx: what you want is somewhere else.", "Then ask <b>could the same request work later?</b> If yes, say so with 503 or 429. If no, never tell anyone to come back.", "An answer is read by programs, not only by people. Say what went wrong in the code itself, not only in the text under it."],
     life: ["A web page shows 404 when you follow an old link: the page isn't there, and pressing reload won't bring it back.", "Apps ask you to log in again when the server answers 401.", "Many services answer 429 when a program asks too often, and tell it how long to wait.", "Teams get an alarm when the share of 5xx answers goes up. An API that says 200 for everything never sets it off."],
