@@ -599,7 +599,8 @@ const mine = name => { section++; const y = !ONLY.length || ONLY.includes(sectio
       const m = await open("desk", "#home"), cdp = await m.ctx.newCDPSession(m.pg), size = async () => { for (let i = 0; i < 3; i++) { await cdp.send("HeapProfiler.collectGarbage"); await m.pg.waitForTimeout(60); } return cdp.send("Memory.getDOMCounters"); }, left = [];
       for (const [H, anim] of [[P.map(id => "#solve-" + id), "off"], [["#c-dsa.bsearch", "#c-dsa.two", "#c-dsa.sort", "#c-dsa.stack"], "off"], [["#coach", "#home"], "off"], [["#atlas", "#tracker"], "full"]]) { await m.pg.evaluate(a => { document.documentElement.dataset.anim = a; }, anim);   // full: the bars further down still wait to move
         const round = async () => { for (const h of H) { await m.pg.evaluate(h => { location.hash = h; }, h); await m.pg.waitForTimeout(120); await m.pg.evaluate(() => { const a = document.querySelectorAll("#concept.on #c-steps a[data-to]")[1]; if (a) a.click(); }); } if (/^#c-/.test(H[0])) await m.pg.waitForTimeout(1000); return size(); };   // a step that was pressed keeps its mark until the page is at rest
-        await round(); const a = await round(), b = await round(); left.push([Math.round((b.nodes - a.nodes) / H.length), Math.round((b.jsEventListeners - a.jsEventListeners) / H.length)]); }
+        await round(); const R = []; for (let i = 0; i < 4; i++) R.push(await round());   // what really stays grows with every round; a round that ends within an animation has more only once
+        left.push(["nodes", "jsEventListeners"].map(k => Math.round(Math.min(...R.slice(1).map((r, i) => r[k] - R[i][k])) / H.length))); }
       check(left.every(([n, l]) => n < 60 && l < 5), "a problem, a lesson, the coach or the map leaves nothing behind when you go on (nodes and listeners for each)", left); await m.ctx.close();
     }
   }
