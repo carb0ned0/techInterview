@@ -125,13 +125,13 @@ const FIND = (() => {
   const lessonNo = it => it.no === undefined && it.p ? it.no = (lessonOfProb(it.p.id) || {}).num || "" : it.no || "";
 
 
-  // kinds: only these, else every kind that isn't switched off in the settings
+  // kinds: only these (a test says which items), else every kind that isn't switched off in the settings
   function find(q, kinds) {
     index(); const W = ask(q), must = W.filter(x => !SMALL.has(x.w)).length, by = {}; let least = must ? Math.floor(must / 2) : 0, n = 0;
     if (!W.length) return { groups: [], n, W };   // only signs, or letters of another alphabet
     for (const x of W) { x.dot = x.w.includes("."); x.N = near(x.dot ? "" : x.w); x.small = must > 0 && SMALL.has(x.w); }
     ITEMS.forEach((it, i) => {
-      if (kinds ? !kinds.includes(it.k) : SET["sk_" + it.k] === false) return;
+      if (kinds ? !kinds(it) : SET["sk_" + it.k] === false) return;
       if (it.el && it.el.hidden) return;   // a setting that only the app has, or that waits for another one
       let s = 0, miss = 0, last = -9, cov = 0;
       for (const { w, N, num, dot, small } of W) {
@@ -202,7 +202,7 @@ const FIND = (() => {
   function speed(q) {
     if (!/\b(big[- ]?o|complexity|runtime)\b/i.test(q)) return null;
     const rest = q.replace(/\b(big[- ]?o|complexity|runtime|time|space|of|for|the|an?|what|what's|is|and)\b|[?']/gi, " ").trim(); if (!split(rest).some(w => !SMALL.has(w))) return null;
-    const R = find(rest, ["lesson"]), g = !R.close && R.groups[0], it = g && g[1][0], d = meaning(rest); if (d && /O\(/.test(d.x)) return { rest, l: d.l, n: d.n, x: d.x };
+    const R = find(rest, it => it.k === "lesson"), g = !R.close && R.groups[0], it = g && g[1][0], d = meaning(rest); if (d && /O\(/.test(d.x)) return { rest, l: d.l, n: d.n, x: d.x };
     if (!it || !(it.l && it.l.c.keys || []).some(k => /O\(/.test(k))) return null;
     return { rest, l: it.l, n: it.l.c.n, x: it.l.c.keys.filter(k => /O\(/.test(k)).slice(0, 2).map(plain).join(" ") };
   }
@@ -346,7 +346,7 @@ const FIND = (() => {
   function draw() {
     // ">" finds only actions and "/" only pages. Alone, they show all of them
     const all = inp.value.trim(), only = all[0] === ">" ? "act" : all[0] === "/" ? "page" : "", q = only ? all.slice(1).trim() : all, A = q && !only ? answer(q) : null;
-    const R = !q ? null : A && A.alone ? { groups: [], n: 1 } : find(A && A.rest || q, only && [only]), W = R && R.W; let G = [], top = "", i = 0;
+    const R = !q ? null : A && A.alone ? { groups: [], n: 1 } : find(A && A.rest || q, only === "page" ? it => it.k === "page" || it.key : only && (it => it.k === only)), W = R && R.W; let G = [], top = "", i = 0;
     $(".fclear", D).hidden = !inp.value;
     if (!R) { G = only === "act" ? [["Actions", [...ITEMS.slice(FIXED), ...ITEMS.slice(0, FIXED)].filter(it => it.k === "act" && !it.opt)]] : only ? [["Apps and pages", tiles([...TILES.keys()])]] : start(); if (!G.length) top = `<p class="fnote">Type to find anything in the course.</p>`; }
     else {
@@ -355,7 +355,7 @@ const FIND = (() => {
         const all = k === "problem" && q.length > 2 ? inArena(q) : 0, more = x => rows.push(Object.assign({ k: "act", more: 1 }, x));
         if (all > rows.length) more({ icon: "arena", t: `All ${nf(all)} problems with “${q}” in their name`, run: () => arena(q) });
         else if (n > rows.length && q.length > 2 && cap < 80) more({ icon: "more", t: `${nf(n - rows.length)} more ${GROUPS[k][0].toLowerCase()}`, wide: k });
-        G.push([GROUPS[k][0], rows]);
+        G.push([only === "page" && k === "act" ? "Apps" : GROUPS[k][0], rows]);   // with "/" also what stands in the grid and is no page: Settings, Editor
       }
       if (R.close) top = `<p class="fnote">Nothing has all of these words. This comes close:</p>`;
       if (!R.n && only) { top = `<p class="fnote">No ${only === "act" ? "action" : "page"} is called “${esc(q)}”.</p>`; G = [["", [{ k: "act", icon: "search", t: `Look for “${q}” everywhere`, ask: q }]]]; }
