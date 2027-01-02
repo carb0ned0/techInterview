@@ -328,7 +328,7 @@ const written = (pg, id) => pg.evaluate(id => { const d = document.createElement
   await pg.evaluate(() => { location.hash = "course"; }); await pg.waitForTimeout(300);
   const half = await pg.evaluate(() => { const c = document.querySelector('#course .chcard[href="#ch-1"]'); return [c.classList.contains("done"), /Checkpoint left/.test(c.innerText), /chapters/.test(document.querySelector("#course .cpstats").innerText) && /· 0 of/.test(document.querySelector("#course .cpstats").innerText)]; });
   check(!half[0] && half[1] && half[2], "The course page marks that chapter as 'Checkpoint left', not complete", half);
-  await pg.evaluate(() => { const cp = store.get("cp", {}); cp[1] = { pass: Date.now() }; store.set("cp", cp); location.hash = "ch-1"; }); await pg.waitForTimeout(400);
+  await pg.evaluate(() => { const cp = store.get("cp", {}); cp[cpKey(courseChapters()[0])] = { pass: Date.now() }; store.set("cp", cp); location.hash = "ch-1"; }); await pg.waitForTimeout(400);
   const cht = await pg.evaluate(() => { const d = document.querySelector("#chapter .donecard"); return [d ? d.innerText : "", ["Start", "Continue with", "Go to"][Math.min(2, chState(courseChapters()[1]).s)] + " Chapter 2"]; });   // the lessons above have begun it
   check(/complete/i.test(cht[0]) && cht[0].includes(cht[1]), "A finished chapter shows a Chapter complete card with a button to the next chapter", cht);
   await pg.evaluate(() => { location.hash = "course"; }); await pg.waitForTimeout(400);
@@ -356,10 +356,10 @@ const written = (pg, id) => pg.evaluate(id => { const d = document.createElement
     // passing it: enough of its problems solved again after the start. It stays passed after "Start over".
     const r = await pg.evaluate(async () => {
       const ch = courseChapters()[1], cp = store.get("cp", {}), at = store.get("solvedAt", {}), ps = cpProbs(ch), need = Math.ceil(ps.length * 5 / 6);
-      cp[ch.no] = { start: Date.now() - 1000 }; store.set("cp", cp); const before = cpPassed(ch);
+      cp[cpKey(ch)] = { start: Date.now() - 1000 }; store.set("cp", cp); const before = cpPassed(ch);
       ps.slice(0, need - 1).forEach(p => { at[p.id] = Date.now(); }); store.set("solvedAt", at); const short = cpPassed(ch);
       at[ps[need - 1].id] = Date.now(); store.set("solvedAt", at); const pass = cpPassed(ch);
-      openCheckpoint(ch.no); const said = /Passed/.test(document.querySelector("#chapter").innerText), kept = !!store.get("cp", {})[ch.no].pass;
+      openCheckpoint(ch.no); const said = /Passed/.test(document.querySelector("#chapter").innerText), kept = !!store.get("cp", {})[cpKey(ch)].pass;
       document.querySelector("#cp-reset").click(); return [before, short, pass, said, kept, cpPassed(ch), chState(ch).done];
     });
     check(!r[0] && !r[1] && r[2] && r[3] && r[4] && r[5] && !r[6], "A checkpoint is passed with 5 of 6 solved again, stays passed, and alone doesn't finish the chapter", r);
@@ -377,14 +377,14 @@ const written = (pg, id) => pg.evaluate(id => { const d = document.createElement
         rows: open ? [...open.querySelectorAll(".prow2")].map(a => a.getAttribute("href").slice(7)) : [],
 lv: open ? [...open.querySelectorAll(".pgh")].map(x => x.textContent) : [] };
     });
-    check(/Chapter 9/.test(side.ch) && side.open === "9.5", "the side list shows chapter 9 with lesson 9.5 open", side);
-    check(JSON.stringify(side.rows) === JSON.stringify(want), "lesson 9.5's rows are its own problems, in lesson order", side.rows);
+    check(/Chapter 8/.test(side.ch) && side.open === "8.5", "the side list shows chapter 8 with lesson 8.5 open", side);
+    check(JSON.stringify(side.rows) === JSON.stringify(want), "lesson 8.5's rows are its own problems, in lesson order", side.rows);
     check(side.lv.length >= 3 && side.lv[0] === "1 · Learn the tool", "the side list groups them by level", side.lv);
     const seen = [await pg.evaluate(() => WS.id)];
     for (let i = 0; i < want.length; i++) { await pg.click("#ws-next"); await pg.waitForTimeout(220); seen.push(await pg.evaluate(() => WS.id)); }
     check(JSON.stringify(seen) === JSON.stringify(want.concat([next96])), "› walks the lesson in order, then into lesson 9.6", seen);
     await pg.click("#ws-prev"); await pg.waitForTimeout(220);
-    check(await pg.evaluate(() => WS.id) === want[want.length - 1], "‹ from lesson 9.6 comes back to 9.5's last problem");
+    check(await pg.evaluate(() => WS.id) === want[want.length - 1], "‹ from lesson 9.6 comes back to 8.5's last problem");
     // the arena keeps its own order and shows no side list
     await pg.evaluate(() => { location.hash = "arena"; }); await pg.waitForTimeout(300);
     const rows = await pg.evaluate(() => [...document.querySelectorAll("#af-table tr.pr a[href^='#solve-']")].slice(0, 2).map(a => a.getAttribute("href").slice(7)));
@@ -497,7 +497,7 @@ lv: open ? [...open.querySelectorAll(".pgh")].map(x => x.textContent) : [] };
     // search: names, difficulty, a lesson; and where else to look
     await pg.focus("#ws-list .prow2.cur"); await pg.keyboard.type("sum"); const f1 = await rows(); check((await at()).is === "ws-q" && f1.length > 2 && f1.every(x => /sum/i.test(x.n)) && await q(n => $("#ws-found").textContent === n + " found", f1.length), "typing anywhere in the list searches the names", f1.map(x => x.n));
     await look("hard"); const f2 = await rows(); check(f2.length > 2 && f2.every(x => x.d === "Hard" || /hard/i.test(x.n)), "a difficulty can be searched for too", f2.length);
-    await look("4.9"); check(await q(() => { const l = [...document.querySelectorAll("#ws-list .plesson")].filter(e => !e.hidden); return l.length === 1 && l[0].querySelector(".pnum").textContent === "4.9"; }), "a lesson's number brings that lesson");
+    await look("3.9"); check(await q(() => { const l = [...document.querySelectorAll("#ws-list .plesson")].filter(e => !e.hidden); return l.length === 1 && l[0].querySelector(".pnum").textContent === "3.9"; }), "a lesson's number brings that lesson");
     await look("zebra crossing"); check(!(await rows()).length && await pg.isVisible('#ws-list .pnone a[href="#arena"]'), "nothing found: a way to every problem");
     await look("majority"); const hit = (await rows())[0]; await keys("Enter"); await pg.waitForFunction(id => WS.id === id, hit.id); await pg.waitForTimeout(400); check(!await isOpen() && await q(() => document.activeElement.matches("#ws-left .ptitle")), "Enter opens the first hit, and you are at its title");
     // what you did in it is still there on the next problem of the chapter
@@ -773,7 +773,7 @@ lv: open ? [...open.querySelectorAll(".pgh")].map(x => x.textContent) : [] };
     await go("c-method.testing");
     const here = () => g.evaluate(() => [...document.querySelectorAll("#nav [aria-current]")].map(a => a.getAttribute("href"))); const h0 = await here(); check(h0.join() === "#c-method.testing", "one row of the menu is marked as the page you're on", h0);
     const tint = await g.evaluate(() => { const s = getComputedStyle(document.querySelector("#nav a.sl.on"), "::before"); return s.content !== "none" && s.backgroundColor !== "rgba(0, 0, 0, 0)"; }); check(tint, "and it carries the mark");
-    const fold = await g.evaluate(async () => { const wait = () => new Promise(r => setTimeout(r, 60)), d = i => document.querySelectorAll("#nav .spart")[i], last = document.querySelector("#nav").lastElementChild; d(3).querySelector("summary").click(); d(0).querySelector("summary").click(); await wait(); const a = [d(0).open, d(3).open]; cst["py.start"] = { o: Date.now(), r: 1 }; store.set("cst", cst); drawNav(curView); await wait(); const b = [d(0).open, d(3).open], same = last === document.querySelector("#nav").lastElementChild; location.hash = "c-method.stuck"; await new Promise(r => setTimeout(r, 400)); return { a, b, same, c: d(0).open }; });
+    const fold = await g.evaluate(async () => { const wait = () => new Promise(r => setTimeout(r, 60)), d = i => document.querySelectorAll("#nav .spart")[i], last = document.querySelector("#nav").lastElementChild; d(3).querySelector("summary").click(); d(8).querySelector("summary").click(); await wait(); const a = [d(8).open, d(3).open]; cst["py.vars"] = { o: Date.now(), r: 1 }; store.set("cst", cst); drawNav(curView); await wait(); const b = [d(8).open, d(3).open], same = last === document.querySelector("#nav").lastElementChild; location.hash = "c-method.stuck"; await new Promise(r => setTimeout(r, 400)); return { a, b, same, c: d(8).open }; });
     check(fold.a.join() === "false,true" && fold.b.join() === "false,true" && fold.c, "parts stay as you folded them when something is saved; the part you go to is open", fold); check(fold.same, "a saved change draws only what it changed", fold);
     // the search: three ways in. Nothing is prepared before
     const K = await g.evaluate(() => /Mac|iP/.test(navigator.platform)) ? "Meta+k" : "Control+k", opened = () => g.evaluate(() => { const d = document.querySelector("#find"); return !!d && d.open; }), first = () => g.evaluate(() => { const i = document.querySelector("#find-q"), a = document.getElementById(i.getAttribute("aria-activedescendant")); return a && a.getAttribute("aria-selected") === "true" && document.querySelectorAll("#find [aria-selected=true]").length === 1 ? a.querySelector(".fn").firstChild && a.querySelector(".fn").textContent.replace(/, (done|started|solved)$/, "") + "|" + (a.getAttribute("href") || "") : "no row or more than one is chosen"; });
@@ -786,9 +786,9 @@ lv: open ? [...open.querySelectorAll(".pgh")].map(x => x.textContent) : [] };
     await g.evaluate(() => document.activeElement.blur()); await g.keyboard.press("/"); check(await opened() && await g.inputValue("#find-q") === "", "a slash opens it and isn't typed"); await g.keyboard.press("Escape");
     await g.keyboard.press(K); check(await opened(), "Ctrl+K or ⌘K opens it"); await g.keyboard.press(K); check(!await opened(), "and closes it again"); await g.keyboard.press(K);
     // what it finds
-    for (const [t, want, m, why] of [["two sum", "Two Sum|#solve-h1", "Two Sum", "by name"], ["sum two", "Two Sum|#solve-h1", "Two Sum", "in any order"], ["4.9", "Linked lists|#c-dsa.ll", null, "a lesson by its number"], ["4,9", "Linked lists|#c-dsa.ll", null, "with a comma too"], ["binray serach", "Binary search (and binary search on the answer)|#c-dsa.bsearch", "Binary search", "with small slips"], ["dp", "Dynamic programming|#c-dsa.dp", "Dynamic programming", "by its short form"], ["bigo", "Big-O: how fast is your code?|#c-method.bigo", "Big O", "written as one word"], ["elevator", "Elevator system|#d-elevator", "Elevator", "a design"], ["tracker", "Tracker|#tracker", "Tracker", "a page"], ["text size", "Text size|", "Text size", "a setting"], ["dark mode", "Switch to dark|", "dark", "an action"]]) {
+    for (const [t, want, m, why] of [["two sum", "Two Sum|#solve-h1", "Two Sum", "by name"], ["sum two", "Two Sum|#solve-h1", "Two Sum", "in any order"], ["3.9", "Linked lists|#c-dsa.ll", null, "a lesson by its number"], ["3,9", "Linked lists|#c-dsa.ll", null, "with a comma too"], ["binray serach", "Binary search (and binary search on the answer)|#c-dsa.bsearch", "Binary search", "with small slips"], ["dp", "Dynamic programming|#c-dsa.dp", "Dynamic programming", "by its short form"], ["bigo", "Big-O: how fast is your code?|#c-method.bigo", "Big O", "written as one word"], ["elevator", "Elevator system|#d-elevator", "Elevator", "a design"], ["tracker", "Tracker|#tracker", "Tracker", "a page"], ["text size", "Text size|", "Text size", "a setting"], ["dark mode", "Switch to dark|", "dark", "an action"]]) {
       await type(t); const f = await first(), k = await marks(); check(f === want && (m === null || k.replace(/\+/g, " ") === m), `it finds ${why}: ${t}`, [f, k]); }
-    await type("4.9"); check(await g.evaluate(() => document.querySelector("#find [aria-selected=true] .fno mark").textContent) === "4.9", "the number it was found by is marked");
+    await type("3.9"); check(await g.evaluate(() => document.querySelector("#find [aria-selected=true] .fno mark").textContent) === "3.9", "the number it was found by is marked");
     await type("idempotency key"); check(await g.evaluate(() => /explains idempotency key/.test(document.querySelector("#find .fgs").textContent)), "a term leads to the lesson that explains it");
     // by keyboard, then to the page
     await type("linked list"); const n = await g.locator("#find [role=option]").count(), r0 = await first(); await g.keyboard.press("ArrowDown"); const r1 = await first(); await g.keyboard.press("End"); const r2 = await first(); await g.keyboard.press("ArrowDown"); const r3 = await first(); await g.keyboard.press("ArrowUp"); const r4 = await first(); await g.keyboard.press("Home"); const r5 = await first();
@@ -814,7 +814,7 @@ lv: open ? [...open.querySelectorAll(".pgh")].map(x => x.textContent) : [] };
     // light and dark, and back to the look you had
     await g.evaluate(() => { SET.theme = "sepia"; saveSettings(); }); for (const t of ["dark", "light"]) { await g.keyboard.press(K); await type("switch to " + t); await g.keyboard.press("Enter"); await g.waitForTimeout(200); if (t === "dark") check(await g.evaluate(() => document.documentElement.dataset.theme) === "dark", "the search switches to dark"); } check(await g.evaluate(() => SET.theme) === "sepia", "and back to the light look you had");
     // an answer takes less than a frame. The best of some tries: other programs on this computer slow it down too
-    const ms = await g.evaluate(() => { const out = {}; for (const q of ["s", "tree", "binary sea", "binray serach", "4.9", "how to reverse a linked list", "qwxzv"]) { let best = 1e9; for (let i = 0; i < 12; i++) { const t = performance.now(); FIND.find(q + (i % 2 ? "" : " ")); best = Math.min(best, performance.now() - t); } out[q] = +best.toFixed(1); } return out; }); check(Object.values(ms).every(x => x < 16), "every answer comes within a frame", ms);
+    const ms = await g.evaluate(() => { const out = {}; for (const q of ["s", "tree", "binary sea", "binray serach", "3.9", "how to reverse a linked list", "qwxzv"]) { let best = 1e9; for (let i = 0; i < 12; i++) { const t = performance.now(); FIND.find(q + (i % 2 ? "" : " ")); best = Math.min(best, performance.now() - t); } out[q] = +best.toFixed(1); } return out; }); check(Object.values(ms).every(x => x < 16), "every answer comes within a frame", ms);
     // the file is on its way, or there's no way: what you type goes into the search and not into your code
     if (!file) { const cs = await browser.newContext({ viewport: { width: 1000, height: 700 }, ...noSW }), s = await cs.newPage(); s.on("pageerror", e => errors.push(e.message)); let off = true;
       await s.route(u => /^https?:/.test(u.href) && !u.href.startsWith(URL), r => r.abort()); await s.route(/js\/find\.js/, async r => { if (off) return r.abort(); await new Promise(f => setTimeout(f, 900)); return r.continue(); });

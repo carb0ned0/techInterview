@@ -282,7 +282,7 @@ window.moving = sec => [...new Set(document.getAnimations().map(a => a.effect.ta
   for (const size of ["desk", "phone"]) {
     const { ctx, pg, go } = await open(size, "#home"), nos = () => pg.evaluate(() => myPath().ch.map(chKey)), tell = () => pg.evaluate(() => document.querySelector("#pd-n").textContent);
     const edit = async () => { await pg.evaluate(() => editPath()); await pg.waitForFunction(() => { const d = document.querySelector("#pathdlg"); return d && d.open; }); };
-    await pg.evaluate(() => { const L = chap(1).ls.map(c => c.id); learn(L); pass(1); }); await go("course"); await go("home");
+    await pg.evaluate(() => { const L = chap(27).ls.map(c => c.id); learn(L); pass(27); }); await go("course"); await go("home");
     const clash = await pg.evaluate(() => { const [a, b, c] = [...$("#home .plhd").children].map(e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); }); return [b.left - a.right, c.left - b.right, a.height].map(Math.round); });
     check(clash[0] > 4 && clash[1] > 0 && clash[2] < 32, size + ": the line's heading, its count and its button stand beside each other", clash);
     await pg.click("#home [data-path-edit]"); await pg.waitForSelector("#pathdlg[open]");
