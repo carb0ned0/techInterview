@@ -135,7 +135,7 @@ const DEFSET={theme:"light",accent:"deep",ts:"m",font:"hanken",density:"comfy",w
   fs:"m",edTheme:"dark",ln:true,wrap:false,close:true,indent:0,activeLine:true,suggest:true,xkeys:"auto",
   timer:true,tmode:null,hints:"closed",confirmReset:true,celebrate:true,hideSolved:false,line:"today",afterAC:"next",
   focusBar:false,focusSide:false,focusToc:false,focusProg:false,focusNav:false,
-  play:"simple",form:"read",recall:true,lesson:"full",ask:"tap",date:"",vsrc:"auto",vinst:"yewtu.be"};
+  play:"simple",form:"read",recall:true,lesson:"full",ask:"tap",spot:"",spLast:true,spAns:true,date:"",vsrc:"auto",vinst:"yewtu.be"};
 const SET=Object.assign({},DEFSET),takeSet=o=>{for(const k in SET)if(!(k in o)&&!(k in DEFSET))delete SET[k];for(const k in o)if(DEFSET[k]==null||typeof o[k]===typeof DEFSET[k])SET[k]=o[k]};takeSet(store.get("settings",{}));   // a value of another kind than the default is damaged
 if(SET.tmode==null)SET.tmode=+store.get("tmode",0)||0;
 const PRN={1:"P1 Must do",2:"P2 Likely",3:"P3 Good to know",4:"P4 Rare",5:"Beyond DSA"};
@@ -868,11 +868,12 @@ const editPath=()=>(typeof PATHED!=="undefined"?Promise.resolve():fetchContent("
 (()=>{
   const b=$("#find-btn"),mac=/Mac|iP(hone|ad|od)/.test(navigator.platform),here=()=>typeof FIND!=="undefined",get=()=>here()?Promise.resolve():fetchContent("js/find.js");let typed=null;
   const keep=e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;e.preventDefault();e.stopPropagation();if(e.key==="Backspace")typed=typed.slice(0,-1);else if(e.key.length===1)typed+=e.key};
-  const open=()=>{
-    if(here()){FIND.open();return}if(typed!==null)return;typed="";
+  const open=(ed=false)=>{   // ed: to be arranged
+    if(here()){FIND.open("",ed===true);return}if(typed!==null)return;typed="";
     const spin=document.createElement("i"),t=setTimeout(()=>b.prepend(spin),200);spin.className="spin";addEventListener("keydown",keep,true);
-    get().then(()=>FIND.open(typed),()=>toast("The search couldn't load: you seem to be offline.")).finally(()=>{typed=null;clearTimeout(t);spin.remove();removeEventListener("keydown",keep,true)})};
+    get().then(()=>FIND.open(typed,ed===true),()=>toast("The search couldn't load: you seem to be offline.")).finally(()=>{typed=null;clearTimeout(t);spin.remove();removeEventListener("keydown",keep,true)})};
   b.addEventListener("click",open);for(const t of ["pointerenter","focus"])b.addEventListener(t,()=>{get().catch(()=>{})},{once:true});   // on its way before the finger is down
+  document.addEventListener("click",e=>{if(e.target.closest("[data-find-edit]"))open(true)});
   if(mac){$("kbd",b).textContent="⌘ K";b.setAttribute("aria-keyshortcuts","Meta+K /")}
   document.addEventListener("keydown",e=>{
     if(e.defaultPrevented||e.isComposing||e.altKey||!e.target.closest)return;   // the code editor may have used the key
@@ -1542,7 +1543,9 @@ document.addEventListener("pointerdown",e=>{
 const HIST={s:[],i:-1,move:0,lock:0,n:0,at:0};
 // A reload keeps the way back and the places on it, also when the browser had put the tab to sleep
 {const k=(history.state||{}).tic;try{const p=JSON.parse(sessionStorage.getItem("tic:hist")),i=p.s.findIndex(e=>e.k===k&&e.u===location.hash);if(i>=0)Object.assign(HIST,{s:p.s,i,n:p.n})}catch(e){}}
-for(const ev of["pagehide","visibilitychange"])addEventListener(ev,()=>{foldsNote();try{sessionStorage.setItem("tic:hist",JSON.stringify({s:HIST.s,n:HIST.n}))}catch(e){}});
+for(const ev of["pagehide","visibilitychange"])addEventListener(ev,()=>{foldsNote();try{sessionStorage.setItem("tic:hist",JSON.stringify({s:HIST.s,n:HIST.n}));
+  // the pages visited last, for the search at the next visit. Only on this device, and only if that is wanted (Settings → Search)
+  if(SET.spLast)localStorage.setItem("tic-device:recent",JSON.stringify([...new Set(HIST.s.map(e=>e.h.split("/")[0]).reverse().concat(JSON.parse(localStorage.getItem("tic-device:recent")||"[]")))].slice(0,8)));else localStorage.removeItem("tic-device:recent")}catch(e){}});
 // Most pages are drawn anew when you come back. The folds that you opened or closed are put back first, or the same spot would be another line
 addEventListener("toggle",e=>{const c=HIST.s[HIST.i];if(c&&!HIST.lock&&performance.now()-HIST.at>300&&e.target.closest(".view.on"))c.f=1},true);   // not the ones a page is drawn with
 const foldsOf=v=>$$("details",v).filter(d=>!d.closest(".out,.wsubs"));   // not those of a result or of the list of tries: a page that is drawn anew begins without them
@@ -1906,6 +1909,13 @@ const SETTABS=[
   ["vsrc","Play videos from","","seg",[["auto","Automatic","Checks whether YouTube works here, and switches to the lectures if it doesn't."],["yt","YouTube","The videos chosen for each lesson. Can't open YouTube? Pick <b>Lectures</b>."],["lec","Lectures","Lessons lead with full lectures and talks from universities and open conferences (Harvard CS50, MIT, UC Berkeley, FOSDEM and others). They play on the page, with the written summaries open."],["inv","Mirror","YouTube links go through a volunteer Invidious server. These are often down."],["text","Text only","All videos are hidden."]],"wide","Videos"],
   ["vinst","Mirror server","Mirrors are run by volunteers. If one is slow or down, pick another, or find more at <a href=\"https://docs.invidious.io/instances/\" target=\"_blank\" rel=\"noopener\">docs.invidious.io/instances</a>. (Some show a short “you're not a bot” check first.)","seg",INV_HOSTS.map(h=>[h,h]),"wide"],
   ["date","My interview date","Optional. Shows a countdown in the top bar.","date",0,"","Interview"]]],
+ ["find",Ic("search"),"Search",[
+  ["spShow","Before you type","","checks",[["sp_cont","Continue"],["sp_apps","Apps and pages"],["sp_acts","Actions"]],"","When it opens"],
+  ["spLast","Last visited","The pages you opened last, also from your last visit. Kept on this device only. Off clears the list.","on"],
+  ["spGrid","Apps and pages","Choose what stands in the grid, and in which order.","html",`<button type="button" data-find-edit>${Ic("sliders")} Edit the grid</button>`],
+  ["spFind","What it finds","Pages and actions are always found.","checks",[["sk_lesson","Lessons"],["sk_problem","Problems"],["sk_design","Designs"],["sk_topic","Topics"],["sk_part","Parts of the open page"],["sk_set","Settings"]],"","While you type"],
+  ["spAns","Quick answers","A sum such as 2^31, what a term means, or the Big-O of a topic stands above the results.","on"],
+  ["spReset","Reset the search","Puts the grid and these settings back to the default.","html",`<button type="button" id="set-findreset">Reset search</button>`,"","Start again"]]],
  ["data",Ic("data"),"Data & app",[
   ["install","Install as an app",`<span id="set-install-hint">Adds the course to your home screen. It opens full screen and works offline.</span>`,"html",`<button type="button" id="set-install" hidden>Install app</button>`,"","App"],
   ["update","Updates",`<span id="set-upd" role="status"></span>`,"html",`<div class="acts"><span id="set-version" class="small"></span><button type="button" id="set-update" hidden>Check for updates</button></div>`],
@@ -1916,6 +1926,7 @@ const SETTABS=[
   ["resetset","Reset settings","Puts every setting back to its default. Your progress stays.","html",`<button type="button" id="set-defaults">Reset settings</button>`,"","Start again"],
   ["resetall","Reset progress","Clears solved marks, saved code, quiz answers, stories and the mock timer on this device.","html",`<button type="button" class="danger" id="set-reset">Reset everything…</button>`]]]];
 let SETTAB="look";
+const resetFind=()=>{for(const k of Object.keys(SET))if(/^(sp[A-Z]|spot$|s[pk]_)/.test(k))if(k in DEFSET)SET[k]=DEFSET[k];else delete SET[k];store.set("settings",SET)};   // only what belongs to the search
 function setRow([k,t,help,type,opt,cls]){   // a row without a title is named by its group
   const J=v=>`'${JSON.stringify(v)}'`,own=Array.isArray(opt)&&opt.some(o=>o[2]),more=!own&&opt||"",name=`aria-labelledby="${t?"st":"sg"}-${k}"${help||own?` aria-describedby="sh-${k}"`:""}`,grp=`role="group" ${name} data-set="${k}"`;
   const text=`${t?`<b id="st-${k}">${t}</b>`:""}${own?`<span class="shelp" id="sh-${k}">${opt.map(o=>`<span data-o=${J(o[0])}>${o[2]}${help?" "+help:""}</span>`).join("")}</span>`:help?`<span class="shelp" id="sh-${k}">${help}</span>`:""}`;
@@ -1987,6 +1998,7 @@ function setupSettings(){
   for(const q of ["(prefers-color-scheme: dark)","(forced-colors: active)"])matchMedia(q).addEventListener("change",applySettings);
   addEventListener("beforeprint",()=>{const r=document.documentElement;r.dataset.theme="light";delete r.dataset.skin});addEventListener("afterprint",applySettings);   // paper is white: light words from a dark theme are too pale on it
   matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change",()=>{if(SET.anim==="auto")applySettings()});
+  $("#set-findreset").addEventListener("click",()=>{resetFind();mark();toast("The search is back to its default.")});
   $("#set-defaults").addEventListener("click",()=>{if(!confirm("Put every setting back to its default? Your progress stays."))return;from($("#set-defaults"),()=>{const keep={date:SET.date,tmode:0},was=Object.assign({},SET);for(const k of Object.keys(SET))delete SET[k];Object.assign(SET,DEFSET,keep);saveSettings();mark();for(const k in DEFSET)if((was[k]||0)!==(SET[k]||0))followSet(k);toast("Settings reset to default.")})});
   $("#set-reset").addEventListener("click",()=>{if(!confirm("Reset ALL progress? Solved marks, saved code, quiz answers and stories will be deleted. This can't be undone. (Tip: export a backup first.)"+(typeof SYNC!=="undefined"&&SYNC.state()?" Sync will be turned off on this device; your synced copy stays on the server until you delete it.":"")))return;
     for(const k of store.keys())if(k!=="settings")store.set(k,null);store.clearAll(["settings","_ts","_daily"]);try{localStorage.removeItem("tic-device:today");for(const k of Object.keys(sessionStorage))if(/^(read:|sum:|xdraft$)/.test(k))sessionStorage.removeItem(k)}catch(e){}for(const o of[XDRAFT,TYPED])for(const k in o)delete o[k];takeIn();   // what is in memory goes too: the next press would write it back
