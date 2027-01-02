@@ -229,8 +229,8 @@ const PLAYER = (() => {
   const MEM = {};                                       // each lesson's input and step, so that coming back continues
   // a reload (a phone does it by itself when it needs the room) goes on at the same step: kept for this tab only
   const KEPT = "tic-pz", starts = P => ({ goals: Object.fromEntries((P.goals || []).map((g, k) => [k, played()[P.id + "#g" + k] ? 1 : 0]).filter(x => x[1])), right: 0, asked: 0 });
-  const kept = P => { try { const k = JSON.parse(sessionStorage.getItem(KEPT)); if (!k || k.id !== P.id) return null; const n = run(P, k.inp).steps.length; return Object.assign(starts(P), { inp: k.inp, i: Math.min(k.i, n - 1), started: k.started, eq: k.eq, answered: new Set(k.answered) }); } catch (e) { return null; } };
-  const keepNow = () => { const m = HERE && HERE.root.isConnected && MEM[HERE.id]; try { if (!m || m.showing) return; const S = (m.R || { steps: [] }).steps; let i = m.i; while (i > 0 && S[i] && S[i].g > 0) i--; sessionStorage.setItem(KEPT, JSON.stringify({ id: HERE.id, inp: m.inp, i, started: m.started, eq: m.eq, answered: [...m.answered || []].filter(x => x <= i) })); } catch (e) { /* no storage: it starts over */ } };
+  const kept = P => { try { const k = JSON.parse(sessionStorage.getItem(KEPT)); if (!k || k.id !== P.id) return null; const n = run(P, k.inp).steps.length; return Object.assign(starts(P), { inp: k.inp, i: Math.min(k.i, n - 1), started: k.started, eq: k.eq, want: k.want, jump: k.jump && k.i === n - 1, ready: k.ready, answered: new Set(k.answered) }); } catch (e) { return null; } };
+  const keepNow = () => { const m = HERE && HERE.root.isConnected && MEM[HERE.id]; try { if (!m) return; const S = (m.R || { steps: [] }).steps; let i = m.showing ? 0 : m.i; while (i > 0 && S[i] && S[i].g > 0) i--; sessionStorage.setItem(KEPT, JSON.stringify({ id: HERE.id, inp: m.showing ? m.before : m.inp, i, want: m.want, jump: m.jump, ready: m.ready, started: m.started, eq: m.eq, answered: [...m.answered || []].filter(x => x <= i) })); } catch (e) { /* no storage: it starts over */ } };
   if (typeof addEventListener === "function" && typeof document !== "undefined") { addEventListener("pagehide", keepNow); document.addEventListener("visibilitychange", () => { if (document.hidden) keepNow(); }); }
   const SP = [.6, 1, 1.8], SPN = { .6: "Slow", 1: "Normal", 1.8: "Fast" };
   const canPress = P => !!(P.tap || P.acts);
@@ -261,10 +261,10 @@ const PLAYER = (() => {
       <div class="pz-dr"><span class="small pz-len"></span><button type="button" class="go" data-p="start">Start ${Ic("fwd")}</button></div></div></div>
     <div class="pz-words">
       <div class="pz-what"><p class="pz-task">${Ic("target")}<span><b>Your task:</b> <span class="pz-tk"></span></span></p><p class="pz-story"></p></div>
-      <div class="pz-now"><p class="pz-say" aria-live="polite"></p>
+      <div class="pz-now"><div class="pz-led" hidden></div><p class="pz-say" aria-live="polite"></p>
       <div aria-live="polite"><div class="pz-ask" hidden></div></div>
       <div class="pz-end" hidden><b class="pz-eh">${typeof Lgo === "undefined" ? Ic("check") : Lgo("join", 34)} You reached the end</b><div class="pz-got"></div><div class="pz-eq" aria-live="polite"></div>${n ? `<div class="pz-eg"><b>${Ic("target")} Now you try</b><ul></ul></div>` : ""}
-        <div class="pz-dr pz-ed2"><button type="button" class="go" data-p="practice">${Ic("practice")} Go to the practice</button>${n > 1 ? `<button type="button" class="pz-link" data-p="goalsopen">All ${n} challenges</button>` : ""}</div></div></div>
+        <div class="pz-dr pz-dn" hidden></div><div class="pz-dr pz-ed2"><button type="button" class="go" data-p="practice">${Ic("practice")} Go to the practice</button>${n > 1 ? `<button type="button" class="pz-link" data-p="goalsopen">All ${n} challenges</button>` : ""}</div></div></div>
     </div>
     <div class="pz-mid">
       <div class="pz-pic"><div class="pz-scr"><div class="pz-stage"></div></div><p class="pz-tip" role="status" hidden></p></div>
@@ -339,16 +339,19 @@ const PLAYER = (() => {
       q(".pz-len").textContent = `${R.steps.length} steps, about ${Math.max(1, Math.round(R.steps.length / 5))} min`;
     };
     // the end card: what you just saw, one question about it, and the challenges as the next thing to do
-    const quizKey = Q => JSON.stringify([Q.q, Q.opts]);
+    const quizKey = Q => Q ? JSON.stringify([Q.q, Q.opts]) : "", put = (e, h) => { if (e._h !== h) { e._h = h; e.innerHTML = h; } };
     const drawEnd = on => {
-      const end = q(".pz-end"); end.hidden = !on; box.classList.toggle("ended", on); if (!on) return;
-      const put = (e, h) => { if (e._h !== h) { e._h = h; e.innerHTML = h; } }, Q = now(P.quiz, R.inp), eq = Q && mem.eq && mem.eq.of === quizKey(Q) ? mem.eq.k : undefined;   // an answer counts only for the question it was given to
+      const end = q(".pz-end"), W = mem.showing; if (W) on = i >= W.to; end.hidden = !on; box.classList.toggle("ended", on); if (!on) return;
+      // after a change that shows the new end at once, after a press and after "Show me", what the card said about the run before is gone: only what comes next is left
+      const own = !!W || mem.jump || R.steps[i].g > 0; end.classList.toggle("own", own);
+      for (const e of end.querySelectorAll(".pz-eh,.pz-got")) e.hidden = own; q(".pz-dn").hidden = !W; if (W) { const k = P.goals.findIndex((g, k) => k > W.k && !mem.goals[k]); put(q(".pz-dn"), `<button type="button" class="go" data-p="do">Now you do it ${Ic("fwd")}</button>${k < 0 ? "" : `<button type="button" class="pz-link" data-goal="${k}">Show me the next challenge</button>`}`); }
+      const Q = own || mem.eq && mem.eq.old && mem.eq.of === quizKey(now(P.quiz, R.inp)) ? null : now(P.quiz, R.inp), eq = Q && mem.eq && mem.eq.of === quizKey(Q) ? mem.eq.k : undefined;   // an answer counts only for the question it was given to
       put(q(".pz-got"), `<span class="pz-el">What you just saw</span><p>${say(now(P.got, R.inp), CODE)}</p>`);
       q(".pz-eq").setAttribute("aria-live", eq === undefined ? "polite" : "off");   // the question is announced; the reason gets the focus, and that reads it out
       put(q(".pz-eq"), !Q ? "" : eq === undefined ? `<b>${Ic("predict")} ${say(Q.q, CODE)}</b><div class="pz-opts">${optOrder(Q.opts.map(o => say(o, false)), say(Q.q, false)).map(k => `<button type="button" data-eq="${k}">${at(say(Q.opts[k], CODE))}</button>`).join("")}</div>`
         : `<p class="${eq === Q.a ? "ok" : "bad"}">${Ic(eq === Q.a ? "check" : "close")} <span><b>${eq === Q.a ? "Right." : `Not quite. It's: ${at(say(Q.opts[Q.a], CODE))}.`}</b> ${say(Q.why, CODE)}</span></p>`);
       // one thing at a time: the question first, then the next challenge and the way to the practice
-      const open = !Q || eq !== undefined; box.classList.toggle("told", open); for (const e of end.querySelectorAll(".pz-eg,.pz-ed2")) e.hidden = !open;
+      const open = !Q || eq !== undefined; box.classList.toggle("told", open); for (const e of end.querySelectorAll(".pz-eg,.pz-ed2")) e.hidden = !open || !!W;
     };
     let codeDrawn = null, parts = null;
     // the picture and the sentence get the room that their largest step needs, before the first one is shown: so nothing moves while you step. The picture is as large as its place allows
@@ -359,7 +362,7 @@ const PLAYER = (() => {
       t.innerHTML = L.map(k => `<div class="pz-stage">${boardsHTML(P.draw(copy(R.steps[k].s), { inp: R.inp, code: CODE, i: k, end: k === n - 1 }), !more, S)}</div>`).join(""); u.innerHTML = [...new Set(L.map(k => sentence(k)))].map(x => `<p class="pz-say">${x}</p>`).join("");
       t.style.setProperty("--z", 1); root.style.removeProperty("--say"); scr.append(t); sayEl.after(u);
       const high = e => e.offsetHeight; said = Math.max(...[...u.children].map(high)); const one = stacked(); root.style.setProperty("--say", Math.ceil(said) + "px");
-      const room = one ? q(".pz-ctl").getBoundingClientRect().top - q(".pz-pic").getBoundingClientRect().top - Math.min(said, root.clientHeight * .37) - 44 - (P.acts ? Math.max(54, q(".pz-turn").offsetHeight) : 0) : scr.clientHeight - (P.acts && q(".pz-turn").hidden ? 54 : 0);
+      const room = one ? q(".pz-ctl").getBoundingClientRect().top - q(".pz-pic").getBoundingClientRect().top - Math.min(said, root.clientHeight * .37) - 44 - (mem.showing || mem.want >= 0 ? 54 : 0) - (P.acts ? Math.max(54, q(".pz-turn").offsetHeight) : 0) : scr.clientHeight - (P.acts && q(".pz-turn").hidden ? 54 : 0);
       // what is measured again in each size: the highest step and the widest one
       const H = [...t.children].map(high), top = t.children[H.indexOf(Math.max(...H))], svg = !!top.querySelector(".pz-svg"), over = e => Math.max(0, ...[...e.querySelectorAll(".pz-scroll")].map(x => x.scrollWidth - x.clientWidth)), O = [...t.children].map(e => Math.max(-9999, ...[...e.querySelectorAll(".pz-scroll")].map(x => x.firstElementChild.offsetWidth / x.clientWidth))), broad = t.children[O.indexOf(Math.max(...O))]; tall = Math.max(...H); Z = 1; for (const e of [...t.children]) if (e !== top && e !== broad) e.remove();
       const wide = () => Math.max(over(top), over(broad)) > 1, was = wide();
@@ -421,7 +424,7 @@ const PLAYER = (() => {
         viewDrawn = CODE + "|" + more; box.classList.toggle("code", CODE && !P.second); inputs(); forget();
       }
       if (dirty) fit();
-      { const t = say(now(P.story, R.inp), CODE), put = (e, h) => { if (e._h !== h) { e._h = h; e.innerHTML = h; } }; { const n = say(now(P.name, R.inp), CODE); put(q(".pz-name"), at(n)); root.setAttribute("aria-label", n); } put(q(".pz-story"), t); put(q(".pz-tk"), say(now(P.task, R.inp), CODE)); }
+      { const t = say(now(P.story, R.inp), CODE); { const n = say(now(P.name, R.inp), CODE); put(q(".pz-name"), at(n)); root.setAttribute("aria-label", n); } put(q(".pz-story"), t); put(q(".pz-tk"), say(now(P.task, R.inp), CODE)); }
       drawCode(); focusCode(st);
       const list = P.draw(copy(st.s), { inp: R.inp, code: CODE, i, end: last }); paint(stage, boardsHTML(list, !more, signsOf()), first);
       { const s = q(".pz-say"), t = sentence(i);
@@ -441,12 +444,25 @@ const PLAYER = (() => {
       const one = R.steps.length < 2, nx = q("[data-p=next]"), again = last && !one; q("[data-p=first]").disabled = q("[data-p=back]").disabled = !i && !asking; nx.disabled = one; nx.classList.toggle("soft", again && !!P.acts); nx.innerHTML = again ? `${Ic("repeat")} Again` : asking ? `Skip ${Ic("fwd")}` : `Next ${Ic("fwd")}`; q("[data-p=play]").disabled = one;
       { const d = q(".pz-dots"); d.hidden = one; d.style.cssText = `--at:${i};--of:${R.steps.length}`; }
       drawEnd(last && R.steps.length > 1 && !asking && !gate);
-      goals(); if (guide) guide.place();
+      goals(); drawLed(); if (guide) guide.place();
       if (own && !(document.activeElement === had && holds(had))) { if (holds(had)) had.focus({ preventScroll: true }); else toNext(); }
       { const a = document.activeElement; if (own && root.contains(a) && a.matches(":focus-visible:not(input[type=text])")) a.scrollIntoView({ block: "nearest" }); }
       snug();   // what has the keyboard stays in sight
       if (verdict && !asking && stacked()) { const w = q(".pz-words"), a = ask.getBoundingClientRect(), b = w.getBoundingClientRect(); if (a.bottom > b.bottom - 6) w.scrollTop += Math.min(a.bottom - b.bottom + 14, a.top - b.top - 8); }   // whether the answer was right comes before the rest
     };
+    // what is different between two inputs, in a few words: the controls by their names, lists by what came and went
+    const diff = (a, b) => {
+      const F = P.inputs || [], same = (x, y) => JSON.stringify(x) === JSON.stringify(y), out = [], val = (f, v) => f.opts && f.t === "pick" ? at(say((f.opts.find(o => String(o[0]) === String(v)) || [0, v])[1], CODE)) : f.opts ? f.opts.filter(o => v.includes(o[0])).map(o => at(say(o[1], CODE))).join(", ") || "nothing" : f.fmt ? f.fmt(v, CODE) : at(Array.isArray(v) ? v.join(", ") : v);
+      for (const k of Object.keys(b)) { if (same(a[k], b[k])) continue; const f = F.find(f => f.k === k), A = a[k], B = b[k], flat = L => Array.isArray(L) && L.every(x => typeof x !== "object");
+        if (f) out.push(`${at(say(f.n, CODE).replace(/[:?]$/, ""))} is now <b>${val(f, B)}</b>`); else if (flat(A) && flat(B)) { const gone = A.filter(x => !B.includes(x)), came = B.filter(x => !A.includes(x)); if (gone.length && gone.length < 4) out.push(`taken away: <b>${gone.map(at).join(", ")}</b>`); if (came.length && came.length < 4) out.push(`added: <b>${came.map(at).join(", ")}</b>`); } }
+      const t = out.slice(0, 3).join("; "); return t ? t[0].toUpperCase() + t.slice(1) + "." : "";
+    };
+    // the names of actions, as they stand on their buttons or on the things in the picture. st: the state each one was pressed in
+    const actNames = (R, keys) => { const last = g => { let k = -1; R.steps.forEach((x, j) => { if (x.g <= g) k = j; }); return R.steps[k]; };
+      return keys.map((a, g) => { const s = last(g).s, b = P.acts && P.acts(copy(s), { inp: R.inp, code: CODE }).find(x => x.k === a); if (b) return say(b.n, CODE); const d = document.createElement("template"); d.innerHTML = boardsHTML(P.draw(copy(s), { inp: R.inp, code: CODE, i: 0, end: true })); const e = [...d.content.querySelectorAll("[data-tap]")].find(e => e.dataset.tap === a); return e ? nameOf(e) : ""; }).filter(Boolean); };
+    const nameOf = e => (e.dataset.n || e.getAttribute("aria-label") || "").split(/[:.;(]/)[0].trim();
+    const drawLed = () => { const W = mem.showing, k = W ? W.k : mem.want, e = q(".pz-led"), g = k >= 0 && P.goals[k]; e.hidden = !g || asking; box.classList.toggle("led", !!g); if (!g) return;
+      const n = say(g.n, CODE), how = W && (say(g.how, CODE) || W.did), ok = !W && mem.goals[k]; put(e, `<b>${Ic(W ? "eye" : ok ? "check" : "target")} <span>${W ? "Watch how it is done" : ok ? "Challenge done" : "Your challenge"}: ${n}</span></b>${how ? `<p>${how}</p>` : ""}`); e.classList.toggle("ok", !!ok); };
     // the action buttons: after the demonstration, or as soon as the learner asks for them. The simple view shows three
     const turn = (last, more) => {
       const acts = P.acts ? P.acts(copy(R.steps[lastOf(i)].s), { inp: R.inp, code: CODE }) : [], tb = q(".pz-turn"), ab = q(".pz-acts"); tb.hidden = !acts.length || asking; tb.classList.toggle("idle", acts.every(a => a.off)); if (tb.hidden) return; const mine = mem.mine = more || R.steps[i].g > 0 || i === lastOf(i); q(".pz-turn>b").hidden = !mine;
@@ -463,31 +479,38 @@ const PLAYER = (() => {
       const ul = q(".pz-goals ul"); if (ul._h !== html) { ul._h = html; ul.innerHTML = html; const k = P.goals.findIndex((g, k) => !mem.goals[k]); q(".pz-eg ul").innerHTML = k < 0 ? `<li class="ok"><span class="pz-gt">${Ic("check")}</span><span>All ${P.goals.length} challenges done.</span></li>` : `<li><span class="pz-gt"></span><span>${say(P.goals[k].n, CODE)}</span><button type="button" class="pz-link" data-goal="${k}">Show me</button></li>`; q(".pz-gn").textContent = `${Object.keys(mem.goals).length}/${P.goals.length}`; }
       if (fresh) { if (typeof haptic === "function") haptic("success"); if (!open("goals")) tip(`${Ic("check")} Challenge done: ${say(fresh.n, CODE)}`, 2600); }
     };
-    const go = (k, by) => { asking = false; if (by !== "answer") verdict = null; i = Math.max(0, Math.min(R.steps.length - 1, k));
-      if (!i && mem.showing) { mem.showing = 0; mem.ready = 2; }   // from step 1 again after "Show me": the way to the end is the learner's own now, the challenge isn't
-      show(); };
+    const go = (k, by) => { asking = false; if (by !== "answer") verdict = null; i = Math.max(0, Math.min(R.steps.length - 1, k)); show(); };
+    // a new run begins: what the end card said about the last one doesn't come back, and a question that was answered isn't asked again
+    const over = () => { mem.jump = 0; if (mem.eq) mem.eq.old = 1; };
     const next = () => {
-      if (i >= R.steps.length - 1) { stop(); forget(); go(0); return; }
+      if (i >= R.steps.length - 1) { stop(); forget(); over(); go(0); return; }
       const A = R.steps[i + 1].ask;
-      if (A && QUIZ && !asking && !answered.has(i + 1)) { clearTimeout(timer); asking = true; verdict = null; show(); return; }
+      if (A && QUIZ && !mem.showing && !asking && !answered.has(i + 1)) { clearTimeout(timer); asking = true; verdict = null; show(); return; }
       if (asking) answered.add(i + 1);
       go(i + 1); if (playing) tick();
       if (i === R.steps.length - 1 && !mem.showing) keep(P.id, P.id);   // stepped to the end: played
     };
     // time to read the sentence and what was said about an answer, then on to the next step; leaving the page or the tab stops it
-    const tick = () => { clearTimeout(timer); if (i >= R.steps.length - 1) return stop(); timer = setTimeout(() => { if (!root.open || document.hidden) return stop(); next(); }, (900 + (Math.min(110, q(".pz-say").textContent.length) + Math.min(240, q(".pz-ask").textContent.length)) * 24) / SPEED); };
-    const play = () => { if (playing) return stop(); if (asking) return playOn(); const again = i >= R.steps.length - 1; if (again) { forget(); go(0); } playOn(); if (again) tick(); else next(); };
+    const tick = () => { clearTimeout(timer); if (i >= R.steps.length - 1 || mem.showing && i === mem.showing.to) return stop(); timer = setTimeout(() => { if (!root.open || document.hidden) return stop(); next(); }, (900 + (Math.min(110, q(".pz-say").textContent.length) + Math.min(240, q(".pz-ask").textContent.length)) * 24) / SPEED); };
+    const play = () => { if (playing) return stop(); if (asking) return playOn(); const again = i >= R.steps.length - 1; if (again) { forget(); over(); go(0); } playOn(); if (again) tick(); else next(); };
     const load = (inp, keep, ready, showing) => {
       const e = P.check ? P.check(inp) : ""; err = e || ""; const box = q(".pz-err"); if (box) { box.textContent = err; box.hidden = !err; }
       tried = err ? copy(inp) : null; if (err) return false;
-      stop(); asking = false; verdict = null; answered.clear(); mem.showing = showing ? 1 : 0; mem.led = showing && []; mem.ready = ready ? 1 : 0; mem.inp = copy(inp);
+      stop(); asking = false; verdict = null; answered.clear(); over(); if (showing ? !mem.showing : 1) mem.before = copy(showing ? mem.inp : inp); mem.showing = showing || 0; mem.want = -1; mem.led = showing && []; mem.ready = ready ? 1 : 0; mem.inp = copy(inp);
       // changing the data on the last step shows the new end at once; anywhere else it starts again, unless the lesson wants to keep its place
-      const atEnd = i > 0 && i === R.steps.length - 1; R = run(P, inp); i = keep && atEnd && !P.acts && !P.restart ? R.steps.length - 1 : keep && P.keep ? Math.min(i, R.steps.length - 1) : 0; forget(); show(); return true;
+      const atEnd = i > 0 && i === R.steps.length - 1; R = run(P, inp); i = keep && atEnd && !P.acts && !P.restart ? R.steps.length - 1 : keep && P.keep ? Math.min(i, R.steps.length - 1) : 0; mem.jump = +(i > 0 && i === R.steps.length - 1); forget(); show(); return true;
     };
     const from = () => asking && R.steps[i + 1].g !== R.steps[i].g ? i + 1 : i;   // while the question that an action begins with is open, that action has been pressed already: the next press comes after it
-    const doAct = key => { i = from(); stop(); asking = false; verdict = null; mem.showing = mem.ready = 0; if (mem.led) mem.led = P.goals.map(g => g.ok(goalCtx(P, R, lastOf(i)))); const k = act(P, R, i, key); [...answered].forEach(x => { if (x >= k) answered.delete(x); }); i = Math.min(k, R.steps.length - 1);
+    const doAct = key => { i = from(); stop(); asking = false; verdict = null; mem.showing = mem.ready = 0; over(); if (mem.led) mem.led = P.goals.map(g => g.ok(goalCtx(P, R, lastOf(i)))); const k = act(P, R, i, key); [...answered].forEach(x => { if (x >= k) answered.delete(x); }); i = Math.min(k, R.steps.length - 1);
       if (QUIZ && R.steps[i].ask && i > 0 && R.steps[i].g !== R.steps[i - 1].g) { i--; asking = true; }   // the very first thing it does is a question
       show(); if (R.steps.length - 1 > i) { playOn(); if (!asking) tick(); } else keep(P.id, P.id); };   // a question waits for its answer, then it plays on
+
+    // "Show me": the solution of a challenge as a demonstration, from its first step, without questions. With actions it starts where the first one is pressed
+    const showMe = k => { const g = P.goals[k], a = g.by.acts || [], was = mem.showing ? mem.before : mem.inp; q(".pz-tip").hidden = true; load(g.by.inp || P.start, false, false, { k, to: 0 }); if (!mem.showing) return;
+      for (const x of a) act(P, R, R.steps.length - 1, x);
+      const names = actNames(R, R.acts), end = R.steps.length - 1; mem.showing.to = a.length ? end : Math.min(g.by.at === undefined ? end : g.by.at, end); mem.showing.did = [diff(was, mem.inp), names.length ? `Pressed: ${names.map(x => `<b>${at(x)}</b>`).join(", ")}.` : ""].filter(Boolean).join(" ");
+      if (a.length && !g.by.inp) i = lastOf(0); if (innerWidth < 1200 && shown().length) { pick([]); sections(); }   // little room: the panel makes way for what is shown
+      forget(); inputs(); show(); q("[data-p=next]").focus({ preventScroll: true }); if (i < mem.showing.to) { playOn(); tick(); } };
 
     // the learner's own input
     function inputs() {
@@ -599,7 +622,9 @@ const PLAYER = (() => {
       else if (d.pick) set(d.pick, field(d.pick).num ? +d.v : d.v);
       else if (d.many) { const f = field(d.many), v = mem.inp[f.k], k = f.opts.map(o => o[0]).find(x => String(x) === d.v); set(f.k, f.opts.map(o => o[0]).filter(x => x === k ? !v.includes(k) : v.includes(x))); }
       else if (d.inc || d.dec) { const f = field(d.inc || d.dec); set(f.k, Math.max(f.min, Math.min(f.max, +mem.inp[f.k] + (d.inc ? 1 : -1) * (f.step || 1)))); }
-      else if (d.goal) { const g = P.goals[+d.goal]; load(g.by.inp || P.start, false, false, true); for (const a of g.by.acts || []) { act(P, R, R.steps.length - 1, a); } if (g.by.acts) i = R.steps.length - 1; else i = Math.min(g.by.at === undefined ? Infinity : g.by.at, R.steps.length - 1); inputs(); show(); }
+      else if (d.goal) showMe(+d.goal);
+      else if (d.p === "do") { const k = mem.showing.k, g = P.goals[k], r = run(P, mem.before), inp = r.steps.some((_, j) => g.ok(goalCtx(P, r, j))) ? P.start : mem.before, F = P.inputs || [], by = g.by.inp;   // an input that does it already is no start for it
+        load(inp); mem.want = k; if (by && F.some(f => JSON.stringify(by[f.k]) !== JSON.stringify(inp[f.k])) && !open("change")) { pick(["change"]); sections(); } if (P.acts) i = R.steps.length - 1; inputs(); show(true); toNext(); }
     });
     root.addEventListener("keydown", e => {
       if (e.key === "Escape" && guide && e.target.closest("dialog") === root) { e.preventDefault(); guide.end(); toNext(); return; }   // only the guide, not the window
