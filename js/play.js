@@ -276,7 +276,7 @@ const PLAYER = (() => {
       <div class="pz-ctl">${icon("back", "back", "Step back")}<button type="button" class="go" data-p="on" hidden></button><button type="button" class="go" data-p="next">Next ${Ic("fwd")}</button>${icon("play", "play", "Play")}<button type="button" class="go" data-p="start">${Ic("play")} Start watching</button>${canPress(P) ? `<button type="button" class="pz-link" data-p="which">${Ic("press")} <span>What can I press?</span></button>` : ""}<button type="button" class="pz-more" data-p="more" aria-expanded="false">${Ic("layout")} <span>More</span></button></div>
     </div>
     <div class="pz-side shut" role="group" aria-label="More">
-      <div class="pz-plus" role="group" aria-label="What to show">${tab("more", "Details")}${tab("code", view2(P)[0])}${tab("change", "Change it")}${n ? tab("goals", `Challenges <i class="pz-gn"></i>`) : ""}${tab("think", "How to think")}</div>
+      <div class="pz-plus${view2(P)[0].length > 5 ? " lg" : ""}" role="group" aria-label="What to show">${tab("more", "Details")}${tab("code", view2(P)[0])}${tab("change", "Change it")}${n ? tab("goals", `Challenges <i class="pz-gn"></i>`) : ""}${tab("think", "How to think")}</div>
       <div class="pz-secs">
         <div class="pz-chg" data-s="change" role="group" aria-label="Change it"><div class="pz-in"></div></div>
         ${n ? `<div class="pz-goals" data-s="goals" role="group" aria-label="Challenges"><ul></ul></div>` : ""}
@@ -375,7 +375,7 @@ const PLAYER = (() => {
     const way = last => {
       const S = mem.stage, W = mem.showing; if (asking) return null; if (W) return i >= W.to ? ["Now you do it", "do", 1] : null;
       if (S === 0) return last ? ["Your turn", 1, 1] : null;
-      if (S === 1) { const [Q, k] = quizOf(); return last && (!Q || k !== undefined) ? ["Change it", 2, 1] : null; }
+      if (S === 1) { const [Q, k] = quizOf(); return !last ? null : !Q || k !== undefined ? ["Change it", 2, 1] : stacked() ? ["One more question", "quiz", 1] : null; }
       if (S === 2) return mem.goals[0] || !N ? ["On your own", 3, 1] : last ? ["On your own", 3, 0] : null;
       if (mem.round) return last ? ["Go to the practice", "practice", 1] : null;
       const k = open1(mem.goal + 1); return mem.goal >= 0 && !mem.goals[mem.goal] ? last ? ["New example", "once", 0] : null : k >= 0 ? ["Next challenge", "other", 1] : ["New example", "once", 1];
@@ -388,6 +388,8 @@ const PLAYER = (() => {
       inputs(); sections(); show(true); first(); };
     // where the keyboard goes on: the button to press, or the words that say what to do
     const first = () => { if (!root.open) return; if (mem.stage > 1 && !mem.round && !mem.showing && i === R.steps.length - 1) landOn(q(".pz-what h3")); else toNext(); };
+    // it is there only while the question is out of sight
+    const toQuiz = () => { const on = q("[data-p=on]"); if (on.dataset.to !== "quiz" || !mem.stage || !box.classList.contains("ended")) return; const o = q("[data-eq]"), far = !!o && o.getBoundingClientRect().bottom > q(".pz-words").getBoundingClientRect().bottom - 4; on.hidden = !far; on.classList.toggle("main", far); box.classList.toggle("way", far); };
     // a change of one's own leaves the demonstration and the questions behind
     const mine = () => { if (mem.stage < 2) { mem.stage = 3; mem.goal = open1(1); } mem.round = 0; mem.score = { r: 0, n: 0 }; mem.eq = null; };
     let codeDrawn = null, parts = null;
@@ -495,7 +497,7 @@ const PLAYER = (() => {
       const one = R.steps.length < 2, nx = q("[data-p=next]"), again = last && !one, W = way(last), on = q("[data-p=on]"), lead = W && W[2], more1 = mem.round && again && !asking;
       q("[data-p=first]").disabled = q("[data-p=back]").disabled = !i && !asking; nx.disabled = one; q("[data-p=play]").disabled = one; nx.classList.toggle("soft", asking || !!lead || again);
       put(nx, more1 ? `${Ic("dice")} <span>Once more</span>` : again ? `${Ic("repeat")} <span>${!S ? "Watch again" : S > 1 && !mem.showing ? "From step 1" : "Again"}</span>` : asking ? `Skip ${Ic("fwd")}` : `Next ${Ic("fwd")}`);
-      on.hidden = !W; on.classList.toggle("main", !!lead); on.classList.toggle("soft", !lead); box.classList.toggle("way", !!W); if (W) { put(on, `${W[1] === "once" ? Ic("dice") : W[1] === "practice" ? Ic("practice") : ""} <span>${W[0]}</span> ${W[1] === "once" || W[1] === "practice" ? "" : Ic("fwd")}`); on.dataset.to = W[1]; }
+      on.hidden = !W; on.classList.toggle("main", !!lead); on.classList.toggle("soft", !lead); box.classList.toggle("way", !!W); if (W) { put(on, `${W[1] === "once" ? Ic("dice") : W[1] === "practice" ? Ic("practice") : ""} <span>${W[0]}</span> ${W[1] === "once" || W[1] === "practice" ? "" : Ic(W[1] === "quiz" ? "chevd" : "fwd")}`); on.dataset.to = W[1]; }
       // on a phone the way to the controls is a button too: the thing to press while a challenge waits for a change
       { const m = q("[data-p=more]"), w = q("[data-p=which]"), ch = S > 1 && !mem.showing && !mem.round && (P.inputs || []).length > 0, now1 = !lead && last && !shown().length && !asking, press = !!w && !w.hidden && byPress(); put(m, `${Ic(ch ? "write" : "layout")} <span>${ch ? "Change" : "More"}</span>`); m.classList.toggle("lead", ch && now1 && !press); if (w) w.classList.toggle("lead", now1 && press); }
       { const d = q(".pz-dots"); d.hidden = one; d.style.cssText = `--at:${i};--of:${R.steps.length}`; }
@@ -504,6 +506,7 @@ const PLAYER = (() => {
       if (own && !(document.activeElement === had && holds(had))) { if (holds(had)) had.focus({ preventScroll: true }); else toNext(); }
       { const a = document.activeElement; if (own && root.contains(a) && a.matches(":focus-visible:not(input[type=text])")) a.scrollIntoView({ block: "nearest" }); }
       snug();   // what has the keyboard stays in sight
+      toQuiz();
       const fresh = S > 1 && !mem.showing && !mem.round && !mem.note && last; box.classList.toggle("fresh", fresh);   // nothing changed yet: what to do comes first, and the sentence of the last step is the smaller one
       if (newly || first || fresh || box.classList.contains("noted")) { const s = q(".pz-say"), w = q(".pz-words"); w.scrollTop = 0; if (!fresh) w.scrollTop = Math.max(0, Math.min(s.offsetTop - w.offsetTop - 12, s.offsetTop + s.offsetHeight - w.offsetTop - w.clientHeight + 4)); }   // the new sentence is in sight, whatever stands above it
       if (newly && !q(".pz-end").hidden) { const w = q(".pz-words"), b = w.getBoundingClientRect(); w.scrollTop += Math.max(0, Math.min(q(".pz-end").getBoundingClientRect().bottom - b.bottom + 12, q(".pz-say").getBoundingClientRect().top - b.top - 10)); }   // and under it as much as possible of what is said at the end
@@ -534,7 +537,7 @@ const PLAYER = (() => {
     };
     // the names of actions, as they stand on their buttons or on the things in the picture. st: the state each one was pressed in
     const actNames = (R, keys) => { const last = g => { let k = -1; R.steps.forEach((x, j) => { if (x.g <= g) k = j; }); return R.steps[k]; };
-      return keys.map((a, g) => { const s = last(g).s, b = P.acts && P.acts(copy(s), { inp: R.inp, code: CODE }).find(x => x.k === a); if (b) return say(b.n, CODE); const d = document.createElement("template"); d.innerHTML = boardsHTML(P.draw(copy(s), { inp: R.inp, code: CODE, i: 0, end: true })); const e = [...d.content.querySelectorAll("[data-tap]")].find(e => e.dataset.tap === a); return e ? nameOf(e) : ""; }); };
+      return keys.map((a, g) => { const s = last(g).s, b = P.acts && P.acts(copy(s), { inp: R.inp, code: CODE }).find(x => x.k === a); if (b) return say(b.n, CODE); const d = document.createElement("template"); d.innerHTML = boardsHTML(P.draw(copy(s), { inp: R.inp, code: CODE, i: 0, end: true })); const T = [...d.content.querySelectorAll("[data-tap]")], e = T.find(e => e.dataset.tap === a) || P.tap && T.find(e => { try { return (P.tap(e.dataset.tap, copy(s), copy(R.inp)) || {}).act === a; } catch (x) { return false; } }); return e ? nameOf(e) : ""; }); };
     // what is pressed, in a few words: "Coin 2" of "Coin 2: exists, press to take it away", but all of "Leave out: We sorted it out somehow."
     const nameOf = e => { const t = (e.dataset.n || e.getAttribute("aria-label") || "").trim(), m = /^([^:.,;(]{2,16}): (["“(]?[A-Z0-9].+)$/.exec(t); let s = m && m[1].split(" ").length < 4 ? `${m[1]}: ${m[2].split(/[.?!](\s|$)|; /)[0]}` : t.split(/[:;(]|[.,](?=\s|$)/)[0].trim(); if (s.length > 56) s = s.slice(0, 52).replace(/[\s,]+\S*$/, "") + "…"; return s; };
     // the action buttons: once the learner changes things. The simple view shows three
@@ -684,7 +687,7 @@ const PLAYER = (() => {
       else if (d.st) enter(+d.st);
       else if (d.step) { stop(); asking = false; go(+d.step); }
       else if (d["do"]) enter(+d["do"] ? 3 : 2, +d["do"]);
-      else if (d.p === "on") { const w = d.to; if (typeof haptic === "function") haptic("tick"); if (w === "do") doIt(); else if (w === "once") once(); else if (w === "other") enter(3, open1(mem.goal + 1)); else if (w === "practice") leave(); else enter(+w); }
+      else if (d.p === "on") { const w = d.to; if (typeof haptic === "function") haptic("tick"); if (w === "quiz") { const W = q(".pz-words"); W.scrollTop += q(".pz-eq").getBoundingClientRect().top - W.getBoundingClientRect().top - 8; landOn(q("[data-eq]")); toQuiz(); } else if (w === "do") doIt(); else if (w === "once") once(); else if (w === "other") enter(3, open1(mem.goal + 1)); else if (w === "practice") leave(); else enter(+w); }
       else if (d.p === "other") enter(3, open1(mem.goal + 1));
       else if (d.p === "practice") leave();
       else if (d.p === "close") shut();
@@ -736,7 +739,7 @@ const PLAYER = (() => {
     // another width or height (a turned phone, another window): the picture has another size now
     if (typeof ResizeObserver === "function") { let was = ""; new ResizeObserver(() => { const now = scr.clientWidth + "|" + root.clientHeight; if (!scr.clientWidth) return; if (wasWide !== null && wasWide !== wide()) requestAnimationFrame(() => { sections(); show(true); }); if (was && was !== now) requestAnimationFrame(() => { dirty = 1; show(true); if (guide) guide.place(); }); was = now; }).observe(scr); const o = new ResizeObserver(snug); o.observe(scr); o.observe(stage); } scr.addEventListener("scroll", edge, { passive: true });
     // the words fade at the edge as well where more follows
-    { const w = q(".pz-words"), more = () => w.classList.toggle("cut", stacked() && w.scrollHeight - w.clientHeight - w.scrollTop > 12); w.addEventListener("scroll", more, { passive: true }); if (typeof ResizeObserver === "function") { const o = new ResizeObserver(more); o.observe(w); for (const e of w.children) o.observe(e); } }
+    { const w = q(".pz-words"), more = () => w.classList.toggle("cut", stacked() && w.scrollHeight - w.clientHeight - w.scrollTop > 12), moreQ = () => { more(); toQuiz(); }; w.addEventListener("scroll", toQuiz, { passive: true }); w.addEventListener("scroll", more, { passive: true }); if (typeof ResizeObserver === "function") { const o = new ResizeObserver(moreQ); o.observe(w); for (const e of w.children) o.observe(e); } }
     return { stop, fresh: () => { sections(); show(true); }, show: () => { dirty = 1; sections(); show(true); first(); } };
   }
   let fresh = null;
