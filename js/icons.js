@@ -139,7 +139,20 @@ const ICONS = {
 "d-career":"<path d='M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5'/><path d='M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09'/><path d='M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z'/><path d='M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05'/>"
 };
 const ICFILL = new Set(["pause", "play", "star", "stop"]);
+// Which family an icon belongs to. With Settings, Appearance, Icons on "Coloured" each family has its own colour (css/site.css, "coloured icons").
+// The parts of the course take the family of their first subject. Actions and marks (close, next, search, done, careful, a hint...) have none: they stay in the colour of the text.
+const ICFAM = {
+  learn: "course lesson lecture read note cheat home roadmap python method think brain tool quick eye slow d-method d-py d-swe",   // learning, foundations
+  code: "arena code practice topics fill bug predict target output d-dsa d-pydeep",   // practising, algorithms
+  test: "mock flag alarm behav speak d-behav d-career",   // tests, interviews
+  keep: "drill repeat history bookmark tracker d-hw d-os d-net d-db d-lang d-gfx",   // reviewing, computer science
+  draw: "oop patterns lld designs blocks toy video film look d-lld",   // design, and things to look at
+  sys: "atlas sync data download upload d-hld d-dist",   // systems, and your data
+  web: "trends res d-web d-mobile d-cloud d-sec d-data",   // modern software
+  ai: "ai coach d-ml d-llm",
+  set: "set sliders keys layout" };
+const ICF = {}; for (const f in ICFAM) for (const k of ICFAM[f].split(" ")) ICF[k] = "i-" + f;
 // Ic("play") → the icon as inline SVG, in the text's colour and size. Decorative: the words beside it carry the meaning.
-const Ic = (k, cls = "") => `<svg class="ic${ICFILL.has(k) ? " icf" : ""}${k === "ext" ? " ext" : ""}${cls ? " " + cls : ""}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k] || ICONS.dot}</svg>`;
+const Ic = (k, cls = "") => `<svg class="ic${ICFILL.has(k) ? " icf" : ""}${k === "ext" ? " ext" : ""}${ICF[k] ? " " + ICF[k] : ""}${cls ? " " + cls : ""}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k] || ICONS.dot}</svg>`;
 // icons in index.html: <i data-ic="menu"></i>
 const fillIcons = (root = document) => root.querySelectorAll("i[data-ic]").forEach(e => { e.outerHTML = Ic(e.dataset.ic); });

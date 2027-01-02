@@ -9,7 +9,7 @@ function courseTree() {
   if (COURSE) return COURSE;
   const seen = new Set(), at = new Map(CONS.map((c, i) => [c.id, i]));
   let chapterNo = 0;
-  COURSE = PATH.map((p, pi) => ({ p, pi, ch: p.ch.map(ch => {
+  COURSE = PATH.map((p, pi) => ({ p, pi, fam: ICF["d-" + p.ch[0].sel[0].split(":")[0]], ch: p.ch.map(ch => {
     const ls = [];
     for (const sel of ch.sel) {
       const [d, lv] = sel.split(":"), [a, b] = (lv || "0-4").split("-").map(Number);
@@ -159,7 +159,7 @@ function drawCourse() {
     <div class="parth"><span>Part ${P.pi + 1}</span><h2>${esc(P.p.n)}</h2><p>${esc(P.p.why)}</p></div>
     <div class="partprog"><span class="small"><b>${pf}%</b> · ${pd} of ${pcs.length} lessons done${cl && pd === pcs.length ? `, ${cl === 1 ? "a checkpoint" : cl + " checkpoints"} left` : ""}</span>${pbar(pf, 100, "part:" + P.pi)}</div>
     <div class="chcards">${P.ch.map(ch => { const X = chState(ch); return `<a class="chcard${X.done ? " done" : ch === now ? " now" : X.s ? " going" : ""}" href="#ch-${ch.no}"${ch === now ? ' aria-current="step"' : ""}>
-      <span class="chtop"><span class="chno"><span class="vh">Chapter </span>${ch.no}</span><b>${esc(ch.ch.n)}</b>${X.done ? `<span class="chbadge" data-mv="tick" data-g="cht:${ch.no}" data-v="1">${Ic("check")}<span class="vh"> Complete</span></span>` : ""}</span><span class="small chwhy">${esc(ch.ch.why || "")}</span>
+      <span class="chtop"><span class="chno ${P.fam}"><span class="vh">Chapter </span>${ch.no}</span><b>${esc(ch.ch.n)}</b>${X.done ? `<span class="chbadge" data-mv="tick" data-g="cht:${ch.no}" data-v="1">${Ic("check")}<span class="vh"> Complete</span></span>` : ""}</span><span class="small chwhy">${esc(ch.ch.why || "")}</span>
       ${pipsHTML(ch.ls, M)}<span class="small chmeta"><span>${X.d} of ${ch.ls.length} lessons${X.d || !X.s ? "" : ` · ${p100(X.p)}%`}</span>${X.done || !X.s ? "" : X.all ? `<span class="chleft">Checkpoint left</span>` : X.cp ? `<span>Checkpoint passed</span>` : ""}</span></a>`; }).join("")}</div>
   </section>`; }).join("")}`;
   for (const ch of chs) if (!chState(ch).done) SHOWN.set("cht:" + ch.no, 0);   // so that its tick draws itself once it's finished
@@ -178,7 +178,7 @@ function openChapter(no) {
   // the facts of a lesson in a few quiet words. With a 1 behind it: only where there's room
   const facts = c => { const q = mcqOf(c).length, pn = (prac[c.id] || []).length; return [[LV[c.lv][0] + `<i class="hide-s"> ${LV[c.lv][1]}</i>`], [q + " question" + (q === 1 ? "" : "s"), 1], pn && [pn + " problem" + (pn === 1 ? "" : "s")], typeof NOVID !== "undefined" && NOVID[c.id] && ["a lecture", 1], typeof PLAYER !== "undefined" && PLAYER.progress(c.id).done && ["picture played"]].filter(Boolean).map(([t, h]) => `<span${h ? ' class="hide-s"' : ""}>${t}</span>`).join(" "); };
   el.innerHTML = `<p class="crumb"><a href="#course">Course</a>&nbsp;› Part ${ch.P.pi + 1}: ${esc(ch.P.p.n)}</p>
-  <header class="cphero sm${!nx && !X.done ? " cpleft" : ""}"><div class="cpt"><h1><span class="chno">Chapter ${ch.no}</span> ${esc(ch.ch.n)}</h1>${ch.ch.why ? `<p class="lede">${esc(ch.ch.why)}</p>` : ""}</div>
+  <header class="cphero sm${!nx && !X.done ? " cpleft" : ""}"><div class="cpt"><h1><span class="chno ${ch.P.fam}">Chapter ${ch.no}</span> ${esc(ch.ch.n)}</h1>${ch.ch.why ? `<p class="lede">${esc(ch.ch.why)}</p>` : ""}</div>
    ${X.done ? "" : ringSVG(f, 132, "Chapter " + p100(f) + "% done", "ch:" + ch.no)}
    ${nx ? `<div class="cps"><p class="cpstats"><span><i>${d} of ${ch.ls.length} lessons done</i>${np ? `<u> · </u><i>${np} practice problems</i>` : ""}<u> · </u><i>a video in each lesson</i></span>${X.cp === null ? "" : `<span>To finish the chapter: every lesson${X.cp ? ", as the checkpoint is passed" : ", then the checkpoint"}</span>`}</p>
     <a class="btn go" href="#c-${nx.id}">${Ic("play")} ${some ? "Continue: " + esc(nx.n) : "Start this chapter"}</a></div>`
@@ -219,7 +219,7 @@ function openCheckpoint(no, again) {
   // the rule as leaves: one for each problem, filled for each one solved. The ones behind the gap are to spare
   const rule = `<div class="cprule" role="img" aria-label="${st.start ? `${nd} of ${ps.length} solved` : `${ps.length} problems`}, ${need} are enough to pass">${ps.map((p, i) => `<i${i === need ? ' class="spare"' : ""} data-mv="leaf" data-g="cp:${no}:${i}" data-v="${i < nd ? 1 : 0}">${i < nd ? "<b></b>" : ""}</i>`).join("")}</div>`;
   el.innerHTML = `<p class="crumb"><a href="#course">Course</a>&nbsp;› <a href="#ch-${ch.no}">Chapter ${ch.no}: ${esc(ch.ch.n)}</a>&nbsp;› Checkpoint</p>
-  <header class="cphero sm cpp"><div class="cpt"><h1><span class="chno">Chapter ${ch.no}</span> Checkpoint: ${esc(ch.ch.n)}</h1>
+  <header class="cphero sm cpp"><div class="cpt"><h1><span class="chno ${ch.P.fam}">Chapter ${ch.no}</span> Checkpoint: ${esc(ch.ch.n)}</h1>
    <p class="lede">${ps.length} problems from across the chapter, mixed up, to solve without the lessons open.${passed ? "" : " Deciding which idea a problem needs is the skill an interview tests, and getting it back out of your head is what makes it stay."}</p></div>
    ${dayMark(!open.length, passed, again, `The chapter's lessons: ${open.length ? open.length + " to go" : "all done"}. Its checkpoint: ${passed ? "passed" : "not passed yet"}.`)}
    <div class="cps">${rule}<p class="cpstats">${passed ? `<b>Passed. ${open.length ? "You know this chapter's ideas." : `Chapter ${ch.no} is finished.`}</b><span>${nd < need ? `You're going through it again: ${nd} of ${ps.length} solved. ` : ""}${open.length ? `Lessons count as done once you've done everything in them: ${open.length} to go.` : "Every lesson in it is done too."}</span>`

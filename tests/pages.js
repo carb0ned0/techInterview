@@ -754,6 +754,51 @@ const mine = name => { section++; const y = !ONLY.length || ONLY.includes(sectio
     const nm = await ev.evaluate(() => { HTMLAnchorElement.prototype.click = function () { window.dl = this.download; }; document.querySelector("#set-export").click(); return window.dl; }); check(nm === "techinterview-progress-2027-01-04.json", "an exported file has the date of the place where you are", nm); await ny.close();
   }
 
+  if (mine("Coloured icons: a choice, and every icon stands out at every strength"))
+  {
+    const { ctx, pg, go } = await open("desk", "#course", {}, ["dsa.two"]);
+    // every icon and chapter number in sight, with the contrast to what is behind it. tile: the darker ground that some rows get under the mouse
+    const look = (theme, str) => pg.evaluate(([theme, str]) => {
+      applySettings(Object.assign(SET, { theme, icons: str ? "colour" : "one", icoStr: str || 70 }));
+      const cv = document.createElement("canvas").getContext("2d", { willReadFrequently: true }), C = new Map(), rgba = c => { let v = C.get(c); if (!v) { cv.clearRect(0, 0, 1, 1); cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data; C.set(c, v = [d[0] / 255, d[1] / 255, d[2] / 255, d[3] / 255]); } return v; };
+      const over = (a, b) => [0, 1, 2].map(i => a[i] * a[3] + b[i] * (1 - a[3])).concat(1), lin = x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4, lum = c => .2126 * lin(c[0]) + .7152 * lin(c[1]) + .0722 * lin(c[2]), con = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
+      const behind = e => { const L = []; for (; e; e = e.parentElement) { const c = rgba(getComputedStyle(e).backgroundColor); if (c[3]) L.push(c); if (c[3] === 1) break; } return L.reverse().reduce((a, c) => over(c, a), [1, 1, 1, 1]); };
+      const faint = e => { let o = 1; for (; e; e = e.parentElement) o *= +getComputedStyle(e).opacity; return o; }, weak = [], fam = new Set(); let n = 0, own = 0;
+      for (const e of document.querySelectorAll(".ic[class*=' i-'],.chno[class*=' i-']")) {
+        if (!e.checkVisibility({ visibilityProperty: true })) continue; const num = e.matches(".chno"), cs = getComputedStyle(e), ink = num ? cs.color : cs.stroke, o = faint(e); n++;
+        if (num ? 0 : ink !== cs.color) { own++; fam.add([...e.classList].find(c => c.startsWith("i-")) + " " + ink); if (e.closest(".go,:disabled,.hbar,.wed,.pz") || e.parentElement.matches("p")) weak.push("coloured where it shouldn't be: " + e.parentElement.className); }
+        if (o < 1) continue;   // half seen: it can't be used now
+        const g = behind(e), c = con(over(rgba(ink), g), g); if (c < (num ? 4.5 : 3)) weak.push([theme, str, c.toFixed(2), e.getAttribute("class"), e.parentElement.className || e.parentElement.localName].join(" "));
+      }
+      // every family on every ground there is, mixed with the palest and the strongest words
+      if (str) for (const f of Object.keys(ICFAM)) for (const word of ["--mute", "--ink", "--actext"]) for (const ground of ["--bg", "--card", "--side", "--soft", "--hover", "--acsoft", "--sparksoft", "--l-tile", "tile"]) {
+        const d = window.icprobe || (window.icprobe = document.body.appendChild(document.createElement("div"))); d.innerHTML = Ic(ICFAM[f].split(" ")[0]); d.style.cssText = `color:var(${word});background:${ground === "tile" ? "color-mix(in srgb,var(--ink) 12%,var(--bg))" : `var(${ground})`}`;
+        const g = over(rgba(getComputedStyle(d).backgroundColor), [1, 1, 1, 1]), c = con(rgba(getComputedStyle(d.firstChild).stroke), g); if (c < 3) weak.push([theme, str, c.toFixed(2), f, word, ground].join(" ")); d.innerHTML = "";
+      }
+      return { n, own, fam: [...fam].map(x => x.split(" ")[0]), weak };
+    }, [theme, str]);
+    const PLACES = ["#course", "#home", "#atlas", "#dom-dsa", "#ch-1", "#cp-1", "#c-dsa.two", "#t-two", "#coach", "#drill", "#tracker", "#arena", "#solve-h1", "settings"], weak = new Set(), plain = [], fam = new Set(); let n = 0;
+    for (const at of PLACES) {
+      if (at === "settings") await pg.evaluate(() => OPEN_SETTINGS("learn")); else await go(at);
+      const one = await look("light", 0); if (one.own) plain.push([at, one.own]);
+      for (const theme of ["light", "dark", "amoled", "nord", "sepia", "forest"]) for (const str of [20, 60, 100]) { const r = await look(theme, str); n += r.own; r.weak.forEach(x => weak.add(at + " " + x)); r.fam.forEach(f => fam.add(f)); }
+    }
+    check(!plain.length, "One colour: no icon has a colour of its own", plain);
+    check(n > 500 && !weak.size, `Coloured: at every strength and in every theme each icon has a contrast of at least 3 to 1, and a chapter's number 4.5 (${n} measured)`, [...weak].slice(0, 12));
+    check(fam.size === 9, "all nine families are met on these pages", [...fam]);
+    for (const accent of ["blue", "teal", "violet", "pink", "orange"]) { await pg.evaluate(a => { SET.accent = a; }, accent); for (const theme of ["light", "dark", "sepia", "nord"]) for (const str of [20, 100]) (await look(theme, str)).weak.forEach(x => weak.add(accent + " " + x)); }
+    check(!weak.size, "and with every accent colour", [...weak].slice(0, 12));
+    // the same thing has the same colour: in the menu, in the search, on its page
+    await pg.evaluate(() => { document.querySelectorAll("dialog[open]").forEach(d => d.close()); applySettings(Object.assign(SET, { theme: "light", accent: "deep", icoStr: 100 })); location.hash = "atlas"; }); await pg.waitForTimeout(300);
+    await pg.keyboard.press("Control+k"); await pg.waitForSelector("#find[open] .frow"); await pg.keyboard.type("arena"); await pg.waitForTimeout(400);
+    const same = await pg.evaluate(() => { const s = q => { const e = document.querySelector(q); return e ? getComputedStyle(e).stroke : "none"; }; return [s("#find a[href='#arena'] .ic"), s("#nav a[href='#arena'] .ic"), s("#atlas a[href='#dom-dsa'] .ic"), s("#nav [data-f='1']>summary .ic")]; });
+    check(new Set(same).size === 1 && same[0] !== "none", "practising and algorithms have one colour in the search, the menu and on the map", same);
+    await pg.keyboard.press("Escape");
+    const paper = async o => { await pg.emulateMedia(o); return pg.evaluate(() => [...document.querySelectorAll(".ic[class*=' i-']")].filter(e => getComputedStyle(e).stroke !== getComputedStyle(e).color).length); };
+    const P = [await paper({ media: "print" }), await paper({ media: "screen", forcedColors: "active" }), await paper({ media: "screen", forcedColors: "none" })];
+    check(!P[0] && !P[1] && P[2] > 0, "on paper and in forced colours the icons have the colour of the text", P); await ctx.close();
+  }
+
   check(errors.length === 0, "no page errors", errors.slice(0, 5));
   await browser.close();
   console.log(failures ? `\n${failures} check(s) failed` : "\nAll checks passed");

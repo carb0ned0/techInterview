@@ -12,7 +12,7 @@ const FIND = (() => {
   // what people type → what the titles say
   const SHORT = { dp: "dynamicprogramming", ll: "linkedlist", bst: "binarysearchtree", uf: "unionfind", dsu: "unionfind", pq: "priorityqueue", hld: "systemdesign", lld: "lowleveldesign", k8s: "kubernetes", js: "javascript", ts: "typescript", db: "database", ml: "machinelearning", nn: "neuralnetwork", os: "operatingsystem", cv: "resume", tc: "timecomplexity" };
   const PAGEWORDS = { course: "outline syllabus chapters contents", home: "dashboard start", arena: "all problems exercises list filter", drill: "flashcards cards review repeat", tracker: "progress statistics streak finished", coach: "chat ask help", mock: "simulation rehearse exam timer", atlas: "areas skills", cheat: "big o complexity summary", res: "links books videos channels", trends: "news", behav: "stories star tell me about", designs: "low level design" };
-  const SETWORDS = { theme: "dark mode light night colours", accent: "color", ts: "font letters bigger zoom", edTheme: "dark mode light", anim: "motion", date: "countdown", full: "focus mode zen reading distraction free fullscreen only the text", fshow: "focus mode fullscreen hide bars" };
+  const SETWORDS = { theme: "dark mode light night colours", accent: "color", icons: "color coloured colored monochrome icon", icoStr: "icons color intensity slider", ts: "font letters bigger zoom", edTheme: "dark mode light", anim: "motion", date: "countdown", full: "focus mode zen reading distraction free fullscreen only the text", fshow: "focus mode fullscreen hide bars" };
   // é is e and ² is 2. One letter stays one letter, so a place in the folded text is the same place in the title.
   const fold = s => s.toLowerCase().replace(/[^\x00-\x7f]/g, c => c.normalize("NFKD")[0]), WORD = /[a-z0-9+#]+/g;
   const split = s => fold(s).match(WORD) || [], plain = s => /[<&]/.test(s) ? s.replace(/<[^>]*>/g, "").replace(/&(gt|lt|amp);/g, (m, k) => ({ gt: ">", lt: "<", amp: "&" })[k]).trim() : s;
@@ -240,6 +240,7 @@ const FIND = (() => {
   // one setting: its section opens and its row shows itself
   function setting({ tab, el: r }) {
     OPEN_SETTINGS(tab);
+    while (r.hidden) r = r.previousElementSibling;   // it waits for another setting: that one is shown
     r.scrollIntoView({ block: "center" }); const c = $("button,input", r); if (c) c.focus({ preventScroll: true });
     if (Motion.some()) r.animate([{ backgroundColor: "var(--acsoft)" }, { backgroundColor: "transparent" }], { duration: 1400, easing: "ease-in" });
   }
