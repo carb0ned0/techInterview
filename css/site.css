@@ -978,7 +978,8 @@ button.pz-link{border:0;background:none;min-height:36px;padding:0 4px;font-size:
 @media(min-width:600px) and (max-width:899px) and (min-height:521px){dialog.pz-win{--pg:28px}.pz-bar{padding-left:20px;gap:12px}.pz-ctl{justify-content:center}.pz-ctl .go{flex:0 1 220px}}
 @media(max-width:599px){.pz-bar button:not(.on)>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 @media(max-width:380px){.pz-bar{gap:0}.pz-bar button,.pz-bar button:last-child{min-width:30px;gap:5px;padding:0 3px}}
-@media(max-width:899px) and (max-height:700px){.tight .pz-say{min-height:0}.pz-box.noted:is(.s2,.s3):not(.showing,.won,.round) .pz-what :is(h3,.pz-do){display:none}.pz-acts{gap:6px}.pz-acts button{padding:5px 9px;gap:5px;font-size:13.5px}.pz-box.more.noted :is(.pz-what,.pz-note){display:none}}
+.tight .pz-say{min-height:0;margin-bottom:4px}.tight:not(.intro) .pz-what{margin-bottom:6px;padding-bottom:6px}.tight .pz-note{margin-bottom:5px;padding:4px 10px}.tight.noted:is(.s2,.s3):not(.showing,.won,.round) .pz-what :is(h3,.pz-do){display:none}
+@media(max-width:899px) and (max-height:700px){.pz-acts{gap:6px}.pz-acts button{padding:5px 9px;gap:5px;font-size:13.5px}.pz-box.more.noted :is(.pz-what,.pz-note){display:none}}
 @media(max-width:899px) and (min-height:521px) and (max-height:700px){.pz-box:not(.intro) .pz-what{margin-bottom:6px;padding-bottom:6px}.pz-note{margin-bottom:5px;padding:4px 10px}.pz-box:has([data-eq]) .pz-pic{max-height:24vh!important}.pz-box.more .pz-what .g{-webkit-line-clamp:1;margin:0}.pz-box.more .pz-say{font-size:15.5px}.pz-box.more:not(.asking,.intro){grid-template-rows:auto minmax(0,auto) 20px auto auto minmax(28%,1fr) auto}.pz-box.more:not(.asking,.intro) .pz-words{max-height:20vh;padding-top:6px;padding-bottom:4px}}
 /* a phone held sideways: the picture on the left, everything else beside it */
 @media(max-height:520px) and (min-width:600px){

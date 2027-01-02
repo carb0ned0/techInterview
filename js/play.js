@@ -398,6 +398,7 @@ const PLAYER = (() => {
     const stacked = () => q(".pz-words").getBoundingClientRect().top > q(".pz-pic").getBoundingClientRect().bottom - 2;
     // on a phone, what to do stands above the sentence: it gets its own room there
     const led = () => { const e = q(".pz-what"); return stacked() && e.getClientRects().length ? Math.min(e.offsetHeight, root.clientHeight * .24) + 10 : 0; };
+    const ledNow = () => { const e = q(".pz-note"); root.style.setProperty("--led", led() + (!e.hidden && stacked() ? e.offsetHeight + 8 : 0) + "px"); };
     const acting = () => !!P.acts && mem.stage > 1 && !mem.showing;
     const buttons = () => acting() && P.acts(copy(R.steps[lastOf(i)].s), { inp: R.inp, code: CODE }).some(a => !a.off);
     const pressing = () => mem.stage > 1 && !mem.showing && !mem.round;
@@ -418,7 +419,7 @@ const PLAYER = (() => {
     // Not below 72%, or its words couldn't be read: what is still too tall can be scrolled. The flex basis keeps asking for the full height
     // what can be pressed stays at least 24 pixels high.
     let K = 1;
-    const sheet = () => stacked() && shown().length > 0;   // the sheet is open: the picture is there to see what a change does, so all of it has to be in sight, even smaller
+    const sheet = () => (stacked() || innerHeight <= 520) && shown().length > 0;   // the sheet is open: the picture is there to see what a change does, so all of it has to be in sight, even smaller
     const least = () => (sheet() ? 23.5 : 24.5) * K / Math.min(99, ...[...stage.querySelectorAll("[data-tap]")].filter(e => !e.querySelector(".hit")).map(e => e.getBoundingClientRect().height || 99));
     const snug = () => { if (!scr.clientWidth) return; const H = stage.offsetHeight, h = scr.clientHeight, small = (stacked() || innerHeight <= 520) && h > 0 && H > h + 1, k = small ? Math.min(1, Math.max(sheet() ? .58 : .72, h / H, least())) : 1, st = stage.style; K = k;
       st.transform = k < 1 ? `scale(${k.toFixed(3)})` : ""; st.marginBottom = k < 1 ? Math.ceil(H * k - H) + "px" : ""; scr.style.flexBasis = k < 1 ? H + "px" : ""; look(); };
@@ -430,8 +431,9 @@ const PLAYER = (() => {
       edge(); };
     // what you do yourself can need more room than anything before it
     const hold = () => { const h = stage.offsetHeight; if (h > tall) { tall = h; stage.style.minHeight = h + "px"; }
-      // on a small phone, under the words of a stage: the sentence takes the room it needs now, and the picture the rest
-      const tight = stacked() && root.clientHeight <= 700 && box.classList.contains("led"); box.classList.toggle("tight", tight); if (tight) return root.style.setProperty("--say", (box.classList.contains("noted") || !pressing() ? q(".pz-say").offsetHeight : 0) + "px"); root.style.setProperty("--say", Math.ceil(said) + "px");
+      // on a small phone, or where the picture wouldn't fit even at its smallest: under the words of a stage the sentence takes the room it needs now, and the picture the rest
+      const top = q(".pz-pic").getBoundingClientRect().top, rest = q(".pz-ctl").getBoundingClientRect().top - top - 36 - Math.min(said, root.clientHeight * .37) - parseFloat(root.style.getPropertyValue("--led") || 0) - q(".pz-turn").offsetHeight;
+      const tight = stacked() && box.classList.contains("led") && (root.clientHeight <= 700 || h * Math.min(1, Math.max(.72, least())) > rest); box.classList.toggle("tight", tight); if (tight) ledNow(); if (tight) return root.style.setProperty("--say", (box.classList.contains("noted") || !pressing() ? q(".pz-say").offsetHeight : 0) + "px"); root.style.setProperty("--say", Math.ceil(said) + "px");
       const s = q(".pz-say").offsetHeight; if (s > said) { said = s; root.style.setProperty("--say", s + "px"); } };
     // the same thing happens once more. Without a word about it, Next would seem to do nothing. "2nd time" where the sentence says "again" itself
     const sentence = k => { const t = say(R.steps[k], CODE); let n = 1; while (k >= n && say(R.steps[k - n], CODE) === t) n++; return n > 1 ? `<span class="pz-re">${n > 2 || /\bagain\b/i.test(t.replace(/<[^>]+>/g, "")) ? nth(n) + " time" : "Again"}<span class="pz-sr">: </span></span> ` + t : t; };
@@ -483,7 +485,7 @@ const PLAYER = (() => {
       if (dirty) fit();
       { const n = say(now(P.name, R.inp), CODE); put(q(".pz-name"), at(n)); root.setAttribute("aria-label", n); }
       drawCode(); focusCode(st);
-      paint(stage, drawn(i, more), first); { const e = q(".pz-note"), on = mem.showing ? showNote() : mem.note; box.classList.toggle("noted", !!on); e.hidden = !on; put(e, on || ""); root.style.setProperty("--led", led() + (on && stacked() ? e.offsetHeight + 8 : 0) + "px"); }
+      paint(stage, drawn(i, more), first); { const e = q(".pz-note"), on = mem.showing ? showNote() : mem.note; box.classList.toggle("noted", !!on); e.hidden = !on; put(e, on || ""); box.classList.remove("tight"); ledNow(); }
       let newly = false; { const s = q(".pz-say"), t = sentence(i);
         s.setAttribute("aria-live", playing && !last ? "off" : "polite"); if (s._h !== t) { s._h = t; s.innerHTML = t; newly = true; } }   // a step that is drawn again isn't read out again
       hold();
@@ -585,7 +587,7 @@ const PLAYER = (() => {
     const tick = () => { clearTimeout(timer); if (i >= R.steps.length - 1 || mem.showing && i === mem.showing.to) return stop(); timer = setTimeout(() => { if (!root.open || document.hidden) return stop(); next(); }, (900 + (Math.min(110, q(".pz-say").textContent.length) + Math.min(240, q(".pz-ask").textContent.length) + (mem.showing && i === (mem.showing.names.length && !mem.showing.did ? lastOf(0) : 0) ? 90 : 0)) * 24) / SPEED); };
     const play = () => { if (playing) return stop(); if (asking) return playOn(); const again = i >= R.steps.length - 1; if (again) { forget(); over(); go(0); } playOn(); if (again) tick(); else next(); };
     const load = (inp, keep, ready, showing, own) => {
-      const e = P.check ? P.check(inp) : ""; err = e || ""; const box = q(".pz-err"); if (box) { box.textContent = err; box.hidden = !err; }
+      const e = P.check ? P.check(inp) : ""; err = e || ""; const box = q(".pz-err"); if (box) { box.textContent = err; box.hidden = !err; if (err) box.scrollIntoView({ block: "nearest" }); }
       tried = err ? copy(inp) : null; if (err) return false;
       if (!own) q(".pz-tip").hidden = true;   // what was said about the last example
       stop(); asking = false; verdict = null; answered.clear(); mem.note = ""; if (!showing || !mem.showing) mem.before = copy(showing ? mem.inp : inp); mem.showing = showing || 0; mem.led = showing && []; mem.ready = +ready || 0; const wasInp = mem.inp; mem.inp = copy(inp);
@@ -623,7 +625,7 @@ const PLAYER = (() => {
     }
     const field = k => (P.inputs || []).find(f => f.k === k);
     const read = (f, raw) => f.t === "num" || f.t === "range" ? (raw.trim() === "" || !isFinite(+raw) ? NaN : Math.max(f.min, Math.min(f.max, f.step && f.step % 1 ? +raw : Math.round(+raw)))) : f.t === "list" ? raw.split(/[\s,;]+/).filter(Boolean).map(x => !f.raw && isFinite(+x) ? +x : x) : raw;
-    const set = (k, val) => { if (typeof val === "number" && isNaN(val)) { err = "Type a number."; const b = q(".pz-err"); b.textContent = err; b.hidden = false; return; }
+    const set = (k, val) => { if (typeof val === "number" && isNaN(val)) { err = "Type a number."; const b = q(".pz-err"); b.textContent = err; b.hidden = false; b.scrollIntoView({ block: "nearest" }); return; }
       // a value that was refused is still on show: perhaps it fits together with this one. All controls are drawn again, because fix() may have moved another one
       let why = ""; const was = tried, take = m => { m = Object.assign(copy(m), { [k]: val }); return load(P.fix ? P.fix(m, k) : m, true, 0, 0, 1); };
       if (was && take(was)) inputs();
