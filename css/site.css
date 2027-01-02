@@ -1434,7 +1434,7 @@ a.tocdo:hover b{text-decoration:underline;text-decoration-thickness:1px;text-und
 .tocmk::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 1.5px var(--ac);opacity:0;transform:scale(.7)}
 .tocl.on .tocmk::after{opacity:1;transform:none}
 /* --- the search (js/find.js): one field, and under it one column of marks, one of names, one of notes. The menu's mark glides here too --- */
-dialog.find{width:min(640px,calc(100vw - 32px));height:min(592px,calc(100vh - 64px));height:min(592px,calc(100dvh - 64px));max-width:none;max-height:none;margin:max(20px,9vh) auto auto;padding:0;overflow:hidden;flex-direction:column}
+dialog.find{width:min(660px,calc(100vw - 32px));height:min(690px,calc(100vh - 64px));height:min(690px,calc(100dvh - 64px));max-width:none;max-height:none;margin:max(20px,min(9vh,50vh - 345px)) auto auto;padding:0;overflow:hidden;flex-direction:column}
 dialog.find[open]{display:flex}
 .fbar{display:flex;align-items:center;gap:12px;flex:none;height:58px;padding:0 14px 0 20px;border-bottom:1px solid var(--hair)}
 .fbar>.ic{width:18px;height:18px;color:var(--mute)}
@@ -1455,17 +1455,36 @@ dialog.find[open]{display:flex}
 .fm{max-width:44%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fm.df{width:50px}
 .fw{flex:1 1 0;max-width:none;text-align:right;opacity:0}.fn:has(+.fw){flex:0 1 auto}[aria-selected=true] .fw{opacity:1}   /* only the row you're on says where it belongs */
 .fno{width:40px;text-align:right;font-variant-numeric:tabular-nums}
-.fsel{position:absolute;left:8px;right:8px;top:0;border-radius:var(--r2);background:var(--acsoft)}
-html[data-anim=full] .fsel:not(.cut){transition:transform .16s var(--ease-step),height .16s var(--ease-step)}
+.fsel{position:absolute;left:0;top:0;border-radius:var(--r2);background:var(--acsoft)}
+html[data-anim=full] .fsel:not(.cut){transition:transform .16s var(--ease-step),height .16s var(--ease-step),width .16s var(--ease-step)}
+/* the apps and pages: an icon and one short name each */
+.ftiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}
+.ft{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:7px;min-width:0;min-height:84px;padding:10px 4px 8px;border:0;border-radius:var(--r2);background:none;color:var(--ink);font:500 13px/1.25 var(--font,"Hanken Grotesk",sans-serif);text-align:center;text-decoration:none;cursor:pointer;-webkit-touch-callout:none}
+.find .ft:hover{background:none;text-decoration:none}
+.fti{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:12px 4px;background:var(--fill)}.fti .nic{width:20px;height:20px;color:var(--actext)}
+[aria-selected=true]>.fti{background:var(--card)}
+.ftn{max-width:100%;overflow-wrap:break-word}
+.fedit{position:absolute;right:14px;top:0;display:none;min-height:30px;padding:0 10px;border:0;border-radius:var(--r1);background:none;color:var(--mute);font-size:13px;font-weight:600}.find.start .fedit{display:inline-flex}.fedit:hover{background:var(--fill);color:var(--ink)}
+.ftip{display:none;margin:18px 12px 0;color:var(--mute);font-size:13px}
+/* an answer without opening a page */
+.fans{align-items:flex-start;padding-block:10px}.fa{flex:1;min-width:0;font-weight:400;line-height:1.45}.fa b{display:block;font-size:16px;font-weight:650;overflow-wrap:anywhere}.fa>span{display:block;color:var(--mute);font-size:14px}.fans>.nic{margin-top:2px}.fans .fm{margin-top:2px;max-width:36%}
+/* Edit: the same grid, with what else there is under it */
+.find.edit>:not(.fe){display:none}.fe{display:flex;flex-direction:column;flex:1;min-height:0}.fe[hidden]{display:none}
+.fehead{display:flex;align-items:center;justify-content:space-between;flex:none;height:58px;padding:0 14px 0 20px;border-bottom:1px solid var(--hair)}.fehead h3{margin:0;font-size:17px}
+.febody{position:relative;flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 8px 20px}.febody>:is(p,h4,.acts){margin:0 12px}.febody>h4:not(.x){margin-block:20px 6px;color:var(--mute);font-size:12.5px;font-weight:600}
+.fehelp{color:var(--mute);font-size:14px}.fe-t{display:none}.febody>.checks{grid-template-columns:repeat(auto-fill,minmax(148px,1fr));margin:0 2px}.febody>.acts.acts{margin-top:18px}
+.ftb{position:absolute;left:calc(50% + 11px);top:5px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--card);box-shadow:0 0 0 1px var(--hair3);color:var(--mute)}.ftb .ic{width:12px;height:12px;stroke-width:2.6}.fe-off .ftb{color:var(--actext)}
+.fe .ft{user-select:none;-webkit-user-select:none}@media(hover:hover){.find .fe .ft:hover{background:var(--fill)}.fe .ft:hover .fti{background:var(--card)}}
+.fe .ft.drag{z-index:2;background:var(--card);box-shadow:var(--e3);cursor:grabbing}
 .fnote,.fnone{color:var(--mute);font-size:14px}.fnote{margin:12px 12px 0}
 .fnone{padding:36px 24px 22px;text-align:center}.fnone p{margin:4px auto 0;text-wrap:balance}.fnone b{display:block;color:var(--ink);font-size:16px;font-weight:650;overflow-wrap:anywhere}
 .fnone svg{width:52px;height:52px;margin-bottom:12px;fill:var(--acline);overflow:visible}.fnone path:first-child{transform:translate(-9px,9px)}.fnone path+path{transform:translate(9px,-9px)}
 .ffoot{display:flex;align-items:center;gap:18px;flex:none;height:42px;padding:0 20px;border-top:1px solid var(--hair);color:var(--mute);font-size:12.5px}
-.ffoot kbd{min-width:22px;margin-right:4px;padding:3px 5px;font-size:12.5px}.fcount{margin-left:auto;font-variant-numeric:tabular-nums}
-@media(pointer:coarse){dialog.find{height:min(640px,calc(100vh - 64px));height:min(640px,calc(100dvh - 64px))}.frow{min-height:48px}.ffoot{display:none}}   /* the footer is about keys */
+.ffoot kbd{min-width:22px;margin-right:4px;padding:3px 5px;font-size:12.5px}.fcount{margin-left:auto;font-variant-numeric:tabular-nums}:is(.fcount,.ftip) span+span{margin-left:18px}.ftip kbd{margin-right:4px}
+@media(pointer:coarse){dialog.find{height:min(640px,calc(100vh - 64px));height:min(640px,calc(100dvh - 64px))}.frow{min-height:48px}.ffoot,.fe-m{display:none}.start .ftip{display:block}.fe-t{display:inline}.fedit{min-width:44px;min-height:44px;margin-top:-7px}}   /* the footer is about keys */
 @media(pointer:coarse),(max-width:700px){.fbar{gap:4px;padding:0 6px 0 4px}.fbar>.ic,.fbar .fesc{display:none}.fbar button,.fbar .fback{display:inline-flex;width:44px;min-height:44px;font-size:18px}}
 /* a phone held sideways, or a keyboard on the screen: every line counts */
-@media(max-height:500px){dialog.find{height:calc(100vh - 16px);height:calc(100dvh - 16px);margin-top:8px}.fbar{height:48px}.ffoot{display:none}}
+@media(max-height:500px){dialog.find{height:calc(100vh - 16px);height:calc(100dvh - 16px);margin-top:8px}.fbar,.fehead{height:48px}.ffoot{display:none}}
 /* it opens in the logo's two steps, a little faster than other windows, and is gone at once */
 @keyframes findup{0%{opacity:0;transform:translateY(34px)}42%{opacity:1;transform:translateY(9px)}100%{opacity:1;transform:none}}
 html[data-anim=full] dialog.find[open]{animation-duration:.38s}
@@ -1478,7 +1497,8 @@ html[data-anim=full] dialog.find[open]{animation-duration:.38s}
  dialog.find{width:100vw;height:var(--vh,100dvh);margin:0;border-radius:0;background:var(--bg);box-shadow:none}@supports not (height:100dvh){dialog.find{height:var(--vh,100%)}}
  html[data-anim=full] dialog.find[open]{animation-name:findup}
  .fbar{height:calc(56px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top)}.ffoot{display:none}
- .flist{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+ .flist,.febody{padding-bottom:calc(20px + env(safe-area-inset-bottom))}.fehead{height:calc(56px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top)}.start .ftip{display:block}
+ .ftiles{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:6px}.fans .fm{max-width:none;grid-area:2/2/3/4;margin-top:4px}.fa{grid-column:2/4}.fedit{right:8px}
  .frow{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-content:center;align-items:start;gap:0 12px;min-height:52px;padding:6px 10px;font-size:16px}
  .frow :is(.pip,.nic){margin-top:3px}.fn{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal}
  .fm,.fm.df{grid-area:2/2/3/4;width:auto;max-width:none;text-align:left}.fw{opacity:1}.fno{grid-area:1/3;margin-top:2px}
