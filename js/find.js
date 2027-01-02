@@ -474,7 +474,7 @@ fast power, fast exponentiation, binary exponentiation | dsa.math | O(log e) mul
     D.append(E);
     E.addEventListener("click", e => {
       const t = e.target.closest(".ft"); if (e.target.closest(".fdone")) return edit(false);
-      if (e.target.closest(".fe-def")) { resetFind(); drawEdit(); $$("input", E).forEach(c => { c.checked = true; }); tell("Back to the default."); return; }
+      if (e.target.closest(".fe-def")) { resetFind(true); drawEdit(); $$("input", E).forEach(c => { c.checked = true; }); tell("Back to the default."); return; }
       if (e.target.closest(".fe-set")) { D.close(); OPEN_SETTINGS("find"); return; }
       if (!t || Date.now() - drop < 300) return;   // the press that ended a drag isn't one
       const on = !!t.closest(".fe-on"), L = grid(), k = t.dataset.key, i = mine(on).indexOf(t), was = spots(); save(on ? L.filter(x => x !== k) : L.concat(k)); drawEdit(); slide(was);

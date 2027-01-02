@@ -1943,7 +1943,7 @@ const SETTABS=[
   ["resetset","Reset settings","Puts every setting back to its default. Your progress stays.","html",`<button type="button" id="set-defaults">Reset settings</button>`,"","Start again"],
   ["resetall","Reset progress","Clears solved marks, saved code, quiz answers, stories and the mock timer on this device.","html",`<button type="button" class="danger" id="set-reset">Reset everything…</button>`]]]];
 let SETTAB="look";
-const resetFind=()=>{for(const k of Object.keys(SET))if(/^(sp[A-Z]|spot$|s[pk]_)/.test(k))if(k in DEFSET)SET[k]=DEFSET[k];else delete SET[k];store.set("settings",SET)};   // only what belongs to the search
+const resetFind=view=>{for(const k of Object.keys(SET))if((view?/^(spLast$|spot$|sp_)/:/^(sp[A-Z]|spot$|s[pk]_)/).test(k))if(k in DEFSET)SET[k]=DEFSET[k];else delete SET[k];store.set("settings",SET)};   // only what belongs to the search. view: only what Edit shows there, the grid and what stands before you type
 function setRow([k,t,help,type,opt,cls]){   // a row without a title is named by its group
   const J=v=>`'${JSON.stringify(v)}'`,own=Array.isArray(opt)&&opt.some(o=>o[2]),more=!own&&opt||"",name=`aria-labelledby="${t?"st":"sg"}-${k}"${help||own?` aria-describedby="sh-${k}"`:""}`,grp=`role="group" ${name} data-set="${k}"`;
   const text=`${t?`<b id="st-${k}">${t}</b>`:""}${own?`<span class="shelp" id="sh-${k}">${opt.map(o=>`<span data-o=${J(o[0])}>${o[2]}${help?" "+help:""}</span>`).join("")}</span>`:help?`<span class="shelp" id="sh-${k}">${help}</span>`:""}`;
