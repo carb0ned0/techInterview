@@ -9,8 +9,10 @@
   PLAY({
     id: "dsa.monostack",
     name: { e: "How long until a warmer day?", c: "Next warmer day with a monotonic stack" },
+    aim: { e: "See how one pile of waiting cards answers every day's question in a single walk.", c: "Find the next greater item for every index in O(n) with a monotonic stack." },
+    link: { e: "The pile of cards is the stack. From the oldest card to the newest it never gets warmer: it's monotonic. A warmer day is the next greater item for every card it takes off.", c: "The stack holds indices without an answer, and their values never rise. A larger value pops them: it is their next greater item. Each index is pushed once, popped once: O(n)." },
     story: { e: "Each day Ida writes a card: \"Tell me when it gets warmer.\" The newest card lies on top of the pile.", c: "The <code>stack</code> holds the indices of days that still have no answer. A warmer day pops them." },
-    task: { e: "When a warmer day comes, guess which cards get an answer. Then press a bar to change the week.", c: "At each new index, say which ones are popped. Then press a bar to change <code>temps</code>." },
+    task: { e: "When a warmer day comes, find out which cards get their answer, and how many days they waited.", c: "At each new index, say which ones are popped, and what their answers are." },
     press: { e: "Press above a bar to make that day warmer. Press a bar to make it 2° colder.", c: "Press above a bar to set that value. Press a bar to take 2 away." },
     watch: { e: "The temperatures in the pile, from the oldest card to the newest. Do they go up or down?", c: "The values of the indices in <code>stack</code>, from bottom to top. Do they go up or down?" },
     got: { e: "Each day's card waits on a pile until a warmer day comes. The pile never gets warmer towards the top, so checking the top card is enough. Each card goes on once and leaves at most once, so even a long list is quick.", c: "An index waits on <code>stack</code> until a larger value pops it: that is its next warmer day. The values never rise from bottom to top, so comparing with <code>stack[-1]</code> is enough. Each index is pushed once and popped at most once: O(n)." },
@@ -20,6 +22,7 @@
     start: { temps: [23, 20, 16, 18, 21, 19, 25] },
     inputs: [{ k: "temps", n: { e: "Temperatures from Monday to Sunday", c: "temps" }, t: "list" }],
     check: ({ temps }) => temps.length === 7 && temps.every(x => Number.isInteger(x) && x >= LO && x <= HI) ? "" : `Give 7 whole numbers from ${LO} to ${HI}, one for each day.`,
+    turn: { inp: { temps: [19, 22, 17, 15, 20, 18, 24] }, e: "Another week, and this time Tuesday is warmer than Monday. Which cards leave the pile on which day?", c: "Other temperatures. Which indices are popped at each new value, and what goes into res?" },
     tries: [
       { n: { e: "Colder every day", c: "Falling" }, inp: { temps: [28, 26, 24, 21, 18, 15, 12] } },
       { n: { e: "Warmer every day", c: "Rising" }, inp: { temps: [12, 14, 17, 20, 22, 25, 28] } },
@@ -39,7 +42,7 @@
     run({ temps }, add) {
       const n = temps.length, s = { i: -1, j: null, stack: [], res: temps.map(() => null), looks: 0 };
       let whoAsked = 0, whyAsked = false;
-      add([2, 3], s, "No day has its answer yet, so there is a ? under each one. Monday comes first.", `${C("res")} starts with zeros and ${C("stack")} is empty. A ? marks a day whose answer isn't known yet.`);
+      add([2, 3], s, "No day has its answer yet, so there is a ? under each one. Each new day is compared with the card on top of the pile. Is it warmer? Then that card has its answer and leaves.", `${C("res")} starts with zeros and ${C("stack")} is empty. A ? marks a day whose answer isn't known yet.`);
       temps.forEach((t, i) => {
         s.i = i; s.j = null;
         const out = s.stack.filter(j => temps[j] < t).reverse(), was = s.stack.length;
@@ -62,14 +65,14 @@
         s.stack.push(i); s.j = null;
         const ask2 = left > 1 && !whyAsked && (whoAsked > 1 || i > 3) ? { q: { e: `${LONG[i]} is ${t}°. The top card, ${LONG[p]}, was ${temps[p]}° and stays. Must Ida check the ${left > 2 ? "cards" : "card"} under it too?`, c: `The top value ${temps[p]} is not smaller than ${t}. Must the loop check the rest of the stack?` }, opts: [{ e: left > 2 ? "Yes, one of them could be colder than today" : "Yes, that day could be colder than today", c: "Yes, a smaller value could be deeper down" }, { e: `No, the ${left > 2 ? "days" : "day"} under it ${left > 2 ? "were" : "was"} at least as warm`, c: "No, everything below is at least as large" }, { e: "No, older cards don't matter any more", c: "No, old indices don't matter any more" }], a: 1, why: { e: "Going down the pile, it never gets colder. A colder card would have left when a warmer one arrived.", c: "The values never rise from bottom to top. That is the word \"monotonic\", and it's why looking at the top is enough." } } : null;
         if (ask2) whyAsked = true;
-        const e = same ? `${LONG[i]} is just as warm as ${LONG[p]}, but not warmer. Both cards wait.` : left ? `${LONG[p]} was warmer than ${LONG[i]}, so its card stays${left > 2 ? ", and so do all cards under it" : left > 1 ? ", and so does the card under it" : ""}. ${LONG[i]}'s card goes on top.` : i ? `The pile was empty, so ${LONG[i]}'s card lies there alone.` : `${LONG[i]} is the first day, so nobody is waiting yet. Its card starts the pile.`;
+        const e = same ? `${LONG[i]} is just as warm as ${LONG[p]}, but not warmer. Both cards wait.` : left ? `${LONG[p]} was warmer than ${LONG[i]}, so its card stays. ${left > 2 ? "The days under it were at least as warm, so their cards stay too. " : left > 1 ? "The day under it was at least as warm, so that card stays too. " : ""}${LONG[i]}'s card goes on top.` : i ? `The pile was empty, so ${LONG[i]}'s card lies there alone.` : `${LONG[i]} is the first day, so nobody is waiting yet. Its card starts the pile.`;
         const c = same ? `${C(`${temps[p]} < ${t}`)} is false for equal values, so ${p} stays. With ${C("<=")} an equal day would count as warmer.` : left ? `${C(`${temps[p]} < ${t}`)} is false, so the loop stops. ${i} is pushed, and the values never rise from bottom to top${left > 2 || out.length ? `: ${C(s.stack.map(j => temps[j]).join(", "))}` : ""}.` : `The stack is empty, so there is nothing to compare. ${i} is pushed.`;
         add(out.length ? [5, 8] : [4, 5, 8], s, e, c, ask2);
       });
       const wait = s.stack.slice(), res = s.res.map(x => x || 0), A = ahead(temps);
       s.i = n; s.j = null; s.end = true; s.ahead = A;
-      add([4, 9], s, `${wait.length === 1 ? `${LONG[wait[0]]} never gets` : `${wait.length} days never get`} a warmer day this week. The pile needed ${s.looks} looks at cards; looking ahead from each day needs ${A}. Now press a bar and see whose answer changes.`,
-        `Indices still on the stack keep their 0. Every index is pushed once and popped at most once, so it's O(n) in spite of the inner loop. Now press a bar and see which answers change.`);
+      add([4, 9], s, `${wait.length === 1 ? `${LONG[wait[0]]} never gets` : `${wait.length} days never get`} a warmer day this week. The pile needed ${s.looks} looks at cards; looking ahead from each day needs ${A}.`,
+        `Indices still on the stack keep their 0. Every index is pushed once and popped at most once, so it's O(n) in spite of the inner loop.`);
       return res;
     },
     draw(s, { inp: { temps }, code }) {
@@ -95,9 +98,12 @@
       return { inp };
     },
     goals: [
-      { n: { e: "Make Sunday answer all six other days at once", c: "Make index 6 pop all six other indices" }, ok: x => x.end && x.result.every((r, j) => r === 6 - j), by: { inp: { temps: [23, 22, 20, 19, 18, 17, 25] } } },
-      { n: { e: "Monday waits 6 days, and no other day waits longer than 1", c: "Get res[0] = 6 while all other answers are 0 or 1" }, ok: x => x.end && x.result[0] === 6 && most(x.result.slice(1)) === 1, by: { inp: { temps: [24, 13, 15, 17, 19, 21, 26] } } },
-      { n: { e: "Nobody gets an answer, although it doesn't get colder every day", c: "Get only zeros without a strictly falling list" }, ok: x => x.end && x.result.every(r => !r) && x.inp.temps.some((t, i) => i && t === x.inp.temps[i - 1]), by: { inp: { temps: [26, 26, 22, 19, 19, 15, 11] } } },
+      { n: { e: "Make Sunday answer all six other days at once", c: "Make index 6 pop all six other indices" }, ok: x => x.end && x.result.every((r, j) => r === 6 - j), by: { inp: { temps: [23, 22, 20, 19, 18, 17, 25] } },
+        hint: { e: "All six cards must still lie in the pile on Sunday. So how may the days before it go?", c: "All six indices must still be on the stack at index 6. So how may the values go?" }, how: { e: "From Monday to Saturday each day is colder than the one before, so all six cards wait. Sunday has 25°, more than any of them, and takes them all off.", c: "The values fall from index 0 to 5, so nothing is popped. Then 25 is larger than all of them, and one while loop pops all six." } },
+      { n: { e: "Monday waits 6 days, and no other day waits longer than 1", c: "Get res[0] = 6 while all other answers are 0 or 1" }, ok: x => x.end && x.result[0] === 6 && most(x.result.slice(1)) === 1, by: { inp: { temps: [24, 13, 15, 17, 19, 21, 26] } },
+        hint: { e: "Only Sunday may be warmer than Monday. And what must the days in between do?", c: "Only index 6 may be larger than temps[0]. And what must the others do?" }, how: { e: "Monday has 24°, and only Sunday is warmer. From Tuesday on, each day is warmer than the one before, so those cards wait only 1 day.", c: "Only 26 is larger than 24, so res[0] is 6. From index 1 on the values rise, so each one is popped by the next: 1." } },
+      { n: { e: "Nobody gets an answer, although it doesn't get colder every day", c: "Get only zeros without a strictly falling list" }, ok: x => x.end && x.result.every(r => !r) && x.inp.temps.some((t, i) => i && t === x.inp.temps[i - 1]), by: { inp: { temps: [26, 26, 22, 19, 19, 15, 11] } },
+        hint: { e: "What happens to a card when the next day is just as warm?", c: "What happens to an index when the next value is equal?" }, how: { e: "It never gets warmer. But Monday and Tuesday both have 26°, and Thursday and Friday both 19°. Just as warm isn't warmer, so every card waits.", c: "26, 26 and 19, 19 are equal neighbours. The test is <, so equal values pop nothing, and no value ever rises." } },
     ],
     think: ["\"The next bigger one\", \"how many days until\", \"how far can it see\": all these ask for the <b>next greater or smaller</b> item.", "Turn the question around. Don't let each item search ahead. Let each <b>new</b> item answer the ones that wait.", "Need a distance? Keep the <b>position</b> on the stack. You can always look up the value, but not the other way round.", "Decide early what happens with equal values. It's one sign in the code, and it changes the answers."],
     life: ["A weather app that says \"next warmer day: Thursday\".", "In a row of people, a tall person hides the shorter ones in front from everybody further back.", "\"The highest price in 30 days\": to say that, you look back to the last day that was higher."],
