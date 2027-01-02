@@ -987,7 +987,7 @@ button.pz-link{border:0;background:none;min-height:36px;padding:0 4px;font-size:
  .pz-top,.pz-bar button,.pz-bar button:last-child{min-height:44px}.pz-pic,.pz-box.ended .pz-pic{border-radius:0;max-height:none}.pz-ctl{margin:8px var(--pg) 10px}
  .pz-box{grid-template:"bar bar top" auto "pic words words" minmax(0,1fr) "pic turn turn" auto "pic ctl ctl" auto "dots ctl ctl" 18px/minmax(0,1.1fr) minmax(0,1fr) auto}.pz-dots{margin:0 auto 6px;align-self:end}
  .pz-box.asking{grid-template-rows:auto minmax(0,1fr) auto auto 18px}.pz-box.asking .pz-words{max-height:none}
- .pz-box.more:not(.asking,.intro){grid-template:"bar bar top" auto "pic words words" auto "pic turn turn" auto "pic side side" minmax(0,1fr) "pic ctl ctl" auto "dots ctl ctl" 18px/minmax(0,1.1fr) minmax(0,1fr) auto}.pz-box.more:not(.asking,.intro) .pz-words{max-height:36vh}.pz-box.more .pz-turn{display:none}
+ .pz-box.more:not(.asking,.intro){grid-template:"bar bar top" auto "pic words words" auto "pic turn turn" auto "pic side side" minmax(0,1fr) "pic ctl ctl" auto "dots ctl ctl" 18px/minmax(0,1.1fr) minmax(0,1fr) auto}.pz-box.more:not(.asking,.intro) .pz-words{max-height:44vh}.pz-box.more .pz-turn{display:none}
 }
 @media print{.pz-pb{display:none!important}}
 /* ============ Tech atlas ============ */
