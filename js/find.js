@@ -198,13 +198,66 @@ const FIND = (() => {
     if (L.join("").length < 2) return null; const w = L.join(""), g = SHORT[w] ? DEFS.get(SHORT[w]) : DEFS.get(key(L)); if (!g || g.s) return g || null;
     const k = key(L); return courseLessons().some(l => key(split(l.c.n)).includes(k)) ? null : g;   // "tree" in Git isn't the tree that has its own lessons
   }
-  // "heap big o": the lines of the lesson's key facts that say how fast it is. rest: what was asked about, and what the results are then about
+  // "heap big o": how fast it is. Written out for each thing by hand, because a wrong answer is worse than none: it answers only what is named here, and nothing that is merely alike.
+  // names | its lesson | what it costs. Every name must be a whole question: "sort" is here, "heapsort" has a line of its own.
+  const COSTS = `array, dynamic array | dsa.arrays | Read or write by index O(1), append O(1) on average, search O(n), insert or delete in the middle O(n).
+list | py.lists | Index and append O(1) on average, search, insert and delete in the middle O(n). pop(0) is O(n), pop() is O(1).
+dict, dictionary, hash map, hashmap, hash table, hashing | dsa.hashing | Look up, add and delete O(1) on average, O(n) at worst.
+set, hash set, hashset | dsa.hashing | Add, remove and check membership O(1) on average, O(n) at worst.
+two pointers | dsa.two | Usually O(n) for one pass and O(1) memory. If the list has to be sorted first, O(n log n).
+sliding window | dsa.window | O(n): each item enters and leaves the window once.
+prefix sum | dsa.prefix | O(n) to build, with O(n) memory. Then the sum of any range is O(1).
+2d prefix sum, 2 d prefix sum | dsa.prefix | O(rows · cols) to build, then the sum of any rectangle is O(1).
+stack, min stack | dsa.stack | Push, pop and look at the top O(1).
+monotonic stack | dsa.monostack | O(n) for the whole list: each item is pushed and popped at most once.
+queue, deque | dsa.queue | Add and remove at the ends O(1) with collections.deque. list.pop(0) is O(n).
+linked list, singly linked list | dsa.ll | Insert or delete after a node you already hold O(1). Find an item O(n).
+doubly linked list | dsa.ll | Insert or delete at a node you already hold O(1). Find an item O(n).
+sort, sorting, sorted, python sort, timsort, comparison sort | dsa.sort | O(n log n), and no sort that only compares items does better in the worst case. Python's sort takes O(n) memory.
+merge sort, mergesort | dsa.sort | O(n log n) on average and at worst, with O(n) memory.
+quick sort, quicksort | dsa.sort | O(n log n) on average, O(n²) at worst, with O(log n) memory on average.
+heap sort, heapsort | dsa.sort | O(n log n) on average and at worst, with O(1) memory.
+insertion sort | dsa.sort | O(n²) on average and at worst, O(n) at best, when the list is sorted already. O(1) memory.
+bubble sort | dsa.sort | O(n²) on average and at worst, with O(1) memory.
+counting sort | dsa.sort | O(n + k) time and memory. k is the size of the range of values.
+quickselect, quick select | dsa.quickselect | O(n) on average, O(n²) at worst.
+binary search | dsa.bsearch | O(log n) time, O(1) memory as a loop. The list must be sorted.
+linear search | dsa.arrays | O(n).
+binary search tree | dsa.bst | Search, insert and delete O(h), h being the height: O(log n) when it is balanced, O(n) at worst.
+balanced tree, balanced binary search tree, avl tree, red black tree | dsa.bst | Search, insert and delete O(log n), also at worst.
+tree traversal, binary tree traversal | dsa.tree | O(n) time. Memory O(h) for DFS, h being the height, and O(width) for BFS.
+heap, priority queue, binary heap, min heap, max heap, heapq | dsa.heap | Push and pop O(log n), look at the smallest O(1), turn a list into a heap O(n).
+heapify | dsa.heap | O(n), not O(n log n).
+two heaps, running median | dsa.twoheaps | Add a number O(log n), read the median O(1).
+bfs, dfs, breadth first search, depth first search, graph traversal | dsa.graph | O(V + E) time and O(V) memory, with adjacency lists.
+topological sort, topological order, kahn | dsa.topo | O(V + E).
+dijkstra | dsa.dijkstra | O((V + E) log V) with a binary heap.
+bellman ford | dsa.shortest | O(V · E).
+floyd warshall | dsa.shortest | O(V³) time, O(V²) memory.
+union find, disjoint set, disjoint set union | dsa.unionfind | Almost O(1) for each operation, averaged over many, with path compression and union by rank.
+kruskal | dsa.mst | O(E log E), for sorting the edges.
+prim | dsa.mst | O(E log V) with a binary heap.
+trie, prefix tree | dsa.trie | Insert and look up O(L), L being the length of the word.
+kmp, knuth morris pratt | dsa.strmatch | O(n + m) time, O(m) memory, for a text of length n and a pattern of length m.
+knapsack, 0 1 knapsack | dsa.knapsack | O(n · C) for n items and capacity C.
+segment tree | dsa.segtree | Query and update O(log n), build O(n).
+fenwick tree, binary indexed tree | dsa.segtree | Query and update O(log n).
+lru cache | lld.lru | Get and put O(1).
+fast power, fast exponentiation, binary exponentiation | dsa.math | O(log e) multiplications for the power e.`;
+  let COST = null;
+  function costs() { if (!COST) { COST = new Map(); for (const r of COSTS.split("\n")) { const [N, id, x] = r.split(" | "); N.split(", ").forEach((n, i, L) => COST.has(key(split(n))) || COST.set(key(split(n)), { n: /^\d /.test(n) ? L[0] : n.replace(/^(bfs|dfs|kmp|lru|avl)\b/, s => s.toUpperCase()), l: lessonInfo(id), x })); } } return COST; }
+  // what was asked about, without the words of the question. null: it isn't a question about speed
+  function about(q) {
+    if (!/\b(big[- ]?o|complexity|runtime|running time)\b/i.test(q)) return null;
+    const rest = q.replace(/\b(big[- ]?o|complexity|runtime|running time|time|space|memory|average|worst|best|case|algorithms?|notation|python(?:'s|’s)?|of|for|the|an?|in|what|what's|is|are|and)\b|[?'’]/gi, " ").replace(/\s+/g, " ").trim(); return split(rest).some(w => !SMALL.has(w)) ? rest : null;
+  }
   function speed(q) {
-    if (!/\b(big[- ]?o|complexity|runtime)\b/i.test(q)) return null;
-    const rest = q.replace(/\b(big[- ]?o|complexity|runtime|time|space|of|for|the|an?|what|what's|is|and)\b|[?']/gi, " ").trim(); if (!split(rest).some(w => !SMALL.has(w))) return null;
-    const R = find(rest, it => it.k === "lesson"), g = !R.close && R.groups[0], it = g && g[1][0], d = meaning(rest); if (d && /O\(/.test(d.x)) return { rest, l: d.l, n: d.n, x: d.x };
-    if (!it || !(it.l && it.l.c.keys || []).some(k => /O\(/.test(k))) return null;
-    return { rest, l: it.l, n: it.l.c.n, x: it.l.c.keys.filter(k => /O\(/.test(k)).slice(0, 2).map(plain).join(" ") };
+    const rest = about(q); if (!rest) return null;
+    costs();
+    const L = split(rest), w = L.join(""), g = COST.get(SHORT[w] ? key([SHORT[w]]) : "") || COST.get(key(L)); if (!g || !g.l) return null;
+    // asked for the memory or the worst case: only if the line says it
+    for (const [ask, say] of [[/\b(space|memory)\b/i, /memory/], [/\bworst\b/i, /worst/], [/\baverage\b/i, /average/], [/\bbest\b/i, /at best/]]) if (ask.test(q) && !say.test(g.x)) return null;
+    return { rest, l: g.l, n: g.n[0].toUpperCase() + g.n.slice(1), x: g.x };
   }
   const lesson = l => `${l.num} ${l.c.n}`;
   function answer(q) {
@@ -346,7 +399,8 @@ const FIND = (() => {
   function draw() {
     // ">" finds only actions and "/" only pages. Alone, they show all of them
     const all = inp.value.trim(), only = all[0] === ">" ? "act" : all[0] === "/" ? "page" : "", q = only ? all.slice(1).trim() : all, A = q && !only ? answer(q) : null;
-    const R = !q ? null : A && A.alone ? { groups: [], n: 1 } : find(A && A.rest || q, only === "page" ? it => it.k === "page" || it.key : only && (it => it.k === only)), W = R && R.W; let G = [], top = "", i = 0;
+    let R = !q ? null : A && A.alone ? { groups: [], n: 1 } : find(A && A.rest || q, only === "page" ? it => it.k === "page" || it.key : only && (it => it.k === only)); if (R && R.close && !A && !only && about(q)) R = find(about(q));   // nothing is sure about its speed: then the lessons about the thing itself
+    const W = R && R.W; let G = [], top = "", i = 0;
     $(".fclear", D).hidden = !inp.value;
     if (!R) { G = only === "act" ? [["Actions", [...ITEMS.slice(FIXED), ...ITEMS.slice(0, FIXED)].filter(it => it.k === "act" && !it.opt)]] : only ? [["Apps and pages", tiles([...TILES.keys()])]] : start(); if (!G.length) top = `<p class="fnote">Type to find anything in the course.</p>`; }
     else {
@@ -476,5 +530,5 @@ const FIND = (() => {
   }
   addEventListener("resize", () => { if (D && D.open && !E || E && E.hidden && D.open) pick(at, false, true); });
   addEventListener("hashchange", () => { if (D && D.open) D.close(); });   // the browser's own Back: the search doesn't stay in front of another page
-  return { open, find, answer };
+  return { open, find, answer, costs: () => [...costs()].map(([k, c]) => [k, !!c.l]) };
 })();
