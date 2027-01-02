@@ -430,7 +430,7 @@ const PLAYER = (() => {
         if (B.length) { const t = Math.min(...B.map(b => b.top)) - y, u = Math.max(...B.map(b => b.bottom)) - y; scr.scrollTop = u - t > h - 20 ? u - h + 14 : Math.max(0, (t + u - h) / 2); } }
       edge(); };
     // what you do yourself can need more room than anything before it
-    const hold = () => { const h = stage.offsetHeight; if (h > tall) { tall = h; stage.style.minHeight = h + "px"; }
+    const hold = () => { const h = stage.offsetHeight; if (h > tall) { tall = h; stage.style.minHeight = h + "px"; stage.style.marginTop = Math.max(0, Math.min(parseFloat(stage.style.marginTop) || 0, scr.clientHeight - h)) + "px"; }
       // on a small phone, or where the picture wouldn't fit even at its smallest: under the words of a stage the sentence takes the room it needs now, and the picture the rest
       const top = q(".pz-pic").getBoundingClientRect().top, rest = q(".pz-ctl").getBoundingClientRect().top - top - 36 - Math.min(said, root.clientHeight * .37) - parseFloat(root.style.getPropertyValue("--led") || 0) - q(".pz-turn").offsetHeight;
       const tight = stacked() && box.classList.contains("led") && (root.clientHeight <= 700 || h * Math.min(1, Math.max(.72, least())) > rest); box.classList.toggle("tight", tight); if (tight) ledNow(); if (tight) return root.style.setProperty("--say", (box.classList.contains("noted") || !pressing() ? q(".pz-say").offsetHeight : 0) + "px"); root.style.setProperty("--say", Math.ceil(said) + "px");
@@ -488,7 +488,6 @@ const PLAYER = (() => {
       paint(stage, drawn(i, more), first); { const e = q(".pz-note"), on = mem.showing ? showNote() : mem.note; box.classList.toggle("noted", !!on); e.hidden = !on; put(e, on || ""); box.classList.remove("tight"); ledNow(); }
       let newly = false; { const s = q(".pz-say"), t = sentence(i);
         s.setAttribute("aria-live", playing && !last ? "off" : "polite"); if (s._h !== t) { s._h = t; s.innerHTML = t; newly = true; } }   // a step that is drawn again isn't read out again
-      hold();
       if (CODE && P.code) { const pre = q(".pz-code pre"); pre.querySelectorAll(".pz-l").forEach(l => l.classList.toggle("on", st.l.includes(+l.dataset.l))); const on = pre.querySelector(".on"); if (on && pre.scrollHeight > pre.clientHeight) pre.scrollTop = Math.max(0, on.offsetTop - pre.clientHeight / 2); }
       const ask = q(".pz-ask");
       let h = verdict ? verdict() : ""; if (asking) { const A = R.steps[i + 1].ask; h = `<b>${Ic("predict")} ${say(A.q, CODE)}</b><div class="pz-opts">${A.opts.map((o, k) => `<button type="button" data-o="${k}">${at(say(o, CODE))}</button>`).join("")}</div>`; }
@@ -496,7 +495,7 @@ const PLAYER = (() => {
       ask.hidden = !ask.innerHTML; ask.classList.toggle("open", asking);
       // one thing at a time: while a question is open, the rest steps aside
       box.classList.toggle("asking", asking); for (const e of root.querySelectorAll(".pz-plus,.pz-chg,.pz-goals,.pz-think,.pz-past,[data-p=which]")) e.inert = asking;
-      turn(last, more);
+      turn(last, more); hold();   // the room is shared out when the buttons of this step are there
       { const w = q("[data-p=which]"); if (w) w.hidden = !pressing() || !pressable().length && !buttons(); }
       scrub.max = R.steps.length - 1; scrub.value = i; scrub.setAttribute("aria-valuetext", `Step ${i + 1} of ${R.steps.length}`); q(".pz-n0").innerHTML = `<span class="pz-sr">Step </span>${i + 1} of ${R.steps.length}`;
       scrub.style.setProperty("--f", R.steps.length > 1 ? i / (R.steps.length - 1) : 1);
@@ -749,6 +748,8 @@ const PLAYER = (() => {
     if (typeof ResizeObserver === "function") { let was = ""; new ResizeObserver(() => { const now = scr.clientWidth + "|" + root.clientHeight; if (!scr.clientWidth) return; if (wasWide !== null && wasWide !== wide()) requestAnimationFrame(() => { sections(); show(true); }); if (was && was !== now) requestAnimationFrame(() => { dirty = 1; show(true); if (guide) guide.place(); }); was = now; }).observe(scr); const o = new ResizeObserver(snug); o.observe(scr); o.observe(stage); } scr.addEventListener("scroll", edge, { passive: true });
     // the words fade at the edge as well where more follows
     { const w = q(".pz-words"), more = () => w.classList.toggle("cut", stacked() && w.scrollHeight - w.clientHeight - w.scrollTop > 12), moreQ = () => { more(); toQuiz(); }; w.addEventListener("scroll", toQuiz, { passive: true }); w.addEventListener("scroll", more, { passive: true }); if (typeof ResizeObserver === "function") { const o = new ResizeObserver(moreQ); o.observe(w); for (const e of w.children) o.observe(e); } }
+    // Escape, or Back on a phone, first puts the sheet with the tools away, and only then closes the window
+    root.addEventListener("cancel", e => { if (e.target === root && sheet()) { e.preventDefault(); q("[data-p=more]").click(); q("[data-p=more]").focus({ preventScroll: true }); } });
     return { stop, fresh: () => { sections(); show(true); }, show: () => { dirty = 1; sections(); show(true); first(); } };
   }
   let fresh = null;
