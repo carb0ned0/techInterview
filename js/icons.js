@@ -142,8 +142,8 @@ const ICFILL = new Set(["pause", "play", "star", "stop"]);
 // Which family an icon belongs to. With Settings, Appearance, Icons on "Coloured" each family has its own colour (css/site.css, "coloured icons").
 // The parts of the course take the family of their first subject. Actions and marks (close, next, search, done, careful, a hint...) have none: they stay in the colour of the text.
 const ICFAM = {
-  learn: "course lesson lecture read note cheat home roadmap python method think brain tool quick eye slow d-method d-py d-swe",   // learning, foundations
-  code: "arena code practice topics fill bug predict target output d-dsa d-pydeep",   // practising, algorithms
+  learn: "course lesson lecture read note cheat home roadmap python method think brain tool quick eye d-method d-py d-swe",   // learning, foundations
+  code: "arena code practice topics fill bug predict target output slow d-dsa d-pydeep",   // practising, algorithms
   test: "mock flag alarm behav speak d-behav d-career",   // tests, interviews
   keep: "drill repeat history bookmark tracker d-hw d-os d-net d-db d-lang d-gfx",   // reviewing, computer science
   draw: "oop patterns lld designs blocks toy video film look d-lld",   // design, and things to look at
