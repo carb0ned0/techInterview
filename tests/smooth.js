@@ -331,7 +331,7 @@ const check = (ok, name, info) => { console.log((ok ? "  ✓ " : "  ✗ ") + nam
     await pg.evaluate(() => { location.hash = "roadmap"; }); await pg.waitForTimeout(900); await pg.evaluate(() => window.scrollTo(0, 300)); await pg.waitForTimeout(700); const ys = [];
     for (let i = 0; i < 2; i++) { await pg.reload(); await pg.waitForTimeout(1500); ys.push(await pg.evaluate(() => Math.round(scrollY))); }
     check(ys.every(y => Math.abs(y - 300) <= 2), "a reloaded page stands where it stood, also after the second time", ys);
-    await to("ch-5");
+    await to("ch-trees");
     const ch = await pg.evaluate(() => [document.querySelectorAll("#toc-list .tocl").length, document.querySelectorAll("#chapter .lrow").length, !!document.querySelector("#toc-list .tocnext")]);
     check(ch[0] === ch[1] && ch[0] > 5 && ch[2], "a chapter's contents are its lessons, with what's next", ch);
     await to("arena"); const ar = await st(); check(!ar.pin && ar.w > s1.w, "a page without sections has no empty column", ar);
