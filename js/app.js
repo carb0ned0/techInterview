@@ -964,7 +964,7 @@ function drawNav(cur){
   if(f&&!f.isConnected){const e=$$("a,button,summary",nav).filter(e=>(e.getAttribute("href")||e.parentNode.dataset.f||e.id)===key);(e.find(x=>x.className===f.className)||e[0]||nav).focus({preventScroll:true})}   // its row was drawn again: the keyboard stays there
 }
 // One part: its chapters, and the lessons of the chapter you're in, are stops on one line. Behind everything that's done the line is coloured: so far you've come.
-function navPart({p,pi,fam,ch:chs},act,curL,M,now){
+function navPart({p,pi,ch:chs},act,curL,M,now){
   const {nm,ct,pip}=NV,here=chs.some(ch=>act==="ch-"+ch.no),pf=avgF(chs.flatMap(ch=>ch.ls),M);let up=false,h="",nw=0;
   const stop=(cls,to,on,dn,title,mark,no,name,extra="")=>{h+=`<a class="${cls}${up?" up":""}${dn?" dn":""}${on?" on":""}" href="#${to}" title="${title}"${on?now:""}>${mark}${nm(`<span class="nno">${no}</span>${name}`)}${extra}</a>`;up=dn};
   for(const ch of chs){
@@ -973,7 +973,7 @@ function navPart({p,pi,fam,ch:chs},act,curL,M,now){
     if(open)nw=`${ch.no}.${ch.ls.length}`.length-.5;   // 4.9 and 4.10: the names begin in one column
     if(open)ch.ls.forEach((c,i)=>{const s=z(c);stop("sl","c-"+c.id,c.id===curL,s>1&&(i<ch.ls.length-1||X.all),`${ch.no}.${i+1} ${esc(c.n)}`,pip(s,M.get(c.id).S.f),`${ch.no}.${i+1}`,esc(c.n),s?`<span class="vh">, ${s>1?"done":"started"}</span>`:"")});
   }
-  return`<details class="spart${here?" here":""}" data-f="${pi}"${NAVF[pi]??here?" open":""}><summary title="${esc(p.n)}">${Ic("chev","nic "+fam)}${nm(esc(p.n))}${ct(chs.every(ch=>chState(ch).done)?Ic("check"):pf>0?Math.min(99,Math.round(pf*100))+"%":"")}</summary><div class="spath"${nw?` style="--nw:${nw}ch"`:""}>${h}</div></details>`;
+  return`<details class="spart${here?" here":""}" data-f="${pi}"${NAVF[pi]??here?" open":""}><summary title="${esc(p.n)}">${Ic("chev","nic "+partFam({p}))}${nm(esc(p.n))}${ct(chs.every(ch=>chState(ch).done)?Ic("check"):pf>0?Math.min(99,Math.round(pf*100))+"%":"")}</summary><div class="spath"${nw?` style="--nw:${nw}ch"`:""}>${h}</div></details>`;
 }
 // The Sync row says what the button in the bar shows, and presses it.
 function navSync(){const r=$("#nav-sync .ct"),b=$("#sync-btn");if(r)r.textContent={off:"Off",busy:"Syncing…",err:"Not synced",pend:"Waiting",ok:"Up to date"}[b.dataset.s]||"Off"}
