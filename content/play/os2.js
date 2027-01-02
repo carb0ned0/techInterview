@@ -1406,7 +1406,7 @@ def serve(ring, socks):
       poll: { e: "Each rod is a connection, and a fish is data that has arrived. Walking round is polling: you ask every connection again and again, and mostly for nothing.", c: "Polling: no call ever sleeps, so the loop asks every socket again and again. Most of the answers are EAGAIN." },
       epoll: { e: "Each rod is a connection, and a fish is data that has arrived. The bells are epoll: one person, like one thread, sleeps until any of them rings.", c: "One call, <code>sel.select()</code>, waits for all sockets and returns the ones with data. On Linux, epoll does that. So one thread is enough." },
       uring: { e: "Each rod is a connection, and a fish is data that has arrived. The motors are io_uring: the system even does the reading for you.", c: "With io_uring, the program hands in its reads beforehand. The kernel does them and reports when the data is in memory." } })[way],
-    story: { e: "Rods stand on a pier, and a fish can bite at any of them. It hangs there until somebody comes and takes it.", c: "Data can arrive on any of these <b>sockets</b>, at any time, and waits there until it is read. The program never knows where data comes next." },
+    story: { e: "Rods stand on a pier, and a fish can bite at any of them. It hangs there until somebody comes and takes it.", c: "Data can arrive on any of these <b>sockets</b>, at any time, and waits there until it is read. Nobody knows where it comes next." },
     task: ({ way }) => SAY[way].task,
     press: { e: "Press a rod to make a fish bite there. Who wakes up, and which fish must wait?", c: "Press a socket to send it data. Which thread wakes up, and what has to wait?" },
     watch: ({ way }) => SAY[way].watch,
