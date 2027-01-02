@@ -23,6 +23,21 @@ On phones and in the app, navigation works like a reading app: **swipe right (or
 
 **Themes:** Settings → Appearance has six themes (Light, Dark, AMOLED black, Nord, Sepia and Forest), System, which follows your device, and six accent colours, with deep blue as the default. Each theme is shown as a small picture in its own colours (`.tpv` in `css/site.css`: the rules that colour the page colour these pictures too, so a new theme needs one more entry in `SETTABS` and its picture is right by itself). Every theme keeps text contrast at WCAG AA (4.5:1) or better.
 
+**Coloured icons:** Settings → Appearance → Icons is *One colour* (the default: icons have the colour of the words beside them) or *Coloured*. Then each kind of thing has its own colour, the same in the menu, in the search and on every page, and **Colour strength** (20 to 100%) says how much of it. There are eight colours, and a quiet grey for settings:
+
+| Colour | Things | Parts of the course |
+| --- | --- | --- |
+| blue | lessons, reading, today's plan | Foundations |
+| orange | the arena, practice, problems | Data structures and algorithms |
+| violet | mock interviews, checkpoints, speaking | Interview day and career |
+| teal | the drill, solving again, the tracker | Computer science core, Specialist topics |
+| rose | OOP, patterns, designs, videos, pictures | Object-oriented and low-level design |
+| sky | the tech map, sync, your data | System design |
+| moss green | trends, resources | Building modern software |
+| purple | the AI coach | AI and machine learning |
+
+`ICFAM` in `js/icons.js` (made by `tools/make_ui_icons.py`) says which icon belongs to which family, and "coloured icons" in `css/site.css` has the colours. Actions and marks (close, next, done, careful) belong to none. Icons on a filled button, on a button that can't be pressed, in a sentence, in the top bar, in the editor and in the interactive parts keep the colour they have, and so does everything on paper and in forced colours. The colour is mixed with the icon's own, so contrast stays at 3:1 or better at every strength; `tests/pages.js` measures it in every theme and with every accent.
+
 ### Android app
 
 [`android/`](android/) is a small native Android app (about 200 KB). It shows the live course, so every lesson, problem and fix on the website reaches the app straight away, with no app update needed. On top of the website it adds:

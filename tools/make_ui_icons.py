@@ -3,6 +3,7 @@
 Usage: npm pack lucide-static && tar xzf lucide-static-*.tgz
        python3 tools/make_ui_icons.py package        (the unpacked folder)
 To add an icon: put "our name": "lucide name" in ICONS and run it again. Use it as Ic("our name").
+A new icon for a kind of thing also goes into its family in ICFAM below: that is its colour when the icons are coloured.
 """
 import re, sys, json
 from pathlib import Path
@@ -51,8 +52,21 @@ const ICONS = {{
 {",".join(chr(10) + x for x in out).strip()}
 }};
 const ICFILL = new Set({json.dumps(sorted(FILLED))});
+// Which family an icon belongs to. With Settings, Appearance, Icons on "Coloured" each family has its own colour (css/site.css, "coloured icons").
+// The parts of the course take the family of their first subject. Actions and marks (close, next, search, done, careful, a hint...) have none: they stay in the colour of the text.
+const ICFAM = {{
+  learn: "course lesson lecture read note cheat home roadmap python method think brain tool quick eye d-method d-py d-swe",   // learning, foundations
+  code: "arena code practice topics fill bug predict target output slow d-dsa d-pydeep",   // practising, algorithms
+  test: "mock flag alarm behav speak d-behav d-career",   // tests, interviews
+  keep: "drill repeat history bookmark tracker d-hw d-os d-net d-db d-lang d-gfx",   // reviewing, computer science
+  draw: "oop patterns lld designs blocks toy video film look d-lld",   // design, and things to look at
+  sys: "atlas sync data download upload d-hld d-dist",   // systems, and your data
+  web: "trends res d-web d-mobile d-cloud d-sec d-data",   // modern software
+  ai: "ai coach d-ml d-llm",
+  set: "set sliders keys layout" }};
+const ICF = {{}}; for (const f in ICFAM) for (const k of ICFAM[f].split(" ")) ICF[k] = "i-" + f;
 // Ic("play") → the icon as inline SVG, in the text's colour and size. Decorative: the words beside it carry the meaning.
-const Ic = (k, cls = "") => `<svg class="ic${{ICFILL.has(k) ? " icf" : ""}}${{cls ? " " + cls : ""}}" viewBox="0 0 24 24" aria-hidden="true">${{ICONS[k] || ICONS.dot}}</svg>`;
+const Ic = (k, cls = "") => `<svg class="ic${{ICFILL.has(k) ? " icf" : ""}}${{k === "ext" ? " ext" : ""}}${{ICF[k] ? " " + ICF[k] : ""}}${{cls ? " " + cls : ""}}" viewBox="0 0 24 24" aria-hidden="true">${{ICONS[k] || ICONS.dot}}</svg>`;
 // icons in index.html: <i data-ic="menu"></i>
 const fillIcons = (root = document) => root.querySelectorAll("i[data-ic]").forEach(e => {{ e.outerHTML = Ic(e.dataset.ic); }});
 """

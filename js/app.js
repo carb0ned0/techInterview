@@ -130,7 +130,7 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelect
 let done=store.get("done",{}), solved=store.get("solved",{});
 const FS={s:[12.5,19],m:[13.5,21],l:[15,23],xl:[16.5,25]};
 // Every setting and its default. Settings → "Reset settings" goes back to these.
-const DEFSET={theme:"light",accent:"deep",ts:"m",font:"hanken",density:"comfy",width:"normal",anim:"auto",
+const DEFSET={theme:"light",accent:"deep",icons:"one",icoStr:70,ts:"m",font:"hanken",density:"comfy",width:"normal",anim:"auto",
   haptic:true,sb:true,edge:false,sub:true,hdr_solved:true,hdr_cd:true,hdr_mock:true,hdr_sync:true,hero:true,prio:true,diff:true,
   fs:"m",edTheme:"dark",ln:true,wrap:false,close:true,indent:0,activeLine:true,suggest:true,xkeys:"auto",
   timer:true,tmode:null,hints:"closed",confirmReset:true,celebrate:true,hideSolved:false,line:"today",afterAC:"next",
@@ -973,7 +973,7 @@ function navPart({p,pi,ch:chs},act,curL,M,now){
     if(open)nw=`${ch.no}.${ch.ls.length}`.length-.5;   // 4.9 and 4.10: the names begin in one column
     if(open)ch.ls.forEach((c,i)=>{const s=z(c);stop("sl","c-"+c.id,c.id===curL,s>1&&(i<ch.ls.length-1||X.all),`${ch.no}.${i+1} ${esc(c.n)}`,pip(s,M.get(c.id).S.f),`${ch.no}.${i+1}`,esc(c.n),s?`<span class="vh">, ${s>1?"done":"started"}</span>`:"")});
   }
-  return`<details class="spart${here?" here":""}" data-f="${pi}"${NAVF[pi]??here?" open":""}><summary title="${esc(p.n)}">${nic("chev")}${nm(esc(p.n))}${ct(chs.every(ch=>chState(ch).done)?Ic("check"):pf>0?Math.min(99,Math.round(pf*100))+"%":"")}</summary><div class="spath"${nw?` style="--nw:${nw}ch"`:""}>${h}</div></details>`;
+  return`<details class="spart${here?" here":""}" data-f="${pi}"${NAVF[pi]??here?" open":""}><summary title="${esc(p.n)}">${Ic("chev","nic "+partFam({p}))}${nm(esc(p.n))}${ct(chs.every(ch=>chState(ch).done)?Ic("check"):pf>0?Math.min(99,Math.round(pf*100))+"%":"")}</summary><div class="spath"${nw?` style="--nw:${nw}ch"`:""}>${h}</div></details>`;
 }
 // The Sync row says what the button in the bar shows, and presses it.
 function navSync(){const r=$("#nav-sync .ct"),b=$("#sync-btn");if(r)r.textContent={off:"Off",busy:"Syncing…",err:"Not synced",pend:"Waiting",ok:"Up to date"}[b.dataset.s]||"Off"}
@@ -1860,6 +1860,8 @@ const SETTABS=[
  ["look",Ic("look"),"Appearance",[
   ["theme","Theme","System follows your phone or computer. AMOLED black saves battery on phone screens.","themes",[["system","System"],["light","Light"],["forest","Forest"],["sepia","Sepia"],["nord","Nord"],["dark","Dark"],["amoled","AMOLED"]]],
   ["accent","Accent colour","For main buttons, highlights and the place where you are.","swatch",[["deep","Deep blue"],["blue","Blue"],["teal","Teal"],["violet","Violet"],["pink","Pink"],["orange","Orange"]]],
+  ["icons","Icons","","seg",[["one","One colour","Every icon has the colour of the words beside it."],["colour","Coloured","Each kind of thing has its own colour, the same on every page."]]],
+  ["icoStr","Colour strength","How much colour the icons have.","range",{min:20,max:100,step:10,show:[["course","Learn"],["arena","Practise"],["mock","Test"],["drill","Review"],["oop","Design"],["d-hld","Systems"],["d-web","Software"],["coach","AI"]]}],
   ["ts","Text size","Size of the reading text.","seg",[["s","S"],["m","M"],["l","L"],["xl","XL"]],"","Reading"],
   ["font","Reading font","Atkinson Hyperlegible is designed to be easy to read.","seg",[["hanken","Hanken"],["system","System"],["atkinson","Atkinson"]]],
   ["width","Reading width","How wide paragraphs and pages can get.","seg",[["narrow","Narrow"],["normal","Normal"],["wide","Wide"]]],
@@ -1925,8 +1927,9 @@ function setRow([k,t,help,type,opt,cls]){   // a row without a title is named by
     :type==="themes"?`<div class="themes" ${grp}>${opt.map(([v,l])=>`<button type="button" data-v=${J(v)}><span class="tpb" aria-hidden="true">${v==="system"?pic("light")+pic("dark"):pic(DARKTH.has(v)?"dark":"light",SKINS.has(v)&&v)}</span>${l}</button>`).join("")}</div>`
     :type==="swatch"?`<div class="swatches" ${grp}>${opt.map(([v,l])=>`<button type="button" data-v=${J(v)} aria-label="${l}" title="${l}"><span class="tpv" data-accent="${v}">${Ic("check")}</span></button>`).join("")}</div>`
     :type==="checks"?`<div class="checks" role="group" ${name}>${opt.map(([kk,l])=>`<label><input type="checkbox" data-check="${kk}"> ${l}</label>`).join("")}</div>`
+    :type==="range"?`<div class="icstr"><input type="range" id="set-${k}" min="${opt.min}" max="${opt.max}" step="${opt.step}" ${name}><output for="set-${k}"></output></div><ul class="icleg" aria-label="What the colours mean">${opt.show.map(([i,l])=>`<li>${Ic(i)}${l}</li>`).join("")}</ul>`
     :type==="date"?`<input type="date" id="set-date" class="dinp" max="9999-12-31" ${name}>`:opt;
-  return`<div class="srow${type==="on"?" sw":""}${own?" opt":""}${type==="checks"||type==="themes"?" wide":""}${cls?" "+cls:""}"${k==="install"?' id="set-install-row"':k==="vinst"&&SET.vsrc!=="inv"?" hidden":""}>${type==="on"?`<label class="sinfo" for="ss-${k}">${text}</label>`:text&&`<div class="sinfo">${text}</div>`}${ctl}</div>`;
+  return`<div class="srow${type==="on"?" sw":""}${own?" opt":""}${type==="checks"||type==="themes"||type==="range"?" wide":""}${cls?" "+cls:""}"${k==="install"?' id="set-install-row"':k==="vinst"&&SET.vsrc!=="inv"||k==="icoStr"&&SET.icons!=="colour"?" hidden":""}>${type==="on"?`<label class="sinfo" for="ss-${k}">${text}</label>`:text&&`<div class="sinfo">${text}</div>`}${ctl}</div>`;
 }
 // Most settings are classes on the page. These are read while a page is drawn, so the page behind the settings is told.
 function followSet(k){const sec=$(".view.on"),g=k==="recall"&&$("#recall1",sec);
@@ -1950,13 +1953,15 @@ function setupSettings(){
     $$(".stab",body).forEach(x=>{x.hidden=x.dataset.tab!==id;if(!x.hidden&&now&&dlg.open&&Motion.full())$$(".setg",x).slice(0,4).forEach((g,i)=>Motion.rise(g,i,.5))});body.scrollTop=0};
   tabs.addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(b)showTab(b.dataset.tab)});
   tabs.addEventListener("keydown",e=>{const B=$$("button",tabs),i=B.indexOf(document.activeElement),n={ArrowDown:i+1,ArrowRight:i+1,ArrowUp:i-1,ArrowLeft:i-1,Home:0,End:-1}[e.key];if(i<0||n==null)return;e.preventDefault();showTab(B[(n+B.length)%B.length].dataset.tab,true)});
+  const str=$("#set-icoStr"),sayStr=()=>{const v=str.value+"%";str.nextSibling.value=v;str.setAttribute("aria-valuetext",v);document.documentElement.style.setProperty("--ick",v)};
+  str.addEventListener("input",sayStr);str.addEventListener("change",()=>{SET.icoStr=+str.value;saveSettings()});   // the page follows the slider, and it is saved when you let go
   const mark=()=>{
     $$("[data-set]",body).forEach(g=>{const v=SET[g.dataset.set],is=JSON.stringify(v);
       if(g.matches(".swi")){const b=g.firstChild;b.classList.toggle("on",!!v);b.setAttribute("aria-checked",!!v);b.dataset.v=!v}   // a switch says what pressing it would set
       else $$("button",g).forEach(b=>{const on=is===b.dataset.v;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
       $$("[data-o]",g.parentNode).forEach(x=>x.classList.toggle("on",x.dataset.o===is))});
     $$("[data-check]",body).forEach(c=>c.checked=SET[c.dataset.check]!==false);$("[data-full]",body).textContent=FOCUS.on?"Leave":"Start";
-    $("#set-date").value=SET.date||"";$("#st-vinst").closest(".srow").hidden=SET.vsrc!=="inv";
+    $("#set-date").value=SET.date||"";$("#st-vinst").closest(".srow").hidden=SET.vsrc!=="inv";str.value=icoStr();sayStr();str.closest(".srow").hidden=SET.icons!=="colour";
     // the themes are shown in the chosen accent, the accents as they look in this theme
     $$(".themes .tpv",body).forEach(x=>x.dataset.accent=SET.accent);$$(".swatches .tpv",body).forEach(x=>x.dataset.theme=document.documentElement.dataset.theme);
   };
@@ -1965,7 +1970,7 @@ function setupSettings(){
     // the menu can only slide out if it isn't always visible; turning this off puts it back as it was
     if(k==="edge"&&v!==SET.edge){if(v){SET.sbWas=SET.sb;SET.sb=false}else{SET.sb=SET.sb||SET.sbWas!==false;delete SET.sbWas}}
     const go=()=>{SET[k]=v;saveSettings();mark();followSet(k)};
-    if((k==="theme"||k==="accent")&&v!==SET[k])from(b,go);else go()});
+    if((k==="theme"||k==="accent"||k==="icons")&&v!==SET[k])from(b,go);else go()});
   body.addEventListener("change",e=>{const c=e.target.closest("[data-check]");if(!c)return;const k=c.dataset.check;if(k.startsWith("focus"))FOCUS.show(k,c.checked);else{SET[k]=c.checked;saveSettings()}});
   $("[data-full]",body).addEventListener("click",()=>{dlg.close();FOCUS.set(!FOCUS.on)});
   const foot=()=>{const f=$(".setfoot",dlg),to=innerWidth>700&&innerHeight>480?body.parentNode:body;if(f.parentNode!==to)to.append(f)};   // on a phone the footnote stands at the end of the section
@@ -2030,6 +2035,7 @@ function setupSyncBtn(){
   });
 }
 const ACCENTS=new Set(["blue","teal","violet","pink","orange"]),OLDAC={green:"teal",purple:"violet"};   // deep (blue) is the default and has no attribute
+const icoStr=()=>Math.min(100,Math.max(20,SET.icoStr||70));
 const TS={s:15,m:16.5,l:18,xl:19.5};
 function applySettings(){
   const th=matchMedia("(forced-colors: active)").matches?"system":SET.theme,dark=DARKTH.has(th)||(th==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);
@@ -2037,6 +2043,7 @@ function applySettings(){
   if(SKINS.has(th))r.dataset.skin=th;else delete r.dataset.skin;
   const f=FS[SET.fs]||FS.m;r.style.setProperty("--edfs",f[0]+"px");r.style.setProperty("--edlh",f[1]+"px");
   SET.accent=OLDAC[SET.accent]||(ACCENTS.has(SET.accent)?SET.accent:"deep");if(SET.accent==="deep")delete r.dataset.accent;else r.dataset.accent=SET.accent;
+  if(SET.icons==="colour")r.dataset.icons="colour";else delete r.dataset.icons;r.style.setProperty("--ick",icoStr()+"%");
   r.style.setProperty("--tfs",(TS[SET.ts]||TS.m)+"px");
   r.dataset.font=SET.font;r.dataset.width=SET.width;r.dataset.density=SET.density;
   const anim=SET.anim==="auto"?(matchMedia("(prefers-reduced-motion: reduce)").matches?"off":"full"):SET.anim;r.dataset.anim=anim;

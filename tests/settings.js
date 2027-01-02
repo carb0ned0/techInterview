@@ -181,6 +181,26 @@ const LESSON_TOPICS = ["warm", "arrays", "strings", "two", "window", "stack"];
   pg.off("dialog", hear); check(told.length === 2 && told.every(t => t === "Import failed: This is not a progress file from this course, or it is damaged.") && before === await allOf(), "a wrong or a damaged file to import changes nothing, and is told in plain words", told);
   await pg.keyboard.press("Escape");
 
+  console.log("Icons in one colour or coloured, and how strongly");
+  for (const [name, size] of [["computer", { viewport: { width: 1400, height: 900 } }], ["phone", phone(360, 740)]]) {
+    const c = await browser.newContext({ ...size, ...noSW }), p = await c.newPage(); p.on("pageerror", e => errors.push(e.message)); p.on("dialog", d => d.accept());
+    await p.addInitScript(() => { if (!localStorage.getItem("tic:settings")) localStorage.setItem("tic:settings", '{"anim":"off"}'); });
+    await p.goto(URL + "#course"); await p.waitForTimeout(400);
+    const see = () => p.evaluate(() => { const i = document.querySelector(".icleg .ic"), r = document.querySelector("#set-icoStr"), d = document.documentElement; return { on: d.dataset.icons || "one", slider: r.getClientRects().length > 0, own: getComputedStyle(i).stroke !== getComputedStyle(i).color, ink: getComputedStyle(i).stroke, v: r.value, say: r.getAttribute("aria-valuetext"), shown: r.nextSibling.value, saved: JSON.parse(localStorage.getItem("tic:settings")).icoStr }; });
+    await p.evaluate(() => OPEN_SETTINGS("look")); const a = await see(); check(a.on === "one" && !a.slider && !a.own, `${name}: one colour to begin with, and no slider`, a);
+    await p.click('#set-body [data-set="icons"] [data-v=\'"colour"\']'); const b = await see(); check(b.on === "colour" && b.slider && b.own && b.v === "70" && b.say === "70%" && b.shown === "70%", "Coloured colours the icons and brings the slider with its picture", b);
+    const named = await p.getByRole("slider", { name: "Colour strength" }).count(); await p.focus("#set-icoStr"); await p.keyboard.press("ArrowRight"); const k = await see();
+    check(named === 1 && k.v === "80" && k.saved === 80 && k.ink !== b.ink, "the slider has a name, and the arrow keys change the icons at once", k);
+    const low = await p.evaluate(() => { const r = document.querySelector("#set-icoStr"); r.value = 20; r.dispatchEvent(new Event("input", { bubbles: true })); return [getComputedStyle(document.querySelector(".icleg .ic")).stroke, SET.icoStr]; }); check(low[0] !== k.ink && low[1] === 80, "while it is pulled the icons follow, and nothing is saved yet", low);
+    const fit = await p.evaluate(() => { const b = document.querySelector("#set-body"), R = [...document.querySelectorAll(".icleg li")].map(e => e.getBoundingClientRect()); return b.scrollWidth <= b.clientWidth && R.every(r => r.right <= innerWidth && r.height < 40); }); check(fit, "everything fits");
+    await p.reload(); await p.waitForTimeout(400); const r = await see(); check(r.on === "colour" && r.ink === k.ink && r.own && await p.evaluate(() => /data-icons|dataset\.icons/.test(document.head.textContent)), "it is kept after a reload, and is there before the page is drawn", r);
+    const odd = await p.evaluate(() => { const o = []; for (const v of [5, 900, "x", null]) { store.set("settings", Object.assign({}, SET, { icoStr: v })); takeSet(store.get("settings", {})); applySettings(); o.push(document.documentElement.style.getPropertyValue("--ick")); } SET.icoStr = 80; saveSettings(); return o; }); check(odd.join() === "20%,100%,100%,100%", "a damaged value never leaves the scale", odd);
+    const find = async (q, row) => { await p.evaluate(() => document.querySelectorAll("dialog[open]").forEach(d => d.close())); await p.keyboard.press("Control+k"); await p.waitForSelector("#find[open] .frow"); await p.fill("#find-q", q); await p.waitForTimeout(500); await p.locator("#find .frow", { hasText: row }).first().click(); await p.waitForTimeout(200); return p.evaluate(() => { const a = document.activeElement, s = a.closest(".srow"); return s && s.querySelector("b").textContent + "|" + a.getClientRects().length; }); };
+    const F = [await find("coloured icons", "Icons"), await find("colour strength", "Colour strength")]; await p.click('#set-body [data-set="icons"] [data-v=\'"one"\']'); F.push(await find("icon strength", "Icons"));
+    check(F.join() === "Icons|1,Colour strength|1,Icons|1", "the search finds both, and only Icons while the slider is hidden", F);
+    await p.click('#set-body [data-set="icons"] [data-v=\'"colour"\']'); await p.click('#set-tabs [data-tab="data"]'); await p.click("#set-defaults"); await p.waitForFunction(() => SET.icons === "one"); await p.click('#set-tabs [data-tab="look"]'); const z = await see(); check(z.on === "one" && !z.slider && !z.own && z.v === "70", "Reset settings puts them back", z); await c.close();
+  }
+
   console.log("4. Guided lessons");
   for (const id of LESSON_TOPICS) {
     await pg.evaluate(id => { location.hash = "t-" + id; }, id);
