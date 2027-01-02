@@ -771,6 +771,9 @@ html[data-anim=full] dialog.pz-win[open]{animation:pzin .34s var(--ease-step)}@k
 @container (max-width:440px){.pz-brief{margin-top:3px}.pz-brief li{gap:10px;padding:9px 0;font-size:15px;line-height:1.4}}
 .pz-intro .pz-dr,.pz-end .pz-dr{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px}.pz-intro .go{min-width:120px;min-height:44px;justify-content:center}
 .pz-end{margin:18px 0 2px;padding-top:18px;border-top:1px solid var(--hair)}
+/* whose turn it is, above the sentence: a challenge that is being shown, or that you do now */
+.pz-led{margin:0 0 14px;padding:12px 14px;border-radius:var(--r3);background:var(--acsoft);font-size:15px;line-height:1.45}.pz-led b{font-weight:600}.pz-led>b{display:flex;gap:8px}.pz-led .ic{width:18px;height:18px;margin-top:2px;color:var(--actext)}.pz-led p{margin:5px 0 0 26px;color:var(--mute)}.pz-led.ok{background:var(--okbg)}.pz-led.ok .ic{color:var(--ok);stroke-width:3}
+.pz-end .pz-dn:not([hidden]){display:flex;flex-wrap:wrap;justify-content:flex-start;gap:8px 14px;margin:0}.pz-dn .go{min-height:44px}.pz-end :is(.pz-dn,.pz-ed2)[hidden]{display:none}.pz-end.own{padding-top:14px}.pz-end.own .pz-eg{margin-top:0}
 .pz-eh{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:650}
 .pz-el{display:block;margin-top:9px;font-size:13px;font-weight:600;color:var(--mute)}
 .pz-got p,.pz-got ul{margin:3px 0 0;line-height:1.5}.pz-got ul{padding-left:20px}
@@ -806,7 +809,7 @@ html:not([data-anim=off]) .pz :is(p.ok,p.bad)>span{animation:fadein .28s ease-ou
 .pz-plus button{position:relative;min-height:44px;padding:0 7px;border:0;border-radius:var(--r1);background:none;color:var(--mute);font-size:13.5px;font-weight:600;white-space:nowrap}.pz-plus button:is(:hover,.on){background:none;color:var(--ink)}.pz-plus button:focus-visible{outline-offset:-4px}.pz-plus button.on::after{content:"";position:absolute;left:7px;right:7px;bottom:0;height:2px;border-radius:2px;background:var(--ac)}
 .pz-gn{font-style:normal;font-weight:500;font-size:12.5px;font-variant-numeric:tabular-nums}
 @container (max-width:400px){.pz-plus{padding:0 4px}.pz-plus button{justify-content:center;min-width:44px;padding:0 4px;font-size:clamp(11.5px,3.5cqw,13px)}.pz-plus button.on::after{left:4px;right:4px}.pz-gn{display:none}}
-.pz-box.asking :is(.pz-plus,.pz-chg,.pz-goals,.pz-think,[data-p=which]){opacity:.35}.pz-box:is(.asking,.ended) .pz-what{display:none}.pz-box:is(.asking,.ended) .pz-now{margin:0;padding:0;border:0}
+.pz-box.asking :is(.pz-plus,.pz-chg,.pz-goals,.pz-think,[data-p=which]){opacity:.35}.pz-box:is(.asking,.ended,.led) .pz-what{display:none}.pz-box:is(.asking,.ended,.led) .pz-now{margin:0;padding:0;border:0}
 .pz-ed{position:relative;flex:1;display:flex}.pz-ed>.ic{position:absolute;right:10px;top:12px;width:16px;height:16px;color:var(--mute);pointer-events:none}.pz-f .pz-ed input[type=text]{padding-right:32px}
 :is(.pz-chg,.pz-goals,.pz-eg)>b{display:flex;align-items:center;gap:8px;font-weight:650}:is(.pz-chg,.pz-goals,.pz-eg)>b>.ic{color:var(--actext)}
 .pz-code .pz-cap{display:flex;justify-content:space-between;align-items:center;min-height:36px;margin:0}.pz-l.off{display:none}.pz-l.off.cut{display:block;font-size:0}.pz-l.off.cut>*{display:none}.pz-l.off.cut::before{content:"\22EF";font-size:14px;color:#8b8b8b}
@@ -954,9 +957,10 @@ button.pz-link{border:0;background:none;min-height:36px;padding:0 4px;font-size:
 /* a phone or a small tablet: the picture on top, under it the words, and the buttons stay at the bottom. The panel takes the place of the task, the sentence stays */
 @media(max-width:899px),(max-height:520px){
  dialog.pz-win{--pg:16px}
- .pz-box{grid-template:"top" auto "pic" minmax(0,auto) "dots" 20px "words" minmax(calc(min(var(--say,76px),37vh) + 16px),1fr) "turn" auto "ctl" auto/minmax(0,1fr)}
+ .pz-box{grid-template:"top" auto "pic" minmax(0,auto) "dots" 20px "words" minmax(calc(min(var(--say,76px),37vh) + 16px + var(--led,0px)),1fr) "turn" auto "ctl" auto/minmax(0,1fr)}
  .pz-mid{display:contents}.pz-pic{grid-area:pic;border-radius:0}.pz-dots{grid-area:dots;margin:7px auto 6px}.pz-turn{grid-area:turn;margin:8px var(--pg) 0;max-height:30vh;overflow:auto}.pz-ctl{grid-area:ctl;margin:10px var(--pg) 12px;gap:6px}
  .pz-words{display:flex;flex-direction:column;padding:12px var(--pg) 8px}.pz-now{order:-1;margin:0;padding:0;border:0}.pz-what{margin-top:6px;padding-top:12px;border-top:1px solid var(--hair)}.pz-say{margin-bottom:8px}.pz-box:is(.asking,.ended) .pz-say{min-height:0}
+ .pz-box.led:not(.asking){--led:54px}.pz-led{margin:0 0 7px;padding:4px 10px;font-size:14px}.pz-led>b>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.35}.pz-led .ic{margin-top:1px}.pz-led p{display:none}
  .pz-box.ended .pz-pic{max-height:38vh}   /* the end card needs the room */
  .pz-ctl .go{flex:1;min-width:0}.pz-ctl button.pz-link{margin:0;padding:0;border:1px solid var(--hair2)}.pz-ctl button>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.pz-ctl .pz-more{margin:0!important}
  .pz-side{grid-area:side;width:auto;border:0;border-top:1px solid var(--hair)}.pz-secs{padding:14px var(--pg) 18px}
