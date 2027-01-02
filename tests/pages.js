@@ -346,7 +346,7 @@ const mine = name => { section++; const y = !ONLY.length || ONLY.includes(sectio
     await f.go("#d-parking"); const outl = await f.pg.evaluate(() => [...document.querySelectorAll("#d-parking .outl>span:not(.c2)")].map(e => { const r = document.createRange(); r.selectNodeContents(e); const L = [...r.getClientRects()]; return L.length > 1 && Math.round(Math.min(...L.slice(1).map(x => x.left)) - L[0].left); }).filter(x => x !== false));
     check(outl.length > 3 && outl.every(x => x > 20), "in a class outline only the classes begin at the left, the rest of a long line stands one step in", outl);
     // a finger has no tooltip: in the menu and in the contents every name can be read to its end
-    await f.go("#ch-25"); const lost = []; for (const w of ["side", "toc"]) { await f.pg.evaluate(w => { if (w === "toc") drawToc(); DRAWER.open(w); }, w); await f.pg.waitForTimeout(600);
+    await f.go("#ch-24"); const lost = []; for (const w of ["side", "toc"]) { await f.pg.evaluate(w => { if (w === "toc") drawToc(); DRAWER.open(w); }, w); await f.pg.waitForTimeout(600);
       lost.push(await f.pg.evaluate(w => { const L = [...document.querySelectorAll(w === "toc" ? "#toc-list .tocl>span:first-child, .tocnext b" : "#side .nm, .sbgo b")].filter(e => e.getClientRects().length); return [L.length, L.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent)]; }, w)); await f.pg.evaluate(() => DRAWER.close()); await f.pg.waitForTimeout(500); }
     check(lost.every(([n, L]) => n > 15 && !L.length), "on a phone no name in the menu or the contents is cut off", lost);
     // the next lesson is offered once: "Up next" in the pinned contents steps back while the page shows its own button to it

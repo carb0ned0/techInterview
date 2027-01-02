@@ -330,20 +330,20 @@ const SEED = `window.seed = (id, how) => { const c = CI[id]; cst[id] = Object.as
     const h1s = await pg.evaluate(() => [...document.querySelectorAll("#ws-ltabs button")].map(b => { b.click(); return [...document.querySelectorAll("#solve h1")].map(h => h.textContent).join("|"); })); check(h1s.length === 6 && h1s.every(t => t === "Two Sum"), "each tab of a problem has the problem's name as its one main heading", h1s); await pg.click('#ws-ltabs [data-t="desc"]');
     // back and forward: every page where it was left. Firefox scrolls before the page changes.
     const y = () => pg.evaluate(() => Math.round(scrollY)), roll = async n => { await pg.evaluate(n => window.scrollTo(0, n), n); await pg.waitForTimeout(350); return y(); };
-    await pg.evaluate(() => { location.hash = "ch-2"; }); await pg.waitForTimeout(700); const y1 = await roll(500);
+    await pg.evaluate(() => { location.hash = "ch-1"; }); await pg.waitForTimeout(700); const y1 = await roll(500);
     await pg.evaluate(() => { location.hash = "c-py.start"; }); await pg.waitForTimeout(900); const y2 = await roll(2500), ys = [];
     for (const go of ["goBack", "goForward", "goBack", "goForward"]) { await pg[go](); await pg.waitForTimeout(900); ys.push(await y()); }
     check(y1 > 0 && y2 > y1 && [y1, y2, y1, y2].every((v, i) => Math.abs(v - ys[i]) < 6), "back and forward return to the same place on each page", [y1, y2, ys]);
     // the keyboard goes to the link that was pressed there. When the menu led away, to the heading
-    await pg.evaluate(() => { location.hash = "ch-2"; }); await pg.waitForTimeout(700); const row = await pg.evaluate(() => { const a = [...document.querySelectorAll(".view.on a[href^='#c-']")].filter(a => a.offsetHeight)[6]; a.focus(); return a.getAttribute("href"); }), up = () => pg.evaluate(() => Math.round(document.activeElement.getBoundingClientRect().top)); await pg.waitForTimeout(700); const up0 = await up();
+    await pg.evaluate(() => { location.hash = "ch-1"; }); await pg.waitForTimeout(700); const row = await pg.evaluate(() => { const a = [...document.querySelectorAll(".view.on a[href^='#c-']")].filter(a => a.offsetHeight)[6]; a.focus(); return a.getAttribute("href"); }), up = () => pg.evaluate(() => Math.round(document.activeElement.getBoundingClientRect().top)); await pg.waitForTimeout(700); const up0 = await up();
     await pg.keyboard.press("Enter"); await pg.waitForFunction(h => "#" + curView === h, row); await pg.waitForTimeout(400); await pg.keyboard.press("Alt+ArrowLeft"); await pg.waitForTimeout(700);
     const again = [...await pg.evaluate(() => [curView, document.activeElement.getAttribute("href")]), Math.abs(await up() - up0) < 6];
     await pg.click('#side a[href="#drill"]'); await pg.waitForTimeout(500); await pg.goBack(); await pg.waitForTimeout(700); r = await at();
-    check(again.join() === ["ch-2", row, true].join() && r.tag === "H1", "Back puts the keyboard on the link that was pressed there, or on the heading when the menu led away", [row, again, r]);
+    check(again.join() === ["ch-1", row, true].join() && r.tag === "H1", "Back puts the keyboard on the link that was pressed there, or on the heading when the menu led away", [row, again, r]);
     // two quick presses of Back: the page in between must not send the one you end on to its own place
-    const Q = [["ch-2", 500], ["ch-3", 300], ["ch-4", 0]]; for (const [h, n] of Q) { await pg.evaluate(h => { location.hash = h; }, h); await pg.waitForTimeout(600); await roll(n); }
-    await pg.evaluate(() => { window.SEEN = []; const to = window.scrollTo.bind(window), next = () => curView === "ch-3" ? history.back() : setTimeout(next, 5); window.scrollTo = (...p) => { if (curView === "ch-2") SEEN.push(p[1]); to(...p); }; history.back(); next(); });
-    await pg.waitForFunction(() => curView === "ch-2", null, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(900); const quick = [await y()], seen = await pg.evaluate(() => SEEN); await pg.goForward(); await pg.waitForTimeout(700); quick.push(await y());
+    const Q = [["ch-1", 500], ["ch-3", 300], ["ch-4", 0]]; for (const [h, n] of Q) { await pg.evaluate(h => { location.hash = h; }, h); await pg.waitForTimeout(600); await roll(n); }
+    await pg.evaluate(() => { window.SEEN = []; const to = window.scrollTo.bind(window), next = () => curView === "ch-3" ? history.back() : setTimeout(next, 5); window.scrollTo = (...p) => { if (curView === "ch-1") SEEN.push(p[1]); to(...p); }; history.back(); next(); });
+    await pg.waitForFunction(() => curView === "ch-1", null, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(900); const quick = [await y()], seen = await pg.evaluate(() => SEEN); await pg.goForward(); await pg.waitForTimeout(700); quick.push(await y());
     check(quick.join() === "500,300" && seen.includes(500) && seen.every(v => !v || v === 500), "after two quick presses of Back every page is where it was left, and no other page's place gets in", [quick, seen]);
     // and two in one go, as when the page was busy: both have happened before the app hears of the first
     await pg.evaluate(() => { history.back(); history.back(); }); await pg.waitForFunction(() => curView === "c-py.start", null, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(900); const both = await y();
