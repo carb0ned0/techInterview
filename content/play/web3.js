@@ -15,22 +15,25 @@
   PLAY({
     id: "web.perf",
     name: { e: "You're hungry. What should come up on the rope first?", c: "What loads first, and what moves: LCP and CLS" },
+    aim: { e: "See what has to come first so that you don't wait long, and what keeps the lamp in its place.", c: "See what has to load first for a good LCP, and what keeps the page from jumping." },
     story: { e: "A rope brings things up into your tree house. You want to eat from the picnic basket, and then switch on the lamp.", c: "A product page loads over a slow line. The user came for the photo, and then wants to press Buy." },
-    task: { e: "See when you can eat. Then press things, until you can eat by minute 25 and the lamp is never pushed.", c: "See when the photo is there. Then press things, until LCP is good (2500\u00a0ms or less) and Buy is never pushed." },
+    link: { e: "The tree house is a web page, the rope is a slow connection. The minute when you can eat is LCP: the biggest thing is there. When the lamp is pushed away, that's CLS.", c: "LCP is the time until the largest element is visible, so the order of the files decides it. CLS counts how far things jump, so late parts need a reserved space." },
+    task: { e: "Find out when you can eat, and if the lamp stays where your hand is.", c: "Find out when the photo is there, and if Buy stays under the finger." },
     press: { e: "List: press a thing to bring it up first. Tree house: press the basket or the shoe box to keep its place.", c: "List: press a file to load it first. Page: press the photo or the banner to reserve its space." },
     watch: { e: "When can you eat? And does the lamp stay where your hand is?", c: "When is the photo there? And does Buy stay under the finger?" },
     got: { e: "The rope needs the same time in every order. But you eat early when the basket comes first, and nothing is pushed along when late things have a place.", c: "The line needs the same time in every order. But the page feels fast when the photo comes first (LCP), and nothing jumps when late parts have their space (CLS)." },
     quiz: { q: { e: "The same things come up on the same rope, but this time you're happy much sooner. What has changed?", c: "A page loads the same files over the same line, but now it feels much faster. What has changed?" },
       opts: [{ e: "What you wait for comes up first", c: "What people came for is loaded first" }, { e: "The rope brings everything up sooner than before", c: "All the files are loaded sooner than before" }, { e: "Things only come when you ask", c: "All images wait until you scroll" }], a: 0,
       why: { e: "The rope can't bring the same things any faster. But the order is up to you, and you only wait for one of them.", c: "The line can't bring the same bytes any faster. But the order is up to you, and people only wait for what they came for. If the main image has to wait too, it only comes later." } },
-    start: { order: ["reviews", "chat", "photo", "banner"], kept: [], kb: 150 },
+    start: { order: ["photo", "reviews", "chat", "banner"], kept: ["photo", "banner"], kb: 150 },
+    turn: { inp: { order: ["reviews", "chat", "photo", "banner"], kept: [], kb: 150 }, e: "Another order, and no places kept with chalk. When can you eat, and what does your hand touch?", c: "Another order, and no space reserved. When is the photo there, and what does the finger hit?" },
     inputs: [
       { k: "kept", n: { e: "Places kept with chalk", c: "Space reserved in the HTML" }, t: "many", opts: [["photo", NAME.photo], ["banner", NAME.banner]] },
       { k: "kb", n: { e: "The basket takes", c: "The photo has" }, t: "range", min: 50, max: 300, step: 10, fmt: (v, code) => code ? v + " KB" : mins(v / 10) },
     ],
     fix(n) { n.kept = ["photo", "banner"].filter(f => n.kept.includes(f)); return n; },
     tries: [
-      { n: { e: "The basket comes up first", c: "The photo is loaded first" }, inp: { order: ["photo", "reviews", "chat", "banner"], kept: [], kb: 150 } },
+      { n: { e: "The basket first, but no places kept", c: "The photo first, but no space reserved" }, inp: { order: ["photo", "reviews", "chat", "banner"], kept: [], kb: 150 } },
       { n: { e: "First, but twice as heavy", c: "First, but twice as many KB" }, inp: { order: ["photo", "reviews", "chat", "banner"], kept: ["photo", "banner"], kb: 300 } },
       { n: { e: "In the order of the room", c: "In the order of the page" }, inp: { order: ["banner", "photo", "reviews", "chat"], kept: ["photo"], kb: 150 } },
     ],
@@ -99,17 +102,17 @@ def load(order, reserved):
 
       // ---- what follows from it
       s.end = true; s.was = null; s.hit = "";
-      const early = s.lcp <= GOOD, before = order.slice(0, order.indexOf("photo")), open = ["photo", "banner"].filter(f => !kept.includes(f)), nE = f => "the " + NAME[f].e, nC = f => f === "chat" ? c("chat.js") : "the " + NAME[f].c, their = open.length > 1;
+      const early = s.lcp <= GOOD, before = order.slice(0, order.indexOf("photo")), open = ["photo", "banner"].filter(f => !kept.includes(f)), nE = f => "the " + NAME[f].e, nC = f => f === "chat" ? c("chat.js") : "the " + NAME[f].c;
       const total = { q: before.length ? { e: "What if the basket had come up first? When would everything be up?", c: "What if the photo had been loaded first? When would everything be loaded?" } : { e: `You could eat at minute ${min(s.lcp)}, because the basket came first. Is everything up sooner now, too?`, c: `LCP is ${s.lcp} ms, because the photo was loaded first. Is everything loaded sooner now, too?` },
         opts: before.length ? [{ e: "Sooner, because the basket doesn't have to wait", c: "Sooner, because the photo doesn't have to wait" }, { e: `At minute ${min(s.t)}, as now`, c: `After ${s.t} ms, as now` }, { e: "Later, because the others have to wait", c: "Later, because the other files have to wait" }] : [{ e: "Yes, the last thing is up sooner too", c: "Yes, the last file is there sooner too" }, { e: `No, it's minute ${min(s.t)} in any order`, c: `No, it's ${s.t} ms in any order` }], a: 1,
         why: { e: "The rope has the same things to carry, one after the other. The order only decides who has to wait for what.", c: "The line has the same bytes to carry. The order only decides what people have to wait for." } };
       put([25], early && !s.times ? `Everything is up. The rope needed as long as in any other order, but you had something to eat from minute ${min(s.lcp)} on, and the lamp never moved.`
-        : early ? `Everything is up. You could eat at minute ${min(s.lcp)}, but the lamp was pushed ${s.times > 1 ? "twice" : "once"}: press ${and(open.map(nE))} in the tree house to keep ${their ? "their places" : "its place"}.`
-        : before.length ? `Everything is up. But you stayed hungry until minute ${min(s.lcp)}, because the rope was busy with ${and(before.map(nE))}: press the basket on the list to bring it up first.`
+        : early ? `Everything is up. You could eat at minute ${min(s.lcp)}, but the lamp was pushed ${s.times > 1 ? "twice" : "once"}, because nobody had kept a place for ${and(open.map(nE))}.`
+        : before.length ? `Everything is up. But you stayed hungry until minute ${min(s.lcp)}, because the rope was busy with ${and(before.map(nE))} first.`
         : `Everything is up. The basket came first, but it's so heavy that you stayed hungry until minute ${min(s.lcp)}: a lighter one would be up sooner.`,
         early && !s.times ? `Everything is loaded. The line needed as long as in any other order, but LCP is only ${s.lcp} ms, and nothing ever moved.`
-        : early ? `Everything is loaded. LCP is ${s.lcp} ms, but ${buy} was pushed down by ${s.px} px: press ${and(open.map(nC))} on the page to reserve ${their ? "their" : "its"} space.`
-        : before.length ? `Everything is loaded. But LCP is ${s.lcp} ms, because the line was busy with ${and(before.map(nC))}: press the photo on the list to load it first.`
+        : early ? `Everything is loaded. LCP is ${s.lcp} ms, but ${buy} was pushed down by ${s.px} px, because no space was reserved for ${and(open.map(nC))}.`
+        : before.length ? `Everything is loaded. But LCP is ${s.lcp} ms, because the line was busy with ${and(before.map(nC))} first.`
         : `Everything is loaded. The photo came first, but it has so many KB that LCP is ${s.lcp} ms: a smaller file would be there sooner.`, total);
       return [s.lcp, s.px, s.t];
     },
@@ -143,9 +146,9 @@ def load(order, reserved):
     },
     tap(key, s, n) { const [k, f] = key.split(":"); return { inp: k === "first" ? { ...n, order: first(f, n.order) } : { ...n, kept: ["photo", "banner"].filter(x => (x === f) !== n.kept.includes(x)) } }; },
     goals: [
-      { n: { e: "You can eat at minute 18 or sooner, and the lamp is never pushed", c: "LCP is 1800 ms or less, and Buy is never pushed" }, ok: x => x.end && x.result[0] <= 1800 && !x.result[1], by: { inp: { order: ["photo", "reviews", "chat", "banner"], kept: ["photo", "banner"], kb: 150 } } },
-      { n: { e: "The toolbox and the shoe box come up before the basket, and you can still eat by minute 25", c: "chat.js and the banner are loaded before the photo, and LCP is still 2500 ms or less" }, ok: x => { const o = x.inp.order, p = o.indexOf("photo"); return x.end && o.indexOf("chat") < p && o.indexOf("banner") < p && x.result[0] <= GOOD; }, by: { inp: { order: ["chat", "banner", "photo", "reviews"], kept: [], kb: 70 } } },
-      { n: { e: "The basket is as light as the shoe box, and you still stay hungry until minute 35 or longer", c: "The photo is as small as the banner, and LCP is still 3500 ms or more" }, ok: x => x.end && x.inp.kb === 50 && x.result[0] >= 3500, by: { inp: { order: ["reviews", "chat", "photo", "banner"], kept: [], kb: 50 } } },
+      { n: { e: "Something else comes up before the basket. You still eat by minute 25, and the lamp is never pushed", c: "Another file is loaded before the photo. LCP is still 2500 ms or less, and Buy is never pushed" }, hint: { e: "Only one of the other things is light enough to go first. And what keeps the lamp in its place?", c: "Only one of the other files is small enough to go first. And what keeps Buy in its place?" }, how: { e: "The shoe box goes first and only takes 5 minutes, so you can eat at minute 3 + 5 + 15 = 23. Both places are kept, so nothing is pushed.", c: "The banner goes first and only takes 500 ms, so LCP is 300 + 500 + 1500 = 2300 ms. Both spaces are reserved, so nothing jumps." }, ok: x => x.end && x.inp.order[0] !== "photo" && x.result[0] <= GOOD && !x.result[1], by: { inp: { order: ["banner", "photo", "reviews", "chat"], kept: ["photo", "banner"], kb: 150 } } },
+      { n: { e: "The toolbox and the shoe box come up before the basket, and you can still eat by minute 25", c: "chat.js and the banner are loaded before the photo, and LCP is still 2500 ms or less" }, hint: { e: "The two need 15 minutes, and you start at minute 3. How light must the basket be?", c: "The two need 1500 ms, and the HTML is there after 300 ms. How small must the photo be?" }, how: { e: "The basket gets lighter and only takes 7 minutes. So you can eat at minute 3 + 10 + 5 + 7 = 25, although two things came first.", c: "The photo gets smaller: 70 KB take 700 ms. So LCP is 300 + 1000 + 500 + 700 = 2500 ms, although two files came first." }, ok: x => { const o = x.inp.order, p = o.indexOf("photo"); return x.end && o.indexOf("chat") < p && o.indexOf("banner") < p && x.result[0] <= GOOD; }, by: { inp: { order: ["chat", "banner", "photo", "reviews"], kept: [], kb: 70 } } },
+      { n: { e: "The basket is as light as the shoe box, and you still stay hungry until minute 35 or longer", c: "The photo is as small as the banner, and LCP is still 3500 ms or more" }, hint: { e: "A light basket alone doesn't help. What can keep the rope busy for a long time?", c: "A small photo alone doesn't help. What can keep the line busy for a long time?" }, how: { e: "The comics and the toolbox come up first and need 20 + 10 minutes. So even a light basket is only there at minute 3 + 30 + 5 = 38.", c: "The reviews and chat.js are loaded first and take 2000 + 1000 ms. So even a small photo is only there after 300 + 3000 + 500 = 3800 ms." }, ok: x => x.end && x.inp.kb === 50 && x.result[0] >= 3500, by: { inp: { order: ["reviews", "chat", "photo", "banner"], kept: [], kb: 50 } } },
     ],
     think: [
       "Ask first: <b>what did people come for?</b> Load that before everything else. The total time can stay the same, and the page still feels faster.",
