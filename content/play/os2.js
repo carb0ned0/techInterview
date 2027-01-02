@@ -1094,8 +1094,10 @@ def load_from_disk(page, frame): _loads.append(page)`,
   PLAY({
     id: "os.syscalls",
     name: { e: "Only the clerk may enter the store room", c: "System calls: open, read, close" },
+    aim: { e: "See why a program has to ask the kernel, and why one big request beats many small ones.", c: "See what a system call is, and why a buffer saves most of them." },
+    link: { e: "You are the program, the clerk is the kernel. A slip is a system call, the ticket is a file descriptor, and your desk is a buffer. More pages with each slip means fewer calls.", c: "A system call goes from user mode into the kernel and back. One <code>read</code> fills a buffer with many bytes, so the next bytes need no call." },
     story: { e: "Old papers lie in a store room that only the clerk may enter. For everything you want, you hand a <b>slip</b> over the counter.", c: "A program in user mode can't touch the disk. For everything it wants from a file, it asks the <b>kernel</b>: with a <b>system call</b>." },
-    task: { e: "Before each Next, say whether you need a slip now. How many does it take to read the whole note?", c: "Before each Next, say whether a system call comes now. How many does it take to read the whole file?" },
+    task: { e: "Find out when you need a slip, and how many it takes to read the whole note.", c: "Find out when a system call is needed, and how many it takes to read the whole file." },
     press: { e: "Press the note, then Next page: which pages cost a slip? Then ask for the pay list, or climb over the counter.", c: "Press a file, then next_byte(): which bytes cost a system call? Then try to touch the disk yourself." },
     watch: { e: "The counter. For which pages does a slip go over it, and for which does nothing cross?", c: "The border between program and kernel. For which bytes does something cross it, and for which not?" },
     got: { e: "Each slip costs a trip, however much it asks for. Ask for several pages at once and keep them on your desk, and you read the same note with fewer trips.", c: "Every system call costs a way into the kernel and back, however little it moves. A buffer gets a larger piece at once and serves the next bytes from the program's own memory: the same data, fewer calls." },
@@ -1109,6 +1111,7 @@ def load_from_disk(page, frame): _loads.append(page)`,
     ],
     fix: i => { i.msg = i.msg.trim().toUpperCase(); return i; },
     check: ({ msg }) => /^[A-Z0-9]{1,8}$/.test(msg) ? "" : "Write 1 to 8 letters or digits, without spaces.",
+    turn: { inp: { msg: "SUNDAY", size: 4 }, e: "Another note, and you ask for 4 pages with each slip. How many slips does it take now?", c: "Another text, and size = 4. How many system calls does it take now?" },
     tries: [
       { n: { e: "One page at a time", c: "size = 1" }, inp: { msg: "HELLO", size: 1 } },
       { n: { e: "Ask for plenty", c: "size = 8" }, inp: { msg: "HELLO", size: 8 } },
@@ -1144,8 +1147,8 @@ def read_all(path, size):
       let text = "", ch; while ((ch = next(s, add, inp, [19], [20]))) text += ch;
       close(s, add, [19, 21]);
       const one = cost(n, 1), big = cost(n, 8); s.msg = null;
-      add([22], s, `You read ${pg(n)} with <b>${sl(s.slips)}</b>: one to begin, ${s.slips - 2} to ask for pages, one to give the ticket back. ${z === 1 ? `With 8 at once it's ${big}.` : `One page at a time, it's ${one}.`} Now it's your turn: press the pay list, or climb over the counter.`,
-        `${by(n)} with <b>${s.slips} system calls</b>. ${z === 1 ? `With size 8 it's ${big}` : `With size 1 it's ${one}`}${one === big ? ". Now" : ": the same data, but another number of crossings. Now"} press a file, or try to touch the disk yourself.`,
+      add([22], s, `You read ${pg(n)} with <b>${sl(s.slips)}</b>: one to begin, ${s.slips - 2} to ask for pages, one to give the ticket back. ${z === 1 ? `With 8 at once it's ${big}.` : `One page at a time, it's ${one}.`}`,
+        `${by(n)} with <b>${s.slips} system calls</b>. ${z === 1 ? `With size 8 it's ${big}` : `With size 1 it's ${one}`}${one === big ? "." : ": the same data, but another number of crossings."}`,
         z > 1 ? { q: { e: `That took ${sl(s.slips)}. How many would it be if you asked for one page at a time?`, c: `That took ${s.slips} system calls. How many would it be with size = 1?` }, ...nums(one, [s.slips, n, one * 2], true), why: { e: `${n} for the page${n === 1 ? "" : "s"}, and 3 more: to get the ticket, to find out that nothing is left, and to give the ticket back.`, c: `${n} read${n === 1 ? "" : "s"} with data, one empty read, one open and one close. For a big file, only the reads matter.` } }
           : { q: { e: `That took ${sl(s.slips)}. How many would it be if you asked for 8 pages at once?`, c: `That took ${s.slips} system calls. How many would it be with size = 8?` }, ...nums(big, [1, s.slips - 1, 2], true), why: { e: "One is enough for the whole note. The other 3 stay: to get the ticket, to find out that nothing is left, and to give it back.", c: "One read gets everything. open, the empty read at the end and close are still needed." } });
       return text;
@@ -1181,9 +1184,15 @@ def read_all(path, size):
       ];
     },
     goals: [
-      { n: { e: "Read a note of 6 pages or more to its end with only 4 slips", c: "Read 6 bytes or more to the end with only 4 system calls" }, ok: x => x.end && !x.acts.length && x.inp.msg.length >= 6 && x.s.slips === 4, by: { inp: { msg: "PICNIC", size: 6 } } },
-      { n: { e: "Get a \"no\" for the note, although you may read it", c: "Make open() fail for note.txt, although you may read it" }, ok: x => x.s.no.includes("full:note"), by: { acts: ["open:note", "open:note", "open:note", "open:note"] } },
-      { n: { e: "Hold two tickets that are at different places in the note", c: "Have two open descriptors with different offsets" }, ok: x => new Set(x.s.tk.map(t => t.pos)).size > 1, by: { acts: ["open:note", "next", "open:note"] } },
+      { n: { e: "Read a note of 6 pages or more to its end with only 4 slips", c: "Read 6 bytes or more to the end with only 4 system calls" },
+        hint: { e: "Three slips go for the ticket, for finding the end and for giving it back. How many are left for pages?", c: "open, the empty read at the end and close are always needed. How many calls are left for the data?" }, how: { e: "It asks for 6 pages at once, so a single slip brings the whole word PICNIC. The other 3 slips are for the ticket, for finding the end and for giving the ticket back.", c: "With <code>size = 6</code>, one <code>read</code> brings all 6 bytes. The other three calls are <code>open</code>, the empty <code>read</code> and <code>close</code>." },
+        ok: x => x.end && !x.acts.length && x.inp.msg.length >= 6 && x.s.slips === 4, by: { inp: { msg: "PICNIC", size: 6 } } },
+      { n: { e: "Get a \"no\" for the note, although you may read it", c: "Make open() fail for note.txt, although you may read it" },
+        hint: { e: "Ask for the note again and again without giving a ticket back. When does the clerk have enough?", c: "Open the file again and again without close(). How many descriptors may this process have?" }, how: { e: "It asks for the note four times and never gives a ticket back. You may hold only 3 tickets, so the fourth time the clerk says no.", c: "It opens <code>note.txt</code> four times without <code>close()</code>. Descriptors 3, 4 and 5 are in use, so the fourth call fails with <code>EMFILE</code>." },
+        ok: x => x.s.no.includes("full:note"), by: { acts: ["open:note", "open:note", "open:note", "open:note"] } },
+      { n: { e: "Hold two tickets that are at different places in the note", c: "Have two open descriptors with different offsets" },
+        hint: { e: "Each ticket has its own bookmark. What must you do before you ask for the second ticket?", c: "Each open has its own offset. What moves it?" }, how: { e: "You get a ticket and take a page, so its bookmark moves on. The second ticket for the same note is new, so its bookmark is at page 1.", c: "<code>next_byte()</code> moves the offset of descriptor 3. Then the same file is opened again, and descriptor 4 starts at offset 0." },
+        ok: x => new Set(x.s.tk.map(t => t.pos)).size > 1, by: { acts: ["open:note", "next", "open:note"] } },
     ],
     think: ["When something is slow, count <b>how often</b> you cross over, not only how much you carry. Many tiny trips cost more than one big one.", "Collect small pieces on your side and send them together. That's a <b>buffer</b>.", "Read every answer: it can be less than you asked for, or a \"no\" with a reason.", "Give back what you opened. Forgotten tickets do no harm at first, until there are none left."],
     life: ["Python's <code>open()</code> collects text in a buffer, and so does <code>print()</code> when its output goes into a file. So there are far fewer system calls than calls in your code.", "Many websites have crashed with \"too many open files\", because connections or files were never closed.", "When an app on your phone wants the camera, it has to ask the system too. The system checks whether you allowed it."],
