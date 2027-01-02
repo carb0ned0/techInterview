@@ -134,6 +134,7 @@ const DEFSET={theme:"light",accent:"deep",ts:"m",font:"hanken",density:"comfy",w
   haptic:true,sb:true,edge:false,sub:true,hdr_solved:true,hdr_cd:true,hdr_mock:true,hdr_sync:true,hero:true,prio:true,diff:true,
   fs:"m",edTheme:"dark",ln:true,wrap:false,close:true,indent:0,activeLine:true,suggest:true,xkeys:"auto",
   timer:true,tmode:null,hints:"closed",confirmReset:true,celebrate:true,hideSolved:false,line:"today",afterAC:"next",
+  focusBar:false,focusSide:false,focusToc:false,focusProg:false,focusNav:false,
   play:"simple",form:"read",recall:true,lesson:"full",ask:"tap",date:"",vsrc:"auto",vinst:"yewtu.be"};
 const SET=Object.assign({},DEFSET),takeSet=o=>{for(const k in SET)if(!(k in o)&&!(k in DEFSET))delete SET[k];for(const k in o)if(DEFSET[k]==null||typeof o[k]===typeof DEFSET[k])SET[k]=o[k]};takeSet(store.get("settings",{}));   // a value of another kind than the default is damaged
 if(SET.tmode==null)SET.tmode=+store.get("tmode",0)||0;
@@ -1007,7 +1008,7 @@ function route(){
   const secId=xr?xr.sec:id.startsWith("solve-")?"solve":id;
   $$(".view").forEach(v=>v.classList.toggle("on",v.id===secId));pauseVids();
   const sec=document.getElementById(secId);if(sec&&sec._onShow)sec._onShow();
-  const was=curView;document.body.classList.toggle("on-solve",id.startsWith("solve-"));document.documentElement.classList.toggle("on-lesson",secId==="concept");DRAWER.close();curView=id;if(toast.on&&toast.on!==id)toastEnd();navSoon();if(sec)mountShown(sec);PIN.ahead(sec);setTimeout(drawToc,60);
+  const was=curView;document.body.classList.toggle("on-solve",id.startsWith("solve-"));document.documentElement.classList.toggle("on-code",id.startsWith("solve-"));document.documentElement.classList.toggle("on-lesson",secId==="concept");DRAWER.close();curView=id;if(toast.on&&toast.on!==id)toastEnd();navSoon();if(sec)mountShown(sec);PIN.ahead(sec);setTimeout(drawToc,60);
   const box=xr&&id.includes("/")&&document.getElementById(id.split("/")[1]),bh=box&&$("h2,[role=heading]",box),part=bh&&bh.getBoundingClientRect().top-box.getBoundingClientRect().top<60?bh:box;   // the part that is asked for: its heading, as in the contents
   if(!(xr&&id.includes("/"))){if(was!==null)window.scrollTo(0,0)}   // not on the first page: after a reload the browser may have put it back to its place already
   else if(!was||was.split("/")[0]!==id.split("/")[0])window.scrollTo({top:part?part.getBoundingClientRect().top+scrollY-stickyOffset():0,behavior:"instant"});   // another page opens at that part at once, not at its top first
@@ -1036,7 +1037,7 @@ addEventListener("hashchange",()=>{clearTimeout(routeT);
 const DRAWER={
   narrow:()=>matchMedia("(max-width:1000px)").matches||document.body.classList.contains("on-solve"),   // the coding page needs the width: the menu slides over it
   peek:false,   // opened by the mouse at the screen's edge: no dimming, no focus change, closes when the mouse leaves
-  open(w,swiped,peek){if(w==="side"&&!this.narrow()&&!(peek&&!SET.sb))return;
+  open(w,swiped,peek){if(w==="side"&&!this.narrow()&&!(peek&&!FOCUS.side()))return;
     this.peek=!!peek;document.body.classList.toggle("edge-peek",!!peek);const was=this.which();if(w==="side"&&navWait)drawNavNow();
     document.body.classList.toggle("sb-open",w==="side");document.body.classList.toggle("toc-open",w==="toc");this.sync();
     if(w==="toc"){const t=$("#toc");tocSpy(1);t.classList.remove("tocin");if(!swiped){void t.offsetWidth;t.classList.add("tocin")}}   // after a swipe the entries are already on screen: don't fade them in again
@@ -1046,7 +1047,7 @@ const DRAWER={
     const f=w==="toc"?swiped?$("#toc"):$("#toc .tocl.on")||$("#toc-x"):null;if(f)setTimeout(()=>f.focus({preventScroll:true}),60)},
   close(){const was=this.which();this.peek=false;document.body.classList.remove("sb-open","toc-open","edge-peek");this.sync();return was},
   which(){return document.body.classList.contains("sb-open")?"side":document.body.classList.contains("toc-open")?"toc":null},
-  sync(){const w=this.which();$("#sb-toggle").setAttribute("aria-expanded",w==="side"||SET.sb&&!this.narrow());$("#toc-btn").setAttribute("aria-expanded",w==="toc"||PIN.on())}
+  sync(){const w=this.which();$("#sb-toggle").setAttribute("aria-expanded",w==="side"||FOCUS.side()&&!this.narrow());$("#toc-btn").setAttribute("aria-expanded",w==="toc"||PIN.on())}
 };
 // ---------- haptics: a light buzz for ticks, finishing and scrubbing (phones only, Settings can turn it off) ----------
 // In the Android app the phone's own touch feedback is used (it follows the phone's settings);
@@ -1068,7 +1069,8 @@ const asIs=n=>{const C="pre,code,kbd,.io,.sqx,.wins .v";if(n.matches(C))n.transl
 new MutationObserver(list=>{for(const m of list)for(const n of m.addedNodes)if(n.nodeType===1){asIs(n);for(const c of n.localName==="code"?[n]:n.getElementsByTagName("code"))onePiece(c)}}).observe(document.documentElement,{childList:true,subtree:true});
 const smooth=()=>document.documentElement.dataset.anim==="full"&&!matchMedia("(prefers-reduced-motion: reduce)").matches;   // may the page itself move: scroll and glide? Gentle only fades
 // how much of the top of the window is covered by sticky bars (top bar, lesson bar)
-function stickyOffset(){const bar=document.querySelector(".view.on .lbar");return $("header.top").offsetHeight+(bar&&getComputedStyle(bar).position==="sticky"?bar.offsetHeight:0)+12}
+function stickyOffset(){const bar=document.querySelector(".view.on .lbar");return topH()+(bar&&getComputedStyle(bar).position==="sticky"?bar.offsetHeight:0)+12}
+const topH=()=>document.documentElement.matches(".fmode:not(.f-bar)")?0:$("header.top").offsetHeight;   // in full screen the top bar has slid out of the window
 function jumpTo(t){
   if(!t)return;if(typeof mountLater==="function")mountLater();const y=t.getBoundingClientRect().top+scrollY-stickyOffset();
   // far away: snap to one screen short of it, then glide the rest (a long smooth scroll feels slow)
@@ -1084,42 +1086,94 @@ function jumpTo(t){
 const PIN={
   can:()=>innerWidth>=1100,
   pref(){if(this.own!=null)return this.own;try{const v=localStorage.getItem("tic-device:pin");return v==null?null:v==="1"}catch(e){return null}},
-  want(){if(!this.can()||FOCUS.on)return false;const p=this.pref();return p==null?innerWidth>=1360:p},
+  want(){if(!this.can())return false;if(FOCUS.on)return!!SET.focusToc;const p=this.pref();return p==null?innerWidth>=1360:p},
   on:()=>document.body.classList.contains("toc-pinned"),
   // The column comes and goes with the page, not a moment after it: whether a page has contents can be told before it is laid out. drawToc() then looks closer
   ahead(v){if(GLIDE)GLIDE.end();const n=!v||v.id==="solve"?0:/^co(ncept|urse)$/.test(v.id)?6:/^ch-/.test(curView)?$$(".lrow",v).length*3:$$("h1,h2,h3",v).filter(x=>!x.closest("details:not([open]),.updcard,.donecard,dialog")&&(!x.checkVisibility||x.checkVisibility())).length;
     $("#toc-btn").hidden=n<6;if(n<6)$("#toc-rail").hidden=true;this.draw()},
-  draw(){if(GLIDE){GLIDE.late=1;return}   // the contents are drawn while a column still comes or goes: it finishes first, or the page would jump
+  draw(){$("#focus-toc").hidden=$("#toc-btn").hidden;if(GLIDE){GLIDE.late=1;return}   // the contents are drawn while a column still comes or goes: it finishes first, or the page would jump
     const t=$("#toc"),on=this.want()&&!$("#toc-btn").hidden,was=this.on(),gone=was&&!on;
     if(gone)t.style.transition="none";document.body.classList.toggle("toc-pinned",on);if(gone){void getComputedStyle(t).opacity;t.style.transition=""}   // a column that goes is gone: the card it turns into would be seen fading
     if(on&&DRAWER.which()==="toc")DRAWER.close();
     const b=$("#toc .tocpin");if(b){b.title=on?"Unpin: hide the contents":"Pin: keep the contents open beside the page";b.setAttribute("aria-label",b.title);b.setAttribute("aria-pressed",on)}
     $("#toc-btn").setAttribute("aria-expanded",on||DRAWER.which()==="toc");if(on!==was){RAILON=null;nextTwice()}},
   set(on){
+    if(FOCUS.on){FOCUS.show("focusToc",on);if(!on)[$("#toc-btn"),$("#focus-x")].find(shown).focus({preventScroll:true});return}   // in full screen the column is one of the things to show
     try{localStorage.setItem("tic-device:pin",on?"1":"0");this.own=null}catch(e){this.own=on}   // own: where the browser stores nothing
     const t=$("#toc"),card=DRAWER.which()==="toc"&&t.getBoundingClientRect();
     if(on)glide(t,"marginRight",true,()=>{this.draw();tocSpy(1)},card);
     else{const keys=t.contains(document.activeElement);glide(t,"marginRight",false,()=>{this.draw();if(keys)$("#toc-btn").focus({preventScroll:true})})}
   }
 };
-// ---------- focus: only the text ----------
-// Both side panels and the bar's extras step aside, until Esc, the button in the corner, Android's Back or a reload:
-// nobody should have to look for a menu that they hid last week.
-const FOCUS={on:false,
-  can:()=>innerWidth>1000&&!document.body.classList.contains("on-solve"),
-  cols:()=>[["#side","marginLeft"],["#toc","marginRight"]].map(([s,m])=>[$(s),m]).filter(([e])=>getComputedStyle(e).position==="sticky"),
-  set(on){
-    if(on===this.on||on&&!this.can())return;
-    DRAWER.close();const b=document.body.classList,cols=this.cols;
-    const at=document.activeElement,stay=!on&&at&&at!==document.body&&at.id!=="focus-x";   // Esc while the keyboard stands in the text: it stays there
-    this.on=on;b.toggle("focus-bar",on);haptic("press");
-    if(on)glide(cols,"",false,()=>{b.add("focus-on");PIN.draw()});else glide(cols,"",true,()=>{b.remove("focus-on");PIN.draw();tocSpy(1)});
-    const f=on?$("#focus-x"):$("#toc .toct[data-do=focus]");if(!stay&&f&&f.getClientRects().length)f.focus({preventScroll:true});
-  }
+// ---------- full screen: only the page ----------
+// The top bar, the menu, the contents, the progress and the way to the neighbours step aside. A round button stays in a corner: its small
+// menu (#focus-menu) brings single things back (SHOW: remembered as settings) and leads out. Esc, Android's Back and a reload lead out too:
+// nobody should have to look for a menu that they hid last week. The browser's own full screen comes on top where it is allowed
+// (not on an iPhone, in a frame that forbids it, in the Android app): the mode doesn't wait for it and doesn't need it.
+const FOCUS={on:false,real:false,G:[],
+  SHOW:[["focusBar","Top bar","f-bar"],["focusSide","Menu","f-side"],["focusToc","Contents","f-toc"],["focusProg","Progress","f-prog"],["focusNav","Previous and next","f-nav"]],
+  side:()=>!!(FOCUS.on?SET.focusSide:SET.sb),   // is the menu a column beside the page, where there is room for one?
+  cols:()=>FOCUS.G.filter(([e])=>getComputedStyle(e).position==="sticky"),
+  // the classes that the styles go by: what is hidden at once, and the menu's column, which goes when it has slid out
+  cls(){const h=document.documentElement.classList;h.toggle("fmode",this.on);for(const[k,,c]of this.SHOW)h.toggle(c,this.on&&!!SET[k]);
+    for(const b of $$("#focus-menu [role=switch]")){const v=!!SET[b.dataset.k];b.classList.toggle("on",v);b.setAttribute("aria-checked",v)}},
+  sideCls(){const c=document.body.classList;c.toggle("sb-hidden",!this.side());c.toggle("edge-on",!!SET.edge&&!this.on);DRAWER.sync()},
+  // what you read and how far down the window it stands. put() brings it back there
+  spot(){const a=readingSpot(stickyOffset());return a&&[a,a.getBoundingClientRect().top]},
+  put(s){if(!s||!s[0].getClientRects().length)return;const d=s[0].getBoundingClientRect().top-s[1];if(Math.abs(d)>.5)window.scrollBy({top:d,behavior:"instant"})},
+  // from what is shown to what should be, while the line you read stays where it is
+  turn(s=this.spot()){
+    if(GLIDE)GLIDE.end();const top=()=>{const e=$(".view.on h1")||$(".view.on");return e?e.getBoundingClientRect().top:0},y=s?0:top(),stuck=e=>getComputedStyle(e).position==="sticky"&&e.offsetWidth>0;
+    const S=$("#side"),T=$("#toc"),now=[stuck(S),PIN.on()];this.cls();this.put(s);if(restick)restick();
+    // at the top of a page there is no line to keep: the page glides up into the room of the bar
+    if(!s&&smooth()){const d=y-top();if(Math.abs(d)>1)$("main.wrap").animate([{transform:`translateY(${d}px)`},{transform:"none"}],{duration:340,easing:Motion.EASE})}
+    const want=[!DRAWER.narrow()&&this.side(),PIN.want()&&!$("#toc-btn").hidden],C=[[S,"marginLeft"],[T,"marginRight"]],come=C.filter((c,i)=>want[i]&&!now[i]),go=C.filter((c,i)=>now[i]&&!want[i]);
+    const done=()=>{this.sideCls();PIN.draw();if(come.length)tocSpy(1)};this.G=come.length?come:go;
+    if(this.G.length)glide(this.cols,"",!!come.length,done);else done();this.hold(s)},
+  // The window changes its size a moment after the browser's full screen comes or goes: the same line stays, unless you went on yourself
+  hold(s){if(!s)return;const E=["wheel","touchmove","keydown","pointerdown"],put=()=>{if(!GLIDE)this.put(s)},off=()=>{clearTimeout(t);removeEventListener("resize",put);for(const k of E)removeEventListener(k,off)},t=setTimeout(off,1200);
+    addEventListener("resize",put);for(const k of E)addEventListener(k,off,{passive:true})},
+  set(on,s){
+    if(on===this.on)return;
+    DRAWER.close();const box=$("#focus-box"),at=document.activeElement,keys=at&&at!==document.body&&at.matches(":focus-visible"),stay=!on&&at&&at!==document.body&&!box.contains(at);   // Esc while the keyboard stands in the text: it stays there
+    if(!$("#focus-menu").hidden)$("#focus-x").click();
+    this.on=on;this.turn(s);haptic("press");this.wake();
+    if(on){if(keys)$("#focus-x").focus({preventScroll:true});speak("Full screen. Esc leaves it.");this.N=setTimeout(()=>this.note(),900);const r=document.documentElement;
+      try{const p=r.requestFullscreen&&r.requestFullscreen({navigationUI:"hide"});if(p)p.then(()=>{this.real=true;if(this.on)this.keep();else this.out()},()=>{})}catch(e){}
+    }else{this.out();const f=!stay&&[$("#toc .toct[data-do=focus]"),$("#set-btn")].find(shown);if(f)f.focus({preventScroll:true})}
+    setupSettings.mark()
+  },
+  // In its own full screen the browser takes Esc for itself and ends everything, whatever is open. Where it lets us (Chrome, Edge), the key comes
+  // to the page, which closes the small menu, a window or the large editor first; held down, it still ends it. Never where that would ask the reader something
+  async keep(){const k=navigator.keyboard;if(!k||!k.lock)return;
+    try{const q=await navigator.permissions.query({name:"keyboard-lock"}).catch(()=>null);if(this.real&&(!q||q.state==="granted")){await k.lock(["Escape"]);if(!this.real)k.unlock()}}catch(e){}},
+  free(){this.real=false;const k=navigator.keyboard;if(k&&k.unlock)k.unlock()},
+  out(){if(!this.real)return;this.free();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})},
+  // one thing comes or goes: from the small menu, the settings, or the thing's own button
+  show(k,v){SET[k]=v;store.set("settings",SET);if(this.on)this.turn();else this.cls();setupSettings.mark()},
+  // the small menu lists only what this page has, at this size. What is off is laid out for a moment, unseen, to find out; Settings lists all five
+  fit(){const h=document.documentElement.classList,has=(c,q)=>{const on=h.contains(c);h.add(c);const r=$$(".view.on :is("+q+")").some(e=>e.offsetHeight>0);h.toggle(c,on);return r},
+      H={focusBar:()=>$("header.top").offsetHeight>0,focusToc:()=>!$("#toc-btn").hidden,focusProg:()=>has("f-prog",".lbar,.lprog"),focusNav:()=>has("f-nav",".cnav,.lsec>.lnext,[data-done]>.next,.wnav")};
+    const R=$$("#focus-menu .fxr");for(const r of R){const f=H[$("button",r).dataset.k];r.hidden=!!f&&!f()}$("#focus-menu").classList.toggle("even",R.filter(r=>!r.hidden).length%2===0)},
+  // the button is quiet while you read, and clear again when you look for it
+  wake(){const b=$("#focus-box");clearTimeout(this.T);b.classList.remove("quiet");if(this.on)this.T=setTimeout(()=>b.classList.add("quiet"),2600)},
+  // L: where you are, noted whenever the page comes to rest. When the browser ends its full screen, the page has its new size before anybody is told
+  L:null,Y:0,sized:0,note(){this.L=this.on?this.spot():null}
 };
-$("#focus-x").addEventListener("click",()=>FOCUS.set(false));
+const shown=e=>!!e&&e.getClientRects().length>0&&getComputedStyle(e).visibility==="visible";
+popMenu($("#focus-x"),$("#focus-menu"));
+$("#focus-x").addEventListener("click",e=>{const m=$("#focus-menu");FOCUS.wake();if(m.hidden)return;FOCUS.fit();if(!e.detail)$$("button",m).find(shown).focus({preventScroll:true})});   // opened by a key: the keyboard goes in
+$("#focus-menu").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.k)FOCUS.show(b.dataset.k,!SET[b.dataset.k]);else FOCUS.set(false)});
+for(const w of["side","toc"])$("#focus-"+w).addEventListener("click",()=>{if(DRAWER.which()===w)return DRAWER.close();if(w==="toc")drawToc();DRAWER.open(w)});
+document.addEventListener("fullscreenchange",()=>{if(document.fullscreenElement||!FOCUS.real)return;FOCUS.free();FOCUS.set(false,FOCUS.L||undefined)});
+addEventListener("resize",()=>{FOCUS.sized=performance.now()});
+addEventListener("scroll",()=>{if(!FOCUS.on)return;const d=scrollY-FOCUS.Y;FOCUS.Y=scrollY;
+  if(performance.now()-FOCUS.sized>500){FOCUS.L=null;if(d>4&&$("#focus-menu").hidden)$("#focus-box").classList.add("quiet");else if(d<-4)FOCUS.wake()}   // not when a new size of the window moved the page
+  clearTimeout(FOCUS.N);FOCUS.N=setTimeout(()=>FOCUS.note(),250)},{passive:true});
+{let x=0,y=0;addEventListener("pointermove",e=>{if(!FOCUS.on||e.pointerType!=="mouse"||x===e.clientX&&y===e.clientY)return;x=e.clientX;y=e.clientY;FOCUS.wake()},{passive:true})}   // the page that moves under a resting mouse is no sign
+addEventListener("pointerdown",()=>{if(FOCUS.on)FOCUS.wake()},{passive:true});
 document.addEventListener("keydown",e=>{   // Esc first closes what is open and stops what runs; in a field it's the field's
-  if(e.key==="Escape"&&FOCUS.on&&FOCUS.can()&&!e.defaultPrevented&&!DRAWER.which()&&!ACTIVE&&!$("dialog[open]")&&!e.target.closest(".cm-editor,textarea,input,select"))FOCUS.set(false)});
+  if(e.key==="Escape"&&FOCUS.on&&!e.defaultPrevented&&!DRAWER.which()&&!ACTIVE&&!$("dialog[open],.ws.max,#ws-side.open,.updmodal:not([hidden])")&&!e.target.closest(".cm-editor,textarea,input,select"))FOCUS.set(false)});
 // A side column opens or closes and the page follows, re-wrapping as it goes (a long lesson takes about 2 ms a frame),
 // while the line you were reading stays where it is.
 let GLIDE=null;
@@ -1131,7 +1185,7 @@ function glide(el,side,open,apply,card){   // apply: shows the column (run first
   if(open)apply();
   const cols=(typeof el==="function"?el():[[el,side]]).map(([e,s])=>[e,s,e.offsetWidth]).filter(c=>c[2]),done=open?null:apply,MS=smooth()&&cols.length?340:0;let raf=0;
   const stay=()=>{if(a&&a.getClientRects().length){const d=a.getBoundingClientRect().top-y;if(Math.abs(d)>.5)window.scrollBy({top:d,behavior:"instant"})}};
-  const dx=card&&card.left-html.clientWidth,dy=card&&card.top-$("header.top").offsetHeight;
+  const dx=card&&card.left-html.clientWidth,dy=card&&card.top-topH();
   const put=k=>{G.k=k;for(const[e,s,W]of cols){e.style[s]=(-W*(1-k)).toFixed(1)+"px";if(card)e.style.transform=`translate(${(dx*(1-k)).toFixed(1)}px,${(dy*(1-k)).toFixed(1)}px)`}stay()};
   const ease=t=>1-Math.pow(1-t,3.2);
   const G=GLIDE={el,end(){cancelAnimationFrame(raf);GLIDE=null;if(done)done();if(G.late)PIN.draw();for(const[e,s]of cols)e.style[s]=e.style.transform="";stay();html.classList.remove("gliding")}};
@@ -1143,7 +1197,7 @@ function glide(el,side,open,apply,card){   // apply: shows the column (run first
 // what you're reading: the first block that starts below the bars, or the one that fills the screen
 function readingSpot(off){
   if(scrollY<60)return null;const v=$(".view.on");if(!v)return null;let best=null;
-  for(const x of v.querySelectorAll("p,li,h1,h2,h3,pre,tr,.mcq,.lrow,.pi,.call,.cm-line")){const t=x.getBoundingClientRect();if(!t.height)continue;if(t.top>=off&&t.top<innerHeight)return x;if(t.top<off&&t.bottom>off)best=x}
+  for(const x of v.querySelectorAll("p,li,h1,h2,h3,pre,tr,.mcq,.lrow,.pi,.call,.cm-line")){const t=x.getBoundingClientRect();if(!t.height)continue;if(t.top>=off&&t.top<innerHeight){if(x.closest(".lprog,.cnav,.lnext"))continue;return x}if(t.top<off&&t.bottom>off)best=x}
   return best;
 }
 let pinW=innerWidth;addEventListener("resize",()=>{if(innerWidth===pinW)return;pinW=innerWidth;if(!GLIDE)PIN.draw();tocSpy(1)});
@@ -1186,7 +1240,7 @@ function drawToc(){
   const f=S?S.f:chap?chState(chap).p:all.length?all.reduce((a,x)=>a+x.S.f,0)/all.length:0,done=S?S.st.filter(x=>x.ok).length:all.filter(x=>x.s>=2).length,tool=(k,ic,name)=>`<button type="button" class="toct" data-do="${k}" aria-label="${name}" title="${name}">${Ic(ic)}</button>`;
   const h=`<div class="tochead">${S||M?ringSVG(f,27,`${c?"This lesson":chap?"This chapter":"The course"}: ${p100(f)}% done`):""}<b>${S?`${done} of ${S.st.length} steps done`:M?`${done} of ${all.length} lessons done`:"On this page"}</b>${S?tocNext(c,S):M?`<span class="tocdo">${p100(f)}% of ${chap?"this chapter":"the course"}</span>`:""}<button type="button" class="tocpin">${Ic("pin")}</button></div>
   <div class="tocscr"${S?` style="--n0:${gs.length};--n1:${Math.max(0,...gs.map(g=>g.sub.length))}"`:chap?` style="--nw:${(chap.no+""+chap.ls.length).length}"`:""}><div class="tocbody"><i class="toctrk" aria-hidden="true"></i><i class="tocfil" aria-hidden="true"></i><i class="tocind" aria-hidden="true"></i>${S?gs.map(grp).join(""):TOC.map(one).join("")}</div></div>
-  <div class="tocfoot">${nx?`<a class="tocnext" href="#c-${nx.c.id}" title="${esc(nx.num+" "+nx.c.n)}"><i class="tocmk" aria-hidden="true">${pip(ns,lessonSteps(nx.c).f)}</i><span class="small">${c?"Next lesson":"Up next"}</span><b><i class="tno">${nx.num}</i> ${esc(nx.c.n)}</b>${Ic("fwd")}</a>`:""}<div class="toctools" role="group" aria-label="Tools">${tool("top","fwd","To the top")}${tool("link","link","Copy a link to this part")}${S&&$("#practice",v)?tool("practice","practice","Jump to the practice"):""}<span class="tocsaid" role="status"></span>${tool("focus","expand","Focus: only the text")}</div></div>`;
+  <div class="tocfoot">${nx?`<a class="tocnext" href="#c-${nx.c.id}" title="${esc(nx.num+" "+nx.c.n)}"><i class="tocmk" aria-hidden="true">${pip(ns,lessonSteps(nx.c).f)}</i><span class="small">${c?"Next lesson":"Up next"}</span><b><i class="tno">${nx.num}</i> ${esc(nx.c.n)}</b>${Ic("fwd")}</a>`:""}<div class="toctools" role="group" aria-label="Tools">${tool("top","fwd","To the top")}${tool("link","link","Copy a link to this part")}${S&&$("#practice",v)?tool("practice","practice","Jump to the practice"):""}<span class="tocsaid" role="status"></span>${tool("focus","expand","Full screen: only the page")}</div></div>`;
   $("#toc").dataset.kind=S?"lesson":M?"marks":"page";btn.hidden=false;
   // the same page again (after a tick, an answer): only what's different changes. A new page: new contents that fade in
   const same=list.firstChild,wasOk=same&&$$(".tocgrp.ok",list).map(g=>g.dataset.key),f0=same&&($(".ring",list)||{dataset:{}}).dataset.f,box=document.createElement("nav");box.innerHTML=h;
@@ -1442,10 +1496,10 @@ const SCRUB={on:false,done:false,t:0,a:null,x:0,y:0,raf:0};
   const leave=()=>{if(!closeT&&DRAWER.peek)closeT=setTimeout(()=>{closeT=0;if(DRAWER.peek)DRAWER.close()},CLOSE_MS)};
   // the strip along the edge itself: outside a floating panel, but on the way to it
   const strip=(w,x)=>w==="toc"?x>=document.documentElement.clientWidth-ZONE-8:x<=ZONE;
-  const can=w=>!(FOCUS.on&&FOCUS.can())&&!document.querySelector("dialog[open],.updmodal:not([hidden])")&&(w==="toc"?!$("#toc-btn").hidden&&!PIN.on():DRAWER.narrow()||!SET.sb);
+  const can=w=>(!FOCUS.on||w==="toc"&&SET.focusToc)&&!document.querySelector("dialog[open],.updmodal:not([hidden])")&&(w==="toc"?!$("#toc-btn").hidden&&!PIN.on():DRAWER.narrow()||!SET.sb);
   addEventListener("pointermove",e=>{
     if(e.pointerType!=="mouse")return;
-    const x=e.clientX,W=document.documentElement.clientWidth,below=e.clientY>$("header.top").offsetHeight;   // W leaves out the scrollbar
+    const x=e.clientX,W=document.documentElement.clientWidth,below=e.clientY>topH();   // W leaves out the scrollbar
     const rail=!!(e.target.closest&&e.target.closest("#toc-rail"));
     if(DRAWER.peek){const toc=DRAWER.which()==="toc",r=el(DRAWER.which()).getBoundingClientRect(),y=e.clientY;
       // the panel may still be sliding, so measure from the edge it belongs to; and the way from the edge to the panel counts too
@@ -1536,9 +1590,9 @@ addEventListener("popstate",()=>{HIST.lock=1;clearTimeout(HIST.t);clearTimeout(H
 window.TICBack=()=>{
   const dl=[...document.querySelectorAll("dialog[open]")].pop();if(dl){dl.close();return true}
   if(DRAWER.which()){DRAWER.close();return true}
-  if(FOCUS.on&&FOCUS.can()){FOCUS.set(false);return true}
   const mx=document.querySelector(".ws.max #ws-full");if(mx){mx.click();return true}
   const sd=document.querySelector("#ws-side.open");if(sd){sd.classList.remove("open");const sc=document.querySelector("#ws-scrim");if(sc)sc.classList.remove("open");return true}
+  if(FOCUS.on){if($("#focus-menu").hidden)FOCUS.set(false);else $("#focus-x").click();return true}
   if(HIST.i>0){histGo(-1);return true}
   return false;
 };
@@ -1818,6 +1872,8 @@ const SETTABS=[
   ["sub","Topic lists in the sidebar","Show every topic and design under its section.","on"],
   ["nav","Sidebar sections","Untick the pages you don't need. The rest of the menu always stays.","checks",NAVOPT.map(([id,l])=>["nav_"+id,l])],
   ["hdr","","","checks",[["hdr_solved",Ic("done")+" Solved counter"],["hdr_cd",Ic("alarm")+" Interview countdown"],["hdr_mock",Ic("dot")+" Running mock timer"],["hdr_sync",Ic("sync")+" Sync button"]],"","Shown in the top bar"],
+  ["full","Full screen","Only the page, nothing around it. Esc or the button in the corner leads back.","html",`<button type="button" data-full>Start</button>`,"","Full screen"],
+  ["fshow","Shown in full screen","","checks",FOCUS.SHOW.map(o=>o.slice(0,2))],
   ["line","Your path as a line","One stop for each chapter, and where you are.","seg",[["today","On Today"],["side","In the menu"],["both","Both"],["off","Off"]],"","On the pages"],
   ["hero","Next problem on the Roadmap","The buttons at the top of the Roadmap: your next problem, Python basics and the arena.","on"],
   ["prio","Priority colours","Red, orange, blue and grey tags and dots.","on"],
@@ -1899,7 +1955,7 @@ function setupSettings(){
       if(g.matches(".swi")){const b=g.firstChild;b.classList.toggle("on",!!v);b.setAttribute("aria-checked",!!v);b.dataset.v=!v}   // a switch says what pressing it would set
       else $$("button",g).forEach(b=>{const on=is===b.dataset.v;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
       $$("[data-o]",g.parentNode).forEach(x=>x.classList.toggle("on",x.dataset.o===is))});
-    $$("[data-check]",body).forEach(c=>c.checked=SET[c.dataset.check]!==false);
+    $$("[data-check]",body).forEach(c=>c.checked=SET[c.dataset.check]!==false);$("[data-full]",body).textContent=FOCUS.on?"Leave":"Start";
     $("#set-date").value=SET.date||"";$("#st-vinst").closest(".srow").hidden=SET.vsrc!=="inv";
     // the themes are shown in the chosen accent, the accents as they look in this theme
     $$(".themes .tpv",body).forEach(x=>x.dataset.accent=SET.accent);$$(".swatches .tpv",body).forEach(x=>x.dataset.theme=document.documentElement.dataset.theme);
@@ -1910,7 +1966,8 @@ function setupSettings(){
     if(k==="edge"&&v!==SET.edge){if(v){SET.sbWas=SET.sb;SET.sb=false}else{SET.sb=SET.sb||SET.sbWas!==false;delete SET.sbWas}}
     const go=()=>{SET[k]=v;saveSettings();mark();followSet(k)};
     if((k==="theme"||k==="accent")&&v!==SET[k])from(b,go);else go()});
-  body.addEventListener("change",e=>{const c=e.target.closest("[data-check]");if(c){SET[c.dataset.check]=c.checked;saveSettings()}});
+  body.addEventListener("change",e=>{const c=e.target.closest("[data-check]");if(!c)return;const k=c.dataset.check;if(k.startsWith("focus"))FOCUS.show(k,c.checked);else{SET[k]=c.checked;saveSettings()}});
+  $("[data-full]",body).addEventListener("click",()=>{dlg.close();FOCUS.set(!FOCUS.on)});
   const foot=()=>{const f=$(".setfoot",dlg),to=innerWidth>700&&innerHeight>480?body.parentNode:body;if(f.parentNode!==to)to.append(f)};   // on a phone the footnote stands at the end of the section
   setupSettings.mark=()=>{if(dlg.open)mark()};   // changed in another tab, or on another device
   const open=()=>{mark();showTab(SETTAB);foot();dlg.showModal();showTab(SETTAB)};
@@ -1920,11 +1977,12 @@ function setupSettings(){
   document.addEventListener("click",e=>{const b=e.target.closest("[data-open-settings]");if(b)OPEN_SETTINGS(b.dataset.openSettings)});   // with a name: that section
   dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close()});
   setupSyncBtn();
-  $("#sb-toggle").addEventListener("click",()=>{if(DRAWER.narrow()){if(DRAWER.which()==="side")DRAWER.close();else DRAWER.open("side")}else{DRAWER.close();SET.sb=!SET.sb;const sd=$("#side");if(SET.sb)glide(sd,"marginLeft",true,()=>saveSettings());else{store.set("settings",SET);glide(sd,"marginLeft",false,()=>applySettings())}}});
+  $("#sb-toggle").addEventListener("click",()=>{if(DRAWER.narrow()){if(DRAWER.which()==="side")DRAWER.close();else DRAWER.open("side")}else if(FOCUS.on)FOCUS.show("focusSide",!SET.focusSide);else{DRAWER.close();SET.sb=!SET.sb;const sd=$("#side");if(SET.sb)glide(sd,"marginLeft",true,()=>saveSettings());else{store.set("settings",SET);glide(sd,"marginLeft",false,()=>applySettings())}}});
   $("#toc-btn").addEventListener("click",()=>{if(PIN.can()){PIN.set(!PIN.want());return}if(DRAWER.which()==="toc"&&!DRAWER.peek)DRAWER.close();else{drawToc();DRAWER.open("toc")}});
-  $("#toc-x").addEventListener("click",()=>{DRAWER.close();$("#toc-btn").focus()});
+  const backOf=w=>[$(w==="toc"?"#toc-btn":"#sb-toggle"),$("#focus-"+w),$("#focus-x")].find(shown)||document.body;   // the button that the keyboard returns to. In full screen it may be another one
+  $("#toc-x").addEventListener("click",()=>{DRAWER.close();backOf("toc").focus({preventScroll:true})});
   $("#scrim").addEventListener("click",()=>DRAWER.close());
-  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&DRAWER.which()&&!document.querySelector("dialog[open]")){const p=DRAWER.peek,w=DRAWER.close();if(!p)(w==="toc"?$("#toc-btn"):$("#sb-toggle")).focus()}});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&DRAWER.which()&&!document.querySelector("dialog[open]")){const p=DRAWER.peek,w=DRAWER.close();if(!p)backOf(w).focus({preventScroll:true})}});
   matchMedia("(max-width:1000px)").addEventListener("change",()=>{DRAWER.close();tocEdges()});
   for(const q of ["(prefers-color-scheme: dark)","(forced-colors: active)"])matchMedia(q).addEventListener("change",applySettings);
   addEventListener("beforeprint",()=>{const r=document.documentElement;r.dataset.theme="light";delete r.dataset.skin});addEventListener("afterprint",applySettings);   // paper is white: light words from a dark theme are too pale on it
@@ -1986,7 +2044,7 @@ function applySettings(){
     "no-hc-solved":!SET.hdr_solved,"no-hc-cd":!SET.hdr_cd,"no-hc-mock":!SET.hdr_mock,"no-hc-sync":!SET.hdr_sync,
     "xk-always":SET.xkeys==="always","xk-off":SET.xkeys==="off","ed-light":SET.edTheme==="light","lesson-quick":SET.lesson==="quick"};
   for(const [c,on] of Object.entries(cls))r.classList.toggle(c,!!on);
-  document.body.classList.toggle("sb-hidden",!SET.sb);document.body.classList.toggle("edge-on",!!SET.edge);DRAWER.sync();
+  FOCUS.cls();FOCUS.sideCls();if(FOCUS.on)PIN.draw();
   const pf=edPrefs();dropEds();EDS.forEach(e=>e.relayout(pf));
   drawCountdown();
   const bg=getComputedStyle(r).getPropertyValue("--bg").trim()||(dark?"#0d141b":"#fdfcf9");

@@ -105,7 +105,17 @@ html:not([data-anim=off]) .boot>p:not(:empty){animation:bfade .5s}
 <div class="scrim" id="scrim"></div>
 <aside class="toc" id="toc" aria-label="Contents of this page" tabindex="-1"><div class="tochd"><button type="button" class="icon" id="toc-x" aria-label="Close contents"><i data-ic="close"></i></button></div><nav id="toc-list" aria-label="Contents of this page"></nav></aside>
 <div class="tocrail" id="toc-rail" aria-hidden="true" hidden></div>
-<button type="button" class="focusx" id="focus-x" aria-label="Esc: show the menu and the contents again" title="Show everything again (Esc)"><span>Esc</span><i data-ic="shrink"></i></button>
+<div class="focusx" id="focus-box" role="group" aria-label="Full screen">
+<button type="button" class="fxb" id="focus-side" aria-label="Menu" title="Menu"><i data-ic="menu"></i></button>
+<button type="button" class="fxb" id="focus-toc" aria-label="Contents of this page" title="Contents"><i data-ic="contents"></i></button>
+<button type="button" class="fxb" id="focus-x" aria-label="Full screen: choose what shows, or leave" aria-controls="focus-menu" title="Full screen"><i data-ic="shrink"></i></button>
+<div class="wpop fxm" id="focus-menu" role="group" aria-label="Show in full screen" hidden><b aria-hidden="true">Show</b>
+<div class="fxr"><label for="fx-focusBar" id="fl-focusBar">Top bar</label><span class="swi"><button type="button" role="switch" id="fx-focusBar" data-k="focusBar" aria-checked="false" aria-labelledby="fl-focusBar"></button></span></div>
+<div class="fxr"><label for="fx-focusSide" id="fl-focusSide">Menu</label><span class="swi"><button type="button" role="switch" id="fx-focusSide" data-k="focusSide" aria-checked="false" aria-labelledby="fl-focusSide"></button></span></div>
+<div class="fxr"><label for="fx-focusToc" id="fl-focusToc">Contents</label><span class="swi"><button type="button" role="switch" id="fx-focusToc" data-k="focusToc" aria-checked="false" aria-labelledby="fl-focusToc"></button></span></div>
+<div class="fxr"><label for="fx-focusProg" id="fl-focusProg">Progress</label><span class="swi"><button type="button" role="switch" id="fx-focusProg" data-k="focusProg" aria-checked="false" aria-labelledby="fl-focusProg"></button></span></div>
+<div class="fxr"><label for="fx-focusNav" id="fl-focusNav">Previous and next</label><span class="swi"><button type="button" role="switch" id="fx-focusNav" data-k="focusNav" aria-checked="false" aria-labelledby="fl-focusNav"></button></span></div>
+<button type="button" class="fxo"><i data-ic="shrink"></i> Leave full screen</button></div></div>
 <script>fillIcons()</script>
 <main class="wrap">
 
@@ -663,6 +673,7 @@ html:not([data-anim=off]) .boot>p:not(:empty){animation:bfade .5s}
 <dl>
 <dt><kbd>Ctrl</kbd>+<kbd>K</kbd> or <kbd>/</kbd></dt><dd>Search lessons, problems, pages and settings</dd>
 <dt><kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>→</kbd></dt><dd>Back / forward, to the place where you were</dd>
+<dt><kbd>Esc</kbd></dt><dd>Leave full screen</dd>
 </dl>
 <h4>In the code editor, as in VS Code</h4>
 <dl>
