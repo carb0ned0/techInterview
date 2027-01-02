@@ -537,6 +537,8 @@ const LESSON_TOPICS = ["warm", "arrays", "strings", "two", "window", "stack"];
     await type(""); await set({ sp_cont: false, sp_apps: false, sp_acts: false, spLast: false }); await shut(); await open(); await p.fill("#find-q", ""); const bare = await p.evaluate(() => [document.querySelectorAll("#find [role=option]").length, document.querySelector(".fsel").offsetHeight, document.querySelector("#find-q").getAttribute("aria-activedescendant")]); await shut(); await def();
     check(bare.join() === "0,0,", "with nothing to show before you type, nothing looks chosen", bare);
     await set({ spot: "home home home drill" }); await open(); await p.click(".fedit"); const twice = [await p.locator(".fe-on .ft").count()]; await p.click('.fe-on .ft[data-key="drill"]'); twice.push(await p.evaluate(() => SET.spot)); await shut(); await def(); check(twice.join() === "2,home", "a grid that was saved with the same tile twice shows it once", twice);
+    const rec = []; for (const bad of ["{bad", '{"a":1}', '[1,null,"ch-99",{"a":1},"ch-patterns"]']) { await p.evaluate(b => { HIST.s = []; HIST.i = -1; sessionStorage.removeItem("tic:hist"); localStorage.setItem("tic-device:recent", b); }, bad); await load(); await go("c-dsa.two"); await go("course"); await load(); rec.push(await p.evaluate(() => localStorage.getItem("tic-device:recent"))); await open(); rec.push(/Two pointers/.test((await type("")).text)); await shut(); }
+    check(rec[0].startsWith('["course","c-dsa.two"') && rec[2].startsWith('["course","c-dsa.two"') && !/null|\{|1/.test(rec[4]) && /ch-patterns/.test(rec[4]) && rec[1] && rec[3] && rec[5], "a damaged list of the pages visited last repairs itself", rec);
     // 7c: more
     await c.close(); }
 
