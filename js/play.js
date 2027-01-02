@@ -231,7 +231,7 @@ const PLAYER = (() => {
   const KEPT = "tic-pz", starts = P => ({ goals: Object.fromEntries((P.goals || []).map((g, k) => [k, played()[P.id + "#g" + k] ? 1 : 0]).filter(x => x[1])), stage: 0, goal: -1, score: { r: 0, n: 0 } });
   const CARRY = ["stage", "goal", "round", "rounds", "score", "started", "eq", "ready", "seen", "note", "tab"];
   const kept = P => { try { const k = JSON.parse(sessionStorage.getItem(KEPT)); if (!k || k.id !== P.id) return null; const n = run(P, k.inp).steps.length, m = Object.assign(starts(P), { inp: k.inp, i: Math.min(k.i, n - 1), answered: new Set(k.answered) }); for (const c of CARRY) if (k[c] !== undefined && k[c] !== null) m[c] = k[c]; return m; } catch (e) { return null; } };
-  const keepNow = () => { const m = HERE && HERE.root.isConnected && MEM[HERE.id]; try { if (!m) return; const S = (m.R || { steps: [] }).steps, W = m.showing; let i = W ? 0 : m.i; while (i > 0 && S[i] && S[i].g > 0) i--; const o = { id: HERE.id, inp: W ? m.before : m.inp, i, answered: [...m.answered || []].filter(x => x <= i) }; for (const c of CARRY) o[c] = m[c]; if (W) o.note = ""; sessionStorage.setItem(KEPT, JSON.stringify(o)); } catch (e) { /* no storage: it starts over */ } };
+  const keepNow = () => { const m = HERE && HERE.root.isConnected && MEM[HERE.id]; try { if (!m) return; const S = (m.R || { steps: [] }).steps, W = m.showing; let i = W ? 1e6 : m.i; const g = !W && S[i] ? S[i].g : 0; while (!W && i > 0 && S[i] && S[i].g > 0) i--; const o = { id: HERE.id, inp: W ? m.before : m.inp, i, answered: [...m.answered || []].filter(x => x <= i) }; for (const c of CARRY) o[c] = m[c]; if (W || g) o.note = ""; sessionStorage.setItem(KEPT, JSON.stringify(o)); } catch (e) { /* no storage: it starts over */ } };
   if (typeof addEventListener === "function" && typeof document !== "undefined") { addEventListener("pagehide", keepNow); document.addEventListener("visibilitychange", () => { if (document.hidden) keepNow(); }); }
   const SP = [.6, 1, 1.8], SPN = { .6: "Slow", 1: "Normal", 1.8: "Fast" };
   const canPress = P => !!(P.tap || P.acts);
@@ -264,7 +264,7 @@ const PLAYER = (() => {
     <div class="pz-bar" role="group" aria-label="The four stages">${STAGES.map((t, k) => `<button type="button" data-st="${k}"><i class="pz-lf" aria-hidden="true"></i><span>${t}</span></button>`).join("")}</div>
     <div class="pz-words">
       <div class="pz-what" aria-live="polite"></div>
-      <div class="pz-now"><p class="pz-note" hidden></p><p class="pz-say" aria-live="polite"></p>
+      <div class="pz-now"><p class="pz-note" aria-live="polite" hidden></p><p class="pz-say" aria-live="polite"></p>
       <div aria-live="polite"><div class="pz-ask" hidden></div></div>
       <div class="pz-end" hidden><div class="pz-got"></div><div class="pz-eq" aria-live="polite"></div></div></div>
       <div class="pz-past" hidden><h3>So far</h3><ol></ol></div>
@@ -336,8 +336,11 @@ const PLAYER = (() => {
     const intro = () => mem.stage === 0 && !i && !mem.started && R.steps.length > 1;
     const T = turnOf(P), open1 = from => { for (let k = from; k < N; k++) if (!mem.goals[k]) return k; for (let k = 0; k < Math.min(from, N); k++) if (!mem.goals[k]) return k; return -1; };
     const right = () => `${mem.score.r} of ${mem.score.n} right`, yes = (ic, t) => `<h3>${Ic(ic)} ${t}</h3>`;
-    // what a challenge needs, when the lesson doesn't say it: where to change something
-    const nudge = k => { const g = P.goals[k]; if (g.hint) return say(g.hint, CODE); const by = g.by.inp, F = by ? (P.inputs || []).filter(f => JSON.stringify(by[f.k]) !== JSON.stringify(P.start[f.k])).map(f => `<b>${at(say(f.n, CODE))}</b>`) : []; return F.length && F.length < 4 ? `Try another value for ${F.join(" and ")}.` : g.by.acts && !P.press ? "Use the buttons under the picture." : P.hint ? say(P.hint, CODE) : P.press ? say(now(P.press, R.inp), CODE) : "Change something and look at the picture."; };
+    // what a challenge needs: [the controls it changes, is something pressed as well]. Most are done by pressing in the picture, and there "Change it" would lead nowhere
+    const needs = k => { const g = P.goals[k], by = g && g.by.inp || {}, off = Object.keys(by).filter(x => JSON.stringify(by[x]) !== JSON.stringify(P.start[x])), F = (P.inputs || []).filter(f => off.includes(f.k)); return [F, !!g && canPress(P) && (!!g.by.acts || off.length > F.length)]; };
+    const byPress = () => { const [F, p] = needs(mem.stage === 2 ? 0 : mem.goal); return p && !F.length; };
+    // in words, when the lesson doesn't say it
+    const nudge = k => { const g = P.goals[k]; if (g.hint) return say(g.hint, CODE); const [L, press] = needs(k), F = L.map(f => `<b>${at(say(f.n, CODE).replace(/[:?]$/, ""))}</b>`); return F.length && F.length < 4 ? `Try another value for ${F.join(" and ")}.${press ? " Then: " + (P.press ? say(now(P.press, R.inp), CODE) : "use the buttons under the picture.") : ""}` : g.by.acts && !P.press ? "Use the buttons under the picture." : P.hint ? say(P.hint, CODE) : P.press ? say(now(P.press, R.inp), CODE) : "Change something and look at the picture."; };
     // the text of the stage: what to do now, in one or two sentences
     const drawWhat = gate => {
       const S = mem.stage, W = mem.showing, wf = `<p class="pz-wf"><b>Watch for:</b> ${say(now(P.watch, R.inp), CODE)}</p>`, asks = R.steps.some(s => s.ask) && QUIZ; let h = "";
@@ -381,7 +384,7 @@ const PLAYER = (() => {
     // a stage begins: with its own example, and nothing of the last one
     const enter = (S, k) => { q(".pz-tip").hidden = true; mem.stage = S; mem.started = 0; mem.round = 0; mem.score = { r: 0, n: 0 }; mem.eq = null; mem.goal = S === 2 ? 0 : S === 3 ? k === undefined ? open1(1) : k : -1;
       const clear = S > 1 && stacked() && !open("code"); if (clear) pick("");   // on a phone the sheet closes, so that the challenge is in sight
-      mem.tab = clear ? "" : S < 2 || stacked() || !(P.inputs || []).length ? undefined : "change"; load(S === 1 ? T.inp : P.start, false, S === 1 ? 2 : 0); if (S > 1) i = R.steps.length - 1;   // to change something, you stand at the end: what the change does is there at once
+      mem.tab = clear ? "" : S < 2 || stacked() || !(P.inputs || []).length || byPress() ? undefined : "change"; load(S === 1 ? T.inp : P.start, false, S === 1 ? 2 : 0); if (S > 1) i = R.steps.length - 1;   // to change something, you stand at the end: what the change does is there at once
       inputs(); sections(); show(true); first(); };
     // where the keyboard goes on: the button to press, or the words that say what to do
     const first = () => { if (!root.open) return; if (mem.stage > 1 && !mem.round && !mem.showing && i === R.steps.length - 1) landOn(q(".pz-what h3")); else toNext(); };
@@ -467,7 +470,7 @@ const PLAYER = (() => {
     };
     const show = first => {
       const st = R.steps[i], last = i === R.steps.length - 1, more = open("more"), gate = intro(), had = document.activeElement, own = root.contains(had), S = mem.stage;
-      mem.R = R; mem.i = i; if (last && !S) mem.seen = 1; for (let k = 0; k < 4; k++) box.classList.toggle("s" + k, k === S); box.classList.toggle("intro", gate); box.classList.toggle("showing", !!mem.showing); box.classList.toggle("first", !i); box.classList.toggle("led", !gate && (S > 1 || !!mem.showing || S === 1 && !i)); goals(); drawWhat(gate);
+      mem.R = R; mem.i = i; if (last && !S) mem.seen = 1; for (let k = 0; k < 4; k++) box.classList.toggle("s" + k, k === S); box.classList.toggle("intro", gate); box.classList.toggle("showing", !!mem.showing); box.classList.toggle("first", !i); box.classList.toggle("round", !!mem.round); box.classList.toggle("led", !gate && (S > 1 && !mem.round || !!mem.showing || S > 0 && !i)); goals(); drawWhat(gate);
       if (viewDrawn !== CODE + "|" + more) {
         viewDrawn = CODE + "|" + more; box.classList.toggle("code", CODE && !P.second); inputs(); forget();
       }
@@ -494,7 +497,7 @@ const PLAYER = (() => {
       put(nx, more1 ? `${Ic("dice")} <span>Once more</span>` : again ? `${Ic("repeat")} <span>${!S ? "Watch again" : S > 1 && !mem.showing ? "From step 1" : "Again"}</span>` : asking ? `Skip ${Ic("fwd")}` : `Next ${Ic("fwd")}`);
       on.hidden = !W; on.classList.toggle("main", !!lead); on.classList.toggle("soft", !lead); box.classList.toggle("way", !!W); if (W) { put(on, `${W[1] === "once" ? Ic("dice") : W[1] === "practice" ? Ic("practice") : ""} <span>${W[0]}</span> ${W[1] === "once" || W[1] === "practice" ? "" : Ic("fwd")}`); on.dataset.to = W[1]; }
       // on a phone the way to the controls is a button too: the thing to press while a challenge waits for a change
-      { const m = q("[data-p=more]"), ch = S > 1 && !mem.showing && !mem.round && (P.inputs || []).length > 0; put(m, `${Ic(ch ? "write" : "layout")} <span>${ch ? "Change" : "More"}</span>`); m.classList.toggle("lead", ch && !lead && last && !shown().length && !asking); }
+      { const m = q("[data-p=more]"), w = q("[data-p=which]"), ch = S > 1 && !mem.showing && !mem.round && (P.inputs || []).length > 0, now1 = !lead && last && !shown().length && !asking, press = !!w && !w.hidden && byPress(); put(m, `${Ic(ch ? "write" : "layout")} <span>${ch ? "Change" : "More"}</span>`); m.classList.toggle("lead", ch && now1 && !press); if (w) w.classList.toggle("lead", now1 && press); }
       { const d = q(".pz-dots"); d.hidden = one; d.style.cssText = `--at:${i};--of:${R.steps.length}`; }
       drawEnd(last && !one && !asking && !gate); drawPast(gate); drawBar();
       if (guide) guide.place();
@@ -504,6 +507,7 @@ const PLAYER = (() => {
       const fresh = S > 1 && !mem.showing && !mem.round && !mem.note && last; box.classList.toggle("fresh", fresh);   // nothing changed yet: what to do comes first, and the sentence of the last step is the smaller one
       if (newly || first || fresh || box.classList.contains("noted")) { const s = q(".pz-say"), w = q(".pz-words"); w.scrollTop = 0; if (!fresh) w.scrollTop = Math.max(0, Math.min(s.offsetTop - w.offsetTop - 12, s.offsetTop + s.offsetHeight - w.offsetTop - w.clientHeight + 4)); }   // the new sentence is in sight, whatever stands above it
       if (newly && !q(".pz-end").hidden) { const w = q(".pz-words"), b = w.getBoundingClientRect(); w.scrollTop += Math.max(0, Math.min(q(".pz-end").getBoundingClientRect().bottom - b.bottom + 12, q(".pz-say").getBoundingClientRect().top - b.top - 10)); }   // and under it as much as possible of what is said at the end
+      { const w = q(".pz-words"), y = w.getBoundingClientRect().top; if (w.scrollTop > 0) for (const e of w.querySelectorAll(".pz-aim,.pz-wf,.pz-what h3,.pz-what .g,.pz-what .g~p,.pz-do,.pz-note,.pz-say")) { const b = e.getBoundingClientRect(); if (b.height && b.top < y - 1 && b.bottom > y + 1 && !e.matches(".pz-say")) { const n = [...w.querySelectorAll(".pz-what h3,.pz-what .g,.pz-what .g~p,.pz-do,.pz-note,.pz-say")].map(x => x.getBoundingClientRect()).filter(x => x.height && x.top >= y); if (n.length) w.scrollTop += Math.min(...n.map(x => x.top)) - y - 6; break; } } }
       if (verdict && !asking && stacked()) { const w = q(".pz-words"), a = ask.getBoundingClientRect(), b = w.getBoundingClientRect(); if (a.bottom > b.bottom - 6) w.scrollTop += Math.min(a.bottom - b.bottom + 14, a.top - b.top - 8); }   // whether the answer was right comes before the rest
     };
     // what is different between two inputs, in a few words: the controls by their names, lists by what came and went
@@ -604,7 +608,7 @@ const PLAYER = (() => {
         if (f.t === "range") return `<div class="pz-f wide"><label for="${id}">${at(n)}</label><input type="range" id="${id}" data-in="${f.k}" min="${f.min}" max="${f.max}" step="${f.step || 1}" value="${at(val)}"><output>${at(f.fmt ? f.fmt(val, CODE) : val)}</output></div>`;
         if (f.t === "num") return `<div class="pz-f"><label for="${id}">${at(n)}</label><div class="pz-num"><button type="button" data-dec="${f.k}" aria-label="Less">${Ic("minus")}</button><input type="text" inputmode="numeric" id="${id}" data-in="${f.k}" value="${at(val)}"><button type="button" data-inc="${f.k}" aria-label="More">${Ic("plus")}</button></div></div>`;
         return `<div class="pz-f wide"><label for="${id}">${at(n)}</label><span class="pz-ed"><input type="text" id="${id}" data-in="${f.k}" maxlength="${f.max || 60}" autocomplete="off" autocapitalize="off" spellcheck="false" value="${at(Array.isArray(val) ? val.join(", ") : val)}">${Ic("write")}</span></div>`; };
-      const nw = document.createElement("div"); nw.innerHTML = `${F.length ? `<div class="pz-fs">${F.map(one).join("")}</div>` : ""}<p class="pz-err" role="alert" ${err ? "" : "hidden"}>${at(err)}</p><div class="pz-tries"><span>Try:</span>${(P.tries || []).map((t, k) => `<button type="button" data-try="${k}">${at(say(t.n, CODE))}</button>`).join("")}${P.random ? `<button type="button" data-try="r">${Ic("dice")} Random</button>` : ""}<button type="button" data-try="0r">${Ic("reset")} Start over</button></div>${P.hint ? `<p class="small pz-hint">${Ic("idea")} ${say(P.hint, CODE)}</p>` : ""}`;
+      const nw = document.createElement("div"); nw.innerHTML = `${F.length ? `<div class="pz-fs">${F.map(one).join("")}</div>` : P.press ? `<p class="pz-none">${Ic("press")} ${say(now(P.press, mem.inp), CODE)}</p>` : ""}<p class="pz-err" role="alert" ${err ? "" : "hidden"}>${at(err)}</p><div class="pz-tries"><span>Try:</span>${(P.tries || []).map((t, k) => `<button type="button" data-try="${k}">${at(say(t.n, CODE))}</button>`).join("")}${P.random ? `<button type="button" data-try="r">${Ic("dice")} Random</button>` : ""}<button type="button" data-try="0r">${Ic("reset")} Start over</button></div>${P.hint ? `<p class="small pz-hint">${Ic("idea")} ${say(P.hint, CODE)}</p>` : ""}`;
       morph(box, nw, true);   // in place: what is being pressed or typed in keeps the focus
       if (!err) for (const x of box.querySelectorAll("[data-in]")) { const w = v[x.dataset.in]; x.value = Array.isArray(w) ? w.join(", ") : w; }   // a text that was refused stays, to be repaired
     }

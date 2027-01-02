@@ -830,6 +830,7 @@ dialog.pz-dlg{padding:22px 24px;width:min(540px,94vw)}dialog.pz-dlg h3{margin:0 
 .pz input[type=range]::-moz-range-track{height:5px;border-radius:9px;background:var(--plane)}
 .pz input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--ac);border:3px solid var(--card)}
 .pz .pz-scrub::-webkit-slider-runnable-track{background:linear-gradient(to right,var(--ac) calc(var(--f,0)*100%),var(--plane) 0)}
+.pz-none{margin:0;line-height:1.5}.pz-none .ic{vertical-align:-3px;margin-right:4px;color:var(--actext)}
 .pz-err{margin:8px 0 0;color:var(--bad);font-weight:600;font-size:14.5px}
 .pz-tries{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:11px;font-size:14px;color:var(--mute)}
 .pz-tries button{min-height:36px;padding:3px 12px;font-size:14px;font-weight:500;gap:6px}
@@ -965,9 +966,9 @@ button.pz-link{border:0;background:none;min-height:36px;padding:0 4px;font-size:
  .pz-words,.pz-box.intro .pz-words{padding:12px var(--pg) 8px}.pz-now{margin:0}.pz-say{margin-bottom:8px;font-size:17px}.pz-box:is(.asking,.ended) .pz-say{min-height:0}
  .pz-box:not(.intro,.led) .pz-what{display:none}.pz-box:not(.intro) .pz-what{margin-bottom:10px;padding-bottom:10px}.pz-win .pz-what h3{margin-bottom:3px}.pz-what p+p{margin-top:5px}.pz-what .g{font-size:16px}.pz-what .pz-aim{font-size:20px;margin-bottom:6px}.pz-story{font-size:16px}.pz-intro .pz-wf{padding:0;background:none}
  .pz-box.ended .pz-pic{max-height:38vh}   /* the end card needs the room */
- .pz-ctl .go{flex:1;min-width:0}.pz-ctl button.pz-link{margin:0;padding:0;border:1px solid var(--hair2)}.pz-ctl button:is(.pz-link,.pz-more:not(.lead))>span,.pz-box.way [data-p=next]>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.pz-ctl .pz-more{margin:0!important}
- .pz-box.way [data-p=next]{flex:none}.pz-box.way [data-p=play],.pz-box.way:has([data-p=on].main) [data-p=which],.pz-box.more.way [data-p=which]{display:none}.pz-ctl [data-p=on],.pz-ctl [data-p=on].soft{margin:0;min-width:0}.pz-ctl:has(.lead) [data-p=on].soft{display:none}.pz-ctl .pz-more.lead{flex:1;border-color:transparent;background:var(--ac);color:var(--acink)}
- .asking .pz-past,.noted .pz-what .pz-hint,.pz-box:is(.s2,.s3):not(.way,.won,.showing) .pz-what :is(h3,.pz-hint,.pz-do){display:none}
+ .pz-ctl .go{flex:1;min-width:0}.pz-ctl button.pz-link{margin:0;padding:0;border:1px solid var(--hair2)}.pz-ctl button:is(.pz-link,.pz-more):not(.lead)>span,.pz-box.way [data-p=next]>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.pz-ctl .pz-more{margin:0!important}
+ .pz-box.way [data-p=next]{flex:none}.pz-box.way [data-p=play],.pz-box.way:has([data-p=on].main) [data-p=which],.pz-box.more.way [data-p=which]{display:none}.pz-ctl [data-p=on],.pz-ctl [data-p=on].soft{margin:0;min-width:0}.pz-ctl:has(.lead) [data-p=on].soft{display:none}.pz-ctl button:is(.pz-more,.pz-link).lead{flex:1;order:9;justify-content:center;border-color:transparent;background:var(--ac);color:var(--acink);font-weight:600;text-decoration:none}
+ .asking .pz-past,.noted .pz-what .pz-hint,.pz-box:is(.s2,.s3):not(.way,.won,.showing,.round) .pz-what :is(h3,.pz-hint,.pz-do){display:none}
  .pz-side.shut{display:none}.pz-secs{padding:14px var(--pg) 18px}
  .pz-box.asking{grid-template-rows:auto minmax(min(22vh,var(--tall,22vh)),auto) 20px minmax(min-content,1fr) auto auto}.pz-box.asking .pz-words{max-height:calc(78vh - 142px);max-height:calc(78dvh - 142px)}
  .pz-box.more:not(.asking,.intro){grid-template:"bar top" auto "pic pic" minmax(0,auto) "dots dots" 20px "words words" auto "turn turn" auto "side side" minmax(36%,1fr) "ctl ctl" auto/minmax(0,1fr) auto}.pz-box.more:not(.asking,.intro) .pz-words{max-height:24vh}.pz-box.more .pz-say{min-height:0}.pz-box.more .pz-past,.pz-box.more.asking .pz-side{display:none}.pz-box.more .pz-turn{display:none}
