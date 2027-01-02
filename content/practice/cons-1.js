@@ -1,4 +1,4 @@
-// Constraints for problems, chapters 1 to 4 (first half). One line each: "problem id: limit | limit".
+// Constraints for problems, the interview method, Python from zero, Tools of the trade and Core patterns (first half). One line each: "problem id: limit | limit".
 // tests/practice.py checks the limits against the inputs of the real tests; tools/draft_constraints.py drafts lines.
 CNS(`
 bme-framework-3: 0 ≤ len(cases) ≤ 1000 | each case is (nums, target); nums can be empty | pair_brute and pair_fast are given, don't rewrite them

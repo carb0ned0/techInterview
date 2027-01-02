@@ -1,4 +1,4 @@
-// Constraints for problems, chapters 8 (end) to 12. One line each: "problem id: limit | limit" (see cons-1.js).
+// Constraints for problems, OOP and design patterns (end), Low-level design case studies, How computers work, Operating systems and Computer networks. One line each: "problem id: limit | limit" (see cons-1.js).
 CNS(`
 lo6: borrow_day ≤ return_day ≤ 10⁶ | loan_days, per_day and cap are ≥ 0
 lo38: copies ≥ 0 for every book | day never goes back from one call to the next

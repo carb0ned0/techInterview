@@ -168,12 +168,12 @@ const check = (ok, name, info) => { console.log((ok ? "  ✓ " : "  ✗ ") + nam
     await pg.evaluate(() => { location.hash = "course"; }); await pg.waitForTimeout(400);
     const pct0 = await pg.evaluate(() => { window.scrollTo(0, 900); return document.querySelector(".cphero .ring").dataset.f; });
     const rows = () => pg.evaluate(() => [...document.querySelectorAll("#course .chmeta")].filter(x => /%/.test(x.textContent)).length), rows0 = await rows();   // chapters that show how far they are
-    await pg.evaluate(() => document.querySelector('#course a[href="#ch-2"]').focus({ preventScroll: true }));
+    await pg.evaluate(() => document.querySelector('#course a[href="#ch-tools"]').focus({ preventScroll: true }));
     await far({ solved: await pg.evaluate(() => Object.fromEntries(PB.map(p => [p.id, 1]))) }); await pg.waitForTimeout(300);
     const cr = await pg.evaluate(() => [document.querySelector(".cphero .ring").dataset.f, scrollY]);
     check(+cr[0] > +pct0 && cr[1] === 900, "the course page shows the new percentage without moving", [pct0, cr]);
     const rows1 = await rows(); check(rows1 > rows0 + 5, "and so does each chapter's row", [rows0, rows1]);
-    const kb = await pg.evaluate(() => document.activeElement.getAttribute("href")); check(kb === "#ch-2", "the keyboard stays on the chapter it was on", kb);
+    const kb = await pg.evaluate(() => document.activeElement.getAttribute("href")); check(kb === "#ch-tools", "the keyboard stays on the chapter it was on", kb);
     await pg.evaluate(() => { location.hash = "solve-w1"; }); await pg.waitForTimeout(700); await pg.waitForSelector("#solve .cm-editor", { state: "attached" });
     await pg.evaluate(() => { window._ed = WS.ed; WS.ed.set("mine = 1\n"); WS.ed.view.dispatch({ selection: { anchor: 4 } }); });
     await far({ solved: { h2: 1 }, "code:w1": "theirs = 2\n" }); await pg.waitForTimeout(1300);
@@ -214,7 +214,7 @@ const check = (ok, name, info) => { console.log((ok ? "  ✓ " : "  ✗ ") + nam
     await both("behav"); await one.fill("[data-story]", "S: The server was down."); check(await until(two, () => document.querySelector("[data-story]").value === "S: The server was down."), "a story is in the other tab's box too, so the next letter there doesn't replace it");
     await both("mock"); await one.click('#score [data-sc="0"]'); await until(two, () => document.querySelector('#score [data-sc="0"]').checked); await two.click('#score [data-sc="1"]');
     const sc = await two.evaluate(() => localStorage.getItem("tic:score")); check(sc === '{"0":true,"1":true}', "ticks made on the scorecard in both tabs are kept", sc);
-    await both("cp-4"); await two.evaluate(() => store.set("cp", { 1: { start: 1, pass: 2 } })); await one.waitForTimeout(400); await one.click("#cp-start");
+    await both("cp-3"); await two.evaluate(() => store.set("cp", { 1: { start: 1, pass: 2 } })); await one.waitForTimeout(400); await one.click("#cp-start");
     const cp = await one.evaluate(() => Object.keys(store.get("cp", {})).join()); check(cp === "1,4", "a checkpoint started here leaves the one passed there", cp);
     await both("solve-w3"); for (const t of tabs) { await t.waitForSelector("#solve .cm-editor", { state: "attached" }); await t.evaluate(() => document.querySelector('#ws-ltabs [data-t="notes"]').click()); }
     await one.evaluate(() => { WS.ed.set("a = 1\n"); document.querySelector("#ws-addcase").click(); const x = document.querySelector("#ws-notes"); x.value = "A set."; x.dispatchEvent(new Event("input")); }); await two.waitForTimeout(600); await two.evaluate(() => dispatchEvent(new Event("focus"))); await until(two, () => WS.ed.get() === "a = 1\n" && document.querySelector("#ws-notes").value);
@@ -331,7 +331,7 @@ const check = (ok, name, info) => { console.log((ok ? "  ✓ " : "  ✗ ") + nam
     await pg.evaluate(() => { location.hash = "roadmap"; }); await pg.waitForTimeout(900); await pg.evaluate(() => window.scrollTo(0, 300)); await pg.waitForTimeout(700); const ys = [];
     for (let i = 0; i < 2; i++) { await pg.reload(); await pg.waitForTimeout(1500); ys.push(await pg.evaluate(() => Math.round(scrollY))); }
     check(ys.every(y => Math.abs(y - 300) <= 2), "a reloaded page stands where it stood, also after the second time", ys);
-    await to("ch-5");
+    await to("ch-trees");
     const ch = await pg.evaluate(() => [document.querySelectorAll("#toc-list .tocl").length, document.querySelectorAll("#chapter .lrow").length, !!document.querySelector("#toc-list .tocnext")]);
     check(ch[0] === ch[1] && ch[0] > 5 && ch[2], "a chapter's contents are its lessons, with what's next", ch);
     await to("arena"); const ar = await st(); check(!ar.pin && ar.w > s1.w, "a page without sections has no empty column", ar);

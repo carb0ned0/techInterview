@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tech Interview">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<script>try{var _s=JSON.parse((localStorage.getItem("tic:settings")||localStorage.getItem("isprint:settings"))||"{}"),_t=matchMedia("(forced-colors: active)").matches?"system":_s.theme||"light",_d={dark:1,amoled:1,nord:1}[_t]||(_t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches),_r=document.documentElement;_r.dataset.theme=_d?"dark":"light";if({amoled:1,nord:1,sepia:1,forest:1}[_t])_r.dataset.skin=_t;if({blue:1,teal:1,violet:1,pink:1,orange:1}[_s.accent])_r.dataset.accent=_s.accent;var _a=_s.anim||"auto";_r.dataset.anim=_a==="auto"?(matchMedia("(prefers-reduced-motion: reduce)").matches?"off":"full"):_a;var _b=(localStorage.getItem("tic-device:bg")||"").split(" ");_r.style.setProperty("--bg0",_b[0]===_r.dataset.theme&&_b[1]||(_d?"#0d141b":"#fdfcf9"))}catch(e){}</script>
+<script>try{var _s=JSON.parse((localStorage.getItem("tic:settings")||localStorage.getItem("isprint:settings"))||"{}"),_t=matchMedia("(forced-colors: active)").matches?"system":_s.theme||"light",_d={dark:1,amoled:1,nord:1}[_t]||(_t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches),_r=document.documentElement;_r.dataset.theme=_d?"dark":"light";if({amoled:1,nord:1,sepia:1,forest:1}[_t])_r.dataset.skin=_t;if({blue:1,teal:1,violet:1,pink:1,orange:1}[_s.accent])_r.dataset.accent=_s.accent;if(_s.icons==="colour"){_r.dataset.icons="colour";_r.style.setProperty("--ick",Math.min(100,Math.max(20,+_s.icoStr||70))+"%")}var _a=_s.anim||"auto";_r.dataset.anim=_a==="auto"?(matchMedia("(prefers-reduced-motion: reduce)").matches?"off":"full"):_a;var _b=(localStorage.getItem("tic-device:bg")||"").split(" ");_r.style.setProperty("--bg0",_b[0]===_r.dataset.theme&&_b[1]||(_d?"#0d141b":"#fdfcf9"))}catch(e){}</script>
 <style>
 /* the start screen (below). Its rules stand here and not in css/site.css, so that it can be seen before that has arrived */
 .boot{position:fixed;inset:0;z-index:500;width:auto;height:auto;margin:0;padding:0;border:0;overflow:hidden;background:none;pointer-events:none;forced-color-adjust:none}
@@ -671,7 +671,7 @@ html:not([data-anim=off]) .boot>p:not(:empty){animation:bfade .5s}
 <div class="kgrid">
 <h4>Everywhere</h4>
 <dl>
-<dt><kbd>Ctrl</kbd>+<kbd>K</kbd> or <kbd>/</kbd></dt><dd>Search lessons, problems, pages and settings</dd>
+<dt><kbd>Ctrl</kbd>+<kbd>K</kbd> or <kbd>/</kbd></dt><dd>Search everything, and open apps and pages</dd>
 <dt><kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>→</kbd></dt><dd>Back / forward, to the place where you were</dd>
 <dt><kbd>Esc</kbd></dt><dd>Leave full screen</dd>
 </dl>

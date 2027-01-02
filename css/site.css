@@ -33,6 +33,17 @@
 :root{--i-toy:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M10 22V7a1 1 0 0 0-1-1H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5a1 1 0 0 0-1-1H2%27/%3E%3Crect x=%2714%27 y=%272%27 width=%278%27 height=%278%27 rx=%271%27/%3E%3C/svg%3E");--i-quick:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z%27/%3E%3C/svg%3E");--i-warn:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3%27/%3E%3Cpath d=%27M12 9v4%27/%3E%3Cpath d=%27M12 17h.01%27/%3E%3C/svg%3E");--i-speak:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M12 19v3%27/%3E%3Cpath d=%27M19 10v2a7 7 0 0 1-14 0v-2%27/%3E%3Crect x=%279%27 y=%272%27 width=%276%27 height=%2713%27 rx=%273%27/%3E%3C/svg%3E");--i-idea:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5%27/%3E%3Cpath d=%27M9 18h6%27/%3E%3Cpath d=%27M10 22h4%27/%3E%3C/svg%3E");--i-check:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%273%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M20 6 9 17l-5-5%27/%3E%3C/svg%3E")}
 .ic{width:1.15em;height:1.15em;flex:none;display:inline-block;vertical-align:-.2em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ic.icf{fill:currentColor}
+/* coloured icons (Settings, Appearance). js/icons.js says which family an icon belongs to. A family's colour is mixed with the colour the icon has anyway, --ick of it:
+   both have at least 3 to 1 on every ground, so the mix has too (tests/pages.js measures it). One colour, paper and forced colours: nothing here applies */
+@media screen and (forced-colors:none){
+ html[data-icons=colour]{--i-learn:#1a5dbb;--i-code:#a84400;--i-test:#6147c7;--i-keep:#037465;--i-draw:#b21659;--i-sys:#036e8b;--i-web:#4f7002;--i-ai:#9030a4;--i-set:#546577}
+ html[data-icons=colour][data-theme=dark]{--i-learn:#96c0fe;--i-code:#ffa47a;--i-test:#b9b3ff;--i-keep:#4bd6c2;--i-draw:#ff9cb6;--i-sys:#5fc9f2;--i-web:#a4cf6a;--i-ai:#e4a0f4;--i-set:#adc0d4}
+ .i-learn{--h:var(--i-learn)}.i-code{--h:var(--i-code)}.i-test{--h:var(--i-test)}.i-keep{--h:var(--i-keep)}.i-draw{--h:var(--i-draw)}.i-sys{--h:var(--i-sys)}.i-web{--h:var(--i-web)}.i-ai{--h:var(--i-ai)}.i-set{--h:var(--i-set)}
+ /* not on a filled ground, not when it can't be pressed, not inside a sentence, and not in the bar at the top, the editor and the player's pictures: the bar stays quiet, the others have colours of their own */
+ html[data-icons=colour] .ic[class*=" i-"]:not(.go *,:disabled *,p>*,.shelp *,.pz *,.wed *,.hbar *,.cmodes .on *){--icc:color-mix(in oklab,var(--h) var(--ick),currentColor);stroke:var(--icc)}
+ html[data-icons=colour] .ic[class*=" i-"] [fill]{fill:var(--icc,currentColor)}
+ html[data-icons=colour] :is(.chcard:not(.now),h1) .chno{color:color-mix(in oklab,var(--h) calc(var(--ick)*.8),var(--ink))}   /* words need 4.5 to 1 */
+}
 a:has(>.ic:first-child:not(.ext)){text-decoration:none}a:not(.btn,.hchip,.frow):has(>.ic:first-child:not(.ext)):hover{text-decoration:underline}
 .eli5>b:first-child::before,.call>b:first-child::before{content:"";display:inline-block;width:1.1em;height:1.1em;margin-right:7px;vertical-align:-.17em;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
 .call>b:first-child::before{--i:var(--i-idea)}
@@ -488,6 +499,8 @@ dialog#settings{padding:0;width:min(960px,96vw);height:min(720px,90vh);overflow:
 .tpv b{position:absolute;left:11%;top:9%;font-size:15px;line-height:1.2;font-weight:700}
 .tpv i{position:absolute;left:11%;right:11%;bottom:13%;height:36%;border-radius:5px;background:var(--card);box-shadow:0 0 0 1px var(--hair)}
 .tpv i::before,.tpv i::after{content:"";position:absolute;top:50%;translate:0 -50%}.tpv i::before{left:12%;width:10px;height:10px;border-radius:var(--leaf);background:var(--ac)}.tpv i::after{right:14%;width:46%;height:3px;border-radius:3px;background:var(--mute)}
+.icstr{display:flex;align-items:center;gap:14px;max-width:340px}.icstr input{min-width:0}.icstr output{width:3.2em;font-size:14px;font-variant-numeric:tabular-nums;color:var(--mute)}
+.icleg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 8px;margin:0;padding:0;list-style:none;font-size:14px}.icleg li{display:flex;align-items:center;gap:9px;margin:0}.icleg .ic{width:20px;height:20px}
 .swatches{--p:6px;display:flex;flex-wrap:wrap;gap:2px;margin:0 calc(-1*var(--p))}
 .swatches button{width:calc(28px + 2*var(--p));height:calc(28px + 2*var(--p));min-height:0;padding:var(--p);border:0;background:none}.swatches button:hover{background:var(--fill)}
 .swatches .tpv{display:grid;place-items:center;width:28px;height:28px;border-radius:var(--leaf);background:var(--ac);color:var(--acink)}
@@ -496,7 +509,7 @@ button.danger{border-color:color-mix(in srgb,var(--bad) 45%,transparent);color:c
 /* narrow: the control goes under the title, the explanation of the choice under the control */
 @container (max-width:600px){
  .srow:not(.sw){grid-template-columns:minmax(0,1fr);gap:10px}.srow>button,.srow>.dinp{justify-self:start}
- .srow .seg{display:flex;justify-self:stretch}.srow .seg button{flex:1 1 auto;justify-content:center}#set-daily label{display:block;margin-top:10px}
+ .icleg{grid-template-columns:repeat(2,minmax(0,1fr))}.srow .seg{display:flex;justify-self:stretch}.srow .seg button{flex:1 1 auto;justify-content:center}#set-daily label{display:block;margin-top:10px}
  .themes{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 .srow.wide.opt .sinfo{display:contents}.srow.wide.opt .shelp{order:1;margin:0}@container (max-width:600px){.srow.opt:not(.sw) .sinfo{display:contents}.srow.opt:not(.sw) .shelp{order:1;margin:0}}
@@ -824,11 +837,11 @@ dialog.pz-dlg{padding:22px 24px;width:min(540px,94vw)}dialog.pz-dlg h3{margin:0 
 .pz-f output{font:600 14px var(--mono);min-width:3.2em;text-align:right}
 .pz-num{display:flex}.pz-num input[type=text]{width:62px;text-align:center;border-radius:0;border-width:1px 0}
 .pz-num button{min-height:40px;padding:0 11px;border:1px solid var(--inbd);border-radius:8px 0 0 8px}.pz-num button:last-child{border-radius:0 8px 8px 0}
-.pz input[type=range]{-webkit-appearance:none;appearance:none;height:32px;background:none;flex:1;margin:0;min-width:70px;cursor:pointer;touch-action:pan-y}
-.pz input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:9px;background:var(--plane)}
-.pz input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7.5px;border-radius:50%;background:var(--ac);border:3px solid var(--card);box-shadow:0 0 0 1px var(--ac)}
-.pz input[type=range]::-moz-range-track{height:5px;border-radius:9px;background:var(--plane)}
-.pz input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--ac);border:3px solid var(--card)}
+:is(.pz,.srow) input[type=range]{-webkit-appearance:none;appearance:none;height:32px;background:none;flex:1;margin:0;min-width:70px;cursor:pointer;touch-action:pan-y}
+:is(.pz,.srow) input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:9px;background:var(--plane)}
+:is(.pz,.srow) input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7.5px;border-radius:50%;background:var(--ac);border:3px solid var(--card);box-shadow:0 0 0 1px var(--ac)}
+:is(.pz,.srow) input[type=range]::-moz-range-track{height:5px;border-radius:9px;background:var(--plane)}
+:is(.pz,.srow) input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--ac);border:3px solid var(--card)}
 .pz .pz-scrub::-webkit-slider-runnable-track{background:linear-gradient(to right,var(--ac) calc(var(--f,0)*100%),var(--plane) 0)}
 .pz-err{margin:8px 0 0;color:var(--bad);font-weight:600;font-size:14.5px}
 .pz-tries{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:11px;font-size:14px;color:var(--mute)}
@@ -1425,7 +1438,7 @@ a.tocdo:hover b{text-decoration:underline;text-decoration-thickness:1px;text-und
 .tocmk::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 1.5px var(--ac);opacity:0;transform:scale(.7)}
 .tocl.on .tocmk::after{opacity:1;transform:none}
 /* --- the search (js/find.js): one field, and under it one column of marks, one of names, one of notes. The menu's mark glides here too --- */
-dialog.find{width:min(640px,calc(100vw - 32px));height:min(592px,calc(100vh - 64px));height:min(592px,calc(100dvh - 64px));max-width:none;max-height:none;margin:max(20px,9vh) auto auto;padding:0;overflow:hidden;flex-direction:column}
+dialog.find{width:min(660px,calc(100vw - 32px));height:min(690px,calc(100vh - 64px));height:min(690px,calc(100dvh - 64px));max-width:none;max-height:none;margin:max(20px,min(9vh,50vh - 345px)) auto auto;padding:0;overflow:hidden;flex-direction:column}
 dialog.find[open]{display:flex}
 .fbar{display:flex;align-items:center;gap:12px;flex:none;height:58px;padding:0 14px 0 20px;border-bottom:1px solid var(--hair)}
 .fbar>.ic{width:18px;height:18px;color:var(--mute)}
@@ -1446,17 +1459,36 @@ dialog.find[open]{display:flex}
 .fm{max-width:44%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fm.df{width:50px}
 .fw{flex:1 1 0;max-width:none;text-align:right;opacity:0}.fn:has(+.fw){flex:0 1 auto}[aria-selected=true] .fw{opacity:1}   /* only the row you're on says where it belongs */
 .fno{width:40px;text-align:right;font-variant-numeric:tabular-nums}
-.fsel{position:absolute;left:8px;right:8px;top:0;border-radius:var(--r2);background:var(--acsoft)}
-html[data-anim=full] .fsel:not(.cut){transition:transform .16s var(--ease-step),height .16s var(--ease-step)}
+.fsel{position:absolute;left:0;top:0;border-radius:var(--r2);background:var(--acsoft)}
+html[data-anim=full] .fsel:not(.cut){transition:transform .16s var(--ease-step),height .16s var(--ease-step),width .16s var(--ease-step)}
+/* the apps and pages: an icon and one short name each */
+.ftiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}
+.ft{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:7px;min-width:0;min-height:84px;padding:10px 4px 8px;border:0;border-radius:var(--r2);background:none;color:var(--ink);font:500 13px/1.25 var(--font,"Hanken Grotesk",sans-serif);text-align:center;text-decoration:none;cursor:pointer;-webkit-touch-callout:none}
+.find .ft:hover{background:none;text-decoration:none}
+.fti{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:12px 4px;background:var(--fill)}.fti .nic{width:20px;height:20px;color:var(--actext)}
+[aria-selected=true]>.fti{background:var(--card)}
+.ftn{max-width:100%;overflow-wrap:break-word}
+.fedit{position:absolute;right:14px;top:0;display:none;min-height:30px;padding:0 10px;border:0;border-radius:var(--r1);background:none;color:var(--mute);font-size:13px;font-weight:600}.find.start .fedit{display:inline-flex}.fedit:hover{background:var(--fill);color:var(--ink)}
+.ftip{display:none;margin:18px 12px 0;color:var(--mute);font-size:13px}
+/* an answer without opening a page */
+.fans{align-items:flex-start;padding-block:10px}.fa{flex:1;min-width:0;font-weight:400;line-height:1.45}.fa b{display:block;font-size:16px;font-weight:650;overflow-wrap:anywhere}.fa>span{display:block;color:var(--mute);font-size:14px}.fans>.nic{margin-top:2px}.fans .fm{margin-top:2px;max-width:36%}
+/* Edit: the same grid, with what else there is under it */
+.find.edit>:not(.fe){display:none}.fe{display:flex;flex-direction:column;flex:1;min-height:0}.fe[hidden]{display:none}
+.fehead{display:flex;align-items:center;justify-content:space-between;flex:none;height:58px;padding:0 14px 0 20px;border-bottom:1px solid var(--hair)}.fehead h3{margin:0;font-size:17px}
+.febody{position:relative;flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 8px 20px}.febody>:is(p,h4,.acts){margin:0 12px}.febody>h4:not(.x){margin-block:20px 6px;color:var(--mute);font-size:12.5px;font-weight:600}
+.fehelp{color:var(--mute);font-size:14px}.fe-t{display:none}.febody>.checks{grid-template-columns:repeat(auto-fill,minmax(148px,1fr));margin:0 2px}.febody>.acts.acts{margin-top:18px}
+.ftb{position:absolute;left:calc(50% + 11px);top:5px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--card);box-shadow:0 0 0 1px var(--hair3);color:var(--mute)}.ftb .ic{width:12px;height:12px;stroke-width:2.6}.fe-off .ftb{color:var(--actext)}
+.fe .ft{user-select:none;-webkit-user-select:none}@media(hover:hover){.find .fe .ft:hover{background:var(--fill)}.fe .ft:hover .fti{background:var(--card)}}
+.fe .ft.drag{z-index:2;background:var(--card);box-shadow:var(--e3);cursor:grabbing}
 .fnote,.fnone{color:var(--mute);font-size:14px}.fnote{margin:12px 12px 0}
 .fnone{padding:36px 24px 22px;text-align:center}.fnone p{margin:4px auto 0;text-wrap:balance}.fnone b{display:block;color:var(--ink);font-size:16px;font-weight:650;overflow-wrap:anywhere}
 .fnone svg{width:52px;height:52px;margin-bottom:12px;fill:var(--acline);overflow:visible}.fnone path:first-child{transform:translate(-9px,9px)}.fnone path+path{transform:translate(9px,-9px)}
 .ffoot{display:flex;align-items:center;gap:18px;flex:none;height:42px;padding:0 20px;border-top:1px solid var(--hair);color:var(--mute);font-size:12.5px}
-.ffoot kbd{min-width:22px;margin-right:4px;padding:3px 5px;font-size:12.5px}.fcount{margin-left:auto;font-variant-numeric:tabular-nums}
-@media(pointer:coarse){dialog.find{height:min(640px,calc(100vh - 64px));height:min(640px,calc(100dvh - 64px))}.frow{min-height:48px}.ffoot{display:none}}   /* the footer is about keys */
+.ffoot kbd{min-width:22px;margin-right:4px;padding:3px 5px;font-size:12.5px}.fcount{margin-left:auto;font-variant-numeric:tabular-nums}:is(.fcount,.ftip) span+span{margin-left:18px}.ftip kbd{margin-right:4px}
+@media(pointer:coarse){dialog.find{height:min(640px,calc(100vh - 64px));height:min(640px,calc(100dvh - 64px))}.frow{min-height:48px}.ffoot,.fe-m{display:none}.start .ftip{display:block}.fe-t{display:inline}.fedit{min-width:44px;min-height:44px;margin-top:-7px}}   /* the footer is about keys */
 @media(pointer:coarse),(max-width:700px){.fbar{gap:4px;padding:0 6px 0 4px}.fbar>.ic,.fbar .fesc{display:none}.fbar button,.fbar .fback{display:inline-flex;width:44px;min-height:44px;font-size:18px}}
 /* a phone held sideways, or a keyboard on the screen: every line counts */
-@media(max-height:500px){dialog.find{height:calc(100vh - 16px);height:calc(100dvh - 16px);margin-top:8px}.fbar{height:48px}.ffoot{display:none}}
+@media(max-height:500px){dialog.find{height:calc(100vh - 16px);height:calc(100dvh - 16px);margin-top:8px}.fbar,.fehead{height:48px}.ffoot{display:none}}
 /* it opens in the logo's two steps, a little faster than other windows, and is gone at once */
 @keyframes findup{0%{opacity:0;transform:translateY(34px)}42%{opacity:1;transform:translateY(9px)}100%{opacity:1;transform:none}}
 html[data-anim=full] dialog.find[open]{animation-duration:.38s}
@@ -1469,7 +1501,8 @@ html[data-anim=full] dialog.find[open]{animation-duration:.38s}
  dialog.find{width:100vw;height:var(--vh,100dvh);margin:0;border-radius:0;background:var(--bg);box-shadow:none}@supports not (height:100dvh){dialog.find{height:var(--vh,100%)}}
  html[data-anim=full] dialog.find[open]{animation-name:findup}
  .fbar{height:calc(56px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top)}.ffoot{display:none}
- .flist{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+ .flist,.febody{padding-bottom:calc(20px + env(safe-area-inset-bottom))}.fehead{height:calc(56px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top)}.start .ftip{display:block}
+ .ftiles{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:6px}.fans .fm{max-width:none;grid-area:2/2/3/4;margin-top:4px}.fa{grid-column:2/4}.fedit{right:8px}
  .frow{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-content:center;align-items:start;gap:0 12px;min-height:52px;padding:6px 10px;font-size:16px}
  .frow :is(.pip,.nic){margin-top:3px}.fn{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal}
  .fm,.fm.df{grid-area:2/2/3/4;width:auto;max-width:none;text-align:left}.fw{opacity:1}.fno{grid-area:1/3;margin-top:2px}
@@ -2053,6 +2086,10 @@ dialog.pathdlg{padding:0;width:min(900px,96vw);height:min(760px,92vh);height:min
 @container page (max-width:900px){.stat{padding-inline:20px}}
 /* ---- covers of the course, a chapter and a checkpoint: words at the left, the ring at the right ---- */
 .cphero{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"t r" "s r";gap:24px 56px;align-items:start}
+/* the front page: under the title two ways on side by side, Continue and Today */
+.chero{grid-template-areas:"t r" "g r" "s r"}.cgos{grid-area:g;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:640px}.chero .cpstats{grid-area:s}
+.cgo{display:grid;grid-template:auto 1fr/auto minmax(0,1fr);gap:1px 12px;align-items:start;padding:13px 16px 14px 14px;text-wrap:balance}.cgo .ic{grid-row:1/3;width:20px;height:20px;margin-top:10px}.cgo small{font-size:13px;font-weight:550;line-height:1.4}.cgo b{font-size:15.5px;font-weight:650;line-height:1.35}
+.cgo:not(.go) :is(.ic,small){color:var(--mute)}.cgo:not(.go) .ic{color:var(--actext)}
 .cpt{grid-area:t}.cps{grid-area:s;display:grid;justify-items:start;gap:16px}.cphero>:is(.ring,.daymark){grid-area:r;align-self:center}
 .cphero .ring{--rl:1.7;margin-inline:calc(var(--d)*-.045)}.cphero.sm .ring{--rl:2}.cpp .daymark{width:clamp(96px,16cqi,172px)}   /* the margin: the line of the circle, not its box, ends where the text ends */
 /* nothing done yet: the empty ring holds the logo instead of a zero */
@@ -2061,6 +2098,8 @@ dialog.pathdlg{padding:0;width:min(900px,96vw);height:min(760px,92vh);height:min
 .cphero .lede{margin:14px 0 0;max-width:56ch;text-wrap:balance}
 h1 .chno{display:block;margin-bottom:8px;font-size:15px;line-height:1.4;font-weight:600;letter-spacing:0;color:var(--mute)}
 .cpstats{display:grid;gap:3px;max-width:62ch;margin:0;font-size:15px;line-height:1.45;color:var(--mute)}.cpstats b{font-size:18px;font-weight:650;color:var(--ink)}.cpstats b .ic{color:var(--ok)}.cpstats i{font-style:normal;white-space:nowrap}.cpstats u{text-decoration:none}
+/* where a chapter went that has moved: one line that can be closed */
+.mvd{display:flex;align-items:center;gap:8px;width:fit-content;max-width:100%;margin:28px 0 0;padding:4px 4px 4px 14px;border:1px solid var(--hair);border-radius:var(--r1);font-size:15px;line-height:1.45}.mvd .icon{flex:none;border:0;background:none;color:var(--mute);min-width:44px;min-height:44px}
 /* what's in a lesson, and what the marks mean: one quiet line between two hairlines */
 .ckey{position:relative;margin:44px 0 0;border-block:1px solid var(--hair)}.shkey{margin:0}
 .shkey summary{display:flex;align-items:center;gap:8px;min-height:56px;border-radius:var(--r1);cursor:pointer;list-style:none;font-size:15px}@media(hover:hover){.shkey summary:hover b{color:var(--actext)}}.shkey summary::-webkit-details-marker{display:none}.shkey summary b{margin-left:4px;font-weight:600}
@@ -2174,6 +2213,7 @@ html[data-anim=full] :is(.lrow,.cpcard).now .lrlab .ic{transition:transform .3s 
  .tdo>span.btn:not(.go){width:8px;height:8px;min-width:0;min-height:0;margin-right:4px;padding:0;border:solid var(--mute);border-width:1.6px 1.6px 0 0;border-radius:1px;transform:rotate(45deg);font-size:0}
  .phase{grid-template-columns:18px minmax(0,1fr) minmax(4.6em,max-content)}.phase em{grid-area:1/3}.phase .pbar{grid-column:2/-1;margin-top:7px}
  .cphero{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"t t" "r s";gap:20px 18px}.cphero>.ring{align-self:start}
+ .chero{grid-template-areas:"t t" "g g" "r s"}.cgos{gap:10px}.cgo{grid-template:auto 1fr/auto minmax(0,1fr);gap:5px 7px;padding:12px 12px 13px}.cgo .ic{grid-row:1;width:16px;height:16px;margin:1px 0 0}.cgo b{grid-column:1/-1;font-size:15px}
  .cps{display:contents}.cpstats{grid-area:s;align-self:center}.cps>:is(.btn,button){grid-column:1/-1;justify-self:start}.cpstats i{display:block;white-space:normal}.cpstats u{display:none}.cpstats u+i{margin-top:3px}
  .chero .ring{--rk:.5;--rl:2.6}.chero .ring small{display:none}.cphero.sm .ring{--rk:.6;--rl:2.6}
  .cpp{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"t t" "l r" "s r";column-gap:14px}.cprule{grid-area:l}.cpp .daymark{width:68px;margin:0}.cphid,.cpp~.ladder{margin-top:24px}.cphid+.ladder{margin-top:4px}

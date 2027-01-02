@@ -11,20 +11,7 @@ var LEVELS = {};
 var LVL = (id, ...lv) => { LEVELS[id] = lv.map(s => s.split(" ").filter(Boolean).map(x => { const [k, ...also] = x.split("+"); return { k, also }; })); };
 
 
-// ---------- 1. How to solve and explain a problem ----------
-LVL("method.framework", "xa1 bme-framework-1", "bme-framework-2 lm1", "bme-framework-3 ~0", "lm2");
-LVL("method.thinkaloud", "xa2 bme-thinkaloud-1 bme-thinkaloud-2 zm1", "bme-thinkaloud-3 zm2", "~0", "lm3");
-LVL("method.bigo", "xa3 bme-bigo-1 bme-bigo-2", "bme-bigo-3", "~0", "lm4");
-LVL("method.process", "xa6 zm7", "bme-process-1 bme-process-2 zm6 lm7", "bme-process-3 ~0", "lm8");
-LVL("method.learn", "xa8 bme-learn-1 bme-learn-2", "zm11 zm10 bme-learn-3 lm10", "~0", "lm11");
-LVL("method.stuck", "xa4 bme-stuck-1", "zm3 zm4 bme-stuck-2 bme-stuck-3", "~0", "lm5");
-LVL("method.testing", "xa5 me1 bme-testing-1 bme-testing-2", "zm5 bme-testing-3", "", "lm6");
-LVL("method.edgecases", "xa10 bme-edgecases-1 bme-edgecases-2 zm14", "me2 lm13", "bme-edgecases-3", "lm14");
-LVL("method.rubric", "xa7 bme-rubric-1 bme-rubric-2 zm8", "zm9", "bme-rubric-3 ~0", "lm9");
-LVL("method.mock", "xa11 lm15", "zm15 zm16 bme-mock-1", "bme-mock-2 bme-mock-3 ~0", "lm16");
-LVL("method.recognise", "xa9 zm12 bme-recognise-1", "bme-recognise-2 zm13", "bme-recognise-3 ~0", "lm12");
-
-// ---------- 2. Python from zero ----------
+// ---------- 1. Python from zero ----------
 LVL("py.start", "xa12 py1 bpy-start-1", "bpy-start-2 py2 lp1", "bpy-start-3", "lp2");
 LVL("py.vars", "xa13 py3 bpy-vars-1", "bpy-vars-2 py4 lp3 bpy-vars-3", "", "lp4");
 LVL("py.control", "xa14 py6 bpy-control-1", "bpy-control-2 py5 w6 lp5", "bpy-control-3", "lp6");
@@ -43,7 +30,7 @@ LVL("py.collections", "xa24 bpy-collections-1", "bpy-collections-2 bpy-collectio
 LVL("py.recursion", "xa25 w8 py28", "bpy-recursion-1 w7 bpy-recursion-2+py.comprehension py29+py.comprehension", "bpy-recursion-3+py.dicts pc4+py.dicts", "lp21+py.sorting");
 LVL("py.classes", "xa28", "py33+py.dicts py34+py.errors bpy-classes-1+py.errors", "lp25+py.errors bpy-classes-2+py.errors bpy-classes-3", "lp26");
 
-// ---------- 3. Tools of the trade ----------
+// ---------- 2. Tools of the trade ----------
 LVL("swe.cli", "xi1", "ni1+py.strings", "zf1+py.sorting+py.dicts en16+py.sorting+py.comprehension+py.strings ~0", "ni2+py.errors+py.dicts+py.strings");
 LVL("swe.git", "xi2", "zf2 ni3+py.sorting+py.dicts+py.comprehension", "en17+py.classes+py.dicts ~0", "ni4+py.dicts+py.comprehension");
 LVL("swe.vscode", "xi13", "zf15+py.sorting+py.dicts+py.comprehension", "zf14+py.files+py.strings ~0", "ni20+py.sorting+py.dicts+py.comprehension");
@@ -52,7 +39,7 @@ LVL("swe.testing", "xi5", "zf5 ni8+py.classes", "en20+py.dicts+py.comprehension 
 LVL("swe.debug", "xi7", "zf7+py.dicts+py.comprehension+py.strings", "en22+py.comprehension ~0", "ni11+py.comprehension");
 LVL("swe.agile", "xi11 zf12", "en25", "ni16+py.classes+py.errors+py.dicts", "ni17+py.errors+py.sorting+py.comprehension");
 
-// ---------- 4. Core patterns ----------
+// ---------- 3. Core patterns ----------
 LVL("dsa.arrays", "xb12 a5 a7", "bdsa-arrays-1 bdsa-arrays-2 a8 a9", "bdsa-arrays-3", "la6");
 LVL("dsa.hashing", "xb13 h3 a4 lx1 bdsa-hashing-1 la1", "h5 la2 h1 h2 a6 la3 a10 a3 bdsa-hashing-2+py.sorting h7+py.collections h4+py.collections+py.sorting", "bdsa-hashing-3 a1+py.collections h6+py.collections+py.sorting", "lx18");
 LVL("dsa.strings", "xb14 ls4 st12 ls2 st9 bdsa-strings-1", "st10 st2 ls1 st5 st1 bdsa-strings-2 st4 ls3 st6 st11 st7 ls5 ls6 st8 st3+dsa.hashing st13+dsa.hashing+py.collections", "bdsa-strings-3+py.sorting st14+py.sorting", "lx19");
@@ -66,7 +53,7 @@ LVL("dsa.recursion", "xb22 bdsa-recursion-1 bdsa-recursion-2 zm17", "bt1", "bdsa
 LVL("dsa.sort", "xb23 bdsa-sort-1 lx2", "so1", "bdsa-sort-2+dsa.recursion bdsa-sort-3+py.sorting so4+dsa.recursion so2+dsa.recursion", "lx26+py.sorting");
 LVL("dsa.bsearch", "xb24 bs1 bdsa-bsearch-1", "bdsa-bsearch-2 bs6 bs2 bs9 bs5 bs8 bs11 bs7 bdsa-bsearch-3 bs3 bs4 bs10", "bs12+dsa.hashing+py.classes+py.collections", "bs13+py.sorting");
 
-// ---------- 5. Python in depth ----------
+// ---------- 4. Python in depth ----------
 LVL("pydeep.names", "xpd1 bpd-names-1 lpd1", "zp1", "pd1+dsa.recursion bpd-names-2+dsa.recursion bpd-names-3", "lpd2+dsa.recursion");
 LVL("pydeep.oop", "xpd2", "bpd-oop-1 pd2", "bpd-oop-2 bpd-oop-3 zp2", "lpd3");
 LVL("pydeep.dunder", "xpd3", "lpd4 bpd-dunder-1", "pd3 zp3 bpd-dunder-2 bpd-dunder-3", "lpd5");
@@ -81,7 +68,7 @@ LVL("pydeep.pytest", "xpd11 bpd-pytest-1", "zp9 pd13 bpd-pytest-2", "bpd-pytest-
 LVL("pydeep.memory", "xpd12", "bpd-memory-1 pd14 lpd18+dsa.stack", "bpd-memory-2 zp10+dsa.stack bpd-memory-3+dsa.stack", "lpd19");
 LVL("pydeep.bytecode", "xpd13 lpd20 bpd-bytecode-1", "pd15 bpd-bytecode-2", "bpd-bytecode-3 zp11+dsa.hashing", "lpd21+dsa.recursion");
 
-// ---------- 6. Trees, graphs, heaps and dynamic programming ----------
+// ---------- 5. Trees, graphs, heaps and dynamic programming ----------
 LVL("dsa.monostack", "xb19 lk3 bdsa-monostack-1", "sk3 bdsa-monostack-2 lk4 sk1", "", "lk8 bdsa-monostack-3 lt6");
 LVL("dsa.tree", "xb25 tr1 tr2 bdsa-tree-1 tr3", "tr7 tr4 tr13 tr6 tr8 bdsa-tree-2+dsa.queue", "bdsa-tree-3 tr12+dsa.queue tr5+dsa.queue", "lx27");
 LVL("dsa.bst", "xb26 tr14 bdsa-bst-1 bdsa-bst-2", "tr9 tr15 tr10", "tr11+dsa.stack bdsa-bst-3+dsa.stack", "lx28");
@@ -99,7 +86,7 @@ LVL("dsa.patterns", "xb42", "zm18 bdsa-patterns-1+dsa.hashing bdsa-patterns-2 bd
 LVL("dsa.fastslow", "xb43 bdsa-fastslow-1 bdsa-fastslow-2 lx9", "dx3 dx4", "bdsa-fastslow-3", "lx40");
 LVL("dsa.quickselect", "xb44 bdsa-quickselect-1 lx10", "dx5 dx6", "bdsa-quickselect-2 bdsa-quickselect-3", "lx41");
 
-// ---------- 7. Advanced algorithms ----------
+// ---------- 6. Advanced algorithms ----------
 LVL("dsa.dijkstra", "xb30 bdsa-dijkstra-1 lx4", "bdsa-dijkstra-2+dsa.heap", "g11+dsa.heap g7+dsa.matrix bdsa-dijkstra-3+dsa.heap", "g10+dsa.hashing");
 LVL("dsa.shortest", "xb46 lx12", "bdsa-shortest-1 bdsa-shortest-2 bdsa-shortest-3 dx9", "dx10", "lx42+dsa.heap+dsa.matrix");
 LVL("dsa.unionfind", "xb31", "lx5 ad8 ad4 ad3 bdsa-unionfind-1+dsa.sort bdsa-unionfind-2", "bdsa-unionfind-3+dsa.sort", "lx31");
@@ -111,7 +98,7 @@ LVL("dsa.knapsack", "xb49 lx15", "dx15 bdsa-knapsack-1 dp10 dp13 dx16", "bdsa-kn
 LVL("dsa.twoheaps", "xb45", "bdsa-twoheaps-1 bdsa-twoheaps-2 lx11+dsa.bsearch", "bdsa-twoheaps-3 lx17+dsa.sort", "hp6 dx8+dsa.sort dx7+dsa.bsearch+dsa.sort");
 LVL("dsa.segtree", "xb41", "lx8 bdsa-segtree-1 dx2", "bdsa-segtree-2 bdsa-segtree-3 dx1 ad6", "ad9+dsa.hashing+dsa.sort lx38+dsa.bsearch+dsa.hashing+dsa.sort");
 
-// ---------- 8. OOP, SOLID and design patterns ----------
+// ---------- 7. OOP, SOLID and design patterns ----------
 LVL("lld.oop", "xc1 blld-oop-1 oc1", "o1 ld1 o2 oc2", "blld-oop-2 blld-oop-3 oc5 oc3+dsa.bsearch", "lo25");
 LVL("lld.solid", "xc2 blld-solid-1 ld3", "ld2 blld-solid-2", "blld-solid-3", "lo26");
 LVL("lld.uml", "xc3 blld-uml-1 zl1", "", "zl2+pydeep.typing blld-uml-2+dsa.stack blld-uml-3 ~0", "lo27");
@@ -125,7 +112,7 @@ LVL("lld.library", "xc15 lo6 blld-library-1", "blld-library-2", "blld-library-3 
 LVL("lld.vending", "xc16 blld-vending-1 lo7", "zl14", "blld-vending-2 blld-vending-3", "ld17");
 LVL("lld.lru", "xc27", "blld-lru-1 lo18 x2", "blld-lru-2+dsa.queue blld-lru-3", "ld29");
 
-// ---------- 9. Low-level design case studies ----------
+// ---------- 8. Low-level design case studies ----------
 LVL("lld.decorator", "xc8 blld-decorator-1", "ld9", "blld-decorator-2 blld-decorator-3 zl6", "lo32+pydeep.decorators+dsa.dp");
 LVL("lld.state", "xc9 lo3 blld-state-1", "ld10 zl7", "blld-state-2 blld-state-3", "lo33");
 LVL("lld.adapter", "xc10 blld-adapter-1 ld11", "zl8 blld-adapter-2 blld-adapter-3 lo24", "", "lo34");
@@ -147,7 +134,7 @@ LVL("lld.logger", "xc24 lo15 blld-logger-1", "blld-logger-2 zl21", "blld-logger-
 LVL("lld.atm", "xc25 blld-atm-1 lo16", "ld27", "blld-atm-2 blld-atm-3 zl22", "lo45");
 LVL("lld.notify", "xc26 lo17 blld-notify-1", "ld28 zl23", "blld-notify-2 blld-notify-3", "lo46");
 
-// ---------- 10. How computers work ----------
+// ---------- 9. How computers work ----------
 LVL("hw.binary", "xf33 hw2 hw3 hw1", "nf48+dsa.bits", "", "nf49+dsa.bits");
 LVL("hw.numbers", "xf48", "hw22+dsa.bits", "hw23+dsa.bits hw21+dsa.bits", "nf68+dsa.bits");
 LVL("hw.logic", "xf34", "hw4+dsa.bits", "hw5+dsa.bits", "nf50+dsa.bits");
@@ -160,7 +147,7 @@ LVL("hw.storage", "xf40 hw12 zs28", "nf56", "", "nf57");
 LVL("hw.gpu", "xf41 hw13", "zs29", "", "nf58");
 LVL("hw.embedded", "xf45", "hw18 zs32 nf63+dsa.bits", "", "nf64");
 
-// ---------- 11. Operating systems ----------
+// ---------- 10. Operating systems ----------
 LVL("os.intro", "xf1 sy1 zs1", "nf1", "~0", "nf2+dsa.queue");
 LVL("os.process", "xf2 nf3", "zs2", "sy2+dsa.stack ~0", "nf4");
 LVL("os.ipc", "xf14", "nf20 sy22 zs8", "", "nf21");
@@ -178,7 +165,7 @@ LVL("os.syscalls", "xf10 sy17", "zs5", "nf13", "nf14");
 LVL("os.io", "xf15 nf22", "zs9+pydeep.generators", "sy23+dsa.queue", "nf23");
 LVL("os.boot", "xf13", "zs7 zs6", "~0", "nf19+dsa.recursion");
 
-// ---------- 12. Computer networks ----------
+// ---------- 11. Computer networks ----------
 LVL("net.internet", "xf17 nw1", "zs11+dsa.bits", "", "nf26");
 LVL("net.url", "xf18", "zs12 nw2", "~0", "nf27");
 LVL("net.osi", "xf19 nw3", "zs13+dsa.bits", "", "nf28+dsa.bits");
@@ -196,7 +183,7 @@ LVL("net.sockets", "xf27 zs19", "nw13", "~0", "nf40");
 LVL("net.nat", "xf28 zs20", "nw14", "", "nf41+dsa.ll");
 LVL("net.routing", "xf29 nw16", "nw15+dsa.bits", "", "nf42+dsa.heap");
 
-// ---------- 13. Databases and SQL ----------
+// ---------- 12. Databases and SQL ----------
 LVL("db.intro", "xe10 sq1", "zd7 bdb-intro-1 bdb-intro-2 ldb10", "bdb-intro-3", "ldb14");
 LVL("db.sql", "xe11 sq2 sq3", "sq4 bdb-sql-1 bdb-sql-2 bdb-sql-3 ldb11", "", "ldb15");
 LVL("db.joins", "xe12 sq5 bdb-joins-1", "sq6 sq7 sq8 bdb-joins-2 bdb-joins-3", "", "ldb16");
@@ -215,7 +202,7 @@ LVL("db.isolation", "xe21 bdb-isolation-1 ldb6", "bdb-isolation-2 zd10", "bdb-is
 LVL("db.mvcc", "xe22 bdb-mvcc-1 ldb7", "sq28 bdb-mvcc-2 zd11", "bdb-mvcc-3", "ldb22");
 LVL("db.lsm", "xe24 ldb8 bdb-lsm-1", "sq29 sq30", "bdb-lsm-2 bdb-lsm-3", "ldb24");
 
-// ---------- 14. Programming languages and compilers ----------
+// ---------- 13. Programming languages and compilers ----------
 LVL("lang.interpreter", "xb1 nb1", "lg1", "zp12", "nb2+dsa.stack");
 LVL("lang.compiler", "xb2 nb3", "lg2", "", "lk9 lg3");
 LVL("lang.typing", "xb3", "nb4 lg4", "zp13+dsa.recursion", "nb5+dsa.recursion");
@@ -228,7 +215,7 @@ LVL("lang.jvm", "xb11", "zp22+dsa.bits", "nb19+dsa.bits ~0", "zp23");
 LVL("lang.rust", "xb9", "nb16", "zp19", "lg10");
 LVL("lang.wasm", "xb10", "nb17", "zp20+dsa.stack zp21+dsa.bits ~0", "nb18+dsa.stack");
 
-// ---------- 15. System design fundamentals ----------
+// ---------- 14. System design fundamentals ----------
 LVL("hld.intro", "xd1 bhld-intro-1 zh1", "bhld-intro-2", "bhld-intro-3 zh2+dsa.recursion ~0", "lh31");
 LVL("hld.scaling", "xd3 bhld-scaling-1", "sd3 zh3", "bhld-scaling-2 bhld-scaling-3", "lh33");
 LVL("hld.estimation", "xd2 sd2 sd1 bhld-estimation-1", "lh28", "bhld-estimation-2 bhld-estimation-3 ~0", "lh32");
@@ -244,7 +231,7 @@ LVL("hld.blob", "xd17 lh9 bhld-blob-1", "sd22 zh13", "bhld-blob-2 bhld-blob-3", 
 LVL("hld.ratelimit", "xd21 lh12 bhld-ratelimit-1", "sd27", "bhld-ratelimit-2+dsa.queue bhld-ratelimit-3 sd26+dsa.queue", "lh50");
 LVL("hld.url", "xd24", "lh14 bhld-url-1 zh18", "bhld-url-2 bhld-url-3 sd37 ~0", "lh52");
 
-// ---------- 16. Distributed systems ----------
+// ---------- 15. Distributed systems ----------
 LVL("dist.intro", "xe1 bdist-intro-1 sd60", "", "bdist-intro-2 bdist-intro-3 zd1+dsa.stack", "lq9");
 LVL("dist.consistency", "xe2 bdist-consistency-1 lq1 bdist-consistency-2", "sd61 zd2", "bdist-consistency-3", "lq10");
 LVL("dist.quorum", "xe3 sd62", "bdist-quorum-1 bdist-quorum-2 zd3 lq8", "bdist-quorum-3", "lq11");
@@ -255,7 +242,7 @@ LVL("dist.consensus", "xe4 bdist-consensus-1 lq2", "sd64 bdist-consensus-2 sd63"
 LVL("dist.clocks", "xe5 lq3", "bdist-clocks-1 bdist-clocks-2 sd65 sd66", "bdist-clocks-3", "lq13");
 LVL("dist.2pc", "xe6 lq4 bdist-2pc-1", "sd67 sd68 bdist-2pc-2", "bdist-2pc-3", "lq14");
 
-// ---------- 17. System design case studies ----------
+// ---------- 16. System design case studies ----------
 LVL("hld.sharding", "xd9 bhld-sharding-1 sd12", "sd11", "bhld-sharding-2+dsa.bsearch bhld-sharding-3", "lh39");
 LVL("hld.replication", "xd10 lh5", "bhld-replication-1 zh8", "bhld-replication-2 bhld-replication-3 sd13", "lh40");
 LVL("hld.consistenthash", "xd11", "lh6+dsa.bsearch bhld-consistenthash-1+dsa.bsearch", "bhld-consistenthash-2 bhld-consistenthash-3 zh9+dsa.bsearch", "sd14+dsa.bsearch");
@@ -286,7 +273,7 @@ LVL("hld.ratelimiter", "xd36 lh22", "bhld-ratelimiter-1", "bhld-ratelimiter-2 bh
 LVL("hld.llmapp", "xd37 bhld-llmapp-1", "sd56 sd55", "bhld-llmapp-2 bhld-llmapp-3 ~0", "lh64");
 LVL("hld.bloom", "xd41 lh25", "bhld-bloom-1 sd36 sd35", "bhld-bloom-2 bhld-bloom-3", "lh68+dsa.bits");
 
-// ---------- 18. Web development ----------
+// ---------- 17. Web development ----------
 LVL("web.how", "xh1", "wb1 wb2", "~0", "nh1");
 LVL("web.html", "xh2 wb4", "wb3+dsa.stack", "~0", "nh2+dsa.recursion");
 LVL("web.a11y", "xh15", "nh22 wb24", "wb25 ~0", "nh23+dsa.recursion");
@@ -305,7 +292,7 @@ LVL("web.oauth", "xh11", "nh16 ze4 wb18", "~0", "nh17");
 LVL("web.websockets", "xh13 nh20", "ze6", "~0", "wb20+dsa.bits");
 LVL("web.perf", "xh14", "wb23 wb22", "wb21+dsa.heap ~0", "nh21+dsa.dp+dsa.recursion");
 
-// ---------- 19. Mobile development ----------
+// ---------- 18. Mobile development ----------
 LVL("mobile.intro", "xi27 zf31 zf30", "ni42", "~0", "ni43+dsa.recursion");
 LVL("mobile.pwa", "xi33", "zf37", "en44", "ni53");
 LVL("mobile.ios", "xi28", "ni44", "zf32 en39+dsa.stack", "ni45+dsa.graph+dsa.stack");
@@ -316,7 +303,7 @@ LVL("mobile.rn", "xi31", "zf35", "en42+dsa.bsearch+dsa.prefix", "ni50+dsa.bsearc
 LVL("mobile.flutter", "xi32", "ni51 en43", "zf36+dsa.stack", "ni52");
 LVL("mobile.sd", "xi34", "ni54 zf38", "~0", "en45");
 
-// ---------- 20. Cloud and DevOps ----------
+// ---------- 19. Cloud and DevOps ----------
 LVL("cloud.intro", "xh18 en1", "ze8", "", "nh28");
 LVL("cloud.aws", "xh19 nh29", "en2 ze9", "~0", "nh30");
 LVL("cloud.vpc", "xh29 nh47", "ze18", "en13", "nh48");
@@ -332,7 +319,7 @@ LVL("cloud.gitops", "xh26 nh42", "ze15", "en10+dsa.recursion", "nh43");
 LVL("cloud.sre", "xh28 ze17", "en12", "~0", "nh46");
 LVL("cloud.cost", "xh31 nh51", "ze20 en15", "~0", "nh52");
 
-// ---------- 21. Security ----------
+// ---------- 20. Security ----------
 LVL("sec.intro", "xh32 ze21 sc18", "nh53", "", "nh54");
 LVL("sec.threatmodel", "xh45", "nh74 sc17", "ze31+dsa.recursion ~0", "nh75+dsa.recursion");
 LVL("sec.owasp", "xh33 nh55", "ze22 sc15", "~0", "nh56");
@@ -349,7 +336,7 @@ LVL("sec.zerotrust", "xh43", "ze29", "sc13", "nh71");
 LVL("sec.supply", "xh44", "nh72", "ze30 sc14+sec.hashing", "nh73+dsa.graph");
 LVL("sec.secrets", "xh46", "ze32 nh76+dsa.recursion", "sc16 ~0", "nh77");
 
-// ---------- 22. Engineering practice ----------
+// ---------- 21. Engineering practice ----------
 LVL("swe.gitadv", "xi3", "zf3 ni5+dsa.stack", "en18+dsa.bsearch+dsa.graph+dsa.stack", "ni6+dsa.bsearch");
 LVL("swe.tdd", "xi6", "zf6 en21", "", "ni10");
 LVL("swe.regex", "xi8 ni12", "zf8 en23", "", "ni13");
@@ -358,7 +345,7 @@ LVL("swe.semver", "xi12", "ni18", "en26 zf13+swe.regex", "ni19+dsa.recursion");
 LVL("swe.refactor", "xi14", "ni21 zf17 zf16", "~0", "ni22");
 LVL("swe.designdoc", "xi10 zf10", "zf11", "~0", "ni15");
 
-// ---------- 23. Data engineering ----------
+// ---------- 22. Data engineering ----------
 LVL("data.intro", "xg44", "za14", "za15 ~0", "ng68");
 LVL("data.pandas", "xg45", "za16 ml56", "~0", "ng69");
 LVL("data.stats", "xg46 ml57", "ml58", "", "ng70");
@@ -373,7 +360,7 @@ LVL("data.spark", "xg52 za21", "ml65", "ng80", "ng81");
 LVL("data.streaming", "xg53", "ng82 za22 ml66", "", "ng83");
 LVL("data.airflow", "xg54 za23", "ng84", "ml67", "ng85+dsa.dp+dsa.recursion");
 
-// ---------- 24. Machine learning ----------
+// ---------- 23. Machine learning ----------
 LVL("ml.intro", "xg1 ml1", "ng1 za1+sec.hashing", "~0", "ng2");
 LVL("ml.linalg", "xg2 ml2 ml3", "ng3", "", "ng4");
 LVL("ml.probability", "xg3 ml4 ml5", "ng5", "", "ng6");
@@ -396,7 +383,7 @@ LVL("ml.recsys", "xg16 ng23", "ml23 ml22", "", "ng24");
 LVL("ml.rl", "xg17 ng25", "ml24", "", "za10");
 LVL("ml.mlsd", "xg18 ng26", "ml25", "za11+dsa.bsearch ~0", "ng27");
 
-// ---------- 25. LLMs and AI engineering ----------
+// ---------- 24. LLMs and AI engineering ----------
 LVL("llm.intro", "xg22 zg1", "ml30 ng32", "", "ng33");
 LVL("llm.tokens", "xg23 ng34", "zg2", "", "ml31");
 LVL("llm.embeddings", "xg24 ml32", "zg3", "", "ng35");
@@ -420,7 +407,7 @@ LVL("llm.reasoning", "xg39", "ml51 ng60 zg14+swe.regex", "", "ng61+swe.regex+dsa
 LVL("llm.multimodal", "xg40 ml52", "zg15", "", "ng62");
 LVL("llm.diffusion", "xg41 ng63", "zg16 ml53", "", "ng64");
 
-// ---------- 26. Graphics, games and GPU computing ----------
+// ---------- 25. Graphics, games and GPU computing ----------
 LVL("gfx.color", "xi15 en27", "zf18", "", "ni23");
 LVL("gfx.jpeg", "xi16", "ni24 zf19", "", "en28");
 LVL("gfx.video", "xi17 zf20", "en29+dsa.stack", "", "ni25");
@@ -434,12 +421,25 @@ LVL("gfx.bezier", "xi24", "zf27 en36 ni37+swe.regex", "", "ni38+dsa.recursion");
 LVL("gfx.cuda", "xi25 ni39", "zf28 en37", "", "ni40");
 LVL("gfx.ar", "xi26", "ni41 zf29", "", "en38");
 
-// ---------- 27. Hardware in depth ----------
+// ---------- 26. Hardware in depth ----------
 LVL("hw.ai", "xf42 zs30", "hw14", "", "nf59");
 LVL("hw.isa", "xf43", "nf60+dsa.bits", "hw15+dsa.bits zs31+dsa.bits", "nf61");
 LVL("hw.pipeline", "xf44 hw17", "hw16", "", "nf62");
 LVL("hw.8bit", "xf46", "nf65+dsa.bits", "hw19+dsa.bits zs33+dsa.bits ~0", "nf66+dsa.bits");
 LVL("hw.quantum", "xf47 nf67", "hw20", "", "zs34+dsa.bits");
+
+// ---------- 27. How to solve and explain a problem ----------
+LVL("method.framework", "xa1 bme-framework-1", "bme-framework-2 lm1", "bme-framework-3 ~0", "lm2");
+LVL("method.thinkaloud", "xa2 bme-thinkaloud-1 bme-thinkaloud-2 zm1", "bme-thinkaloud-3 zm2", "~0", "lm3");
+LVL("method.bigo", "xa3 bme-bigo-1 bme-bigo-2", "bme-bigo-3", "~0", "lm4");
+LVL("method.process", "xa6 zm7", "bme-process-1 bme-process-2 zm6 lm7", "bme-process-3 ~0", "lm8");
+LVL("method.learn", "xa8 bme-learn-1 bme-learn-2", "zm11 zm10 bme-learn-3 lm10", "~0", "lm11");
+LVL("method.stuck", "xa4 bme-stuck-1", "zm3 zm4 bme-stuck-2 bme-stuck-3", "~0", "lm5");
+LVL("method.testing", "xa5 me1 bme-testing-1 bme-testing-2", "zm5 bme-testing-3", "", "lm6");
+LVL("method.edgecases", "xa10 bme-edgecases-1 bme-edgecases-2 zm14", "me2 lm13", "bme-edgecases-3", "lm14");
+LVL("method.rubric", "xa7 bme-rubric-1 bme-rubric-2 zm8", "zm9", "bme-rubric-3 ~0", "lm9");
+LVL("method.mock", "xa11 lm15", "zm15 zm16 bme-mock-1", "bme-mock-2 bme-mock-3 ~0", "lm16");
+LVL("method.recognise", "xa9 zm12 bme-recognise-1", "bme-recognise-2 zm13", "bme-recognise-3 ~0", "lm12");
 
 // ---------- 28. Behavioural interviews and communication ----------
 LVL("behav.explain", "xj1", "zb1+swe.regex", "zb2+swe.regex ~0", "nj1+dsa.recursion");

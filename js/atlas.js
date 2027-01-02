@@ -406,8 +406,9 @@ function dayPlan(now, path, ok) {
 // The logo as two things to do: Today's two lists, or a chapter's lessons and its checkpoint. The one that is done fills its leaf, both together join.
 const dayMark = (a, b, still, label) => `<svg class="daymark${still ? " still" : ""}" viewBox="14 -3 86 86" role="img" aria-label="${label || (a && b ? "Everything on today's list is done" : a ? "The first part of today's list is done" : b ? "The second part of today's list is done" : "Today's list has two parts")}">${!a === !b ? `<path class="dm0" d="${MARK}"/>` : ""}${LEAVES.map((d, i) => `<path class="dl${i + 1}${[a, b][i] ? " on" : ""}" d="${d}"/>`).join("")}${a && b ? `<path class="dm1" d="${MARK}"/>` : ""}<g class="dnx"><path transform="translate(70.4 -7) scale(.34)" d="${LEAVES[1]}"/></g></svg>`;
 const Stat = (n, key, label, more = "") => `<div class="stat"><b>${Cnt(n, key)}${more}</b><span>${label}</span></div>`;
-function drawHome() {
-  const el = $("#home"), stOf = c => progOf(c).s, MP = myPath(), nl = nextLesson(), nc = nl && nl.c, T = todayList(), due = T.due.length, t = alog[today()] || {};
+// What stands on Today's list now. The page draws it, and the button on the course page says it in a few words.
+function todayPlan() {
+  const stOf = c => progOf(c).s, MP = myPath(), nl = nextLesson(), nc = nl && nl.c, T = todayList(), due = T.due.length, t = alog[today()] || {};
   const onP = MP.own && new Set(MP.ls.flatMap(l => (coursePractice()[l.c.id] || []).map(p => p.id))), PS = onP ? sortedPB.filter(p => onP.has(p.id)) : sortedPB;   // your own path: its problems only
   const nowP = onP && nl && new Set(nl.ch.ls.flatMap(c => (coursePractice()[c.id] || []).map(p => p.id)));   // there, from the chapter you're in first
   const nextP = (nowP && PS.find(p => !solved[p.id] && nowP.has(p.id))) || PS.find(p => !solved[p.id] && p.pr === 1) || PS.find(p => !solved[p.id]);
@@ -415,16 +416,9 @@ function drawHome() {
   const s = n => n === 1 ? "" : "s", names = (L, f) => L.slice(0, 3).map(f).join(", ") + (L.length > 3 ? ` and ${L.length - 3} more` : "");
   const had = (() => { try { const P = JSON.parse(localStorage.getItem("tic-device:today")); return P.d === today() && [P.again, P.shaky, P.cp].some(L => L && L.length); } catch (e) { return false; } })();   // what was done today keeps its row and its tick
   const starting = !conf.length && !Object.keys(srs).length && !T.n && !had;   // no lesson finished yet: a welcome with one first step, not four zeros
-  const P = starting ? {} : dayPlan({ cards: due, again: T.rsd.map(p => p.id), shaky: T.shaky.map(c => c.id), cp: T.cps.map(ch => ch.no), les: nc && nc.id, code: nextP && nextP.id, expl: expl && expl.id }, MP.ch.map(chKey).join("|"), (k, id) => k === "code" ? solved[id] : k === "les" ? CI[id] && stOf(CI[id]) >= 2 : t.e > 0);
-  // One row: k its name for grow(), ok done, more: another link once it's done. The whole row is one link, named by its title; the button is a picture of it.
-  // Only the first open row has the filled button.
-  let first = true;
-  const item = ({ k, ok, ic, t, sub, href, btn, more }) => {
-    const now = !ok && href && first; if (now) first = false;
-    return `<li class="tdo${ok ? " ok" : now ? " now" : ""}"><span class="tck" aria-hidden="true" data-mv="tick" data-g="td:${k}" data-v="${ok ? 1 : 0}">${Ic(ok ? "check" : ic)}</span><div>${href ? `<a class="tdl" href="${href}"${k === "cards" ? " data-due" : ""}><b>${t}</b></a>` : `<b>${t}</b>`}${ok ? `<span class="vh"> (done)</span>` : ""}<span class="small">${sub}</span></div>${ok ? more ? `<a class="btn" href="${more[0]}">${more[1]}</a>` : "" : href ? `<span class="btn${now ? " go" : ""}" aria-hidden="true">${btn}</span>` : ""}</li>`;
-  };
+  const P = starting ? {} : dayPlan({ cards: due, again: T.rsd.map(p => p.id), shaky: T.shaky.map(c => c.id), cp: T.cps.map(cpKey), les: nc && nc.id, code: nextP && nextP.id, expl: expl && expl.id }, MP.ch.map(chKey).join("|"), (k, id) => k === "code" ? solved[id] : k === "les" ? CI[id] && stOf(CI[id]) >= 2 : t.e > 0);
   // ---- the first part: what keeps it. A row is here when it's due, or was due earlier today
-  const probs = (P.again || []).map(id => PBI[id]).filter(Boolean), shk = (P.shaky || []).map(id => CI[id]).filter(Boolean), cpc = T.cps[0] || courseChapters().find(ch => (P.cp || []).includes(ch.no) && chState(ch).done);   // not one with a lesson that was opened again
+  const probs = (P.again || []).map(id => PBI[id]).filter(Boolean), shk = (P.shaky || []).map(id => CI[id]).filter(Boolean), cpc = T.cps[0] || courseChapters().find(ch => (P.cp || []).includes(cpKey(ch)) && chState(ch).done);   // not one with a lesson that was opened again
   const keep = [
     due ? { k: "cards", ic: "drill", t: `Review ${nf(due)} card${s(due)}`, sub: `${T.rc ? `${nf(T.rc)} key point${s(T.rc)} and term${s(T.rc)}` : ""}${T.rc && due - T.rc ? ", " : ""}${due - T.rc ? `${nf(due - T.rc)} interview question${s(due - T.rc)}` : ""} from ${T.les} lesson${s(T.les)}, mixed. Say each answer before you show it.`, href: "#drill", btn: "Start" }
       : P.cards && { k: "cards", ok: 1, t: "Review your cards", sub: t.r ? `You reviewed ${t.r} today.` : "None are left for today.", href: "#drill" },
@@ -432,17 +426,33 @@ function drawHome() {
       : probs.length && { k: "again", ok: 1, t: `Solve ${probs.length} problem${s(probs.length)} again`, sub: names(probs, p => esc(p.t)) + ".", href: "#solve-" + probs[0].id },
     T.shaky.length ? { k: "shaky", ic: "eye", t: `Look again at ${T.shaky.length === 1 ? "a lesson" : T.shaky.length + " lessons"} that didn't land`, sub: `You marked ${T.shaky.length === 1 ? "it" : "them"} Shaky or Lost: ${names(T.shaky, c => `<a href="#c-${c.id}">${esc(c.n)}</a>`)}. Take the short version or the picture, then answer “Did it land?” again.`, href: "#c-" + T.shaky[0].id, btn: "Open" }
       : shk.length && { k: "shaky", ok: 1, t: `Look again at ${shk.length === 1 ? "a lesson" : shk.length + " lessons"}`, sub: names(shk, c => esc(c.n)) + ".", href: "#c-" + shk[0].id },
-    T.cps.length ? { k: "cp", ic: "flag", t: `Take the checkpoint of Chapter ${cpc.no}`, sub: `Every lesson of “${esc(cpc.ch.n)}” is done. The checkpoint is the last thing it needs${T.cps.length > 1 ? `, and ${T.cps.length - 1} more chapter${s(T.cps.length - 1)} wait${T.cps.length === 2 ? "s" : ""} for theirs` : ""}.`, href: "#cp-" + cpc.no, btn: "Open" }
-      : cpc && { k: "cp", ok: 1, t: `Take the checkpoint of Chapter ${cpc.no}`, sub: `Passed: “${esc(cpc.ch.n)}” is finished.`, href: "#ch-" + cpc.no },
+    T.cps.length ? { k: "cp", ic: "flag", t: `Take the checkpoint of Chapter ${cpc.no}`, sub: `Every lesson of “${esc(cpc.ch.n)}” is done. The checkpoint is the last thing it needs${T.cps.length > 1 ? `, and ${T.cps.length - 1} more chapter${s(T.cps.length - 1)} wait${T.cps.length === 2 ? "s" : ""} for theirs` : ""}.`, href: "#cp-" + cpc.at, btn: "Open" }
+      : cpc && { k: "cp", ok: 1, t: `Take the checkpoint of Chapter ${cpc.no}`, sub: `Passed: “${esc(cpc.ch.n)}” is finished.`, href: "#ch-" + cpc.at },
   ].filter(Boolean);
-  const kept = keep.length > 0 && keep.every(x => x.ok);
   // ---- the second part: something new. The lesson and the problem stay the ones the day began with
   const les = lessonInfo(P.les) || nl, lesOk = les && stOf(les.c) >= 2, cod = PBI[P.code] || nextP, codOk = cod && solved[cod.id], exc = CI[P.expl] || expl;
   const news = [
     les && { k: "les:" + les.c.id, ok: lesOk, ic: "course", t: "Lesson: " + esc(les.c.n), sub: `${les.num} · ${esc(DI[les.c.d].n)}, ${LV[les.c.lv][0]} ${LV[les.c.lv][1]}${lesOk ? "" : stOf(les.c) ? ` · ${pct(progOf(les.c).S.f)} done` : ". It tells you what to do next at every step."}`, href: "#c-" + les.c.id, btn: stOf(les.c) ? "Continue" : "Start", more: nc && ["#c-" + nc.id, `Next: ${nl.num} ${Ic("fwd")}`] },
-    cod && { k: "code:" + cod.id, ok: codOk, ic: "arena", t: "Code: " + esc(cod.t), sub: codOk ? "Solved. Every test passes." : "Use the method: clarify, examples, brute force, improve, code, test. Talk out loud.", href: "#solve-" + cod.id, btn: "Solve", more: nextP && ["#solve-" + nextP.id, `Another one ${Ic("fwd")}`] },
+    cod && { k: "code:" + cod.id, ok: codOk, ic: "arena", t: "Code: " + esc(cod.t), sub: codOk ? "Solved. Every test passes." : 'Use the <a href="#c-method.framework">method</a>: clarify, examples, brute force, improve, code, test. Talk out loud.', href: "#solve-" + cod.id, btn: "Solve", more: nextP && ["#solve-" + nextP.id, `Another one ${Ic("fwd")}`] },
     exc && { k: "expl:" + exc.id, ok: t.e > 0, ic: "speak", t: "Explain out loud: " + esc(exc.n), sub: "Two minutes, as if to an interviewer. Explaining shows you the gaps that reading hides.", href: "#c-" + exc.id + "/explain", btn: "Explain" },
   ].filter(Boolean);
+  return { stOf, MP, nl, nc, T, due, t, s, starting, keep, news, lesOk };
+}
+function todayWords() {
+  const { T, due, starting, news } = todayPlan(), open = k => news.some(x => !x.ok && x.k.startsWith(k)) ? 1 : 0;
+  if (starting) return "Your first step, and how it works";
+  return [[due, "review"], [T.cps.length, "checkpoint"], [T.shaky.length + open("les:"), "lesson"], [T.rsd.length + open("code:"), "problem"]].filter(x => x[0]).map(([n, w]) => `${nf(n)}\u00a0${w}${n === 1 ? "" : "s"}`).join(", ") || (open("expl:") ? "1 idea to explain" : "All done for today");
+}
+function drawHome() {
+  const el = $("#home"), { stOf, MP, nl, nc, T, due, t, s, starting, keep, news, lesOk } = todayPlan();
+  // One row: k its name for grow(), ok done, more: another link once it's done. The whole row is one link, named by its title; the button is a picture of it.
+  // Only the first open row has the filled button.
+  let first = true;
+  const item = ({ k, ok, ic, t, sub, href, btn, more }) => {
+    const now = !ok && href && first; if (now) first = false;
+    return `<li class="tdo${ok ? " ok" : now ? " now" : ""}"><span class="tck" aria-hidden="true" data-mv="tick" data-g="td:${k}" data-v="${ok ? 1 : 0}">${Ic(ok ? "check" : ic)}</span><div>${href ? `<a class="tdl" href="${href}"${k === "cards" ? " data-due" : ""}><b>${t}</b></a>` : `<b>${t}</b>`}${ok ? `<span class="vh"> (done)</span>` : ""}<span class="small">${sub}</span></div>${ok ? more ? `<a class="btn" href="${more[0]}">${more[1]}</a>` : "" : href ? `<span class="btn${now ? " go" : ""}" aria-hidden="true">${btn}</span>` : ""}</li>`;
+  };
+  const kept = keep.length > 0 && keep.every(x => x.ok);
   const newed = news.every(x => x.ok), mins = Math.max(1, Math.round(due * .6 + T.rsd.length * 12 + T.shaky.length * 3));
   const nToday = dayActs(dayKey(new Date())).n;
   // the logo joins once, when the first part has just become done
@@ -454,7 +464,7 @@ function drawHome() {
   el.innerHTML = `<header class="hero home-hero">
    <div class="hht"><p class="hhd">${new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</p><h1>Today</h1><p class="lede">${say}</p></div>
    ${dayMark(!starting && keep.every(x => x.ok), !starting && newed, Motion.view === el)}
-   ${starting ? "" : `<div class="stats">${Stat(streak(), "td:streak", "day streak", streak() ? Ic("fire") : "")}${Stat(due, "td:due", `card${s(due)} due`)}${Stat(nToday, "td:act", "done today")}</div>`}</header>
+   ${starting ? "" : `<div class="stats">${Stat(streak(), "td:streak", "day streak", streak() ? Ic("fire") : "")}${Stat(due, "td:due", `card${s(due)} due`)}${Stat(nToday, "td:act", "done today")}</div>`}</header>${movedNote()}
   ${starting ? `<section class="tds"><h2 class="tdh">${Sh("start")}Your first step</h2>
   <ol class="todo" id="td-new">${item({ k: "les:" + nc.id, ic: "course", t: `${nl.num} ${esc(nc.n)}`, sub: `Chapter ${nl.ch.no}, ${esc(nl.ch.ch.n)}: ${esc((nl.ch.ch.why || "").replace(/^[A-Z](?=[a-z ])/, x => x.toLowerCase()))}`, href: "#c-" + nc.id, btn: stOf(nc) ? "Continue" : "Start here" })}</ol></section>
   <section class="hiw"><h2 class="vh">How it works</h2><ol class="todo" id="td-keep">${[["read", "Learn", "One lesson at a time, from zero. It tells you what to do next at every step."], ["solve", "Practise", "Write code in the page, from easy to hard, and explain ideas out loud."], ["keep", "Keep", "When you finish a lesson, its key points come back here after a day, then after 3, 7, 16 and 35 days."]].map(([k, n, x]) => `<li>${Sh(k)}<b>${n}</b><span class="small">${x}</span></li>`).join("")}</ol></section>`
@@ -739,7 +749,7 @@ function doneHTML(c, live) {
     const nch = aroundCh(L.ch).next, X = chState(L.ch), top = ls.filter(x => conStatus(x) === 3).length;
     // the lessons are one of the two things a chapter needs: the checkpoint is the other
     if (!X.done) return card("", "Lesson done", c.n, `${chapBar(d, d)}<p class="small">All ${d} lessons of Chapter ${L.ch.no} are done. One thing left to finish the chapter: its checkpoint, ${cpList(L.ch).length} mixed problems without the lessons open.</p>`,
-      `<a class="btn go" href="#cp-${L.ch.no}">${Ic("flag")} Take the checkpoint</a>${nch ? `<a class="btn" href="#ch-${nch.no}">Chapter ${nch.no}: ${esc(nch.ch.n)} ${Ic("fwd")}</a>` : ""}`);
+      `<a class="btn go" href="#cp-${L.ch.at}">${Ic("flag")} Take the checkpoint</a>${nch ? `<a class="btn" href="#ch-${nch.at}">Chapter ${nch.no}: ${esc(nch.ch.n)} ${Ic("fwd")}</a>` : ""}`);
     return card(" chdone", `Chapter ${L.ch.no} complete`, L.ch.ch.n, `<div class="dcpips" aria-hidden="true" style="--of:${d}">${ls.map((x, i) => `<span class="dcpip${conStatus(x) === 3 ? " m" : ""}" style="--i:${i}">${Ic(conStatus(x) === 3 ? "star" : "check")}</span>`).join("")}</div>
     <p class="small">All ${d} lessons done${top ? `, ${top === d ? "all" : top} of them mastered` : ""}${X.cp ? ", and the checkpoint passed" : ""}.${conStatus(c) < 3 ? " The level 4 problems are still there as a bonus." : ""}</p>`,
       nch ? toChapter(nch) : pathEnd());
@@ -767,7 +777,7 @@ function openConcept(id, sub) {
   const wmin = Math.max(5, 5 * Math.round(mins / 5)), wh = Math.floor(wmin / 60), wm = wmin % 60;
   const play = typeof PLAYER !== "undefined" && PLAYER.has(c.id), vid = videoHTML(c), gate = recallGate(c);
   const exHTML = (x, k) => { const key = "ex:" + c.id + ":" + k; C[key] = x.code || ""; return `<div class="wex">${x.t ? `<h3>${esc(x.t)}</h3>` : ""}${x.h || ""}${x.code ? `<pre data-c="${key}" data-l="${x.lang || "py"}"></pre>` : ""}${x.after || ""}</div>`; };
-  el.innerHTML = `<p class="crumb"><a href="#course">Course</a>&nbsp;› ${L ? `<a href="#ch-${L.ch.no}">Chapter ${L.ch.no}: ${esc(L.ch.ch.n)}</a>&nbsp;› Lesson ${L.num}` : `<a href="#dom-${d.id}">${Ic("d-" + d.id)} ${esc(d.n)}</a>`}</p>
+  el.innerHTML = `<p class="crumb"><a href="#course">Course</a>&nbsp;› ${L ? `<a href="#ch-${L.ch.at}">Chapter ${L.ch.no}: ${esc(L.ch.ch.n)}</a>&nbsp;› Lesson ${L.num}` : `<a href="#dom-${d.id}">${Ic("d-" + d.id)} ${esc(d.n)}</a>`}</p>
   <h1>${L ? `<span class="lnum">${L.num}</span> ` : ""}${esc(c.n)}</h1>
   <p class="lmeta">${c.pr ? pill(c.pr) : ""}<span title="${LV[c.lv][2]}">${LV[c.lv][0]} ${LV[c.lv][1]}</span><span>about ${wh ? wh + " h" : ""}${wh && wm ? " " : ""}${wm ? wm + " min" : ""}</span></p>
   <i class="lbar0" aria-hidden="true"></i>
@@ -1114,7 +1124,7 @@ function wireHeat(root) {
 function pathRows() {
   const P = myPath(), now = pathNow(), stOf = c => progOf(c).s;
   const row = (key, to, name, why, chs) => { const cs = chs.flatMap(ch => ch.ls), d = cs.filter(c => stOf(c) >= 2).length, cur = chs.includes(now);
-    return `<a class="phase${cur ? " cur" : ""}" href="#ch-${to.no}"${cur ? ' aria-current="step"' : ""}>${stDot(chs.every(ch => chState(ch).done) ? 2 : d || cs.some(c => progOf(c).S.f > 0) ? 1 : 0, Math.min(.95, avgF(cs, progMap(cs))))}<span><b>${esc(name)}</b><span class="small">${esc(why)}</span></span>${pbar(d, cs.length, key)}<em>${P.own && d === cs.length && !chState(to).done ? "checkpoint left" : d ? `${d} of ${cs.length}` : cs.length + " lessons"}</em></a>`; };
+    return `<a class="phase${cur ? " cur" : ""}" href="#ch-${to.at}"${cur ? ' aria-current="step"' : ""}>${stDot(chs.every(ch => chState(ch).done) ? 2 : d || cs.some(c => progOf(c).S.f > 0) ? 1 : 0, Math.min(.95, avgF(cs, progMap(cs))))}<span><b>${esc(name)}</b><span class="small">${esc(why)}</span></span>${pbar(d, cs.length, key)}<em>${P.own && d === cs.length && !chState(to).done ? "checkpoint left" : d ? `${d} of ${cs.length}` : cs.length + " lessons"}</em></a>`; };
   return P.own ? P.ch.map(ch => row("phc:" + ch.no, ch, ch.ch.n, ch.ch.why || "", [ch])).join("") : courseTree().map(p => row("ph:" + p.pi, p.ch.find(ch => !chState(ch).done) || p.ch[0], p.p.n, p.p.why, p.ch)).join("");
 }
 let trSt = "";   // which concepts the tracker lists. Kept on the way back and when the page is drawn anew
@@ -1153,7 +1163,7 @@ const COACH = {
     p: (c) => `${LEARNER}\n\nYou are a senior engineer running a ${c ? "focused" : "mixed"} technical interview${c ? ` on "${c.n}" (${DI[c.d].n})` : " across core CS topics"}. Ask ONE question at a time and wait for my answer. After each answer, give one line of feedback, then ask a deeper follow-up that builds on what I said (like a real interviewer drilling down). After 5 questions, stop and give a scorecard: technical depth, correctness, clarity/structure, communication (each /5), my top 3 gaps, and what to study next. Start now with the first question.` },
   coding: { n: "Coding round (DSA)", ic: "code", f: "p", d: "A 45-minute style coding interview. The AI plays the interviewer and pushes you to use the method out loud.",
     p: (c, p) => `${LEARNER}\n\nYou are a friendly but realistic interviewer at a software company running a 45-minute coding interview in Python. ${p ? `Use this problem: "${p.t}": ${p.p.replace(/<[^>]+>/g, "")}` : "Pick a medium problem from a common pattern (hash map, two pointers, sliding window, BFS/DFS, heap, binary search or DP)."}\nRun it like a real round: state the problem briefly; wait for me to ask clarifying questions; make me propose a brute force and its Big-O before coding; nudge (don't solve) if I'm stuck for long; ask me to dry-run my code on an example and name edge cases; then ask one follow-up variant. Only one step per message. At the end score me on: problem solving, communication, code quality, testing, Big-O (each /4) with concrete advice. Start by presenting the problem.` },
-  hld: { n: "System design (HLD)", ic: "designs", f: "c", d: "A system design round: requirements, estimates, API, data model, architecture, deep dives.",
+  hld: { n: "System design (HLD)", ic: "d-hld", f: "c", d: "A system design round: requirements, estimates, API, data model, architecture, deep dives.",
     p: (c) => `${LEARNER}\n\nYou are a system design interviewer. ${c ? `Design topic: ${c.n}.` : "Pick a classic design question suitable for an entry-level or mid-level interview (URL shortener, chat, news feed, rate limiter, notification system...)."} Make me drive: I should clarify functional and non-functional requirements, estimate scale, define the API and data model, draw the high-level design in words, then deep dive. Ask probing questions about bottlenecks, failure modes, consistency, caching and scaling, one at a time. At the end score: requirements, high-level design, deep dives, trade-offs, communication (each /4) and list what a strong candidate would have added. Begin with the problem statement only.` },
   lld: { n: "Low-level design (LLD)", ic: "blocks", f: "c", d: "Object-oriented design round: entities, classes, patterns, and extensibility.",
     p: (c) => `${LEARNER}\n\nYou are running a low-level design (object-oriented design) interview in Python. ${c ? `Problem: ${c.n}.` : "Pick a classic LLD problem (parking lot, elevator, vending machine, library, splitwise, movie booking...)."} Make me: gather requirements, list entities, propose classes with responsibilities and relationships, choose design patterns with reasons, and write the core classes. Ask about extensibility (a new requirement), concurrency, and SOLID. One step per message. Score at the end: requirements, class design, patterns, code quality, extensibility (each /4). Start with the problem statement only.` },

@@ -1,4 +1,4 @@
-// Constraints for problems, chapters 13 to 17.1. One line each: "problem id: limit | limit" (see cons-1.js).
+// Constraints for problems, Databases, Programming languages, System design fundamentals, Distributed systems and the first system design case study. One line each: "problem id: limit | limit" (see cons-1.js).
 CNS(`
 bdb-intro-1: text has at least a header line | every row has as many values as the header
 bdb-intro-2: rows can be empty | op is "=", "!=", "<" or ">" | row[col] and value have the same type

@@ -130,14 +130,19 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelect
 let done=store.get("done",{}), solved=store.get("solved",{});
 const FS={s:[12.5,19],m:[13.5,21],l:[15,23],xl:[16.5,25]};
 // Every setting and its default. Settings → "Reset settings" goes back to these.
-const DEFSET={theme:"light",accent:"deep",ts:"m",font:"hanken",density:"comfy",width:"normal",anim:"auto",
+const DEFSET={theme:"light",accent:"deep",icons:"one",icoStr:70,ts:"m",font:"hanken",density:"comfy",width:"normal",anim:"auto",
   haptic:true,sb:true,edge:false,sub:true,hdr_solved:true,hdr_cd:true,hdr_mock:true,hdr_sync:true,hero:true,prio:true,diff:true,
   fs:"m",edTheme:"dark",ln:true,wrap:false,close:true,indent:0,activeLine:true,suggest:true,xkeys:"auto",
   timer:true,tmode:null,hints:"closed",confirmReset:true,celebrate:true,hideSolved:false,line:"today",afterAC:"next",
   focusBar:false,focusSide:false,focusToc:false,focusProg:false,focusNav:false,
-  play:"simple",form:"read",recall:true,lesson:"full",ask:"tap",date:"",vsrc:"auto",vinst:"yewtu.be"};
+  play:"simple",form:"read",recall:true,lesson:"full",ask:"tap",spot:"",spLast:true,spAns:true,date:"",vsrc:"auto",vinst:"yewtu.be"};
 const SET=Object.assign({},DEFSET),takeSet=o=>{for(const k in SET)if(!(k in o)&&!(k in DEFSET))delete SET[k];for(const k in o)if(DEFSET[k]==null||typeof o[k]===typeof DEFSET[k])SET[k]=o[k]};takeSet(store.get("settings",{}));   // a value of another kind than the default is damaged
 if(SET.tmode==null)SET.tmode=+store.get("tmode",0)||0;
+// In January 2027 the first chapter moved to the interview part, and the ones before its new place got another number. MOVE.old: this device has data from before.
+// It is asked once, at the first start since then, before anything is saved. MOVE.t: when that was.
+const MOVE=(()=>{const K="tic-device:order";try{
+  let v=localStorage.getItem(K);if(!v){const old=Object.keys(localStorage).some(k=>/^(tic|isprint|tic-device):/.test(k)&&k!=="tic:_migrated");localStorage.setItem(K,v=(old?"old ":"new ")+Date.now());return{old,t:+v.slice(4),first:true}}
+  return{old:v.startsWith("old"),t:+v.slice(4)||0}}catch(e){return{old:false,t:0}}})();
 const PRN={1:"P1 Must do",2:"P2 Likely",3:"P3 Good to know",4:"P4 Rare",5:"Beyond DSA"};
 const DFN={E:"Easy",M:"Medium",H:"Hard"};
 const pill=pr=>`<span class="pp p${pr}">${PRN[pr]}</span>`;
@@ -868,11 +873,12 @@ const editPath=()=>(typeof PATHED!=="undefined"?Promise.resolve():fetchContent("
 (()=>{
   const b=$("#find-btn"),mac=/Mac|iP(hone|ad|od)/.test(navigator.platform),here=()=>typeof FIND!=="undefined",get=()=>here()?Promise.resolve():fetchContent("js/find.js");let typed=null;
   const keep=e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;e.preventDefault();e.stopPropagation();if(e.key==="Backspace")typed=typed.slice(0,-1);else if(e.key.length===1)typed+=e.key};
-  const open=()=>{
-    if(here()){FIND.open();return}if(typed!==null)return;typed="";
+  const open=(ed=false)=>{   // ed: to be arranged
+    if(here()){FIND.open("",ed===true);return}if(typed!==null)return;typed="";
     const spin=document.createElement("i"),t=setTimeout(()=>b.prepend(spin),200);spin.className="spin";addEventListener("keydown",keep,true);
-    get().then(()=>FIND.open(typed),()=>toast("The search couldn't load: you seem to be offline.")).finally(()=>{typed=null;clearTimeout(t);spin.remove();removeEventListener("keydown",keep,true)})};
+    get().then(()=>FIND.open(typed,ed===true),()=>toast("The search couldn't load: you seem to be offline.")).finally(()=>{typed=null;clearTimeout(t);spin.remove();removeEventListener("keydown",keep,true)})};
   b.addEventListener("click",open);for(const t of ["pointerenter","focus"])b.addEventListener(t,()=>{get().catch(()=>{})},{once:true});   // on its way before the finger is down
+  document.addEventListener("click",e=>{if(e.target.closest("[data-find-edit]"))open(true)});
   if(mac){$("kbd",b).textContent="⌘ K";b.setAttribute("aria-keyshortcuts","Meta+K /")}
   document.addEventListener("keydown",e=>{
     if(e.defaultPrevented||e.isComposing||e.altKey||!e.target.closest)return;   // the code editor may have used the key
@@ -885,10 +891,10 @@ const editPath=()=>(typeof PATHED!=="undefined"?Promise.resolve():fetchContent("
 const VIEWS=[["course","The course"],["home","Today's plan"],["atlas","Tech map"],["drill","Question drill"],["tracker","Tracker"],["coach","AI coach"],["trends","Tech & AI trends"],["roadmap","DSA roadmap"],["python","Python basics"],["method","Solve method"],["topics","DSA topics"],["arena","Practice arena"],["oop","OOP"],["patterns","Design patterns"],["lld","LLD recipe"],["designs","LLD designs"],["behav","Behavioural"],["mock","Mock interview"],["cheat","Cheat sheet"],["res","Resources"]];
 const ALIAS={plan:"home",hash:"t-arrays",two:"t-two",stack:"t-stack",run:"t-window",parking:"d-parking",library:"d-library",practice:"designs"};
 const ORDER=["python","method","t-warm","t-arrays","t-strings","t-two","t-stack","t-practical","t-oopcode","oop","patterns","lld","designs","t-window","t-sort","t-ll","t-tree","t-bsearch","t-heap","t-graph","t-dp","t-back","t-greedy","t-matrix","t-math","t-advanced","behav","mock","cheat","res"];
-function viewName(id){const v=VIEWS.find(v=>v[0]===id);if(v)return v[1];if(id.startsWith("dom-")&&DI[id.slice(4)])return DI[id.slice(4)].n;if(id.startsWith("c-")&&CI[id.slice(2).split("/")[0]])return CI[id.slice(2).split("/")[0]].n;if(id.startsWith("ch-")){const ch=courseChapters().find(x=>x.no===+id.slice(3));if(ch)return ch.ch.n}if(id.startsWith("t-")&&TP[id.slice(2)])return TP[id.slice(2)].n;const d=DES.find(d=>"d-"+d.id===id);return d?d.t:id}
+function viewName(id){const v=VIEWS.find(v=>v[0]===id);if(v)return v[1];if(id.startsWith("dom-")&&DI[id.slice(4)])return DI[id.slice(4)].n;if(id.startsWith("c-")&&CI[id.slice(2).split("/")[0]])return CI[id.slice(2).split("/")[0]].n;if(id.startsWith("ch-")){const ch=chAt(id.slice(3));if(ch)return ch.ch.n}if(id.startsWith("t-")&&TP[id.slice(2)])return TP[id.slice(2)].n;const d=DES.find(d=>"d-"+d.id===id);return d?d.t:id}
 // a problem opened from its lesson and a chapter's checkpoint belong to a place in the course
 const navLesson=id=>id.startsWith("c-")?lessonInfo(id.slice(2).split("/")[0]):id.startsWith("solve-")&&PCTX==="lesson"?lessonOfProb(id.slice(6)):null;
-function navOf(id){const L=navLesson(id);if(L)return"ch-"+L.ch.no;if(id.startsWith("cp-"))return"ch-"+id.slice(3);if(id.startsWith("solve-"))return"arena";if(/^(c|dom)-/.test(id))return"atlas";if(id.startsWith("t-"))return"topics";if(id.startsWith("d-"))return"designs";return id}
+function navOf(id){const L=navLesson(id);if(L)return"ch-"+L.ch.at;if(id.startsWith("cp-"))return"ch-"+id.slice(3);if(id.startsWith("solve-"))return"arena";if(/^(c|dom)-/.test(id))return"atlas";if(id.startsWith("t-"))return"topics";if(id.startsWith("d-"))return"designs";return id}
 // The menu is a spine: how far you are and the way on, today, then the one path of the course, then everything else.
 const SIDE=[["",["home","tracker"]],["Learn",["course","@parts"]],["Practise",["arena","drill","mock","coach"]],["More",["@more","@tools"]]];
 // Extra pages, kept for reference: everything in them is also taught in the course.
@@ -906,7 +912,7 @@ function navSoon(){
 // A new page: the mark of where you are glides from the old row to the new one. It's a part of the row itself, so it stays with it when a part folds or the panel scrolls.
 let NAVAT=null,NAVAS=null;const NAVF={};   // where the mark was, for which page, and which parts were folded or unfolded by hand
 function drawNavNow(){
-  navWait=0;if(NAVAS!==curView){NAVAS=curView;const p=courseTree().find(x=>x.ch.some(ch=>"ch-"+ch.no===navOf(curView||"")));if(p)delete NAVF[p.pi];if(MOREPAGES.includes(navOf(curView||"")))delete NAVF.more}   // the part you come to is always open
+  navWait=0;if(NAVAS!==curView){NAVAS=curView;const p=courseTree().find(x=>x.ch.some(ch=>"ch-"+ch.at===navOf(curView||"")));if(p)delete NAVF[p.pi];if(MOREPAGES.includes(navOf(curView||"")))delete NAVF.more}   // the part you come to is always open
   drawNav(curView);const a=navRow(),was=NAVAT;if(!a){NAVAT=null;return}
   const y=NAVAT=a.offsetTop;navSee(a);if(was===null||was===y||DRAWER.narrow()&&!DRAWER.which()||!Motion.some())return;
   a.animate(Motion.full()?[{transform:`translateY(${was-y}px)`},{transform:"none"}]:[{opacity:0},{opacity:1}],{duration:Motion.full()?420:160,easing:Motion.EASE,pseudoElement:"::before"});
@@ -937,7 +943,7 @@ function drawNav(cur){
   const si=(to,mark,label,extra="",cls=to===act?" on":"")=>`<a class="si${cls}" href="#${to}"${cls===" on"?now:""}>${mark}${nm(label)}${extra}</a>`;
   // how far you are, and the way on
   B.push(`<div class="sbcard"><div class="sbhd">${ringSVG(cf,46,(MP.own?"Your path ":"Course ")+p100(cf)+"% done")}<a class="sbtop" href="${MP.own?"#tracker":"#course"}">${ld} of ${mine.length} lessons</a>${stk?`<span class="sbfl" title="${stk}-day streak">${Ic("fire")}${stk}<span class="vh">-day streak</span></span>`:""}<div class="sbst"><span title="${nf(sv)} of ${nf(PB.length)} problems solved">${nf(sv)} solved</span>${due?`<a href="#drill" data-due>${nf(due)} to review</a>`:""}</div></div>
-  ${nx?`<a class="sbgo${here?" here":""}" href="#c-${nx.c.id}" title="${nx.num} ${esc(nx.c.n)}">${nic(here?"lesson":"play")}<span><small>${here?"You're here":ld||cf>0?"Continue":"Start here"}</small><b>${nx.num} ${esc(nx.c.n)}</b></span></a>`:`<span class="sbgo done">${nic("party")}<span><small>All ${mine.length} lessons</small><b>${MP.own?"Your path is finished":"Course complete"}</b></span></span>`}${lineOn("side")?pathLine("side"):""}</div>`);
+  ${nx?`<a class="sbgo${here?" here":""}" href="#c-${nx.c.id}" title="${nx.num} ${esc(nx.c.n)}">${nic(here?"lesson":"play")}<span><small>${here?"You're here":unbegun(nx)?"Start here":"Continue"}</small><b>${nx.num} ${esc(nx.c.n)}</b></span></a>`:`<span class="sbgo done">${nic("party")}<span><small>All ${mine.length} lessons</small><b>${MP.own?"Your path is finished":"Course complete"}</b></span></span>`}${lineOn("side")?pathLine("side"):""}</div>`);
   for(const [g,ids] of SIDE){
     let h=g?`<div class="sgrp">${g}</div>`:"";
     for(const x of ids){
@@ -965,15 +971,15 @@ function drawNav(cur){
 }
 // One part: its chapters, and the lessons of the chapter you're in, are stops on one line. Behind everything that's done the line is coloured: so far you've come.
 function navPart({p,pi,ch:chs},act,curL,M,now){
-  const {nm,ct,pip}=NV,here=chs.some(ch=>act==="ch-"+ch.no),pf=avgF(chs.flatMap(ch=>ch.ls),M);let up=false,h="",nw=0;
+  const {nm,ct,pip}=NV,here=chs.some(ch=>act==="ch-"+ch.at),pf=avgF(chs.flatMap(ch=>ch.ls),M);let up=false,h="",nw=0;
   const stop=(cls,to,on,dn,title,mark,no,name,extra="")=>{h+=`<a class="${cls}${up?" up":""}${dn?" dn":""}${on?" on":""}" href="#${to}" title="${title}"${on?now:""}>${mark}${nm(`<span class="nno">${no}</span>${name}`)}${extra}</a>`;up=dn};
   for(const ch of chs){
-    const X=chState(ch),d=X.d,open=act==="ch-"+ch.no,z=c=>{const x=M.get(c.id);return x.s>=2?x.s:x.S.f>0?1:0};   // finished = every lesson and the checkpoint
-    stop("si sub"+(open&&curL?" in":""),"ch-"+ch.no,open&&!curL,open?z(ch.ls[0])>1:X.done,esc(ch.ch.n)+(X.done?": finished":X.all?": lessons done, checkpoint left":""),pip(X.s,Math.min(X.p,.8)),ch.no,esc(ch.ch.n),ct(d?(X.all&&!X.done?Ic("flag")+" ":"")+d+"/"+ch.ls.length:""));
+    const X=chState(ch),d=X.d,open=act==="ch-"+ch.at,z=c=>{const x=M.get(c.id);return x.s>=2?x.s:x.S.f>0?1:0};   // finished = every lesson and the checkpoint
+    stop("si sub"+(open&&curL?" in":""),"ch-"+ch.at,open&&!curL,open?z(ch.ls[0])>1:X.done,esc(ch.ch.n)+(X.done?": finished":X.all?": lessons done, checkpoint left":""),pip(X.s,Math.min(X.p,.8)),ch.no,esc(ch.ch.n),ct(d?(X.all&&!X.done?Ic("flag")+" ":"")+d+"/"+ch.ls.length:""));
     if(open)nw=`${ch.no}.${ch.ls.length}`.length-.5;   // 4.9 and 4.10: the names begin in one column
     if(open)ch.ls.forEach((c,i)=>{const s=z(c);stop("sl","c-"+c.id,c.id===curL,s>1&&(i<ch.ls.length-1||X.all),`${ch.no}.${i+1} ${esc(c.n)}`,pip(s,M.get(c.id).S.f),`${ch.no}.${i+1}`,esc(c.n),s?`<span class="vh">, ${s>1?"done":"started"}</span>`:"")});
   }
-  return`<details class="spart${here?" here":""}" data-f="${pi}"${NAVF[pi]??here?" open":""}><summary title="${esc(p.n)}">${nic("chev")}${nm(esc(p.n))}${ct(chs.every(ch=>chState(ch).done)?Ic("check"):pf>0?Math.min(99,Math.round(pf*100))+"%":"")}</summary><div class="spath"${nw?` style="--nw:${nw}ch"`:""}>${h}</div></details>`;
+  return`<details class="spart${here?" here":""}" data-f="${pi}"${NAVF[pi]??here?" open":""}><summary title="${esc(p.n)}">${Ic("chev","nic "+partFam({p}))}${nm(esc(p.n))}${ct(chs.every(ch=>chState(ch).done)?Ic("check"):pf>0?Math.min(99,Math.round(pf*100))+"%":"")}</summary><div class="spath"${nw?` style="--nw:${nw}ch"`:""}>${h}</div></details>`;
 }
 // The Sync row says what the button in the bar shows, and presses it.
 function navSync(){const r=$("#nav-sync .ct"),b=$("#sync-btn");if(r)r.textContent={off:"Off",busy:"Syncing…",err:"Not synced",pend:"Waiting",ok:"Up to date"}[b.dataset.s]||"Off"}
@@ -996,6 +1002,7 @@ $("#skip").addEventListener("click",()=>{const h=headOf();if(h){landOn(h);h.scro
 const addr=()=>{const h=location.hash.slice(1);try{return decodeURIComponent(h)}catch(e){return h}};
 function route(){
   let id=addr();if(id.split(/[-/]/).some(w=>w in{}))id="course";else if(ALIAS[id])id=ALIAS[id];   // "constructor" and such would be found in every list
+  if(/^c[hp]-\d/.test(id)){const to=chAddr(id,oldStep());if(to!==id){id=to;try{history.replaceState(history.state,"","#"+to)}catch(e){}}}   // a number leads there too, and becomes the name
   if(!HIST.move)foldsNote();HIST.at=performance.now();
   const cut=id.indexOf("/");PART=cut>0?id.slice(cut+1):null;if(cut>0&&!id.startsWith("c-"))id=id.slice(0,cut);   // #page/part: a part of a page; openPart finds it once the page is drawn. A lesson keeps the part in its name
   if(id==="arena")PCTX="arena";else if(/^(c-|ch-|course$|home$|dom-)/.test(id))PCTX="lesson";else{const e=HIST.move?HIST.s[HIST.i]:HIST.s.find(e=>e.k===(history.state||{}).tic);if(e&&e.p)PCTX=e.p}   // back at a problem, or loaded again: as it was opened
@@ -1214,7 +1221,7 @@ function drawToc(){
   const v=$(".view.on"),list=$("#toc-list"),btn=$("#toc-btn"),page=pageId();TOC=[];if(list.dataset.page!==page){list.dataset.page=page;list.innerHTML="";tocPin=CUR=null;letGo()}   // what was pressed or held belongs to the page before
   const none=()=>{CUR=null;btn.hidden=true;$("#toc-rail").hidden=true;list.innerHTML="";if(DRAWER.which()==="toc")DRAWER.close();PIN.draw();tocEdges();openPart(v)};
   if(!v||v.id==="solve")return none();
-  const c=v.id==="concept"&&page.startsWith("c-")?CI[page.slice(2)]:null,S=c&&lessonSteps(c),chap=v.id==="chapter"&&/^ch-/.test(page)?courseChapters().find(x=>x.no===+page.slice(3)):null,course=v.id==="course";
+  const c=v.id==="concept"&&page.startsWith("c-")?CI[page.slice(2)]:null,S=c&&lessonSteps(c),chap=v.id==="chapter"&&/^ch-/.test(page)?chAt(page.slice(3)):null,course=v.id==="course";
   const hs=[...v.querySelectorAll("h1, h2, h3")].filter(x=>x.offsetParent!==null&&!x.closest("details:not([open]),.updcard,.donecard,dialog"));
   for(const x of hs)if(!x.id)x.id="toc-"+(++tocN)+"-"+slug(x.textContent).slice(0,30);
   const rows=chap?[...v.querySelectorAll(".lrow")]:[];rows.forEach((x,i)=>{x.id=x.id||"les-"+(i+1)});
@@ -1540,9 +1547,20 @@ document.addEventListener("pointerdown",e=>{
 // Every page you visited remembers how far down you were, and going back or forward returns to that exact spot. The browser's
 // own buttons do it, Alt+← and Alt+→ too (an artifact on claude.ai has no browser buttons), and Back in the Android app.
 const HIST={s:[],i:-1,move:0,lock:0,n:0,at:0};
+// A chapter's address has its name (#ch-python). A number is turned into the name of the chapter that has it, or that had it before the move (old).
+// What is saved has names since the move. So a number in it is from before, and once it is a name nothing changes it again.
+const chAddr=(h,old)=>String(h).replace(/^(#?c[hp]-)(\d+)(?=\/|$)/,(m,a,n)=>{const c=old?PATH.flatMap(p=>p.ch).find(c=>c.cp===+n):chAt(n);return c?a+c.at:m});
+const oldStep=()=>{const s=history.state;return!!s&&s.tic!=null&&!s.o};   // a step of the browser's history from before the move: the new ones have an o
+const chSteps=p=>{if(p&&Array.isArray(p.s))for(const e of p.s){const h=chAddr(e.h,1);if(h!==e.h){e.h=h;e.u=chAddr(e.u,1)}}return p};
+// The page that is open at the first start since the move: a reload, a bookmark
+if(oldStep()||MOVE.first&&MOVE.old&&!history.state){const h=chAddr(location.hash,1);if(h!==location.hash)try{history.replaceState(history.state,"",h)}catch(e){}}
+// The pages visited last, for the search at the next visit
+const recents=()=>{try{const L=JSON.parse(localStorage.getItem("tic-device:recent"));return Array.isArray(L)?L.filter(h=>typeof h==="string").map(h=>chAddr(h,1)):[]}catch(e){return[]}};
 // A reload keeps the way back and the places on it, also when the browser had put the tab to sleep
-{const k=(history.state||{}).tic;try{const p=JSON.parse(sessionStorage.getItem("tic:hist")),i=p.s.findIndex(e=>e.k===k&&e.u===location.hash);if(i>=0)Object.assign(HIST,{s:p.s,i,n:p.n})}catch(e){}}
-for(const ev of["pagehide","visibilitychange"])addEventListener(ev,()=>{foldsNote();try{sessionStorage.setItem("tic:hist",JSON.stringify({s:HIST.s,n:HIST.n}))}catch(e){}});
+{const k=(history.state||{}).tic;try{const p=chSteps(JSON.parse(sessionStorage.getItem("tic:hist"))),i=p.s.findIndex(e=>e.k===k&&e.u===location.hash);if(i>=0)Object.assign(HIST,{s:p.s,i,n:p.n})}catch(e){}}
+for(const ev of["pagehide","visibilitychange"])addEventListener(ev,()=>{foldsNote();try{sessionStorage.setItem("tic:hist",JSON.stringify({s:HIST.s,n:HIST.n}));
+  // the pages visited last, for the search at the next visit. Only on this device, and only if that is wanted (Settings → Search)
+  if(SET.spLast)localStorage.setItem("tic-device:recent",JSON.stringify([...new Set(HIST.s.map(e=>e.h.split("/")[0]).reverse().concat(recents()))].slice(0,8)));else localStorage.removeItem("tic-device:recent")}catch(e){}});
 // Most pages are drawn anew when you come back. The folds that you opened or closed are put back first, or the same spot would be another line
 addEventListener("toggle",e=>{const c=HIST.s[HIST.i];if(c&&!HIST.lock&&performance.now()-HIST.at>300&&e.target.closest(".view.on"))c.f=1},true);   // not the ones a page is drawn with
 const foldsOf=v=>$$("details",v).filter(d=>!d.closest(".out,.wsubs"));   // not those of a result or of the list of tries: a page that is drawn anew begins without them
@@ -1576,7 +1594,7 @@ function histNote(id){
 addEventListener("click",e=>{const c=HIST.s[HIST.i],go=e.target.closest("a[href^='#']"),p=go&&go.closest(".view")&&go;if(!c)return;
   const low=stickyOffset(),a=p||go&&scrollY>0&&$$(".view.on a[href^='#']").find(x=>{const r=x.getBoundingClientRect();return r.height&&r.top>low&&r.top<innerHeight}),h=a&&a.getAttribute("href"),k=a&&kindOf(a),L=a?sameLinks(h,k):[];
   c.a=p&&h;c.t=a&&[scrollY,L.indexOf(a),topOf(a),k,L.length,h]},true);
-function histTag(){const e=HIST.s[HIST.i];if(!e)return;try{if(!history.state||history.state.tic!==e.k)history.replaceState({tic:e.k},"")}catch(err){}}
+function histTag(){const e=HIST.s[HIST.i];if(!e)return;try{if(!history.state||history.state.tic!==e.k)history.replaceState({tic:e.k,o:1},"")}catch(err){}}
 function histGo(d){
   const j=HIST.i+d;if(j<0||j>=HIST.s.length)return;foldsNote();
   HIST.i=j;HIST.move=1;HIST.lock=1;const h=HIST.s[j].h;
@@ -1860,6 +1878,8 @@ const SETTABS=[
  ["look",Ic("look"),"Appearance",[
   ["theme","Theme","System follows your phone or computer. AMOLED black saves battery on phone screens.","themes",[["system","System"],["light","Light"],["forest","Forest"],["sepia","Sepia"],["nord","Nord"],["dark","Dark"],["amoled","AMOLED"]]],
   ["accent","Accent colour","For main buttons, highlights and the place where you are.","swatch",[["deep","Deep blue"],["blue","Blue"],["teal","Teal"],["violet","Violet"],["pink","Pink"],["orange","Orange"]]],
+  ["icons","Icons","","seg",[["one","One colour","Every icon has the colour of the words beside it."],["colour","Coloured","Each kind of thing has its own colour, the same on every page."]]],
+  ["icoStr","Colour strength","How much colour the icons have.","range",{min:20,max:100,step:10,show:[["course","Learn"],["arena","Practise"],["mock","Test"],["drill","Review"],["oop","Design"],["d-hld","Systems"],["d-web","Software"],["coach","AI"]]}],
   ["ts","Text size","Size of the reading text.","seg",[["s","S"],["m","M"],["l","L"],["xl","XL"]],"","Reading"],
   ["font","Reading font","Atkinson Hyperlegible is designed to be easy to read.","seg",[["hanken","Hanken"],["system","System"],["atkinson","Atkinson"]]],
   ["width","Reading width","How wide paragraphs and pages can get.","seg",[["narrow","Narrow"],["normal","Normal"],["wide","Wide"]]],
@@ -1906,6 +1926,13 @@ const SETTABS=[
   ["vsrc","Play videos from","","seg",[["auto","Automatic","Checks whether YouTube works here, and switches to the lectures if it doesn't."],["yt","YouTube","The videos chosen for each lesson. Can't open YouTube? Pick <b>Lectures</b>."],["lec","Lectures","Lessons lead with full lectures and talks from universities and open conferences (Harvard CS50, MIT, UC Berkeley, FOSDEM and others). They play on the page, with the written summaries open."],["inv","Mirror","YouTube links go through a volunteer Invidious server. These are often down."],["text","Text only","All videos are hidden."]],"wide","Videos"],
   ["vinst","Mirror server","Mirrors are run by volunteers. If one is slow or down, pick another, or find more at <a href=\"https://docs.invidious.io/instances/\" target=\"_blank\" rel=\"noopener\">docs.invidious.io/instances</a>. (Some show a short “you're not a bot” check first.)","seg",INV_HOSTS.map(h=>[h,h]),"wide"],
   ["date","My interview date","Optional. Shows a countdown in the top bar.","date",0,"","Interview"]]],
+ ["find",Ic("search"),"Search",[
+  ["spShow","Before you type","","checks",[["sp_cont","Continue"],["sp_apps","Apps and pages"],["sp_acts","Actions"]],"","When it opens"],
+  ["spLast","Last visited","The pages you opened last, also from your last visit. Kept on this device only. Off clears the list.","on"],
+  ["spGrid","Apps and pages","Choose what stands in the grid, and in which order.","html",`<button type="button" data-find-edit>${Ic("sliders")} Edit the grid</button>`],
+  ["spFind","What it finds","Pages and actions are always found.","checks",[["sk_lesson","Lessons"],["sk_problem","Problems"],["sk_design","Designs"],["sk_topic","Topics"],["sk_part","Parts of the open page"],["sk_set","Settings"]],"","While you type"],
+  ["spAns","Quick answers","A sum such as 2^31, what a term means, or the Big-O of a topic stands above the results.","on"],
+  ["spReset","Reset the search","Puts the grid and these settings back to the default.","html",`<button type="button" id="set-findreset">Reset search</button>`,"","Start again"]]],
  ["data",Ic("data"),"Data & app",[
   ["install","Install as an app",`<span id="set-install-hint">Adds the course to your home screen. It opens full screen and works offline.</span>`,"html",`<button type="button" id="set-install" hidden>Install app</button>`,"","App"],
   ["update","Updates",`<span id="set-upd" role="status"></span>`,"html",`<div class="acts"><span id="set-version" class="small"></span><button type="button" id="set-update" hidden>Check for updates</button></div>`],
@@ -1916,6 +1943,7 @@ const SETTABS=[
   ["resetset","Reset settings","Puts every setting back to its default. Your progress stays.","html",`<button type="button" id="set-defaults">Reset settings</button>`,"","Start again"],
   ["resetall","Reset progress","Clears solved marks, saved code, quiz answers, stories and the mock timer on this device.","html",`<button type="button" class="danger" id="set-reset">Reset everything…</button>`]]]];
 let SETTAB="look";
+const resetFind=view=>{for(const k of Object.keys(SET))if((view?/^(spLast$|spot$|sp_)/:/^(sp[A-Z]|spot$|s[pk]_)/).test(k))if(k in DEFSET)SET[k]=DEFSET[k];else delete SET[k];store.set("settings",SET)};   // only what belongs to the search. view: only what Edit shows there, the grid and what stands before you type
 function setRow([k,t,help,type,opt,cls]){   // a row without a title is named by its group
   const J=v=>`'${JSON.stringify(v)}'`,own=Array.isArray(opt)&&opt.some(o=>o[2]),more=!own&&opt||"",name=`aria-labelledby="${t?"st":"sg"}-${k}"${help||own?` aria-describedby="sh-${k}"`:""}`,grp=`role="group" ${name} data-set="${k}"`;
   const text=`${t?`<b id="st-${k}">${t}</b>`:""}${own?`<span class="shelp" id="sh-${k}">${opt.map(o=>`<span data-o=${J(o[0])}>${o[2]}${help?" "+help:""}</span>`).join("")}</span>`:help?`<span class="shelp" id="sh-${k}">${help}</span>`:""}`;
@@ -1925,8 +1953,9 @@ function setRow([k,t,help,type,opt,cls]){   // a row without a title is named by
     :type==="themes"?`<div class="themes" ${grp}>${opt.map(([v,l])=>`<button type="button" data-v=${J(v)}><span class="tpb" aria-hidden="true">${v==="system"?pic("light")+pic("dark"):pic(DARKTH.has(v)?"dark":"light",SKINS.has(v)&&v)}</span>${l}</button>`).join("")}</div>`
     :type==="swatch"?`<div class="swatches" ${grp}>${opt.map(([v,l])=>`<button type="button" data-v=${J(v)} aria-label="${l}" title="${l}"><span class="tpv" data-accent="${v}">${Ic("check")}</span></button>`).join("")}</div>`
     :type==="checks"?`<div class="checks" role="group" ${name}>${opt.map(([kk,l])=>`<label><input type="checkbox" data-check="${kk}"> ${l}</label>`).join("")}</div>`
+    :type==="range"?`<div class="icstr"><input type="range" id="set-${k}" min="${opt.min}" max="${opt.max}" step="${opt.step}" ${name}><output for="set-${k}"></output></div><ul class="icleg" aria-label="What the colours mean">${opt.show.map(([i,l])=>`<li>${Ic(i)}${l}</li>`).join("")}</ul>`
     :type==="date"?`<input type="date" id="set-date" class="dinp" max="9999-12-31" ${name}>`:opt;
-  return`<div class="srow${type==="on"?" sw":""}${own?" opt":""}${type==="checks"||type==="themes"?" wide":""}${cls?" "+cls:""}"${k==="install"?' id="set-install-row"':k==="vinst"&&SET.vsrc!=="inv"?" hidden":""}>${type==="on"?`<label class="sinfo" for="ss-${k}">${text}</label>`:text&&`<div class="sinfo">${text}</div>`}${ctl}</div>`;
+  return`<div class="srow${type==="on"?" sw":""}${own?" opt":""}${type==="checks"||type==="themes"||type==="range"?" wide":""}${cls?" "+cls:""}"${k==="install"?' id="set-install-row"':k==="vinst"&&SET.vsrc!=="inv"||k==="icoStr"&&SET.icons!=="colour"?" hidden":""}>${type==="on"?`<label class="sinfo" for="ss-${k}">${text}</label>`:text&&`<div class="sinfo">${text}</div>`}${ctl}</div>`;
 }
 // Most settings are classes on the page. These are read while a page is drawn, so the page behind the settings is told.
 function followSet(k){const sec=$(".view.on"),g=k==="recall"&&$("#recall1",sec);
@@ -1950,13 +1979,15 @@ function setupSettings(){
     $$(".stab",body).forEach(x=>{x.hidden=x.dataset.tab!==id;if(!x.hidden&&now&&dlg.open&&Motion.full())$$(".setg",x).slice(0,4).forEach((g,i)=>Motion.rise(g,i,.5))});body.scrollTop=0};
   tabs.addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(b)showTab(b.dataset.tab)});
   tabs.addEventListener("keydown",e=>{const B=$$("button",tabs),i=B.indexOf(document.activeElement),n={ArrowDown:i+1,ArrowRight:i+1,ArrowUp:i-1,ArrowLeft:i-1,Home:0,End:-1}[e.key];if(i<0||n==null)return;e.preventDefault();showTab(B[(n+B.length)%B.length].dataset.tab,true)});
+  const str=$("#set-icoStr"),sayStr=()=>{const v=str.value+"%";str.nextSibling.value=v;str.setAttribute("aria-valuetext",v);document.documentElement.style.setProperty("--ick",v)};
+  str.addEventListener("input",sayStr);str.addEventListener("change",()=>{SET.icoStr=+str.value;saveSettings()});   // the page follows the slider, and it is saved when you let go
   const mark=()=>{
     $$("[data-set]",body).forEach(g=>{const v=SET[g.dataset.set],is=JSON.stringify(v);
       if(g.matches(".swi")){const b=g.firstChild;b.classList.toggle("on",!!v);b.setAttribute("aria-checked",!!v);b.dataset.v=!v}   // a switch says what pressing it would set
       else $$("button",g).forEach(b=>{const on=is===b.dataset.v;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
       $$("[data-o]",g.parentNode).forEach(x=>x.classList.toggle("on",x.dataset.o===is))});
     $$("[data-check]",body).forEach(c=>c.checked=SET[c.dataset.check]!==false);$("[data-full]",body).textContent=FOCUS.on?"Leave":"Start";
-    $("#set-date").value=SET.date||"";$("#st-vinst").closest(".srow").hidden=SET.vsrc!=="inv";
+    $("#set-date").value=SET.date||"";$("#st-vinst").closest(".srow").hidden=SET.vsrc!=="inv";str.value=icoStr();sayStr();str.closest(".srow").hidden=SET.icons!=="colour";
     // the themes are shown in the chosen accent, the accents as they look in this theme
     $$(".themes .tpv",body).forEach(x=>x.dataset.accent=SET.accent);$$(".swatches .tpv",body).forEach(x=>x.dataset.theme=document.documentElement.dataset.theme);
   };
@@ -1965,7 +1996,7 @@ function setupSettings(){
     // the menu can only slide out if it isn't always visible; turning this off puts it back as it was
     if(k==="edge"&&v!==SET.edge){if(v){SET.sbWas=SET.sb;SET.sb=false}else{SET.sb=SET.sb||SET.sbWas!==false;delete SET.sbWas}}
     const go=()=>{SET[k]=v;saveSettings();mark();followSet(k)};
-    if((k==="theme"||k==="accent")&&v!==SET[k])from(b,go);else go()});
+    if((k==="theme"||k==="accent"||k==="icons")&&v!==SET[k])from(b,go);else go()});
   body.addEventListener("change",e=>{const c=e.target.closest("[data-check]");if(!c)return;const k=c.dataset.check;if(k.startsWith("focus"))FOCUS.show(k,c.checked);else{SET[k]=c.checked;saveSettings()}});
   $("[data-full]",body).addEventListener("click",()=>{dlg.close();FOCUS.set(!FOCUS.on)});
   const foot=()=>{const f=$(".setfoot",dlg),to=innerWidth>700&&innerHeight>480?body.parentNode:body;if(f.parentNode!==to)to.append(f)};   // on a phone the footnote stands at the end of the section
@@ -1987,9 +2018,10 @@ function setupSettings(){
   for(const q of ["(prefers-color-scheme: dark)","(forced-colors: active)"])matchMedia(q).addEventListener("change",applySettings);
   addEventListener("beforeprint",()=>{const r=document.documentElement;r.dataset.theme="light";delete r.dataset.skin});addEventListener("afterprint",applySettings);   // paper is white: light words from a dark theme are too pale on it
   matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change",()=>{if(SET.anim==="auto")applySettings()});
+  $("#set-findreset").addEventListener("click",()=>{resetFind();mark();toast("The search is back to its default.")});
   $("#set-defaults").addEventListener("click",()=>{if(!confirm("Put every setting back to its default? Your progress stays."))return;from($("#set-defaults"),()=>{const keep={date:SET.date,tmode:0},was=Object.assign({},SET);for(const k of Object.keys(SET))delete SET[k];Object.assign(SET,DEFSET,keep);saveSettings();mark();for(const k in DEFSET)if((was[k]||0)!==(SET[k]||0))followSet(k);toast("Settings reset to default.")})});
   $("#set-reset").addEventListener("click",()=>{if(!confirm("Reset ALL progress? Solved marks, saved code, quiz answers and stories will be deleted. This can't be undone. (Tip: export a backup first.)"+(typeof SYNC!=="undefined"&&SYNC.state()?" Sync will be turned off on this device; your synced copy stays on the server until you delete it.":"")))return;
-    for(const k of store.keys())if(k!=="settings")store.set(k,null);store.clearAll(["settings","_ts","_daily"]);try{localStorage.removeItem("tic-device:today");for(const k of Object.keys(sessionStorage))if(/^(read:|sum:|xdraft$)/.test(k))sessionStorage.removeItem(k)}catch(e){}for(const o of[XDRAFT,TYPED])for(const k in o)delete o[k];takeIn();   // what is in memory goes too: the next press would write it back
+    for(const k of store.keys())if(k!=="settings")store.set(k,null);store.clearAll(["settings","_ts","_daily"]);HIST.s=[];HIST.i=-1;try{for(const k of["today","recent","moved"])localStorage.removeItem("tic-device:"+k);sessionStorage.removeItem("tic:hist");for(const k of Object.keys(sessionStorage))if(/^(read:|sum:|xdraft$)/.test(k))sessionStorage.removeItem(k)}catch(e){}for(const o of[XDRAFT,TYPED])for(const k in o)delete o[k];takeIn();   // what is in memory goes too: the next press would write it back
     location.hash="home";setTimeout(()=>store.sent().then(()=>location.reload()),1200)});
   if(typeof SYNC!=="undefined")SYNC.mount($("#set-sync"));
   $("#set-export").addEventListener("click",()=>{const name="techinterview-progress-"+today()+".json";
@@ -2030,6 +2062,7 @@ function setupSyncBtn(){
   });
 }
 const ACCENTS=new Set(["blue","teal","violet","pink","orange"]),OLDAC={green:"teal",purple:"violet"};   // deep (blue) is the default and has no attribute
+const icoStr=()=>Math.min(100,Math.max(20,SET.icoStr||70));
 const TS={s:15,m:16.5,l:18,xl:19.5};
 function applySettings(){
   const th=matchMedia("(forced-colors: active)").matches?"system":SET.theme,dark=DARKTH.has(th)||(th==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);
@@ -2037,6 +2070,7 @@ function applySettings(){
   if(SKINS.has(th))r.dataset.skin=th;else delete r.dataset.skin;
   const f=FS[SET.fs]||FS.m;r.style.setProperty("--edfs",f[0]+"px");r.style.setProperty("--edlh",f[1]+"px");
   SET.accent=OLDAC[SET.accent]||(ACCENTS.has(SET.accent)?SET.accent:"deep");if(SET.accent==="deep")delete r.dataset.accent;else r.dataset.accent=SET.accent;
+  if(SET.icons==="colour")r.dataset.icons="colour";else delete r.dataset.icons;r.style.setProperty("--ick",icoStr()+"%");
   r.style.setProperty("--tfs",(TS[SET.ts]||TS.m)+"px");
   r.dataset.font=SET.font;r.dataset.width=SET.width;r.dataset.density=SET.density;
   const anim=SET.anim==="auto"?(matchMedia("(prefers-reduced-motion: reduce)").matches?"off":"full"):SET.anim;r.dataset.anim=anim;
@@ -2166,12 +2200,12 @@ function coverPage(R){
 // the page and how far down it was, what was open on it, and the way back
 function savePlace(key="tic:updPlace"){
   const on=q=>{const e=$(q+" .on");return e&&(e.dataset.t||e.dataset.v)},L=$("#ws-left");
-  try{sessionStorage.setItem(key,JSON.stringify({t:Date.now(),h:location.hash,y:scrollY,o:foldsOf($(".view.on")).map(d=>+d.open).join(""),
+  try{sessionStorage.setItem(key,JSON.stringify({v:1,t:Date.now(),h:location.hash,y:scrollY,o:foldsOf($(".view.on")).map(d=>+d.open).join(""),
     w:/^solve-/.test(curView)&&L?[on("#ws-ltabs"),on("#ws-mob"),L.scrollTop]:0,s:HIST.s,i:HIST.i,n:HIST.n}))}catch(e){}
 }
 // Gives a promise when parts of the page are still on their way: the start screen stays until everything is in its place.
 function restorePlace(){
-  let p=null,early=false;const take=k=>{const v=JSON.parse(sessionStorage.getItem(k));sessionStorage.removeItem(k);return v};
+  let p=null,early=false;const take=k=>{const v=JSON.parse(sessionStorage.getItem(k));sessionStorage.removeItem(k);if(v&&!v.v){chSteps(v);v.h=chAddr(v.h,1)}return v};   // v: since the move
   // early: the start itself installed what waited (index.html). It loads twice, and the browser forgets the place then: it was noted when the page was left
   try{p=take("tic:updPlace");if(sessionStorage.getItem("tic:early")==="1"){early=true;sessionStorage.setItem("tic:early","2");const l=take("tic:latePlace");if(l&&l.h===location.hash){l.t=Date.now();p=l}}}catch(e){}
   // did it work? The new version clears the old one's files away
