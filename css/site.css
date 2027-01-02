@@ -751,6 +751,7 @@ html[data-anim=full] dialog.pz-win[open]{animation:pzin .34s var(--ease-step)}@k
 .pz-words{grid-area:words;min-height:0;overflow:auto;overscroll-behavior:contain;padding:22px var(--pg) 28px;scrollbar-width:thin;scrollbar-color:var(--inbd) transparent}
 .pz-mid{container:mid/inline-size;grid-area:mid;min-width:0;min-height:0;display:flex;flex-direction:column;padding:18px var(--pg) 18px 0}
 .pz-scr{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain;border-radius:inherit;scrollbar-width:thin;scrollbar-color:var(--inbd) transparent}
+.pz-scr.cut{-webkit-mask:linear-gradient(#000 calc(100% - 34px),transparent);mask:linear-gradient(#000 calc(100% - 34px),transparent)}
 .pz-try{position:absolute;visibility:hidden;inset:0 0 auto;height:0;overflow:hidden}.pz-words .pz-try{position:static}
 .pz p,.pz li{max-width:none}
 .pz-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px;font-weight:650;letter-spacing:-.008em}.pz-story{margin:12px 0 0;color:var(--mute);font-size:15px;line-height:1.5}
@@ -829,7 +830,7 @@ dialog.pz-dlg{padding:22px 24px;width:min(540px,94vw)}dialog.pz-dlg h3{margin:0 
 .pz-tries{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:11px;font-size:14px;color:var(--mute)}
 .pz-tries button{min-height:36px;padding:3px 12px;font-size:14px;font-weight:500;gap:6px}
 .pz-hint{margin:9px 0 0;color:var(--mute)}
-.pz-stage{flex:none;width:100%;max-width:880px;margin:auto;padding:14px 16px 15px;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-start;align-content:flex-start}.pz-stage>.pz-b:not(:has(>.pz-svg)){zoom:var(--z,1)}
+.pz-stage{flex:none;transform-origin:top;width:100%;max-width:880px;margin:auto;padding:14px 16px 15px;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-start;align-content:flex-start}.pz-stage>.pz-b:not(:has(>.pz-svg)){zoom:var(--z,1)}
 /* where you are: a leaf for each step, under the picture. They are cut out of one bar, so a part with sixty steps costs no more than one with six */
 .pz-dots{--row:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-3 0 13 7' preserveAspectRatio='none'%3E%3Cpath d='M4.1 0H6.3A.7.7 0 0 1 7 .7V2.9A4.1 4.1 0 0 1 2.9 7H.7A.7.7 0 0 1 0 6.3V4.1A4.1 4.1 0 0 1 4.1 0Z'/%3E%3C/svg%3E");flex:none;width:calc(var(--of)*13px);max-width:100%;height:7px;margin:9px auto 0;overflow:hidden;pointer-events:none;background:linear-gradient(90deg,color-mix(in srgb,var(--ac) 45%,var(--card)) calc(100%*var(--at)/var(--of)),var(--hair3) 0);-webkit-mask:var(--row) 0 0/calc(100%/var(--of)) 100%;mask:var(--row) 0 0/calc(100%/var(--of)) 100%}
 .pz-dots b{display:block;width:calc(100%/var(--of));height:100%;background:var(--ac);transform:translateX(calc(var(--at)*100%))}

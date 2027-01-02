@@ -360,6 +360,16 @@ const PLAYER = (() => {
       for (const z of was && !one ? [.92, .85, .8] : tall > room ? (svg ? [.92, .85] : []) : scr.clientWidth < 480 ? [] : [1.6, 1.45, 1.3, 1.2, 1.1]) { t.style.setProperty("--z", z); const h = Math.max(high(top), high(broad)); if (was && !one ? true : z > 1 ? h <= room && (was || !wide()) : h < tall) { Z = z; tall = h; if (was && !one ? !wide() : z > 1 || h <= room) break; } }
       t.remove(); u.remove(); stage.style.setProperty("--z", Z); stage.style.minHeight = tall + "px"; root.style.setProperty("--tall", tall + "px"); stage.style.marginTop = one ? 0 : Math.max(0, Math.round((room - tall) / 2)) + "px";   // not centred by the browser: the place grows a little while the action buttons are away
     };
+    // on a phone a question, the end or the panel takes room from the picture: it gets smaller then, so that all of it stays in sight, and grows back after.
+    // Not below 72%, or its words couldn't be read: what is still too tall can be scrolled. The flex basis keeps asking for the full height
+    const snug = () => { if (!scr.clientWidth) return; const H = stage.offsetHeight, h = scr.clientHeight, k = (stacked() || innerHeight <= 520) && h > 0 && H > h + 1 ? Math.max(.72, h / H) : 1, st = stage.style;
+      st.transform = k < 1 ? `scale(${k.toFixed(3)})` : ""; st.marginBottom = k < 1 ? Math.ceil(H * k - H) + "px" : ""; scr.style.flexBasis = k < 1 ? H + "px" : ""; look(); };
+    // what is still too tall: the place scrolls to what this step is about, and its edge fades where more follows
+    const edge = () => scr.classList.toggle("cut", scr.scrollHeight - scr.clientHeight - scr.scrollTop > 8);
+    const look = () => { const h = scr.clientHeight; if (stacked() && scr.scrollHeight > h + 8) {
+        const B = [...stage.querySelectorAll("[data-k]:is(.on,.bad),[data-k]>:is(.on,.bad)")].map(e => e.getBoundingClientRect()).filter(b => b.height), y = scr.getBoundingClientRect().top - scr.scrollTop;
+        if (B.length) { const t = Math.min(...B.map(b => b.top)) - y, u = Math.max(...B.map(b => b.bottom)) - y; scr.scrollTop = u - t > h - 20 ? u - h + 14 : Math.max(0, (t + u - h) / 2); } }
+      edge(); };
     // what you do yourself can need more room than anything before it
     const hold = () => { const h = stage.offsetHeight; if (h > tall) { tall = h; stage.style.minHeight = h + "px"; } const s = q(".pz-say").offsetHeight; if (s > said) { said = s; root.style.setProperty("--say", s + "px"); } };
     // the same thing happens once more. Without a word about it, Next would seem to do nothing. "2nd time" where the sentence says "again" itself
@@ -424,7 +434,8 @@ const PLAYER = (() => {
       drawEnd(last && R.steps.length > 1 && !asking && !gate);
       goals(); if (guide) guide.place();
       if (own && !(document.activeElement === had && holds(had))) { if (holds(had)) had.focus({ preventScroll: true }); else toNext(); }
-      { const a = document.activeElement; if (own && root.contains(a) && a.matches(":focus-visible:not(input[type=text])")) a.scrollIntoView({ block: "nearest" }); }   // what has the keyboard stays in sight
+      { const a = document.activeElement; if (own && root.contains(a) && a.matches(":focus-visible:not(input[type=text])")) a.scrollIntoView({ block: "nearest" }); }
+      look();   // what has the keyboard stays in sight
     };
     // the action buttons: after the demonstration, or as soon as the learner asks for them. The simple view shows three
     const turn = (last, more) => {
@@ -597,7 +608,7 @@ const PLAYER = (() => {
     root.addEventListener("change", e => { const t = e.target; if (t.dataset.in && t.type !== "range") { const f = field(t.dataset.in); set(f.k, read(f, t.value)); } });
     q("[data-p=speed]").innerHTML = `Speed: <b>${SPN[SPEED]}</b>`; q("[data-p=quiz]").checked = QUIZ;
     // another width or height (a turned phone, another window): the picture has another size now
-    if (typeof ResizeObserver === "function") { let was = ""; new ResizeObserver(() => { const now = scr.clientWidth + "|" + root.clientHeight; if (!scr.clientWidth) return; if (was && was !== now) requestAnimationFrame(() => { fit(); if (guide) guide.place(); }); was = now; }).observe(scr); }
+    if (typeof ResizeObserver === "function") { let was = ""; new ResizeObserver(() => { const now = scr.clientWidth + "|" + root.clientHeight; if (!scr.clientWidth) return; if (was && was !== now) requestAnimationFrame(() => { fit(); if (guide) guide.place(); }); was = now; }).observe(scr); const o = new ResizeObserver(snug); o.observe(scr); o.observe(stage); } scr.addEventListener("scroll", edge, { passive: true });
     return { stop, fresh: () => { sections(); show(true); }, show: () => { if (played()[P.id] && !asking && i === R.steps.length - 1 && i) i = 0; dirty = 1; sections(); show(true); toNext(); greet(); } };
   }
   let fresh = null;
